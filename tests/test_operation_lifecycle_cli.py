@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import sys
@@ -37,6 +38,50 @@ def test_cli_preflight_reads_stdin_and_emits_json():
     assert result.returncode == 0
     assert json.loads(result.stdout)["status"] == "ready"
     assert result.stderr == ""
+
+
+def test_cli_accepts_offline_provider_snapshots_conservatively():
+    payload = request()
+    payload["evidence"] = []
+    snapshot = {
+        "schema_version": "1.0",
+        "adapter_id": "github",
+        "source_revision": "a" * 40,
+        "captured_at": "2026-11-21T12:00:00Z",
+        "evidence": [{
+            "evidence_id": "ev-github",
+            "kind": "source_revision",
+            "status": "observed",
+            "revision": "a" * 40,
+            "locator": "commit:" + "a" * 40,
+        }],
+    }
+    encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    snapshot["snapshot_digest"] = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    payload["evidence_snapshots"] = {"github": snapshot}
+    result = run_cli(payload)
+    assert result.returncode == 0
+    evaluated = json.loads(result.stdout)
+    assert evaluated["status"] == "ready_with_warnings"
+    assert evaluated["evidence"][0]["source"] == "github"
+    assert evaluated["evidence"][0]["status"] == "declared"
+
+
+def test_cli_rejects_tampered_provider_snapshot():
+    payload = request()
+    payload["evidence"] = []
+    payload["evidence_snapshots"] = {"github": {
+        "schema_version": "1.0", "adapter_id": "github",
+        "source_revision": "a" * 40, "captured_at": "2026-11-21T12:00:00Z",
+        "evidence": [{
+            "evidence_id": "ev-github", "kind": "source_revision",
+            "status": "observed", "revision": "a" * 40, "locator": "commit:a",
+        }],
+        "snapshot_digest": "0" * 64,
+    }}
+    result = run_cli(payload)
+    assert result.returncode == 2
+    assert "snapshot_digest mismatch" in json.loads(result.stderr)["error"]
 
 
 def test_cli_rejects_unknown_mode_without_traceback():
