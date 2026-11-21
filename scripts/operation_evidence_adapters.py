@@ -37,7 +37,10 @@ class AdapterError(ValueError):
 
 def _canonical_digest(value: Mapping[str, Any]) -> str:
     stable = {key: item for key, item in value.items() if key != "snapshot_digest"}
-    encoded = json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    try:
+        encoded = json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError) as exc:
+        raise AdapterError("snapshot must contain JSON-compatible values") from exc
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
@@ -54,6 +57,8 @@ def adapt_snapshot(
         raise AdapterError(f"unsupported adapter: {adapter_id}")
     if not isinstance(snapshot, Mapping):
         raise AdapterError("snapshot must be an object")
+    if not isinstance(expected_revision, str) or not expected_revision.strip():
+        raise AdapterError("expected_revision must be a non-empty string")
     if snapshot.get("schema_version") != SNAPSHOT_SCHEMA_VERSION:
         raise AdapterError("unsupported snapshot schema_version")
     if snapshot.get("adapter_id") != adapter_id:
@@ -100,6 +105,14 @@ def adapt_snapshot(
             raise AdapterError(f"evidence[{index}].revision must be a non-empty string")
         if revision != expected_revision and status != "contradicted":
             status = "stale"
+        evidence_digest = item.get("digest", digest)
+        summary = item.get(
+            "summary", "Untrusted snapshot claim; independent verification required"
+        )
+        if not isinstance(evidence_digest, str) or not evidence_digest.strip():
+            raise AdapterError(f"evidence[{index}].digest must be a non-empty string")
+        if not isinstance(summary, str):
+            raise AdapterError(f"evidence[{index}].summary must be a string")
         record = {
             "evidence_id": evidence_id,
             "kind": kind,
@@ -107,8 +120,8 @@ def adapt_snapshot(
             "source": policy["source"],
             "revision": revision,
             "locator": locator,
-            "digest": item.get("digest", digest),
-            "summary": item.get("summary", "Untrusted snapshot claim; independent verification required"),
+            "digest": evidence_digest,
+            "summary": summary,
         }
         normalized.append(record)
     return operation_lifecycle.validate_evidence(normalized)
