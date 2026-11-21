@@ -13,7 +13,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from origins import OriginsValidationError, load_manifest  # noqa: E402
+from origins import OriginsValidationError, _UniqueKeyLoader, load_manifest  # noqa: E402
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 STATUSES = {"discovery", "experimental", "active", "deprecated"}
@@ -39,8 +39,8 @@ class EngineManifestError(ValueError):
 def read_yaml(path: Path) -> Any:
     try:
         with path.open(encoding="utf-8") as stream:
-            return yaml.safe_load(stream)
-    except (OSError, yaml.YAMLError) as exc:
+            return yaml.load(stream, Loader=_UniqueKeyLoader)
+    except (OSError, yaml.YAMLError, OriginsValidationError) as exc:
         raise EngineManifestError(f"cannot load {path.relative_to(ROOT)}: {exc}") from exc
 
 
