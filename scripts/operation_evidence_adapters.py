@@ -97,7 +97,7 @@ def adapt_snapshot(
         if kind not in policy["kinds"]:
             raise AdapterError(f"unsupported {adapter_id} evidence kind: {kind}")
         claimed = item.get("status", "declared")
-        if claimed not in CLAIM_STATES | {"observed", "human_approved"}:
+        if not isinstance(claimed, str) or claimed not in CLAIM_STATES | {"observed", "human_approved"}:
             raise AdapterError(f"unsupported evidence status: {claimed}")
         status = claimed if claimed in CLAIM_STATES else "declared"
         revision = item.get("revision", source_revision)
