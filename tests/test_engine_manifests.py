@@ -39,3 +39,18 @@ def test_unknown_origin_is_rejected(tmp_path):
     known = {"tracemachina/nativelink"}
     with pytest.raises(EngineManifestError, match="unknown Origins reference"):
         validate_manifest(manifest, known)
+
+
+
+def test_duplicate_yaml_keys_are_rejected_in_engine_manifests(tmp_path):
+    from validate_engine_manifests import read_yaml
+
+    manifest = tmp_path / "duplicate.yml"
+    manifest.write_text(
+        "schema_version: 1\\n"
+        "id: first-engine\\n"
+        "id: shadow-engine\\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(EngineManifestError, match="duplicate YAML mapping key"):
+        read_yaml(manifest)
