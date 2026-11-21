@@ -41,7 +41,11 @@ def read_yaml(path: Path) -> Any:
         with path.open(encoding="utf-8") as stream:
             return yaml.load(stream, Loader=_UniqueKeyLoader)
     except (OSError, yaml.YAMLError, OriginsValidationError) as exc:
-        raise EngineManifestError(f"cannot load {path.relative_to(ROOT)}: {exc}") from exc
+        try:
+            display_path = path.relative_to(ROOT)
+        except ValueError:
+            display_path = path
+        raise EngineManifestError(f"cannot load {display_path}: {exc}") from exc
 
 
 def require_string_list(value: Any, label: str, *, allow_empty: bool = True) -> None:
