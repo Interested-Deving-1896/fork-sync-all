@@ -47,9 +47,9 @@ def test_duplicate_yaml_keys_are_rejected_in_engine_manifests(tmp_path):
 
     manifest = tmp_path / "duplicate.yml"
     manifest.write_text(
-        "schema_version: 1\\n"
-        "id: first-engine\\n"
-        "id: shadow-engine\\n",
+        "schema_version: 1\n"
+        "id: first-engine\n"
+        "id: shadow-engine\n",
         encoding="utf-8",
     )
     with pytest.raises(EngineManifestError, match="duplicate YAML mapping key"):
