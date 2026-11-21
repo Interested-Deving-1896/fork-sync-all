@@ -9,12 +9,35 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 try:
-    from . import operation_lifecycle
+    from . import operation_lifecycle, operation_evidence_adapters
 except ImportError:  # direct script execution
     import operation_lifecycle
+    import operation_evidence_adapters
+
+
+def _collect_evidence(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+    evidence = payload.get("evidence", [])
+    if not isinstance(evidence, list):
+        raise operation_lifecycle.ContractError("evidence must be an array")
+    combined = list(evidence)
+    snapshots = payload.get("evidence_snapshots", {})
+    if not isinstance(snapshots, Mapping):
+        raise operation_lifecycle.ContractError("evidence_snapshots must be an object")
+    operation = payload.get("operation")
+    if not isinstance(operation, Mapping):
+        raise operation_lifecycle.ContractError("operation must be an object")
+    revision = operation.get("revision")
+    for adapter_id, snapshot in sorted(snapshots.items()):
+        try:
+            combined.extend(
+                operation_evidence_adapters.adapt_snapshot(adapter_id, snapshot, revision)
+            )
+        except operation_evidence_adapters.AdapterError as exc:
+            raise operation_lifecycle.ContractError(str(exc)) from exc
+    return combined
 
 
 def evaluate(payload: Any) -> dict[str, Any]:
@@ -23,13 +46,13 @@ def evaluate(payload: Any) -> dict[str, Any]:
     mode = payload.get("mode")
     if mode == "preflight":
         return operation_lifecycle.evaluate_preflight(
-            payload.get("operation"), payload.get("evidence"),
+            payload.get("operation"), _collect_evidence(payload),
             payload.get("blockers"), payload.get("warnings"),
         )
     if mode == "postflight":
         return operation_lifecycle.evaluate_postflight(
             payload.get("operation"), payload.get("preflight"),
-            payload.get("evidence"), payload.get("criteria_results"),
+            _collect_evidence(payload), payload.get("criteria_results"),
             payload.get("deviations"),
         )
     raise operation_lifecycle.ContractError("mode must be 'preflight' or 'postflight'")
