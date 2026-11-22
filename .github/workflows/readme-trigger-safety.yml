@@ -1,0 +1,29 @@
+name: README trigger safety
+
+on:
+  push:
+    paths:
+      - "scripts/trigger-readme-update.sh"
+      - "tests/test_readme_trigger_safety.py"
+      - ".github/workflows/readme-trigger-safety.yml"
+  pull_request:
+    paths:
+      - "scripts/trigger-readme-update.sh"
+      - "tests/test_readme_trigger_safety.py"
+      - ".github/workflows/readme-trigger-safety.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safety:
+    name: README dispatcher safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n scripts/trigger-readme-update.sh
+      - name: Run dispatcher safety regression tests
+        run: python3 -m unittest tests/test_readme_trigger_safety.py -v
