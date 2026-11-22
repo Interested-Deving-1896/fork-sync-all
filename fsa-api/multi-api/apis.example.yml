@@ -1,0 +1,45 @@
+# Example only: consumers copy this file and adapt the API entries locally.
+schema_version: "1.0"
+collision_policy: reject
+apis:
+  - id: uaapi
+    owner: Interested-Deving-1896/unified-agnostic-api
+    role: foundation
+    contract_version: "1"
+    enabled: true
+    order: 10
+    routes_file: fsa-api/uaa/config/routes.yml
+    capabilities:
+      - health
+      - filesystem
+      - os
+      - ai
+      - github
+
+  - id: fsa-api
+    owner: Interested-Deving-1896/fork-sync-all
+    role: domain
+    contract_version: "1"
+    enabled: true
+    order: 20
+    routes_file: fsa-api/config/fsa-routes.yml
+    capabilities:
+      - fork-sync
+      - repository-lifecycle
+      - workflow-orchestration
+
+  # Downstream example. BDFS supplies this manifest and its adapter scripts.
+  # It is intentionally disabled here because this file is an FSA example.
+  - id: bdfs-api
+    owner: Interested-Deving-1896/btrfs-dwarfs-framework
+    role: extension
+    contract_version: "1"
+    enabled: false
+    order: 30
+    route_prefix: /api/bdfs
+    routes_file: integrations/fsa-api/config/routes.yml
+    capabilities:
+      - integration-registry
+      - provenance
+      - compatibility
+      - bdfs-artifacts
