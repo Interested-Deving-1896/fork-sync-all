@@ -568,3 +568,24 @@ profiles:
       - .devcontainer/automations.template.yaml:.ona/automations.yaml
       - services/sync-in/start.sh
       - services/sync-in/install.sh
+
+
+  # ── multi-api-engine ─────────────────────────────────────────────────────────
+  # Opt-in API composition engine for consumers that need UAAPI + FSA-API +
+  # their own domain API. This profile delivers only the engine contract,
+  # offline composer, fixtures, tests and scoped validation workflow. It does
+  # not overwrite a consumer's API implementations or activate any routes.
+  multi-api-engine:
+    description: >
+      Opt-in Multi-API composition contract and offline validator. Consumers
+      retain ownership of their API manifests, adapters, route prefixes and
+      runtime activation.
+    include:
+      - fsa-api/multi-api/README.md
+      - fsa-api/multi-api/api-registry.schema.json
+      - fsa-api/multi-api/apis.example.yml
+      - fsa-api/multi-api/compose_routes.py
+      - fsa-api/multi-api/fixtures/uaapi-routes.yml
+      - fsa-api/multi-api/fixtures/uaapi/adapters/health.sh
+      - tests/test_multi_api_compose.py
+      - .github/workflows/validate-multi-api-engine.yml
