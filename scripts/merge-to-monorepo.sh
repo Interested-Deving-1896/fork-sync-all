@@ -112,14 +112,14 @@ detect_default_branch() {
   local current_branch
   current_branch=$(git -C "$repo_dir" symbolic-ref --quiet --short HEAD 2>/dev/null || true)
   if [[ -n "$current_branch" ]]; then
-    printf '%s\\n' "$current_branch"
+    printf '%s\n' "$current_branch"
     return 0
   fi
   # For an unmodified clone, prefer its remote default-branch symbolic ref.
   local remote_branch
   remote_branch=$(git -C "$repo_dir" symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null || true)
   if [[ "$remote_branch" == refs/remotes/origin/* ]]; then
-    printf '%s\\n' "${remote_branch#refs/remotes/origin/}"
+    printf '%s\n' "${remote_branch#refs/remotes/origin/}"
     return 0
   fi
   git -C "$repo_dir" remote show origin 2>/dev/null \
