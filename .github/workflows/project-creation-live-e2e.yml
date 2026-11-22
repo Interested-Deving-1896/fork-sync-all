@@ -60,32 +60,89 @@ jobs:
           repo_name="fsa-live-e2e-${RUN_ID}-${RUN_ATTEMPT}"
           marker="Fork-Sync-All disposable Project Creation E2E run ${RUN_ID}/${RUN_ATTEMPT}"
           export REPO_NAME="${repo_name}" DESCRIPTION_MARKER="${marker}"
-          # Preflight avoids taking ownership of a pre-existing target.
-          if gh api "repos/${OWNER}/${repo_name}" >/dev/null 2>&1; then
-            echo "::error::The generated target already exists; refusing to reuse it."
-            exit 1
-          fi
-          cleanup() {
+
+          # gh --include exposes the HTTP status. Only a confirmed 404 means absent;
+          # authentication, rate-limit, transport, and server failures fail closed.
+          get_http_status() {
+            local response status rc
             set +e
-            response="$(gh api "repos/${OWNER}/${repo_name}" 2>/dev/null)"
-            status=$?
-            if [[ $status -eq 0 ]]; then
-              actual_owner="$(jq -r '.owner.login // ""' <<<"${response}")"
-              actual_description="$(jq -r '.description // ""' <<<"${response}")"
-              if [[ "${actual_owner,,}" == "${OWNER,,}" && "${actual_description}" == "${DESCRIPTION_MARKER}" ]]; then
-                echo "Deleting the uniquely marked disposable repository."
-                gh api --method DELETE "repos/${OWNER}/${repo_name}" || {
-                  echo "::error::Cleanup failed. Manually delete https://github.com/${OWNER}/${repo_name}"
-                  return 1
-                }
-              else
-                echo "::error::A repository exists at the generated name but its ownership marker does not match; refusing deletion."
-                return 1
-              fi
+            response="$(gh api --include "repos/${OWNER}/${repo_name}" 2>&1)"
+            rc=$?
+            set -e
+            status="$(sed -nE 's#^HTTP/[0-9.]+ ([0-9]{3}).*#\1#p' <<<"${response}" | head -n 1)"
+            if [[ -z "${status}" ]]; then
+              echo "::error::Could not determine GitHub API response status (gh exit ${rc})."
+              return 2
             fi
-            return 0
+            printf '%s' "${status}"
           }
-          trap cleanup EXIT
+
+          preflight_status="$(get_http_status)" || {
+            echo "::error::Preflight lookup failed; refusing to create a repository."
+            exit 1
+          }
+          case "${preflight_status}" in
+            404) echo "Preflight confirmed the generated repository name is absent." ;;
+            200)
+              echo "::error::The generated target already exists; refusing to reuse it."
+              exit 1
+              ;;
+            *)
+              echo "::error::Unexpected preflight HTTP status ${preflight_status}; refusing to create."
+              exit 1
+              ;;
+          esac
+
+          cleanup_target() {
+            local lookup_status response actual_owner actual_description
+            lookup_status="$(get_http_status)" || {
+              echo "::error::Cleanup could not establish repository state. Manually inspect https://github.com/${OWNER}/${repo_name}"
+              return 1
+            }
+            case "${lookup_status}" in
+              404)
+                echo "Cleanup confirmed the disposable repository is already absent."
+                return 0
+                ;;
+              200) ;;
+              *)
+                echo "::error::Cleanup lookup returned HTTP ${lookup_status}; refusing deletion. Manually inspect https://github.com/${OWNER}/${repo_name}"
+                return 1
+                ;;
+            esac
+
+            response="$(gh api "repos/${OWNER}/${repo_name}")" || {
+              echo "::error::Cleanup metadata fetch failed. Manually inspect https://github.com/${OWNER}/${repo_name}"
+              return 1
+            }
+            actual_owner="$(jq -r '.owner.login // ""' <<<"${response}")"
+            actual_description="$(jq -r '.description // ""' <<<"${response}")"
+            if [[ "${actual_owner,,}" != "${OWNER,,}" || "${actual_description}" != "${DESCRIPTION_MARKER}" ]]; then
+              echo "::error::Repository ownership/description marker mismatch; refusing deletion. Manually inspect https://github.com/${OWNER}/${repo_name}"
+              return 1
+            fi
+            echo "Deleting the uniquely marked disposable repository."
+            gh api --method DELETE "repos/${OWNER}/${repo_name}" || {
+              echo "::error::Cleanup failed. Manually delete https://github.com/${OWNER}/${repo_name}"
+              return 1
+            }
+          }
+
+          on_exit() {
+            local original_status=$?
+            local cleanup_status=0
+            trap - EXIT
+            cleanup_target || cleanup_status=$?
+            if [[ ${original_status} -ne 0 ]]; then
+              exit "${original_status}"
+            fi
+            if [[ ${cleanup_status} -ne 0 ]]; then
+              exit "${cleanup_status}"
+            fi
+            exit 0
+          }
+          trap on_exit EXIT
+
           python3 - <<'PY'
           import os
           import tempfile
