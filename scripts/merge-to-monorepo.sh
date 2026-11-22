@@ -249,8 +249,6 @@ nparent_merge() {
   local mono_dir="$1"
   shift
   local -a source_dirs=("$@")
-  # shellcheck disable=SC2034
-  local -a source_subdirs=("$@")  # parallel array — populated below from global subdirs[]
 
   info "Building N-parent merge commit (${#source_dirs[@]} parents) ..."
 
@@ -299,7 +297,6 @@ nparent_merge() {
   GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" read-tree HEAD 2>/dev/null \
     || { warn "Unable to seed N-parent index from destination HEAD"; return 1; }
 
-  local collision_found=false
   for (( i=0; i<${#source_dirs[@]}; i++ )); do
     local src_dir="${source_dirs[$i]}"
     local subdir="${src_subdirs[$i]}"  # aligned with successfully prepared source directories
@@ -407,8 +404,6 @@ sequential_merge() {
   fi
   git -C "$mono_dir" remote remove "$remote_name" 2>/dev/null || true
   return 0
-
-  git -C "$mono_dir" remote remove "$remote_name" 2>/dev/null || true
 }
 
 # ── Main ──────────────────────────────────────────────────────────────────────
