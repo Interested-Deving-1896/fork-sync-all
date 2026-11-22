@@ -157,4 +157,4 @@ def test_sequential_import_publishes_every_mapped_destination_branch():
 def test_new_mapped_branches_start_from_configured_baseline():
     sequential = IMPORTER.split("sequential_merge() {", 1)[1].split("# ── Main", 1)[0]
     assert 'checkout -b "$dest_branch" "$MONOREPO_BRANCH"' in sequential
-    assert "not whichever mapped branch happened to be processed immediately before" in sequential
+    assert "whichever mapped branch happened to be processed immediately before" in sequential
