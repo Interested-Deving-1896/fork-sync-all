@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "scripts/trigger-readme-update.sh"
+      - "scripts/update-readmes.sh"
       - "tests/test_readme_trigger_safety.py"
       - ".github/workflows/readme-trigger-safety.yml"
   pull_request:
