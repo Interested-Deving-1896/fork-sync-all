@@ -57,6 +57,27 @@ class LoopGuardTests(unittest.TestCase):
             self.record(now=1000 + stamp, max_events=2)
         self.assertEqual(len(loop_guard._load_events(self.ledger)), 2)
 
+    def test_causal_parent_chain_flags_repeated_operation(self):
+        first = self.record()
+        result = self.record(parent_operation_id=first["operation_id"])
+        self.assertTrue(result["causal_cycle"])
+        self.assertIn("causal-cycle", result["classifications"])
+
+    def test_retry_budget_exhaustion_is_observed(self):
+        result = self.record(attempt=4, max_attempts=4)
+        self.assertTrue(result["retry_exhausted"])
+        self.assertIn("retry-exhausted", result["classifications"])
+        self.assertEqual(result["mode"], "observe-only")
+
+    def test_oversized_ledger_is_rejected_before_reading(self):
+        self.ledger.write_bytes(b"x" * (loop_guard.MAX_LEDGER_BYTES + 1))
+        with self.assertRaises(ValueError):
+            self.record()
+
+    def test_non_finite_timestamp_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.record(now=float("nan"))
+
     def test_required_fields_and_threshold_are_validated(self):
         with self.assertRaises(ValueError):
             self.record(action="")
