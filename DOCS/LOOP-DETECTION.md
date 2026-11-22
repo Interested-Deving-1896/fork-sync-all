@@ -45,6 +45,8 @@ logs or credentials.
 Callers provide normalized resource identity and a non-secret request
 fingerprint. Advancing pagination cursors or state-version markers must be
 passed through `--progress`; a changed marker starts a new progress series.
+When supplied, `--state-after` is also included in the progress fingerprint so
+real state transitions are not mistaken for repeated no-progress work.
 Independent resources remain separate by target and repository. The event
 contract also accepts optional `--correlation-id`, `--parent-operation-id`,
 `--attempt`, `--max-attempts`, `--state-before`, `--state-after`, and
