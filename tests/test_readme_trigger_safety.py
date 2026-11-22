@@ -20,7 +20,7 @@ class ReadmeTriggerSafetyTests(unittest.TestCase):
     def test_dry_run_does_not_dispatch(self):
         source = SCRIPT.read_text(encoding="utf-8")
         dry_run_branch = source.index('if [[ "$DRY_RUN" == "true" ]]; then')
-        dispatch = source.index('"/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches"')
+        dispatch = source.index('repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches')
         else_branch = source.index("else", dry_run_branch)
         self.assertLess(dry_run_branch, else_branch)
         self.assertLess(else_branch, dispatch)
