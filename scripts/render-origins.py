@@ -19,6 +19,16 @@ RELATIONSHIP_LABELS = {
 ORDER = tuple(RELATIONSHIP_LABELS)
 
 
+def _table_cell(value: str) -> str:
+    """Keep untrusted provenance text inside one Markdown table cell."""
+    return value.replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+
+def _inline_code(value: str) -> str:
+    """Escape delimiters before placing a provenance value in inline code."""
+    return value.replace("\\", "\\\\").replace("`", "\\`").replace("\r", " ").replace("\n", " ")
+
+
 def render_markdown(model: dict[str, list[dict[str, str]]]) -> str:
     """Render only records accepted by the shared Origins normalizer."""
     groups: dict[str, list[dict[str, str]]] = {}
@@ -31,12 +41,12 @@ def render_markdown(model: dict[str, list[dict[str, str]]]) -> str:
             continue
         lines.extend((f"### {RELATIONSHIP_LABELS[relationship]}", "", "| Project | What |", "|---|---|"))
         for item in groups[relationship]:
-            project = f'[{item["source"]}]({item["url"]})'
-            detail = item["what"]
+            project = f'[{_table_cell(item["source"])}]({item["url"]})'
+            detail = _table_cell(item["what"])
             if item.get("artifact"):
-                detail += f' (`{item["artifact"]}`)'
+                detail += f' (`{_inline_code(item["artifact"])}`)'
             if item.get("notes"):
-                detail += f' — {item["notes"]}'
+                detail += f' — {_table_cell(item["notes"])}'
             lines.append(f"| {project} | {detail} |")
         lines.append("")
     return "\n".join(lines).rstrip()
