@@ -134,3 +134,37 @@ def test_readme_origins_cli_emits_tsv_for_shell_consumers():
         "github|example/project|https://github.com/example/project",
         "internal|my-org/internal|https://github.com/my-org/internal",
     ]
+
+
+def test_render_origins_cli_uses_shared_validation_and_rejects_duplicate_keys():
+    import subprocess
+    import sys
+
+    script = str(ROOT / "scripts/render-origins.py")
+    valid = """influences:
+  - source: Example/project
+    url: https://github.com/Example/project
+    relationship: reference
+    what: Example reference
+"""
+    result = subprocess.run(
+        [sys.executable, script], input=valid, text=True,
+        capture_output=True, cwd=ROOT,
+    )
+    assert result.returncode == 0
+    assert "### Used as reference" in result.stdout
+    assert "[Example/project](https://github.com/Example/project)" in result.stdout
+
+    duplicate = """influences:
+  - source: Example/project
+    source: Example/shadow
+    url: https://github.com/Example/project
+    relationship: reference
+    what: Example reference
+"""
+    rejected = subprocess.run(
+        [sys.executable, script], input=duplicate, text=True,
+        capture_output=True, cwd=ROOT,
+    )
+    assert rejected.returncode != 0
+    assert "duplicate YAML mapping key" in rejected.stderr
