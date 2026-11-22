@@ -168,3 +168,23 @@ def test_render_origins_cli_uses_shared_validation_and_rejects_duplicate_keys():
     )
     assert rejected.returncode != 0
     assert "duplicate YAML mapping key" in rejected.stderr
+
+
+
+def test_render_markdown_escapes_provenance_table_content():
+    from render_origins import render_markdown
+
+    model = normalize_manifest({
+        "influences": [{
+            "source": "Example/project",
+            "url": "https://github.com/Example/project",
+            "relationship": "reference",
+            "what": "A | B\\nsecond line",
+            "artifact": "path/with\`tick",
+            "notes": "note | detail\\ncontinued",
+        }]
+    })
+    rendered = render_markdown(model)
+    assert "| A \\| B second line (" in rendered
+    assert "path/with\\\`tick" in rendered
+    assert "note \\| detail continued" in rendered
