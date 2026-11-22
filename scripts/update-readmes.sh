@@ -423,69 +423,12 @@ generate_origins() {
     local raw_yml
     raw_yml=$(echo "$provenance_meta" | jq -r '.content' | tr -d '\n' | base64 -d 2>/dev/null)
 
-    # Render provenance.yml into a Markdown table grouped by relationship type
-    provenance_content=$(python3 -c "
-import yaml, sys
-
-RELATIONSHIP_LABELS = {
-    'fork':            'Forked from',
-    'extracted-logic': 'Logic extracted from',
-    'inspired-by':     'Inspired by',
-    'reference':       'Used as reference',
-    'schema-adopted':  'Schema adopted from',
-    'pattern-adopted': 'Pattern adopted from',
-}
-
-try:
-    data = yaml.safe_load(sys.stdin.read())
-    influences = data.get('influences', []) or []
-except Exception:
-    sys.exit(0)
-
-if not influences:
-    sys.exit(0)
-
-# Group by relationship
-from collections import defaultdict
-groups = defaultdict(list)
-for inf in influences:
-    rel = inf.get('relationship', 'reference')
-    groups[rel].append(inf)
-
-# Emit in a defined order
-ORDER = ['fork', 'extracted-logic', 'inspired-by', 'reference', 'schema-adopted', 'pattern-adopted']
-lines = []
-
-for rel in ORDER:
-    if rel not in groups:
-        continue
-    label = RELATIONSHIP_LABELS.get(rel, rel)
-    lines.append(f'### {label}')
-    lines.append('')
-    lines.append('| Project | What |')
-    lines.append('|---|---|')
-    for inf in groups[rel]:
-        source = inf.get('source', '')
-        url    = inf.get('url', '')
-        what   = inf.get('what', '')
-        artifact = inf.get('artifact', '')
-        notes    = inf.get('notes', '')
-
-        # Build project cell
-        proj = f'[{source}]({url})' if url else source
-
-        # Build what cell — append artifact and notes if present
-        detail = what
-        if artifact:
-            detail += f' (`{artifact}`)'
-        if notes:
-            detail += f' — {notes}'
-
-        lines.append(f'| {proj} | {detail} |')
-    lines.append('')
-
-print('\n'.join(lines).rstrip())
-" <<< "$raw_yml" 2>/dev/null) || provenance_content=""
+    # Render through the shared Origins validator/normalizer. Invalid or
+    # duplicate-key provenance must not be silently rendered or replaced.
+    provenance_content=$(printf '%s' "$raw_yml" | python3 "$SCRIPT_DIR/render-origins.py" 2>/dev/null) || {
+      warn "  Invalid provenance.yml for ${owner}/${repo}; refusing to render Origins."
+      return 1
+    }
   fi
 
   # ── Combine and emit ───────────────────────────────────────────────────────
@@ -954,7 +897,10 @@ rewrite_readme() {
   ci_section=$(generate_ci "$context" "$owner" "$repo")
   mirror_chain=$(generate_mirror_chain "$owner" "$repo")
   contributors=$(generate_contributors "$owner" "$repo")
-  origins=$(generate_origins "$owner" "$repo")
+  origins=$(generate_origins "$owner" "$repo") || {
+    warn "  Rewrite aborted: Origins provenance could not be validated; preserving existing README."
+    return 1
+  }
   resources=$(generate_resources "$owner" "$repo")
   accessibility=$(generate_accessibility "$owner" "$repo")
   license_body=$(generate_license "$owner" "$repo")
