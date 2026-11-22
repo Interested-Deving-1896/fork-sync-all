@@ -24,7 +24,32 @@ set -uo pipefail
 : "${GH_TOKEN:?GH_TOKEN is required}"
 
 DRY_RUN="false"
-[[ "${1:-}" == "--dry-run" ]] && DRY_RUN="true"
+FORCE_REWRITE="false"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run) DRY_RUN="true" ;;
+    --force-rewrite)
+      FORCE_REWRITE="true"
+      ;;
+    -h|--help)
+      cat <<'USAGE'
+Usage: GH_TOKEN=... bash scripts/trigger-readme-update.sh [--dry-run] [--force-rewrite]
+
+Default: dispatch normal README updates without forcing static README migration.
+--dry-run: print the exact batches and payload options; do not call workflow_dispatch.
+--force-rewrite: explicitly request migration of non-templated READMEs. Review every
+                 target and generated diff before using this option.
+USAGE
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
 
 OWNER="Interested-Deving-1896"
 REPO="fork-sync-all"
@@ -98,7 +123,7 @@ batch_num=0
 triggered=0
 
 echo ""
-[[ "$DRY_RUN" == "true" ]] && echo "DRY RUN MODE — workflow will detect but not write changes"
+[[ "$DRY_RUN" == "true" ]] && echo "DRY RUN MODE — no workflow dispatches or repository writes will occur"
 echo "Triggering ${WORKFLOW} in batches of ${BATCH_SIZE}..."
 echo ""
 
@@ -152,7 +177,8 @@ echo "========================================"
 echo "  README update trigger complete"
 echo "  Repos targeted: ${total}"
 echo "  Batches triggered: ${triggered}/${batch_num}"
-[[ "$DRY_RUN" == "true" ]] && echo "  Mode: DRY RUN (no writes)"
+echo "  Force rewrite: ${FORCE_REWRITE}"
+[[ "$DRY_RUN" == "true" ]] && echo "  Mode: DRY RUN (no dispatches or writes)"
 echo ""
 echo "  Monitor runs at:"
 echo "  https://github.com/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}"
