@@ -57,6 +57,24 @@ class LoopGuardTests(unittest.TestCase):
             self.record(now=1000 + stamp, max_events=2)
         self.assertEqual(len(loop_guard._load_events(self.ledger)), 2)
 
+    def test_duplicate_audit_finding_is_detected(self):
+        values = dict(
+            engine="audit", action="report-finding", target="repo/config.yml#origin",
+            request_fingerprint="finding:stale-origin", now=1000, ledger=self.ledger,
+        )
+        self.assertFalse(loop_guard.record_operation(**values)["suspected_loop"])
+        self.assertFalse(loop_guard.record_operation(**values)["suspected_loop"])
+        result = loop_guard.record_operation(**values)
+        self.assertTrue(result["suspected_loop"])
+        self.assertIn("repeated-no-progress", result["classifications"])
+
+    def test_same_target_with_different_request_identity_is_not_combined(self):
+        self.record(request_fingerprint="resource?cursor=1")
+        self.record(request_fingerprint="resource?cursor=2")
+        result = self.record(request_fingerprint="resource?cursor=3")
+        self.assertEqual(result["repeat_count"], 1)
+        self.assertFalse(result["suspected_loop"])
+
     def test_state_transitions_count_as_progress(self):
         self.record(state_after="queued")
         self.record(state_after="running")
