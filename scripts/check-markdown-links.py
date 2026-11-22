@@ -18,6 +18,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+try:
+    from external_services import classify_http_status, classify_transport_failure, is_non_blocking_outcome
+except ModuleNotFoundError:
+    from scripts.external_services import classify_http_status, classify_transport_failure, is_non_blocking_outcome
+
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 REFERENCE = re.compile(
@@ -40,6 +45,8 @@ class LinkResult:
     status: int | None
     attempts: int
     error: str
+    classification: str
+    blocking: bool
     occurrences: list[dict[str, object]]
 
 
@@ -307,13 +314,21 @@ def audit(
         for future in as_completed(pending):
             url = pending[future]
             healthy, status, attempts, error = future.result()
+            classified = (
+                classify_http_status(status)
+                if status is not None
+                else classify_transport_failure(error)
+            )
+            blocking = not (healthy or is_non_blocking_outcome(classified.outcome))
             results.append(
                 LinkResult(
                     url=url,
-                    healthy=healthy,
+                    healthy=not blocking,
                     status=status,
                     attempts=attempts,
-                    error=error,
+                    error=error or classified.reason,
+                    classification=classified.outcome.value,
+                    blocking=blocking,
                     occurrences=[asdict(item) for item in by_url[url]],
                 )
             )
@@ -330,7 +345,8 @@ def audit(
 def render_markdown(report: dict[str, object]) -> str:
     results = report["results"]
     assert isinstance(results, list)
-    failures = [item for item in results if not item["healthy"]]
+    failures = [item for item in results if item["blocking"]]
+    warnings = [item for item in results if not item["blocking"] and item["classification"] != "reachable"]
     lines = [
         "# Markdown external-link audit",
         "",
@@ -338,7 +354,8 @@ def render_markdown(report: dict[str, object]) -> str:
         "",
         f"Unique links checked: **{report['links_checked']}**  ",
         f"Markdown occurrences: **{report['occurrences']}**  ",
-        f"Failures: **{len(failures)}**",
+        f"Failures: **{len(failures)}**  ",
+        f"Inconclusive/restricted: **{len(warnings)}**",
         "",
     ]
     if failures:
@@ -349,7 +366,12 @@ def render_markdown(report: dict[str, object]) -> str:
             )
             lines.append(f"| {item['url']} | {item['error']} | {locations} |")
     else:
-        lines.append("All external Markdown links passed the configured status policy.")
+        lines.append("No confirmed broken external links were found.")
+    if warnings:
+        lines.extend(["", "## Inconclusive or restricted responses", "", "| URL | Classification | HTTP status | Source |", "|---|---|---:|---|"])
+        for item in warnings:
+            locations = ", ".join(str(entry["path"]) + ":" + str(entry["line"]) for entry in item["occurrences"])
+            lines.append("| " + item["url"] + " | " + item["classification"] + " | " + str(item["status"] or "—") + " | " + locations + " |")
     lines.append("")
     return "\n".join(lines)
 
