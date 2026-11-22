@@ -34,6 +34,7 @@ PATH="${tmp_dir}:$PATH"
 
 PLATFORM_TOKEN="test-token"
 pa_init gitlab >/dev/null
+trap 'rm -rf "$tmp_dir" "${_PA_HEADER_TMP:-}"' EXIT
 
 response=$(pa_api_request POST "${PA_API}/projects" \
   --header "Content-Type: application/json" \
