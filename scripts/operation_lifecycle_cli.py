@@ -61,6 +61,12 @@ def evaluate(payload: Any) -> dict[str, Any]:
                     f"agent budget admission denied: {decision['reason']}"
                 ]))
                 result["status"] = "blocked"
+            else:
+                result["warnings"] = sorted(set(result["warnings"] + [
+                    "budget state was caller-supplied; source authenticity is not independently attested"
+                ]))
+                if result["status"] == "ready":
+                    result["status"] = "ready_with_warnings"
             result["result_digest"] = operation_lifecycle._digest(result)
         return result
     if mode == "postflight":
