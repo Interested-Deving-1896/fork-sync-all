@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/multi-api/api-registry.schema.json",
+  "title": "FSA Multi-API Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "collision_policy", "apis"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "collision_policy": {"const": "reject"},
+    "apis": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "owner", "role", "contract_version", "enabled", "order", "routes_file"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$"},
+          "owner": {"type": "string", "minLength": 1},
+          "role": {"enum": ["foundation", "domain", "extension"]},
+          "contract_version": {"type": "string", "minLength": 1},
+          "enabled": {"type": "boolean"},
+          "order": {"type": "integer", "minimum": 0},
+          "routes_file": {"type": "string", "minLength": 1},
+          "route_prefix": {"type": "string", "pattern": "^(/[A-Za-z0-9_./:{}-]+)?$"},
+          "capabilities": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}
