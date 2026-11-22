@@ -98,8 +98,8 @@ Each entry has a dedicated manifest under `config/engine-manifests/`.
 interface target existence, declared test-file existence, lifecycle consistency,
 known external Origins references, execution modes, dependency references,
 and security declarations. Validate Config runs this validator alongside the
-Origins parser tests. The branch-topology manifest explicitly records that a
-dedicated test module is still outstanding rather than claiming one exists.
+Origins parser tests. The branch-topology manifest is backed by its
+dedicated test module, which exercises the read-only topology analysis.
 
 This remains an intentionally partial inventory, not a claim that all
 workflow files or every script/API subsystem have been catalogued as an engine.
