@@ -179,9 +179,9 @@ def test_render_markdown_escapes_provenance_table_content():
             "source": "Example/project",
             "url": "https://github.com/Example/project",
             "relationship": "reference",
-            "what": "A | B\\nsecond line",
-            "artifact": "path/with\`tick",
-            "notes": "note | detail\\ncontinued",
+            "what": "A | B\nsecond line",
+            "artifact": "path/with`tick",
+            "notes": "note | detail\ncontinued",
         }]
     })
     rendered = render_markdown(model)
