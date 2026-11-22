@@ -172,6 +172,9 @@ def build_inventory(consumers: list[dict[str, Any]], imports: list[dict[str, Any
             row["classification"] = "unresolved"
             row["findings"].append("no explicit README ownership or write policy found")
 
+        if row["template"] and any("duplicate template-consumer" in finding for finding in row["findings"]):
+            row["classification"] = "unresolved"
+            row["write_authority"] = "none"
         if row["template"] and row["mirror_readme_policy"] == "exception":
             row["findings"].append("template and mirror README policies differ; require human review")
             if row["classification"] == "writable-template-consumer":
