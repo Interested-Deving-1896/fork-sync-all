@@ -1,0 +1,29 @@
+name: Loop Guard Validation
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/loop_guard.py'
+      - 'tests/test_loop_guard.py'
+      - 'DOCS/LOOP-DETECTION.md'
+      - '.github/workflows/loop-guard-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  loop-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+
+      - name: Compile detector
+        run: python3 -m py_compile scripts/loop_guard.py
+
+      - name: Run deterministic loop-guard tests
+        run: python3 -m unittest discover -s tests -p 'test_loop_guard.py' -v
+
+      - name: Validate CLI help
+        run: python3 scripts/loop_guard.py --help
