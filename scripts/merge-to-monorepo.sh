@@ -395,8 +395,10 @@ sequential_merge() {
 
   # Ensure dest branch exists
   if ! git -C "$mono_dir" rev-parse --verify "$dest_branch" >/dev/null 2>&1; then
-    git -C "$mono_dir" checkout -b "$dest_branch" 2>/dev/null \
-      || { warn "Unable to create destination branch ${dest_branch}"; return 1; }
+    # New mapped branches must start from the configured baseline, not
+    # whichever mapped branch happened to be processed immediately before.
+    git -C "$mono_dir" checkout -b "$dest_branch" "$MONOREPO_BRANCH" 2>/dev/null \
+      || { warn "Unable to create destination branch ${dest_branch} from ${MONOREPO_BRANCH}"; return 1; }
   else
     git -C "$mono_dir" checkout "$dest_branch" 2>/dev/null \
       || { warn "Unable to check out destination branch ${dest_branch}"; return 1; }
