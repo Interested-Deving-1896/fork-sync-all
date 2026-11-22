@@ -101,12 +101,7 @@ def test_all_sources_are_prepared_before_destination_setup_or_merge():
 
 
 def test_preflight_escaping_handles_crlf_urls_and_branch_map_lines():
-    expected_cr_strip = 'line="${line%%
-    assert expected_cr_strip in IMPORTER
-    assert r"github\.com" in IMPORTER
-    assert r"(\.git)?" in IMPORTER
-    assert r'print("\n".join' in IMPORTER
- + "'" + r"\\r" + "'}" + '"'
+    expected_cr_strip = 'line="${line%%$' + "'" + r"\r" + "'}" + '"'
     assert expected_cr_strip in IMPORTER
     assert r"github\.com" in IMPORTER
     assert r"(\.git)?" in IMPORTER
