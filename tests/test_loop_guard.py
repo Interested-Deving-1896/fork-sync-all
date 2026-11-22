@@ -74,6 +74,15 @@ class LoopGuardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.record()
 
+    def test_request_fingerprint_is_hashed_before_persistence(self):
+        secret_like = "example-secret-that-must-not-be-persisted"
+        self.record(request_fingerprint=secret_like)
+        ledger_text = self.ledger.read_text(encoding="utf-8")
+        self.assertNotIn(secret_like, ledger_text)
+        event = loop_guard._load_events(self.ledger)[0]
+        self.assertIn("request_fingerprint_hash", event)
+        self.assertNotIn("request_fingerprint", event)
+
     def test_non_finite_timestamp_is_rejected(self):
         with self.assertRaises(ValueError):
             self.record(now=float("nan"))
