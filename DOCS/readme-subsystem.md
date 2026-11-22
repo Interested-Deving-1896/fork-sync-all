@@ -152,21 +152,3 @@ before merging:
 ```bash
 python3 scripts/validate-live-chain-manifest.py
 ```
-
-## README batch dispatcher safety
-
-`scripts/trigger-readme-update.sh` is a convenience dispatcher, not the README
-migration policy engine. Its safe defaults are:
-
-- ordinary dispatches set `force_rewrite=false`;
-- `--force-rewrite` is an explicit opt-in for a separately reviewed migration;
-- `--dry-run` prints the target batches and exact dispatch payloads without
-  calling GitHub's workflow-dispatch API;
-- dry-run may read the GitHub rate-limit endpoint, but it must not dispatch
-  workflows or write repository content.
-
-Do not use force rewrite as a routine README refresh. First run an audit-only
-campaign, inspect repository ownership and proposed diffs, and then open
-targeted review changes. The updater's rewrite mode currently maps a limited
-set of conventional human headings; repositories with additional project-owned
-content require preservation review before migration.
