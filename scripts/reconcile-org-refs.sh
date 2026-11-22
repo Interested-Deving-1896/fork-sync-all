@@ -37,7 +37,7 @@ BUILD_PATCHER=""
 source "$(dirname "${BASH_SOURCE[0]}")/includes/budget.sh"
 budget_init
 
-cleanup() { rm -f "$PATCHER" "$BUILD_PATCHER"; }
+cleanup() { rm -f "$PATCHER" "$BUILD_PATCHER" "${_PA_HEADER_TMP:-}"; }
 trap cleanup EXIT
 
 : "${GH_TOKEN:?GH_TOKEN is required}"
@@ -754,11 +754,17 @@ if [ -z "${GITLAB_TOKEN:-}" ]; then
   exit 0
 fi
 
-GL_API="https://gitlab.com/api/v4"
-GL_AUTH="PRIVATE-TOKEN: ${GITLAB_TOKEN}"
+# Initialise the shared GitLab REST transport only for the GitLab pass.
+_RECONCILE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${_RECONCILE_SCRIPT_DIR}/includes/platform-adapter.sh"
+PLATFORM_TOKEN="$GITLAB_TOKEN" pa_init gitlab >/dev/null
+# pa_init installs its own EXIT trap; restore this script's cleanup with the
+# adapter's temporary header file included in the cleanup set.
+trap cleanup EXIT
+GL_API="$PA_API"
+GL_AUTH="$PA_AUTH_HEADER"
 
 # Subgroup map — loaded from config/gitlab-subgroups.yml (single source of truth)
-_RECONCILE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GL_SUBGROUP_CONFIG="${_RECONCILE_SCRIPT_DIR}/../config/gitlab-subgroups.yml"
 
 if [[ ! -f "${GL_SUBGROUP_CONFIG}" ]]; then
@@ -792,11 +798,15 @@ PYEOF
 }
 
 gl_api_get() {
-  curl -sf -H "$GL_AUTH" "$@"
+  local url="$1"
+  shift
+  pa_api_request GET "$url" "$@"
 }
 
 gl_api_put() {
-  curl -sf -X PUT -H "$GL_AUTH" -H "Content-Type: application/json" "$@"
+  local url="$1"
+  shift
+  pa_api_request PUT "$url" -H "Content-Type: application/json" "$@"
 }
 
 gl_rate_wait() {
