@@ -116,3 +116,21 @@ def test_readme_origins_missing_section_is_empty():
     from readme_origins import extract_readme_references
 
     assert extract_readme_references("# No origins here\nhttps://github.com/a/b") == []
+
+
+def test_readme_origins_cli_emits_tsv_for_shell_consumers():
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/readme_origins.py"), "--owner", "my-org"],
+        input="## Origins\nhttps://github.com/example/project\nhttps://github.com/my-org/internal\n",
+        text=True,
+        capture_output=True,
+        check=True,
+        cwd=ROOT,
+    )
+    assert result.stdout.splitlines() == [
+        "github|example/project|https://github.com/example/project",
+        "internal|my-org/internal|https://github.com/my-org/internal",
+    ]
