@@ -139,30 +139,34 @@ import json, sys
 print(json.dumps({
   'ref': 'main',
   'inputs': {
-    'repos': '${repos_input}',
+    'repos': sys.argv[1],
     'priority_only': 'false',
-    'dry_run': '${DRY_RUN}',
-    'force_rewrite': 'true'
+    'dry_run': sys.argv[2],
+    'force_rewrite': sys.argv[3]
   }
 }))
-")
+" "$repos_input" "$DRY_RUN" "$FORCE_REWRITE")
 
-  response=$(curl -s -w "\n%{http_code}" \
-    -X POST \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    -H "X-GitHub-Api-Version: 2022-11-28" \
-    "${API}/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches" \
-    -d "$payload")
-
-  http_code=$(echo "$response" | tail -1)
-
-  if [[ "$http_code" == "204" ]]; then
-    echo "    ✅ Triggered (HTTP 204)"
-    (( triggered++ ))
+  if [[ "$DRY_RUN" == "true" ]]; then
+    echo "    [DRY_RUN] Would dispatch payload: $payload"
   else
-    body=$(echo "$response" | sed '$d')
-    echo "    ❌ Failed (HTTP ${http_code}): $(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message','unknown'))" 2>/dev/null || echo "$body")"
+    response=$(curl -s -w "\\n%{http_code}" \\
+      -X POST \\
+      -H "Authorization: token ${GH_TOKEN}" \\
+      -H "Accept: application/vnd.github+json" \\
+      -H "X-GitHub-Api-Version: 2022-11-28" \\
+      "${API}/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches" \\
+      -d "$payload")
+
+    http_code=$(echo "$response" | tail -1)
+
+    if [[ "$http_code" == "204" ]]; then
+      echo "    ✅ Triggered (HTTP 204)"
+      (( triggered++ ))
+    else
+      body=$(echo "$response" | sed '$d')
+      echo "    ❌ Failed (HTTP ${http_code}): $(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message','unknown'))" 2>/dev/null || echo "$body")"
+    fi
   fi
 
   # Pace batches — avoid hammering the dispatch endpoint
@@ -177,6 +181,7 @@ echo "========================================"
 echo "  README update trigger complete"
 echo "  Repos targeted: ${total}"
 echo "  Batches triggered: ${triggered}/${batch_num}"
+echo "  Force rewrite: ${FORCE_REWRITE}"
 echo "  Force rewrite: ${FORCE_REWRITE}"
 [[ "$DRY_RUN" == "true" ]] && echo "  Mode: DRY RUN (no dispatches or writes)"
 echo ""
