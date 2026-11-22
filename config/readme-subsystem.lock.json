@@ -1,9 +1,14 @@
 {
   "artifacts": [
     {
+      "id": "external-services-engine",
+      "path": "scripts/external_services.py",
+      "sha256": "2fe358a369540276904b05bc3643b56397338ca32ecd18960fbe44decbcffc11"
+    },
+    {
       "id": "markdown-link-engine",
       "path": "scripts/check-markdown-links.py",
-      "sha256": "1d13c3e461c949e1fccd278b07fcb9caf247e2b619f1a6dbfc7130316686c361"
+      "sha256": "d20d0c80c82967c5385c1005b2a8f3b920abbfc08f3be67b09d2f48e4d7f3f9e"
     },
     {
       "id": "readme-policy-engine",
@@ -23,7 +28,7 @@
     {
       "id": "subsystem-contract",
       "path": "config/readme-subsystem.json",
-      "sha256": "01e72e5e147879ecdff38a0a73ae9ff9e0876896e3ea266f8983ee89fbb72194"
+      "sha256": "5f5bd3bbdc3743f5cc20c280f78610a9858f1f99b49e2751fea170a5086b5c7f"
     },
     {
       "id": "subsystem-documentation",
@@ -52,7 +57,7 @@
     }
   ],
   "canonical_project": "fork-sync-all",
-  "contract_sha256": "01e72e5e147879ecdff38a0a73ae9ff9e0876896e3ea266f8983ee89fbb72194",
+  "contract_sha256": "5f5bd3bbdc3743f5cc20c280f78610a9858f1f99b49e2751fea170a5086b5c7f",
   "schema_version": 1,
   "source_revision": "readme-subsystem-v1.1.0",
   "subsystem_version": "1.1.0"
