@@ -107,12 +107,24 @@ check_deps() {
 # Returns the default branch of a cloned repo
 detect_default_branch() {
   local repo_dir="$1"
-  # Try symbolic-ref first (works on non-bare clones)
-  git -C "$repo_dir" symbolic-ref refs/remotes/origin/HEAD 2>/dev/null \
-    | sed 's|refs/remotes/origin/||' \
-    || git -C "$repo_dir" remote show origin 2>/dev/null \
-       | grep 'HEAD branch' | awk '{print $NF}' \
-    || echo "main"
+  # filter-repo removes the origin remote; the checked-out branch still
+  # identifies the source default branch after history rewriting.
+  local current_branch
+  current_branch=$(git -C "$repo_dir" symbolic-ref --quiet --short HEAD 2>/dev/null || true)
+  if [[ -n "$current_branch" ]]; then
+    printf '%s\\n' "$current_branch"
+    return 0
+  fi
+  # For an unmodified clone, prefer its remote default-branch symbolic ref.
+  local remote_branch
+  remote_branch=$(git -C "$repo_dir" symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null || true)
+  if [[ "$remote_branch" == refs/remotes/origin/* ]]; then
+    printf '%s\\n' "${remote_branch#refs/remotes/origin/}"
+    return 0
+  fi
+  git -C "$repo_dir" remote show origin 2>/dev/null \
+    | awk '/HEAD branch:/ {print $NF; found=1} END {if (!found) exit 1}' \
+    || return 1
 }
 
 # Map a source branch name to a destination branch using BRANCH_MAP JSON
