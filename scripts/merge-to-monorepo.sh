@@ -421,7 +421,7 @@ declare -a urls=()
 declare -a subdirs=()
 declare -A seen_subdirs=()
 while IFS= read -r line || [[ -n "$line" ]]; do
-  line="${line%%}"
+  line="${line%%$'\r'}"
   [[ -z "${line//[[:space:]]/}" || "$line" =~ ^[[:space:]]*# ]] && continue
   read -r url subdir extra <<< "$line"
   [[ -n "$url" && -n "$subdir" && -z "${extra:-}" ]] \\
