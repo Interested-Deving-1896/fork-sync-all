@@ -6,6 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "trigger-readme-update.sh"
+UPDATER = ROOT / "scripts" / "update-readmes.sh"
 
 
 class ReadmeTriggerSafetyTests(unittest.TestCase):
@@ -29,6 +30,15 @@ class ReadmeTriggerSafetyTests(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("without forcing static README migration", source)
         self.assertIn("do not call workflow_dispatch", source)
+
+    def test_static_readme_migration_requires_explicit_opt_in(self):
+        source = UPDATER.read_text(encoding="utf-8")
+        guard = 'if [[ "$FORCE_REWRITE" != "true" ]]; then'
+        self.assertIn(guard, source)
+        guard_position = source.index(guard)
+        rewrite_position = source.index('updated_content=$(rewrite_readme', guard_position)
+        self.assertLess(guard_position, rewrite_position)
+        self.assertIn('report_repo "$repo" "NEEDS REVIEW"', source[guard_position:rewrite_position])
 
 
 if __name__ == "__main__":
