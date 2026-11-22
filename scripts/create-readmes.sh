@@ -167,6 +167,43 @@ collect_repo_context() {
   echo -e "$context"
 }
 
+
+# Render a target repository's Origins section using the same validated
+# provenance model as the regular README updater. A malformed structured
+# manifest aborts creation rather than publishing a misleading placeholder.
+generate_origins() {
+  local owner="$1" repo="$2"
+  local script_dir origins_meta origins_content="" provenance_meta provenance_content=""
+
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  origins_meta=$(gh_get "${GH_API}/repos/${owner}/${repo}/contents/dep-graph/origins.md" 2>/dev/null) || origins_meta=""
+  if echo "$origins_meta" | jq -e '.content' > /dev/null 2>&1; then
+    origins_content=$(echo "$origins_meta" | jq -r '.content' | tr -d '\\n' | base64 -d 2>/dev/null) || return 1
+    origins_content=$(echo "$origins_content" | sed '1{/^# /d}')
+  fi
+
+  provenance_meta=$(gh_get "${GH_API}/repos/${owner}/${repo}/contents/dep-graph/provenance.yml" 2>/dev/null) || provenance_meta=""
+  if echo "$provenance_meta" | jq -e '.content' > /dev/null 2>&1; then
+    local raw_yml
+    raw_yml=$(echo "$provenance_meta" | jq -r '.content' | tr -d '\\n' | base64 -d 2>/dev/null) || return 1
+    provenance_content=$(printf '%s' "$raw_yml" | python3 "${script_dir}/render-origins.py" 2>/dev/null) || {
+      warn "  Invalid provenance.yml for ${owner}/${repo}; refusing to create README."
+      return 1
+    }
+  fi
+
+  if [[ -n "$provenance_content" && -n "$origins_content" ]]; then
+    printf '%s\\n\\n---\\n\\n%s\\n' "$provenance_content" "$origins_content"
+  elif [[ -n "$provenance_content" ]]; then
+    printf '%s\\n' "$provenance_content"
+  elif [[ -n "$origins_content" ]]; then
+    printf '%s\\n' "$origins_content"
+  else
+    printf '%s\\n' "_Original project — no upstream influences recorded._"
+  fi
+}
+
 # ── README builder ────────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT='You are a technical writer for an open-source infrastructure project.
@@ -214,8 +251,9 @@ build_readme() {
   # README content. Do NOT emit anything to stdout except the final README.
   # Use info()/warn() (both write to stderr) for logging, never bare echo/printf.
 
-  local what_it_does architecture ci_section mirror_chain badge_line
+  local what_it_does architecture ci_section mirror_chain badge_line origins
   badge_line=$(readme_agent_badges "https://github.com/${owner}/${repo}") || return 1
+  origins=$(generate_origins "$owner" "$repo") || return 1
 
   what_it_does=$(llm_ask "$SYSTEM_PROMPT" \
     "Write a 2-4 sentence description of what this project does. Focus on the problem it solves.
@@ -283,7 +321,7 @@ $(ai_section "contributors" "_Contributors pending._")
 
 ## Origins
 
-$(ai_section "origins" "_No dependency graph found._")
+$(ai_section "origins" "${origins}")
 
 ## Resources
 
