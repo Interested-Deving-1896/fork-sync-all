@@ -1,4 +1,4 @@
-# Example only: consumers copy this file and adapt the API entries locally.
+# Example composition. Replace the UAAPI fixture with the pinned consumer copy.
 schema_version: "1.0"
 collision_policy: reject
 apis:
@@ -8,13 +8,9 @@ apis:
     contract_version: "1"
     enabled: true
     order: 10
-    routes_file: fsa-api/uaa/config/routes.yml
-    capabilities:
-      - health
-      - filesystem
-      - os
-      - ai
-      - github
+    routes_file: fsa-api/multi-api/fixtures/uaapi-routes.yml
+    adapter_root: fsa-api/multi-api/fixtures/uaapi
+    capabilities: [health, filesystem, os, ai, github]
 
   - id: fsa-api
     owner: Interested-Deving-1896/fork-sync-all
@@ -23,13 +19,11 @@ apis:
     enabled: true
     order: 20
     routes_file: fsa-api/config/fsa-routes.yml
-    capabilities:
-      - fork-sync
-      - repository-lifecycle
-      - workflow-orchestration
+    adapter_root: fsa-api
+    capabilities: [fork-sync, repository-lifecycle, workflow-orchestration]
 
-  # Downstream example. BDFS supplies this manifest and its adapter scripts.
-  # It is intentionally disabled here because this file is an FSA example.
+  # Downstream BDFS consumer entry. Enable only after BDFS supplies the routes
+  # and adapter tree; the FSA template must not overwrite either.
   - id: bdfs-api
     owner: Interested-Deving-1896/btrfs-dwarfs-framework
     role: extension
@@ -38,8 +32,5 @@ apis:
     order: 30
     route_prefix: /api/bdfs
     routes_file: integrations/fsa-api/config/routes.yml
-    capabilities:
-      - integration-registry
-      - provenance
-      - compatibility
-      - bdfs-artifacts
+    adapter_root: integrations/fsa-api
+    capabilities: [integration-registry, provenance, compatibility, bdfs-artifacts]
