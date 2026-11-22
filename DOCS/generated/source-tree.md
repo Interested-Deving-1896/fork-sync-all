@@ -1,6 +1,6 @@
 # Source Tree
 
-> Auto-generated 2026-11-18 by `scripts/generate-book-pages.py`
+> Auto-generated 2026-11-22 by `scripts/generate-book-pages.py`
 
 Complete directory and file index of the fork-sync-all source hierarchy.
 Click any path to view it on GitHub.
@@ -283,6 +283,7 @@ Click any path to view it on GitHub.
 | [`rate-limit-status.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/rate-limit-status.yml) |  |
 | [`readme-subsystem-status.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-subsystem-status.yml) |  |
 | [`readme-subsystem.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-subsystem.yml) |  |
+| [`readme-trigger-safety.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-trigger-safety.yml) |  |
 | [`readme-updater-validation.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-updater-validation.yml) |  |
 | [`readme-wizard.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-wizard.yml) |  |
 | [`rebase-lts.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/rebase-lts.yml) |  |
@@ -1570,6 +1571,7 @@ Click any path to view it on GitHub.
 | [`test_push_with_rebase_retry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_push_with_rebase_retry.py) |  |
 | [`test_readme_llm_retry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_readme_llm_retry.py) |  |
 | [`test_readme_subsystem.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_readme_subsystem.py) |  |
+| [`test_readme_trigger_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_readme_trigger_safety.py) |  |
 | [`test_render_profile_readmes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_render_profile_readmes.py) |  |
 | [`test_repair_readme_structure.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_repair_readme_structure.py) |  |
 | [`test_shell_tools_workflows.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_shell_tools_workflows.py) |  |
