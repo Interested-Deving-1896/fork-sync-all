@@ -199,6 +199,51 @@ pa_api_request() {
   done
 }
 
+# ── pa_api_status ─────────────────────────────────────────────────────────────
+# Status-only counterpart to pa_api_request. Prints the HTTP status code while
+# retaining the adapter's authentication and bounded rate-limit retry policy.
+pa_api_status() {
+  local method="${1:-GET}" url="${2:-}"
+  [[ -n "$url" ]] || { _pa_warn "pa_api_status requires METHOD and URL"; return 2; }
+  shift 2
+  local max_retries=3 attempt=0
+
+  while true; do
+    local http_code
+    http_code=$(curl -sS -o /dev/null -w "%{http_code}" \
+      -X "$method" \
+      -D "$_PA_HEADER_TMP" \
+      -H "$PA_AUTH_HEADER" \
+      -H "Accept: application/json" \
+      "$@" "$url" 2>/dev/null) || http_code="000"
+
+    if [[ "$http_code" == "429" || "$http_code" == "403" ]]; then
+      (( attempt++ )) || true
+      if (( attempt > max_retries )); then
+        _pa_warn "API $method ${url} failed after ${max_retries} retries (HTTP ${http_code})"
+        echo "$http_code"
+        return 1
+      fi
+      local reset now wait=60
+      reset=$(grep -i "x-ratelimit-reset:\\|ratelimit-reset:" "$_PA_HEADER_TMP" 2>/dev/null \
+        | tr -d '\\r' | awk '{print $2}' | head -1)
+      now=$(date +%s)
+      if [[ -n "$reset" && "$reset" =~ ^[0-9]+$ ]]; then
+        wait=$(( reset - now + 5 ))
+        (( wait < 5 )) && wait=5
+        (( wait > 3700 )) && wait=60
+      fi
+      _pa_warn "Rate limited (HTTP ${http_code}) — sleeping ${wait}s (attempt ${attempt}/${max_retries})"
+      sleep "$wait"
+      continue
+    fi
+
+    echo "$http_code"
+    [[ "$http_code" =~ ^2 ]] && return 0
+    return 1
+  done
+}
+
 # ── pa_api_get ────────────────────────────────────────────────────────────────
 # Backward-compatible GET helper. New code that needs another HTTP method
 # should call pa_api_request directly.
