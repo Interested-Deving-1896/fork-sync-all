@@ -147,6 +147,11 @@ def record_operation(
     with lock_path.open("a", encoding="utf-8") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         events = _load_events(ledger)
+        if parent_operation_id and not correlation_id:
+            for parent_event in reversed(events):
+                if parent_event.get("operation_id") == parent_operation_id:
+                    event["correlation_id"] = parent_event.get("correlation_id") or event["correlation_id"]
+                    break
         recent = [
             item for item in events
             if timestamp - float(item.get("timestamp", 0)) <= window_seconds
