@@ -10,7 +10,7 @@ export CURL_CALL_LOG="${tmp_dir}/curl.log"
 
 cat >"${tmp_dir}/curl" <<'MOCK_CURL'
 #!/usr/bin/env bash
-printf '%s\\n' "$*" >>"$CURL_CALL_LOG"
+printf '%s\n' "$*" >>"$CURL_CALL_LOG"
 header_file=""
 output_file=""
 while (($#)); do
@@ -21,12 +21,12 @@ while (($#)); do
     *) shift ;;
   esac
 done
-[[ -n "$header_file" ]] && printf 'HTTP/1.1 200 OK\\r\\n' >"$header_file"
-[[ "$output_file" == "/dev/null" ]] || printf '{"ok":true}\\n'
+[[ -n "$header_file" ]] && printf 'HTTP/1.1 200 OK\r\n' >"$header_file"
+[[ "$output_file" == "/dev/null" ]] || printf '{"ok":true}\n'
 if [[ "$output_file" == "/dev/null" ]]; then
   printf '200'
 else
-  printf '\\n200'
+  printf '\n200'
 fi
 MOCK_CURL
 chmod +x "${tmp_dir}/curl"
