@@ -26,4 +26,4 @@ jobs:
       - name: Validate shell syntax
         run: bash -n scripts/trigger-readme-update.sh
       - name: Run dispatcher safety regression tests
-        run: python3 -m unittest tests/test_readme_trigger_safety.py -v
+        run: python3 tests/test_readme_trigger_safety.py -v
