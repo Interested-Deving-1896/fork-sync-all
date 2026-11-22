@@ -1,7 +1,8 @@
 # Provider-neutral Preflight and Postflight engines
 
-**Status:** deterministic offline core plus read-only snapshot normalization. Not a
-production interception, authorization, dispatch, or remediation service.
+**Status:** deterministic offline core plus read-only snapshot normalization and
+a read-only adapter to the canonical agent budget governor. Not a production
+interception, authorization, dispatch, or remediation service.
 
 ## Architecture
 
@@ -49,10 +50,32 @@ Unknown adapter IDs, evidence kinds, malformed timestamps, duplicate IDs,
 revision mismatches and digest tampering are rejected or downgraded. These
 adapters are an offline normalization seam, not live provider integrations.
 
+## Canonical budget-governor integration
+
+scripts/operation_budget_adapter.py connects preflight to the existing
+scripts/agent-budget-governor.py state machine and config/agent-budget.yml policy.
+The CLI accepts an optional `budget_check` object containing a configured
+provider, a normalized governor state snapshot (or null), and an optional task
+or explicit required-unit estimate. It calls the canonical governor's policy,
+freshness, reserve, hysteresis and admission logic; it does not implement a
+second budget policy.
+
+Unknown, stale, malformed, paused or insufficient budget state fails closed
+and adds a preflight blocker. An allowed decision is included in the preflight
+result but still adds a warning because the supplied state snapshot's source
+authenticity is not independently attested by this adapter. The result marks
+that the provider was not observed and no state was mutated.
+
+This is deliberately not a live budget observer: it does not call provider APIs,
+read repository variables or secrets, persist state, update variables, pause or
+resume agents, or authorize work. The existing budget governor remains the sole
+policy authority. A trusted read-only collector/attestation path is still
+required before the snapshot can be treated as authoritative.
+
 ## Safety and authority
 
-- The core and snapshot adapters are offline and perform no network, credential,
-  model, workflow or repository action.
+- The core, evidence adapters and budget adapter are offline and perform no
+  network, credential, model, workflow or repository action.
 - Preflight never authorizes an operation. Existing Global Authorization Gate,
   human approvals, protected workflows and canonical budget/quota controls remain
   authoritative.
@@ -76,13 +99,13 @@ firmware.
 
 ## Current limitations and next integration steps
 
-This slice validates the operation/evidence contract, evaluates supplied
-evidence, and normalizes offline snapshots. It does not yet collect evidence
-from GitHub/GitLab, Origins, CI, artifacts, runners, Android/AOSP or Samsung
-systems. It does not yet bind to the existing budget governor or Global
-Authorization Gate. Live collectors and authority integrations must be added
-incrementally and tested against their canonical authorities before the engine
-can be called end-to-end or production-ready.
+This increment now evaluates caller-supplied budget state through the canonical
+governor. It still does not collect evidence live from GitHub/GitLab, Origins,
+CI, artifacts, runners, Android/AOSP or Samsung systems; authenticate evidence
+collectors; or connect to a concrete Global Authorization Gate implementation.
+Live collectors and authority integrations must be added incrementally and
+tested against their canonical authorities before the engine can be called
+end-to-end or production-ready.
 
 The Origins-first agent contract in PR #1058 is one optional evidence source,
 not a second lifecycle authority. PR #1054 supplies the shared Origins parser
