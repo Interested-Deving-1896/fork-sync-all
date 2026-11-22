@@ -112,7 +112,7 @@ def test_default_branch_detection_survives_filter_repo_removing_origin(tmp_path)
     import re
     import subprocess
 
-    match = re.search(r"detect_default_branch\\(\\) \\{.*?\\n\\}", IMPORTER, re.S)
+    match = re.search(r"detect_default_branch\(\) \{.*?\n\}", IMPORTER, re.S)
     assert match, "detect_default_branch function must remain available"
     repo = tmp_path / "source"
     repo.mkdir()
