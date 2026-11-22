@@ -415,6 +415,10 @@ sequential_merge() {
     return 1
   fi
   git -C "$mono_dir" remote remove "$remote_name" 2>/dev/null || true
+  # Every mapped destination branch must be published, not just MONOREPO_BRANCH.
+  if [[ ! " ${publish_branches[*]:-} " =~ " ${dest_branch} " ]]; then
+    publish_branches+=("$dest_branch")
+  fi
   return 0
 }
 
@@ -490,6 +494,9 @@ fi
 setup_monorepo "$mono_dir"
 info "All ${total} sources prepared; beginning destination integration."
 merged=0
+# Track all destination branches touched by sequential imports. The configured
+# monorepo branch is retained as the baseline even when every source is mapped.
+publish_branches=("$MONOREPO_BRANCH")
 
 if [[ "$NPARENT" == "true" ]]; then
   if nparent_merge "$mono_dir" "${src_dirs[@]}"; then
@@ -516,10 +523,14 @@ fi
 # Fast-forward-only push. Divergence requires operator review; never force-push.
 info "Pushing monorepo to GitHub ..."
 local_mono_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
+declare -a push_refspecs=()
+for branch_name in "${publish_branches[@]}"; do
+  push_refspecs+=("refs/heads/${branch_name}:refs/heads/${branch_name}")
+done
 git -C "$mono_dir" push "$local_mono_url" \
-  "refs/heads/${MONOREPO_BRANCH}:refs/heads/${MONOREPO_BRANCH}" \
-  --tags \
   --atomic \
+  "${push_refspecs[@]}" \
+  --tags \
   2>&1 | sanitize \
   || error "Destination push rejected; force-push is prohibited"
 
