@@ -116,7 +116,7 @@ def record_operation(
         "repository": repository,
     }
     operation_hash = _canonical_hash(identity)
-    progress_hash = _canonical_hash(progress)
+    progress_hash = _canonical_hash({"progress": progress, "state_after": state_after})
     event = {
         "schema_version": SCHEMA_VERSION,
         "operation_id": str(uuid.uuid4()),
