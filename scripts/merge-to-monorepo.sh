@@ -421,7 +421,121 @@ declare -a urls=()
 declare -a subdirs=()
 declare -A seen_subdirs=()
 while IFS= read -r line || [[ -n "$line" ]]; do
-  line="${line%%$'\\r'}"
+  line="${line%%}"
+  [[ -z "${line//[[:space:]]/}" || "$line" =~ ^[[:space:]]*# ]] && continue
+  read -r url subdir extra <<< "$line"
+  [[ -n "$url" && -n "$subdir" && -z "${extra:-}" ]] \\
+    || error "Invalid REPOS entry; expected exactly: https://github.com/OWNER/REPO[.git] SUBDIR"
+  [[ "$url" =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$ ]] \\
+    || error "Unsupported source URL: only HTTPS github.com repository URLs are accepted"
+  [[ "$subdir" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ && "$subdir" != "." && "$subdir" != *"/../"* && "$subdir" != ../* && "$subdir" != */.. && "$subdir" != *"/./"* ]] \\
+    || error "Unsafe destination subdirectory: $subdir"
+  [[ -z "${seen_subdirs[$subdir]:-}" ]] || error "Duplicate destination subdirectory: $subdir"
+  seen_subdirs[$subdir]=1
+  urls+=("$url")
+  subdirs+=("$subdir")
+done <<< "$REPOS"
+[[ ${#urls[@]} -gt 0 ]] || error "REPOS contains no valid source entries"
+git check-ref-format --branch "$MONOREPO_BRANCH" >/dev/null 2>&1 \\
+  || error "Invalid MONOREPO_BRANCH: $MONOREPO_BRANCH"
+python3 -c 'import json,sys; v=json.loads(sys.argv[1]); assert isinstance(v,dict) and all(isinstance(k,str) and isinstance(x,str) for k,x in v.items())' "$BRANCH_MAP" \\
+  || error "BRANCH_MAP must be a JSON object of string branch names"
+while IFS= read -r branch_name; do
+  [[ -z "$branch_name" ]] && continue
+  git check-ref-format --branch "$branch_name" >/dev/null 2>&1 \\
+    || error "Invalid branch in BRANCH_MAP: $branch_name"
+done < <(python3 -c 'import json,sys; print("\n".join(list(json.loads(sys.argv[1]).keys()) + list(json.loads(sys.argv[1]).values())))' "$BRANCH_MAP")
+total=${#urls[@]}
+info "Preflight passed for ${total} source repositories."
+
+# Prepare and verify every source before destination setup. A bad source must
+# never create or mutate the destination repository.
+src_dirs=()
+src_subdirs=()
+src_urls=()
+failed=0
+for (( idx=0; idx<total; idx++ )); do
+  url="${urls[$idx]}"
+  subdir="${subdirs[$idx]}"
+  src_dir="${workspace}/src-${idx}"
+  mkdir -p "$src_dir"
+  info "── [preparing $(( idx+1 ))/${total}] ${url} → ${subdir}/ ──"
+  if ! prepare_source_repo "$url" "$subdir" "$src_dir"; then
+    (( failed++ ))
+    continue
+  fi
+  src_dirs+=("$src_dir")
+  src_subdirs+=("$subdir")
+  src_urls+=("$url")
+done
+
+if [[ "$failed" -ne 0 || ${#src_dirs[@]} -ne "$total" ]]; then
+  error "Source preparation incomplete (${#src_dirs[@]}/${total} prepared, ${failed} failed); destination was not created, cloned, or pushed"
+fi
+
+# Destination setup is delayed until every source clone, LFS fetch, and history
+# rewrite has succeeded.
+setup_monorepo "$mono_dir"
+info "All ${total} sources prepared; beginning destination integration."
+merged=0
+
+if [[ "$NPARENT" == "true" ]]; then
+  if nparent_merge "$mono_dir" "${src_dirs[@]}"; then
+    merged="$total"
+    info "N-parent merge complete."
+  else
+    error "N-parent merge failed; refusing sequential fallback or destination push"
+  fi
+else
+  for (( idx=0; idx<total; idx++ )); do
+    if sequential_merge "$mono_dir" "${src_dirs[$idx]}" "${src_subdirs[$idx]}" "${src_urls[$idx]}"; then
+      (( merged++ ))
+    else
+      error "Sequential merge failed; refusing destination push"
+    fi
+  done
+fi
+
+# Never publish an incomplete import.
+if [[ "$merged" -ne "$total" ]]; then
+  error "Import incomplete (merged: ${merged}/${total}); destination was not pushed"
+fi
+
+# Fast-forward-only push. Divergence requires operator review; never force-push.
+info "Pushing monorepo to GitHub ..."
+local_mono_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
+git -C "$mono_dir" push "$local_mono_url" \
+  "refs/heads/${MONOREPO_BRANCH}:refs/heads/${MONOREPO_BRANCH}" \
+  --tags \
+  --atomic \
+  2>&1 | sanitize \
+  || error "Destination push rejected; force-push is prohibited"
+
+echo ""
+info "Complete — merged: ${merged} | failed: ${failed}"
+
+# ── Optionally register monorepo in OSP mirror chain ─────────────────────────
+if [[ "$MIRROR_MONOREPO" == "true" && "$failed" -eq 0 ]]; then
+  info "Dispatching add-mirror-repo for ${MONOREPO_NAME}..."
+  _mono_url="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}"
+  _dispatch_body=$(printf '{"ref":"main","inputs":{"repo_url":"%s"}}' "$_mono_url")
+  _dispatch_http=$(curl -sf -w "%{http_code}" -o /dev/null \
+    -X POST \
+    -H "Authorization: token ${GH_TOKEN}" \
+    -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/json" \
+    "${GH_API}/repos/${MONOREPO_OWNER}/fork-sync-all/actions/workflows/add-mirror-repo.yml/dispatches" \
+    -d "$_dispatch_body" || echo "000")
+  if [[ "$_dispatch_http" == "204" ]]; then
+    info "  add-mirror-repo dispatched — monorepo will enter OSP mirror chain."
+  else
+    warn "  Could not dispatch add-mirror-repo (HTTP ${_dispatch_http}) — register manually."
+  fi
+fi
+
+budget_report
+[[ "$failed" -eq 0 ]] || exit 1
+\r'}"
   [[ -z "${line//[[:space:]]/}" || "$line" =~ ^[[:space:]]*# ]] && continue
   read -r url subdir extra <<< "$line"
   [[ -n "$url" && -n "$subdir" && -z "${extra:-}" ]] \\
