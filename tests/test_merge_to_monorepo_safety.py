@@ -125,7 +125,7 @@ def test_default_branch_detection_survives_filter_repo_removing_origin(tmp_path)
         ["git", "-C", str(repo), "config", "user.email", "test@example.invalid"],
         check=True,
     )
-    (repo / "README.md").write_text("source\\n")
+    (repo / "README.md").write_text("source" + chr(10))
     subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True)
     subprocess.run(
         ["git", "-C", str(repo), "commit", "--quiet", "-m", "initial"],
@@ -134,7 +134,7 @@ def test_default_branch_detection_survives_filter_repo_removing_origin(tmp_path)
     # The rewritten clone has no origin remote; its checked-out branch must
     # still be detected rather than silently assuming main.
     result = subprocess.run(
-        ["bash", "-c", match.group(0) + '\\ndetect_default_branch "$1"\\n', "_", str(repo)],
+        ["bash", "-c", match.group(0) + chr(10) + 'detect_default_branch "$1"' + chr(10), "_", str(repo)],
         check=True,
         capture_output=True,
         text=True,
