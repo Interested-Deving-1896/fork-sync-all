@@ -87,6 +87,7 @@ class LoopGuardTests(unittest.TestCase):
         result = self.record(parent_operation_id=first["operation_id"])
         self.assertTrue(result["causal_cycle"])
         self.assertIn("causal-cycle", result["classifications"])
+        self.assertEqual(result["correlation_id"], first["correlation_id"])
 
     def test_retry_budget_exhaustion_is_observed(self):
         result = self.record(attempt=4, max_attempts=4)
