@@ -25,6 +25,14 @@ The first executable slice is now part of this proposal branch:
   rejected rather than silently accepted.
 - `scripts/generate-dep-graph.sh` uses the shared validator and stops when
   structured provenance is invalid.
+- `scripts/readme_origins.py` extracts repository links from only the README
+  `## Origins` section into deterministic host/slug/URL records. It does not
+  infer relationship or build semantics.
+- `scripts/generate-dep-graph.sh` and `scripts/sync-upstream-sources.sh` now
+  consume that same extractor; the sync script retains its external-only
+  filtering and existing operational safeguards.
+- Regression tests cover section boundaries, GitHub/KDE/GitLab references,
+  internal owner classification, duplicate links, and the sync exclusions.
 - Validate Config runs the manifest validator and parser unit tests.
 
 This is not yet a universal engine API. Existing consumers must be migrated
@@ -161,7 +169,8 @@ live service or worker.
 - [x] Add schema and CI validation for the structured Origins and engine manifests.
 - [x] Implement a shared read-only Origins parser/normalizer with tests.
 - [x] Migrate dependency-graph provenance validation to the shared parser.
-- [ ] Migrate README Origins extraction and remaining operational consumers.
+- [x] Migrate README Origins extraction in the dependency-graph generator and upstream-sync consumer to the shared read-only extractor.
+- [ ] Audit any remaining Origins consumers and migrate them with behavior-preserving tests.
 - [ ] Complete the inventory of workflows, scripts, APIs, and engine boundaries.
 - [x] Add a CI validator for manifest shape, interface/test targets, lifecycle,
       and known Origins references.
