@@ -31,6 +31,10 @@ The first executable slice is now part of this proposal branch:
 - `scripts/generate-dep-graph.sh` and `scripts/sync-upstream-sources.sh` now
   consume that same extractor; the sync script retains its external-only
   filtering and existing operational safeguards.
+- `scripts/render-origins.py` renders structured provenance through the shared
+  validator/normalizer. `scripts/update-readmes.sh` now uses it instead of a
+  separate permissive YAML parser and refuses to rewrite a README when the
+  structured provenance is invalid.
 - Regression tests cover section boundaries, GitHub/KDE/GitLab references,
   internal owner classification, duplicate links, and the sync exclusions.
 - Validate Config runs the manifest validator and parser unit tests.
