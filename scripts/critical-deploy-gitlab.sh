@@ -45,9 +45,7 @@ set -uo pipefail
 
 GL_API="https://gitlab.com/api/v4"
 
-# Use the shared provider-neutral REST transport for GitLab API calls.
-# Cancellation and schedule status-only calls remain separate until the
-# adapter exposes an HTTP-status contract that preserves their semantics.
+# Use the shared provider-neutral REST transport for all GitLab API calls.
 # shellcheck source=scripts/includes/platform-adapter.sh
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/includes/platform-adapter.sh"
@@ -165,9 +163,7 @@ if [[ "$CLEAR_PIPELINES" == "true" ]]; then
     cancelled=0
     while IFS= read -r pid; do
       [[ -z "$pid" ]] && continue
-      http_code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
-        -H "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
-        "${GL_API}/projects/${GL_PROJECT_ID}/pipelines/${pid}/cancel")
+      http_code=$(pa_api_status POST "${GL_API}/projects/${GL_PROJECT_ID}/pipelines/${pid}/cancel" || true)
       if [[ "$http_code" == "200" ]]; then
         info "  Cancelled pipeline ${pid}"
         (( cancelled++ )) || true
