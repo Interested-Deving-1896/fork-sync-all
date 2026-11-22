@@ -179,14 +179,14 @@ generate_origins() {
 
   origins_meta=$(gh_get "${GH_API}/repos/${owner}/${repo}/contents/dep-graph/origins.md" 2>/dev/null) || origins_meta=""
   if echo "$origins_meta" | jq -e '.content' > /dev/null 2>&1; then
-    origins_content=$(echo "$origins_meta" | jq -r '.content' | tr -d '\\n' | base64 -d 2>/dev/null) || return 1
+    origins_content=$(echo "$origins_meta" | jq -r '.content' | tr -d '\n' | base64 -d 2>/dev/null) || return 1
     origins_content=$(echo "$origins_content" | sed '1{/^# /d}')
   fi
 
   provenance_meta=$(gh_get "${GH_API}/repos/${owner}/${repo}/contents/dep-graph/provenance.yml" 2>/dev/null) || provenance_meta=""
   if echo "$provenance_meta" | jq -e '.content' > /dev/null 2>&1; then
     local raw_yml
-    raw_yml=$(echo "$provenance_meta" | jq -r '.content' | tr -d '\\n' | base64 -d 2>/dev/null) || return 1
+    raw_yml=$(echo "$provenance_meta" | jq -r '.content' | tr -d '\n' | base64 -d 2>/dev/null) || return 1
     provenance_content=$(printf '%s' "$raw_yml" | python3 "${script_dir}/render-origins.py" 2>/dev/null) || {
       warn "  Invalid provenance.yml for ${owner}/${repo}; refusing to create README."
       return 1
@@ -194,13 +194,13 @@ generate_origins() {
   fi
 
   if [[ -n "$provenance_content" && -n "$origins_content" ]]; then
-    printf '%s\\n\\n---\\n\\n%s\\n' "$provenance_content" "$origins_content"
+    printf '%s\n\n---\n\n%s\n' "$provenance_content" "$origins_content"
   elif [[ -n "$provenance_content" ]]; then
-    printf '%s\\n' "$provenance_content"
+    printf '%s\n' "$provenance_content"
   elif [[ -n "$origins_content" ]]; then
-    printf '%s\\n' "$origins_content"
+    printf '%s\n' "$origins_content"
   else
-    printf '%s\\n' "_Original project — no upstream influences recorded._"
+    printf '%s\n' "_Original project — no upstream influences recorded._"
   fi
 }
 
