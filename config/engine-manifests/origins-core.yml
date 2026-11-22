@@ -8,10 +8,12 @@ capabilities:
   - validate-origin-identities
   - normalize-provenance-deterministically
   - extract-readme-references-without-inference
+  - render-validated-provenance-markdown
 interfaces:
   - python-module:scripts/origins.py
   - cli:scripts/validate-origins.py
   - cli:scripts/readme_origins.py
+  - cli:scripts/render-origins.py
 origins:
   mode: original
   references: []
@@ -43,4 +45,4 @@ validation:
   evidence:
     - workflow:Validate Config
 dependencies: []
-notes: Read-only parser and extractor. README links retain descriptive host/slug/URL only; no relationship or build semantics are inferred. Provenance records never authorize clone, execution, network, writes, deployment, or remote execution.
+notes: Read-only parser, extractor, and validated Markdown renderer. README links retain descriptive host/slug/URL only; no relationship or build semantics are inferred. Provenance records never authorize clone, execution, network, writes, deployment, or remote execution.
