@@ -9,11 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from enum import StrEnum
+from enum import Enum
 from typing import Mapping
 
 
-class Outcome(StrEnum):
+class Outcome(str, Enum):
     REACHABLE = "reachable"
     NOT_FOUND = "not_found"
     BLOCKED_OR_RESTRICTED = "blocked_or_restricted"
