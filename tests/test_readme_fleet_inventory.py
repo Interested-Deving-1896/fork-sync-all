@@ -1,6 +1,13 @@
+import importlib.util
 import unittest
+from pathlib import Path
 
-from scripts.readme_fleet_inventory import build_inventory
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "readme-fleet-inventory.py"
+SPEC = importlib.util.spec_from_file_location("readme_fleet_inventory", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+build_inventory = MODULE.build_inventory
 
 
 class FleetInventoryTests(unittest.TestCase):
