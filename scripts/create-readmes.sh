@@ -200,7 +200,7 @@ generate_origins() {
   elif [[ -n "$origins_content" ]]; then
     printf '%s\n' "$origins_content"
   else
-    printf '%s\n' "No Origins data is published for this repository._"
+    printf '%s\n' "_No Origins data is published for this repository._"
   fi
 }
 
