@@ -172,7 +172,7 @@ def record_operation(
         event["classifications"] = classifications
         events.append(event)
         events = events[-max_events:]
-        serialized = [json.dumps(item, sort_keys=True) + "\\n" for item in events]
+        serialized = [json.dumps(item, sort_keys=True) + "\n" for item in events]
         total_bytes = sum(len(line.encode("utf-8")) for line in serialized)
         while serialized and total_bytes > MAX_LEDGER_BYTES:
             if len(serialized) == 1:
@@ -184,8 +184,8 @@ def record_operation(
         fd, temporary_name = tempfile.mkstemp(prefix=ledger.name + ".", dir=str(ledger.parent))
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as output:
-                for item in events:
-                    output.write(json.dumps(item, sort_keys=True) + "\n")
+                for line in serialized:
+                    output.write(line)
                 output.flush()
                 os.fsync(output.fileno())
             os.replace(temporary_name, ledger)
