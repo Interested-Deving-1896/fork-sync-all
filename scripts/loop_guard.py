@@ -26,6 +26,7 @@ DEFAULT_THRESHOLD = 3
 DEFAULT_MAX_EVENTS = 5000
 MAX_LEDGER_BYTES = 4 * 1024 * 1024
 MAX_RETAINED_EVENTS = 50000
+MAX_FIELD_CHARS = 2048
 
 
 def _canonical_hash(value: Any) -> str:
@@ -100,6 +101,12 @@ def record_operation(
     """Append an event and report repeated identical work with unchanged progress."""
     if not all((engine, action, target, request_fingerprint)):
         raise ValueError("engine, action, target, and request_fingerprint are required")
+    text_fields = (
+        engine, action, target, request_fingerprint, progress, provider, repository,
+        actor, correlation_id, parent_operation_id, state_before, state_after, evidence_ref,
+    )
+    if any(len(value) > MAX_FIELD_CHARS for value in text_fields):
+        raise ValueError(f"operation metadata fields must be <= {MAX_FIELD_CHARS} characters")
     if window_seconds < 1 or threshold < 2 or not 1 <= max_events <= MAX_RETAINED_EVENTS:
         raise ValueError(f"window_seconds must be positive, threshold >= 2, and max_events <= {MAX_RETAINED_EVENTS}")
     if attempt < 1 or (max_attempts is not None and max_attempts < 1):
@@ -165,6 +172,14 @@ def record_operation(
         event["classifications"] = classifications
         events.append(event)
         events = events[-max_events:]
+        serialized = [json.dumps(item, sort_keys=True) + "\\n" for item in events]
+        total_bytes = sum(len(line.encode("utf-8")) for line in serialized)
+        while serialized and total_bytes > MAX_LEDGER_BYTES:
+            if len(serialized) == 1:
+                raise ValueError("single event exceeds ledger byte safety limit")
+            removed = serialized.pop(0)
+            events.pop(0)
+            total_bytes -= len(removed.encode("utf-8"))
 
         fd, temporary_name = tempfile.mkstemp(prefix=ledger.name + ".", dir=str(ledger.parent))
         try:
