@@ -209,11 +209,9 @@ for s in json.load(sys.stdin):
     else
       while IFS=" " read -r sid _rest; do
         [[ -z "$sid" ]] && continue
-        http_code=$(curl -s -o /dev/null -w "%{http_code}" -X PUT \
-          -H "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
-          -H "Content-Type: application/json" \
-          "${GL_API}/projects/${GL_PROJECT_ID}/pipeline_schedules/${sid}" \
-          -d "{\"active\": ${active_val}}")
+        http_code=$(pa_api_status PUT "\${GL_API}/projects/\${GL_PROJECT_ID}/pipeline_schedules/\${sid}" \
+          --header "Content-Type: application/json" \
+          --data "{\"active\": \${active_val}}" || true)
         if [[ "$http_code" == "200" ]]; then
           info "  ${action^}d schedule ${sid}"
         else
