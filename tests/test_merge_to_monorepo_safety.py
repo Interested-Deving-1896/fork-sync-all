@@ -84,3 +84,14 @@ def test_branch_map_is_passed_as_data_not_interpolated_python_source():
     assert '"$BRANCH_MAP" "$src" "$MONOREPO_BRANCH"' in branch_map
     assert "json.loads('${BRANCH_MAP}')" not in branch_map
     assert "print(m.get('${src}'" not in branch_map
+
+
+def test_all_sources_are_prepared_before_destination_setup_or_merge():
+    prepare = IMPORTER.index('prepare_source_repo "$url" "$subdir" "$src_dir"')
+    setup = IMPORTER.index('setup_monorepo "$mono_dir"')
+    sequential = IMPORTER.index('sequential_merge "$mono_dir"')
+    nparent = IMPORTER.index('nparent_merge "$mono_dir"')
+    failure_guard = IMPORTER.index('Source preparation incomplete')
+    assert prepare < failure_guard < setup < sequential
+    assert setup < nparent
+    assert "destination was not created, cloned, or pushed" in IMPORTER[failure_guard:setup]
