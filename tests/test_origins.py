@@ -71,3 +71,48 @@ def test_normalization_does_not_mutate_input():
     original = copy.deepcopy(VALID)
     normalize_manifest(original)
     assert original == VALID
+
+
+def test_readme_origins_extract_only_exact_section_and_classify_hosts():
+    from readme_origins import extract_readme_references
+
+    markdown = """# Project
+## Overview
+https://github.com/ignored/not-an-origin
+## Origins
+- [External](https://github.com/Example/Source)
+- duplicate https://github.com/example/source.
+- [Internal](https://github.com/Interested-Deving-1896/engine)
+- [KDE](https://invent.kde.org/frameworks/extra-cmake-modules)
+- [GitLab](https://gitlab.com/group/project)
+- [OSP GitLab](https://gitlab.com/openos-project/internal/project)
+## Build
+https://github.com/ignored/after-section
+"""
+    records = extract_readme_references(markdown)
+    assert [(item["host"], item["slug"]) for item in records] == [
+        ("github", "Example/Source"),
+        ("internal", "Interested-Deving-1896/engine"),
+        ("kde", "frameworks/extra-cmake-modules"),
+        ("gitlab", "group/project"),
+    ]
+
+
+def test_readme_origins_external_only_preserves_sync_exclusions():
+    from readme_origins import extract_readme_references
+
+    markdown = """## Origins
+https://github.com/Interested-Deving-1896/internal
+https://gitlab.com/openos-project/private/repo
+https://gitlab.com/third-party/project
+"""
+    records = extract_readme_references(markdown, external_only=True)
+    assert [(item["host"], item["slug"]) for item in records] == [
+        ("gitlab", "third-party/project"),
+    ]
+
+
+def test_readme_origins_missing_section_is_empty():
+    from readme_origins import extract_readme_references
+
+    assert extract_readme_references("# No origins here\nhttps://github.com/a/b") == []
