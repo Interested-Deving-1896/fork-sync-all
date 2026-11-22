@@ -209,9 +209,9 @@ for s in json.load(sys.stdin):
     else
       while IFS=" " read -r sid _rest; do
         [[ -z "$sid" ]] && continue
-        http_code=$(pa_api_status PUT "\${GL_API}/projects/\${GL_PROJECT_ID}/pipeline_schedules/\${sid}" \
+        http_code=$(pa_api_status PUT "${GL_API}/projects/${GL_PROJECT_ID}/pipeline_schedules/${sid}" \
           --header "Content-Type: application/json" \
-          --data "{\"active\": \${active_val}}" || true)
+          --data "{\"active\": ${active_val}}" || true)
         if [[ "$http_code" == "200" ]]; then
           info "  ${action^}d schedule ${sid}"
         else
