@@ -452,59 +452,58 @@ while IFS= read -r branch_name; do
 done < <(python3 -c 'import json,sys; print("\\n".join(list(json.loads(sys.argv[1]).keys()) + list(json.loads(sys.argv[1]).values())))' "$BRANCH_MAP")
 total=${#urls[@]}
 info "Preflight passed for ${total} source repositories."
-setup_monorepo "$mono_dir"
 
-info "Merging ${total} repos into monorepo ..."
-echo ""
-
-merged=0
-failed=0
+# Prepare and verify every source before destination setup. A bad source must
+# never create or mutate the destination repository.
 src_dirs=()
 src_subdirs=()
 src_urls=()
-
+failed=0
 for (( idx=0; idx<total; idx++ )); do
   url="${urls[$idx]}"
   subdir="${subdirs[$idx]}"
   src_dir="${workspace}/src-${idx}"
   mkdir -p "$src_dir"
-
-  info "── [$(( idx+1 ))/${total}] ${url} → ${subdir}/ ──"
-
+  info "── [preparing $(( idx+1 ))/${total}] ${url} → ${subdir}/ ──"
   if ! prepare_source_repo "$url" "$subdir" "$src_dir"; then
     (( failed++ ))
     continue
   fi
-
   src_dirs+=("$src_dir")
   src_subdirs+=("$subdir")
   src_urls+=("$url")
-
-  if [[ "$NPARENT" != "true" ]]; then
-    if sequential_merge "$mono_dir" "$src_dir" "$subdir" "$url"; then
-      (( merged++ ))
-    else
-      (( failed++ ))
-    fi
-  else
-    # In N-parent mode, just collect — merge happens after all repos are prepared
-    (( merged++ ))
-  fi
-  echo ""
 done
 
-# N-parent merge (all at once)
-if [[ "$NPARENT" == "true" && ${#src_dirs[@]} -gt 0 ]]; then
+if [[ "$failed" -ne 0 || ${#src_dirs[@]} -ne "$total" ]]; then
+  error "Source preparation incomplete (${#src_dirs[@]}/${total} prepared, ${failed} failed); destination was not created, cloned, or pushed"
+fi
+
+# Destination setup is delayed until every source clone, LFS fetch, and history
+# rewrite has succeeded.
+setup_monorepo "$mono_dir"
+info "All ${total} sources prepared; beginning destination integration."
+merged=0
+
+if [[ "$NPARENT" == "true" ]]; then
   if nparent_merge "$mono_dir" "${src_dirs[@]}"; then
+    merged="$total"
     info "N-parent merge complete."
   else
     error "N-parent merge failed; refusing sequential fallback or destination push"
   fi
+else
+  for (( idx=0; idx<total; idx++ )); do
+    if sequential_merge "$mono_dir" "${src_dirs[$idx]}" "${src_subdirs[$idx]}" "${src_urls[$idx]}"; then
+      (( merged++ ))
+    else
+      error "Sequential merge failed; refusing destination push"
+    fi
+  done
 fi
 
-# Never publish a partial import. Any source failure invalidates this run.
-if [[ "$failed" -ne 0 || "$merged" -ne "$total" ]]; then
-  error "Import incomplete (merged: ${merged}/${total}, failed: ${failed}); destination was not pushed"
+# Never publish an incomplete import.
+if [[ "$merged" -ne "$total" ]]; then
+  error "Import incomplete (merged: ${merged}/${total}); destination was not pushed"
 fi
 
 # Fast-forward-only push. Divergence requires operator review; never force-push.
