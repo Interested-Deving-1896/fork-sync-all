@@ -99,9 +99,10 @@ def test_all_sources_are_prepared_before_destination_setup_or_merge():
     assert setup < nparent
     assert "destination was not created, cloned, or pushed" in IMPORTER[failure_guard:setup]
 
-def test_preflight_escaping_handles_crlf_urls_and_branch_map_lines():
-    assert r"""line="${line%%$'\\r'}"""" in IMPORTER
-    assert r"github\\.com" in IMPORTER
-    assert r"(\\.git)?" in IMPORTER
-    assert r'print("\\n".join' in IMPORTER
 
+def test_preflight_escaping_handles_crlf_urls_and_branch_map_lines():
+    expected_cr_strip = 'line=' + chr(34) + '${line%%$' + chr(92) + "r'}" + chr(34)
+    assert expected_cr_strip in IMPORTER
+    assert r"github\.com" in IMPORTER
+    assert r"(\.git)?" in IMPORTER
+    assert r'print("\n".join' in IMPORTER
