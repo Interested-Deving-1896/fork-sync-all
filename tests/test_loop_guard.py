@@ -94,6 +94,10 @@ class LoopGuardTests(unittest.TestCase):
         self.assertIn("retry-exhausted", result["classifications"])
         self.assertEqual(result["mode"], "observe-only")
 
+    def test_oversized_metadata_field_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.record(actor="x" * (loop_guard.MAX_FIELD_CHARS + 1))
+
     def test_oversized_ledger_is_rejected_before_reading(self):
         self.ledger.write_bytes(b"x" * (loop_guard.MAX_LEDGER_BYTES + 1))
         with self.assertRaises(ValueError):
