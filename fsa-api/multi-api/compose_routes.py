@@ -31,8 +31,10 @@ def load_yaml(path: Path):
 
 
 def safe_repo_path(value: str, repo_root: Path, field: str) -> Path:
-    if not isinstance(value, str) or not value or os.path.isabs(value):
-        raise RegistryError(f"{field} must be a non-empty repository-relative path")
+    if value is None:
+        value = ""
+    if not isinstance(value, str) or os.path.isabs(value):
+        raise RegistryError(f"{field} must be a repository-relative path")
     candidate = (repo_root / value).resolve()
     root = repo_root.resolve()
     if candidate != root and root not in candidate.parents:
@@ -80,6 +82,7 @@ def compose(registry_path: Path, repo_root: Path):
         routes_path = safe_repo_path(api.get("routes_file"), repo_root, f"API {api_id} routes_file")
         if not routes_path.is_file():
             raise RegistryError(f"API {api_id}: route manifest not found: {api.get('routes_file')}")
+        adapter_root = safe_repo_path(api.get("adapter_root", ""), repo_root, f"API {api_id} adapter_root")
         route_doc = load_yaml(routes_path)
         routes = route_doc.get("routes")
         if not isinstance(routes, list):
@@ -97,7 +100,7 @@ def compose(registry_path: Path, repo_root: Path):
             method = str(method).upper()
             if method not in METHODS:
                 raise RegistryError(f"API {api_id}: unsupported method {method}")
-            script_path = safe_repo_path(script, repo_root, f"API {api_id} route script")
+            script_path = safe_repo_path(script, adapter_root, f"API {api_id} route script")
             if not script_path.is_file():
                 raise RegistryError(f"API {api_id}: adapter script not found: {script}")
             composed_path = f"{prefix}{path}" if prefix else path
