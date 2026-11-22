@@ -117,41 +117,14 @@ fork_exists() {
     "import sys,json; d=json.load(sys.stdin); exit(0 if d.get('name') else 1)" 2>/dev/null
 }
 
-# ── Origins parser (mirrors sync-upstream-sources.sh logic) ──────────────────
+# ── Shared read-only README Origins extraction ───────────────────────────────
 
 parse_origins() {
   local readme="$1"
-  local origins_block
-  origins_block=$(echo "$readme" | awk '/^## Origins/{f=1;next} f && /^## /{exit} f{print}')
-  [[ -z "$origins_block" ]] && return 0
-
-  # GitHub
-  echo "$origins_block" \
-    | grep -oP 'https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://github.com/||' \
-    | sort -u \
-    | while read -r slug; do
-        if echo "$slug" | grep -qi "^${GITHUB_OWNER}/"; then
-          echo "internal|${slug}|https://github.com/${slug}"
-        else
-          echo "github|${slug}|https://github.com/${slug}"
-        fi
-      done
-
-  # KDE Invent
-  echo "$origins_block" \
-    | grep -oP 'https://invent\.kde\.org/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://invent.kde.org/||' \
-    | sort -u \
-    | while read -r slug; do echo "kde|${slug}|https://invent.kde.org/${slug}"; done
-
-  # GitLab.com (non-openos-project)
-  echo "$origins_block" \
-    | grep -oP 'https://gitlab\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://gitlab.com/||' \
-    | grep -iv "^openos-project/" \
-    | sort -u \
-    | while read -r slug; do echo "gitlab|${slug}|https://gitlab.com/${slug}"; done
+  local script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  printf '%s' "$readme" | python3 "${script_dir}/readme_origins.py" \
+    --owner "$GITHUB_OWNER" --format tsv
 }
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -279,32 +252,14 @@ ${md_rows}
 MDEOF
 info "Written: ${OUTPUT_DIR}/origins.md"
 
-# ── Validate provenance.yml if present ────────────────────────────────────────
+# ── Validate provenance.yml through the shared Origins parser ───────────────
 
 if [[ -f "${OUTPUT_DIR}/provenance.yml" ]]; then
-  python3 -c "
-import yaml, sys
-data = yaml.safe_load(open('${OUTPUT_DIR}/provenance.yml'))
-influences = data.get('influences', []) or []
-valid_rels = {'fork','extracted-logic','inspired-by','reference','schema-adopted','pattern-adopted'}
-errors = []
-for i, inf in enumerate(influences):
-    if not inf.get('source'):
-        errors.append(f'  influence[{i}]: missing source')
-    if not inf.get('url'):
-        errors.append(f'  influence[{i}]: missing url')
-    if not inf.get('relationship'):
-        errors.append(f'  influence[{i}]: missing relationship')
-    elif inf['relationship'] not in valid_rels:
-        errors.append(f'  influence[{i}]: unknown relationship \"{inf[\"relationship\"]}\" (valid: {sorted(valid_rels)})')
-    if not inf.get('what'):
-        errors.append(f'  influence[{i}]: missing what')
-if errors:
-    print('provenance.yml validation errors:', file=sys.stderr)
-    for e in errors: print(e, file=sys.stderr)
-    sys.exit(1)
-print(f'provenance.yml: {len(influences)} influences valid')
-" >&2 || warn "provenance.yml has validation errors — see above"
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  python3 "${SCRIPT_DIR}/validate-origins.py" "${OUTPUT_DIR}/provenance.yml" || {
+    warn "provenance.yml failed shared Origins validation; refusing to continue"
+    exit 1
+  }
 fi
 
 # ── Write origins.dot ─────────────────────────────────────────────────────────
