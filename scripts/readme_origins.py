@@ -17,7 +17,7 @@ HOSTS = {
     "invent.kde.org": "kde",
     "gitlab.com": "gitlab",
 }
-LINK_RE = re.compile(r"https://(?:github\.com|invent\.kde\.org|gitlab\.com)/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", re.I)
+LINK_RE = re.compile(r"https://(?:github\.com|invent\.kde\.org|gitlab\.com)/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?![A-Za-z0-9_.-]|/)", re.I)
 
 
 def extract_readme_references(markdown: str, internal_owner: str = "Interested-Deving-1896",
