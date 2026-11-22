@@ -142,3 +142,13 @@ def test_default_branch_detection_survives_filter_repo_removing_origin(tmp_path)
     )
     assert result.stdout.strip() == "develop"
 
+
+
+def test_sequential_import_publishes_every_mapped_destination_branch():
+    assert 'publish_branches=("$MONOREPO_BRANCH")' in IMPORTER
+    sequential = IMPORTER.split("sequential_merge() {", 1)[1].split("# ── Main", 1)[0]
+    assert 'publish_branches+=("$dest_branch")' in sequential
+    assert 'for branch_name in "${publish_branches[@]}"; do' in IMPORTER
+    assert 'push_refspecs+=("refs/heads/${branch_name}:refs/heads/${branch_name}")' in IMPORTER
+    assert '"${push_refspecs[@]}"' in IMPORTER
+    assert "--atomic" in IMPORTER
