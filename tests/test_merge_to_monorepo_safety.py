@@ -106,3 +106,39 @@ def test_preflight_escaping_handles_crlf_urls_and_branch_map_lines():
     assert r"github\.com" in IMPORTER
     assert r"(\.git)?" in IMPORTER
     assert r'print("\n".join' in IMPORTER
+
+def test_default_branch_detection_survives_filter_repo_removing_origin(tmp_path):
+    import os
+    import re
+    import subprocess
+
+    match = re.search(r"detect_default_branch\\(\\) \\{.*?\\n\\}", IMPORTER, re.S)
+    assert match, "detect_default_branch function must remain available"
+    repo = tmp_path / "source"
+    repo.mkdir()
+    subprocess.run(
+        ["git", "init", "--quiet", "--initial-branch=develop", str(repo)],
+        check=True,
+    )
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "test@example.invalid"],
+        check=True,
+    )
+    (repo / "README.md").write_text("source\\n")
+    subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "--quiet", "-m", "initial"],
+        check=True,
+    )
+    # The rewritten clone has no origin remote; its checked-out branch must
+    # still be detected rather than silently assuming main.
+    result = subprocess.run(
+        ["bash", "-c", match.group(0) + '\\ndetect_default_branch "$1"\\n', "_", str(repo)],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+    )
+    assert result.stdout.strip() == "develop"
+
