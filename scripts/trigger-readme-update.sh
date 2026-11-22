@@ -24,7 +24,32 @@ set -uo pipefail
 : "${GH_TOKEN:?GH_TOKEN is required}"
 
 DRY_RUN="false"
-[[ "${1:-}" == "--dry-run" ]] && DRY_RUN="true"
+FORCE_REWRITE="false"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run) DRY_RUN="true" ;;
+    --force-rewrite)
+      FORCE_REWRITE="true"
+      ;;
+    -h|--help)
+      cat <<'USAGE'
+Usage: GH_TOKEN=... bash scripts/trigger-readme-update.sh [--dry-run] [--force-rewrite]
+
+Default: dispatch normal README updates without forcing static README migration.
+--dry-run: print the exact batches and payload options; do not call workflow_dispatch.
+--force-rewrite: explicitly request migration of non-templated READMEs. Review every
+                 target and generated diff before using this option.
+USAGE
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
 
 OWNER="Interested-Deving-1896"
 REPO="fork-sync-all"
@@ -98,7 +123,7 @@ batch_num=0
 triggered=0
 
 echo ""
-[[ "$DRY_RUN" == "true" ]] && echo "DRY RUN MODE — workflow will detect but not write changes"
+[[ "$DRY_RUN" == "true" ]] && echo "DRY RUN MODE — no workflow dispatches or repository writes will occur"
 echo "Triggering ${WORKFLOW} in batches of ${BATCH_SIZE}..."
 echo ""
 
@@ -114,30 +139,34 @@ import json, sys
 print(json.dumps({
   'ref': 'main',
   'inputs': {
-    'repos': '${repos_input}',
+    'repos': sys.argv[1],
     'priority_only': 'false',
-    'dry_run': '${DRY_RUN}',
-    'force_rewrite': 'true'
+    'dry_run': sys.argv[2],
+    'force_rewrite': sys.argv[3]
   }
 }))
-")
+" "$repos_input" "$DRY_RUN" "$FORCE_REWRITE")
 
-  response=$(curl -s -w "\n%{http_code}" \
-    -X POST \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    -H "X-GitHub-Api-Version: 2022-11-28" \
-    "${API}/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches" \
-    -d "$payload")
-
-  http_code=$(echo "$response" | tail -1)
-
-  if [[ "$http_code" == "204" ]]; then
-    echo "    ✅ Triggered (HTTP 204)"
-    (( triggered++ ))
+  if [[ "$DRY_RUN" == "true" ]]; then
+    echo "    [DRY_RUN] Would dispatch payload: $payload"
   else
-    body=$(echo "$response" | sed '$d')
-    echo "    ❌ Failed (HTTP ${http_code}): $(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message','unknown'))" 2>/dev/null || echo "$body")"
+    response=$(curl -s -w "\\n%{http_code}" \
+      -X POST \
+      -H "Authorization: token ${GH_TOKEN}" \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      "${API}/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches" \
+      -d "$payload")
+
+    http_code=$(echo "$response" | tail -1)
+
+    if [[ "$http_code" == "204" ]]; then
+      echo "    ✅ Triggered (HTTP 204)"
+      (( triggered++ ))
+    else
+      body=$(echo "$response" | sed '$d')
+      echo "    ❌ Failed (HTTP ${http_code}): $(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message','unknown'))" 2>/dev/null || echo "$body")"
+    fi
   fi
 
   # Pace batches — avoid hammering the dispatch endpoint
@@ -152,7 +181,9 @@ echo "========================================"
 echo "  README update trigger complete"
 echo "  Repos targeted: ${total}"
 echo "  Batches triggered: ${triggered}/${batch_num}"
-[[ "$DRY_RUN" == "true" ]] && echo "  Mode: DRY RUN (no writes)"
+echo "  Force rewrite: ${FORCE_REWRITE}"
+echo "  Force rewrite: ${FORCE_REWRITE}"
+[[ "$DRY_RUN" == "true" ]] && echo "  Mode: DRY RUN (no dispatches or writes)"
 echo ""
 echo "  Monitor runs at:"
 echo "  https://github.com/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}"

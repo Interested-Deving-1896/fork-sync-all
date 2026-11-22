@@ -1207,7 +1207,12 @@ process_repo() {
 
   case "$mode" in
     rewrite)
-      info "  Mode: rewrite — migrating to template structure..."
+      if [[ "$FORCE_REWRITE" != "true" ]]; then
+        info "  Static README requires an explicitly approved template migration; preserving existing content."
+        report_repo "$repo" "NEEDS REVIEW" "Static README migration requires FORCE_REWRITE=true after audit and diff review"
+        return 0
+      fi
+      info "  Mode: rewrite — migrating to template structure (explicit opt-in)..."
       if ! updated_content=$(rewrite_readme "$owner" "$repo" "$context" "$readme_content"); then
         warn "  Rewrite failed validation — existing README preserved."
         report_repo "$repo" "FAILED" "Required generated sections were empty; existing README preserved"
