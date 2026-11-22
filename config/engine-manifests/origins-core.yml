@@ -7,9 +7,11 @@ capabilities:
   - parse-structured-provenance
   - validate-origin-identities
   - normalize-provenance-deterministically
+  - extract-readme-references-without-inference
 interfaces:
   - python-module:scripts/origins.py
   - cli:scripts/validate-origins.py
+  - cli:scripts/readme_origins.py
 origins:
   mode: original
   references: []
@@ -25,6 +27,7 @@ runtime:
 io:
   inputs:
     - dep-graph/provenance.yml
+    - repository-README-Origins-sections
   outputs:
     - normalized-origin-model
     - validation-diagnostics
@@ -40,4 +43,4 @@ validation:
   evidence:
     - workflow:Validate Config
 dependencies: []
-notes: Read-only parser. Provenance records never authorize clone, execution, network, writes, deployment, or remote execution.
+notes: Read-only parser and extractor. README links retain descriptive host/slug/URL only; no relationship or build semantics are inferred. Provenance records never authorize clone, execution, network, writes, deployment, or remote execution.
