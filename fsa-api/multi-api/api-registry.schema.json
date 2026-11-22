@@ -23,6 +23,7 @@
           "enabled": {"type": "boolean"},
           "order": {"type": "integer", "minimum": 0},
           "routes_file": {"type": "string", "minLength": 1},
+          "adapter_root": {"type": "string"},
           "route_prefix": {"type": "string", "pattern": "^(/[A-Za-z0-9_./:{}-]+)?$"},
           "capabilities": {"type": "array", "items": {"type": "string"}}
         }
