@@ -37,7 +37,9 @@ the caller's existing behavior.
 The ledger is local to the execution environment unless a caller deliberately
 provides a shared path. For cross-run detection, integrate a durable,
 access-controlled store in a later phase. The CLI rejects ledgers larger than
-4 MiB before loading them and caps retained events at 50,000. Do not upload raw
+4 MiB before loading them, caps retained events at 50,000, and limits each
+metadata field to 2,048 characters. When the event-count limit would still
+exceed the byte cap, the oldest events are pruned first. Do not upload raw
 logs or credentials.
 
 ### Identity and progress
