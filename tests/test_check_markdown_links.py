@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 
@@ -123,6 +124,23 @@ class MarkdownLinksTests(unittest.TestCase):
             allowed_statuses={403},
         )
         self.assertEqual(result, (True, 403, 1, "allowed status"))
+
+
+    def test_audit_reports_403_as_inconclusive_without_failing(self):
+        occurrence = self.module.LinkOccurrence(
+            "https://example.com/community", "README.md", 12
+        )
+        with patch.object(
+            self.module, "check_url", return_value=(False, 403, 1, "HTTP 403")
+        ):
+            report = self.module.audit([occurrence], 3.0, 1, 0.0, 1)
+        self.assertTrue(report["healthy"])
+        result = report["results"][0]
+        self.assertEqual(result["classification"], "blocked_or_restricted")
+        self.assertFalse(result["blocking"])
+        rendered = self.module.render_markdown(report)
+        self.assertIn("Inconclusive or restricted responses", rendered)
+        self.assertIn("HTTP status", rendered)
 
 
 if __name__ == "__main__":
