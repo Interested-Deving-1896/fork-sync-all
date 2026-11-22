@@ -12,10 +12,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 try:
-    from . import operation_lifecycle, operation_evidence_adapters
+    from . import operation_lifecycle, operation_evidence_adapters, operation_budget_adapter
 except ImportError:  # direct script execution
     import operation_lifecycle
     import operation_evidence_adapters
+    import operation_budget_adapter
 
 
 def _collect_evidence(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -45,11 +46,26 @@ def evaluate(payload: Any) -> dict[str, Any]:
         raise operation_lifecycle.ContractError("request must be a JSON object")
     mode = payload.get("mode")
     if mode == "preflight":
-        return operation_lifecycle.evaluate_preflight(
+        result = operation_lifecycle.evaluate_preflight(
             payload.get("operation"), _collect_evidence(payload),
             payload.get("blockers"), payload.get("warnings"),
         )
+        if "budget_check" in payload:
+            try:
+                decision = operation_budget_adapter.evaluate_budget_check(payload["budget_check"])
+            except (operation_budget_adapter.BudgetAdapterError, ValueError) as exc:
+                raise operation_lifecycle.ContractError(f"budget check invalid: {exc}") from exc
+            result["budget_decision"] = decision
+            if not decision["allowed"]:
+                result["blockers"] = sorted(set(result["blockers"] + [
+                    f"agent budget admission denied: {decision['reason']}"
+                ]))
+                result["status"] = "blocked"
+            result["result_digest"] = operation_lifecycle._digest(result)
+        return result
     if mode == "postflight":
+        if "budget_check" in payload:
+            raise operation_lifecycle.ContractError("budget_check is only valid for preflight")
         return operation_lifecycle.evaluate_postflight(
             payload.get("operation"), payload.get("preflight"),
             _collect_evidence(payload), payload.get("criteria_results"),
