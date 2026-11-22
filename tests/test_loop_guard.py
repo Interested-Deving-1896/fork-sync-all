@@ -57,6 +57,13 @@ class LoopGuardTests(unittest.TestCase):
             self.record(now=1000 + stamp, max_events=2)
         self.assertEqual(len(loop_guard._load_events(self.ledger)), 2)
 
+    def test_state_transitions_count_as_progress(self):
+        self.record(state_after="queued")
+        self.record(state_after="running")
+        result = self.record(state_after="completed")
+        self.assertFalse(result["suspected_loop"])
+        self.assertEqual(result["repeat_count"], 1)
+
     def test_causal_parent_chain_flags_repeated_operation(self):
         first = self.record()
         result = self.record(parent_operation_id=first["operation_id"])
