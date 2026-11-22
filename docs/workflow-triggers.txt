@@ -1,7 +1,7 @@
 FORK-SYNC-ALL — WORKFLOW TRIGGERS
 ===================================
 Generated from .github/workflows/ and config/workflow-quota-costs.yml
-Last updated: 2026-11-16
+Last updated: 2026-11-22
 
 Legend
 ------
@@ -1345,6 +1345,14 @@ README Subsystem  (readme-subsystem.yml)
   push       tests/fixtures/readme-subsystem/**
   push       tests/test_readme_subsystem.py
   push       .github/workflows/readme-subsystem.yml
+  pull_request
+  dispatch
+
+README trigger safety  (readme-trigger-safety.yml)
+  push       scripts/trigger-readme-update.sh
+  push       scripts/update-readmes.sh
+  push       tests/test_readme_trigger_safety.py
+  push       .github/workflows/readme-trigger-safety.yml
   pull_request
   dispatch
 
