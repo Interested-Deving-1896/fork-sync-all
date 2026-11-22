@@ -150,12 +150,12 @@ print(json.dumps({
   if [[ "$DRY_RUN" == "true" ]]; then
     echo "    [DRY_RUN] Would dispatch payload: $payload"
   else
-    response=$(curl -s -w "\\n%{http_code}" \\
-      -X POST \\
-      -H "Authorization: token ${GH_TOKEN}" \\
-      -H "Accept: application/vnd.github+json" \\
-      -H "X-GitHub-Api-Version: 2022-11-28" \\
-      "${API}/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches" \\
+    response=$(curl -s -w "\\n%{http_code}" \
+      -X POST \
+      -H "Authorization: token ${GH_TOKEN}" \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      "${API}/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches" \
       -d "$payload")
 
     http_code=$(echo "$response" | tail -1)
