@@ -48,4 +48,10 @@ response=$(pa_api_get "${PA_API}/version")
 [[ "$response" == '{"ok":true}' ]]
 grep -q -- '-X GET' "$CURL_CALL_LOG"
 
+: >"$CURL_CALL_LOG"
+status=$(pa_api_status DELETE "${PA_API}/projects/1")
+[[ "$status" == "200" ]]
+grep -q -- '-X DELETE' "$CURL_CALL_LOG"
+grep -q -- '-o /dev/null' "$CURL_CALL_LOG"
+
 echo "platform-adapter generic request contract: ok"
