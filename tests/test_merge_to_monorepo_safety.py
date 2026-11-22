@@ -29,11 +29,14 @@ def test_lfs_fetch_failure_is_fatal_when_lfs_is_enabled():
     assert "return 1" in lfs_section
 
 
-def test_partial_source_failure_blocks_destination_push():
-    failure_guard = IMPORTER.index('if [[ "$failed" -ne 0 || "$merged" -ne "$total" ]]')
+def test_source_preparation_and_incomplete_merge_block_destination_push():
+    preparation_guard = IMPORTER.index('if [[ "$failed" -ne 0 || ${#src_dirs[@]} -ne "$total" ]]')
+    setup = IMPORTER.index('setup_monorepo "$mono_dir"')
+    merge_guard = IMPORTER.index('if [[ "$merged" -ne "$total" ]]')
     push = IMPORTER.index('git -C "$mono_dir" push')
-    assert failure_guard < push
-    assert "destination was not pushed" in IMPORTER[failure_guard:push]
+    assert preparation_guard < setup < merge_guard < push
+    assert "destination was not created, cloned, or pushed" in IMPORTER[preparation_guard:setup]
+    assert "destination was not pushed" in IMPORTER[merge_guard:push]
 
 
 def test_repository_creation_uses_owner_aware_helper_and_requested_privacy():
