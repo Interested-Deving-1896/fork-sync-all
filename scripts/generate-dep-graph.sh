@@ -117,41 +117,14 @@ fork_exists() {
     "import sys,json; d=json.load(sys.stdin); exit(0 if d.get('name') else 1)" 2>/dev/null
 }
 
-# ── Origins parser (mirrors sync-upstream-sources.sh logic) ──────────────────
+# ── Shared read-only README Origins extraction ───────────────────────────────
 
 parse_origins() {
   local readme="$1"
-  local origins_block
-  origins_block=$(echo "$readme" | awk '/^## Origins/{f=1;next} f && /^## /{exit} f{print}')
-  [[ -z "$origins_block" ]] && return 0
-
-  # GitHub
-  echo "$origins_block" \
-    | grep -oP 'https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://github.com/||' \
-    | sort -u \
-    | while read -r slug; do
-        if echo "$slug" | grep -qi "^${GITHUB_OWNER}/"; then
-          echo "internal|${slug}|https://github.com/${slug}"
-        else
-          echo "github|${slug}|https://github.com/${slug}"
-        fi
-      done
-
-  # KDE Invent
-  echo "$origins_block" \
-    | grep -oP 'https://invent\.kde\.org/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://invent.kde.org/||' \
-    | sort -u \
-    | while read -r slug; do echo "kde|${slug}|https://invent.kde.org/${slug}"; done
-
-  # GitLab.com (non-openos-project)
-  echo "$origins_block" \
-    | grep -oP 'https://gitlab\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://gitlab.com/||' \
-    | grep -iv "^openos-project/" \
-    | sort -u \
-    | while read -r slug; do echo "gitlab|${slug}|https://gitlab.com/${slug}"; done
+  local script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  printf '%s' "$readme" | python3 "${script_dir}/readme_origins.py" \
+    --owner "$GITHUB_OWNER" --format tsv
 }
 
 # ── Main ──────────────────────────────────────────────────────────────────────
