@@ -1,4 +1,4 @@
-# Registered consumer submodule inventory
+# Registered consumer submodule and directory inventory
 
 The scripts/audit-registered-consumers.py tool extends the local inventory with
 a read-only scan of GitHub repositories listed in config/template-consumers.yml.
@@ -41,3 +41,18 @@ initializes or fetches submodules, executes source content, changes directories,
 updates pins, or writes to any scanned repository. The workflow has
 contents: read permissions and runs weekly plus on relevant changes.
 It uploads JSON and Markdown evidence as a workflow artifact.
+
+
+## Tracked directory evidence
+
+The remote scan also derives directory paths from the immutable recursive Git
+tree returned for each repository's default-branch commit. It records tracked
+entry, blob, and gitlink counts per directory and applies coarse path-only
+classifications such as documentation, tests, configuration, generated/cache
+candidate, vendored/imported candidate, and source candidate.
+
+These labels are **heuristics only**. They do not inspect or execute file
+contents and do not establish ownership, provenance, license, source identity,
+or whether a directory is safe to synchronize. Ownership remains
+`unassigned`, provenance remains `unknown`, and unclassified paths remain
+visible. Content-level and manifest reconciliation is a later review phase.

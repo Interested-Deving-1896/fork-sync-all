@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""GET-only inventory of submodules in registered GitHub consumer repositories."""
+"""GET-only inventory of submodules and tracked directories in registered consumers."""
 from __future__ import annotations
 import argparse, base64, json, os, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+
+from directory_inventory import inventory_directories
 try:
     import yaml
 except ImportError:
@@ -81,6 +83,7 @@ def inspect_consumer(entry: dict[str, Any], get: Callable[[str], dict[str, Any]]
         if tree.get("truncated") or not isinstance(tree.get("tree"),list):
             raise ApiError(0,"Recursive tree missing or truncated")
         entries = tree["tree"]
+        directory_report = inventory_directories(entries)
         links = sorted([{"path":x.get("path"),"commit":x.get("sha")}
                         for x in entries if x.get("mode")=="160000"], key=lambda x:x["path"] or "")
         gm = next((x for x in entries if x.get("path")==".gitmodules" and x.get("type")=="blob"),None)
@@ -94,9 +97,10 @@ def inspect_consumer(entry: dict[str, Any], get: Callable[[str], dict[str, Any]]
         status = "partial" if gm_error else "warning" if bool(gm) != bool(links) else "complete"
         rec.update(status=status, default_branch=branch, head=head, tree=tree_sha,
                    archived=bool(repo.get("archived",False)), private=bool(repo.get("private",False)),
-                   gitlinks=links, gitmodules={"present":bool(gm),"blob_sha":gm.get("sha") if gm else None,
+                   gitlinks=links, directories=directory_report, gitmodules={"present":bool(gm),"blob_sha":gm.get("sha") if gm else None,
                    "content":gm_text,"error":gm_error},
-                   counts={"gitlinks":len(links),"gitmodules_present":bool(gm)},
+                   counts={"gitlinks":len(links),"gitmodules_present":bool(gm),
+                           "directories":directory_report["directory_count"]},
                    evidence={"repository_api":"success","commit_api":"success","tree_api":"success"})
     except ApiError as exc:
         status = {404:"not_found_or_inaccessible",403:"forbidden_or_rate_limited",0:"unavailable"}.get(exc.status,"api_error")
@@ -122,19 +126,20 @@ def build_report(consumers: list[dict[str, Any]], get: Callable[[str],dict[str,A
                       "no_source_execution":True}}
 
 def render_markdown(report: dict[str,Any]) -> str:
-    lines=["# Registered consumer submodule inventory","",
+    lines=["# Registered consumer submodule and directory inventory","",
            "- Generated: "+report["generated_at"],
            "- Registry entries: "+str(report["registry_entries"]),
            "- Queried repositories: "+str(report["queried_repositories"]),
            "- Coverage complete: "+str(report["coverage"]["completed"])+"/"+str(report["registry_entries"]),
            "- Read-only: yes","","## Repository results","",
-           "| Repository | Status | Default branch | HEAD | Gitlinks | .gitmodules |",
-           "|---|---|---|---|---:|---|"]
+           "| Repository | Status | Default branch | HEAD | Gitlinks | Directories | .gitmodules |",
+           "|---|---|---|---|---:|---:|---|"]
     for x in report["repositories"]:
         gm=x.get("gitmodules",{})
-        lines.append("| {0} | {1} | {2} | {3} | {4} | {5} |".format(
+        lines.append("| {0} | {1} | {2} | {3} | {4} | {5} | {6} |".format(
             x["repository"],x["status"],x.get("default_branch","—"),(x.get("head") or "—")[:12],
-            x.get("counts",{}).get("gitlinks","—"),"yes" if gm.get("present") else "no" if gm else "—"))
+            x.get("counts",{}).get("gitlinks","—"),x.get("counts",{}).get("directories","—"),
+            "yes" if gm.get("present") else "no" if gm else "—"))
     lines += ["","## Safety boundaries","",
               "Registry membership is discovery metadata, not proof of ownership or provenance.",
               "The scan uses GET-only GitHub API calls. It does not initialize or fetch submodules,",
