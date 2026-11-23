@@ -351,11 +351,28 @@ jobs:
             ${{ runner.os }}-pip-pytest-
             ${{ runner.os }}-pip-
 
-      - name: Install pytest
-        run: pip install pytest --quiet
+      - name: Install pytest and inventory dependency
+        run: pip install pytest PyYAML --quiet
 
       - name: Run tests
         run: python3 -m pytest tests/ -v --tb=short
+
+      - name: Build read-only README fleet inventory
+        run: |
+          python3 scripts/readme-fleet-inventory.py \
+            --output-json "$RUNNER_TEMP/readme-fleet-inventory.json" \
+            --output-markdown "$RUNNER_TEMP/readme-fleet-inventory.md"
+          test -s "$RUNNER_TEMP/readme-fleet-inventory.json"
+          test -s "$RUNNER_TEMP/readme-fleet-inventory.md"
+
+      - name: Upload README fleet inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
+        with:
+          name: readme-fleet-inventory
+          path: |
+            ${{ runner.temp }}/readme-fleet-inventory.json
+            ${{ runner.temp }}/readme-fleet-inventory.md
+          if-no-files-found: error
 
       - name: Write summary
         if: always()
