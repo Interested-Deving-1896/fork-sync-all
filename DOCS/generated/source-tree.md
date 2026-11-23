@@ -290,6 +290,7 @@ Click any path to view it on GitHub.
 | [`reconcile-identity-assets.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/reconcile-identity-assets.yml) |  |
 | [`reconcile-org-refs.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/reconcile-org-refs.yml) |  |
 | [`refresh-notebooklm-auth.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/refresh-notebooklm-auth.yml) |  |
+| [`registered-consumer-inventory.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/registered-consumer-inventory.yml) |  |
 | [`release.yaml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/release.yaml) |  |
 | [`repo-manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/repo-manifest.yml) |  |
 | [`resolve-ci.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/resolve-ci.yml) |  |
@@ -574,6 +575,7 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`registered-consumer-submodule-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/registered-consumer-submodule-inventory.md) |  |
 | [`submodule-directory-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/submodule-directory-inventory.md) |  |
 | [`workflow-triggers.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/workflow-triggers.md) |  |
 | [`workflow-triggers.txt`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/workflow-triggers.txt) |  |
@@ -1271,6 +1273,7 @@ Click any path to view it on GitHub.
 | [`audit-dependency-risk.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-dependency-risk.py) |  |
 | [`audit-forge-readme-parity.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-forge-readme-parity.py) |  |
 | [`audit-mirror-readmes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-mirror-readmes.py) |  |
+| [`audit-registered-consumers.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-registered-consumers.py) |  |
 | [`audit-submodule-directory.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-submodule-directory.py) |  |
 | [`auto-merge-prs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/auto-merge-prs.sh) |  |
 | [`bdfs-dev-btrfs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/bdfs-dev-btrfs.sh) |  |
@@ -1537,6 +1540,7 @@ Click any path to view it on GitHub.
 | [`test_audit_dependency_risk.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_dependency_risk.py) |  |
 | [`test_audit_forge_readme_parity.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_forge_readme_parity.py) |  |
 | [`test_audit_mirror_readmes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_mirror_readmes.py) |  |
+| [`test_audit_registered_consumers.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_registered_consumers.py) |  |
 | [`test_audit_submodule_directory.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_submodule_directory.py) |  |
 | [`test_auto_merge_protection_detection.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_auto_merge_protection_detection.py) |  |
 | [`test_bdfs_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_bdfs_safety.py) |  |
