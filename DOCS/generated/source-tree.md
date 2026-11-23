@@ -577,6 +577,7 @@ Click any path to view it on GitHub.
 |---|---|
 | [`registered-consumer-submodule-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/registered-consumer-submodule-inventory.md) |  |
 | [`submodule-directory-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/submodule-directory-inventory.md) |  |
+| [`submodule-repair-plans.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/submodule-repair-plans.md) |  |
 | [`workflow-triggers.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/workflow-triggers.md) |  |
 | [`workflow-triggers.txt`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/workflow-triggers.txt) |  |
 
@@ -1376,6 +1377,7 @@ Click any path to view it on GitHub.
 | [`pin-profile.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pin-profile.sh) |  |
 | [`pin-version.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pin-version.sh) |  |
 | [`pipeline-telemetry.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pipeline-telemetry.sh) |  |
+| [`plan-submodule-repairs.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/plan-submodule-repairs.py) |  |
 | [`post-flush-prep.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/post-flush-prep.sh) |  |
 | [`post-rotation-cleanup.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/post-rotation-cleanup.py) |  |
 | [`pr-automation.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pr-automation.sh) |  |
@@ -1558,6 +1560,7 @@ Click any path to view it on GitHub.
 | [`test_hw_detect_ci.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_hw_detect_ci.py) |  |
 | [`test_live_chain_manifest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_live_chain_manifest.py) |  |
 | [`test_llm_response.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_llm_response.py) |  |
+| [`test_manage_subtrees_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_manage_subtrees_safety.py) |  |
 | [`test_managed_estate_queue_drain.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_managed_estate_queue_drain.py) |  |
 | [`test_merge_strategy_classifier.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_merge_strategy_classifier.py) |  |
 | [`test_mirror_orgs.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_mirror_orgs.py) |  |
@@ -1567,6 +1570,7 @@ Click any path to view it on GitHub.
 | [`test_ota_reconcile.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_ota_reconcile.py) |  |
 | [`test_pipeline_guard.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pipeline_guard.py) |  |
 | [`test_pipeline_telemetry_issue.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pipeline_telemetry_issue.py) |  |
+| [`test_plan_submodule_repairs.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_plan_submodule_repairs.py) |  |
 | [`test_platform_adapter_capacity.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_platform_adapter_capacity.py) |  |
 | [`test_post_flush_blocking.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_post_flush_blocking.py) |  |
 | [`test_pr_backlog_prevention.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pr_backlog_prevention.py) |  |
