@@ -1,0 +1,49 @@
+name: Submodule and Directory Inventory
+
+on:
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - "config/subtree-manifest.yml"
+      - "scripts/audit-submodule-directory.py"
+      - "tests/test_audit_submodule_directory.py"
+      - ".github/workflows/submodule-directory-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".gitmodules"
+      - "config/subtree-manifest.yml"
+      - "scripts/audit-submodule-directory.py"
+      - "tests/test_audit_submodule_directory.py"
+      - ".github/workflows/submodule-directory-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: Read-only inventory and reconciliation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Install manifest parser
+        run: python3 -m pip install --disable-pip-version-check PyYAML
+      - name: Run offline regression tests
+        run: python3 -m unittest discover -s tests -p "test_audit_submodule_directory.py" -v
+      - name: Generate inventory report
+        run: |
+          python3 scripts/audit-submodule-directory.py \
+            --repo-root . \
+            --json-out "$RUNNER_TEMP/submodule-directory-inventory.json" \
+            --markdown-out "$RUNNER_TEMP/submodule-directory-inventory.md"
+      - name: Upload read-only audit report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # ratchet:actions/upload-artifact@v4
+        with:
+          name: submodule-directory-inventory
+          path: |
+            ${{ runner.temp }}/submodule-directory-inventory.json
+            ${{ runner.temp }}/submodule-directory-inventory.md
+          if-no-files-found: error
+          retention-days: 14

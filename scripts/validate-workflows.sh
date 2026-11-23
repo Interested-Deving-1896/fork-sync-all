@@ -180,6 +180,7 @@ ALLOWED_WORKFLOWS=(
   "list-active-runs.yml"
   "manage-repo-settings.yml"
   "manage-subtrees.yml"
+  "submodule-directory-audit.yml" # read-only submodule/gitlink/directory inventory
   "merge-ready-prs.yml"
   "mirror-chain-dispatch.yml"
   "mirror-flatpak.yml"
