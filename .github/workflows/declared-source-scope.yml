@@ -1,0 +1,62 @@
+name: Declared Source Scope Inventory
+
+on:
+  pull_request:
+    paths:
+      - "registered-imports.json"
+      - ".gitmodules"
+      - "config/template-consumers.yml"
+      - "config/live-chain-manifest.json"
+      - "config/subtree-manifest.yml"
+      - "config/shell-tools-registry.yml"
+      - "scripts/build-declared-source-scope.py"
+      - "tests/test_declared_source_scope.py"
+      - "docs/declared-source-scope-inventory.md"
+      - ".github/workflows/declared-source-scope.yml"
+  push:
+    branches: [main]
+    paths:
+      - "registered-imports.json"
+      - ".gitmodules"
+      - "config/template-consumers.yml"
+      - "config/live-chain-manifest.json"
+      - "config/subtree-manifest.yml"
+      - "config/shell-tools-registry.yml"
+      - "scripts/build-declared-source-scope.py"
+      - "tests/test_declared_source_scope.py"
+      - "docs/declared-source-scope-inventory.md"
+      - ".github/workflows/declared-source-scope.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: declared-source-scope-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    name: Offline declared source scope inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Install YAML parser
+        run: python3 -m pip install --disable-pip-version-check PyYAML
+      - name: Run offline tests
+        run: python3 -m unittest discover -s tests -p "test_declared_source_scope.py" -v
+      - name: Build deterministic declaration inventory (no network)
+        run: |
+          python3 scripts/build-declared-source-scope.py \
+            --json-out "$RUNNER_TEMP/declared-source-scope.json" \
+            --markdown-out "$RUNNER_TEMP/declared-source-scope.md"
+      - name: Upload declaration evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # ratchet:actions/upload-artifact@v4
+        with:
+          name: declared-source-scope-inventory
+          path: |
+            ${{ runner.temp }}/declared-source-scope.json
+            ${{ runner.temp }}/declared-source-scope.md
+          if-no-files-found: error
+          retention-days: 14
