@@ -68,6 +68,26 @@ class RemoteInventoryTests(unittest.TestCase):
         self.assertIn("vendor/child",record["gitmodules"]["content"])
         self.assertEqual(len(calls),4)
 
+    def test_gitmodules_parser_preserves_path_and_url_metadata(self):
+        parsed = MODULE.parse_gitmodules_paths('[submodule "child"]\\n\\tpath = vendor/child\\n\\turl = https://example.invalid/child.git\\n')
+        self.assertEqual(parsed["vendor/child"]["name"], '"child"')
+        self.assertEqual(parsed["vendor/child"]["url"], "https://example.invalid/child.git")
+
+    def test_manifest_reconciliation_reports_divergence_without_mutation(self):
+        result = MODULE.reconcile_remote_manifest(
+            {"submodules":[{"name":"child","path":"modules/child"}],
+             "subtrees":[{"name":"vendor","prefix":"vendor/project"}]},
+            {"modules/other":{}},
+            {"modules/other","vendor/orphan"},
+            {"vendor/project"},
+        )
+        kinds = {item["kind"] for item in result["findings"]}
+        self.assertIn("manifest_submodule_missing_gitmodules", kinds)
+        self.assertIn("gitmodules_submodule_missing_manifest", kinds)
+        self.assertIn("manifest_submodule_missing_gitlink", kinds)
+        self.assertIn("gitlink_missing_manifest_submodule", kinds)
+        self.assertFalse(result["consistent"])
+
     def test_inaccessible_or_missing_is_not_reported_as_absent(self):
         def missing(_):
             raise MODULE.ApiError(404,"Not Found")
