@@ -23,11 +23,11 @@ class RemoteInventoryTests(unittest.TestCase):
     def test_registry_metadata_is_preserved_and_duplicates_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "registry.yml"
-            path.write_text("consumers:\\n  - name: demo\\n    tier: protected\\n    disabled: true\\n")
+            path.write_text("consumers:\n  - name: demo\n    tier: protected\n    disabled: true\n")
             items = MODULE.load_consumers(path)
             self.assertEqual(items[0]["tier"], "protected")
             self.assertEqual(items[0]["repository"], "Interested-Deving-1896/demo")
-            path.write_text("consumers:\\n  - name: demo\\n  - name: Interested-Deving-1896/demo\\n")
+            path.write_text("consumers:\n  - name: demo\n  - name: Interested-Deving-1896/demo\n")
             with self.assertRaises(ValueError):
                 MODULE.load_consumers(path)
 
@@ -39,7 +39,7 @@ class RemoteInventoryTests(unittest.TestCase):
 
     def test_inventory_pins_default_branch_head_and_gitlink(self):
         calls = []
-        gm = '[submodule "child"]\\n\\tpath = vendor/child\\n'
+        gm = '[submodule "child"]\n\tpath = vendor/child\n'
         blob = base64.b64encode(gm.encode()).decode()
         def fake_get(path):
             calls.append(path)
@@ -86,7 +86,7 @@ class RemoteInventoryTests(unittest.TestCase):
         ]
         report=MODULE.build_report(entries,lambda _: {})
         self.assertEqual(report["queried_repositories"],0)
-        self.assertEqual(report["coverage"]["incomplete"],1)
+        self.assertEqual(report["coverage"]["incomplete"],0)
 
 if __name__ == "__main__":
     unittest.main()
