@@ -50,7 +50,8 @@ class RemoteInventoryTests(unittest.TestCase):
             if path == "/repos/Interested-Deving-1896/demo/git/trees/" + "b"*40 + "?recursive=1":
                 return {"truncated":False,"tree":[
                     {"path":".gitmodules","type":"blob","sha":"c"*40},
-                    {"path":"vendor/child","type":"commit","mode":"160000","sha":"d"*40}]}
+                    {"path":"vendor/child","type":"commit","mode":"160000","sha":"d"*40},
+                    {"path":"src/main.py","type":"blob","mode":"100644","sha":"e"*40}]}
             if path == "/repos/Interested-Deving-1896/demo/git/blobs/" + "c"*40:
                 return {"content":blob,"encoding":"base64"}
             raise AssertionError(path)
@@ -60,6 +61,8 @@ class RemoteInventoryTests(unittest.TestCase):
         self.assertEqual(record["default_branch"],"trunk")
         self.assertEqual(record["head"],"a"*40)
         self.assertEqual(record["gitlinks"],[{"path":"vendor/child","commit":"d"*40}])
+        self.assertEqual(record["counts"]["directories"],2)
+        self.assertEqual({d["path"] for d in record["directories"]["directories"]},{"vendor","src"})
         self.assertIn("vendor/child",record["gitmodules"]["content"])
         self.assertEqual(len(calls),4)
 
