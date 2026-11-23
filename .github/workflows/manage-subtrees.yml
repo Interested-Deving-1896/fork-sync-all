@@ -81,10 +81,11 @@ jobs:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
           MANIFEST: config/subtree-manifest.yml
-        run: bash scripts/manage-subtrees.sh ${{ inputs.command || 'sync' }}
+          COMMAND: ${{ inputs.command || (github.event_name == 'schedule' && 'status') || 'sync' }}
+        run: bash scripts/manage-subtrees.sh "$COMMAND"
 
       - name: Commit changes
-        if: inputs.command != 'status' && inputs.dry_run != true
+        if: github.event_name != 'schedule' && inputs.command != 'status' && inputs.dry_run != true
         run: |
           if git diff --quiet && git diff --staged --quiet; then
             echo "No changes to commit" >&2
