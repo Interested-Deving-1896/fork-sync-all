@@ -10,6 +10,7 @@ import argparse
 import json
 import subprocess
 import sys
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
@@ -58,14 +59,26 @@ def gitlinks(repo: Path) -> dict[str, str]:
 
 
 def canonical_url(value: str) -> str:
-    value = value.strip().rstrip("/")
+    """Normalize URL transport/host without changing case-sensitive path data."""
+    value = value.strip()
     if value.startswith("git@github.com:"):
         value = "https://github.com/" + value.split(":", 1)[1]
     elif value.startswith("ssh://git@github.com/"):
         value = "https://github.com/" + value.split("/", 3)[-1]
-    if value.endswith(".git"):
-        value = value[:-4]
-    return value.casefold()
+
+    parsed = urlsplit(value)
+    if not parsed.scheme or not parsed.netloc:
+        return value.rstrip("/").removesuffix(".git")
+
+    scheme = parsed.scheme.casefold()
+    host = (parsed.hostname or "").casefold()
+    port = parsed.port
+    default_port = (scheme == "https" and port == 443) or (scheme == "http" and port == 80)
+    netloc = host if port is None or default_port else f"{host}:{port}"
+    path = parsed.path.rstrip("/")
+    if path.endswith(".git"):
+        path = path[:-4]
+    return f"{scheme}://{netloc}{path}"
 
 
 def classify(path: str) -> str:
@@ -179,7 +192,7 @@ def audit(repo_root: str | Path, manifest_path: str | Path | None = None) -> dic
                 findings.append({"code": "managed_path_collision_or_nesting", "severity": "blocked",
                                  "paths": sorted([left, right])})
 
-    directory_set: set[str] = set()
+    directory_set: set[str] = set(links)
     for tracked_path in tracked:
         parent = Path(tracked_path).parent
         while parent != Path("."):
