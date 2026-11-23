@@ -1,7 +1,7 @@
 FORK-SYNC-ALL — WORKFLOW TRIGGERS
 ===================================
 Generated from .github/workflows/ and config/workflow-quota-costs.yml
-Last updated: 2026-11-03
+Last updated: 2026-11-23
 
 Legend
 ------
@@ -1379,6 +1379,15 @@ Shallow Reclone Large GitLab Mirrors  (shallow-reclone-chromium.yml)
   Reduces GitLab storage usage by replacing full git history on large mirror
   projects with a shallow clone. Run when openos-project approaches its 10 GiB
   storage limit.
+  dispatch
+
+Submodule and Directory Inventory  (submodule-directory-audit.yml)
+  push       .gitmodules
+  push       config/subtree-manifest.yml
+  push       scripts/audit-submodule-directory.py
+  push       tests/test_audit_submodule_directory.py
+  push       .github/workflows/submodule-directory-audit.yml
+  pull_request
   dispatch
 
 Support Bundle  (support-bundle.yml)
