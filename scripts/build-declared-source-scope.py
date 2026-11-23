@@ -26,6 +26,9 @@ INPUTS = (
     ".gitmodules",
     "config/subtree-manifest.yml",
     "config/shell-tools-registry.yml",
+    "config/gitlab-mirror-sources.yml",
+    "config/gitlab-subgroups.yml",
+    "config/gitlab-subgroups-ooc.yml",
 )
 
 
@@ -161,6 +164,20 @@ def build_scope(root: Path) -> dict[str, Any]:
                 if isinstance(entry, dict) and isinstance(entry.get("url"), str):
                     add(entry["url"], "config/subtree-manifest.yml", "umbrella_child",
                         entry.get("name") or entry["url"], metadata={"prefix": umbrella.get("prefix"), "branch": entry.get("branch")})
+
+    for registry in ("config/gitlab-subgroups.yml", "config/gitlab-subgroups-ooc.yml"):
+        group_text = read_text(root, registry)
+        if group_text:
+            group_data = yaml.safe_load(group_text) or {}
+            for subgroup in (group_data.get("subgroups") or {}).values():
+                if not isinstance(subgroup, dict):
+                    continue
+                group_path = subgroup.get("path")
+                for repo_name in subgroup.get("repos") or []:
+                    if isinstance(group_path, str) and isinstance(repo_name, str):
+                        add(f"https://gitlab.com/{group_path}/{repo_name}", registry,
+                            "declared_gitlab_mirror_target", repo_name,
+                            metadata={"subgroup": group_path})
 
     tools_text = read_text(root, "config/shell-tools-registry.yml")
     if tools_text:
