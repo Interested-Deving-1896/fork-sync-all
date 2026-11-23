@@ -23,7 +23,7 @@ set -uo pipefail
 
 MANIFEST="${MANIFEST:-config/subtree-manifest.yml}"
 DRY_RUN="${DRY_RUN:-false}"
-CMD="${1:-sync}"
+CMD="${1:-status}"
 
 info()  { echo "[manage-subtrees] $*" >&2; }
 ok()    { echo "[manage-subtrees][ok] $*" >&2; }
@@ -313,6 +313,14 @@ else:
         print(f\"  {'✅' if exists else '❌'} {c['name']} → {p}\")
 " 2>/dev/null || true
 }
+
+# Fail closed: this legacy writer has not yet been redesigned around
+# immutable authorized plans, expected-old-state checks, and exact path allowlists.
+# Keep status available; reject every mutation command before dispatch.
+case "$CMD" in
+  status) ;;
+  *) fail "Mutation command '$CMD' is disabled pending writer-safety remediation; use status only." 2 ;;
+esac
 
 # ── Dispatch ──────────────────────────────────────────────────────────────────
 case "$CMD" in
