@@ -25,13 +25,15 @@ class DirectoryInventoryTests(unittest.TestCase):
             {"path": "src", "type": "tree", "mode": "040000"},
         ])
         by_path = {item["path"]: item for item in report["directories"]}
-        self.assertEqual(report["directory_count"], 3)
+        self.assertEqual(report["directory_count"], 4)
         self.assertEqual(by_path["src"]["tracked_entries"], 3)
         self.assertEqual(by_path["src"]["blobs"], 2)
         self.assertEqual(by_path["src"]["gitlinks"], 1)
-        self.assertEqual(by_path["src"]["ownership"], "unassigned")
-        self.assertEqual(by_path["src"]["provenance"], "unknown")
-        self.assertTrue(by_path["src"]["classification_is_heuristic"])
+        self.assertEqual(by_path["src/child"]["tracked_entries"], 1)
+        self.assertEqual(by_path["src/child"]["gitlinks"], 1)
+        self.assertEqual(by_path["src/child"]["ownership"], "unassigned")
+        self.assertEqual(by_path["src/child"]["provenance"], "unknown")
+        self.assertTrue(by_path["src/child"]["classification_is_heuristic"])
 
     def test_empty_tree_has_empty_directory_inventory(self):
         self.assertEqual(MODULE.inventory_directories([])["directories"], [])
