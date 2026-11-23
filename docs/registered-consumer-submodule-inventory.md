@@ -56,3 +56,21 @@ contents and do not establish ownership, provenance, license, source identity,
 or whether a directory is safe to synchronize. Ownership remains
 `unassigned`, provenance remains `unknown`, and unclassified paths remain
 visible. Content-level and manifest reconciliation is a later review phase.
+
+
+## Remote manifest reconciliation
+
+When a consumer's immutable recursive tree contains
+`config/subtree-manifest.yml`, the scanner fetches that blob through the
+GitHub Git Data API (GET only) and compares its declared submodule paths with
+`.gitmodules` paths and mode-160000 gitlink paths. Enabled umbrella children
+are evaluated under the declared umbrella prefix. Declared subtree prefixes
+are checked against tracked directory paths.
+
+The JSON record preserves the manifest blob SHA, parse/fetch errors, declared
+counts, and explicit path-level findings. Divergence is a warning; inaccessible
+or malformed manifest evidence remains partial. Absence of the manifest is
+reported as absence, not as a clean reconciliation. URL/name similarity is
+not treated as proof of source identity, and subtree paths are not content-
+or history-verified. This stage produces evidence only: it does not repair,
+initialize, fetch, move, pin, execute, or write anything.

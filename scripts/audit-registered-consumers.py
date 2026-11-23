@@ -60,6 +60,72 @@ def load_consumers(path: str | Path) -> list[dict[str, Any]]:
         out.append({**item, "repository": full})
     return out
 
+def parse_gitmodules_paths(content: str | None) -> dict[str, dict[str, str]]:
+    """Parse path/name/url metadata without treating it as proof of source identity."""
+    if not content:
+        return {}
+    import configparser
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.read_string(content)
+    result = {}
+    for section in parser.sections():
+        if not section.startswith('submodule '):
+            continue
+        path = parser.get(section, 'path', fallback='').strip()
+        if path:
+            result[path] = {
+                "name": section[len('submodule '):].strip().strip('"'),
+                "url": parser.get(section, 'url', fallback='').strip(),
+            }
+    return result
+
+
+def reconcile_remote_manifest(manifest: dict[str, Any], gitmodules_paths: dict[str, Any],
+                              gitlink_paths: set[str], directory_paths: set[str]) -> dict[str, Any]:
+    """Compare declared subtree/submodule paths with immutable tree evidence."""
+    findings = []
+    declared_submodules = {}
+    for item in manifest.get("submodules") or []:
+        if isinstance(item, dict) and isinstance(item.get("path"), str):
+            declared_submodules[item["path"]] = item
+    umbrella = manifest.get("umbrella") or {}
+    if isinstance(umbrella, dict) and umbrella.get("enabled") is True:
+        prefix = str(umbrella.get("prefix") or "").strip("/")
+        for item in umbrella.get("children") or []:
+            if isinstance(item, dict) and isinstance(item.get("name"), str):
+                path = "/".join(part for part in (prefix, item["name"]) if part)
+                declared_submodules.setdefault(path, item)
+    declared_paths = set(declared_submodules)
+    gm_paths = set(gitmodules_paths)
+    for path in sorted(declared_paths - gm_paths):
+        findings.append({"kind":"manifest_submodule_missing_gitmodules","path":path})
+    for path in sorted(gm_paths - declared_paths):
+        findings.append({"kind":"gitmodules_submodule_missing_manifest","path":path})
+    for path in sorted(declared_paths - gitlink_paths):
+        findings.append({"kind":"manifest_submodule_missing_gitlink","path":path})
+    for path in sorted(gitlink_paths - declared_paths):
+        findings.append({"kind":"gitlink_missing_manifest_submodule","path":path})
+    declared_subtrees = {}
+    for item in manifest.get("subtrees") or []:
+        if isinstance(item, dict):
+            prefix = item.get("prefix")
+            if isinstance(prefix, str) and prefix:
+                declared_subtrees[prefix.strip("/")] = item
+    for path in sorted(set(declared_subtrees) - directory_paths):
+        findings.append({"kind":"manifest_subtree_prefix_missing_directory","path":path})
+    return {
+        "manifest_present": True,
+        "declared_submodule_count": len(declared_paths),
+        "declared_subtree_count": len(declared_subtrees),
+        "findings": findings,
+        "consistent": not findings,
+        "limitations": [
+            "Manifest declarations do not prove ownership, provenance, license, or source identity.",
+            "Subtree presence is checked by path only; content and history are not fetched.",
+        ],
+    }
+
+
 def inspect_consumer(entry: dict[str, Any], get: Callable[[str], dict[str, Any]]) -> dict[str, Any]:
     rec = {"repository":entry["repository"], "registry_name":entry["name"],
            "tier":entry.get("tier","managed"), "profile":entry.get("profile"),
@@ -94,14 +160,39 @@ def inspect_consumer(entry: dict[str, Any], get: Callable[[str], dict[str, Any]]
                 gm_text = base64.b64decode(blob.get("content","")).decode("utf-8","replace")
             except (ApiError, ValueError) as exc:
                 gm_error = str(exc)
-        status = "partial" if gm_error else "warning" if bool(gm) != bool(links) else "complete"
+        manifest_entry = next((x for x in entries if x.get("path")=="config/subtree-manifest.yml" and x.get("type")=="blob"),None)
+        manifest_data, manifest_error = None, None
+        if manifest_entry:
+            try:
+                manifest_blob = get("/repos/" + name + "/git/blobs/" + manifest_entry["sha"])
+                manifest_text = base64.b64decode(manifest_blob.get("content","")).decode("utf-8","replace")
+                if yaml is None:
+                    raise ValueError("PyYAML unavailable for remote manifest parsing")
+                parsed = yaml.safe_load(manifest_text)
+                if not isinstance(parsed,dict):
+                    raise ValueError("Remote subtree manifest is not a YAML mapping")
+                manifest_data = parsed
+            except (ApiError, ValueError, UnicodeError) as exc:
+                manifest_error = str(exc)
+        gm_paths = parse_gitmodules_paths(gm_text)
+        gitlink_paths = {x["path"] for x in links if x.get("path")}
+        directory_paths = {x["path"] for x in directory_report["directories"]}
+        reconciliation = None
+        if manifest_data is not None:
+            reconciliation = reconcile_remote_manifest(manifest_data,gm_paths,gitlink_paths,directory_paths)
+        status = "partial" if gm_error or manifest_error else (
+            "warning" if bool(gm) != bool(links) or (reconciliation and not reconciliation["consistent"]) else "complete")
         rec.update(status=status, default_branch=branch, head=head, tree=tree_sha,
                    archived=bool(repo.get("archived",False)), private=bool(repo.get("private",False)),
                    gitlinks=links, directories=directory_report, gitmodules={"present":bool(gm),"blob_sha":gm.get("sha") if gm else None,
-                   "content":gm_text,"error":gm_error},
+                   "content":gm_text,"error":gm_error,"declared_paths":gm_paths},
+                   subtree_manifest={"present":bool(manifest_entry),"blob_sha":manifest_entry.get("sha") if manifest_entry else None,
+                   "error":manifest_error,"reconciliation":reconciliation},
                    counts={"gitlinks":len(links),"gitmodules_present":bool(gm),
-                           "directories":directory_report["directory_count"]},
-                   evidence={"repository_api":"success","commit_api":"success","tree_api":"success"})
+                           "directories":directory_report["directory_count"],
+                           "manifest_findings":len(reconciliation["findings"]) if reconciliation else None},
+                   evidence={"repository_api":"success","commit_api":"success","tree_api":"success",
+                             "manifest_api":"success" if manifest_data is not None else "not_present" if not manifest_entry else "incomplete"})
     except ApiError as exc:
         status = {404:"not_found_or_inaccessible",403:"forbidden_or_rate_limited",0:"unavailable"}.get(exc.status,"api_error")
         rec.update(status=status,http_status=exc.status or None,reason=str(exc),
