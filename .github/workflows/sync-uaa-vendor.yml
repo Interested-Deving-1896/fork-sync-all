@@ -78,10 +78,14 @@ jobs:
           # Sparse-clone upstream into a temp directory, then rsync into vendor/
           TMP_CLONE="$(mktemp -d)"
           git clone \
-            --depth=1 \
             --filter=blob:none \
-            --sparse \
+            --no-checkout \
             "$UPSTREAM" "$TMP_CLONE" 2>/dev/null
+          # Honor the requested branch, tag or immutable commit SHA. The old
+          # sparse clone left nested adapter/config files absent from the
+          # rsync source and silently ignored the workflow_dispatch input.
+          git -C "$TMP_CLONE" fetch --depth=1 origin "$UPSTREAM_REF"
+          git -C "$TMP_CLONE" checkout --detach FETCH_HEAD
 
           UPSTREAM_SHA="$(git -C "$TMP_CLONE" rev-parse HEAD)"
           echo "Upstream SHA: $UPSTREAM_SHA"
