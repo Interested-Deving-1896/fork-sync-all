@@ -43,3 +43,8 @@ Any future mutation adapter must revalidate the expected HEAD, tree,
 `.gitmodules` blob and gitlink state, then pass through the shared
 discover → plan → authorize → execute → verify → reconcile lifecycle.
 Manual subtree writer-safety remediation remains a separate prerequisite.
+
+
+## Legacy subtree writer status
+
+The legacy `Manage Subtrees` workflow and `scripts/manage-subtrees.sh` are intentionally fail-closed. Only read-only `status` is enabled. All mutation commands are rejected until a separate reviewed implementation provides exact path allowlists, least-privilege credentials and permissions, immutable authorization-plan binding, expected-old-state checks, and post-write verification. Do not manually dispatch legacy mutation commands or restore write permissions as a workaround.
