@@ -14,6 +14,8 @@ on:
     paths:
       - "config/template-consumers.yml"
       - "scripts/audit-registered-consumers.py"
+      - "scripts/directory_inventory.py"
+      - "tests/test_directory_inventory.py"
       - "tests/test_audit_registered_consumers.py"
       - ".github/workflows/registered-consumer-inventory.yml"
   schedule:
