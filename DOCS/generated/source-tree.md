@@ -202,6 +202,7 @@ Click any path to view it on GitHub.
 | [`critical-deploy-gitlab.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/critical-deploy-gitlab.yml) |  |
 | [`critical-deploy-stub.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/critical-deploy-stub.yml) |  |
 | [`critical-deploy.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/critical-deploy.yml) |  |
+| [`declared-source-scope.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/declared-source-scope.yml) |  |
 | [`delete-stale-repos.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/delete-stale-repos.yml) |  |
 | [`dependency-risk-audit.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/dependency-risk-audit.yml) |  |
 | [`deploy-book.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/deploy-book.yml) |  |
@@ -575,6 +576,7 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`declared-source-scope-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/declared-source-scope-inventory.md) |  |
 | [`registered-consumer-submodule-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/registered-consumer-submodule-inventory.md) |  |
 | [`submodule-directory-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/submodule-directory-inventory.md) |  |
 | [`submodule-repair-plans.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/submodule-repair-plans.md) |  |
@@ -1284,6 +1286,7 @@ Click any path to view it on GitHub.
 | [`bootstrap-org.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/bootstrap-org.sh) |  |
 | [`branch-name-conv.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/branch-name-conv.sh) |  |
 | [`branch-topology.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/branch-topology.py) |  |
+| [`build-declared-source-scope.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/build-declared-source-scope.py) |  |
 | [`check-accessibility.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-accessibility.sh) |  |
 | [`check-ci.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-ci.sh) |  |
 | [`check-markdown-links.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-markdown-links.py) |  |
@@ -1549,6 +1552,7 @@ Click any path to view it on GitHub.
 | [`test_bdfs_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_bdfs_safety.py) |  |
 | [`test_check_markdown_links.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_check_markdown_links.py) |  |
 | [`test_critical_deploy_all.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_critical_deploy_all.py) |  |
+| [`test_declared_source_scope.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_declared_source_scope.py) |  |
 | [`test_directory_inventory.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_directory_inventory.py) |  |
 | [`test_dispatch_and_full_chain.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_dispatch_and_full_chain.py) |  |
 | [`test_flush_lifecycle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_flush_lifecycle.py) |  |
