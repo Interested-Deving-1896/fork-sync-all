@@ -1356,6 +1356,8 @@ Registered Consumer Submodule Inventory  (registered-consumer-inventory.yml)
   schedule   Weekly Mon 04:37  (37 4 * * 1)
   push       config/template-consumers.yml
   push       scripts/audit-registered-consumers.py
+  push       scripts/directory_inventory.py
+  push       tests/test_directory_inventory.py
   push       tests/test_audit_registered_consumers.py
   push       .github/workflows/registered-consumer-inventory.yml
   pull_request
