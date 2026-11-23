@@ -4,8 +4,13 @@ import unittest
 from pathlib import Path
 
 import yaml
+import importlib.util
 
-from scripts.build_declared_source_scope import build_scope
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build-declared-source-scope.py"
+SPEC = importlib.util.spec_from_file_location("declared_source_scope", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+build_scope = MODULE.build_scope
 
 
 class DeclaredSourceScopeTests(unittest.TestCase):
