@@ -76,6 +76,22 @@ class AuditSubmoduleDirectoryTests(unittest.TestCase):
         self.assertEqual(records["scripts"]["classification"], "first_party_tooling")
         self.assertEqual(records["vendor"]["classification"], "vendored_or_imported")
         self.assertEqual(records["scripts"]["ownership"], "unassigned")
+        self.assertEqual(records["vendor/demo"]["classification"], "vendored_or_imported")
+        self.assertEqual(records["vendor/demo"]["ownership"], "unassigned")
+
+    def test_url_normalization_preserves_case_sensitive_paths(self):
+        self.assertEqual(
+            MODULE.canonical_url("git@github.com:Example/Repo.git"),
+            "https://github.com/Example/Repo",
+        )
+        self.assertEqual(
+            MODULE.canonical_url("https://gitlab.example/Group/Repo.git"),
+            "https://gitlab.example/Group/Repo",
+        )
+        self.assertNotEqual(
+            MODULE.canonical_url("https://gitlab.example/Group/Repo.git"),
+            MODULE.canonical_url("https://gitlab.example/group/repo.git"),
+        )
 
 
 if __name__ == "__main__":
