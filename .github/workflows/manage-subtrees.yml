@@ -22,20 +22,15 @@ on:
         description: 'Operation to run'
         required: false
         type: choice
-        options: [sync, umbrella-init, update-submodules, status]
-        default: sync
-      dry_run:
-        description: 'Log actions without executing git operations'
-        required: false
-        type: boolean
-        default: false
+        options: [status]
+        default: status
 
 concurrency:
   group: manage-subtrees
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   quota:
@@ -48,7 +43,7 @@ jobs:
       - name: Check quota
         id: check
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           source scripts/includes/budget.sh
           source scripts/includes/quota-snapshot.sh
@@ -66,7 +61,6 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.SYNC_TOKEN }}
 
       - name: Configure git
         run: |
@@ -79,23 +73,9 @@ jobs:
       - name: Run manage-subtrees
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
           MANIFEST: config/subtree-manifest.yml
-          COMMAND: ${{ inputs.command || (github.event_name == 'schedule' && 'status') || 'sync' }}
+          COMMAND: ${{ inputs.command || 'status' }}
         run: bash scripts/manage-subtrees.sh "$COMMAND"
-
-      - name: Commit changes
-        if: github.event_name != 'schedule' && inputs.command != 'status' && inputs.dry_run != true
-        run: |
-          if git diff --quiet && git diff --staged --quiet; then
-            echo "No changes to commit" >&2
-          else
-            git add -A
-            git commit -m "chore(subtrees): ${{ inputs.command || 'sync' }} [skip ci]" \
-              -m "Automated by Manage Subtrees workflow." \
-              -m "Co-authored-by: Ona <no-reply@ona.com>"
-            git push
-          fi
 
       - name: Write summary
         if: always()
