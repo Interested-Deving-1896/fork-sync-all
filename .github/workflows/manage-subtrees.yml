@@ -4,7 +4,7 @@ name: Manage Subtrees
 # declared in config/subtree-manifest.yml current.
 #
 # Runs weekly (Sunday 01:00 UTC) and on manual dispatch.
-# All operations are idempotent — safe to re-run at any time.
+# This workflow is intentionally read-only until the legacy writer is replaced.
 #
 # Commands:
 #   sync              — add/update all subtrees + submodules per manifest
@@ -52,7 +52,7 @@ jobs:
           quota_snapshot
 
   run:
-    name: ${{ inputs.command || 'sync' }}
+    name: ${{ inputs.command || 'status' }}
     runs-on: ubuntu-latest
     needs: quota
     if: needs.quota.outputs.skip == 'false'
@@ -72,7 +72,7 @@ jobs:
 
       - name: Run manage-subtrees
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           MANIFEST: config/subtree-manifest.yml
           COMMAND: ${{ inputs.command || 'status' }}
         run: bash scripts/manage-subtrees.sh "$COMMAND"
