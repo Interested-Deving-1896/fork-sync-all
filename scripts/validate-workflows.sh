@@ -182,6 +182,7 @@ ALLOWED_WORKFLOWS=(
   "manage-subtrees.yml"
   "submodule-directory-audit.yml" # read-only submodule/gitlink/directory inventory
   "registered-consumer-inventory.yml" # read-only registered-consumer submodule inventory
+  "declared-source-scope.yml" # read-only cross-registry declaration inventory
   "merge-ready-prs.yml"
   "mirror-chain-dispatch.yml"
   "mirror-flatpak.yml"
