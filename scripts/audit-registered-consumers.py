@@ -136,7 +136,7 @@ def render_markdown(report: dict[str,Any]) -> str:
            "|---|---|---|---|---:|---:|---|"]
     for x in report["repositories"]:
         gm=x.get("gitmodules",{})
-        lines.append("| {0} | {1} | {2} | {3} | {4} | {5} |".format(
+        lines.append("| {0} | {1} | {2} | {3} | {4} | {5} | {6} |".format(
             x["repository"],x["status"],x.get("default_branch","—"),(x.get("head") or "—")[:12],
             x.get("counts",{}).get("gitlinks","—"),x.get("counts",{}).get("directories","—"),
             "yes" if gm.get("present") else "no" if gm else "—"))
