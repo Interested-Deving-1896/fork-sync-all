@@ -109,12 +109,13 @@ def build_report(consumers: list[dict[str, Any]], get: Callable[[str],dict[str,A
     counts = {}
     for x in records:
         counts[x["status"]] = counts.get(x["status"],0)+1
+    queried = len(records)-counts.get("disabled",0)
     complete = counts.get("complete",0)+counts.get("warning",0)
     return {"schema_version":1,"generated_at":datetime.now(timezone.utc).isoformat(),
             "read_only":True,"registry":"config/template-consumers.yml","registry_entries":len(records),
-            "queried_repositories":len(records)-counts.get("disabled",0),
-            "coverage":{"completed":complete,"incomplete":len(records)-complete,
-                        "complete_fraction":round(complete/len(records),4) if records else 1.0},
+            "queried_repositories":queried,
+            "coverage":{"completed":complete,"incomplete":queried-complete,
+                        "complete_fraction":round(complete/queried,4) if queried else 1.0},
             "status_counts":counts,"repositories":records,
             "safety":{"registry_membership_is_not_ownership":True,"no_remote_writes":True,
                       "no_submodule_initialization_or_fetch":True,"no_directory_or_pin_mutations":True,
