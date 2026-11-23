@@ -34,6 +34,9 @@ class DeclaredSourceScopeTests(unittest.TestCase):
         (root / "config/subtree-manifest.yml").write_text(
             "subtrees:\n  - name: docs\n    remote: https://github.com/acme/docs.git\n    prefix: vendor/docs\n"
         )
+        (root / "config/gitlab-mirror-sources.yml").write_text("sources: []\n")
+        (root / "config/gitlab-subgroups.yml").write_text("subgroups:\n  ops:\n    path: openos-project/ops\n    repos: [lib]\n")
+        (root / "config/gitlab-subgroups-ooc.yml").write_text("subgroups: {}\n")
         (root / "config/shell-tools-registry.yml").write_text(
             "tools:\n  - repo: helper\n    upstream: https://github.com/acme/helper\n"
         )
@@ -55,6 +58,7 @@ class DeclaredSourceScopeTests(unittest.TestCase):
         self.assertIn(("github", "mirror-org/consumer"), repos)
         self.assertIn(("github", "acme/docs"), repos)
         self.assertIn(("github", "acme/helper"), repos)
+        self.assertIn(("gitlab", "openos-project/ops/lib"), repos)
         self.assertTrue(report["read_only"])
         self.assertFalse(report["network_access"])
 
