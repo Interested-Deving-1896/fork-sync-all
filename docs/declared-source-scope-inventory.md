@@ -7,7 +7,8 @@
 - `config/live-chain-manifest.json`: source projects and declared OSP/OOC mirror counterparts;
 - `.gitmodules`: submodule source URLs and paths;
 - `config/subtree-manifest.yml`: submodule, subtree, and enabled umbrella declarations;
-- `config/shell-tools-registry.yml`: vendored shell-tool upstreams.
+- `config/shell-tools-registry.yml`: vendored shell-tool upstreams;
+- `config/gitlab-mirror-sources.yml` and its referenced subgroup registries: explicitly mapped GitLab mirror targets.
 
 The output deduplicates identities by platform and canonical repository path while preserving every declaration and relationship. Each input is SHA-256 fingerprinted so reports can be tied to the exact registry contents.
 
