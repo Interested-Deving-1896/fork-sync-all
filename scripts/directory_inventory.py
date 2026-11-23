@@ -44,6 +44,10 @@ def classify_directory(path: str) -> str:
 def inventory_directories(tree_entries: list[dict[str, Any]]) -> dict[str, Any]:
     """Summarize tracked directory paths without reading or executing file content."""
     counts: dict[str, dict[str, int]] = {}
+
+    def ensure_directory(path: str) -> dict[str, int]:
+        return counts.setdefault(path, {"tracked_entries": 0, "blobs": 0, "gitlinks": 0})
+
     for entry in tree_entries:
         path = entry.get("path")
         if not isinstance(path, str) or not path or entry.get("type") == "tree":
@@ -51,12 +55,19 @@ def inventory_directories(tree_entries: list[dict[str, Any]]) -> dict[str, Any]:
         parts = PurePosixPath(path).parts
         for index in range(1, len(parts)):
             directory = "/".join(parts[:index])
-            record = counts.setdefault(directory, {"tracked_entries": 0, "blobs": 0, "gitlinks": 0})
+            record = ensure_directory(directory)
             record["tracked_entries"] += 1
             if entry.get("type") == "blob":
                 record["blobs"] += 1
             if entry.get("mode") == "160000":
                 record["gitlinks"] += 1
+
+        # A gitlink is itself a tracked directory boundary in the parent tree.
+        # Include that path as a directory, not only its containing directory.
+        if entry.get("mode") == "160000":
+            record = ensure_directory(path)
+            record["tracked_entries"] += 1
+            record["gitlinks"] += 1
 
     directories = []
     class_counts: Counter[str] = Counter()
