@@ -28,16 +28,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
-      - uses: actions/setup-python@a26afc2a3d0c1f2c6e0a9b9b0e1d4c0b5b8b3c4d # ratchet:actions/setup-python@v6
-        with:
-          python-version: "3.11"
       - name: Install manifest parser
-        run: python -m pip install --disable-pip-version-check PyYAML
+        run: python3 -m pip install --disable-pip-version-check PyYAML
       - name: Run offline regression tests
-        run: python -m unittest discover -s tests -p "test_audit_submodule_directory.py" -v
+        run: python3 -m unittest discover -s tests -p "test_audit_submodule_directory.py" -v
       - name: Generate inventory report
         run: |
-          python scripts/audit-submodule-directory.py \
+          python3 scripts/audit-submodule-directory.py \
             --repo-root . \
             --json-out "$RUNNER_TEMP/submodule-directory-inventory.json" \
             --markdown-out "$RUNNER_TEMP/submodule-directory-inventory.md"
