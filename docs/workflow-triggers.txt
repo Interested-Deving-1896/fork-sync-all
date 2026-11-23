@@ -1244,6 +1244,20 @@ Clone Org  (clone-org.yml)
   (GitHub, GitLab, Bitbucket, Gitea) into Interested-Deving-1896.
   dispatch
 
+Declared Source Scope Inventory  (declared-source-scope.yml)
+  push       registered-imports.json
+  push       .gitmodules
+  push       config/template-consumers.yml
+  push       config/live-chain-manifest.json
+  push       config/subtree-manifest.yml
+  push       config/shell-tools-registry.yml
+  push       scripts/build-declared-source-scope.py
+  push       tests/test_declared_source_scope.py
+  push       docs/declared-source-scope-inventory.md
+  push       .github/workflows/declared-source-scope.yml
+  pull_request
+  dispatch
+
 Dependency Risk Audit  (dependency-risk-audit.yml)
   Produces a severity-prioritized dependency vulnerability backlog and blocks
   on non-exempt critical alerts.
