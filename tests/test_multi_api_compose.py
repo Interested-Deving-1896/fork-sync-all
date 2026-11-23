@@ -1,0 +1,72 @@
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+MODULE_PATH = Path(__file__).parents[1] / "fsa-api" / "multi-api" / "compose_routes.py"
+SPEC = importlib.util.spec_from_file_location("compose_routes", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def write_yaml(path, value):
+    import yaml
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(value, sort_keys=False), encoding="utf-8")
+
+
+def setup_registry(tmp_path, apis):
+    (tmp_path / "adapters").mkdir()
+    (tmp_path / "adapters" / "ok.sh").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    write_yaml(tmp_path / "routes.yml", {"routes": [
+        {"path": "/health", "script": "adapters/ok.sh", "method": "GET"}
+    ]})
+    registry = tmp_path / "apis.yml"
+    write_yaml(registry, {"schema_version": "1.0", "collision_policy": "reject", "apis": apis})
+    return registry
+
+
+def api(api_id="uaapi", order=10, prefix=""):
+    item = {
+        "id": api_id, "owner": "example/project", "role": "foundation",
+        "contract_version": "1", "enabled": True, "order": order,
+        "routes_file": "routes.yml",
+    }
+    if prefix:
+        item["route_prefix"] = prefix
+    return item
+
+
+def test_composes_and_prefixes_routes(tmp_path):
+    registry = setup_registry(tmp_path, [api("bdfs-api", 20, "/api/bdfs")])
+    result = MODULE.compose(registry, tmp_path)
+    assert result["routes"][0]["path"] == "/api/bdfs/health"
+    assert result["routes"][0]["api_id"] == "bdfs-api"
+
+
+def test_rejects_route_collision(tmp_path):
+    registry = setup_registry(tmp_path, [api("uaapi", 10), api("bdfs-api", 20)])
+    with pytest.raises(MODULE.RegistryError, match="route collision"):
+        MODULE.compose(registry, tmp_path)
+
+
+def test_rejects_duplicate_ids(tmp_path):
+    registry = setup_registry(tmp_path, [api("uaapi", 10), api("uaapi", 20)])
+    with pytest.raises(MODULE.RegistryError, match="duplicate API id"):
+        MODULE.compose(registry, tmp_path)
+
+
+def test_rejects_path_traversal(tmp_path):
+    entry = api()
+    entry["routes_file"] = "../outside.yml"
+    registry = setup_registry(tmp_path, [entry])
+    with pytest.raises(MODULE.RegistryError, match="escapes repository root"):
+        MODULE.compose(registry, tmp_path)
+
+
+def test_disabled_api_is_not_loaded(tmp_path):
+    entry = api()
+    entry["enabled"] = False
+    entry["routes_file"] = "missing.yml"
+    registry = setup_registry(tmp_path, [entry])
+    assert MODULE.compose(registry, tmp_path)["routes"] == []

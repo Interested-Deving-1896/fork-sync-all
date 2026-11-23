@@ -24,6 +24,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FSA_API_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 UAA_ROOT="$FSA_API_ROOT/uaa"
+FSA_CONSUMER_CFG="${FSA_CONSUMER_CFG:-$FSA_API_ROOT/config/fsa-consumer.yml}"
 
 # Source UAA libs (log + routes + shared)
 source "$UAA_ROOT/lib/log.sh"
@@ -80,7 +81,6 @@ print(c.get('consumer',{}).get('api_prefix',''))
 " 2>/dev/null)
   fi
 fi
-FSA_CONSUMER_CFG="${FSA_CONSUMER_CFG:-$FSA_API_ROOT/config/fsa-consumer.yml}"
 # UAA libs use REPO_ROOT; point it at the FSA API root so relative script
 # paths in fsa-routes.yml resolve correctly.
 export REPO_ROOT="$FSA_API_ROOT"

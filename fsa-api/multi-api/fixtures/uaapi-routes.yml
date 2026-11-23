@@ -1,0 +1,4 @@
+routes:
+  - path: /health
+    script: adapters/health.sh
+    method: GET

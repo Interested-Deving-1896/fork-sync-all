@@ -165,6 +165,7 @@ ALLOWED_WORKFLOWS=(
   "flush-lifecycle.yml"
   "forge-readme-parity.yml"
   "fsa-api.yml"
+  "validate-multi-api-engine.yml" # agnostic offline Multi-API contract and route-composition tests
   "full-audit.yml"
   "full-chain-flush.yml"
   "gen-arch-config.yml"
