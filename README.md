@@ -40,7 +40,7 @@ Control plane for the `Interested-Deving-1896` GitHub org. Runs 147 GitHub Actio
 <!-- FSA-COUNTS-START — updated 2026-11-23 by generate-workflow-triggers-doc.py -->
 | | |
 |---|---|
-| Workflows | **192** |
+| Workflows | **193** |
 | Registered imports | **156** |
 | Template consumers | **88** |
 | GitLab subgroups | **14** |

@@ -1352,6 +1352,15 @@ README Updater Validation  (readme-updater-validation.yml)
   pull_request
   dispatch
 
+Registered Consumer Submodule Inventory  (registered-consumer-inventory.yml)
+  schedule   Weekly Mon 04:37  (37 4 * * 1)
+  push       config/template-consumers.yml
+  push       scripts/audit-registered-consumers.py
+  push       tests/test_audit_registered_consumers.py
+  push       .github/workflows/registered-consumer-inventory.yml
+  pull_request
+  dispatch
+
 Repo Manifest  (repo-manifest.yml)
   Exports a manifest of all repos in an org, or imports repos from a manifest
   into a target GitHub org. Supports multi-platform bulk import.
@@ -1495,6 +1504,7 @@ Every 6h at :37                Sync-in
 Daily 10:15                    Sync-in
 Daily 01:37                    Sync Upstream Sources
 Daily 04:37                    Upstream PRs from OSP + OOC
+Weekly Mon 04:37               Registered Consumer Submodule Inventory
 Daily 06:37                    README Subsystem Status
 Weekly Mon 08:37               Dependency Risk Audit
 Daily 06:38                    OTA Discover
