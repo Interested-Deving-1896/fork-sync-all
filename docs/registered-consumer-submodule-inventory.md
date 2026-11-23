@@ -1,0 +1,43 @@
+# Registered consumer submodule inventory
+
+The scripts/audit-registered-consumers.py tool extends the local inventory with
+a read-only scan of GitHub repositories listed in config/template-consumers.yml.
+
+## Run locally
+
+Install PyYAML and provide a GitHub token with read-only repository contents
+access for private repositories in the registry:
+
+    python3 -m pip install PyYAML
+    export GITHUB_TOKEN=...
+    python3 scripts/audit-registered-consumers.py \
+      --registry config/template-consumers.yml \
+      --json-out inventory.json \
+      --markdown-out inventory.md
+
+Unqualified repository names resolve under Interested-Deving-1896.
+Explicit owner/repository entries preserve their owner. Disabled entries
+remain visible in the report but are not queried. The scanner reads each
+repository's actual default branch, records the branch commit and tree SHA,
+then inventories mode-160000 gitlinks and the .gitmodules blob.
+
+## Evidence and status
+
+Each successful record includes the default branch, immutable HEAD commit SHA,
+tree SHA, gitlink paths and target commit SHAs, and .gitmodules presence and
+content. not_found_or_inaccessible intentionally does not claim a repository
+is absent: GitHub can return 404 for resources the token cannot access.
+forbidden_or_rate_limited, unavailable, api_error, and partial remain separate
+outcomes. A truncated tree is not accepted as complete evidence.
+
+The JSON report includes coverage counts and preserves registry metadata such
+as tier, profile, disabled, and delegated_to. Registry membership is discovery
+metadata only; it does not establish ownership, provenance, or authorization.
+
+## Safety
+
+The scanner uses GitHub GET requests only. It never clones repositories,
+initializes or fetches submodules, executes source content, changes directories,
+updates pins, or writes to any scanned repository. The workflow has
+contents: read permissions and runs weekly plus on relevant changes.
+It uploads JSON and Markdown evidence as a workflow artifact.
