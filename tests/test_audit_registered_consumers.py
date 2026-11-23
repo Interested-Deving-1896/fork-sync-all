@@ -63,8 +63,8 @@ class RemoteInventoryTests(unittest.TestCase):
         self.assertEqual(record["default_branch"],"trunk")
         self.assertEqual(record["head"],"a"*40)
         self.assertEqual(record["gitlinks"],[{"path":"vendor/child","commit":"d"*40}])
-        self.assertEqual(record["counts"]["directories"],2)
-        self.assertEqual({d["path"] for d in record["directories"]["directories"]},{"vendor","src"})
+        self.assertEqual(record["counts"]["directories"],3)
+        self.assertEqual({d["path"] for d in record["directories"]["directories"]},{"vendor","vendor/child","src"})
         self.assertIn("vendor/child",record["gitmodules"]["content"])
         self.assertEqual(len(calls),4)
 
