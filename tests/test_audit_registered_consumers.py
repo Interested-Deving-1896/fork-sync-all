@@ -2,9 +2,11 @@ import base64
 import importlib.util
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 SPEC = importlib.util.spec_from_file_location("remote_inventory", ROOT / "scripts" / "audit-registered-consumers.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader
