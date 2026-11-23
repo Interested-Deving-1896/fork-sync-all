@@ -37,7 +37,9 @@ jobs:
       - name: Install registry parser
         run: python3 -m pip install --disable-pip-version-check PyYAML
       - name: Run offline regression tests
-        run: python3 -m unittest discover -s tests -p "test_audit_registered_consumers.py" -v
+        run: |
+          python3 -m unittest discover -s tests -p "test_audit_registered_consumers.py" -v
+          python3 -m unittest discover -s tests -p "test_directory_inventory.py" -v
       - name: Scan registered repositories (GET only)
         env:
           GITHUB_TOKEN: ${{ github.token }}
