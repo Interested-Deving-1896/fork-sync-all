@@ -69,8 +69,8 @@ class RemoteInventoryTests(unittest.TestCase):
         self.assertEqual(len(calls),4)
 
     def test_gitmodules_parser_preserves_path_and_url_metadata(self):
-        parsed = MODULE.parse_gitmodules_paths('[submodule "child"]\\n\\tpath = vendor/child\\n\\turl = https://example.invalid/child.git\\n')
-        self.assertEqual(parsed["vendor/child"]["name"], '"child"')
+        parsed = MODULE.parse_gitmodules_paths('[submodule "child"]\n\tpath = vendor/child\n\turl = https://example.invalid/child.git\n')
+        self.assertEqual(parsed["vendor/child"]["name"], "child")
         self.assertEqual(parsed["vendor/child"]["url"], "https://example.invalid/child.git")
 
     def test_manifest_reconciliation_reports_divergence_without_mutation(self):
