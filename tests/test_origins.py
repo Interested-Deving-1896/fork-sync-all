@@ -95,6 +95,7 @@ https://github.com/ignored/after-section
         ("github", "Example/Source"),
         ("gitlab", "group/subgroup/project"),
         ("gitlab", "group/subgroup/tree-project"),
+        ("gitlab", "openos-project/internal/project"),
         ("internal", "Interested-Deving-1896/engine"),
         ("kde", "frameworks/extra-cmake-modules"),
     ]
