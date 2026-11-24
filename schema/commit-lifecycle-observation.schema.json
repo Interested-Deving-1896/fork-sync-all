@@ -6,12 +6,12 @@
   "properties": {
     "schema_version": {"const":"1.0"},
     "provider": {"type":"string","minLength":1},
-    "repository": {"type":"string","pattern":"^[^/]+/[^/]+$"},
+    "repository": {"type":"string","pattern":"^(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*\\\\)[^/\\s]+(?:/[^/\\s]+)+$","description":"Provider-qualified repository path with safe, non-empty segments; GitLab namespaces may contain multiple path segments."},
     "commit_sha": {"type":"string","pattern":"^[0-9a-fA-F]{40}$"},
     "observed_at": {"type":"string","format":"date-time"},
     "collection_complete": {"type":"boolean"},
-    "check_runs": {"type":"array","items":{"type":"object","required":["name","status"],"properties":{"name":{"type":"string"},"status":{"type":"string"},"conclusion":{"type":["string","null"]},"details_url":{"type":["string","null"]}}}},
-    "commit_statuses": {"type":"array","items":{"type":"object","required":["context","state"],"properties":{"context":{"type":"string"},"state":{"type":"string"},"updated_at":{"type":["string","null"]},"target_url":{"type":["string","null"]}}}},
+    "check_runs": {"type":"array","items":{"type":"object","required":["name","status"],"properties":{"name":{"type":"string","minLength":1},"status":{"type":"string","minLength":1},"conclusion":{"type":["string","null"]},"details_url":{"type":["string","null"]}}}},
+    "commit_statuses": {"type":"array","items":{"type":"object","required":["context","state"],"properties":{"context":{"type":"string","minLength":1},"state":{"type":"string","minLength":1},"updated_at":{"type":["string","null"]},"target_url":{"type":["string","null"]}}}},
     "errors": {"type":"array","items":{"type":"string"}}
   },
   "additionalProperties": false

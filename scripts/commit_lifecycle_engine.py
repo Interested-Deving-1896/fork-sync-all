@@ -6,9 +6,9 @@ from datetime import datetime
 from pathlib import Path
 
 SCHEMA_VERSION = "1.0"
-FAILURES = {"failure", "error"}
-PENDING = {"queued", "in_progress", "pending", "requested", "waiting"}
-ATTENTION = {"action_required", "timed_out", "cancelled", "canceled", "neutral", "skipped", "startup_failure", "stale"}
+FAILURES = {"failure", "failed", "error"}
+PENDING = {"created", "queued", "in_progress", "pending", "requested", "scheduled", "running", "waiting", "preparing", "waiting_for_resource"}
+ATTENTION = {"action_required", "timed_out", "cancelled", "canceled", "neutral", "skipped", "manual", "startup_failure", "stale"}
 SUCCESS = {"success", "passed"}
 
 def aggregate(observation: dict) -> dict:
@@ -32,16 +32,20 @@ def aggregate(observation: dict) -> dict:
     if not isinstance(provider, str) or not provider.strip():
         errors.append("provider must be a non-empty string")
     repository = observation.get("repository")
-    if not isinstance(repository, str) or not re.fullmatch(r"[^/]+/[^/]+", repository):
-        errors.append("repository must be in owner/name form")
+    segments = repository.split("/") if isinstance(repository, str) else []
+    if (len(segments) < 2 or any(not part or part in {".", ".."} or "\\" in part
+                                 or any(char.isspace() for char in part) for part in segments)):
+        errors.append("repository must be a safe provider-qualified namespace/project path")
     observed_at = observation.get("observed_at")
     if not isinstance(observed_at, str) or not observed_at.strip():
         errors.append("observed_at must be an ISO-8601 date-time string")
     else:
         try:
-            datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+            parsed = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+            if parsed.tzinfo is None or parsed.utcoffset() is None:
+                raise ValueError("timezone required")
         except ValueError:
-            errors.append("observed_at must be a valid ISO-8601 date-time string")
+            errors.append("observed_at must be a timezone-qualified ISO-8601 date-time string")
     extra = sorted(observation.keys() - required)
     if extra:
         errors.append("unexpected fields: " + ", ".join(extra))

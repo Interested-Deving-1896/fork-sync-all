@@ -56,8 +56,8 @@ class GitHubCollectorTests(unittest.TestCase):
         self.assertEqual(result["commit_statuses"][0]["context"], "ci")
 
     def test_paginates_check_runs_and_statuses(self):
-        checks_page = "https://api.github.com/repos/owner/repo/checks?page=2"
-        statuses_page = "https://api.github.com/repos/owner/repo/statuses?page=2"
+        checks_page = f"https://api.github.com/repos/owner/repo/commits/{SHA}/check-runs?page=2"
+        statuses_page = f"https://api.github.com/repos/owner/repo/commits/{SHA}/statuses?page=2"
         opener = FakeOpener({
             self.base + "/check-runs?per_page=100": Response({
                 "total_count": 2,
@@ -79,6 +79,21 @@ class GitHubCollectorTests(unittest.TestCase):
         self.assertEqual(result["commit_statuses"][0]["state"], "success")
         self.assertEqual(len(opener.calls), 4)
 
+    def test_supports_github_enterprise_api_root(self):
+        root = "https://github.example.test/api/v3"
+        base = f"{root}/repos/{REPO}/commits/{SHA}"
+        opener = FakeOpener({
+            base + "/check-runs?per_page=100": Response({
+                "total_count": 1,
+                "check_runs": [{"name": "tests", "status": "completed", "conclusion": "success"}],
+            }),
+            base + "/statuses?per_page=100": Response([]),
+        })
+        result = collect(REPO, SHA, opener=opener, api_root=root)
+        self.assertTrue(result["collection_complete"])
+        self.assertEqual(result["provider"], "github")
+        self.assertEqual(len(result["check_runs"]), 1)
+
     def test_pagination_link_outside_host_fails_closed(self):
         opener = FakeOpener({
             self.base + "/check-runs?per_page=100": Response({
@@ -88,7 +103,31 @@ class GitHubCollectorTests(unittest.TestCase):
         })
         result = collect(REPO, SHA, opener=opener)
         self.assertFalse(result["collection_complete"])
-        self.assertTrue(any("outside api.github.com" in e for e in result["errors"]))
+        self.assertTrue(any("trusted GitHub API origin" in e for e in result["errors"]))
+
+    def test_pagination_link_to_other_endpoint_in_same_repo_fails_closed(self):
+        unsafe = f"https://api.github.com/repos/{REPO}/actions/secrets"
+        opener = FakeOpener({
+            self.base + "/check-runs?per_page=100": Response({
+                "total_count": 1, "check_runs": []
+            }, f'<{unsafe}>; rel="next"'),
+            self.base + "/statuses?per_page=100": Response([]),
+        })
+        result = collect(REPO, SHA, opener=opener)
+        self.assertFalse(result["collection_complete"])
+        self.assertTrue(any("commit evidence endpoints" in e for e in result["errors"]))
+
+    def test_pagination_link_with_userinfo_fails_closed(self):
+        unsafe = f"https://attacker@api.github.com/repos/{REPO}/commits/{SHA}/check-runs?page=2"
+        opener = FakeOpener({
+            self.base + "/check-runs?per_page=100": Response({
+                "total_count": 1, "check_runs": []
+            }, f'<{unsafe}>; rel="next"'),
+            self.base + "/statuses?per_page=100": Response([]),
+        })
+        result = collect(REPO, SHA, opener=opener)
+        self.assertFalse(result["collection_complete"])
+        self.assertTrue(any("trusted GitHub API origin" in e for e in result["errors"]))
 
     def test_inconsistent_total_count_fails_closed(self):
         opener = FakeOpener({

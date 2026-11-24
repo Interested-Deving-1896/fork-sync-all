@@ -35,6 +35,8 @@ class CommitLifecycleTests(unittest.TestCase):
         self.assertEqual(aggregate(observation(repository="not-a-repository"))["classification"],"incomplete")
     def test_invalid_observed_at_fails_closed(self):
         self.assertEqual(aggregate(observation(observed_at="yesterday"))["classification"],"incomplete")
+    def test_naive_observed_at_fails_closed(self):
+        self.assertEqual(aggregate(observation(observed_at="2026-11-24T00:00:00"))["classification"],"incomplete")
     def test_malformed_check_metadata_fails_closed(self):
         r=aggregate(observation(check_runs=[{"name":42,"status":"completed","conclusion":"success"}]))
         self.assertEqual(r["classification"],"incomplete")
@@ -46,4 +48,35 @@ class CommitLifecycleTests(unittest.TestCase):
         self.assertEqual(aggregate(value)["classification"],"incomplete")
     def test_non_object_input_fails_closed(self):
         self.assertEqual(aggregate([])["classification"],"incomplete")
+    def test_gitlab_nested_namespace_statuses_aggregate(self):
+        gitlab=observation(provider="gitlab",repository="group/subgroup/project",
+            commit_statuses=[{"context":"pipeline","state":"success","updated_at":"2026-11-24T00:00:00Z"}])
+        result=aggregate(gitlab)
+        self.assertEqual(result["classification"],"success")
+        self.assertEqual(result["provider"],"gitlab")
+        self.assertEqual(result["evidence"][0]["source"],"commit_status")
+    def test_gitlab_failed_status_is_failure(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"failed"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"failure")
+    def test_gitlab_running_status_is_pending(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"running"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"pending")
+    def test_gitlab_manual_status_requires_attention(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"manual"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"attention_required")
+    def test_gitlab_preparing_status_is_pending(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"preparing"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"pending")
+    def test_gitlab_waiting_for_resource_status_is_pending(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"waiting_for_resource"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"pending")
+    def test_repository_path_traversal_fails_closed(self):
+        for path in ("../project","group/../project","group//project","group\\project/repo","group/project\\evil","group name/project"):
+            with self.subTest(path=path):
+                self.assertEqual(aggregate(observation(provider="gitlab",repository=path))["classification"],"incomplete")
 if __name__=="__main__": unittest.main()
