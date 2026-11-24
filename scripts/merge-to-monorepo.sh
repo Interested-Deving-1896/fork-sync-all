@@ -483,11 +483,11 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   line="${line%%$'\r'}"
   [[ -z "${line//[[:space:]]/}" || "$line" =~ ^[[:space:]]*# ]] && continue
   read -r url subdir extra <<< "$line"
-  [[ -n "$url" && -n "$subdir" && -z "${extra:-}" ]] \\
+  [[ -n "$url" && -n "$subdir" && -z "${extra:-}" ]] \
     || error "Invalid REPOS entry; expected exactly: https://github.com/OWNER/REPO[.git] SUBDIR"
-  [[ "$url" =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$ ]] \\
+  [[ "$url" =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$ ]] \
     || error "Unsupported source URL: only HTTPS github.com repository URLs are accepted"
-  [[ "$subdir" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ && "$subdir" != "." && "$subdir" != *"/../"* && "$subdir" != ../* && "$subdir" != */.. && "$subdir" != *"/./"* ]] \\
+  [[ "$subdir" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ && "$subdir" != "." && "$subdir" != *"/../"* && "$subdir" != ../* && "$subdir" != */.. && "$subdir" != *"/./"* ]] \
     || error "Unsafe destination subdirectory: $subdir"
   [[ -z "${seen_subdirs[$subdir]:-}" ]] || error "Duplicate destination subdirectory: $subdir"
   seen_subdirs[$subdir]=1
@@ -495,13 +495,13 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   subdirs+=("$subdir")
 done <<< "$REPOS"
 [[ ${#urls[@]} -gt 0 ]] || error "REPOS contains no valid source entries"
-git check-ref-format --branch "$MONOREPO_BRANCH" >/dev/null 2>&1 \\
+git check-ref-format --branch "$MONOREPO_BRANCH" >/dev/null 2>&1 \
   || error "Invalid MONOREPO_BRANCH: $MONOREPO_BRANCH"
-python3 -c 'import json,sys; v=json.loads(sys.argv[1]); assert isinstance(v,dict) and all(isinstance(k,str) and isinstance(x,str) for k,x in v.items())' "$BRANCH_MAP" \\
+python3 -c 'import json,sys; v=json.loads(sys.argv[1]); assert isinstance(v,dict) and all(isinstance(k,str) and isinstance(x,str) for k,x in v.items())' "$BRANCH_MAP" \
   || error "BRANCH_MAP must be a JSON object of string branch names"
 while IFS= read -r branch_name; do
   [[ -z "$branch_name" ]] && continue
-  git check-ref-format --branch "$branch_name" >/dev/null 2>&1 \\
+  git check-ref-format --branch "$branch_name" >/dev/null 2>&1 \
     || error "Invalid branch in BRANCH_MAP: $branch_name"
 done < <(python3 -c 'import json,sys; print("\n".join(list(json.loads(sys.argv[1]).keys()) + list(json.loads(sys.argv[1]).values())))' "$BRANCH_MAP")
 total=${#urls[@]}
