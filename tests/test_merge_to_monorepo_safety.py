@@ -403,3 +403,43 @@ def test_sequential_merge_imports_source_and_tracks_mapped_branch(tmp_path):
     assert len(parents) == 3
     assert (destination / "services/a/source.txt").read_text() == "source payload\n"
     assert (destination / "README.md").read_text() == "destination baseline\n"
+
+
+def test_sequential_merge_conflict_aborts_without_changing_destination_tree(tmp_path):
+    import os
+    import re
+    import subprocess
+
+    def extract(name):
+        match = re.search(rf"{name}\(\) \{{.*?\n\}}", IMPORTER, re.S)
+        assert match, f"{name} function must remain available"
+        return match.group(0)
+
+    source = tmp_path / "source"
+    destination = tmp_path / "destination"
+    _init_git_repo(source, branch="develop", files={"services/a/conflict.txt": "source version"})
+    _init_git_repo(destination, files={"services/a/conflict.txt": "destination version"})
+    command = (
+        "set -o pipefail\n"
+        "info() { :; }\n"
+        "warn() { echo \"$*\" >&2; }\n"
+        "MONOREPO_BRANCH=main\n"
+        "BRANCH_MAP='{}'\n"
+        "publish_branches=(main)\n"
+        + extract("detect_default_branch") + "\n"
+        + extract("map_branch") + "\n"
+        + extract("sequential_merge")
+        + '\nsequential_merge "$1" "$2" "services/a" "https://github.com/example/source"\n'
+    )
+    result = subprocess.run(
+        ["bash", "-c", command, "_", str(destination), str(source)],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+    )
+    assert result.returncode != 0
+    assert "Merge conflict" in result.stderr
+    assert subprocess.check_output(
+        ["git", "-C", str(destination), "rev-list", "--count", "HEAD"], text=True
+    ).strip() == "1", "failed merge must not create a destination merge commit"
+    assert (destination / "services/a/conflict.txt").read_text() == "destination version\n"
