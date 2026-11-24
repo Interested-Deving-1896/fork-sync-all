@@ -42,6 +42,18 @@ def safe_repo_path(value: str, repo_root: Path, field: str) -> Path:
     return candidate
 
 
+def safe_route(value: str, field: str, *, allow_root: bool = False) -> str:
+    """Validate a URL route without dot-segment or ambiguous slash traversal."""
+    if not isinstance(value, str) or not SAFE_ROUTE.fullmatch(value) or not value.startswith("/"):
+        raise RegistryError(f"{field} must be an absolute, safe URL path")
+    if "//" in value or (value.endswith("/") and not (allow_root and value == "/")):
+        raise RegistryError(f"{field} must not contain empty path segments")
+    segments = value.split("/")[1:]
+    if any(segment in {".", ".."} for segment in segments):
+        raise RegistryError(f"{field} must not contain dot segments")
+    return value
+
+
 def compose(registry_path: Path, repo_root: Path):
     registry = load_yaml(registry_path)
     if registry.get("schema_version") != "1.0":
@@ -88,15 +100,16 @@ def compose(registry_path: Path, repo_root: Path):
         if not isinstance(routes, list):
             raise RegistryError(f"API {api_id}: route manifest must contain a routes list")
         prefix = api.get("route_prefix", "")
-        if not isinstance(prefix, str) or (prefix and (not SAFE_ROUTE.fullmatch(prefix) or prefix.endswith("/"))):
-            raise RegistryError(f"API {api_id}: invalid route_prefix")
+        if prefix:
+            safe_route(prefix, f"API {api_id} route_prefix")
+        elif not isinstance(prefix, str):
+            raise RegistryError(f"API {api_id}: route_prefix must be a string")
 
         for route in routes:
             if not isinstance(route, dict):
                 raise RegistryError(f"API {api_id}: route must be a mapping")
             path, method, script = route.get("path"), route.get("method", "GET"), route.get("script")
-            if not isinstance(path, str) or not SAFE_ROUTE.fullmatch(path) or ".." in path.split("/"):
-                raise RegistryError(f"API {api_id}: invalid route path {path!r}")
+            safe_route(path, f"API {api_id} route path", allow_root=True)
             method = str(method).upper()
             if method not in METHODS:
                 raise RegistryError(f"API {api_id}: unsupported method {method}")
