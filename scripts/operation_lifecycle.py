@@ -155,6 +155,7 @@ def evaluate_preflight(
 def evaluate_postflight(
     operation: Mapping[str, Any], preflight: Mapping[str, Any], evidence: Any,
     criteria_results: Mapping[str, Any], deviations: Any = None,
+    criteria_evidence: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Verify reported outcomes against acceptance criteria; never remediate."""
     op = validate_operation(operation)
@@ -180,6 +181,43 @@ def evaluate_postflight(
     if any(not isinstance(key, str) for key in criteria_results):
         raise ContractError("criteria_results keys must be strings")
     extras = sorted(set(criteria_results) - set(op["acceptance_criteria"]))
+    if criteria_evidence is None:
+        criteria_evidence = {}
+    if not isinstance(criteria_evidence, Mapping):
+        raise ContractError("criteria_evidence must be an object")
+    if any(not isinstance(key, str) for key in criteria_evidence):
+        raise ContractError("criteria_evidence keys must be strings")
+    unknown_bindings = sorted(set(criteria_evidence) - set(op["acceptance_criteria"]))
+    if unknown_bindings:
+        raise ContractError("criteria_evidence contains unknown criteria: " + ", ".join(unknown_bindings))
+
+    evidence_by_id = {record["evidence_id"]: record for record in records}
+    normalized_bindings: dict[str, list[str]] = {}
+    unbound_criteria = []
+    for criterion, outcome in normalized.items():
+        if outcome != "passed":
+            continue
+        raw_ids = criteria_evidence.get(criterion)
+        if raw_ids is None:
+            unbound_criteria.append(criterion)
+            continue
+        ids = _unique_strings(raw_ids, f"criteria_evidence.{criterion}")
+        if not ids:
+            unbound_criteria.append(criterion)
+            continue
+        normalized_bindings[criterion] = ids
+        for evidence_id in ids:
+            record = evidence_by_id.get(evidence_id)
+            if (
+                record is None
+                or record["revision"] != op["revision"]
+                or record["status"] not in {"observed", "human_approved"}
+                or not isinstance(record.get("digest"), str)
+                or not record["digest"].strip()
+            ):
+                unbound_criteria.append(criterion)
+                break
+    unbound_criteria = sorted(set(unbound_criteria))
     deviations = _optional_unique_strings(deviations, "deviations")
     preflight_status = preflight.get("status")
     if preflight_status not in {"ready", "ready_with_warnings"}:
@@ -205,6 +243,7 @@ def evaluate_postflight(
     evidence_unverifiable = (
         not records
         or bool(stale_ids)
+        or bool(unbound_criteria)
         or any(r["status"] in INCOMPLETE_STATES | LOW_CONFIDENCE_STATES for r in records)
     )
     if "failed" in values or deviations or evidence_blocked:
@@ -226,6 +265,7 @@ def evaluate_postflight(
         "target": op["target"], "revision": op["revision"],
         "preflight_digest": preflight.get("result_digest"), "status": status,
         "acceptance_criteria": normalized, "unexpected_criteria": extras,
+        "criterion_evidence": normalized_bindings, "unbound_criteria": unbound_criteria,
         "evidence": records, "stale_evidence_ids": sorted(stale_ids),
         "deviations": deviations,
         "follow_up_required": status != "passed" or bool(extras),
