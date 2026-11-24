@@ -90,7 +90,7 @@ def evaluate(payload: Any) -> dict[str, Any]:
         return operation_lifecycle.evaluate_postflight(
             payload.get("operation"), payload.get("preflight"),
             _collect_evidence(payload), payload.get("criteria_results"),
-            payload.get("deviations"),
+            payload.get("deviations"), payload.get("criteria_evidence"),
         )
     raise operation_lifecycle.ContractError("mode must be 'preflight' or 'postflight'")
 
