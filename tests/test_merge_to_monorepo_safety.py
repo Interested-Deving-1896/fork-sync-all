@@ -169,3 +169,27 @@ def test_nparent_ref_and_checkout_updates_fail_closed():
     assert 'checkout --force "$MONOREPO_BRANCH"' in nparent
     assert 'Unable to check out completed N-parent destination branch' in nparent
     assert 'checkout "$MONOREPO_BRANCH" -- 2>/dev/null || true' not in nparent
+
+
+
+def test_new_remote_creation_is_deferred_until_local_merges_validate():
+    setup = IMPORTER.split("setup_monorepo() {", 1)[1].split("\n}", 1)[0]
+    assert "git init --quiet --initial-branch" in setup
+    assert "gh_create_repo" not in setup
+    remote_setup = IMPORTER.index('prepare_destination_remote "$mono_dir"')
+    merged_guard = IMPORTER.index('if [[ "$merged" -ne "$total" ]]')
+    assert merged_guard < remote_setup
+    remote_function = IMPORTER.split("prepare_destination_remote() {", 1)[1].split("\n}", 1)[0]
+    assert "gh_create_repo" in remote_function
+
+
+def test_lfs_payloads_are_staged_and_uploaded_before_git_ref_publication():
+    assert 'cp -a "$src_dir/.git/lfs/objects/."' in IMPORTER
+    assert 'git -C "$mono_dir" lfs fsck' in IMPORTER
+    assert 'git -C "$mono_dir" lfs push --all origin' in IMPORTER
+    lfs_push = IMPORTER.index('git -C "$mono_dir" lfs push --all origin')
+    git_push = IMPORTER.index('git -C "$mono_dir" push origin')
+    assert lfs_push < git_push
+    lfs_section = IMPORTER[lfs_push:git_push]
+    assert "error" in lfs_section
+    assert "refusing destination ref publication" in lfs_section
