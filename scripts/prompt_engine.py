@@ -93,8 +93,10 @@ def validate_registry(data: Any) -> dict[str, dict[str, Any]]:
                 raise PromptError(f"{pwhere}.required must be boolean")
             if kind == "enum":
                 choices = param.get("enum")
-                if not isinstance(choices, list) or not choices or not all(isinstance(x, str) for x in choices):
+                if not isinstance(choices, list) or not choices or not all(isinstance(x, str) and x for x in choices):
                     raise PromptError(f"{pwhere}.enum must be a non-empty string array")
+                if len(choices) != len(set(choices)):
+                    raise PromptError(f"{pwhere}.enum choices must be unique")
             elif "enum" in param:
                 raise PromptError(f"{pwhere}.enum is only valid for enum parameters")
             if "default" in param:
