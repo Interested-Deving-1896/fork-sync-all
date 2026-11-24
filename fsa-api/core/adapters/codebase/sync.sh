@@ -9,7 +9,7 @@
 #   { "dry_run": false, "force": false }
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
 
-DRY_RUN="${BODY_dry_run:-false}"
+DRY_RUN="${BODY_dry_run:-true}"
 FORCE="${BODY_force:-false}"
 DEPLOYMENTS_FILE="${_FSA_ROOT}/config/fsa-deployments.yml"
 
@@ -47,7 +47,7 @@ result = {
     'message': None,
 }
 
-if node_position == 'source':
+if not dry_run:\n    result['ok'] = False\n    result['action'] = 'blocked'\n    result['message'] = 'Live codebase sync is disabled: canonical Global Authorization Gate is not wired to this route.'\n    result['reason'] = 'global_authorization_gate_unavailable'\nelif node_position == 'source':
     result['action'] = 'none'
     result['message'] = 'This is the source instance — already authoritative. No sync needed.'
 
@@ -78,7 +78,7 @@ elif node_position in ('mirror', 'downstream-fork'):
         wf_file = 'sync-fsa-forks.yml'
         wf_inputs = {'dry_run': str(dry_run).lower()}
 
-    if dry_run and not force:
+    if dry_run:
         result['action'] = 'dry_run'
         result['message'] = f'Would dispatch {wf_file} on {owner}/{repo}'
         result['would_dispatch'] = wf_file
