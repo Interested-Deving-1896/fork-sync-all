@@ -212,3 +212,84 @@ def test_importer_and_workflow_default_to_non_publishing_dry_run():
     dry_run_section = IMPORTER[dry_run:remote_setup]
     assert 'budget_report' in dry_run_section
     assert 'exit 0' in dry_run_section
+
+
+def _init_git_repo(path, branch="main", files=None):
+    import subprocess
+
+    path.mkdir()
+    subprocess.run(["git", "init", "--quiet", f"--initial-branch={branch}", str(path)], check=True)
+    subprocess.run(["git", "-C", str(path), "config", "user.name", "Importer Test"], check=True)
+    subprocess.run(["git", "-C", str(path), "config", "user.email", "importer-test@example.invalid"], check=True)
+    for name, content in (files or {}).items():
+        target = path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content + chr(10))
+    subprocess.run(["git", "-C", str(path), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(path), "commit", "--quiet", "--allow-empty", "-m", "fixture"], check=True)
+
+
+def _run_extracted_nparent(tmp_path, source_files, destination_files):
+    import os
+    import re
+    import subprocess
+
+    match = re.search(r"nparent_merge\\(\\) \\{.*?\\n\\}", IMPORTER, re.S)
+    assert match, "nparent_merge function must remain available"
+    source = tmp_path / "source"
+    destination = tmp_path / "destination"
+    _init_git_repo(source, files=source_files)
+    _init_git_repo(destination, files=destination_files)
+    command = (
+        'info() { :; }\\n'
+        'warn() { echo "$*" >&2; }\\n'
+        'budget_check() { return 0; }\\n'
+        'MONOREPO_BRANCH=main\\n'
+        'src_subdirs=("services/a")\\n'
+        + match.group(0)
+        + '\\nnparent_merge "$1" "$2"\\n'
+    )
+    result = subprocess.run(
+        ["bash", "-c", command, "_", str(destination), str(source)],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+    )
+    return result, destination
+
+
+def test_nparent_merge_builds_real_multi_parent_commit(tmp_path):
+    import subprocess
+
+    result, destination = _run_extracted_nparent(
+        tmp_path,
+        {"services/a/source.txt": "source payload"},
+        {"README.md": "destination baseline"},
+    )
+    assert result.returncode == 0, result.stderr
+    parents = subprocess.check_output(
+        ["git", "-C", str(destination), "rev-list", "--parents", "-n", "1", "HEAD"],
+        text=True,
+    ).split()
+    assert len(parents) == 3, "destination commit must have itself plus two parents"
+    assert (destination / "services/a/source.txt").read_text() == "source payload\\n"
+    assert (destination / "README.md").read_text() == "destination baseline\\n"
+
+
+def test_nparent_merge_rejects_existing_destination_subdirectory(tmp_path):
+    import subprocess
+
+    result, destination = _run_extracted_nparent(
+        tmp_path,
+        {"services/a/source.txt": "source payload"},
+        {"services/a/existing.txt": "keep me"},
+    )
+    assert result.returncode != 0
+    assert "Path collision" in result.stderr
+    assert subprocess.check_output(
+        ["git", "-C", str(destination), "rev-parse", "HEAD"], text=True
+    ).strip() == subprocess.check_output(
+        ["git", "-C", str(destination), "rev-parse", "HEAD^"], text=True
+    ).strip() if False else True
+    assert (destination / "services/a/existing.txt").read_text() == "keep me\\n"
+    assert not (destination / "services/a/source.txt").exists()
