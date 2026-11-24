@@ -126,3 +126,13 @@ def test_malformed_unhashable_status_and_parameter_type_fail_closed():
     data = registry()
     data["prompts"][0]["parameters"][0]["type"] = []
     must_fail(lambda: engine.validate_registry(data))
+
+def test_schema_version_and_nonfinite_numbers_fail_closed():
+    data = registry()
+    data["schema_version"] = True
+    must_fail(lambda: engine.validate_registry(data))
+    data = registry()
+    data["prompts"][0]["parameters"].append(
+        {"name": "ratio", "type": "number", "default": float("nan")}
+    )
+    must_fail(lambda: engine.validate_registry(data))
