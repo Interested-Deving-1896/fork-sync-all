@@ -22,10 +22,19 @@ Collectors must paginate every provider endpoint, resolve the latest status per 
 
 Only success sets is_verified_success=true. Incomplete collection always takes priority because unseen evidence may change the result. Failure takes priority over pending when collection is complete.
 
-## Run offline
+## Run an end-to-end read-only observation
+
+The provider adapters can be invoked directly, or through the orchestration entry point, which collects evidence and immediately applies the shared classification contract:
+
+    python3 -m scripts.observe_commit_lifecycle --provider github --repository owner/name --commit-sha FULL_40_CHARACTER_SHA
+    python3 -m scripts.observe_commit_lifecycle --provider gitlab --repository group/subgroup/project --commit-sha FULL_40_CHARACTER_SHA
+
+The GitLab command accepts `--api-root` for self-managed instances. Tokens are read from `GITHUB_TOKEN`/`GH_TOKEN` or `GITLAB_TOKEN`/`GITLAB_ACCESS_TOKEN`. The command emits both the raw observation and normalized result. It returns 0 only for verified success; every other classification returns 2. It performs provider GET requests only and never mutates a repository.
+
+To aggregate a previously captured observation without network access:
 
     python3 scripts/commit_lifecycle_engine.py --input observation.json --expected-sha FULL_40_CHARACTER_SHA
-    python3 -m unittest tests.test_commit_lifecycle_engine -v
+    python3 -m unittest tests.test_commit_lifecycle_engine tests.test_commit_lifecycle_orchestration -v
 
 Exit code is 0 only for verified success; all other classifications return 2. No network access is performed.
 
