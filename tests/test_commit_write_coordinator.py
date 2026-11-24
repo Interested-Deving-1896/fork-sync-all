@@ -24,6 +24,22 @@ class Gate:
         self.calls += 1; self.seen=(decision, operation, digest)
         return self.allow
 
+class StrictGate(Gate):
+    def __init__(self):
+        super().__init__(True)
+        self.used=set()
+    def authorize_and_consume(self, decision, operation, digest):
+        self.calls += 1
+        if not isinstance(decision, dict) or decision.get("plan_digest") != digest:
+            return False
+        if decision.get("expires_at", "") <= "2026-11-24T00:00:00Z":
+            return False
+        token=decision.get("decision_id")
+        if not token or token in self.used:
+            return False
+        self.used.add(token)
+        return True
+
 class Provider:
     def __init__(self, head=PARENT, receipt=None):
         self.head=head
@@ -83,6 +99,30 @@ class CommitWriteCoordinatorTests(unittest.TestCase):
         self.assertTrue(result["mutated"])
         self.assertEqual(gate.seen[2],plan().digest())
         self.assertEqual(provider.apply_calls,1)
+
+    def test_expired_gate_decision_is_denied(self):
+        p=plan(); gate=StrictGate(); provider=Provider()
+        decision={"decision_id":"expired-123","plan_digest":p.digest(),"expires_at":"2026-11-23T23:59:59Z"}
+        with self.assertRaises(AuthorizationDenied):
+            execute(p,dry_run=False,decision=decision,gate=gate,provider=provider)
+        self.assertEqual(provider.apply_calls,0)
+
+    def test_replayed_gate_decision_is_denied(self):
+        p=plan(); gate=StrictGate(); provider=Provider()
+        decision={"decision_id":"once-only-123","plan_digest":p.digest(),"expires_at":"2026-11-25T00:00:00Z"}
+        self.assertEqual(execute(p,dry_run=False,decision=decision,gate=gate,provider=provider)["state"],"verified")
+        provider2=Provider()
+        with self.assertRaises(AuthorizationDenied):
+            execute(p,dry_run=False,decision=decision,gate=gate,provider=provider2)
+        self.assertEqual(provider2.apply_calls,0)
+
+    def test_tampered_plan_does_not_match_gate_decision(self):
+        p=plan(); gate=StrictGate(); provider=Provider()
+        decision={"decision_id":"bound-123456","plan_digest":p.digest(),"expires_at":"2026-11-25T00:00:00Z"}
+        changed=replace(p,message="tampered")
+        with self.assertRaises(AuthorizationDenied):
+            execute(changed,dry_run=False,decision=decision,gate=gate,provider=provider)
+        self.assertEqual(provider.apply_calls,0)
 
     def test_branch_change_after_authorization_blocks_write(self):
         class RacingProvider(Provider):
