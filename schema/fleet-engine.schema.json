@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/fleet-engine.schema.json",
+  "title": "Provider-neutral Fleet Engine inventory and policy contract",
+  "type": "object",
+  "required": ["schema_version", "mode", "providers", "sources", "policy", "repositories"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "mode": { "enum": ["audit-only", "plan-only", "controlled-execution"] },
+    "providers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["github", "gitlab", "gitea", "forgejo", "codeberg", "generic"] }
+    },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "policy": { "$ref": "#/$defs/policy" },
+    "repositories": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/repository" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "kind", "path", "meaning"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["template-consumers", "import-registry", "mirror-manifest", "readme-subsystem", "platform-placement", "workflow-discovery", "operator-declaration"] },
+        "path": { "type": "string", "minLength": 1 },
+        "meaning": { "type": "string", "minLength": 1 },
+        "platform": { "enum": ["github", "gitlab", "gitea", "forgejo", "codeberg", "generic"] },
+        "authoritative_for": {
+          "type": "array",
+          "items": { "enum": ["identity", "placement", "import-provenance", "mirror-role", "template-membership", "readme-ownership", "artifact-ownership", "write-authority", "lifecycle"] }
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": ["default_disposition", "default_write_authority", "registry_membership_grants_write", "unknown_operation"],
+      "properties": {
+        "default_disposition": { "const": "unresolved" },
+        "default_write_authority": { "const": "none" },
+        "registry_membership_grants_write": { "const": false },
+        "unknown_operation": { "const": "deny" },
+        "protected_or_conflicted_write": { "const": "deny" },
+        "required_evidence_for_mutation": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["resolved_identity", "resolved_owner", "explicit_operation_permission", "reviewable_plan", "approval", "precondition_check", "postcondition_check"] }
+        }
+      },
+      "additionalProperties": false
+    },
+    "repository": {
+      "type": "object",
+      "required": ["id", "platform", "namespace", "project", "identity_status", "disposition", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+:.+/.+$" },
+        "platform": { "enum": ["github", "gitlab", "gitea", "forgejo", "codeberg", "generic"] },
+        "namespace": { "type": "string", "minLength": 1 },
+        "project": { "type": "string", "minLength": 1 },
+        "default_branch": { "type": "string", "minLength": 1 },
+        "identity_status": { "enum": ["resolved", "ambiguous", "missing"] },
+        "disposition": { "enum": ["managed", "protected", "delegated", "external", "upstream-owned", "disabled", "archived", "opt-out", "exception", "unresolved"] },
+        "roles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["canonical-source", "mirror", "mirror-consumer", "imported", "template-consumer", "generated-consumer", "engine-owner", "profile-content-source", "downstream-publication", "external-dependency"] }
+        },
+        "placement": {
+          "type": "object",
+          "properties": {
+            "namespace_path": { "type": "string" },
+            "source": { "type": "string" },
+            "fallback_applied": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "source"],
+            "properties": {
+              "kind": { "enum": ["import", "fork", "mirror", "template", "generated", "discovered"] },
+              "source": { "type": "string", "minLength": 1 },
+              "upstream": { "type": "string" },
+              "confidence": { "enum": ["verified", "declared", "inferred", "unknown"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "ownership": {
+          "type": "object",
+          "properties": {
+            "readme": { "enum": ["fsa", "repository-owner", "profile-subsystem", "upstream", "delegated", "unknown"] },
+            "template_files": { "enum": ["fsa", "repository-owner", "delegated", "none", "unknown"] },
+            "artifacts": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "permissions": {
+          "type": "object",
+          "properties": {
+            "allowed": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+            "denied": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+            "unresolved": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "lifecycle": { "enum": ["active", "paused", "archived", "unknown"] },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["source_id", "record"],
+            "properties": {
+              "source_id": { "type": "string", "minLength": 1 },
+              "record": { "type": "string", "minLength": 1 },
+              "observed_at": { "type": "string", "format": "date-time" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "conflicts": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}
