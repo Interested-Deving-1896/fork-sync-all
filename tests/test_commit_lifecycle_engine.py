@@ -46,4 +46,15 @@ class CommitLifecycleTests(unittest.TestCase):
         self.assertEqual(aggregate(value)["classification"],"incomplete")
     def test_non_object_input_fails_closed(self):
         self.assertEqual(aggregate([])["classification"],"incomplete")
+    def test_gitlab_nested_namespace_statuses_aggregate(self):
+        gitlab=observation(provider="gitlab",repository="group/subgroup/project",
+            commit_statuses=[{"context":"pipeline","state":"success","updated_at":"2026-11-24T00:00:00Z"}])
+        result=aggregate(gitlab)
+        self.assertEqual(result["classification"],"success")
+        self.assertEqual(result["provider"],"gitlab")
+        self.assertEqual(result["evidence"][0]["source"],"commit_status")
+    def test_repository_path_traversal_fails_closed(self):
+        for path in ("../project","group/../project","group//project"):
+            with self.subTest(path=path):
+                self.assertEqual(aggregate(observation(provider="gitlab",repository=path))["classification"],"incomplete")
 if __name__=="__main__": unittest.main()
