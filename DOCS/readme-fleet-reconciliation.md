@@ -25,7 +25,7 @@ This is an inventory and reconciliation report, not a repair engine. It does
 not call GitHub APIs, fetch README bodies, dispatch workflows, or modify any
 repository. Registry membership is not equivalent to write authorization:
 
-- `managed` template consumers are reported as template-sync candidates only.
+- `managed` template consumers can receive non-README template files only; `sync-template.sh` globally excludes `README.md`.
 - Protected, delegated and disabled consumers are non-writable.
 - A managed mirror README policy grants audit scope, not write permission.
 - Registered imports are provenance only and never grant README write access.
