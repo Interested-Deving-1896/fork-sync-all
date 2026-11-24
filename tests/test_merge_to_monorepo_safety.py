@@ -138,7 +138,7 @@ def test_default_branch_detection_survives_filter_repo_removing_origin(tmp_path)
         check=True,
         capture_output=True,
         text=True,
-        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "BRANCH_MAP": '{"develop":"release/1.0"}'},
     )
     assert result.stdout.strip() == "develop"
 
@@ -365,7 +365,7 @@ def test_sequential_merge_imports_source_and_tracks_mapped_branch(tmp_path):
     import subprocess
 
     def extract(name):
-        match = re.search(rf"{name}\\(\\) \\{{.*?\\n\\}}", IMPORTER, re.S)
+        match = re.search(rf"{name}\(\) \{{.*?\n\}}", IMPORTER, re.S)
         assert match, f"{name} function must remain available"
         return match.group(0)
 
@@ -374,15 +374,15 @@ def test_sequential_merge_imports_source_and_tracks_mapped_branch(tmp_path):
     _init_git_repo(source, branch="develop", files={"services/a/source.txt": "source payload"})
     _init_git_repo(destination, files={"README.md": "destination baseline"})
     command = (
-        'info() { :; }\\n'
-        'warn() { echo "$*" >&2; }\\n'
-        'MONOREPO_BRANCH=main\\n'
-        'BRANCH_MAP=\'{"develop":"release/1.0"}\'\\n'
-        'publish_branches=(main)\\n'
-        + extract("detect_default_branch") + "\\n"
-        + extract("map_branch") + "\\n"
+        "info() { :; }\n"
+        "warn() { echo \"$*\" >&2; }\n"
+        "MONOREPO_BRANCH=main\n"
+        "publish_branches=(main)\n"
+        + extract("detect_default_branch") + "\n"
+        + extract("map_branch") + "\n"
         + extract("sequential_merge")
-        + '\\nsequential_merge "$1" "$2" "services/a" "https://github.com/example/source"\\n'
+        + '\nsequential_merge "$1" "$2" "services/a" "https://github.com/example/source"\n'
+        + "declare -p publish_branches\n"
         + 'declare -p publish_branches\\n'
     )
     result = subprocess.run(
