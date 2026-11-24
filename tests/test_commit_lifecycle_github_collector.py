@@ -103,7 +103,7 @@ class GitHubCollectorTests(unittest.TestCase):
         })
         result = collect(REPO, SHA, opener=opener)
         self.assertFalse(result["collection_complete"])
-        self.assertTrue(any("outside api.github.com" in e for e in result["errors"]))
+        self.assertTrue(any("trusted GitHub API origin" in e for e in result["errors"]))
 
     def test_pagination_link_to_other_endpoint_in_same_repo_fails_closed(self):
         unsafe = f"https://api.github.com/repos/{REPO}/actions/secrets"
