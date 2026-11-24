@@ -79,6 +79,21 @@ class GitHubCollectorTests(unittest.TestCase):
         self.assertEqual(result["commit_statuses"][0]["state"], "success")
         self.assertEqual(len(opener.calls), 4)
 
+    def test_supports_github_enterprise_api_root(self):
+        root = "https://github.example.test/api/v3"
+        base = f"{root}/repos/{REPO}/commits/{SHA}"
+        opener = FakeOpener({
+            base + "/check-runs?per_page=100": Response({
+                "total_count": 1,
+                "check_runs": [{"name": "tests", "status": "completed", "conclusion": "success"}],
+            }),
+            base + "/statuses?per_page=100": Response([]),
+        })
+        result = collect(REPO, SHA, opener=opener, api_root=root)
+        self.assertTrue(result["collection_complete"])
+        self.assertEqual(result["provider"], "github")
+        self.assertEqual(len(result["check_runs"]), 1)
+
     def test_pagination_link_outside_host_fails_closed(self):
         opener = FakeOpener({
             self.base + "/check-runs?per_page=100": Response({
