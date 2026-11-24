@@ -6,7 +6,7 @@ The Prompt Engine is a provider-neutral catalogue and preview layer for reusable
 
 ## Phase 1 boundary
 
-This foundation provides a versioned JSON catalogue, schema, deterministic offline validator/renderer, and example prompts. The CLI supports `validate`, `render` (pinned ID and version with typed JSON parameters), and `ad-hoc` (free-text preview). Output is a preview envelope with `execution_requested=false`, `authorization=not_evaluated`, and no backend. It does not call an LLM, fetch context, access credentials, or invoke tools/workflows.
+This foundation provides a versioned JSON catalogue, schema, deterministic offline validator/renderer, and example prompts. The CLI supports `validate`, searchable `list`, `render` (pinned ID and version with typed JSON parameters), and `ad-hoc` (free-text preview from an argument, file, or stdin). Output is a preview envelope with `execution_requested=false`, `authorization=not_evaluated`, and no backend. It does not call an LLM, fetch context, access credentials, or invoke tools/workflows.
 
 ## CLI examples
 
