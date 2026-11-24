@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Read-only, provider-neutral aggregation of commit lifecycle evidence."""
+from __future__ import annotations
+import argparse, json, re, sys
+from pathlib import Path
+
+SCHEMA_VERSION = "1.0"
+FAILURES = {"failure", "error"}
+PENDING = {"queued", "in_progress", "pending", "requested", "waiting"}
+ATTENTION = {"action_required", "timed_out", "cancelled", "canceled", "neutral", "skipped", "startup_failure", "stale"}
+SUCCESS = {"success", "passed"}
+
+def aggregate(observation: dict) -> dict:
+    required = {"schema_version", "provider", "repository", "commit_sha", "observed_at",
+                "collection_complete", "check_runs", "commit_statuses", "errors"}
+    errors = list(observation.get("errors") or [])
+    missing = sorted(required - observation.keys())
+    if missing: errors.append("missing required fields: " + ", ".join(missing))
+    sha = observation.get("commit_sha", "")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", sha):
+        errors.append("commit_sha must be a full 40-character hexadecimal SHA")
+    if observation.get("schema_version") != SCHEMA_VERSION:
+        errors.append("unsupported or missing schema_version")
+    if not isinstance(observation.get("check_runs", []), list) or not isinstance(observation.get("commit_statuses", []), list):
+        errors.append("check_runs and commit_statuses must be arrays")
+    checks = observation.get("check_runs") if isinstance(observation.get("check_runs"), list) else []
+    statuses = observation.get("commit_statuses") if isinstance(observation.get("commit_statuses"), list) else []
+    evidence, seen = [], set()
+    for item in checks:
+        if not isinstance(item, dict) or not item.get("name") or not item.get("status"):
+            errors.append("malformed check-run record"); continue
+        state = str(item.get("conclusion") or item.get("status")).lower()
+        evidence.append({"source":"check_run","name":item["name"],"state":state,"url":item.get("details_url")})
+    for item in statuses:
+        if not isinstance(item, dict) or not item.get("context") or not item.get("state"):
+            errors.append("malformed commit-status record"); continue
+        context = item["context"]
+        if context in seen:
+            errors.append("duplicate commit-status context: " + context); continue
+        seen.add(context)
+        evidence.append({"source":"commit_status","name":context,"state":str(item["state"]).lower(),"url":item.get("target_url")})
+    failures = [e for e in evidence if e["state"] in FAILURES]
+    pending = [e for e in evidence if e["state"] in PENDING]
+    attention = [e for e in evidence if e["state"] in ATTENTION]
+    unknown = [e for e in evidence if e["state"] not in FAILURES | PENDING | ATTENTION | SUCCESS]
+    complete = observation.get("collection_complete") is True and not errors
+    if not complete: classification = "incomplete"
+    elif failures: classification = "failure"
+    elif pending: classification = "pending"
+    elif attention: classification = "attention_required"
+    elif unknown: classification = "unknown"
+    elif not evidence: classification = "no_status"
+    else: classification = "success"
+    return {"schema_version":SCHEMA_VERSION,"provider":observation.get("provider"),
+        "repository":observation.get("repository"),"commit_sha":sha,"classification":classification,
+        "is_verified_success":classification=="success","collection_complete":complete,
+        "evidence_count":len(evidence),"failure_count":len(failures),"pending_count":len(pending),
+        "attention_count":len(attention),"unknown_count":len(unknown),"errors":errors,"evidence":evidence}
+
+def main() -> int:
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input",required=True,help="JSON observation file; no network access is performed")
+    parser.add_argument("--expected-sha",help="Require an exact full SHA match")
+    args=parser.parse_args()
+    try:
+        observation=json.loads(Path(args.input).read_text(encoding="utf-8"))
+        result=aggregate(observation)
+        if args.expected_sha and result["commit_sha"].lower()!=args.expected_sha.lower():
+            result["classification"]="incomplete"; result["is_verified_success"]=False
+            result["collection_complete"]=False
+            result["errors"].append("observed commit SHA does not match expected SHA")
+        print(json.dumps(result,indent=2,sort_keys=True))
+        return 0 if result["classification"]=="success" else 2
+    except (OSError,json.JSONDecodeError) as exc:
+        print(json.dumps({"classification":"incomplete","is_verified_success":False,"errors":[str(exc)]},indent=2))
+        return 2
+
+if __name__=="__main__": raise SystemExit(main())
