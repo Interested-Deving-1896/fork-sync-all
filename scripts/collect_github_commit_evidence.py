@@ -21,15 +21,16 @@ class CollectionError(RuntimeError):
     pass
 
 
-def _validate_next_url(url: str, repository: str, commit_sha: str) -> None:
+def _validate_next_url(url: str, repository: str, commit_sha: str, api_root: str) -> None:
     parsed = urlparse(url)
-    if (parsed.scheme != "https" or parsed.hostname != "api.github.com"
-            or parsed.username or parsed.password or parsed.port not in (None, 443)
-            or parsed.fragment):
+    root = urlparse(api_root)
+    if (parsed.scheme != "https" or parsed.hostname != root.hostname
+            or parsed.port != root.port or parsed.username or parsed.password or parsed.fragment):
         raise CollectionError("pagination link points outside the trusted GitHub API origin")
+    prefix = root.path.rstrip("/")
     expected_paths = {
-        f"/repos/{repository}/commits/{commit_sha}/check-runs",
-        f"/repos/{repository}/commits/{commit_sha}/statuses",
+        f"{prefix}/repos/{repository}/commits/{commit_sha}/check-runs",
+        f"{prefix}/repos/{repository}/commits/{commit_sha}/statuses",
     }
     if parsed.path not in expected_paths:
         raise CollectionError("pagination link escapes the requested commit evidence endpoints")
@@ -71,11 +72,11 @@ def _get_json(url: str, token: str | None, opener=urlopen):
     return payload, link
 
 
-def _collect_pages(url: str, repository: str, commit_sha: str, token: str | None, opener=urlopen):
+def _collect_pages(url: str, repository: str, commit_sha: str, token: str | None, api_root: str, opener=urlopen):
     records, visited = [], set()
     page_count = 0
     while url:
-        _validate_next_url(url, repository, commit_sha)
+        _validate_next_url(url, repository, commit_sha, api_root)
         if url in visited:
             raise CollectionError("pagination loop detected")
         visited.add(url)
@@ -93,13 +94,18 @@ def _collect_pages(url: str, repository: str, commit_sha: str, token: str | None
     return records
 
 
-def collect(repository: str, commit_sha: str, token: str | None = None, opener=urlopen) -> dict:
+def collect(repository: str, commit_sha: str, token: str | None = None, opener=urlopen, api_root: str = API_ROOT) -> dict:
     if not re.fullmatch(r"[^/]+/[^/]+", repository):
         raise ValueError("repository must be in owner/name form")
     if not re.fullmatch(r"[0-9a-fA-F]{40}", commit_sha):
         raise ValueError("commit_sha must be a full 40-character hexadecimal SHA")
 
-    base = f"{API_ROOT}/repos/{repository}/commits/{commit_sha}"
+    parsed_root = urlparse(api_root.rstrip("/"))
+    if (parsed_root.scheme != "https" or not parsed_root.hostname or parsed_root.username
+            or parsed_root.password or parsed_root.query or parsed_root.fragment):
+        raise ValueError("api_root must be an HTTPS GitHub API root without credentials, query, or fragment")
+    api_root = api_root.rstrip("/")
+    base = f"{api_root}/repos/{repository}/commits/{commit_sha}"
     errors: list[str] = []
     checks: list[dict] = []
     statuses: list[dict] = []
@@ -110,7 +116,7 @@ def collect(repository: str, commit_sha: str, token: str | None = None, opener=u
         checks.extend(check_payload["check_runs"])
         next_url = _next_link(check_link)
         if next_url:
-            checks.extend(_collect_pages(next_url, repository, commit_sha, token, opener))
+            checks.extend(_collect_pages(next_url, repository, commit_sha, token, api_root, opener))
         total = check_payload.get("total_count")
         if not isinstance(total, int) or total < len(checks):
             raise CollectionError("check-runs total_count is missing or inconsistent")
@@ -120,7 +126,7 @@ def collect(repository: str, commit_sha: str, token: str | None = None, opener=u
         errors.append(f"check-runs: {exc}")
 
     try:
-        statuses = _collect_pages(f"{base}/statuses?per_page=100", repository, commit_sha, token, opener)
+        statuses = _collect_pages(f"{base}/statuses?per_page=100", repository, commit_sha, token, api_root, opener)
     except CollectionError as exc:
         errors.append(f"commit-statuses: {exc}")
 
@@ -188,11 +194,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", required=True, help="owner/name")
     parser.add_argument("--commit-sha", required=True, help="full 40-character SHA")
+    parser.add_argument("--api-root", default=os.environ.get("GITHUB_API_ROOT", API_ROOT),
+                        help="GitHub API root, including /api/v3 for GitHub Enterprise")
     parser.add_argument("--output", help="write JSON to this path instead of stdout")
     args = parser.parse_args()
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     try:
-        observation = collect(args.repository, args.commit_sha, token)
+        observation = collect(args.repository, args.commit_sha, token, api_root=args.api_root)
     except (ValueError, CollectionError) as exc:
         observation = {
             "schema_version": "1.0", "provider": "github", "repository": args.repository,
