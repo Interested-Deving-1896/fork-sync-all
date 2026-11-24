@@ -1356,6 +1356,7 @@ README Subsystem  (readme-subsystem.yml)
   push       scripts/readme_policy.py
   push       scripts/check_rendered_links.py
   push       scripts/check-markdown-links.py
+  push       scripts/external_services.py
   push       tests/fixtures/readme-subsystem/**
   push       tests/test_readme_subsystem.py
   push       .github/workflows/readme-subsystem.yml
