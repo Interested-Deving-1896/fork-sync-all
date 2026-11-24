@@ -126,6 +126,15 @@ jobs:
               echo "::error::Cleanup failed. Manually delete https://github.com/${OWNER}/${repo_name}"
               return 1
             }
+            deletion_status="$(get_http_status)" || {
+              echo "::error::Could not verify repository deletion. Manually inspect https://github.com/${OWNER}/${repo_name}"
+              return 1
+            }
+            if [[ "${deletion_status}" != "404" ]]; then
+              echo "::error::Repository deletion was not confirmed (HTTP ${deletion_status}). Manually inspect https://github.com/${OWNER}/${repo_name}"
+              return 1
+            fi
+            echo "Cleanup confirmed the disposable repository is absent (HTTP 404)."
           }
 
           on_exit() {
