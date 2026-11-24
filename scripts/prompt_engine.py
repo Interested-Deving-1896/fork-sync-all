@@ -148,6 +148,8 @@ def render_catalogue(data: Any, prompt_id: str, version: str, params: Any) -> di
             "prompt_text":text,"execution_requested":False,"authorization":"not_evaluated","backend":None}
 
 def list_catalogue(data: Any, query: str = "", category: str | None = None) -> dict[str, Any]:
+    if not isinstance(query, str) or (category is not None and not isinstance(category, str)):
+        raise PromptError("catalogue query and category must be strings")
     prompts = validate_registry(data)
     needle = query.casefold().strip()
     items = []
