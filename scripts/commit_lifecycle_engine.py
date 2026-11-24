@@ -33,16 +33,19 @@ def aggregate(observation: dict) -> dict:
         errors.append("provider must be a non-empty string")
     repository = observation.get("repository")
     segments = repository.split("/") if isinstance(repository, str) else []
-    if len(segments) < 2 or any(not part or part in {".", ".."} for part in segments):
+    if (len(segments) < 2 or any(not part or part in {".", ".."} or "\\" in part
+                                 or any(char.isspace() for char in part) for part in segments)):
         errors.append("repository must be a safe provider-qualified namespace/project path")
     observed_at = observation.get("observed_at")
     if not isinstance(observed_at, str) or not observed_at.strip():
         errors.append("observed_at must be an ISO-8601 date-time string")
     else:
         try:
-            datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+            parsed = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+            if parsed.tzinfo is None or parsed.utcoffset() is None:
+                raise ValueError("timezone required")
         except ValueError:
-            errors.append("observed_at must be a valid ISO-8601 date-time string")
+            errors.append("observed_at must be a timezone-qualified ISO-8601 date-time string")
     extra = sorted(observation.keys() - required)
     if extra:
         errors.append("unexpected fields: " + ", ".join(extra))
