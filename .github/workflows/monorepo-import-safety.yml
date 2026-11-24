@@ -33,7 +33,8 @@ jobs:
       - name: Install pytest
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pytest
+          sudo apt-get install -y python3-pytest git-lfs
+          git lfs version
 
       - name: Validate Bash syntax
         run: |
