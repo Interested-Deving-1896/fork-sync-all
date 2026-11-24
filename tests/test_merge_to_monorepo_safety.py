@@ -401,5 +401,5 @@ def test_sequential_merge_imports_source_and_tracks_mapped_branch(tmp_path):
         text=True,
     ).split()
     assert len(parents) == 3
-    assert (destination / "services/a/source.txt").read_text() == "source payload\\n"
-    assert (destination / "README.md").read_text() == "destination baseline\\n"
+    assert (destination / "services/a/source.txt").read_text() == "source payload\n"
+    assert (destination / "README.md").read_text() == "destination baseline\n"
