@@ -399,20 +399,9 @@ EOF
 generate_origins() {
   local owner="$1" repo="$2"
 
-  # ── Part 1: fork relationship from dep-graph/origins.md ───────────────────
-  local origins_meta origins_content=""
-  origins_meta=$(curl -s \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    "${GH_API}/repos/${owner}/${repo}/contents/dep-graph/origins.md" 2>/dev/null) || origins_meta=""
-
-  if echo "$origins_meta" | jq -e '.content' > /dev/null 2>&1; then
-    origins_content=$(echo "$origins_meta" | jq -r '.content' | tr -d '\n' | base64 -d 2>/dev/null)
-    # Strip the top-level heading — already provided by the section heading
-    origins_content=$(echo "$origins_content" | sed '1{/^# /d}')
-  fi
-
-  # ── Part 2: structured provenance from dep-graph/provenance.yml ───────────
+  # Consume only this repository's structured provenance manifest. Generated
+  # dep-graph/origins.md files are presentation artifacts (and may represent
+  # a stack-wide graph), so they are not an authoritative README data source.
   local provenance_meta provenance_content=""
   provenance_meta=$(curl -s \
     -H "Authorization: token ${GH_TOKEN}" \
@@ -421,36 +410,22 @@ generate_origins() {
 
   if echo "$provenance_meta" | jq -e '.content' > /dev/null 2>&1; then
     local raw_yml
-    raw_yml=$(echo "$provenance_meta" | jq -r '.content' | tr -d '\n' | base64 -d 2>/dev/null)
+    raw_yml=$(echo "$provenance_meta" | jq -r '.content' | tr -d '\n' | base64 -d 2>/dev/null) || {
+      warn "  Could not decode provenance.yml for ${owner}/${repo}; refusing to render Origins."
+      return 1
+    }
 
-    # Render through the shared Origins validator/normalizer. Invalid or
-    # duplicate-key provenance must not be silently rendered or replaced.
     provenance_content=$(printf '%s' "$raw_yml" | python3 "$SCRIPT_DIR/render-origins.py" 2>/dev/null) || {
       warn "  Invalid provenance.yml for ${owner}/${repo}; refusing to render Origins."
       return 1
     }
   fi
 
-  # ── Combine and emit ───────────────────────────────────────────────────────
-  local output=""
-
   if [[ -n "$provenance_content" ]]; then
-    output="$provenance_content"
-    # Append fork-graph content below if it adds something beyond the provenance
-    if [[ -n "$origins_content" ]]; then
-      output="${output}
-
----
-
-${origins_content}"
-    fi
-  elif [[ -n "$origins_content" ]]; then
-    output="$origins_content"
+    printf '%s\n' "$provenance_content"
   else
-    output="_Original project — no upstream influences recorded._"
+    printf '%s\n' "_No structured Origins data is published for this repository._"
   fi
-
-  echo "$output"
 }
 
 generate_resources() {
