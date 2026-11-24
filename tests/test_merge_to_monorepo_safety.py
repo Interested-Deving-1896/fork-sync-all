@@ -292,3 +292,63 @@ def test_nparent_merge_rejects_existing_destination_subdirectory(tmp_path):
     ).strip() == "1", "failed import must leave destination HEAD unchanged"
     assert (destination / "services/a/existing.txt").read_text() == "keep me\n"
     assert not (destination / "services/a/source.txt").exists()
+
+
+def test_lfs_payloads_survive_source_fetch_destination_upload_and_clone(tmp_path):
+    import os
+    import shutil
+    import subprocess
+
+    if not shutil.which("git-lfs"):
+        import pytest
+        pytest.skip("git-lfs is not installed")
+
+    def git(repo, *args, env=None):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, env=env,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    source_remote = tmp_path / "source.git"
+    source = tmp_path / "source"
+    prepared = tmp_path / "prepared"
+    destination = tmp_path / "destination"
+    destination_remote = tmp_path / "destination.git"
+    consumer = tmp_path / "consumer"
+    subprocess.run(["git", "init", "--bare", str(source_remote)], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    subprocess.run(["git", "init", "--bare", str(destination_remote)], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    subprocess.run(["git", "init", "--initial-branch=main", str(source)], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    git(source, "config", "user.name", "LFS Test")
+    git(source, "config", "user.email", "lfs-test@example.invalid")
+    git(source, "lfs", "install", "--local")
+    git(source, "lfs", "track", "*.bin")
+    payload = os.urandom(128 * 1024)
+    (source / "payload.bin").write_bytes(payload)
+    git(source, "add", ".gitattributes", "payload.bin")
+    git(source, "commit", "-m", "add LFS payload")
+    git(source, "remote", "add", "origin", str(source_remote))
+    git(source, "push", "origin", "main")
+
+    skip_smudge = {**os.environ, "GIT_LFS_SKIP_SMUDGE": "1"}
+    subprocess.run(["git", "clone", str(source_remote), str(prepared)], check=True,
+                   env=skip_smudge, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    git(prepared, "lfs", "fetch", "--all")
+
+    subprocess.run(["git", "init", "--initial-branch=main", str(destination)], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    git(destination, "config", "user.name", "LFS Test")
+    git(destination, "config", "user.email", "lfs-test@example.invalid")
+    git(destination, "lfs", "install", "--local")
+    git(destination, "remote", "add", "source", str(source_remote))
+    git(destination, "fetch", "source", "main")
+    subprocess.run(["git", "-C", str(destination), "checkout", "-b", "main", "FETCH_HEAD"],
+                   check=True, env=skip_smudge, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    shutil.copytree(prepared / ".git/lfs/objects", destination / ".git/lfs/objects",
+                    dirs_exist_ok=True)
+    git(destination, "remote", "add", "origin", str(destination_remote))
+    git(destination, "lfs", "fsck")
+    git(destination, "lfs", "push", "--all", "origin")
+    subprocess.run(["git", "clone", str(destination_remote), str(consumer)], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert (consumer / "payload.bin").read_bytes() == payload
