@@ -55,6 +55,7 @@ _emit_scope_incomplete() {
 case "$PLATFORM" in
   github)
     API_URL="${API_URL:-https://api.github.com}"
+    API_URL="${API_URL%/}"
     if [[ -z "${GRAPHQL_URL:-}" ]]; then
       if [[ "$API_URL" == */api/v3 ]]; then
         GRAPHQL_URL="${API_URL%/api/v3}/api/graphql"
@@ -68,6 +69,7 @@ case "$PLATFORM" in
     ;;
   gitlab)
     API_URL="${API_URL:-https://gitlab.com}"
+    API_URL="${API_URL%/}"
     GITLAB_TOKEN="$TOKEN"
     export GITLAB_TOKEN
     SUBGROUPS_CONFIG="${SUBGROUPS_CONFIG:-${REPO_ROOT}/config/gitlab-subgroups.yml}"
