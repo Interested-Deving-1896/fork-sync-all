@@ -167,7 +167,7 @@ def test_vendored_uaa_runtime_copies_are_complete_and_mergeable(tmp_path):
 
         toggles_file = tmp_path / f"uaa-toggles-{index}.yml"
         output_file = tmp_path / f"uaa-merged-routes-{index}.yml"
-        toggles_file.write_text("toggles: {}\\n", encoding="utf-8")
+        toggles_file.write_text("toggles: {}\n", encoding="utf-8")
         result = subprocess.run(
             [
                 sys.executable,
