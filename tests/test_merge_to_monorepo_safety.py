@@ -200,7 +200,8 @@ def test_importer_and_workflow_default_to_non_publishing_dry_run():
     assert 'DRY_RUN="${DRY_RUN:-true}"' in IMPORTER
     assert 'DRY_RUN must be true or false' in IMPORTER
     assert 'dry_run:' in workflow
-    assert 'default: true' in workflow.split('      dry_run:', 1)[1].split('      ', 1)[0]
+    assert '      dry_run:\n        description:' in workflow
+    assert '        default: true\n' in workflow.split('      dry_run:', 1)[1]
     assert 'DRY_RUN: ${{ inputs.dry_run }}' in workflow
 
     dry_run = IMPORTER.index('if [[ "$DRY_RUN" == "true" ]]')
