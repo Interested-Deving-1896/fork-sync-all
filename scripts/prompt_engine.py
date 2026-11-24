@@ -147,6 +147,25 @@ def render_catalogue(data: Any, prompt_id: str, version: str, params: Any) -> di
     return {"kind":"prompt_preview","source":{"type":"catalogue","id":prompt_id,"version":version},
             "prompt_text":text,"execution_requested":False,"authorization":"not_evaluated","backend":None}
 
+def list_catalogue(data: Any, query: str = "", category: str | None = None) -> dict[str, Any]:
+    prompts = validate_registry(data)
+    needle = query.casefold().strip()
+    items = []
+    for key in sorted(prompts):
+        prompt = prompts[key]
+        if category and prompt["category"] != category:
+            continue
+        searchable = " ".join([
+            prompt["id"], prompt["name"], prompt["description"], prompt["category"],
+            prompt.get("owner", ""), " ".join(prompt.get("tags", []))
+        ]).casefold()
+        if needle and needle not in searchable:
+            continue
+        items.append({field: prompt[field] for field in
+                      ("id", "version", "name", "description", "category", "owner", "tags", "status")})
+    return {"kind": "prompt_catalogue", "prompts": items}
+
+
 def render_ad_hoc(text: str) -> dict[str, Any]:
     if not isinstance(text, str) or not text.strip():
         raise PromptError("ad-hoc prompt text must be non-empty")
@@ -172,12 +191,21 @@ def main(argv: list[str] | None = None) -> int:
     render.add_argument("--id", required=True)
     render.add_argument("--version", required=True)
     render.add_argument("--params", default="{}")
-    adhoc = sub.add_parser("ad-hoc")
-    adhoc.add_argument("--text", required=True)
+    listing = sub.add_parser("list", help="list or search predefined prompts")
+    listing.add_argument("--registry", required=True)
+    listing.add_argument("--query", default="")
+    listing.add_argument("--category")
+    adhoc = sub.add_parser("ad-hoc", help="preview ad-hoc text without execution")
+    source = adhoc.add_mutually_exclusive_group(required=True)
+    source.add_argument("--text")
+    source.add_argument("--text-file")
+    source.add_argument("--stdin", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "validate":
             result = {"valid":True,"prompt_versions":sorted(validate_registry(load_json(args.registry)))}
+        elif args.command == "list":
+            result = list_catalogue(load_json(args.registry), args.query, args.category)
         elif args.command == "render":
             try:
                 params = json.loads(args.params)
@@ -185,7 +213,16 @@ def main(argv: list[str] | None = None) -> int:
                 raise PromptError(f"invalid --params JSON: {exc}") from exc
             result = render_catalogue(load_json(args.registry), args.id, args.version, params)
         else:
-            result = render_ad_hoc(args.text)
+            if args.stdin:
+                prompt_text = sys.stdin.read()
+            elif args.text_file:
+                try:
+                    prompt_text = Path(args.text_file).read_text(encoding="utf-8")
+                except OSError as exc:
+                    raise PromptError(f"cannot read ad-hoc prompt file: {exc}") from exc
+            else:
+                prompt_text = args.text
+            result = render_ad_hoc(prompt_text)
     except PromptError as exc:
         print(f"prompt-engine: {exc}", file=sys.stderr)
         return 2
