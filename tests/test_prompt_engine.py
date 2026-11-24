@@ -101,6 +101,27 @@ def test_ad_hoc_preview_is_non_executing_and_size_limited():
     must_fail(lambda: engine.render_ad_hoc("x" * (engine.MAX_PROMPT_CHARS + 1)))
 
 
+def test_catalogue_search_filters_predefined_prompts():
+    root = Path(__file__).resolve().parents[1]
+    data = json.loads((root / "config/prompt-engine/catalogue.json").read_text(encoding="utf-8"))
+    result = engine.list_catalogue(data, query="read-only", category="repository-audit")
+    assert [item["id"] for item in result["prompts"]] == ["repository.health.read-only"]
+
+
+def test_cli_ad_hoc_supports_stdin_and_text_file(tmp_path):
+    script = Path(engine.__file__)
+    piped = subprocess.run([sys.executable, str(script), "ad-hoc", "--stdin"],
+                           input="multi-line\\nprompt", capture_output=True, text=True)
+    assert piped.returncode == 0, piped.stderr
+    assert json.loads(piped.stdout)["prompt_text"] == "multi-line\\nprompt"
+    source = tmp_path / "prompt.txt"
+    source.write_text("file prompt", encoding="utf-8")
+    from_file = subprocess.run([sys.executable, str(script), "ad-hoc", "--text-file", str(source)],
+                               capture_output=True, text=True)
+    assert from_file.returncode == 0, from_file.stderr
+    assert json.loads(from_file.stdout)["prompt_text"] == "file prompt"
+
+
 def test_cli_validate_and_render(tmp_path):
     path = tmp_path / "catalogue.json"
     path.write_text(json.dumps(registry()), encoding="utf-8")
@@ -114,6 +135,10 @@ def test_cli_validate_and_render(tmp_path):
                               capture_output=True, text=True)
     assert rendered.returncode == 0, rendered.stderr
     assert json.loads(rendered.stdout)["prompt_text"] == "Summarize repo in brief style."
+    listed = subprocess.run([sys.executable, str(script), "list", "--registry", str(path),
+                             "--query", "summary"], capture_output=True, text=True)
+    assert listed.returncode == 0, listed.stderr
+    assert json.loads(listed.stdout)["prompts"][0]["id"] == "test.summary"
     ad_hoc = subprocess.run([sys.executable, str(script), "ad-hoc", "--text", "free text"],
                             capture_output=True, text=True)
     assert ad_hoc.returncode == 0, ad_hoc.stderr
