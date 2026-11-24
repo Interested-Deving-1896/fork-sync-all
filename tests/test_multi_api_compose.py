@@ -15,12 +15,13 @@ def write_yaml(path, value):
     path.write_text(yaml.safe_dump(value, sort_keys=False), encoding="utf-8")
 
 
-def setup_registry(tmp_path, apis, route_path="/health"):
+def setup_registry(tmp_path, apis, route_path="/health", route_auth=None):
     (tmp_path / "adapters").mkdir()
     (tmp_path / "adapters" / "ok.sh").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-    write_yaml(tmp_path / "routes.yml", {"routes": [
-        {"path": route_path, "script": "adapters/ok.sh", "method": "GET"}
-    ]})
+    route = {"path": route_path, "script": "adapters/ok.sh", "method": "GET"}
+    if route_auth is not None:
+        route["auth"] = route_auth
+    write_yaml(tmp_path / "routes.yml", {"routes": [route]})
     registry = tmp_path / "apis.yml"
     write_yaml(registry, {"schema_version": "1.0", "collision_policy": "reject", "apis": apis})
     return registry
@@ -42,6 +43,18 @@ def test_composes_and_prefixes_routes(tmp_path):
     result = MODULE.compose(registry, tmp_path)
     assert result["routes"][0]["path"] == "/api/bdfs/health"
     assert result["routes"][0]["api_id"] == "bdfs-api"
+
+
+def test_preserves_route_authentication_metadata(tmp_path):
+    registry = setup_registry(tmp_path, [api()], route_auth=True)
+    result = MODULE.compose(registry, tmp_path)
+    assert result["routes"][0]["auth"] is True
+
+
+def test_rejects_non_boolean_route_authentication_metadata(tmp_path):
+    registry = setup_registry(tmp_path, [api()], route_auth="true")
+    with pytest.raises(MODULE.RegistryError, match="route auth must be boolean"):
+        MODULE.compose(registry, tmp_path)
 
 
 def test_rejects_route_collision(tmp_path):
