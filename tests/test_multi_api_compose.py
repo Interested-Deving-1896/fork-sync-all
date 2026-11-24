@@ -107,3 +107,79 @@ def test_disabled_api_is_not_loaded(tmp_path):
     entry["routes_file"] = "missing.yml"
     registry = setup_registry(tmp_path, [entry])
     assert MODULE.compose(registry, tmp_path)["routes"] == []
+
+
+def test_vendored_uaa_runtime_copies_are_complete_and_mergeable(tmp_path):
+    import py_compile
+    import subprocess
+    import sys
+
+    repo_root = Path(__file__).parents[1]
+    destinations = [
+        repo_root / "vendor" / "unified-agnostic-api",
+        repo_root / "fsa-api" / "uaa",
+    ]
+    required = [
+        "lib/log.sh",
+        "lib/shared.sh",
+        "lib/routes.sh",
+        "config/routes.yml",
+        "server/deploy-cgi.sh",
+        "scripts/uaa-merge-routes.py",
+    ]
+
+    for relative in required:
+        left = (destinations[0] / relative).read_bytes()
+        right = (destinations[1] / relative).read_bytes()
+        assert left == right, f"vendored copies differ: {relative}"
+
+    for index, root in enumerate(destinations):
+        for relative in required:
+            assert (root / relative).is_file(), f"missing {root / relative}"
+
+        for relative in ("lib/log.sh", "lib/shared.sh", "lib/routes.sh", "server/deploy-cgi.sh"):
+            result = subprocess.run(
+                ["bash", "-n", str(root / relative)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr
+
+        py_compile.compile(
+            str(root / "scripts" / "uaa-merge-routes.py"),
+            cfile=str(tmp_path / f"uaa-merge-routes-{index}.pyc"),
+            doraise=True,
+        )
+
+        route_file = root / "config" / "routes.yml"
+        route_data = MODULE.yaml.safe_load(route_file.read_text(encoding="utf-8"))
+        routes = route_data.get("routes")
+        assert isinstance(routes, list) and routes
+        route_paths = [route.get("path") for route in routes]
+        assert all(isinstance(route_path, str) and route_path.startswith("/") for route_path in route_paths)
+        assert len(route_paths) == len(set(route_paths)), "duplicate UAAPI route paths"
+        for route in routes:
+            assert route.get("method") in {"GET", "POST", "PUT", "DELETE", "ANY"}
+            assert isinstance(route.get("script"), str) and route["script"]
+            if "auth" in route:
+                assert isinstance(route["auth"], bool)
+
+        toggles_file = tmp_path / f"uaa-toggles-{index}.yml"
+        output_file = tmp_path / f"uaa-merged-routes-{index}.yml"
+        toggles_file.write_text("toggles: {}\\n", encoding="utf-8")
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(root / "scripts" / "uaa-merge-routes.py"),
+                str(toggles_file),
+                str(output_file),
+                str(route_file),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        merged = MODULE.yaml.safe_load(output_file.read_text(encoding="utf-8"))
+        assert merged["routes"] == routes
