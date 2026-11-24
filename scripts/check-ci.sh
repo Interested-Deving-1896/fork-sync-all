@@ -46,6 +46,11 @@ info() { echo "[check-ci:${TARGET_ID}] $*" >&2; }
 warn() { echo "[check-ci:${TARGET_ID}] ⚠  $*" >&2; }
 ok()   { echo "[check-ci:${TARGET_ID}] ✓ $*" >&2; }
 
+_emit_scope_incomplete() {
+  local reason="$1"
+  FSA_REASON="$reason" python3 -c 'import json,os; print(json.dumps([{"repo":"*","full_repo":os.environ.get("TARGET_ORG",""),"platform":os.environ.get("PLATFORM",""),"branch":"","sha":"","sha_short":"","url":"","classification":"incomplete","is_verified_success":False,"failures":["scope_not_checked"],"evidence":[],"errors":[os.environ["FSA_REASON"]]}]))'
+}
+
 # ── Platform defaults ─────────────────────────────────────────────────────────
 case "$PLATFORM" in
   github)
@@ -86,9 +91,9 @@ if [[ "$PLATFORM" == "github" ]]; then
     2>/dev/null || echo 'unknown')
 
   if (( _quota_remaining < MIN_QUOTA )); then
-    warn "Quota too low (${_quota_remaining} < ${MIN_QUOTA}) — resets at ${_quota_reset}. Skipping."
-    echo "[]"
-    exit 0
+    warn "Quota too low (${_quota_remaining} < ${MIN_QUOTA}) — resets at ${_quota_reset}. Results are unverified."
+    _emit_scope_incomplete "GitHub API quota below threshold; no repositories were checked"
+    exit 2
   fi
   info "Quota: ${_quota_remaining} remaining"
 fi
@@ -180,6 +185,11 @@ if [[ "${#REPOS[@]}" -eq 0 ]]; then
 fi
 
 info "Repos to check: ${#REPOS[@]}"
+if [[ "${#REPOS[@]}" -eq 0 ]]; then
+  warn "No repositories could be enumerated; scope is unverified."
+  _emit_scope_incomplete "Repository enumeration returned no repositories"
+  exit 2
+fi
 
 # ── GitHub: GraphQL prefetch branch + SHA ─────────────────────────────────────
 declare -A _BRANCH_CACHE=()
@@ -384,8 +394,12 @@ _check_gitlab_repo() {
 }
 
 # ── Main loop ─────────────────────────────────────────────────────────────────
+budget_exhausted=0
 for repo in "${REPOS[@]}"; do
-  [[ "$PLATFORM" == "github" ]] && { budget_check "$repo" || break; }
+  if [[ "$PLATFORM" == "github" ]] && ! budget_check "$repo"; then
+    budget_exhausted=1
+    break
+  fi
 
   if [[ -n "$REPO_FILTER" && "$repo" != *"$REPO_FILTER"* ]]; then
     continue
@@ -396,6 +410,16 @@ for repo in "${REPOS[@]}"; do
     gitlab) _check_gitlab_repo "$repo" ;;
   esac
 done
+
+if (( checked == 0 )); then
+  warn "No repositories matched the requested scope/filter; results are unverified."
+  _emit_scope_incomplete "No repositories were checked (empty scope or filter matched none)"
+  exit 2
+fi
+
+if (( budget_exhausted )); then
+  failing_repos=$(FSA_PREVIOUS="$failing_repos" FSA_TARGET="$TARGET_ORG" FSA_PLATFORM="$PLATFORM" python3 -c 'import json,os; items=json.loads(os.environ["FSA_PREVIOUS"]); items.append({"repo":"*","full_repo":os.environ["FSA_TARGET"],"platform":os.environ["FSA_PLATFORM"],"branch":"","sha":"","sha_short":"","url":"","classification":"incomplete","is_verified_success":False,"failures":["budget_exhausted"],"evidence":[],"errors":["Execution budget exhausted before all repositories were checked"]}); print(json.dumps(items))')
+fi
 
 info "Checked: ${checked} | Non-success/unverified: $(echo "$failing_repos" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo '?') | Skipped: ${skipped}"
 
