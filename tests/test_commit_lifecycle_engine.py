@@ -53,6 +53,18 @@ class CommitLifecycleTests(unittest.TestCase):
         self.assertEqual(result["classification"],"success")
         self.assertEqual(result["provider"],"gitlab")
         self.assertEqual(result["evidence"][0]["source"],"commit_status")
+    def test_gitlab_failed_status_is_failure(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"failed"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"failure")
+    def test_gitlab_running_status_is_pending(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"running"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"pending")
+    def test_gitlab_manual_status_requires_attention(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"manual"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"attention_required")
     def test_repository_path_traversal_fails_closed(self):
         for path in ("../project","group/../project","group//project"):
             with self.subTest(path=path):
