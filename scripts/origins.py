@@ -31,6 +31,10 @@ def _construct_mapping(loader: _UniqueKeyLoader, node: yaml.MappingNode, deep: b
     mapping = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=deep)
+        try:
+            hash(key)
+        except TypeError as exc:
+            raise OriginsValidationError("YAML mapping keys must be scalar/hashable") from exc
         if key in mapping:
             raise OriginsValidationError(f"duplicate YAML mapping key: {key!r}")
         mapping[key] = loader.construct_object(value_node, deep=deep)
