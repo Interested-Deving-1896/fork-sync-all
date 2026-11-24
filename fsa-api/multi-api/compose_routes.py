@@ -110,6 +110,9 @@ def compose(registry_path: Path, repo_root: Path):
                 raise RegistryError(f"API {api_id}: route must be a mapping")
             path, method, script = route.get("path"), route.get("method", "GET"), route.get("script")
             safe_route(path, f"API {api_id} route path", allow_root=True)
+            auth = route.get("auth", False)
+            if not isinstance(auth, bool):
+                raise RegistryError(f"API {api_id}: route auth must be boolean")
             method = str(method).upper()
             if method not in METHODS:
                 raise RegistryError(f"API {api_id}: unsupported method {method}")
