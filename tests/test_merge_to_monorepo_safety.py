@@ -351,6 +351,7 @@ def test_lfs_payloads_survive_source_fetch_destination_upload_and_clone(tmp_path
     git(destination, "remote", "add", "origin", str(destination_remote))
     git(destination, "lfs", "fsck")
     git(destination, "lfs", "push", "--all", "origin")
+    git(destination, "push", "origin", "main")
     subprocess.run(["git", "clone", str(destination_remote), str(consumer)], check=True,
                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     git(consumer, "lfs", "install", "--local")
