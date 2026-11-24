@@ -29,6 +29,14 @@ def must_fail(fn):
     raise AssertionError("invalid prompt input unexpectedly accepted")
 
 
+def test_checked_in_catalogue_and_schema_are_valid_json_and_catalogue_contract():
+    root = Path(__file__).resolve().parents[1]
+    catalogue = json.loads((root / "config/prompt-engine/catalogue.json").read_text(encoding="utf-8"))
+    schema = json.loads((root / "schema/prompt-engine.schema.json").read_text(encoding="utf-8"))
+    assert schema["$schema"].endswith("2020-12/schema")
+    assert len(engine.validate_registry(catalogue)) == 3
+
+
 def test_catalogue_render_pins_version_applies_default_and_never_executes():
     result = engine.render_catalogue(registry(), "test.summary", "1.0.0", {"target": "repo"})
     assert result["prompt_text"] == "Summarize repo in brief style."
