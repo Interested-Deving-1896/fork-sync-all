@@ -2,6 +2,7 @@
 """Read-only, provider-neutral aggregation of commit lifecycle evidence."""
 from __future__ import annotations
 import argparse, json, re, sys
+from datetime import datetime
 from pathlib import Path
 
 SCHEMA_VERSION = "1.0"
@@ -27,6 +28,23 @@ def aggregate(observation: dict) -> dict:
         errors.append("commit_sha must be a full 40-character hexadecimal SHA")
     if observation.get("schema_version") != SCHEMA_VERSION:
         errors.append("unsupported or missing schema_version")
+    provider = observation.get("provider")
+    if not isinstance(provider, str) or not provider.strip():
+        errors.append("provider must be a non-empty string")
+    repository = observation.get("repository")
+    if not isinstance(repository, str) or not re.fullmatch(r"[^/]+/[^/]+", repository):
+        errors.append("repository must be in owner/name form")
+    observed_at = observation.get("observed_at")
+    if not isinstance(observed_at, str) or not observed_at.strip():
+        errors.append("observed_at must be an ISO-8601 date-time string")
+    else:
+        try:
+            datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        except ValueError:
+            errors.append("observed_at must be a valid ISO-8601 date-time string")
+    extra = sorted(observation.keys() - required)
+    if extra:
+        errors.append("unexpected fields: " + ", ".join(extra))
     if not isinstance(observation.get("check_runs", []), list) or not isinstance(observation.get("commit_statuses", []), list):
         errors.append("check_runs and commit_statuses must be arrays")
     if not isinstance(observation.get("collection_complete"), bool):
@@ -35,12 +53,20 @@ def aggregate(observation: dict) -> dict:
     statuses = observation.get("commit_statuses") if isinstance(observation.get("commit_statuses"), list) else []
     evidence, seen = [], set()
     for item in checks:
-        if not isinstance(item, dict) or not item.get("name") or not item.get("status"):
+        if (not isinstance(item, dict)
+                or not isinstance(item.get("name"), str) or not item["name"].strip()
+                or not isinstance(item.get("status"), str) or not item["status"].strip()
+                or ("conclusion" in item and item["conclusion"] is not None and not isinstance(item["conclusion"], str))
+                or ("details_url" in item and item["details_url"] is not None and not isinstance(item["details_url"], str))):
             errors.append("malformed check-run record"); continue
-        state = str(item.get("conclusion") or item.get("status")).lower()
+        state = (item.get("conclusion") or item.get("status")).lower()
         evidence.append({"source":"check_run","name":item["name"],"state":state,"url":item.get("details_url")})
     for item in statuses:
-        if not isinstance(item, dict) or not item.get("context") or not item.get("state"):
+        if (not isinstance(item, dict)
+                or not isinstance(item.get("context"), str) or not item["context"].strip()
+                or not isinstance(item.get("state"), str) or not item["state"].strip()
+                or ("target_url" in item and item["target_url"] is not None and not isinstance(item["target_url"], str))
+                or ("updated_at" in item and item["updated_at"] is not None and not isinstance(item["updated_at"], str))):
             errors.append("malformed commit-status record"); continue
         context = item["context"]
         if context in seen:
