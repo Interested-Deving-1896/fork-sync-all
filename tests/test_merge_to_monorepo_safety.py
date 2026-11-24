@@ -484,3 +484,37 @@ def test_sequential_merge_is_idempotent_for_same_source_commit(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "COUNTS=3,3" in result.stdout
     assert (destination / "services/a/source.txt").read_text() == "stable payload\n"
+
+
+def test_destination_validation_requires_matching_identity_active_repo_and_push_access():
+    import os
+    import re
+    import subprocess
+
+    match = re.search(r"validate_existing_destination\(\) \{.*?\n\}", IMPORTER, re.S)
+    assert match, "destination validator must remain available"
+    function = match.group(0)
+    prefix = (
+        'MONOREPO_OWNER=Expected-Owner\n'
+        'MONOREPO_NAME=expected-repo\n'
+        'error() { echo "$*" >&2; exit 1; }\n'
+        + function
+        + '\nvalidate_existing_destination "$1"\n'
+    )
+
+    def validate(payload):
+        return subprocess.run(
+            ["bash", "-c", prefix, "_", payload],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+        )
+
+    valid = '{"owner":{"login":"expected-owner"},"name":"Expected-Repo","archived":false,"disabled":false,"permissions":{"push":true}}'
+    assert validate(valid).returncode == 0
+    wrong_owner = '{"owner":{"login":"other-owner"},"name":"expected-repo","permissions":{"push":true}}'
+    assert validate(wrong_owner).returncode != 0
+    no_push = '{"owner":{"login":"expected-owner"},"name":"expected-repo","permissions":{"pull":true}}'
+    assert validate(no_push).returncode != 0
+    archived = '{"owner":{"login":"expected-owner"},"name":"expected-repo","archived":true,"permissions":{"push":true}}'
+    assert validate(archived).returncode != 0
