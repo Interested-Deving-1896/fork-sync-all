@@ -282,11 +282,11 @@ if classification != "incomplete" and os.environ["FSA_PLATFORM"] == "gitlab" and
 if not verified or classification != "success":
     previous = json.loads(os.environ["FSA_PREVIOUS"])
     evidence = result.get("evidence") if isinstance(result.get("evidence"), list) else []
-    failures = [str(item.get("name", "evidence")) + ":" + str(item.get("state", "unknown"))
-                for item in evidence if isinstance(item, dict)
-                and item.get("state") not in ("success", "passed")]
+    non_success_evidence = [item for item in evidence if isinstance(item, dict)
+                            and item.get("state") not in ("success", "passed")]
+    failures = [str(item.get("name", "evidence")) for item in non_success_evidence]
     if os.environ["FSA_PLATFORM"] == "gitlab" and pipeline and pipeline != "success":
-        failures.append("pipeline:" + pipeline)
+        failures.append("pipeline")
     if not failures:
         failures = [classification]
     previous.append({
@@ -295,10 +295,12 @@ if not verified or classification != "success":
         "platform": os.environ["FSA_PLATFORM"],
         "branch": os.environ["FSA_BRANCH"],
         "sha": os.environ["FSA_SHA"],
+        "sha_short": os.environ["FSA_SHA"][:7],
         "url": os.environ["FSA_URL"],
         "classification": classification,
         "is_verified_success": False,
         "failures": failures,
+        "evidence": non_success_evidence,
         "errors": errors,
     })
     print(json.dumps(previous))
