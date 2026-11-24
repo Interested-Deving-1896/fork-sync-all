@@ -82,3 +82,11 @@ def test_cli_validate_and_render(tmp_path):
                               capture_output=True, text=True)
     assert rendered.returncode == 0, rendered.stderr
     assert json.loads(rendered.stdout)["prompt_text"] == "Summarize repo in brief style."
+
+def test_malformed_unhashable_status_and_parameter_type_fail_closed():
+    data = registry()
+    data["prompts"][0]["status"] = []
+    must_fail(lambda: engine.validate_registry(data))
+    data = registry()
+    data["prompts"][0]["parameters"][0]["type"] = []
+    must_fail(lambda: engine.validate_registry(data))
