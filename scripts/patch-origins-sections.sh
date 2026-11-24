@@ -10,7 +10,8 @@
 # Required env vars:
 #   GH_TOKEN      — PAT with repo + contents:write scope on Interested-Deving-1896
 #   GITHUB_OWNER  — org to patch (default: Interested-Deving-1896)
-#   DRY_RUN       — set to "true" to print patches without committing (default: false)
+#   APPLY_PATCHES — explicit authorization for downstream writes (default: false)
+#   DRY_RUN       — set to "true" to print patches without committing (default: true)
 
 set -uo pipefail
 
