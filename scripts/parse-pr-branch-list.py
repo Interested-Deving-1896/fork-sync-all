@@ -57,12 +57,15 @@ def main() -> int:
         head_ref = head.get("ref")
         head_sha = head.get("sha")
         base_ref = base.get("ref")
+        base_sha = base.get("sha")
         if not isinstance(head_ref, str) or not head_ref:
             fail(f"PR #{number} has an invalid head ref")
         if not isinstance(head_sha, str) or not SHA_RE.fullmatch(head_sha):
             fail(f"PR #{number} has an invalid head SHA")
         if not isinstance(base_ref, str) or not base_ref:
             fail(f"PR #{number} has an invalid base ref")
+        if not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
+            fail(f"PR #{number} has an invalid base SHA")
 
         draft = pr.get("draft")
         title = pr.get("title")
@@ -77,6 +80,7 @@ def main() -> int:
                 "head_ref": head_ref,
                 "head_sha": head_sha,
                 "base_ref": base_ref,
+                "base_sha": base_sha,
                 "draft": draft,
                 "title": " ".join(title.splitlines()),
             }
