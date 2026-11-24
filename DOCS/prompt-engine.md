@@ -12,10 +12,12 @@ This foundation provides a versioned JSON catalogue, schema, deterministic offli
 
 ```bash
 python3 scripts/prompt_engine.py validate --registry config/prompt-engine/catalogue.json
+python3 scripts/prompt_engine.py list --registry config/prompt-engine/catalogue.json --query "read-only"
 python3 scripts/prompt_engine.py render --registry config/prompt-engine/catalogue.json \
   --id repository.health.read-only --version 1.0.0 \
   --params '{"repository":"owner/repo"}'
 python3 scripts/prompt_engine.py ad-hoc --text "Review this architecture proposal"
+printf "Review this architecture proposal" | python3 scripts/prompt_engine.py ad-hoc --stdin
 ```
 
 A future textbox/API adapter can call the same ad-hoc preview contract; this phase intentionally stops before backend invocation.
