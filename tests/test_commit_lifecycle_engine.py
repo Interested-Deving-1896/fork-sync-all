@@ -35,6 +35,8 @@ class CommitLifecycleTests(unittest.TestCase):
         self.assertEqual(aggregate(observation(repository="not-a-repository"))["classification"],"incomplete")
     def test_invalid_observed_at_fails_closed(self):
         self.assertEqual(aggregate(observation(observed_at="yesterday"))["classification"],"incomplete")
+    def test_naive_observed_at_fails_closed(self):
+        self.assertEqual(aggregate(observation(observed_at="2026-11-24T00:00:00"))["classification"],"incomplete")
     def test_malformed_check_metadata_fails_closed(self):
         r=aggregate(observation(check_runs=[{"name":42,"status":"completed","conclusion":"success"}]))
         self.assertEqual(r["classification"],"incomplete")
@@ -66,7 +68,7 @@ class CommitLifecycleTests(unittest.TestCase):
             commit_statuses=[{"context":"pipeline","state":"manual"}])
         self.assertEqual(aggregate(gitlab)["classification"],"attention_required")
     def test_repository_path_traversal_fails_closed(self):
-        for path in ("../project","group/../project","group//project"):
+        for path in ("../project","group/../project","group//project","group\\project/repo","group/project\\evil","group name/project"):
             with self.subTest(path=path):
                 self.assertEqual(aggregate(observation(provider="gitlab",repository=path))["classification"],"incomplete")
 if __name__=="__main__": unittest.main()
