@@ -235,6 +235,7 @@ ALLOWED_WORKFLOWS=(
   "sync-to-bugzilla.yml"
   "sync-to-gitlab-variant.yml"
   "sync-uaa-vendor.yml"
+  "validate-uaa-runtime.yml" # offline syntax and route-manifest checks for vendored UAAPI runtime
   "sync-upstream-mirrors.yml"
   "test-time-format.yml"
   "track-agent-costs.yml"
