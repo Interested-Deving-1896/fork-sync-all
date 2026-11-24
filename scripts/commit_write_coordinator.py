@@ -11,9 +11,8 @@ import argparse
 import hashlib
 import json
 import re
-import sys
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -61,6 +60,8 @@ class CommitWritePlan:
             raise PlanError("plan fields mismatch; missing=" +
                             ",".join(sorted(required - set(value))) +
                             " unexpected=" + ",".join(sorted(set(value) - required)))
+        if any(not isinstance(value[name], str) for name in required):
+            raise PlanError("all plan fields must be strings")
         plan = cls(**value)
         if plan.schema_version != "1.0":
             raise PlanError("unsupported plan schema")
@@ -80,9 +81,15 @@ class CommitWritePlan:
                 raise ValueError()
         except (ValueError, AttributeError):
             raise PlanError("created_at must be timezone-qualified ISO-8601")
-        if any(x in plan.repository for x in ("..", "\\\\", " ")) or plan.repository.startswith("/"):
+        segments = plan.repository.split("/")
+        if (len(segments) < 2 or any(not part or part in {".", ".."} or
+                any(ord(char) < 32 for char in part) or "\\" in part or " " in part
+                for part in segments)):
             raise PlanError("repository identity contains unsafe path segments")
-        if any(x in plan.branch for x in ("..", "\\\\", " ", "~", "^", ":", "?", "*", "[")):
+        if (plan.branch.startswith("/") or plan.branch.endswith("/") or "//" in plan.branch
+                or plan.branch.endswith(".") or plan.branch.endswith(".lock") or "@{" in plan.branch
+                or any(x in plan.branch for x in ("..", "\\", " ", "~", "^", ":", "?", "*", "[", "]"))
+                or any(ord(char) < 32 or ord(char) == 127 for char in plan.branch)):
             raise PlanError("branch contains unsupported ref characters")
         return plan
 
