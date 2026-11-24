@@ -424,3 +424,6 @@ fi
 info "Checked: ${checked} | Non-success/unverified: $(echo "$failing_repos" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo '?') | Skipped: ${skipped}"
 
 echo "$failing_repos"
+if [[ "$failing_repos" != "[]" ]]; then
+  exit 2
+fi
