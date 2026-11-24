@@ -10,7 +10,7 @@ MAX_PAGES = 1000
 class CollectionError(RuntimeError): pass
 def _validate_url(url, api_root, project_path):
     parsed, root = urlparse(url), urlparse(api_root)
-    if parsed.scheme != "https" or parsed.hostname != root.hostname or parsed.port != root.port:
+    if parsed.scheme != "https" or parsed.hostname != root.hostname or parsed.port != root.port or parsed.username or parsed.password:
         raise CollectionError("pagination link leaves the configured HTTPS GitLab host")
     expected = f"{root.path.rstrip('/')}/projects/{quote(project_path, safe='')}/repository/commits/"
     if not parsed.path.startswith(expected):
@@ -48,13 +48,14 @@ def _collect_pages(url, api_root, project_path, token, opener=urlopen):
         else: url = ""
     return records
 def collect(project_path, commit_sha, token=None, api_root="https://gitlab.com/api/v4", opener=urlopen):
-    if not re.fullmatch(r"[^/]+/.+", project_path) or project_path.startswith("/") or project_path.endswith("/"):
-        raise ValueError("project_path must be a GitLab namespace/project path")
+    segments = project_path.split("/") if isinstance(project_path, str) else []
+    if len(segments) < 2 or any(not part or part in {".", ".."} or "\\" in part for part in segments):
+        raise ValueError("project_path must be a safe GitLab namespace/project path")
     if not re.fullmatch(r"[0-9a-fA-F]{40}", commit_sha): raise ValueError("commit_sha must be a full 40-character hexadecimal SHA")
     root = api_root.rstrip("/")
     parsed_root = urlparse(root)
-    if parsed_root.scheme != "https" or not parsed_root.hostname or parsed_root.query or parsed_root.fragment:
-        raise ValueError("api_root must be an HTTPS GitLab API root without query or fragment")
+    if parsed_root.scheme != "https" or not parsed_root.hostname or parsed_root.username or parsed_root.password or parsed_root.query or parsed_root.fragment:
+        raise ValueError("api_root must be an HTTPS GitLab API root without credentials, query, or fragment")
     url = f"{root}/projects/{quote(project_path, safe='')}/repository/commits/{commit_sha}/statuses?all=true&per_page=100&page=1"
     errors, statuses = [], []
     try: statuses = _collect_pages(url, root, project_path, token, opener)
