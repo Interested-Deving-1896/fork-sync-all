@@ -130,125 +130,191 @@ _resolve_gitlab() {
   source "${SCRIPT_DIR}/includes/budget.sh"
   budget_init
 
-  # Load repo list from subgroups config
+  # Only an explicitly configured, successfully parsed target list is eligible
+  # for retry. API enumeration is intentionally not treated as an empty list:
+  # it needs a separate fully paginated inventory contract before it can be used.
   local config="${SUBGROUPS_CONFIG:-${REPO_ROOT}/config/gitlab-subgroups.yml}"
-  local repos=()
-  if [[ -f "$config" ]]; then
-    mapfile -t repos < <(python3 -c "
+  local repos_output=""
+  local config_rc=0
+  if [[ ! -f "$config" ]]; then
+    config_rc=1
+  else
+    repos_output=$(python3 - "$config" <<'PY'
+import sys
 import yaml
-data = yaml.safe_load(open('${config}'))
+with open(sys.argv[1], encoding="utf-8") as stream:
+    data = yaml.safe_load(stream)
+if not isinstance(data, dict) or not isinstance(data.get("subgroups"), dict):
+    raise SystemExit("subgroups config must contain a mapping named 'subgroups'")
 repos = []
-for sg in (data.get('subgroups') or {}).values():
-    repos.extend(sg.get('repos') or [])
-for r in sorted(set(repos)):
-    print(r)
-" 2>/dev/null)
+for subgroup in data["subgroups"].values():
+    if not isinstance(subgroup, dict):
+        raise SystemExit("each subgroup entry must be a mapping")
+    entries = subgroup.get("repos") or []
+    if not isinstance(entries, list) or any(not isinstance(repo, str) or not repo.strip() for repo in entries):
+        raise SystemExit("each subgroup repos value must be a list of non-empty strings")
+    repos.extend(entries)
+for repo in sorted(set(repos)):
+    print(repo)
+PY
+    ) || config_rc=$?
   fi
 
-  # Fall back to API enumeration if config is empty
-  if [[ "${#repos[@]}" -eq 0 ]]; then
-    info "No repos in config — enumerating ${group} via GitLab API…"
-    local page=1
-    while true; do
-      local result
-      result=$(curl -sf \
-        -H "Authorization: Bearer ${TOKEN}" \
-        "${api_url}/api/v4/groups/${group}/projects?per_page=100&page=${page}&include_subgroups=true" \
-        2>/dev/null || echo "[]")
-      local count
-      count=$(echo "$result" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
-      mapfile -t -O "${#repos[@]}" repos < <(echo "$result" | python3 -c "
-import json,sys
-for p in json.load(sys.stdin): print(p['path'])
-" 2>/dev/null)
-      (( count < 100 )) && break
-      (( page++ ))
-    done
+  local repos=()
+  if (( config_rc == 0 )); then
+    mapfile -t repos <<< "$repos_output"
+    [[ -z "${repos_output}" ]] && repos=()
   fi
 
-  info "Repos to scan: ${#repos[@]}"
+  if (( config_rc != 0 )) || [[ "${#repos[@]}" -eq 0 ]]; then
+    warn "GitLab scan blocked: target configuration is missing, malformed, or empty; no retry is permitted."
+    python3 -c "
+import json
+print(json.dumps({
+  'target_id': '${TARGET_ID}',
+  'platform': 'gitlab',
+  'org': '${group}',
+  'scanned': 0,
+  'failures_found': 0,
+  'fixed': 0,
+  'retried': 0,
+  'unfixable': 0,
+  'incomplete': 1,
+  'scan_complete': False,
+  'errors': ['missing_or_invalid_configured_target_inventory']
+}, sort_keys=True))
+"
+    return 2
+  fi
 
-  local scanned=0 retried=0 unfixable=0
+  info "Configured repos to scan: ${#repos[@]}"
+
+  local scanned=0 failures_found=0 retried=0 unfixable=0 incomplete=0 matched=0
+  local tmp_dir
+  tmp_dir=$(mktemp -d) || return 2
 
   for repo in "${repos[@]}"; do
-    budget_check "$repo" || break
+    budget_check "$repo" || { (( incomplete++ )) || true; break; }
     [[ -n "$REPO_FILTER" && "$repo" != *"$REPO_FILTER"* ]] && continue
+    (( matched++ )) || true
 
     local group_path="${group}/${repo}"
     local encoded_path
     encoded_path=$(python3 -c "import urllib.parse; print(urllib.parse.quote('${group_path}', safe=''))")
 
-    # Get default branch
-    local project_json
-    project_json=$(curl -sf \
+    # Preserve transport and HTTP outcomes. Never turn an API failure into
+    # an empty project or a guessed default branch.
+    local project_file="${tmp_dir}/project.json" project_http project_rc
+    project_http=$(curl -sS -o "$project_file" -w "%{http_code}" \
       -H "Authorization: Bearer ${TOKEN}" \
-      "${api_url}/api/v4/projects/${encoded_path}" \
-      2>/dev/null || echo "{}")
-    local default_branch
-    default_branch=$(echo "$project_json" | python3 -c \
-      "import json,sys; print(json.load(sys.stdin).get('default_branch','main'))" 2>/dev/null || echo "main")
+      "${api_url}/api/v4/projects/${encoded_path}" 2>"${tmp_dir}/curl.err")
+    project_rc=$?
+    local project_evidence=""
+    if (( project_rc != 0 )); then
+      warn "${group_path}: project lookup transport failure; scan incomplete"
+      (( incomplete++ )) || true
+      continue
+    fi
+    project_evidence=$(python3 "${SCRIPT_DIR}/gitlab_resolver_evidence.py" project \
+      --http-status "$project_http" < "$project_file" 2>/dev/null)
+    if (( $? != 0 )); then
+      warn "${group_path}: project lookup returned incomplete/invalid evidence (HTTP ${project_http}); scan incomplete"
+      (( incomplete++ )) || true
+      continue
+    fi
 
-    # Get latest pipeline on default branch
-    local pipelines_json
-    pipelines_json=$(curl -sf \
+    local project_id default_branch
+    project_id=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["project_id"])' <<< "$project_evidence")
+    default_branch=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["default_branch"])' <<< "$project_evidence")
+    local encoded_branch
+    encoded_branch=$(python3 -c "import urllib.parse; print(urllib.parse.quote('${default_branch}', safe=''))")
+
+    local pipelines_file="${tmp_dir}/pipelines.json" pipelines_http pipelines_rc
+    pipelines_http=$(curl -sS -o "$pipelines_file" -w "%{http_code}" \
       -H "Authorization: Bearer ${TOKEN}" \
-      "${api_url}/api/v4/projects/${encoded_path}/pipelines?ref=${default_branch}&per_page=1" \
-      2>/dev/null || echo "[]")
+      "${api_url}/api/v4/projects/${project_id}/pipelines?ref=${encoded_branch}&per_page=1&order_by=id&sort=desc" \
+      2>"${tmp_dir}/curl.err")
+    pipelines_rc=$?
+    if (( pipelines_rc != 0 )); then
+      warn "${group_path}: pipeline lookup transport failure; scan incomplete"
+      (( incomplete++ )) || true
+      continue
+    fi
 
-    local pipeline_status pipeline_id
-    pipeline_status=$(echo "$pipelines_json" | python3 -c \
-      "import json,sys; d=json.load(sys.stdin); print(d[0].get('status','') if d else '')" \
-      2>/dev/null || echo "")
-    pipeline_id=$(echo "$pipelines_json" | python3 -c \
-      "import json,sys; d=json.load(sys.stdin); print(d[0].get('id','') if d else '')" \
-      2>/dev/null || echo "")
+    local pipeline_evidence=""
+    pipeline_evidence=$(python3 "${SCRIPT_DIR}/gitlab_resolver_evidence.py" pipelines \
+      --http-status "$pipelines_http" < "$pipelines_file" 2>/dev/null)
+    if (( $? != 0 )); then
+      warn "${group_path}: pipeline lookup returned incomplete/invalid evidence (HTTP ${pipelines_http}); scan incomplete"
+      (( incomplete++ )) || true
+      continue
+    fi
 
     (( scanned++ )) || true
+    local pipeline_status pipeline_id
+    pipeline_status=$(python3 -c 'import json,sys; p=json.load(sys.stdin)["pipeline"]; print(p["status"] if p else "")' <<< "$pipeline_evidence")
+    pipeline_id=$(python3 -c 'import json,sys; p=json.load(sys.stdin)["pipeline"]; print(p["id"] if p else "")' <<< "$pipeline_evidence")
 
-    if [[ "$pipeline_status" =~ ^(failed|canceled)$ && -n "$pipeline_id" ]]; then
-      warn "${group_path}: pipeline ${pipeline_status} (id=${pipeline_id}) — retrying"
+    if [[ -z "$pipeline_id" ]]; then
+      ok "${group_path}: no_pipeline (verified empty pipeline inventory)"
+      continue
+    fi
 
+    if [[ "$pipeline_status" =~ ^(failed|canceled)$ ]]; then
+      (( failures_found++ )) || true
+      warn "${group_path}: pipeline ${pipeline_status} (id=${pipeline_id}) — retry candidate"
       if [[ "$DRY_RUN" == "true" ]]; then
-        info "[dry-run] would POST /projects/${encoded_path}/pipelines/${pipeline_id}/retry"
-        (( retried++ )) || true
+        info "[dry-run] would POST /projects/${project_id}/pipelines/${pipeline_id}/retry"
       else
-        local http_code
-        http_code=$(curl -sf -o /dev/null -w "%{http_code}" \
+        local retry_http retry_rc
+        retry_http=$(curl -sS -o "${tmp_dir}/retry.json" -w "%{http_code}" \
           -X POST \
           -H "Authorization: Bearer ${TOKEN}" \
-          "${api_url}/api/v4/projects/${encoded_path}/pipelines/${pipeline_id}/retry" \
-          2>/dev/null || echo "000")
-
-        if [[ "$http_code" == "201" ]]; then
+          "${api_url}/api/v4/projects/${project_id}/pipelines/${pipeline_id}/retry" \
+          2>"${tmp_dir}/curl.err")
+        retry_rc=$?
+        if (( retry_rc == 0 )) && [[ "$retry_http" == "201" ]]; then
           ok "${group_path}: pipeline retried (HTTP 201)"
           (( retried++ )) || true
         else
-          warn "${group_path}: retry failed (HTTP ${http_code})"
+          warn "${group_path}: retry failed (HTTP ${retry_http:-000})"
           (( unfixable++ )) || true
         fi
       fi
     else
-      ok "${group_path}: ${pipeline_status:-no_pipeline}"
+      ok "${group_path}: ${pipeline_status}"
     fi
   done
 
-  info "Scanned: ${scanned} | Retried: ${retried} | Unfixable: ${unfixable}"
+  rm -rf "$tmp_dir"
+  if (( matched == 0 )); then
+    warn "GitLab scan incomplete: REPO_FILTER matched no configured repositories."
+    (( incomplete++ )) || true
+  fi
+
+  info "Scanned: ${scanned} | Failures: ${failures_found} | Retried: ${retried} | Unfixable: ${unfixable} | Incomplete: ${incomplete}"
   budget_report
 
-  # Emit JSON summary to stdout
-  python3 -c "
-import json
+  python3 - "${TARGET_ID}" "${group}" "$scanned" "$failures_found" "$retried" "$unfixable" "$incomplete" <<'PY'
+import json, sys
+target, group, scanned, failures, retried, unfixable, incomplete = sys.argv[1:]
+incomplete = int(incomplete)
 print(json.dumps({
-  'target_id':     '${TARGET_ID}',
-  'platform':      'gitlab',
-  'org':           '${group}',
-  'scanned':       ${scanned},
-  'failures_found': $((retried + unfixable)),
-  'fixed':         0,
-  'retried':       ${retried},
-  'unfixable':     ${unfixable},
-}))
-"
+    "target_id": target,
+    "platform": "gitlab",
+    "org": group,
+    "scanned": int(scanned),
+    "failures_found": int(failures),
+    "fixed": 0,
+    "retried": int(retried),
+    "unfixable": int(unfixable),
+    "incomplete": incomplete,
+    "scan_complete": incomplete == 0,
+    "errors": [] if incomplete == 0 else ["one_or_more_targets_unverified"],
+}, sort_keys=True))
+PY
+
+  (( incomplete == 0 )) || return 2
 }
 
 # ── Platform defaults ─────────────────────────────────────────────────────────
