@@ -18,7 +18,7 @@
 #   DRY_RUN       — true = report only, no updates or comments (default: false)
 #   SKIP_DRAFTS   — true = skip draft PRs (default: true)
 #   POST_COMMENTS — true = post a comment on conflicting PRs (default: true)
- #   MIN_QUOTA     — minimum REST quota required to start (default: 500)
+#   MIN_QUOTA     — minimum REST quota required to start (default: 500)
 
 set -uo pipefail
 
@@ -212,7 +212,7 @@ while IFS= read -r pr_json; do
   mapfile -d '' -t pr_fields < <(python3 -c '
 import json, sys
 p = json.load(sys.stdin)
-fields = [p["number"], p["head_ref"], p["head_sha"], p["base_ref"],
+fields = [p["number"], p["head_ref"], p["head_sha"], p["base_ref"], p["base_sha"],
           "true" if p["draft"] else "false", p["title"]]
 sys.stdout.buffer.write(b"\0".join(str(x).encode() for x in fields) + b"\0")
 ' <<< "$pr_json")
@@ -220,8 +220,9 @@ sys.stdout.buffer.write(b"\0".join(str(x).encode() for x in fields) + b"\0")
   head_ref="${pr_fields[1]}"
   observed_head_sha="${pr_fields[2]}"
   observed_base_ref="${pr_fields[3]}"
-  draft="${pr_fields[4]}"
-  title="${pr_fields[5]}"
+  observed_base_sha="${pr_fields[4]}"
+  draft="${pr_fields[5]}"
+  title="${pr_fields[6]}"
 
   budget_check "PR #${number}" || break
   pr_lifecycle_defer "PR #${number}"
@@ -251,7 +252,7 @@ import json, sys
 p = json.load(sys.stdin)
 fields = [p.get("state", ""), p.get("head", {}).get("ref", ""),
           p.get("head", {}).get("sha", ""), p.get("base", {}).get("ref", ""),
-          "true" if p.get("draft") else "false",
+          p.get("base", {}).get("sha", ""), "true" if p.get("draft") else "false",
           p.get("mergeable_state", "unknown")]
 sys.stdout.buffer.write(b"\0".join(str(x).encode() for x in fields) + b"\0")
 ' <<< "$pr_detail")
@@ -259,13 +260,15 @@ sys.stdout.buffer.write(b"\0".join(str(x).encode() for x in fields) + b"\0")
   current_head_ref="${detail_fields[1]}"
   head_sha="${detail_fields[2]}"
   current_base_ref="${detail_fields[3]}"
-  current_draft="${detail_fields[4]}"
-  mergeable="${detail_fields[5]}"
+  current_base_sha="${detail_fields[4]}"
+  current_draft="${detail_fields[5]}"
+  mergeable="${detail_fields[6]}"
 
   # Abort this candidate if it changed after the complete listing snapshot.
   if [[ "$current_state" != "open" || "$current_head_ref" != "$head_ref" ||
         "$head_sha" != "$observed_head_sha" || "$current_base_ref" != "$observed_base_ref" ||
-        "$current_base_ref" != "$base_target" || "$current_draft" != "$draft" ]]; then
+        "$current_base_sha" != "$observed_base_sha" || "$current_base_ref" != "$base_target" ||
+        "$current_draft" != "$draft" ]]; then
     warn "  PR snapshot changed since listing (state/ref/head/base/draft); skipping without a write"
     (( skipped++ )) || true
     continue
