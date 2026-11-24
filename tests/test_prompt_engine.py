@@ -70,6 +70,20 @@ def test_deprecated_prompts_cannot_be_invoked():
     must_fail(lambda: engine.render_catalogue(data, "test.summary", "1.0.0", {"target": "repo"}))
 
 
+def test_parameter_content_is_literal_and_never_executes():
+    value = "$(touch /tmp/prompt-engine-must-not-execute)"
+    result = engine.render_catalogue(registry(), "test.summary", "1.0.0", {"target": value})
+    assert value in result["prompt_text"]
+    assert result["execution_requested"] is False
+    assert result["backend"] is None
+
+
+def test_duplicate_parameter_names_are_rejected():
+    data = registry()
+    data["prompts"][0]["parameters"].append(dict(data["prompts"][0]["parameters"][0]))
+    must_fail(lambda: engine.validate_registry(data))
+
+
 def test_ad_hoc_preview_is_non_executing_and_size_limited():
     result = engine.render_ad_hoc("Review this design")
     assert result["source"] == {"type": "ad_hoc"}
@@ -92,6 +106,10 @@ def test_cli_validate_and_render(tmp_path):
                               capture_output=True, text=True)
     assert rendered.returncode == 0, rendered.stderr
     assert json.loads(rendered.stdout)["prompt_text"] == "Summarize repo in brief style."
+    ad_hoc = subprocess.run([sys.executable, str(script), "ad-hoc", "--text", "free text"],
+                            capture_output=True, text=True)
+    assert ad_hoc.returncode == 0, ad_hoc.stderr
+    assert json.loads(ad_hoc.stdout)["source"] == {"type": "ad_hoc"}
 
 def test_malformed_unhashable_status_and_parameter_type_fail_closed():
     data = registry()
