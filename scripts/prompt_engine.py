@@ -53,7 +53,8 @@ def validate_registry(data: Any) -> dict[str, dict[str, Any]]:
         for field in ("name", "description", "category", "template"):
             if not isinstance(prompt.get(field), str) or not prompt[field].strip():
                 raise PromptError(f"{where}.{field} must be a non-empty string")
-        if prompt.get("status") not in {"active", "deprecated"}:
+        status = prompt.get("status")
+        if not isinstance(status, str) or status not in {"active", "deprecated"}:
             raise PromptError(f"{where}.status must be active or deprecated")
         if len(prompt["template"]) > MAX_PROMPT_CHARS:
             raise PromptError(f"{key} template exceeds size limit")
@@ -71,7 +72,7 @@ def validate_registry(data: Any) -> dict[str, dict[str, Any]]:
             if name in names:
                 raise PromptError(f"{where} has duplicate parameter: {name}")
             names.add(name)
-            if kind not in TYPES:
+            if not isinstance(kind, str) or kind not in TYPES:
                 raise PromptError(f"{pwhere}.type is unsupported")
             if "required" in param and not isinstance(param["required"], bool):
                 raise PromptError(f"{pwhere}.required must be boolean")
