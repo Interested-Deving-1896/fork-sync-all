@@ -42,7 +42,7 @@ class GitLabResolverEvidenceTests(unittest.TestCase):
             validate_response("pipelines", "200", '[{"id": 42}]')
 
     def test_pipeline_rejects_http_errors_malformed_json_and_wrong_shape(self):
-        for status, body in (("429", "[]"), ("000", "[]"), ("200", "{"), ("200", "{}")):
+        for status, body in (("401", "[]"), ("403", "[]"), ("404", "[]"), ("429", "[]"), ("500", "[]"), ("000", "[]"), ("200", "{"), ("200", "{}")):
             with self.subTest(status=status, body=body):
                 with self.assertRaises(EvidenceError):
                     validate_response("pipelines", status, body)
