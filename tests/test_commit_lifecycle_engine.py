@@ -29,4 +29,6 @@ class CommitLifecycleTests(unittest.TestCase):
         self.assertEqual(aggregate(observation(commit_statuses=s))["classification"],"incomplete")
     def test_invalid_sha(self):
         self.assertEqual(aggregate(observation(commit_sha="abc"))["classification"],"incomplete")
+    def test_non_object_input_fails_closed(self):
+        self.assertEqual(aggregate([])["classification"],"incomplete")
 if __name__=="__main__": unittest.main()
