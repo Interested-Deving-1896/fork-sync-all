@@ -558,7 +558,7 @@ def test_missing_lfs_payload_blocks_destination_git_ref_publication(tmp_path):
     push = IMPORTER.split("# Fast-forward-only push.", 1)[1].split('echo ""', 1)[0]
     command = (
         "set -o pipefail\n"
-        "error() { echo \\"$*\\" >&2; exit 99; }\n"
+        'error() { echo "$*" >&2; exit 99; }\n'
         "sanitize() { cat; }\n"
         "info() { :; }\n"
         "USE_GIT_LFS=true\n"
