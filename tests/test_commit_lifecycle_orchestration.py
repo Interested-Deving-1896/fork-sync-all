@@ -16,7 +16,7 @@ class ObservationOrchestrationTests(unittest.TestCase):
         }
         with patch("scripts.observe_commit_lifecycle.collect_github", return_value=observation) as collector:
             result = observe("github", "owner/repo", SHA, token="secret")
-        collector.assert_called_once_with("owner/repo", SHA, token="secret")
+        collector.assert_called_once_with("owner/repo", SHA, token="secret", api_root="https://api.github.com")
         self.assertTrue(result["result"]["is_verified_success"])
 
     def test_gitlab_collector_and_aggregator_are_wired(self):
