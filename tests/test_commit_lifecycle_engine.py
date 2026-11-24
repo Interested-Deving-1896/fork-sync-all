@@ -29,6 +29,21 @@ class CommitLifecycleTests(unittest.TestCase):
         self.assertEqual(aggregate(observation(commit_statuses=s))["classification"],"incomplete")
     def test_invalid_sha(self):
         self.assertEqual(aggregate(observation(commit_sha="abc"))["classification"],"incomplete")
+    def test_missing_provider_metadata_fails_closed(self):
+        self.assertEqual(aggregate(observation(provider=None))["classification"],"incomplete")
+    def test_invalid_repository_metadata_fails_closed(self):
+        self.assertEqual(aggregate(observation(repository="not-a-repository"))["classification"],"incomplete")
+    def test_invalid_observed_at_fails_closed(self):
+        self.assertEqual(aggregate(observation(observed_at="yesterday"))["classification"],"incomplete")
+    def test_malformed_check_metadata_fails_closed(self):
+        r=aggregate(observation(check_runs=[{"name":42,"status":"completed","conclusion":"success"}]))
+        self.assertEqual(r["classification"],"incomplete")
+    def test_malformed_status_metadata_fails_closed(self):
+        r=aggregate(observation(commit_statuses=[{"context":"ci","state":42}]))
+        self.assertEqual(r["classification"],"incomplete")
+    def test_unexpected_root_field_fails_closed(self):
+        value=observation(); value["unexpected"]="value"
+        self.assertEqual(aggregate(value)["classification"],"incomplete")
     def test_non_object_input_fails_closed(self):
         self.assertEqual(aggregate([])["classification"],"incomplete")
 if __name__=="__main__": unittest.main()
