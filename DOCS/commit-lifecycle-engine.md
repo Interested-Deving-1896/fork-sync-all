@@ -6,6 +6,8 @@ The Commit Lifecycle Engine (short name: Commit Engine) provides a provider-neut
 
 The schema at schema/commit-lifecycle-observation.schema.json defines version 1.0. Each observation is bound to one full 40-character commit SHA and carries provider/repository identity, check-run evidence, legacy commit-status evidence (one latest record per context), collection completeness, and errors.
 
+Repository identity is provider-qualified. GitHub uses owner/repository; GitLab may use nested namespace paths such as group/subgroup/project. Path segments must be non-empty and may not be "." or "..".
+
 Collectors must paginate every provider endpoint, resolve the latest status per legacy context, preserve source URLs, and set collection_complete=false on any API, parsing, pagination, or authorization failure. An empty result is not evidence of success.
 
 ## Classification
@@ -37,4 +39,4 @@ Exit code is 0 only for verified success; all other classifications return 2. No
 
 ## Deferred work
 
-Provider collectors (GitHub Checks + Status APIs, GitLab pipelines/statuses, then additional providers), pagination/error contract tests, exact-SHA revalidation at collection time, signatures/provenance, workflow integration, dashboards, and guarded commit-writing operations are separate stages. Live dispatches, pushes, merges, deployments, secrets/settings changes, and downstream mirror writes are out of scope for this PR.
+Additional provider collectors, cross-provider contract tests, exact-SHA revalidation at collection time, signatures/provenance, workflow integration, dashboards, and guarded commit-writing operations are separate stages. Live dispatches, pushes, merges, deployments, secrets/settings changes, and downstream mirror writes are out of scope for this PR.
