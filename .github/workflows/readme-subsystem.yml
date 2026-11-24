@@ -14,6 +14,7 @@ on:
       - 'scripts/readme_policy.py'
       - 'scripts/check_rendered_links.py'
       - 'scripts/check-markdown-links.py'
+      - 'scripts/external_services.py'
       - 'tests/fixtures/readme-subsystem/**'
       - 'tests/test_readme_subsystem.py'
       - '.github/workflows/readme-subsystem.yml'
