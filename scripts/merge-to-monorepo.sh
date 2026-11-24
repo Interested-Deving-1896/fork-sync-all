@@ -350,7 +350,9 @@ nparent_merge() {
 
   # Write the merged tree from the temp index
   local new_tree
-  new_tree=$(GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" write-tree)
+  new_tree=$(GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" write-tree 2>/dev/null) \
+    || { warn "Unable to write N-parent merge tree"; return 1; }
+  [[ -n "$new_tree" ]] || { warn "N-parent merge tree is empty or unresolved"; return 1; }
 
   # Build parent list: current monorepo HEAD + all valid source HEADs
   local parent_args=()
@@ -363,11 +365,16 @@ nparent_merge() {
   local commit_sha
   commit_sha=$(git -C "$mono_dir" commit-tree "$new_tree" \
     "${parent_args[@]}" \
-    -m "chore: merge ${#valid_parents[@]} repos into monorepo (N-parent)")
+    -m "chore: merge ${#valid_parents[@]} repos into monorepo (N-parent)") \
+    || { warn "Unable to create N-parent merge commit"; return 1; }
+  [[ -n "$commit_sha" ]] || { warn "N-parent merge commit SHA is empty"; return 1; }
 
-  git -C "$mono_dir" update-ref "refs/heads/${MONOREPO_BRANCH}" "$commit_sha"
-  # Update the working tree to match
-  git -C "$mono_dir" checkout "$MONOREPO_BRANCH" -- 2>/dev/null || true
+  # Update the target ref and working tree fail-closed. A successful ref update
+  # without a matching checkout must not be reported as a completed import.
+  git -C "$mono_dir" update-ref "refs/heads/${MONOREPO_BRANCH}" "$commit_sha" "$mono_head" \
+    || { warn "Unable to update N-parent destination branch"; return 1; }
+  git -C "$mono_dir" checkout --force "$MONOREPO_BRANCH" \
+    || { warn "Unable to check out completed N-parent destination branch"; return 1; }
 
   info "N-parent merge commit: ${commit_sha} (${#valid_parents[@]} parents)"
 
