@@ -11,6 +11,7 @@ def registry():
     return {"schema_version": 1, "prompts": [{
         "id": "test.summary", "version": "1.0.0", "name": "Summary",
         "description": "Test prompt", "category": "test", "status": "active",
+        "owner": "test-suite", "tags": ["test", "read-only"],
         "template": "Summarize {{target}} in {{style}} style.",
         "parameters": [
             {"name": "target", "type": "string", "required": True},
@@ -51,6 +52,15 @@ def test_duplicate_versions_and_unknown_placeholders_are_rejected():
     must_fail(lambda: engine.validate_registry(data))
     data = registry()
     data["prompts"][0]["template"] += " {{missing}}"
+    must_fail(lambda: engine.validate_registry(data))
+
+
+def test_catalogue_requires_owner_and_unique_nonempty_tags():
+    data = registry()
+    data["prompts"][0]["owner"] = ""
+    must_fail(lambda: engine.validate_registry(data))
+    data = registry()
+    data["prompts"][0]["tags"] = ["test", "test"]
     must_fail(lambda: engine.validate_registry(data))
 
 
