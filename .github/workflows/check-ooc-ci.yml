@@ -48,6 +48,12 @@ jobs:
           echo "remaining=$remaining" >> "$GITHUB_OUTPUT"
           [[ "$remaining" -lt 500 ]] && echo "skip=true" >> "$GITHUB_OUTPUT" || echo "skip=false" >> "$GITHUB_OUTPUT"
 
+      - name: Fail closed when quota prevents verification
+        if: steps.quota.outputs.skip == 'true'
+        run: |
+          echo "::error::OOC CI verification skipped because API quota is below the required threshold."
+          exit 2
+
       - name: Check OOC CI
         if: steps.quota.outputs.skip == 'false'
         env:
