@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "mode": "audit-only",
+  "providers": ["github", "gitlab", "gitea", "forgejo", "codeberg", "generic"],
+  "sources": [
+    {
+      "id": "template-consumers",
+      "kind": "template-consumers",
+      "path": "config/template-consumers.yml",
+      "meaning": "Declares template membership and sync-template tier/profile behavior; does not independently establish README ownership or write permission.",
+      "platform": "github",
+      "authoritative_for": ["template-membership"]
+    },
+    {
+      "id": "registered-imports",
+      "kind": "import-registry",
+      "path": "registered-imports.json",
+      "meaning": "Declares upstream import provenance and target names; destination namespace must be independently resolved.",
+      "authoritative_for": ["import-provenance"]
+    },
+    {
+      "id": "live-chain-manifest",
+      "kind": "mirror-manifest",
+      "path": "config/live-chain-manifest.json",
+      "meaning": "Declares mirror-chain membership and README audit policy, not permission to write repository content.",
+      "platform": "github",
+      "authoritative_for": ["mirror-role"]
+    },
+    {
+      "id": "readme-subsystem",
+      "kind": "readme-subsystem",
+      "path": "config/readme-subsystem.json",
+      "meaning": "Declares profile subsystem project roles and artifact ownership/direction.",
+      "platform": "github",
+      "authoritative_for": ["readme-ownership", "artifact-ownership"]
+    },
+    {
+      "id": "gitlab-subgroups",
+      "kind": "platform-placement",
+      "path": "config/gitlab-subgroups.yml",
+      "meaning": "Declares GitLab subgroup placement; unlisted projects fall back to ops. Placement is not ownership or write authority.",
+      "platform": "gitlab",
+      "authoritative_for": ["placement"]
+    },
+    {
+      "id": "runtime-workflow-targets",
+      "kind": "workflow-discovery",
+      "path": "runtime-discovery",
+      "meaning": "Runtime-derived targets are discovered separately and marked dynamic until their identity and permissions are verified.",
+      "authoritative_for": ["identity"]
+    }
+  ],
+  "policy": {
+    "default_disposition": "unresolved",
+    "default_write_authority": "none",
+    "registry_membership_grants_write": false,
+    "unknown_operation": "deny",
+    "protected_or_conflicted_write": "deny",
+    "required_evidence_for_mutation": [
+      "resolved_identity",
+      "resolved_owner",
+      "explicit_operation_permission",
+      "reviewable_plan",
+      "approval",
+      "precondition_check",
+      "postcondition_check"
+    ]
+  },
+  "repositories": []
+}
