@@ -63,6 +63,9 @@ class GitHubRepositoryAdapter:
         self.timeout = float(timeout)
         self._token = resolved_token.strip()
         self._verification_expectations: dict[str, dict[str, Any]] = {}
+        self._created_repository_ids: dict[str, int] = {}
+        # POST may succeed even when its response is lost; track that boundary.
+        self._creation_attempted: set[str] = set()
 
     def capabilities(self) -> set[str]:
         return {"repository_create_from_template"}
@@ -165,11 +168,18 @@ class GitHubRepositoryAdapter:
         else:
             payload["private"] = visibility == "private"
         endpoint = "/user/repos" if self.owner_type == "user" else f"/orgs/{quote(self.owner, safe='')}/repos"
+        # A transport failure from here onward is an ambiguous create outcome.
+        self._creation_attempted.add(plan.repository_name)
         created = self._request("POST", endpoint, payload)
         if not created or not isinstance(created.get("full_name"), str):
             raise GitHubProviderError("GitHub did not confirm repository creation")
         if created["full_name"].casefold() != f"{self.owner}/{plan.repository_name}".casefold():
             raise GitHubProviderError("GitHub returned an unexpected repository owner")
+        repository_id = created.get("id")
+        if isinstance(repository_id, bool) or not isinstance(repository_id, int) or repository_id <= 0:
+            raise GitHubProviderError("GitHub did not return an immutable repository ID")
+        # Save immutable identity before seeding; later failures can clean up safely.
+        self._created_repository_ids[plan.repository_name] = repository_id
         repo_path = self._repo_path(plan.repository_name)
         self._verification_expectations[plan.repository_name] = {
             "visibility": visibility,
@@ -214,6 +224,37 @@ class GitHubRepositoryAdapter:
             "seeded_paths": sorted(plan.template_files),
             "creation_method": "create_repository_then_seed_verified_bundle",
         }
+
+
+    def creation_was_attempted(self, name: str) -> bool:
+        """Return whether this adapter instance crossed the provider POST boundary."""
+        return name in self._creation_attempted
+
+    def cleanup_created_repository(self, name: str) -> bool:
+        """Delete only the repository ID returned by this adapter's create call.
+
+        If POST may have succeeded but no immutable ID was received, refuse to
+        guess by name. Recheck owner and ID before DELETE and confirm GET 404.
+        """
+        expected_id = self._created_repository_ids.get(name)
+        if expected_id is None:
+            return False
+        current = self._request("GET", self._repo_path(name), allow_not_found=True)
+        if current is None:
+            self._created_repository_ids.pop(name, None)
+            return True
+        if (current.get("id") != expected_id or
+            str(current.get("full_name", "")).casefold() != f"{self.owner}/{name}".casefold()):
+            raise GitHubProviderError("cleanup refused: repository identity no longer matches this run")
+        self._request("DELETE", self._repo_path(name))
+        remaining = self._request("GET", self._repo_path(name), allow_not_found=True)
+        if remaining is not None:
+            if (remaining.get("id") != expected_id or
+                str(remaining.get("full_name", "")).casefold() != f"{self.owner}/{name}".casefold()):
+                raise GitHubProviderError("cleanup verification failed: repository identity changed after DELETE")
+            raise GitHubProviderError("cleanup verification failed: repository still exists after DELETE")
+        self._created_repository_ids.pop(name, None)
+        return True
 
     def verify_created_project(
         self,

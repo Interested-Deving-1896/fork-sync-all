@@ -74,6 +74,7 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
     def test_create_seeds_files_and_verifies_metadata_and_contents(self):
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
@@ -133,6 +134,7 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
         )
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
@@ -165,6 +167,7 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
     def test_verification_rejects_noncanonical_base64(self):
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
@@ -198,6 +201,7 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
     def test_verification_survives_adapter_restart_with_durable_manifest(self):
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
@@ -242,6 +246,7 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
     def test_verification_fails_closed_for_wrong_checksum(self):
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
@@ -275,6 +280,43 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
         self.assertTrue(verified["metadata"])
         self.assertFalse(verified["seeded_files"])
 
+
+    def test_create_tracks_attempt_and_requires_immutable_repository_id(self):
+        repo = {"name": "sample-project", "full_name": "alice/sample-project"}
+        def fake_request(method, path, payload=None, *, allow_not_found=False):
+            if method == "GET" and path == "/user":
+                return {"login": "alice"}
+            if method == "POST" and path == "/user/repos":
+                return repo
+            raise AssertionError(f"unexpected mocked request: {method} {path}")
+        with patch.object(self.adapter, "_request", side_effect=fake_request):
+            with self.assertRaisesRegex(Exception, "immutable repository ID"):
+                self.adapter.create_from_template(self.plan, "key")
+        self.assertTrue(self.adapter.creation_was_attempted("sample-project"))
+        self.assertFalse(self.adapter.cleanup_created_repository("sample-project"))
+
+    def test_cleanup_rechecks_immutable_id_and_confirms_absence(self):
+        self.adapter._created_repository_ids["sample-project"] = 123
+        responses = iter([
+            {"id": 123, "full_name": "alice/sample-project"},
+            {},
+            None,
+        ])
+        with patch.object(self.adapter, "_request", side_effect=lambda *args, **kwargs: next(responses)) as request:
+            self.assertTrue(self.adapter.cleanup_created_repository("sample-project"))
+        self.assertEqual(request.call_args_list[0].args[:2], ("GET", "/repos/alice/sample-project"))
+        self.assertEqual(request.call_args_list[1].args[:2], ("DELETE", "/repos/alice/sample-project"))
+        self.assertEqual(request.call_args_list[2].args[:2], ("GET", "/repos/alice/sample-project"))
+        self.assertNotIn("sample-project", self.adapter._created_repository_ids)
+
+    def test_cleanup_refuses_replaced_repository_identity(self):
+        self.adapter._created_repository_ids["sample-project"] = 123
+        with patch.object(self.adapter, "_request", return_value={
+            "id": 456, "full_name": "alice/sample-project"
+        }) as request:
+            with self.assertRaisesRegex(Exception, "identity no longer matches"):
+                self.adapter.cleanup_created_repository("sample-project")
+        request.assert_called_once()
 
 
 if __name__ == "__main__":
