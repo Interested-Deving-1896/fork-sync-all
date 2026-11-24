@@ -86,6 +86,7 @@ https://github.com/ignored/not-an-origin
 - [KDE](https://invent.kde.org/frameworks/extra-cmake-modules)
 - [GitLab](https://gitlab.com/group/subgroup/project)
 - [GitLab tree URL](https://gitlab.com/group/subgroup/tree-project/-/tree/main)
+- [GitLab project named issues](https://gitlab.com/group/subgroup/issues)
 - [OSP GitLab](https://gitlab.com/openos-project/internal/project)
 ## Build
 https://github.com/ignored/after-section
@@ -95,6 +96,7 @@ https://github.com/ignored/after-section
         ("github", "Example/Source"),
         ("gitlab", "group/subgroup/project"),
         ("gitlab", "group/subgroup/tree-project"),
+        ("gitlab", "group/subgroup/issues"),
         ("gitlab", "openos-project/internal/project"),
         ("internal", "Interested-Deving-1896/engine"),
         ("kde", "frameworks/extra-cmake-modules"),
