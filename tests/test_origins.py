@@ -196,9 +196,12 @@ def test_render_markdown_escapes_provenance_table_content():
 def test_readme_origins_nested_gitlab_ui_url_resolves_to_project_root():
     from readme_origins import extract_readme_references
 
-    records = extract_readme_references(
-        "## Origins\\nhttps://gitlab.com/group/subgroup/project/-/tree/main\\n"
-    )
+    markdown = "\\n".join([
+        "## Origins",
+        "https://gitlab.com/group/subgroup/project/-/tree/main",
+        "",
+    ])
+    records = extract_readme_references(markdown)
     assert [(item["host"], item["slug"], item["url"]) for item in records] == [
         ("gitlab", "group/subgroup/project", "https://gitlab.com/group/subgroup/project")
     ]
