@@ -138,7 +138,7 @@ print(json.dumps({
 }))
 ")
 
-  response=$(curl -s -w "\\n%{http_code}" \
+  response=$(curl -s -w "\n%{http_code}" \
     -X POST \
     -H "Authorization: token ${GH_TOKEN}" \
     -H "Accept: application/vnd.github+json" \
