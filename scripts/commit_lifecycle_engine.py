@@ -11,9 +11,15 @@ ATTENTION = {"action_required", "timed_out", "cancelled", "canceled", "neutral",
 SUCCESS = {"success", "passed"}
 
 def aggregate(observation: dict) -> dict:
+    if not isinstance(observation, dict):
+        observation = {}
+        root_error = ["observation must be a JSON object"]
+    else:
+        root_error = []
     required = {"schema_version", "provider", "repository", "commit_sha", "observed_at",
                 "collection_complete", "check_runs", "commit_statuses", "errors"}
-    errors = list(observation.get("errors") or [])
+    raw_errors = observation.get("errors", [])
+    errors = root_error + (list(raw_errors) if isinstance(raw_errors, list) and all(isinstance(x, str) for x in raw_errors) else ["errors must be an array of strings"])
     missing = sorted(required - observation.keys())
     if missing: errors.append("missing required fields: " + ", ".join(missing))
     sha = observation.get("commit_sha", "")
@@ -23,6 +29,8 @@ def aggregate(observation: dict) -> dict:
         errors.append("unsupported or missing schema_version")
     if not isinstance(observation.get("check_runs", []), list) or not isinstance(observation.get("commit_statuses", []), list):
         errors.append("check_runs and commit_statuses must be arrays")
+    if not isinstance(observation.get("collection_complete"), bool):
+        errors.append("collection_complete must be a boolean")
     checks = observation.get("check_runs") if isinstance(observation.get("check_runs"), list) else []
     statuses = observation.get("commit_statuses") if isinstance(observation.get("commit_statuses"), list) else []
     evidence, seen = [], set()
@@ -71,7 +79,7 @@ def main() -> int:
             result["errors"].append("observed commit SHA does not match expected SHA")
         print(json.dumps(result,indent=2,sort_keys=True))
         return 0 if result["classification"]=="success" else 2
-    except (OSError,json.JSONDecodeError) as exc:
+    except (OSError,json.JSONDecodeError,TypeError,AttributeError) as exc:
         print(json.dumps({"classification":"incomplete","is_verified_success":False,"errors":[str(exc)]},indent=2))
         return 2
 
