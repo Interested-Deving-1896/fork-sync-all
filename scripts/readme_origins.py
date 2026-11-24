@@ -17,7 +17,12 @@ HOSTS = {
     "invent.kde.org": "kde",
     "gitlab.com": "gitlab",
 }
-LINK_RE = re.compile(r"https://(?:github\.com|invent\.kde\.org|gitlab\.com)/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?![A-Za-z0-9_.-]|/)", re.I)
+LINK_RE = re.compile(r"https://(?:github\\.com|invent\\.kde\\.org|gitlab\\.com)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", re.I)
+GITLAB_ROUTE_SEGMENTS = {
+    "issues", "merge_requests", "milestones", "snippets", "wikis",
+    "commit", "commits", "tags", "branches", "releases", "pipelines",
+    "jobs", "activity", "settings", "members",
+}
 
 
 def extract_readme_references(markdown: str, internal_owner: str = "Interested-Deving-1896",
