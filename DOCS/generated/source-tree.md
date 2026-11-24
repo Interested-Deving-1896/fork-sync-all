@@ -415,6 +415,7 @@ Click any path to view it on GitHub.
 | [`contributing.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/contributing.md) |  |
 | [`cover.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/cover.md) |  |
 | [`dependency-risk-audit.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/dependency-risk-audit.md) |  |
+| [`fleet-engine.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/fleet-engine.md) |  |
 | [`forge-capacity-governor.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/forge-capacity-governor.md) |  |
 | [`forge-readme-parity.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/forge-readme-parity.md) |  |
 | [`fsa-api-deployment.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/fsa-api-deployment.md) |  |
@@ -521,6 +522,7 @@ Click any path to view it on GitHub.
 | [`ci-check-targets.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/ci-check-targets.yml) |  |
 | [`defaults.yaml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/defaults.yaml) |  |
 | [`dependency-risk-policy.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/dependency-risk-policy.json) |  |
+| [`fleet-engine.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/fleet-engine.json) |  |
 | [`flush-stage-contracts.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/flush-stage-contracts.yml) |  |
 | [`forge-capacity.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/forge-capacity.yml) |  |
 | [`fsa-deployments.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/fsa-deployments.yml) |  |
@@ -1259,6 +1261,7 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`fleet-engine.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/fleet-engine.schema.json) |  |
 | [`readme-subsystem.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/readme-subsystem.schema.json) |  |
 
 ## [scripts/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/scripts) {#scripts}
@@ -1558,6 +1561,7 @@ Click any path to view it on GitHub.
 | [`test_directory_inventory.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_directory_inventory.py) |  |
 | [`test_dispatch_and_full_chain.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_dispatch_and_full_chain.py) |  |
 | [`test_external_services.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_external_services.py) |  |
+| [`test_fleet_engine_contract.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_fleet_engine_contract.py) |  |
 | [`test_flush_lifecycle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_flush_lifecycle.py) |  |
 | [`test_flush_rehearsal_contracts.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_flush_rehearsal_contracts.py) |  |
 | [`test_forge_capacity_manager.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_forge_capacity_manager.py) |  |
