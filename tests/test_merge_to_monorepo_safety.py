@@ -357,3 +357,49 @@ def test_lfs_payloads_survive_source_fetch_destination_upload_and_clone(tmp_path
     git(consumer, "lfs", "install", "--local")
     git(consumer, "lfs", "pull")
     assert (consumer / "payload.bin").read_bytes() == payload
+
+
+def test_sequential_merge_imports_source_and_tracks_mapped_branch(tmp_path):
+    import os
+    import re
+    import subprocess
+
+    def extract(name):
+        match = re.search(rf"{name}\\(\\) \\{{.*?\\n\\}}", IMPORTER, re.S)
+        assert match, f"{name} function must remain available"
+        return match.group(0)
+
+    source = tmp_path / "source"
+    destination = tmp_path / "destination"
+    _init_git_repo(source, branch="develop", files={"services/a/source.txt": "source payload"})
+    _init_git_repo(destination, files={"README.md": "destination baseline"})
+    command = (
+        'info() { :; }\\n'
+        'warn() { echo "$*" >&2; }\\n'
+        'MONOREPO_BRANCH=main\\n'
+        'BRANCH_MAP=\'{"develop":"release/1.0"}\'\\n'
+        'publish_branches=(main)\\n'
+        + extract("detect_default_branch") + "\\n"
+        + extract("map_branch") + "\\n"
+        + extract("sequential_merge")
+        + '\\nsequential_merge "$1" "$2" "services/a" "https://github.com/example/source"\\n'
+        + 'declare -p publish_branches\\n'
+    )
+    result = subprocess.run(
+        ["bash", "-c", command, "_", str(destination), str(source)],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert 'declare -a publish_branches=([0]="main" [1]="release/1.0")' in result.stdout
+    assert subprocess.check_output(
+        ["git", "-C", str(destination), "branch", "--show-current"], text=True
+    ).strip() == "release/1.0"
+    parents = subprocess.check_output(
+        ["git", "-C", str(destination), "rev-list", "--parents", "-n", "1", "HEAD"],
+        text=True,
+    ).split()
+    assert len(parents) == 3
+    assert (destination / "services/a/source.txt").read_text() == "source payload\\n"
+    assert (destination / "README.md").read_text() == "destination baseline\\n"
