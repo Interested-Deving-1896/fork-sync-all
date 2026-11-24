@@ -55,6 +55,13 @@ _emit_scope_incomplete() {
 case "$PLATFORM" in
   github)
     API_URL="${API_URL:-https://api.github.com}"
+    if [[ -z "${GRAPHQL_URL:-}" ]]; then
+      if [[ "$API_URL" == */api/v3 ]]; then
+        GRAPHQL_URL="${API_URL%/api/v3}/api/graphql"
+      else
+        GRAPHQL_URL="${API_URL}/graphql"
+      fi
+    fi
     GH_TOKEN="$TOKEN"
     export GH_TOKEN
     SUBGROUPS_CONFIG="${SUBGROUPS_CONFIG:-${REPO_ROOT}/config/gitlab-subgroups.yml}"
@@ -122,7 +129,7 @@ _enumerate_github_org() {
     result=$(curl -sf \
       -H "Authorization: token ${TOKEN}" \
       -H "Content-Type: application/json" \
-      "${API_URL}/graphql" \
+      "${GRAPHQL_URL}" \
       -d "{\"query\":\"{ organization(login: \\\"${owner}\\\") { repositories(first: 100${after_arg}) { nodes { name } pageInfo { hasNextPage endCursor } } } }\"}" \
       2>/dev/null || echo "{}")
     echo "$result" | python3 -c "
