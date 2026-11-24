@@ -75,28 +75,28 @@ jobs:
           UPSTREAM="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository_owner }}/unified-agnostic-api.git"
           VENDOR_DIR="vendor/unified-agnostic-api"
 
-          # Sparse-clone upstream into a temp directory, then rsync into vendor/
+          # Clone the full upstream tree at the explicitly requested ref.
           TMP_CLONE="$(mktemp -d)"
           git clone \
             --filter=blob:none \
             --no-checkout \
             "$UPSTREAM" "$TMP_CLONE" 2>/dev/null
-          # Honor the requested branch, tag or immutable commit SHA. The old
-          # sparse clone left nested adapter/config files absent from the
-          # rsync source and silently ignored the workflow_dispatch input.
           git -C "$TMP_CLONE" fetch --depth=1 origin "$UPSTREAM_REF"
           git -C "$TMP_CLONE" checkout --detach FETCH_HEAD
 
           UPSTREAM_SHA="$(git -C "$TMP_CLONE" rev-parse HEAD)"
           echo "Upstream SHA: $UPSTREAM_SHA"
 
-          # Rsync upstream content into both destinations.
-          # Exclude .git and CI workflows (those belong to the upstream repo, not here).
+          # Mirror upstream files into both destinations. Preserve the local
+          # generated DESCRIPTIONS.md inventory in each destination: it is
+          # FSA-owned metadata, not an upstream UAA file. The exclude also
+          # protects it from rsync --delete.
           FSA_UAA_DIR="fsa-api/uaa"
           for DEST in "$VENDOR_DIR" "$FSA_UAA_DIR"; do
             rsync -a --delete \
               --exclude='.git' \
               --exclude='.github' \
+              --exclude='DESCRIPTIONS.md' \
               "$TMP_CLONE/" "$DEST/"
           done
 
