@@ -15,11 +15,11 @@ def write_yaml(path, value):
     path.write_text(yaml.safe_dump(value, sort_keys=False), encoding="utf-8")
 
 
-def setup_registry(tmp_path, apis):
+def setup_registry(tmp_path, apis, route_path="/health"):
     (tmp_path / "adapters").mkdir()
     (tmp_path / "adapters" / "ok.sh").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     write_yaml(tmp_path / "routes.yml", {"routes": [
-        {"path": "/health", "script": "adapters/ok.sh", "method": "GET"}
+        {"path": route_path, "script": "adapters/ok.sh", "method": "GET"}
     ]})
     registry = tmp_path / "apis.yml"
     write_yaml(registry, {"schema_version": "1.0", "collision_policy": "reject", "apis": apis})
@@ -61,6 +61,30 @@ def test_rejects_path_traversal(tmp_path):
     entry["routes_file"] = "../outside.yml"
     registry = setup_registry(tmp_path, [entry])
     with pytest.raises(MODULE.RegistryError, match="escapes repository root"):
+        MODULE.compose(registry, tmp_path)
+
+
+@pytest.mark.parametrize("prefix", [
+    "/api/../admin",
+    "/api/./admin",
+    "/api//admin",
+    "api/bdfs",
+])
+def test_rejects_unsafe_route_prefix(tmp_path, prefix):
+    registry = setup_registry(tmp_path, [api("bdfs-api", 20, prefix)])
+    with pytest.raises(MODULE.RegistryError, match="route_prefix"):
+        MODULE.compose(registry, tmp_path)
+
+
+@pytest.mark.parametrize("route_path", [
+    "/api/../admin",
+    "/api/./admin",
+    "/api//admin",
+    "/api/admin/",
+])
+def test_rejects_unsafe_route_path(tmp_path, route_path):
+    registry = setup_registry(tmp_path, [api()], route_path=route_path)
+    with pytest.raises(MODULE.RegistryError, match="route path"):
         MODULE.compose(registry, tmp_path)
 
 
