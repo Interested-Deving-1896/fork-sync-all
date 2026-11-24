@@ -132,3 +132,42 @@ def test_postflight_rejects_wrong_revision():
 def test_unknown_schema_version_rejected():
     with pytest.raises(engine.ContractError):
         engine.evaluate_preflight(dict(operation(), schema_version="2.0"), evidence())
+
+
+
+def test_explicit_unsupported_capability_is_not_reported_as_blocked():
+    result = engine.evaluate_preflight(operation(), evidence(), blockers=[
+        "unsupported: provider does not implement requested operation"
+    ])
+    assert result["status"] == "unsupported"
+
+
+def test_postflight_cannot_pass_after_blocked_preflight():
+    op = operation()
+    pre = engine.evaluate_preflight(op, evidence(), blockers=["policy gate denied"])
+    result = engine.evaluate_postflight(
+        op, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "passed"}
+    )
+    assert result["status"] == "failed"
+    assert any("without an admissible preflight" in item for item in result["deviations"])
+
+
+def test_postflight_rejects_preflight_operation_type_mismatch():
+    op = operation()
+    pre = engine.evaluate_preflight(op, evidence())
+    wrong = dict(op, operation_type="deploy")
+    with pytest.raises(engine.ContractError, match="operation type/target/revision"):
+        engine.evaluate_postflight(
+            wrong, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "passed"}
+        )
+
+
+def test_postflight_cannot_pass_with_tampered_preflight_digest():
+    op = operation()
+    pre = engine.evaluate_preflight(op, evidence())
+    pre["status"] = "blocked"
+    result = engine.evaluate_postflight(
+        op, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "passed"}
+    )
+    assert result["status"] == "failed"
+    assert any("digest is missing or invalid" in item for item in result["deviations"])

@@ -119,7 +119,9 @@ def evaluate_preflight(
     if any(r["status"] == "contradicted" for r in records):
         blockers.append("contradictory evidence requires resolution")
 
-    if blockers:
+    if any(item.startswith("unsupported:") for item in blockers):
+        status = "unsupported"
+    elif blockers:
         status = "blocked"
     elif not records:
         status = "unavailable"
@@ -158,8 +160,12 @@ def evaluate_postflight(
     op = validate_operation(operation)
     if not isinstance(preflight, Mapping) or preflight.get("operation_id") != op["operation_id"]:
         raise ContractError("preflight operation_id does not match operation")
-    if preflight.get("revision") != op["revision"] or preflight.get("target") != op["target"]:
-        raise ContractError("preflight target/revision does not match operation")
+    if (
+        preflight.get("revision") != op["revision"]
+        or preflight.get("target") != op["target"]
+        or preflight.get("operation_type") != op["operation_type"]
+    ):
+        raise ContractError("preflight operation type/target/revision does not match operation")
     records = validate_evidence(evidence)
     if not isinstance(criteria_results, Mapping):
         raise ContractError("criteria_results must be an object")
@@ -175,6 +181,17 @@ def evaluate_postflight(
         raise ContractError("criteria_results keys must be strings")
     extras = sorted(set(criteria_results) - set(op["acceptance_criteria"]))
     deviations = _optional_unique_strings(deviations, "deviations")
+    preflight_status = preflight.get("status")
+    if preflight_status not in {"ready", "ready_with_warnings"}:
+        deviations.append(
+            f"operation proceeded without an admissible preflight (status: {preflight_status or 'missing'})"
+        )
+    supplied_preflight_digest = preflight.get("result_digest")
+    if (
+        not isinstance(supplied_preflight_digest, str)
+        or supplied_preflight_digest != _digest(preflight)
+    ):
+        deviations.append("preflight result digest is missing or invalid")
 
     stale_ids = []
     for record in records:
