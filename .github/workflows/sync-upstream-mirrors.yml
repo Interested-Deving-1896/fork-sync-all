@@ -12,6 +12,11 @@ on:
         description: 'Report which repos would be synced — do not push'
         type: boolean
         default: false
+      apply_changes:
+        description: 'Explicitly authorize pushing mirror updates (manual dispatch only)'
+        type: boolean
+        required: false
+        default: false
       repo_filter:
         description: 'Substring filter on repo name (leave blank for all)'
         type: string
@@ -40,7 +45,7 @@ jobs:
       - name: Sync upstream mirrors
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.apply_changes != true || inputs.dry_run == true }}
           REPO_FILTER: ${{ inputs.repo_filter || '' }}
           BUDGET_MINUTES: "115"
         run: bash scripts/sync-upstream-mirrors.sh
