@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: monorepo-import-safety-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   syntax-and-regression:
