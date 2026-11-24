@@ -151,6 +151,17 @@ print(target)
 setup_monorepo() {
   local mono_dir="$1"
 
+  # If the auto-create target already exists, clone it read-only before
+  # constructing the import; creation remains deferred until after validation.
+  if [[ -z "$MONOREPO_URL" ]]; then
+    local existing_name
+    existing_name=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null \
+      | python3 -c "import json,sys; print(json.load(sys.stdin).get(\"name\",\"\"))" 2>/dev/null || echo "")
+    if [[ -n "$existing_name" ]]; then
+      MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
+    fi
+  fi
+
   if [[ -n "$MONOREPO_URL" ]]; then
     info "Cloning existing monorepo: ${MONOREPO_URL} ..."
     local auth_url="${MONOREPO_URL/https:\\/\\//https://${GH_TOKEN}@}"
@@ -565,7 +576,7 @@ if [[ "$USE_GIT_LFS" == "true" ]]; then
   done
   git -C "$mono_dir" lfs fsck \
     || error "Destination Git LFS object verification failed; refusing destination ref publication"
-  git -C "$mono_dir" lfs push --all origin "${publish_branches[@]}" 2>&1 | sanitize \
+  git -C "$mono_dir" lfs push --all origin 2>&1 | sanitize \
     || error "Destination Git LFS upload failed; refusing destination ref publication"
 fi
 
