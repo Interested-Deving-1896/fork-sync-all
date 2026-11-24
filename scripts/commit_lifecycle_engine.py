@@ -6,9 +6,9 @@ from datetime import datetime
 from pathlib import Path
 
 SCHEMA_VERSION = "1.0"
-FAILURES = {"failure", "error"}
-PENDING = {"queued", "in_progress", "pending", "requested", "waiting"}
-ATTENTION = {"action_required", "timed_out", "cancelled", "canceled", "neutral", "skipped", "startup_failure", "stale"}
+FAILURES = {"failure", "failed", "error"}
+PENDING = {"created", "queued", "in_progress", "pending", "requested", "scheduled", "running", "waiting"}
+ATTENTION = {"action_required", "timed_out", "cancelled", "canceled", "neutral", "skipped", "manual", "startup_failure", "stale"}
 SUCCESS = {"success", "passed"}
 
 def aggregate(observation: dict) -> dict:
