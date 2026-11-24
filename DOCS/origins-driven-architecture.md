@@ -190,3 +190,8 @@ live service or worker.
 - [ ] Gate remote execution behind explicit project opt-in and security checks.
 
 The migration must be incremental, backwards-compatible, and fail closed.
+
+
+## Operational workflow safeguards
+
+The Origins-related upstream and mirror workflows are read-only by default. Scheduled runs and ordinary manual dispatches pass dry-run mode; applying changes requires an explicit `apply_changes` opt-in for upstream/mirror synchronization or `apply_patches` for downstream README patching. The shell scripts enforce the same authorization independently, so direct invocation with only `DRY_RUN=false` cannot perform writes. The GitLab mirror synchronizer also honors its repository-name filter before any clone or push. These controls do not validate the hardcoded provenance claims in the legacy patcher; those claims remain subject to repository-by-repository source review before any downstream application.
