@@ -65,6 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GITHUB_OWNER: Interested-Deving-1896
+          APPLY_CHANGES: ${{ inputs.apply_changes == true }}
           DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.apply_changes != true || inputs.dry_run == true }}
           BUDGET_MINUTES: "55"
           OSP_REPOS_CONFIG: config/gitlab-subgroups.yml
