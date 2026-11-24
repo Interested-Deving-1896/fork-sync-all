@@ -234,20 +234,20 @@ def _run_extracted_nparent(tmp_path, source_files, destination_files):
     import re
     import subprocess
 
-    match = re.search(r"nparent_merge\\(\\) \\{.*?\\n\\}", IMPORTER, re.S)
+    match = re.search(r"nparent_merge\(\) \{.*?\n\}", IMPORTER, re.S)
     assert match, "nparent_merge function must remain available"
     source = tmp_path / "source"
     destination = tmp_path / "destination"
     _init_git_repo(source, files=source_files)
     _init_git_repo(destination, files=destination_files)
     command = (
-        'info() { :; }\\n'
-        'warn() { echo "$*" >&2; }\\n'
-        'budget_check() { return 0; }\\n'
-        'MONOREPO_BRANCH=main\\n'
-        'src_subdirs=("services/a")\\n'
+        'info() { :; }\n'
+        'warn() { echo "$*" >&2; }\n'
+        'budget_check() { return 0; }\n'
+        'MONOREPO_BRANCH=main\n'
+        'src_subdirs=("services/a")\n'
         + match.group(0)
-        + '\\nnparent_merge "$1" "$2"\\n'
+        + '\nnparent_merge "$1" "$2"\n'
     )
     result = subprocess.run(
         ["bash", "-c", command, "_", str(destination), str(source)],
@@ -272,8 +272,8 @@ def test_nparent_merge_builds_real_multi_parent_commit(tmp_path):
         text=True,
     ).split()
     assert len(parents) == 3, "destination commit must have itself plus two parents"
-    assert (destination / "services/a/source.txt").read_text() == "source payload\\n"
-    assert (destination / "README.md").read_text() == "destination baseline\\n"
+    assert (destination / "services/a/source.txt").read_text() == "source payload\n"
+    assert (destination / "README.md").read_text() == "destination baseline\n"
 
 
 def test_nparent_merge_rejects_existing_destination_subdirectory(tmp_path):
@@ -289,5 +289,5 @@ def test_nparent_merge_rejects_existing_destination_subdirectory(tmp_path):
     assert subprocess.check_output(
         ["git", "-C", str(destination), "rev-list", "--count", "HEAD"], text=True
     ).strip() == "1", "failed import must leave destination HEAD unchanged"
-    assert (destination / "services/a/existing.txt").read_text() == "keep me\\n"
+    assert (destination / "services/a/existing.txt").read_text() == "keep me\n"
     assert not (destination / "services/a/source.txt").exists()
