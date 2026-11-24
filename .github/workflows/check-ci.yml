@@ -126,6 +126,7 @@ jobs:
       - name: Trigger resolver for failing repos
         if: >-
           always() &&
+          steps.check.outputs.failure_count != '' &&
           steps.check.outputs.failure_count != '0' &&
           inputs.dry_run != true &&
           github.event.inputs.dry_run != 'true'
