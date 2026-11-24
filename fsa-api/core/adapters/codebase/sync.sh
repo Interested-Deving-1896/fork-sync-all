@@ -78,7 +78,10 @@ elif node_position in ('mirror', 'downstream-fork'):
         wf_file = 'sync-fsa-forks.yml'
         wf_inputs = {'dry_run': str(dry_run).lower()}
 
-    if dry_run and not force:
+    # Safety invariant: dry_run always dominates force. A force request may
+    # select a privileged workflow, but it must never turn a dry-run into a
+    # provider dispatch or mutation.
+    if dry_run:
         result['action'] = 'dry_run'
         result['message'] = f'Would dispatch {wf_file} on {owner}/{repo}'
         result['would_dispatch'] = wf_file
