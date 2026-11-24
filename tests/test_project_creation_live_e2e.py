@@ -35,6 +35,9 @@ class FakeAdapter:
     def verify_created_project(self, name, template):
         return self.verification
 
+    def creation_was_attempted(self, name):
+        return bool(self.created)
+
     def cleanup_created_repository(self, name):
         self.cleaned.append(name)
         return True
@@ -103,6 +106,42 @@ class ProjectCreationLiveE2ETests(unittest.TestCase):
             self.run_case(adapter)
         self.assertEqual(adapter.created, [])
         self.assertEqual(adapter.cleaned, [])
+
+    def test_failure_before_provider_mutation_does_not_require_cleanup(self):
+        adapter = FakeAdapter()
+        def fail_before_mutation(plan, key):
+            raise RuntimeError("pre-mutation validation failed")
+        adapter.create_from_template = fail_before_mutation
+        # The engine converts provider-call errors into reconciliation status;
+        # the adapter marker remains false, so no deletion is attempted.
+        with self.assertRaisesRegex(RuntimeError, "did not reach verified"):
+            self.run_case(adapter)
+        self.assertEqual(adapter.cleaned, [])
+
+    def test_ambiguous_create_without_immutable_id_fails_closed(self):
+        adapter = FakeAdapter()
+        def ambiguous_after_attempt(plan, key):
+            adapter.created.append((plan, key))
+            raise RuntimeError("simulated lost create response")
+        adapter.create_from_template = ambiguous_after_attempt
+        adapter.cleanup_created_repository = lambda name: False
+        with self.assertRaisesRegex(RuntimeError, "cleanup is unresolved"):
+            self.run_case(adapter)
+        self.assertEqual(adapter.cleaned, [])
+
+    def test_cleanup_failure_does_not_mask_engine_exception(self):
+        adapter = FakeAdapter()
+        adapter.created.append(("attempted", "key"))
+        adapter.cleanup_created_repository = lambda name: (_ for _ in ()).throw(
+            RuntimeError("simulated cleanup failure")
+        )
+        with patch(
+            "scripts.project_creation_live_e2e.create_project",
+            side_effect=ValueError("original engine failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Engine failed") as raised:
+                self.run_case(adapter)
+        self.assertIsInstance(raised.exception.__cause__, ValueError)
 
 
 if __name__ == "__main__":

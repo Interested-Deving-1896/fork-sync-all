@@ -64,6 +64,9 @@ class GitHubRepositoryAdapter:
         self._token = resolved_token.strip()
         self._verification_expectations: dict[str, dict[str, Any]] = {}
         self._created_repository_ids: dict[str, int] = {}
+        # Track the mutation boundary separately from receipt of the immutable ID.
+        # A transport failure after POST begins is ambiguous and must be reconciled.
+        self._creation_attempted: set[str] = set()
 
     def capabilities(self) -> set[str]:
         return {"repository_create_from_template"}
@@ -166,6 +169,9 @@ class GitHubRepositoryAdapter:
         else:
             payload["private"] = visibility == "private"
         endpoint = "/user/repos" if self.owner_type == "user" else f"/orgs/{quote(self.owner, safe='')}/repos"
+        # From this point onward the provider may have created the repository,
+        # even if the response is lost. Never treat a missing ID as pre-create failure.
+        self._creation_attempted.add(plan.repository_name)
         created = self._request("POST", endpoint, payload)
         if not created or not isinstance(created.get("full_name"), str):
             raise GitHubProviderError("GitHub did not confirm repository creation")
@@ -198,6 +204,10 @@ class GitHubRepositoryAdapter:
             "seeded_paths": sorted(plan.template_files),
             "creation_method": "create_repository_then_seed_verified_bundle",
         }
+
+    def creation_was_attempted(self, name: str) -> bool:
+        """Return whether this adapter instance crossed the provider POST boundary."""
+        return name in self._creation_attempted
 
     def cleanup_created_repository(self, name: str) -> bool:
         """Delete only a repository created by this adapter instance and ID.

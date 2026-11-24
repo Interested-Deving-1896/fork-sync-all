@@ -72,6 +72,9 @@ def run_live_e2e(
     cleanup = getattr(provider, "cleanup_created_repository", None)
     if not callable(cleanup):
         raise ValueError("adapter must provide immutable-ID-safe disposable cleanup")
+    creation_was_attempted = getattr(provider, "creation_was_attempted", None)
+    if not callable(creation_was_attempted):
+        raise ValueError("adapter must expose whether the provider creation request was attempted")
 
     # Preflight happens before the engine's first mutation. Never reuse a name.
     if provider.repository_exists(name):
@@ -79,6 +82,7 @@ def run_live_e2e(
     key = f"fsa-live-e2e:{run_id}:{run_attempt}"
     journal = SQLiteCreationJournal(journal_path)
     outcome: dict[str, Any] | None = None
+    engine_error: Exception | None = None
     cleanup_error: Exception | None = None
     try:
         outcome = create_project(
@@ -91,16 +95,30 @@ def run_live_e2e(
             template_bundle=bundle,
             journal=journal,
         )
-    finally:
+    except Exception as exc:
+        engine_error = exc
+
+    # A known pre-mutation failure needs no cleanup. Once POST has been attempted,
+    # a missing immutable ID is an ambiguous provider outcome: cleanup must fail
+    # closed and the operator must reconcile the uniquely named target manually.
+    if creation_was_attempted(name):
         try:
             if cleanup(name) is not True:
-                raise RuntimeError("adapter did not confirm cleanup of the disposable repository")
-        except Exception as exc:  # report a sanitized failure; never include token/provider body
+                raise RuntimeError("adapter could not confirm immutable-ID-safe cleanup")
+        except Exception as exc:  # never include token/provider response details
             cleanup_error = exc
 
+    if engine_error is not None and cleanup_error is not None:
+        raise RuntimeError(
+            f"Project Creation Engine failed and disposable cleanup is unresolved for "
+            f"{owner}/{name}; preserve the journal and reconcile the target before retrying"
+        ) from engine_error
+    if engine_error is not None:
+        raise engine_error
     if cleanup_error is not None:
         raise RuntimeError(
-            f"disposable repository cleanup failed for {owner}/{name}; inspect and delete it manually"
+            f"disposable repository cleanup is unresolved for {owner}/{name}; "
+            "inspect the journal and reconcile the target before retrying"
         ) from None
     entry = journal.get(key)
     if (
