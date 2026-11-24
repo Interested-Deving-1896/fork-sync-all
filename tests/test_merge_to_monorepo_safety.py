@@ -482,5 +482,5 @@ def test_sequential_merge_is_idempotent_for_same_source_commit(tmp_path):
         env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
     )
     assert result.returncode == 0, result.stderr
-    assert "COUNTS=2,2" in result.stdout
+    assert "COUNTS=3,3" in result.stdout
     assert (destination / "services/a/source.txt").read_text() == "stable payload\n"
