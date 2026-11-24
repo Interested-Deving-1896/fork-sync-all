@@ -11,6 +11,20 @@ set -euo pipefail
 GITLAB_API="https://gitlab.com/api/v4"
 MIRROR_GROUP="openos-project/upstream-mirrors"
 MIRROR_GROUP_ENCODED="openos-project%2Fupstream-mirrors"
+APPLY_CHANGES="${APPLY_CHANGES:-false}"
+DRY_RUN="${DRY_RUN:-true}"
+REPO_FILTER="${REPO_FILTER:-}"
+
+[[ "$APPLY_CHANGES" == "true" || "$APPLY_CHANGES" == "false" ]] || {
+  echo "APPLY_CHANGES must be true or false" >&2
+  exit 1
+}
+[[ "$DRY_RUN" == "true" || "$DRY_RUN" == "false" ]] || {
+  echo "DRY_RUN must be true or false" >&2
+  exit 1
+}
+
+[[ "$APPLY_CHANGES" == "true" ]] || DRY_RUN="true"
 
 info()  { echo "[sync] $*" >&2; }
 warn()  { echo "[warn] $*" >&2; }
@@ -42,6 +56,18 @@ for p in json.load(sys.stdin):
 
   if [ -z "$gh_url" ]; then
     info "SKIP (no GitHub source): ${name}"
+    continue
+  fi
+
+  if [ -n "$REPO_FILTER" ] && [[ "$name" != *"$REPO_FILTER"* ]]; then
+    info "SKIP (does not match repo filter): ${name}"
+    SKIPPED=$((SKIPPED + 1))
+    continue
+  fi
+
+  if [ "$DRY_RUN" == "true" ]; then
+    info "DRY RUN — would sync ${name} from ${gh_url} to ${gl_url}"
+    SKIPPED=$((SKIPPED + 1))
     continue
   fi
 

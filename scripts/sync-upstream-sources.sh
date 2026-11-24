@@ -20,13 +20,18 @@
 #   GITHUB_OWNER  — org that holds the forks (default: Interested-Deving-1896)
 #
 # Optional env vars:
-#   DRY_RUN       — set to "true" to report without syncing (default: false)
+#   APPLY_CHANGES — explicit authorization for mutations (default: false)
+#   DRY_RUN       — set to "true" to report without syncing (default: true)
 
 set -uo pipefail
 
 : "${GH_TOKEN:?GH_TOKEN is required}"
 GITHUB_OWNER="${GITHUB_OWNER:-Interested-Deving-1896}"
-DRY_RUN="${DRY_RUN:-false}"
+APPLY_CHANGES="${APPLY_CHANGES:-false}"
+DRY_RUN="${DRY_RUN:-true}"
+[[ "$APPLY_CHANGES" == "true" || "$APPLY_CHANGES" == "false" ]] || { echo "APPLY_CHANGES must be true or false" >&2; exit 1; }
+[[ "$DRY_RUN" == "true" || "$DRY_RUN" == "false" ]] || { echo "DRY_RUN must be true or false" >&2; exit 1; }
+[[ "$APPLY_CHANGES" == "true" ]] || DRY_RUN="true"
 
 API="https://api.github.com"
 
@@ -120,36 +125,13 @@ print(base64.b64decode(raw).decode('utf-8','replace'))" 2>/dev/null) || continue
   return 1
 }
 
-# Extract external origin links from the ## Origins section.
-# Emits "host|owner/repo" lines. Skips GITHUB_OWNER-internal links.
+# Extract external references from the shared read-only Origins model.
+# Emits "host|owner/repo" lines; no relationship/build semantics are inferred.
 parse_origins() {
   local readme="$1"
-  local origins_block
-  origins_block=$(echo "$readme" | awk '/^## Origins/{f=1;next} f && /^## /{exit} f{print}')
-  [[ -z "$origins_block" ]] && return 0
-
-  # GitHub
-  echo "$origins_block" \
-    | grep -oP 'https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://github.com/||' \
-    | grep -iv "^${GITHUB_OWNER}/" \
-    | sort -u \
-    | sed 's/^/github|/'
-
-  # KDE Invent
-  echo "$origins_block" \
-    | grep -oP 'https://invent\.kde\.org/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://invent.kde.org/||' \
-    | sort -u \
-    | sed 's/^/kde|/'
-
-  # GitLab.com (non-openos-project)
-  echo "$origins_block" \
-    | grep -oP 'https://gitlab\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+' \
-    | sed 's|https://gitlab.com/||' \
-    | grep -iv "^openos-project/" \
-    | sort -u \
-    | sed 's/^/gitlab|/'
+  printf '%s' "$readme" | python3 "${_SCRIPT_DIR}/readme_origins.py" \
+    --owner "$GITHUB_OWNER" --external-only --format tsv \
+    | cut -d '|' -f 1-2
 }
 
 # ── Fork sync helpers ─────────────────────────────────────────────────────────

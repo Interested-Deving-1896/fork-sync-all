@@ -23,6 +23,16 @@ on:
         description: 'Report without syncing'
         type: boolean
         default: false
+      apply_changes:
+        description: 'Explicitly authorize syncing upstream forks (manual dispatch only)'
+        type: boolean
+        required: false
+        default: false
+      apply_patches:
+        description: 'Explicitly authorize adding Origins sections to downstream READMEs'
+        type: boolean
+        required: false
+        default: false
       rate_limit_rerun:
         description: "Set by rate-limit-rerun workflow — prevents re-trigger loops"
         required: false
@@ -55,7 +65,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GITHUB_OWNER: Interested-Deving-1896
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          APPLY_CHANGES: ${{ inputs.apply_changes == true }}
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.apply_changes != true || inputs.dry_run == true }}
           BUDGET_MINUTES: "55"
           OSP_REPOS_CONFIG: config/gitlab-subgroups.yml
         continue-on-error: true
@@ -82,7 +93,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GITHUB_OWNER: Interested-Deving-1896
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          APPLY_PATCHES: ${{ inputs.apply_patches == true }}
+          DRY_RUN: ${{ inputs.apply_patches != true || inputs.dry_run == true }}
         run: bash scripts/patch-origins-sections.sh
       - name: Write summary
         if: always()
