@@ -74,9 +74,11 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
     def test_create_seeds_files_and_verifies_metadata_and_contents(self):
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
+            "default_branch": "main",
         }
         calls = []
 
@@ -92,6 +94,14 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
                 return {"content": {"path": "README.md"}}
             if method == "PUT" and "/contents/" in path:
                 return {"content": {"path": path.rsplit("/contents/", 1)[-1]}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/ref/heads/main":
+                return {"object": {"sha": "commit-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/commits/commit-sha":
+                return {"tree": {"sha": "tree-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/trees/tree-sha?recursive=1":
+                return {"truncated": False, "tree": [
+                    {"path": path, "type": "blob"} for path in self.files
+                ]}
             if method == "GET" and path == "/repos/alice/sample-project":
                 return repo
             if method == "GET" and path.endswith("/contents/README.md"):
@@ -124,9 +134,11 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
         )
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
+            "default_branch": "main",
         }
         calls = []
 
@@ -155,14 +167,24 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
     def test_verification_rejects_noncanonical_base64(self):
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
+            "default_branch": "main",
         }
 
         def fake_request(method, path, payload=None, *, allow_not_found=False):
             if method == "GET" and path == "/repos/alice/sample-project":
                 return repo
+            if method == "GET" and path == "/repos/alice/sample-project/git/ref/heads/main":
+                return {"object": {"sha": "commit-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/commits/commit-sha":
+                return {"tree": {"sha": "tree-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/trees/tree-sha?recursive=1":
+                return {"truncated": False, "tree": [
+                    {"path": path, "type": "blob"} for path in self.files
+                ]}
             if method == "GET" and path.endswith("/contents/README.md"):
                 return {"encoding": "base64", "content": "%%%"}
             return None
@@ -176,17 +198,72 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
             verified = self.adapter.verify_created_project("sample-project", self.template)
         self.assertFalse(verified["seeded_files"])
 
-    def test_verification_fails_closed_for_wrong_checksum(self):
+    def test_verification_survives_adapter_restart_with_durable_manifest(self):
         repo = {
             "name": "sample-project",
+            "id": 123,
             "full_name": "alice/sample-project",
             "private": True,
             "visibility": "private",
+            "default_branch": "main",
+        }
+        restarted_adapter = GitHubRepositoryAdapter("alice", token="test-token")
+        manifest = {
+            "visibility": "private",
+            "template_id": "generic-project",
+            "template_version": "1.0.0",
+            "files": list(self.files),
+            "checksums": dict(self.checksums),
         }
 
         def fake_request(method, path, payload=None, *, allow_not_found=False):
             if method == "GET" and path == "/repos/alice/sample-project":
                 return repo
+            if method == "GET" and path == "/repos/alice/sample-project/git/ref/heads/main":
+                return {"object": {"sha": "commit-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/commits/commit-sha":
+                return {"tree": {"sha": "tree-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/trees/tree-sha?recursive=1":
+                return {"truncated": False, "tree": [
+                    {"path": path, "type": "blob"} for path in self.files
+                ]}
+            if method == "GET" and path.endswith("/contents/README.md"):
+                wrapped = base64.b64encode(self.files["README.md"].encode()).decode()
+                return {"encoding": "base64", "content": wrapped[:8] + "\n" + wrapped[8:]}
+            if method == "GET" and path.endswith("/contents/src/main.txt"):
+                return {
+                    "encoding": "base64",
+                    "content": base64.b64encode(self.files["src/main.txt"].encode()).decode(),
+                }
+            return None
+
+        with patch.object(restarted_adapter, "_request", side_effect=fake_request):
+            verified = restarted_adapter.verify_created_project(
+                "sample-project", self.template, expected_manifest=manifest
+            )
+        self.assertEqual(verified, {"metadata": True, "seeded_files": True})
+
+    def test_verification_fails_closed_for_wrong_checksum(self):
+        repo = {
+            "name": "sample-project",
+            "id": 123,
+            "full_name": "alice/sample-project",
+            "private": True,
+            "visibility": "private",
+            "default_branch": "main",
+        }
+
+        def fake_request(method, path, payload=None, *, allow_not_found=False):
+            if method == "GET" and path == "/repos/alice/sample-project":
+                return repo
+            if method == "GET" and path == "/repos/alice/sample-project/git/ref/heads/main":
+                return {"object": {"sha": "commit-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/commits/commit-sha":
+                return {"tree": {"sha": "tree-sha"}}
+            if method == "GET" and path == "/repos/alice/sample-project/git/trees/tree-sha?recursive=1":
+                return {"truncated": False, "tree": [
+                    {"path": path, "type": "blob"} for path in self.files
+                ]}
             if method == "GET" and path.endswith("/contents/README.md"):
                 return {"encoding": "base64", "content": base64.b64encode(b"tampered").decode()}
             if method == "GET" and path.endswith("/contents/src/main.txt"):
@@ -203,6 +280,43 @@ class GitHubRepositoryAdapterTests(unittest.TestCase):
         self.assertTrue(verified["metadata"])
         self.assertFalse(verified["seeded_files"])
 
+
+    def test_create_tracks_attempt_and_requires_immutable_repository_id(self):
+        repo = {"name": "sample-project", "full_name": "alice/sample-project"}
+        def fake_request(method, path, payload=None, *, allow_not_found=False):
+            if method == "GET" and path == "/user":
+                return {"login": "alice"}
+            if method == "POST" and path == "/user/repos":
+                return repo
+            raise AssertionError(f"unexpected mocked request: {method} {path}")
+        with patch.object(self.adapter, "_request", side_effect=fake_request):
+            with self.assertRaisesRegex(Exception, "immutable repository ID"):
+                self.adapter.create_from_template(self.plan, "key")
+        self.assertTrue(self.adapter.creation_was_attempted("sample-project"))
+        self.assertFalse(self.adapter.cleanup_created_repository("sample-project"))
+
+    def test_cleanup_rechecks_immutable_id_and_confirms_absence(self):
+        self.adapter._created_repository_ids["sample-project"] = 123
+        responses = iter([
+            {"id": 123, "full_name": "alice/sample-project"},
+            {},
+            None,
+        ])
+        with patch.object(self.adapter, "_request", side_effect=lambda *args, **kwargs: next(responses)) as request:
+            self.assertTrue(self.adapter.cleanup_created_repository("sample-project"))
+        self.assertEqual(request.call_args_list[0].args[:2], ("GET", "/repos/alice/sample-project"))
+        self.assertEqual(request.call_args_list[1].args[:2], ("DELETE", "/repos/alice/sample-project"))
+        self.assertEqual(request.call_args_list[2].args[:2], ("GET", "/repos/alice/sample-project"))
+        self.assertNotIn("sample-project", self.adapter._created_repository_ids)
+
+    def test_cleanup_refuses_replaced_repository_identity(self):
+        self.adapter._created_repository_ids["sample-project"] = 123
+        with patch.object(self.adapter, "_request", return_value={
+            "id": 456, "full_name": "alice/sample-project"
+        }) as request:
+            with self.assertRaisesRegex(Exception, "identity no longer matches"):
+                self.adapter.cleanup_created_repository("sample-project")
+        request.assert_called_once()
 
 
 if __name__ == "__main__":
