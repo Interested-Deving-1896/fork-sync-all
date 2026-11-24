@@ -9,7 +9,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 from urllib.request import Request, urlopen
 
 API_ROOT = "https://api.github.com"
@@ -21,13 +21,20 @@ class CollectionError(RuntimeError):
     pass
 
 
-def _validate_next_url(url: str, repository: str) -> None:
+def _validate_next_url(url: str, repository: str, commit_sha: str) -> None:
     parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname != "api.github.com":
-        raise CollectionError("pagination link points outside api.github.com")
-    expected_prefix = f"/repos/{repository}/"
-    if not parsed.path.startswith(expected_prefix):
-        raise CollectionError("pagination link escapes the requested repository")
+    if (parsed.scheme != "https" or parsed.hostname != "api.github.com"
+            or parsed.username or parsed.password or parsed.port not in (None, 443)
+            or parsed.fragment):
+        raise CollectionError("pagination link points outside the trusted GitHub API origin")
+    expected_paths = {
+        f"/repos/{repository}/commits/{commit_sha}/check-runs",
+        f"/repos/{repository}/commits/{commit_sha}/statuses",
+    }
+    if parsed.path not in expected_paths:
+        raise CollectionError("pagination link escapes the requested commit evidence endpoints")
+    if any(key not in {"per_page", "page"} for key, _ in parse_qsl(parsed.query, keep_blank_values=True)):
+        raise CollectionError("pagination link contains unexpected query parameters")
 
 
 def _next_link(header: str | None) -> str | None:
@@ -64,11 +71,11 @@ def _get_json(url: str, token: str | None, opener=urlopen):
     return payload, link
 
 
-def _collect_pages(url: str, repository: str, token: str | None, opener=urlopen):
+def _collect_pages(url: str, repository: str, commit_sha: str, token: str | None, opener=urlopen):
     records, visited = [], set()
     page_count = 0
     while url:
-        _validate_next_url(url, repository)
+        _validate_next_url(url, repository, commit_sha)
         if url in visited:
             raise CollectionError("pagination loop detected")
         visited.add(url)
@@ -103,7 +110,7 @@ def collect(repository: str, commit_sha: str, token: str | None = None, opener=u
         checks.extend(check_payload["check_runs"])
         next_url = _next_link(check_link)
         if next_url:
-            checks.extend(_collect_pages(next_url, repository, token, opener))
+            checks.extend(_collect_pages(next_url, repository, commit_sha, token, opener))
         total = check_payload.get("total_count")
         if not isinstance(total, int) or total < len(checks):
             raise CollectionError("check-runs total_count is missing or inconsistent")
@@ -113,7 +120,7 @@ def collect(repository: str, commit_sha: str, token: str | None = None, opener=u
         errors.append(f"check-runs: {exc}")
 
     try:
-        statuses = _collect_pages(f"{base}/statuses?per_page=100", repository, token, opener)
+        statuses = _collect_pages(f"{base}/statuses?per_page=100", repository, commit_sha, token, opener)
     except CollectionError as exc:
         errors.append(f"commit-statuses: {exc}")
 
