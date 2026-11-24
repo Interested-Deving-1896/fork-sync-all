@@ -35,7 +35,15 @@ def test_rejects_pagination_that_escapes_project():
     unsafe=f"{ROOT}/projects/other/repository/commits/{SHA}/statuses?page=2"
     with pytest.raises(CollectionError,match="escapes"):
         _validate_url(unsafe,ROOT,"group/project")
-def test_same_timestamp_conflicting_states_fail_closed():
+
+def test_collects_nested_namespace_project_path():
+    url=f"{ROOT}/projects/group%2Fsubgroup%2Fproject/repository/commits/{SHA}/statuses?all=true&per_page=100&page=1"
+    opener=make_opener({url:Response([{"name":"pipeline","status":"success","created_at":"2026-01-02T00:00:00Z"}])})
+    result=collect("group/subgroup/project",SHA,opener=opener)
+    assert result["collection_complete"] is True
+    assert result["repository"] == "group/subgroup/project"
+    assert opener.seen[0].full_url == url
+\ndef test_same_timestamp_conflicting_states_fail_closed():
     url=f"{ROOT}/projects/group%2Fproject/repository/commits/{SHA}/statuses?all=true&per_page=100&page=1"
     opener=make_opener({url:Response([{"name":"ci","status":"success","created_at":"2026-01-01T00:00:00Z"},
                                      {"name":"ci","status":"failed","created_at":"2026-01-01T00:00:00Z"}])})
