@@ -156,43 +156,61 @@ setup_monorepo() {
     local auth_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize \
       || error "Destination clone failed; refusing to continue"
+    if ! git -C "$mono_dir" rev-parse --verify "$MONOREPO_BRANCH" >/dev/null 2>&1; then
+      git -C "$mono_dir" checkout -b "$MONOREPO_BRANCH" \
+        || error "Unable to create destination branch ${MONOREPO_BRANCH}"
+    else
+      git -C "$mono_dir" checkout "$MONOREPO_BRANCH" \
+        || error "Unable to check out destination branch ${MONOREPO_BRANCH}"
+    fi
   else
-    info "Auto-creating monorepo ${MONOREPO_OWNER}/${MONOREPO_NAME} ..."
-    # Create on GitHub if it doesn't exist
+    # Build and validate the complete import locally before creating any
+    # remote repository. A merge failure must not leave an empty GitHub repo.
+    info "Preparing a local destination; remote creation is deferred until validation succeeds."
+    git init --quiet --initial-branch="$MONOREPO_BRANCH" "$mono_dir" \
+      || error "Unable to initialize local destination repository"
+    git -C "$mono_dir" config user.name "Fork-Sync-All Importer"
+    git -C "$mono_dir" config user.email "fork-sync-all-importer@users.noreply.github.com"
+    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" \
+      || error "Unable to initialize local destination repository"
+  fi
+
+  if ! git -C "$mono_dir" rev-parse HEAD >/dev/null 2>&1; then
+    git -C "$mono_dir" config user.name "Fork-Sync-All Importer"
+    git -C "$mono_dir" config user.email "fork-sync-all-importer@users.noreply.github.com"
+    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" \
+      || error "Unable to initialize destination repository"
+  fi
+}
+
+# Create or connect the remote only after all local merge construction and
+# validation has succeeded. Existing destinations are never recreated.
+prepare_destination_remote() {
+  local mono_dir="$1"
+
+  if [[ -z "$MONOREPO_URL" ]]; then
+    info "Creating destination repository after local merge validation: ${MONOREPO_OWNER}/${MONOREPO_NAME}"
     local exists
     exists=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null \
       | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
     if [[ -z "$exists" ]]; then
       local create_response
       create_response=$(gh_create_repo "${MONOREPO_OWNER}" "${MONOREPO_NAME}" "${MONOREPO_PRIVATE}") \
-        || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}; refusing to continue"
+        || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}; refusing to publish"
       local created_owner
       created_owner=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("owner",{}).get("login",""))' <<< "$create_response")
       [[ "$created_owner" == "$MONOREPO_OWNER" ]] \
         || error "Repository creation owner mismatch (expected ${MONOREPO_OWNER}, got ${created_owner:-unknown})"
-      sleep 3  # let GitHub initialise the repo
+      sleep 3
     fi
     MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
-    local auth_url="https://${GH_TOKEN}@github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
-    git clone "$auth_url" "$mono_dir" 2>&1 | sanitize \
-      || error "Destination clone failed; refusing to continue"
   fi
 
-  # Ensure target branch exists
-  if ! git -C "$mono_dir" rev-parse --verify "$MONOREPO_BRANCH" >/dev/null 2>&1; then
-    git -C "$mono_dir" checkout -b "$MONOREPO_BRANCH" \
-      || error "Unable to create destination branch ${MONOREPO_BRANCH}"
-  else
-    git -C "$mono_dir" checkout "$MONOREPO_BRANCH" \
-      || error "Unable to check out destination branch ${MONOREPO_BRANCH}"
-  fi
-
-  # Ensure at least one commit exists (needed for merges)
-  if ! git -C "$mono_dir" rev-parse HEAD >/dev/null 2>&1; then
-    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" \
-      || error "Unable to initialize destination repository"
-  fi
+  local auth_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
+  git -C "$mono_dir" remote add origin "$auth_url" \
+    || error "Unable to configure destination origin"
 }
+
 
 # ── Single repo preparation ───────────────────────────────────────────────────
 
@@ -529,14 +547,33 @@ if [[ "$merged" -ne "$total" ]]; then
   error "Import incomplete (merged: ${merged}/${total}); destination was not pushed"
 fi
 
+# No remote repository is created or contacted until every local merge has
+# succeeded and the merged-source count has been verified.
+prepare_destination_remote "$mono_dir"
+
+# Transfer fetched LFS payloads into the destination object store, then upload
+# every object reachable from the branches being published before Git refs.
+if [[ "$USE_GIT_LFS" == "true" ]]; then
+  mkdir -p "$mono_dir/.git/lfs/objects"
+  for src_dir in "${src_dirs[@]}"; do
+    if [[ -d "$src_dir/.git/lfs/objects" ]]; then
+      cp -a "$src_dir/.git/lfs/objects/." "$mono_dir/.git/lfs/objects/" \
+        || error "Unable to stage source Git LFS objects; refusing destination ref publication"
+    fi
+  done
+  git -C "$mono_dir" lfs fsck \
+    || error "Destination Git LFS object verification failed; refusing destination ref publication"
+  git -C "$mono_dir" lfs push --all origin "${publish_branches[@]}" 2>&1 | sanitize \
+    || error "Destination Git LFS upload failed; refusing destination ref publication"
+fi
+
 # Fast-forward-only push. Divergence requires operator review; never force-push.
 info "Pushing monorepo to GitHub ..."
-local_mono_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
 declare -a push_refspecs=()
 for branch_name in "${publish_branches[@]}"; do
   push_refspecs+=("refs/heads/${branch_name}:refs/heads/${branch_name}")
 done
-git -C "$mono_dir" push "$local_mono_url" \
+git -C "$mono_dir" push origin \
   --atomic \
   "${push_refspecs[@]}" \
   --tags \
