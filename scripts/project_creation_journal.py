@@ -56,6 +56,9 @@ class SQLiteCreationJournal:
 
     Legal state changes are deliberately narrow; compare-and-swap alone is not
     sufficient because it would otherwise permit arbitrary state transitions.
+    A database on ephemeral runner storage is not durable across runner loss.
+    Production callers must supply a persistent, access-controlled path and
+    protect it with normal filesystem/database backup controls.
     """
 
     _ALLOWED_TRANSITIONS = {
@@ -65,11 +68,6 @@ class SQLiteCreationJournal:
         "verified": frozenset(),
         "reconciliation_required": frozenset(),
     }
-
-    A database on ephemeral runner storage is not durable across runner loss.
-    Production callers must supply a persistent, access-controlled path and
-    protect it with normal filesystem/database backup controls.
-    """
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
