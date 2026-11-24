@@ -7,7 +7,7 @@ from pathlib import Path
 
 SCHEMA_VERSION = "1.0"
 FAILURES = {"failure", "failed", "error"}
-PENDING = {"created", "queued", "in_progress", "pending", "requested", "scheduled", "running", "waiting"}
+PENDING = {"created", "queued", "in_progress", "pending", "requested", "scheduled", "running", "waiting", "preparing", "waiting_for_resource"}
 ATTENTION = {"action_required", "timed_out", "cancelled", "canceled", "neutral", "skipped", "manual", "startup_failure", "stale"}
 SUCCESS = {"success", "passed"}
 
