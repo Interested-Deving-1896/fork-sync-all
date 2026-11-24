@@ -15,6 +15,7 @@ The workflow does not merge pull requests. It only updates branches that GitHub 
 - **Manual run:** open Actions → Update PR Branches → Run workflow. Optionally filter by base branch or PR numbers, and use dry-run to preview.
 - The workflow always targets its own `github.repository`; there is no caller-supplied repository override. Write-capable jobs are guarded to the default branch.
 - Concurrent triggers are serialized (`cancel-in-progress: false`) so a later run cannot cancel an active scan midway through its PR set.
+- Quota exhaustion does not write lifecycle variables or self-dispatch another workflow; the next scheduled or successful Validate Config trigger performs the recovery scan.
 
 ## Safety
 
