@@ -205,6 +205,17 @@
           "path": "README.md"
         }
       ]
+    },
+    {
+      "id": "external-services-engine",
+      "owner": "fork-sync-all",
+      "source": "scripts/external_services.py",
+      "destinations": [
+        {
+          "project": "interested-deving-1896",
+          "path": "scripts/external_services.py"
+        }
+      ]
     }
   ]
 }
