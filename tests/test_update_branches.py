@@ -133,6 +133,8 @@ def test_branch_refresh_aborts_incomplete_listing_and_rechecks_exact_head() -> N
     assert "observed_head_sha" in script
     assert "observed_base_sha" in script
     assert "current_base_sha" in script
+    assert '"$current_base_sha" != "$observed_base_sha"' in script
+    assert '"expected_head_sha": os.environ["EXPECTED_HEAD_SHA"]' in script
     assert "snapshot changed since listing" in script
 
 
@@ -204,3 +206,40 @@ def test_branch_refresh_disables_rebase_without_compare_and_swap() -> None:
     assert "expected_head_sha" in script
     assert "update_method" not in workflow
     assert "Rebase mode is intentionally disabled" in docs
+
+def test_write_guards_reject_wrong_repository_non_default_ref_and_failed_workflow_run():
+    cases = [
+        {
+            "GH_TOKEN": "test-token",
+            "REPO": "owner/repo",
+            "GITHUB_REPOSITORY": "owner/other",
+        },
+        {
+            "GH_TOKEN": "test-token",
+            "REPO": "owner/repo",
+            "GITHUB_REPOSITORY": "owner/repo",
+            "DEFAULT_BRANCH": "main",
+            "GITHUB_REF": "refs/heads/feature",
+        },
+        {
+            "GH_TOKEN": "test-token",
+            "REPO": "owner/repo",
+            "GITHUB_REPOSITORY": "owner/repo",
+            "DEFAULT_BRANCH": "main",
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "workflow_run",
+            "WORKFLOW_RUN_CONCLUSION": "failure",
+        },
+    ]
+    for overrides in cases:
+        env = os.environ.copy()
+        env.update(overrides)
+        result = subprocess.run(
+            ["bash", str(SCRIPT)],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        assert result.returncode == 2
