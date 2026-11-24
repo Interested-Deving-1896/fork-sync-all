@@ -577,6 +577,7 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`declared-source-scope-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/declared-source-scope-inventory.md) |  |
+| [`external-services-engine.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/external-services-engine.md) |  |
 | [`registered-consumer-submodule-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/registered-consumer-submodule-inventory.md) |  |
 | [`submodule-directory-inventory.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/submodule-directory-inventory.md) |  |
 | [`submodule-repair-plans.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/submodule-repair-plans.md) |  |
@@ -1317,6 +1318,7 @@ Click any path to view it on GitHub.
 | [`dispatch-and-wait.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/dispatch-and-wait.sh) |  |
 | [`docker-to-incus.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/docker-to-incus.sh) |  |
 | [`dwarfs-pack.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/dwarfs-pack.sh) |  |
+| [`external_services.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/external_services.py) |  |
 | [`file-bugzilla-report.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/file-bugzilla-report.sh) |  |
 | [`flush-sentinel.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/flush-sentinel.sh) |  |
 | [`flush-stage-dispatch.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/flush-stage-dispatch.sh) |  |
@@ -1555,6 +1557,7 @@ Click any path to view it on GitHub.
 | [`test_declared_source_scope.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_declared_source_scope.py) |  |
 | [`test_directory_inventory.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_directory_inventory.py) |  |
 | [`test_dispatch_and_full_chain.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_dispatch_and_full_chain.py) |  |
+| [`test_external_services.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_external_services.py) |  |
 | [`test_flush_lifecycle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_flush_lifecycle.py) |  |
 | [`test_flush_rehearsal_contracts.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_flush_rehearsal_contracts.py) |  |
 | [`test_forge_capacity_manager.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_forge_capacity_manager.py) |  |
