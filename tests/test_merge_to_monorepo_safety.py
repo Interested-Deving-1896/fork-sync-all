@@ -317,6 +317,8 @@ def test_lfs_payloads_survive_source_fetch_destination_upload_and_clone(tmp_path
                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     subprocess.run(["git", "init", "--bare", str(destination_remote)], check=True,
                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    subprocess.run(["git", "--git-dir", str(source_remote), "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
+    subprocess.run(["git", "--git-dir", str(destination_remote), "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
     subprocess.run(["git", "init", "--initial-branch=main", str(source)], check=True,
                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     git(source, "config", "user.name", "LFS Test")
@@ -351,4 +353,6 @@ def test_lfs_payloads_survive_source_fetch_destination_upload_and_clone(tmp_path
     git(destination, "lfs", "push", "--all", "origin")
     subprocess.run(["git", "clone", str(destination_remote), str(consumer)], check=True,
                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    git(consumer, "lfs", "install", "--local")
+    git(consumer, "lfs", "pull")
     assert (consumer / "payload.bin").read_bytes() == payload
