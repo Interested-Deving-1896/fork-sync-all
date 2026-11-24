@@ -107,8 +107,10 @@ class TopologyTests(unittest.TestCase):
         def fixture(url, token=None):
             if url.endswith("/repos/owner/repo"):
                 return {"default_branch": "main"}
-            if "/pulls?" in url:
+            if url.endswith("/pulls?state=open&per_page=100&page=1"):
                 return [pr_data]
+            if url.endswith("/pulls?state=open&per_page=100&page=2"):
+                return []
             raise mod.DiscoveryError("comparison endpoint unavailable")
         with patch.object(mod, "get_json", side_effect=fixture):
             snap = mod.discover("owner/repo", None)
