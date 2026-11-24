@@ -198,3 +198,6 @@ The Origins-related upstream and mirror workflows are read-only by default. Sche
 
 
 The GitLab mirror guard is covered by offline regression tests using stubbed GitLab API and Git commands. The tests verify that an invocation without explicit apply authorization remains read-only even if `DRY_RUN=false` is supplied, that a non-matching repository filter prevents Git operations, and that a matching filter reaches the expected clone/push path only after explicit authorization.
+
+
+The README link extractor preserves nested GitLab namespace paths (for example, `group/subgroup/project`) and reduces GitLab UI links such as `/-/tree/main` to the canonical project root. GitHub and KDE project URLs retain their two-segment owner-or-group/repository semantics. Regression tests cover nested namespaces, UI-route trimming, and exclusion of internal `openos-project` GitLab paths from external-only synchronization.
