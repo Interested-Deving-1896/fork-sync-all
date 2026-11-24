@@ -62,6 +62,11 @@
         "target": {"$ref": "#/$defs/nonEmptyString"}, "revision": {"$ref": "#/$defs/nonEmptyString"},
         "status": {"enum": ["passed", "failed", "partial", "inconclusive", "unverifiable"]},
         "acceptance_criteria": {"type": "object"},
+        "criterion_evidence": {
+          "type": "object",
+          "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/nonEmptyString"}}
+        },
+        "unbound_criteria": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/nonEmptyString"}},
         "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
         "follow_up_required": {"type": "boolean"},
         "result_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
