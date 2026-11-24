@@ -364,7 +364,7 @@ def render_markdown(report: dict[str, object]) -> str:
     if inconclusive:
         lines.extend(["", "## Inconclusive or restricted responses", "", "| URL | Classification | HTTP status | Source |", "|---|---|---:|---|"])
         for item in inconclusive:
-            locations = ", ".join(f\"\`{entry['path']}:{entry['line']}\`\" for entry in item["occurrences"])
+            locations = ", ".join(f"`{entry['path']}:{entry['line']}`" for entry in item["occurrences"])
             lines.append(f"| {item['url']} | {item['classification']} | {item['status'] or '—'} | {locations} |")
     lines.append("")
     return "\n".join(lines)
