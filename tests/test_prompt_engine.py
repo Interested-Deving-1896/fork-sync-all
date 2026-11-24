@@ -86,6 +86,12 @@ def test_parameter_content_is_literal_and_never_executes():
     assert result["backend"] is None
 
 
+def test_duplicate_enum_choices_are_rejected():
+    data = registry()
+    data["prompts"][0]["parameters"][1]["enum"] = ["brief", "brief"]
+    must_fail(lambda: engine.validate_registry(data))
+
+
 def test_duplicate_parameter_names_are_rejected():
     data = registry()
     data["prompts"][0]["parameters"].append(dict(data["prompts"][0]["parameters"][0]))
