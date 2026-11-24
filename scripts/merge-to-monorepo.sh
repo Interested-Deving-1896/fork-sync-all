@@ -64,6 +64,9 @@ BRANCH_MAP="${BRANCH_MAP:-{}}"
 SOURCE_TOKEN="${SOURCE_TOKEN:-}"
 # When true, registers the monorepo in OSP mirror chain via add-mirror-repo.yml
 MIRROR_MONOREPO="${MIRROR_MONOREPO:-false}"
+# Safe by default: validate locally without creating/pushing/registering anything.
+DRY_RUN="${DRY_RUN:-true}"
+[[ "$DRY_RUN" == "true" || "$DRY_RUN" == "false" ]] || { echo "[merge-to-monorepo][error] DRY_RUN must be true or false" >&2; exit 1; }
 
 GH_API="https://api.github.com"
 
@@ -560,12 +563,8 @@ if [[ "$merged" -ne "$total" ]]; then
   error "Import incomplete (merged: ${merged}/${total}); destination was not pushed"
 fi
 
-# No remote repository is created or contacted until every local merge has
-# succeeded and the merged-source count has been verified.
-prepare_destination_remote "$mono_dir"
-
-# Transfer fetched LFS payloads into the destination object store, then upload
-# every object reachable from the branches being published before Git refs.
+# Stage and verify LFS payloads locally. This is safe in dry-run mode and
+# catches missing/corrupt source objects before any destination mutation.
 if [[ "$USE_GIT_LFS" == "true" ]]; then
   mkdir -p "$mono_dir/.git/lfs/objects"
   for src_dir in "${src_dirs[@]}"; do
@@ -576,6 +575,23 @@ if [[ "$USE_GIT_LFS" == "true" ]]; then
   done
   git -C "$mono_dir" lfs fsck \
     || error "Destination Git LFS object verification failed; refusing destination ref publication"
+fi
+
+# Dry-run validates source preparation, history rewriting, merges, and local
+# LFS integrity, but never creates/connects a remote or publishes any objects.
+if [[ "$DRY_RUN" == "true" ]]; then
+  info "DRY RUN complete — validated ${merged}/${total} sources; no destination repository, LFS upload, Git push, or mirror registration was performed."
+  budget_report
+  exit 0
+fi
+
+# No remote repository is created or contacted until every local merge has
+# succeeded and the merged-source count has been verified.
+prepare_destination_remote "$mono_dir"
+
+# Upload LFS payloads before publishing Git refs so pointers never become
+# visible remotely before their corresponding objects are available.
+if [[ "$USE_GIT_LFS" == "true" ]]; then
   git -C "$mono_dir" lfs push --all origin 2>&1 | sanitize \
     || error "Destination Git LFS upload failed; refusing destination ref publication"
 fi
