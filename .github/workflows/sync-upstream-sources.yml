@@ -93,6 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GITHUB_OWNER: Interested-Deving-1896
+          APPLY_PATCHES: ${{ inputs.apply_patches == true }}
           DRY_RUN: ${{ inputs.apply_patches != true || inputs.dry_run == true }}
         run: bash scripts/patch-origins-sections.sh
       - name: Write summary
