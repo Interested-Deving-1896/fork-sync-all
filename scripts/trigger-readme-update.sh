@@ -2,32 +2,36 @@
 #
 # trigger-readme-update.sh
 #
-# Triggers update-readmes.yml for all OSP-bound repos (mirror + full + infra-core
-# profiles) to fill in placeholder AI sections and inject any missing sections.
+# Dispatches update-readmes.yml for selected OSP-bound template consumers.
+# This script is also called by .github/workflows/trigger-readme-update.yml;
+# keep its environment-input handling aligned with that workflow.
 #
-# ── Dev utility ───────────────────────────────────────────────────────────────
-# This is a local dev tool — not called by any workflow. Run it manually
-# after a rate-limit reset to batch-dispatch README updates across all
-# OSP-bound repos without having to trigger each one individually from
-# the GitHub Actions UI.
-#
-# Run this after the GitHub API rate limit resets (check with: gh api rate_limit).
+# Safety:
+#   - DRY_RUN from the workflow environment is honored (and --dry-run forces it).
+#   - force_rewrite is always false: this dispatcher must never strip AI:skip
+#     markers or migrate static/human-authored READMEs.
+#   - README.md is globally excluded from template sync in any case.
 #
 # Usage:
-#   GH_TOKEN=ghp_... bash scripts/trigger-readme-update.sh [--dry-run]
-#
-# With --dry-run: triggers the workflow in dry_run mode (detects stale sections
-# without writing changes — useful to audit scope first).
+#   GH_TOKEN=... bash scripts/trigger-readme-update.sh [--dry-run]
 #
 set -uo pipefail
 
 : "${GH_TOKEN:?GH_TOKEN is required}"
 
-DRY_RUN="false"
+DRY_RUN="${DRY_RUN:-false}"
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN="true"
+PROFILE="${PROFILE:-all}"
+
+case "$PROFILE" in
+  all|mirror|full|infra-core) ;;
+  *)
+    echo "Unsupported PROFILE '$PROFILE' (expected all, mirror, full, or infra-core)." >&2
+    exit 2
+    ;;
+esac
 
 OWNER="Interested-Deving-1896"
-REPO="fork-sync-all"
 WORKFLOW="update-readmes.yml"
 API="https://api.github.com"
 
@@ -52,45 +56,51 @@ if [[ "$remaining" -lt 10 ]]; then
   exit 1
 fi
 
-# ── Build repo list from template-consumers.yml ───────────────────────────────
+# ── Build repo list from the template-consumer registry ───────────────────────
 
 echo ""
-echo "Reading OSP-bound repos from config/template-consumers.yml..."
+echo "Reading OSP-bound repos from config/template-consumers.yml (profile: ${PROFILE})..."
 
-mapfile -t OSP_REPOS < <(python3 -c "
+mapfile -t OSP_REPOS < <(python3 - "$PROFILE" <<'PYEOF'
 import sys
 
-with open('config/template-consumers.yml') as f:
+profile = sys.argv[1]
+allowed = {
+    "all": {"full", "mirror", "infra-core"},
+    "mirror": {"mirror"},
+    "full": {"full"},
+    "infra-core": {"infra-core"},
+}[profile]
+
+with open("config/template-consumers.yml", encoding="utf-8") as f:
     content = f.read()
 
 consumers = []
 current = {}
 for line in content.splitlines():
-    s = line.strip()
-    if s.startswith('- name:'):
+    stripped = line.strip()
+    if stripped.startswith("- name:"):
         if current:
             consumers.append(current)
-        current = {'name': s.split(':', 1)[1].strip(), 'profile': 'full'}
-    elif s.startswith('profile:') and current:
-        current['profile'] = s.split(':', 1)[1].strip()
-    elif s.startswith('disabled: true') and current:
-        current['disabled'] = True
+        current = {"name": stripped.split(":", 1)[1].strip(), "profile": "full"}
+    elif stripped.startswith("profile:") and current:
+        current["profile"] = stripped.split(":", 1)[1].strip()
+    elif stripped == "disabled: true" and current:
+        current["disabled"] = True
 if current:
     consumers.append(current)
 
-for c in consumers:
-    if c.get('disabled'):
+for consumer in consumers:
+    if consumer.get("disabled"):
         continue
-    if c.get('profile', 'full') in ('full', 'mirror', 'infra-core'):
-        print(c['name'])
-" 2>/dev/null)
+    if consumer.get("profile", "full") in allowed:
+        print(consumer["name"])
+PYEOF
+)
 
-echo "  Found ${#OSP_REPOS[@]} OSP-bound repos"
+echo "  Found ${#OSP_REPOS[@]} matching repos"
 
 # ── Trigger workflow in batches ───────────────────────────────────────────────
-# update-readmes.yml accepts a space-separated 'repos' input.
-# We trigger in batches of 10 to avoid hitting the input length limit and to
-# allow each batch to run concurrently without overwhelming the Models API quota.
 
 BATCH_SIZE=10
 total=${#OSP_REPOS[@]}
@@ -98,7 +108,12 @@ batch_num=0
 triggered=0
 
 echo ""
-[[ "$DRY_RUN" == "true" ]] && echo "DRY RUN MODE — workflow will detect but not write changes"
+if [[ "$DRY_RUN" == "true" ]]; then
+  echo "DRY RUN MODE — dispatched workflows will detect changes without writing."
+else
+  echo "LIVE MODE — dispatched workflows may update AI-owned sections and metadata."
+fi
+echo "Force rewrite is disabled for this dispatcher."
 echo "Triggering ${WORKFLOW} in batches of ${BATCH_SIZE}..."
 echo ""
 
@@ -109,18 +124,21 @@ for (( i=0; i<total; i+=BATCH_SIZE )); do
 
   echo "  Batch ${batch_num}: ${repos_input}"
 
-  payload=$(python3 -c "
-import json, sys
+  payload=$(python3 - "$repos_input" "$DRY_RUN" <<'PYEOF'
+import json
+import sys
+
 print(json.dumps({
-  'ref': 'main',
-  'inputs': {
-    'repos': '${repos_input}',
-    'priority_only': 'false',
-    'dry_run': '${DRY_RUN}',
-    'force_rewrite': 'true'
-  }
+    "ref": "main",
+    "inputs": {
+        "repos": sys.argv[1],
+        "priority_only": "false",
+        "dry_run": sys.argv[2],
+        "force_rewrite": "false",
+    },
 }))
-")
+PYEOF
+)
 
   response=$(curl -s -w "\n%{http_code}" \
     -X POST \
@@ -140,7 +158,6 @@ print(json.dumps({
     echo "    ❌ Failed (HTTP ${http_code}): $(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message','unknown'))" 2>/dev/null || echo "$body")"
   fi
 
-  # Pace batches — avoid hammering the dispatch endpoint
   if (( i + BATCH_SIZE < total )); then
     echo "    Waiting 5s before next batch..."
     sleep 5
@@ -152,7 +169,9 @@ echo "========================================"
 echo "  README update trigger complete"
 echo "  Repos targeted: ${total}"
 echo "  Batches triggered: ${triggered}/${batch_num}"
-[[ "$DRY_RUN" == "true" ]] && echo "  Mode: DRY RUN (no writes)"
+echo "  Profile: ${PROFILE}"
+echo "  Dry run: ${DRY_RUN}"
+echo "  Force rewrite: false"
 echo ""
 echo "  Monitor runs at:"
 echo "  https://github.com/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}"
