@@ -38,7 +38,7 @@ class FleetEngineContractTests(unittest.TestCase):
         self.assertEqual(sources["live-chain-manifest"]["authoritative_for"], ["mirror-role"])
         self.assertEqual(sources["readme-subsystem"]["authoritative_for"], ["readme-ownership", "artifact-ownership"])
         self.assertEqual(sources["gitlab-subgroups"]["authoritative_for"], ["placement"])
-        self.assertIn("fallback", sources["gitlab-subgroups"]["meaning"])
+        self.assertIn("fall back", sources["gitlab-subgroups"]["meaning"])
 
     def test_profile_chain_content_owner_is_not_redefined(self):
         readme = next(item for item in self.config["sources"] if item["id"] == "readme-subsystem")
