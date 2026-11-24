@@ -31,5 +31,5 @@ deferral. No live GitLab API request or retry is part of the offline tests.
 ## Offline tests
 
 ```sh
-python3 -m unittest tests.test_gitlab_resolver_evidence -v
+python3 -m pytest tests/test_gitlab_resolver_evidence.py -v
 ```
