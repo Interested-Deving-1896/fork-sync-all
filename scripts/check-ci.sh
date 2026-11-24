@@ -223,7 +223,7 @@ _prefetch_github_metadata() {
     gql_result=$(curl -sf \
       -H "Authorization: token ${TOKEN}" \
       -H "Content-Type: application/json" \
-      "${API_URL}/graphql" \
+      "${GRAPHQL_URL}" \
       -d "{\"query\":\"{ ${aliases} }\"}" \
       2>/dev/null || echo "{}")
 
