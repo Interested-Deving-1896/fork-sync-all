@@ -5,6 +5,7 @@ from pathlib import Path
 from scripts.project_creation_engine import ProjectSpec, Template, ProjectSpecError, create_project
 from scripts.project_creation_journal import (
     IdempotencyConflict,
+    JournalError,
     SQLiteCreationJournal,
     create_project_with_journal,
 )
@@ -140,9 +141,9 @@ class ProjectCreationJournalTests(unittest.TestCase):
         from scripts.project_creation_engine import build_plan
         plan = build_plan(self.spec, self.template, adapter.capabilities())
         self.journal.prepare("transition-key", plan)
-        with self.assertRaisesRegex(Exception, "illegal journal transition"):
+        with self.assertRaisesRegex(JournalError, "illegal journal transition"):
             self.journal.advance("transition-key", "prepared", "verified")
-        with self.assertRaisesRegex(Exception, "unknown expected journal state"):
+        with self.assertRaisesRegex(JournalError, "unknown expected journal state"):
             self.journal.advance("unknown", "not-a-state", "verified")
         self.assertEqual(self.journal.get("transition-key")["state"], "prepared")
 
