@@ -41,8 +41,24 @@ def extract_readme_references(markdown: str, internal_owner: str = "Interested-D
         parsed = urlsplit(raw_url)
         host = HOSTS.get((parsed.hostname or "").lower())
         parts = [part for part in parsed.path.strip("/").split("/") if part]
-        if not host or len(parts) != 2 or any(part in {".", ".."} for part in parts):
+        if not host or len(parts) < 2 or any(part in {".", ".."} for part in parts):
             continue
+        if host in {"github", "kde"}:
+            # GitHub and KDE project namespaces are owner-or-group/repository.
+            # Ignore a trailing tree/blob/etc. path if a README links to one.
+            parts = parts[:2]
+        else:
+            # GitLab permits arbitrarily nested group paths. Strip a GitLab
+            # UI route suffix (/-/tree/..., /issues, etc.) while preserving
+            # every namespace component preceding the project route.
+            route_index = next(
+                (index for index, part in enumerate(parts[2:], start=2)
+                 if part == "-" or part.casefold() in GITLAB_ROUTE_SEGMENTS),
+                len(parts),
+            )
+            parts = parts[:route_index]
+            if len(parts) < 2:
+                continue
         slug = "/".join(parts)
         if host == "github" and parts[0].casefold() == internal_owner.casefold():
             host = "internal"
