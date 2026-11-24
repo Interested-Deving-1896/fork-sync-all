@@ -18,11 +18,6 @@ HOSTS = {
     "gitlab.com": "gitlab",
 }
 LINK_RE = re.compile(r"https://(?:github\.com|invent\.kde\.org|gitlab\.com)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", re.I)
-GITLAB_ROUTE_SEGMENTS = {
-    "issues", "merge_requests", "milestones", "snippets", "wikis",
-    "commit", "commits", "tags", "branches", "releases", "pipelines",
-    "jobs", "activity", "settings", "members",
-}
 
 
 def extract_readme_references(markdown: str, internal_owner: str = "Interested-Deving-1896",
@@ -53,12 +48,12 @@ def extract_readme_references(markdown: str, internal_owner: str = "Interested-D
             # Ignore a trailing tree/blob/etc. path if a README links to one.
             parts = parts[:2]
         else:
-            # GitLab permits arbitrarily nested group paths. Strip a GitLab
-            # UI route suffix (/-/tree/..., /issues, etc.) while preserving
-            # every namespace component preceding the project route.
+            # GitLab permits arbitrarily nested group paths. Its UI route
+            # separator (/-/) unambiguously marks where project paths end.
+            # Do not treat names such as "issues" or "tree" as routes: those
+            # are valid project/group names in nested namespaces.
             route_index = next(
-                (index for index, part in enumerate(parts[2:], start=2)
-                 if part == "-" or part.casefold() in GITLAB_ROUTE_SEGMENTS),
+                (index for index, part in enumerate(parts[2:], start=2) if part == "-"),
                 len(parts),
             )
             parts = parts[:route_index]
