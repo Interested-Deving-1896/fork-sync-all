@@ -64,6 +64,11 @@ on:
         required: false
         type: boolean
         default: false
+      dry_run:
+        description: 'Validate locally only; disable explicitly to create/push the destination'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -108,6 +113,7 @@ jobs:
           BRANCH_MAP: ${{ inputs.branch_map }}
           BUDGET_MINUTES: "350"
           MIRROR_MONOREPO: ${{ inputs.mirror_monorepo }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: bash scripts/merge-to-monorepo.sh
       - name: Write summary
         if: always()
