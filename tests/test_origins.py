@@ -94,9 +94,9 @@ https://github.com/ignored/after-section
     records = extract_readme_references(markdown)
     assert [(item["host"], item["slug"]) for item in records] == [
         ("github", "Example/Source"),
+        ("gitlab", "group/subgroup/issues"),
         ("gitlab", "group/subgroup/project"),
         ("gitlab", "group/subgroup/tree-project"),
-        ("gitlab", "group/subgroup/issues"),
         ("gitlab", "openos-project/internal/project"),
         ("internal", "Interested-Deving-1896/engine"),
         ("kde", "frameworks/extra-cmake-modules"),
