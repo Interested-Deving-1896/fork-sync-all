@@ -26,8 +26,15 @@ Evidence IDs must be unique. Evidence revisions must match the operation's
 pinned revision; mismatches are downgraded to stale and cannot produce a ready
 preflight or successful postflight. Declared and inferred evidence can inform a
 preflight but produce a warning rather than a clean-ready result. Postflight
-requires supporting evidence: empty, stale, incomplete, inaccessible, unknown,
-declared-only or inferred-only evidence cannot be reported as a verified pass.
+requires criterion-level evidence bindings: every criterion reported passed
+must name one or more evidence IDs. Each referenced record must exist in the
+same result, match the operation revision, carry an observed or human-approved
+state, and include a non-empty content digest. Missing, unresolvable, stale,
+incomplete, inaccessible, unknown, declared-only or inferred-only support
+leaves the criterion unbound and the result unverifiable—not passed. A digest
+binds record content but is not, by itself, an authenticity attestation. The CLI
+downgrades caller-asserted observations; a trusted collector/attestation
+boundary is still required for authoritative observed evidence.
 Contradictory evidence blocks preflight and fails postflight.
 
 Result digests exclude evaluation timestamps so identical substantive inputs
