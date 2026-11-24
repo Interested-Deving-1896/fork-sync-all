@@ -67,6 +67,14 @@ class CommitLifecycleTests(unittest.TestCase):
         gitlab=observation(provider="gitlab",repository="group/project",
             commit_statuses=[{"context":"pipeline","state":"manual"}])
         self.assertEqual(aggregate(gitlab)["classification"],"attention_required")
+    def test_gitlab_preparing_status_is_pending(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"preparing"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"pending")
+    def test_gitlab_waiting_for_resource_status_is_pending(self):
+        gitlab=observation(provider="gitlab",repository="group/project",
+            commit_statuses=[{"context":"pipeline","state":"waiting_for_resource"}])
+        self.assertEqual(aggregate(gitlab)["classification"],"pending")
     def test_repository_path_traversal_fails_closed(self):
         for path in ("../project","group/../project","group//project","group\\project/repo","group/project\\evil","group name/project"):
             with self.subTest(path=path):
