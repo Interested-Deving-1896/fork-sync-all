@@ -166,6 +166,7 @@ ALLOWED_WORKFLOWS=(
   "forge-readme-parity.yml"
   "fsa-api.yml"
   "validate-multi-api-engine.yml" # agnostic offline Multi-API contract and route-composition tests
+  "validate-uaa-runtime.yml"      # offline syntax and route-manifest checks for vendored UAAPI runtime
   "full-audit.yml"
   "full-chain-flush.yml"
   "gen-arch-config.yml"
