@@ -38,6 +38,12 @@ To aggregate a previously captured observation without network access:
 
 Exit code is 0 only for verified success; all other classifications return 2. No network access is performed.
 
+## CI consumer integration
+
+`scripts/check-ci.sh` consumes the provider-neutral observation command for GitHub and GitLab. The legacy `check-osp-ci.sh` and `check-ooc-ci.sh` entry points delegate to this shared consumer so their status semantics cannot drift.
+
+The output contains only repositories that are not verified success. `scripts/check-osp-ci-summary.sh --count` counts all non-green or unverified entries; `--failure-count` and `--repos` select actionable failures only. The workflow may dispatch the resolver for actual failures, but never for pending, no-status, unknown, or incomplete observations. Scope-level conditions such as quota exhaustion, empty enumeration, unmatched filters, and budget exhaustion produce explicit incomplete records rather than an empty array.
+
 ## Integration boundaries
 
 - Execution Boundary Engine remains the single authorization gate for any future mutation.
