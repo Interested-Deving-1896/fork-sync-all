@@ -85,7 +85,7 @@ def _listing_pr(number: int = 1) -> dict[str, object]:
             "ref": f"feature-{number}",
             "sha": "a" * 40,
         },
-        "base": {"ref": "main"},
+        "base": {"ref": "main", "sha": "b" * 40},
     }
 
 
@@ -102,12 +102,15 @@ def test_pr_listing_parser_accepts_complete_valid_entries() -> None:
     assert parsed["number"] == 1
     assert parsed["head_sha"] == "a" * 40
     assert parsed["base_ref"] == "main"
+    assert parsed["base_sha"] == "b" * 40
 
 
 def test_pr_listing_parser_rejects_malformed_or_duplicate_entries() -> None:
     malformed = _listing_pr()
     malformed["head"] = {"ref": "feature-1", "sha": "not-a-sha"}
-    for payload in ({"unexpected": "object"}, [malformed], [_listing_pr(), _listing_pr()]):
+    malformed_base = _listing_pr()
+    malformed_base["base"]["sha"] = "not-a-sha"
+    for payload in ({"unexpected": "object"}, [malformed], [malformed_base], [_listing_pr(), _listing_pr()]):
         result = subprocess.run(
             ["python3", str(PR_LIST_PARSER)],
             input=json.dumps(payload),
@@ -127,6 +130,8 @@ def test_branch_refresh_aborts_incomplete_listing_and_rechecks_exact_head() -> N
     assert "parse-pr-branch-list.py" in listing
     assert "duplicate PR" in listing
     assert "observed_head_sha" in script
+    assert "observed_base_sha" in script
+    assert "current_base_sha" in script
     assert "snapshot changed since listing" in script
 
 
