@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fork-sync-all.dev/schema/prompt-engine.schema.json",
+  "$id": "urn:fork-sync-all:prompt-engine:schema:1",
   "title": "Fork-Sync-All Prompt Catalogue",
   "type": "object",
   "additionalProperties": false,
