@@ -37,6 +37,7 @@ def test_preflight_gated_fixture_and_postflight_reconcile():
     preflight_evidence = [{
         "evidence_id": "input-1", "kind": "fixture-input", "status": "observed",
         "source": "offline-test", "revision": revision, "locator": "fixture:input",
+        "digest": "a" * 64,
     }]
 
     preflight = engine.evaluate_preflight(operation, preflight_evidence)
@@ -55,10 +56,15 @@ def test_preflight_gated_fixture_and_postflight_reconcile():
         "evidence_id": "result-1", "kind": "fixture-result", "status": "observed",
         "source": "offline-test", "revision": revision,
         "locator": "fixture:result", "summary": fixture_state["result"],
+        "digest": "b" * 64,
     }]
     postflight = engine.evaluate_postflight(
         operation, preflight, postflight_evidence,
         {"fixture-completed": "passed", "result-recorded": "passed"},
+        criteria_evidence={
+            "fixture-completed": ["result-1"],
+            "result-recorded": ["result-1"],
+        },
     )
 
     assert fixture_state["completed"] is True
