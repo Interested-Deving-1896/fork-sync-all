@@ -32,8 +32,9 @@ def aggregate(observation: dict) -> dict:
     if not isinstance(provider, str) or not provider.strip():
         errors.append("provider must be a non-empty string")
     repository = observation.get("repository")
-    if not isinstance(repository, str) or not re.fullmatch(r"[^/]+/[^/]+", repository):
-        errors.append("repository must be in owner/name form")
+    segments = repository.split("/") if isinstance(repository, str) else []
+    if len(segments) < 2 or any(not part or part in {".", ".."} for part in segments):
+        errors.append("repository must be a safe provider-qualified namespace/project path")
     observed_at = observation.get("observed_at")
     if not isinstance(observed_at, str) or not observed_at.strip():
         errors.append("observed_at must be an ISO-8601 date-time string")
