@@ -111,9 +111,9 @@ def test_catalogue_search_filters_predefined_prompts():
 def test_cli_ad_hoc_supports_stdin_and_text_file(tmp_path):
     script = Path(engine.__file__)
     piped = subprocess.run([sys.executable, str(script), "ad-hoc", "--stdin"],
-                           input="multi-line\\nprompt", capture_output=True, text=True)
+                           input="multi-line\nprompt", capture_output=True, text=True)
     assert piped.returncode == 0, piped.stderr
-    assert json.loads(piped.stdout)["prompt_text"] == "multi-line\\nprompt"
+    assert json.loads(piped.stdout)["prompt_text"] == "multi-line\nprompt"
     source = tmp_path / "prompt.txt"
     source.write_text("file prompt", encoding="utf-8")
     from_file = subprocess.run([sys.executable, str(script), "ad-hoc", "--text-file", str(source)],
