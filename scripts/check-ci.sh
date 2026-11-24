@@ -54,6 +54,8 @@ case "$PLATFORM" in
     ;;
   gitlab)
     API_URL="${API_URL:-https://gitlab.com}"
+    GITLAB_TOKEN="$TOKEN"
+    export GITLAB_TOKEN
     SUBGROUPS_CONFIG="${SUBGROUPS_CONFIG:-${REPO_ROOT}/config/gitlab-subgroups.yml}"
     ;;
   *)
@@ -308,6 +310,14 @@ else:
     local classification
     classification=$(printf '%s' "$payload" | python3 -c \
       'import json,sys; print(json.load(sys.stdin).get("result",{}).get("classification","incomplete"))' 2>/dev/null || echo "incomplete")
+    if [[ "$platform" == "gitlab" && "$pipeline_status" != "success" && "$classification" != "incomplete" ]]; then
+      case "$pipeline_status" in
+        failed|failure) classification="failure" ;;
+        running|pending|created|preparing|waiting_for_resource|scheduled) classification="pending" ;;
+        canceled|cancelled|skipped|manual) classification="attention_required" ;;
+        *) classification="incomplete" ;;
+      esac
+    fi
     if [[ "$classification" == "success" && ( "$platform" != "gitlab" || "$pipeline_status" == "success" ) ]]; then
       ok "${full_repo}: verified success on ${sha:0:7}"
     else
@@ -382,6 +392,6 @@ for repo in "${REPOS[@]}"; do
   esac
 done
 
-info "Checked: ${checked} | Failing: $(echo "$failing_repos" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo '?') | Skipped: ${skipped}"
+info "Checked: ${checked} | Non-success/unverified: $(echo "$failing_repos" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo '?') | Skipped: ${skipped}"
 
 echo "$failing_repos"
