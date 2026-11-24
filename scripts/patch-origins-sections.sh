@@ -16,7 +16,10 @@ set -uo pipefail
 
 : "${GH_TOKEN:?GH_TOKEN is required}"
 GITHUB_OWNER="${GITHUB_OWNER:-Interested-Deving-1896}"
-DRY_RUN="${DRY_RUN:-false}"
+APPLY_PATCHES="${APPLY_PATCHES:-false}"
+DRY_RUN="${DRY_RUN:-true}"
+[[ "$APPLY_PATCHES" == "true" || "$APPLY_PATCHES" == "false" ]] || { echo "APPLY_PATCHES must be true or false" >&2; exit 1; }
+[[ "$APPLY_PATCHES" == "true" ]] || DRY_RUN="true"
 
 API="https://api.github.com"
 
