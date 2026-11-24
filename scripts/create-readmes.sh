@@ -173,16 +173,13 @@ collect_repo_context() {
 # manifest aborts creation rather than publishing a misleading placeholder.
 generate_origins() {
   local owner="$1" repo="$2"
-  local script_dir origins_meta origins_content="" provenance_meta provenance_content=""
+  local script_dir provenance_meta provenance_content=""
 
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-  origins_meta=$(gh_get "${GH_API}/repos/${owner}/${repo}/contents/dep-graph/origins.md" 2>/dev/null) || origins_meta=""
-  if echo "$origins_meta" | jq -e '.content' > /dev/null 2>&1; then
-    origins_content=$(echo "$origins_meta" | jq -r '.content' | tr -d '\n' | base64 -d 2>/dev/null) || return 1
-    origins_content=$(echo "$origins_content" | sed '1{/^# /d}')
-  fi
-
+  # Only consume this repository's structured provenance manifest. The
+  # dep-graph/origins.md artifact is a generated stack-wide graph in FSA,
+  # not a repository-scoped Origins section, so it must not be copied here.
   provenance_meta=$(gh_get "${GH_API}/repos/${owner}/${repo}/contents/dep-graph/provenance.yml" 2>/dev/null) || provenance_meta=""
   if echo "$provenance_meta" | jq -e '.content' > /dev/null 2>&1; then
     local raw_yml
@@ -193,12 +190,8 @@ generate_origins() {
     }
   fi
 
-  if [[ -n "$provenance_content" && -n "$origins_content" ]]; then
-    printf '%s\n\n---\n\n%s\n' "$provenance_content" "$origins_content"
-  elif [[ -n "$provenance_content" ]]; then
+  if [[ -n "$provenance_content" ]]; then
     printf '%s\n' "$provenance_content"
-  elif [[ -n "$origins_content" ]]; then
-    printf '%s\n' "$origins_content"
   else
     printf '%s\n' "_No Origins data is published for this repository._"
   fi
