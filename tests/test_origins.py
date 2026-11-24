@@ -208,3 +208,15 @@ def test_readme_origins_nested_gitlab_ui_url_resolves_to_project_root():
     assert [(item["host"], item["slug"], item["url"]) for item in records] == [
         ("gitlab", "group/subgroup/project", "https://gitlab.com/group/subgroup/project")
     ]
+
+
+def test_unhashable_yaml_mapping_keys_fail_with_validation_error(tmp_path):
+    path = tmp_path / "unhashable-key.yml"
+    path.write_text(
+        "? [nested, key]\\n"
+        ": value\\n"
+        "influences: []\\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(OriginsValidationError, match="scalar/hashable"):
+        load_manifest(path)
