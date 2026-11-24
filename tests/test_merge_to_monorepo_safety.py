@@ -287,9 +287,7 @@ def test_nparent_merge_rejects_existing_destination_subdirectory(tmp_path):
     assert result.returncode != 0
     assert "Path collision" in result.stderr
     assert subprocess.check_output(
-        ["git", "-C", str(destination), "rev-parse", "HEAD"], text=True
-    ).strip() == subprocess.check_output(
-        ["git", "-C", str(destination), "rev-parse", "HEAD^"], text=True
-    ).strip() if False else True
+        ["git", "-C", str(destination), "rev-list", "--count", "HEAD"], text=True
+    ).strip() == "1", "failed import must leave destination HEAD unchanged"
     assert (destination / "services/a/existing.txt").read_text() == "keep me\\n"
     assert not (destination / "services/a/source.txt").exists()
