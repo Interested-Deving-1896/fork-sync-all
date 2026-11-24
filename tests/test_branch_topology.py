@@ -89,7 +89,7 @@ class TopologyTests(unittest.TestCase):
         def fixture(url, token=None):
             if url.endswith("/repos/owner/repo"):
                 return {"default_branch": "main"}
-            if "page=1" in url:
+            if url.endswith("/pulls?state=open&per_page=100&page=1"):
                 # A short page is a valid pagination terminator. Return a full
                 # page so discovery must request page two and preserve its error.
                 return [{"number": n, "base": {}, "head": {}} for n in range(1, 101)]
