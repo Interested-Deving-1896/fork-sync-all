@@ -6,6 +6,7 @@ This tool never calls a model, retrieves repository context, or executes actions
 from __future__ import annotations
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -26,13 +27,14 @@ def valid_value(value: Any, kind: str) -> bool:
     if kind == "integer":
         return isinstance(value, int) and not isinstance(value, bool)
     if kind == "number":
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
     if kind == "boolean":
         return isinstance(value, bool)
     return False
 
 def validate_registry(data: Any) -> dict[str, dict[str, Any]]:
-    if not isinstance(data, dict) or data.get("schema_version") != 1:
+    version = data.get("schema_version") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or isinstance(version, bool) or not isinstance(version, int) or version != 1:
         raise PromptError("registry must be an object with schema_version=1")
     prompts = data.get("prompts")
     if not isinstance(prompts, list):
