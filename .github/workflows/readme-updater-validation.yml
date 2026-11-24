@@ -30,6 +30,12 @@ jobs:
           bash -n scripts/includes/readme-badges.sh
           bash -n scripts/includes/readme-llm.sh
 
+      - name: Smoke-test README badge helper initialization
+        shell: bash
+        run: |
+          source scripts/includes/readme-badges.sh
+          test -n "$README_AGENT_BADGE_MARKER"
+
       - name: Install ShellCheck
         run: |
           sudo apt-get update
