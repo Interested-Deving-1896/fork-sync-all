@@ -30,6 +30,7 @@ GITHUB_OWNER="${GITHUB_OWNER:-Interested-Deving-1896}"
 APPLY_CHANGES="${APPLY_CHANGES:-false}"
 DRY_RUN="${DRY_RUN:-true}"
 [[ "$APPLY_CHANGES" == "true" || "$APPLY_CHANGES" == "false" ]] || { echo "APPLY_CHANGES must be true or false" >&2; exit 1; }
+[[ "$DRY_RUN" == "true" || "$DRY_RUN" == "false" ]] || { echo "DRY_RUN must be true or false" >&2; exit 1; }
 [[ "$APPLY_CHANGES" == "true" ]] || DRY_RUN="true"
 
 API="https://api.github.com"
