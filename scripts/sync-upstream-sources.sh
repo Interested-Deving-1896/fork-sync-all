@@ -20,7 +20,8 @@
 #   GITHUB_OWNER  — org that holds the forks (default: Interested-Deving-1896)
 #
 # Optional env vars:
-#   DRY_RUN       — set to "true" to report without syncing (default: false)
+#   APPLY_CHANGES — explicit authorization for mutations (default: false)
+#   DRY_RUN       — set to "true" to report without syncing (default: true)
 
 set -uo pipefail
 
