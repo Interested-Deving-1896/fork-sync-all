@@ -336,7 +336,7 @@ _check_github_repo() {
   (( checked++ )) || true
   local observation
   observation=$(python3 -m scripts.observe_commit_lifecycle \
-    --provider github --repository "$full_repo" --commit-sha "$sha" \\
+    --provider github --repository "$full_repo" --commit-sha "$sha" \
     --github-api-root "$API_URL" 2>/dev/null || true)
   _append_lifecycle_result "$observation" "$repo" "$full_repo" github \
     "$default_branch" "$sha" "$commit_url"
