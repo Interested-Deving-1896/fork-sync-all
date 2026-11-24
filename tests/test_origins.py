@@ -84,7 +84,8 @@ https://github.com/ignored/not-an-origin
 - duplicate https://github.com/example/source.
 - [Internal](https://github.com/Interested-Deving-1896/engine)
 - [KDE](https://invent.kde.org/frameworks/extra-cmake-modules)
-- [GitLab](https://gitlab.com/group/project)
+- [GitLab](https://gitlab.com/group/subgroup/project)
+- [GitLab tree URL](https://gitlab.com/group/subgroup/tree-project/-/tree/main)
 - [OSP GitLab](https://gitlab.com/openos-project/internal/project)
 ## Build
 https://github.com/ignored/after-section
@@ -92,7 +93,8 @@ https://github.com/ignored/after-section
     records = extract_readme_references(markdown)
     assert [(item["host"], item["slug"]) for item in records] == [
         ("github", "Example/Source"),
-        ("gitlab", "group/project"),
+        ("gitlab", "group/subgroup/project"),
+        ("gitlab", "group/subgroup/tree-project"),
         ("internal", "Interested-Deving-1896/engine"),
         ("kde", "frameworks/extra-cmake-modules"),
     ]
@@ -103,12 +105,12 @@ def test_readme_origins_external_only_preserves_sync_exclusions():
 
     markdown = """## Origins
 https://github.com/Interested-Deving-1896/internal
-https://gitlab.com/openos-project/private/repo
-https://gitlab.com/third-party/project
+https://gitlab.com/openos-project/private/nested/repo
+https://gitlab.com/third-party/subgroup/project
 """
     records = extract_readme_references(markdown, external_only=True)
     assert [(item["host"], item["slug"]) for item in records] == [
-        ("gitlab", "third-party/project"),
+        ("gitlab", "third-party/subgroup/project"),
     ]
 
 
@@ -188,3 +190,15 @@ def test_render_markdown_escapes_provenance_table_content():
     assert "| A \\| B second line (" in rendered
     assert "path/with\\\`tick" in rendered
     assert "note \\| detail continued" in rendered
+
+
+
+def test_readme_origins_nested_gitlab_ui_url_resolves_to_project_root():
+    from readme_origins import extract_readme_references
+
+    records = extract_readme_references(
+        "## Origins\\nhttps://gitlab.com/group/subgroup/project/-/tree/main\\n"
+    )
+    assert [(item["host"], item["slug"], item["url"]) for item in records] == [
+        ("gitlab", "group/subgroup/project", "https://gitlab.com/group/subgroup/project")
+    ]
