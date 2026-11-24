@@ -56,9 +56,17 @@ def validate_registry(data: Any) -> dict[str, dict[str, Any]]:
         status = prompt.get("status")
         if not isinstance(status, str) or status not in {"active", "deprecated"}:
             raise PromptError(f"{where}.status must be active or deprecated")
+        owner = prompt.get("owner")
+        if not isinstance(owner, str) or not owner.strip():
+            raise PromptError(f"{where}.owner must be a non-empty string")
+        tags = prompt.get("tags")
+        if not isinstance(tags, list) or not all(isinstance(tag, str) and tag.strip() for tag in tags):
+            raise PromptError(f"{where}.tags must be an array of non-empty strings")
+        if len(tags) != len(set(tags)):
+            raise PromptError(f"{where}.tags must be unique")
         if len(prompt["template"]) > MAX_PROMPT_CHARS:
             raise PromptError(f"{key} template exceeds size limit")
-        parameters = prompt.get("parameters", [])
+        parameters = prompt.get("parameters")
         if not isinstance(parameters, list):
             raise PromptError(f"{where}.parameters must be an array")
         names: set[str] = set()
