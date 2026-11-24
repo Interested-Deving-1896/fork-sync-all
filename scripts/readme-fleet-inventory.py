@@ -151,8 +151,9 @@ def build_inventory(consumers: list[dict[str, Any]], imports: list[dict[str, Any
             elif template["disabled"]:
                 row["classification"] = "disabled-consumer"
             elif tier == "managed":
-                row["classification"] = "writable-template-consumer"
-                row["write_authority"] = "template-sync-only"
+                row["classification"] = "managed-template-consumer"
+                # sync-template.sh globally excludes README.md.
+                row["write_authority"] = "non-readme-template-files-only"
             else:
                 row["classification"] = "unresolved"
                 row["findings"].append(f"unknown template tier: {tier}")
@@ -181,10 +182,13 @@ def build_inventory(consumers: list[dict[str, Any]], imports: list[dict[str, Any
                 row["classification"] = "unresolved"
                 row["write_authority"] = "none"
         if row["template"] and row["profile_role"] in {"content-source", "generated-consumer"}:
-            row["findings"].append("profile subsystem ownership overlaps template consumer registry")
-            if row["classification"] == "writable-template-consumer":
-                row["classification"] = "unresolved"
-                row["write_authority"] = "none"
+            row["findings"].append("profile subsystem is the README owner; template sync excludes README.md")
+            row["write_authority"] = "none"
+            row["classification"] = (
+                "canonical-profile-content-source"
+                if row["profile_role"] == "content-source"
+                else "generated-profile-consumer"
+            )
 
     projects = sorted(rows.values(), key=lambda item: item["repository"].casefold())
     counts: dict[str, int] = defaultdict(int)
