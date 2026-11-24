@@ -35,6 +35,12 @@ The first executable slice is now part of this proposal branch:
   validator/normalizer. `scripts/update-readmes.sh` now uses it instead of a
   separate permissive YAML parser and refuses to rewrite a README when the
   structured provenance is invalid.
+- `scripts/create-readmes.sh` and `scripts/update-readmes.sh` now render README
+  Origins only from the target repository's validated `dep-graph/provenance.yml`.
+  Generated `dep-graph/origins.md` graph artifacts are presentation outputs, not
+  repository-level provenance inputs, and are not copied into README Origins.
+  Missing structured provenance produces a neutral no-data statement; malformed
+  structured provenance aborts the README operation rather than falling back.
 - Regression tests cover section boundaries, GitHub/KDE/GitLab references,
   internal owner classification, duplicate links, and the sync exclusions.
 - Validate Config runs the manifest validator and parser unit tests.
