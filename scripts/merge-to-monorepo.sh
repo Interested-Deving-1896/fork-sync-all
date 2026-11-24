@@ -154,32 +154,12 @@ setup_monorepo() {
   if [[ -n "$MONOREPO_URL" ]]; then
     info "Cloning existing monorepo: ${MONOREPO_URL} ..."
     local auth_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
-    git clone "$auth_url" "$mono_dir" 2>&1 | sanitize \
-      || error "Destination clone failed; refusing to continue"
-    if ! git -C "$mono_dir" rev-parse --verify "$MONOREPO_BRANCH" >/dev/null 2>&1; then
-      git -C "$mono_dir" checkout -b "$MONOREPO_BRANCH" \
-        || error "Unable to create destination branch ${MONOREPO_BRANCH}"
-    else
-      git -C "$mono_dir" checkout "$MONOREPO_BRANCH" \
-        || error "Unable to check out destination branch ${MONOREPO_BRANCH}"
-    fi
+  if git -C "$mono_dir" remote get-url origin >/dev/null 2>&1; then
+    git -C "$mono_dir" remote set-url origin "$auth_url" \
+      || error "Unable to configure destination origin"
   else
-    # Build and validate the complete import locally before creating any
-    # remote repository. A merge failure must not leave an empty GitHub repo.
-    info "Preparing a local destination; remote creation is deferred until validation succeeds."
-    git init --quiet --initial-branch="$MONOREPO_BRANCH" "$mono_dir" \
-      || error "Unable to initialize local destination repository"
-    git -C "$mono_dir" config user.name "Fork-Sync-All Importer"
-    git -C "$mono_dir" config user.email "fork-sync-all-importer@users.noreply.github.com"
-    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" \
-      || error "Unable to initialize local destination repository"
-  fi
-
-  if ! git -C "$mono_dir" rev-parse HEAD >/dev/null 2>&1; then
-    git -C "$mono_dir" config user.name "Fork-Sync-All Importer"
-    git -C "$mono_dir" config user.email "fork-sync-all-importer@users.noreply.github.com"
-    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" \
-      || error "Unable to initialize destination repository"
+    git -C "$mono_dir" remote add origin "$auth_url" \
+      || error "Unable to configure destination origin"
   fi
 }
 
