@@ -8,6 +8,18 @@ The Prompt Engine is a provider-neutral catalogue and preview layer for reusable
 
 This foundation provides a versioned JSON catalogue, schema, deterministic offline validator/renderer, and example prompts. The CLI supports `validate`, `render` (pinned ID and version with typed JSON parameters), and `ad-hoc` (free-text preview). Output is a preview envelope with `execution_requested=false`, `authorization=not_evaluated`, and no backend. It does not call an LLM, fetch context, access credentials, or invoke tools/workflows.
 
+## CLI examples
+
+```bash
+python3 scripts/prompt_engine.py validate --registry config/prompt-engine/catalogue.json
+python3 scripts/prompt_engine.py render --registry config/prompt-engine/catalogue.json \
+  --id repository.health.read-only --version 1.0.0 \
+  --params '{"repository":"owner/repo"}'
+python3 scripts/prompt_engine.py ad-hoc --text "Review this architecture proposal"
+```
+
+A future textbox/API adapter can call the same ad-hoc preview contract; this phase intentionally stops before backend invocation.
+
 ## Catalogue contract
 
 - Stable prompt IDs and immutable semantic versions.
@@ -28,7 +40,7 @@ Read-only context retrieval, repository writes, branch updates, workflow dispatc
 2. Deterministic Template Renderer.
 3. UI/API invocation surface with predefined selection and ad-hoc textbox.
 4. Explicitly scoped, read-only Context Resolver.
-5. Provider-neutral Backend Router.
+5. Provider-neutral Backend Router backed by the UAAPI/Multi-API contract. The existing `scripts/includes/llm.sh` targets GitHub Models directly and must not be treated as the sole provider-neutral backend.
 6. Policy adapter delegating to the canonical authorization boundary.
 7. Redacted Invocation Journal with prompt/version, caller, target, backend, policy result and outcome.
 8. Workflow/agent adapters that cannot bypass execution boundaries.
