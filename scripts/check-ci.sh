@@ -63,6 +63,13 @@ case "$PLATFORM" in
         GRAPHQL_URL="${API_URL}/graphql"
       fi
     fi
+    if [[ -z "${GITHUB_WEB_URL:-}" ]]; then
+      if [[ "$API_URL" == */api/v3 ]]; then
+        GITHUB_WEB_URL="${API_URL%/api/v3}"
+      else
+        GITHUB_WEB_URL="https://github.com"
+      fi
+    fi
     GH_TOKEN="$TOKEN"
     export GH_TOKEN
     SUBGROUPS_CONFIG="${SUBGROUPS_CONFIG:-${REPO_ROOT}/config/gitlab-subgroups.yml}"
@@ -354,7 +361,7 @@ _check_github_repo() {
   local full_repo="${TARGET_ORG}/${repo}"
   local default_branch="${_BRANCH_CACHE[$repo]:-main}"
   local sha="${_SHA_CACHE[$repo]:-}"
-  local commit_url="https://github.com/${full_repo}/commit/${sha}"
+  local commit_url="${GITHUB_WEB_URL}/${full_repo}/commit/${sha}"
 
   (( checked++ )) || true
   local observation
