@@ -68,6 +68,18 @@ jobs:
           targets=$(python3 scripts/list-ci-targets.py ${args})
           echo "targets=${targets}" >> "$GITHUB_OUTPUT"
 
+      - name: Fail closed when quota prevents verification
+        if: steps.quota.outputs.skip == 'true'
+        run: |
+          echo "::error::CI verification skipped because API quota is below the required threshold."
+          exit 2
+
+      - name: Fail closed when no targets are available
+        if: steps.quota.outputs.skip == 'false' && (steps.load.outputs.targets == '[]' || steps.load.outputs.targets == '')
+        run: |
+          echo "::error::CI verification has no configured targets; no repositories were checked."
+          exit 2
+
   check:
     name: "CI check: ${{ matrix.target.id }}"
     needs: matrix
@@ -98,15 +110,23 @@ jobs:
         run: |
           source scripts/includes/quota-instrument.sh
           qi_begin
+          set +e
           bash scripts/check-ci.sh > /tmp/ci-results-${{ matrix.target.id }}.json
+          check_status=$?
+          set -e
           bash scripts/check-osp-ci-summary.sh /tmp/ci-results-${{ matrix.target.id }}.json
-          count=$(bash scripts/check-osp-ci-summary.sh /tmp/ci-results-${{ matrix.target.id }}.json --count)
-          echo "failing_count=${count}" >> "$GITHUB_OUTPUT"
+          non_green_count=$(bash scripts/check-osp-ci-summary.sh /tmp/ci-results-${{ matrix.target.id }}.json --count)
+          failure_count=$(bash scripts/check-osp-ci-summary.sh /tmp/ci-results-${{ matrix.target.id }}.json --failure-count)
+          echo "non_green_count=${non_green_count}" >> "$GITHUB_OUTPUT"
+          echo "failure_count=${failure_count}" >> "$GITHUB_OUTPUT"
+          echo "check_status=${check_status}" >> "$GITHUB_OUTPUT"
           qi_end
+          exit "$check_status"
 
       - name: Trigger resolver for failing repos
         if: >-
-          steps.check.outputs.failing_count != '0' &&
+          always() &&
+          steps.check.outputs.failure_count != '0' &&
           inputs.dry_run != true &&
           github.event.inputs.dry_run != 'true'
         env:
@@ -124,8 +144,12 @@ jobs:
             || echo "Failed to dispatch resolver -- check quota and token."
 
       - name: All green
-        if: steps.check.outputs.failing_count == '0'
-        run: echo "All repos in ${{ matrix.target.id }} are green on their default branch."
+        if: steps.check.outputs.non_green_count == '0' && steps.check.outputs.check_status == '0'
+        run: echo "All repos in ${{ matrix.target.id }} have complete, verified-success evidence."
+
+      - name: Pending or unverified evidence (no resolver retry)
+        if: always() && steps.check.outputs.non_green_count != '0' && steps.check.outputs.failure_count == '0'
+        run: echo "::warning::One or more repositories are pending or unverified; automatic failure resolution was not dispatched."
 
       - name: Write summary
         if: always()
