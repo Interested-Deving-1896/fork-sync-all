@@ -177,7 +177,12 @@ def test_render_origins_cli_uses_shared_validation_and_rejects_duplicate_keys():
 
 
 def test_render_markdown_escapes_provenance_table_content():
-    from render_origins import render_markdown
+    script = ROOT / "scripts/render-origins.py"
+    spec = importlib.util.spec_from_file_location("render_origins", script)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    render_markdown = module.render_markdown
 
     model = normalize_manifest({
         "influences": [{
@@ -213,9 +218,9 @@ def test_readme_origins_nested_gitlab_ui_url_resolves_to_project_root():
 def test_unhashable_yaml_mapping_keys_fail_with_validation_error(tmp_path):
     path = tmp_path / "unhashable-key.yml"
     path.write_text(
-        "? [nested, key]\\n"
-        ": value\\n"
-        "influences: []\\n",
+        "? [nested, key]\n"
+        ": value\n"
+        "influences: []\n",
         encoding="utf-8",
     )
     with pytest.raises(OriginsValidationError, match="scalar/hashable"):
