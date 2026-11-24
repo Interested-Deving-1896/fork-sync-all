@@ -149,19 +149,61 @@ print(target)
 ' "$BRANCH_MAP" "$src" "$MONOREPO_BRANCH"
 }
 
+# ── Destination identity and permission validation ────────────────────────────
+
+DESTINATION_EXISTS=false
+
+validate_existing_destination() {
+  local repo_json="$1"
+  python3 -c '
+import json, sys
+repo = json.load(sys.stdin)
+expected_owner, expected_name = sys.argv[1:3]
+owner = (repo.get("owner") or {}).get("login", "")
+name = repo.get("name", "")
+permissions = repo.get("permissions") or {}
+can_push = any(permissions.get(key) is True for key in ("push", "maintain", "admin"))
+if owner.casefold() != expected_owner.casefold():
+    raise SystemExit("destination owner does not match MONOREPO_OWNER")
+if name.casefold() != expected_name.casefold():
+    raise SystemExit("destination name does not match MONOREPO_NAME")
+if repo.get("archived") or repo.get("disabled"):
+    raise SystemExit("destination repository is archived or disabled")
+if not can_push:
+    raise SystemExit("token does not have confirmed destination push permission")
+' "$MONOREPO_OWNER" "$MONOREPO_NAME" <<< "$repo_json" \
+    || error "Destination identity/state/permission validation failed"
+}
+
 # ── Monorepo setup ────────────────────────────────────────────────────────────
 
 setup_monorepo() {
   local mono_dir="$1"
+  local repo_json api_message explicit_owner explicit_name
 
-  # If the auto-create target already exists, clone it read-only before
-  # constructing the import; creation remains deferred until after validation.
-  if [[ -z "$MONOREPO_URL" ]]; then
-    local existing_name
-    existing_name=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null \
-      | python3 -c "import json,sys; print(json.load(sys.stdin).get(\"name\",\"\"))" 2>/dev/null || echo "")
-    if [[ -n "$existing_name" ]]; then
+  # Resolve the exact destination before cloning. Explicit URLs must match the
+  # configured owner/name; existing repositories must be writable and active.
+  if [[ -n "$MONOREPO_URL" ]]; then
+    [[ "$MONOREPO_URL" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)(\.git)?$ ]] \
+      || error "MONOREPO_URL must be an HTTPS github.com owner/repository URL"
+    explicit_owner="${BASH_REMATCH[1]}"
+    explicit_name="${BASH_REMATCH[2]}"
+    [[ "${explicit_owner,,}" == "${MONOREPO_OWNER,,}" && "${explicit_name,,}" == "${MONOREPO_NAME,,}" ]] \
+      || error "MONOREPO_URL owner/name must match MONOREPO_OWNER and MONOREPO_NAME"
+    repo_json=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null) \
+      || error "Unable to verify explicit destination repository"
+    validate_existing_destination "$repo_json"
+    DESTINATION_EXISTS=true
+  else
+    if repo_json=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null); then
+      validate_existing_destination "$repo_json"
+      DESTINATION_EXISTS=true
       MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
+    else
+      api_message=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("message",""))' <<< "$repo_json" 2>/dev/null || echo "")
+      [[ "$api_message" == "Not Found" ]] \
+        || error "Unable to determine whether destination repository exists (API message: ${api_message:-unknown})"
+      DESTINATION_EXISTS=false
     fi
   fi
 
@@ -200,22 +242,19 @@ setup_monorepo() {
 prepare_destination_remote() {
   local mono_dir="$1"
 
-  if [[ -z "$MONOREPO_URL" ]]; then
+  if [[ "$DESTINATION_EXISTS" != "true" ]]; then
     info "Creating destination repository after local merge validation: ${MONOREPO_OWNER}/${MONOREPO_NAME}"
-    local exists
-    exists=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null \
-      | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
-    if [[ -z "$exists" ]]; then
-      local create_response
-      create_response=$(gh_create_repo "${MONOREPO_OWNER}" "${MONOREPO_NAME}" "${MONOREPO_PRIVATE}") \
-        || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}; refusing to publish"
-      local created_owner
-      created_owner=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("owner",{}).get("login",""))' <<< "$create_response")
-      [[ "$created_owner" == "$MONOREPO_OWNER" ]] \
-        || error "Repository creation owner mismatch (expected ${MONOREPO_OWNER}, got ${created_owner:-unknown})"
-      sleep 3
-    fi
+    local create_response created_owner created_name created_private
+    create_response=$(gh_create_repo "${MONOREPO_OWNER}" "${MONOREPO_NAME}" "${MONOREPO_PRIVATE}") \
+      || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}; refusing to publish"
+    created_owner=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("owner",{}).get("login",""))' <<< "$create_response")
+    created_name=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("name",""))' <<< "$create_response")
+    created_private=$(python3 -c 'import json,sys; print(str(json.load(sys.stdin).get("private",False)).lower())' <<< "$create_response")
+    [[ "${created_owner,,}" == "${MONOREPO_OWNER,,}" && "${created_name,,}" == "${MONOREPO_NAME,,}" && "$created_private" == "$MONOREPO_PRIVATE" ]] \
+      || error "Repository creation identity/privacy mismatch; refusing to publish"
+    DESTINATION_EXISTS=true
     MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
+    sleep 3
   fi
 
   local auth_url="${MONOREPO_URL/https:\\/\\//https://${GH_TOKEN}@}"
