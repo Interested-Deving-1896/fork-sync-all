@@ -38,6 +38,8 @@ TARGET_ID="${TARGET_ID:-${PLATFORM}/${TARGET_ORG}}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+export PYTHONPATH
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 info() { echo "[check-ci:${TARGET_ID}] $*" >&2; }
