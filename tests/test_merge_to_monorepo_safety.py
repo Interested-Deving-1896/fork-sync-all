@@ -383,13 +383,13 @@ def test_sequential_merge_imports_source_and_tracks_mapped_branch(tmp_path):
         + extract("sequential_merge")
         + '\nsequential_merge "$1" "$2" "services/a" "https://github.com/example/source"\n'
         + "declare -p publish_branches\n"
-        + 'declare -p publish_branches\\n'
+
     )
     result = subprocess.run(
         ["bash", "-c", command, "_", str(destination), str(source)],
         capture_output=True,
         text=True,
-        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "BRANCH_MAP": '{"develop":"release/1.0"}'},
     )
     assert result.returncode == 0, result.stderr
     assert 'declare -a publish_branches=([0]="main" [1]="release/1.0")' in result.stdout
