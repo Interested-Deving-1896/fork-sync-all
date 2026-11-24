@@ -36,7 +36,9 @@ def run_cli(payload):
 def test_cli_preflight_reads_stdin_and_emits_json():
     result = run_cli(request())
     assert result.returncode == 0
-    assert json.loads(result.stdout)["status"] == "ready"
+    evaluated = json.loads(result.stdout)
+    assert evaluated["status"] == "ready_with_warnings"
+    assert evaluated["evidence"][0]["status"] == "declared"
     assert result.stderr == ""
 
 
@@ -114,3 +116,15 @@ def test_cli_does_not_create_or_modify_request_file(tmp_path):
     assert result.returncode == 0
     assert source.read_bytes() == before
     assert json.loads(result.stdout)["authority"]["mutation_performed"] is False
+
+
+
+def test_cli_downgrades_caller_asserted_observed_and_approved_evidence():
+    payload = request()
+    payload["evidence"][0]["status"] = "human_approved"
+    result = run_cli(payload)
+    assert result.returncode == 0
+    evaluated = json.loads(result.stdout)
+    assert evaluated["evidence"][0]["status"] == "declared"
+    assert evaluated["status"] == "ready_with_warnings"
+    assert "independent verification required" in evaluated["evidence"][0]["summary"]

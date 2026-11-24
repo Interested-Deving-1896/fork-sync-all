@@ -45,7 +45,7 @@
         "operation_id": {"$ref": "#/$defs/nonEmptyString"},
         "operation_type": {"$ref": "#/$defs/nonEmptyString"},
         "target": {"$ref": "#/$defs/nonEmptyString"}, "revision": {"$ref": "#/$defs/nonEmptyString"},
-        "status": {"enum": ["ready", "ready_with_warnings", "blocked", "incomplete", "unavailable"]},
+        "status": {"enum": ["ready", "ready_with_warnings", "blocked", "incomplete", "unavailable", "unsupported"]},
         "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
         "coverage": {"type": "object"},
         "blockers": {"type": "array", "items": {"type": "string"}},

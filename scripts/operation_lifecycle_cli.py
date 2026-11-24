@@ -23,7 +23,22 @@ def _collect_evidence(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     evidence = payload.get("evidence", [])
     if not isinstance(evidence, list):
         raise operation_lifecycle.ContractError("evidence must be an array")
-    combined = list(evidence)
+    # Direct CLI evidence is an untrusted caller assertion, not an authenticated
+    # provider observation. Only a future trusted collector/attestation path may
+    # preserve observed or human_approved states.
+    combined = []
+    for index, item in enumerate(evidence):
+        if not isinstance(item, Mapping):
+            combined.append(item)
+            continue
+        record = dict(item)
+        if record.get("status") in {"observed", "human_approved"}:
+            record["status"] = "declared"
+            record.setdefault(
+                "summary",
+                "Caller-supplied evidence claim; independent verification required",
+            )
+        combined.append(record)
     snapshots = payload.get("evidence_snapshots", {})
     if not isinstance(snapshots, Mapping):
         raise operation_lifecycle.ContractError("evidence_snapshots must be an object")
