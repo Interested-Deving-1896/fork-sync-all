@@ -24,6 +24,6 @@ The workflow does not merge pull requests. It only updates branches that GitHub 
 - Conflict comments provide merge-only instructions; no force push or rebase is requested.
 - The workflow respects the repository's existing quota guard and Fork-Sync-All managed-mode guard.
 - PR discovery is fail-closed: any listing-page API error, malformed response/entry, or duplicate PR number aborts the entire pass before candidate processing. It never continues with a partial page set.
-- Before acting on a listed PR, the workflow re-fetches it and requires the state, head ref, exact head SHA, base ref, and draft state to match the discovery snapshot. A changed or uncertain candidate is skipped.
+- Before acting on a listed PR, the workflow re-fetches it and requires the state, head ref/SHA, base ref/SHA, and draft state to match the discovery snapshot. A changed or uncertain candidate is skipped.
 - Draft PRs remain skipped by default. Only a manual dispatch can explicitly set `skip_drafts: false`.
 - This automation never approves or merges a PR. It never rewrites branch history.
