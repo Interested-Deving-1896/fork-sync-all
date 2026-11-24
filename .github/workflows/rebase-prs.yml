@@ -142,6 +142,9 @@ jobs:
           POST_COMMENTS: ${{ inputs.post_comments == false && 'false' || 'true' }}
           MIN_QUOTA: "500"
           BUDGET_MINUTES: "25"
+          # Quota exhaustion waits for the next scheduled/Validate Config run;
+          # this updater must not self-dispatch or write lifecycle variables.
+          PR_LIFECYCLE_DRY: "true"
         run: bash scripts/rebase-prs.sh
 
       - name: Write summary
