@@ -32,7 +32,6 @@ case "$PROFILE" in
 esac
 
 OWNER="Interested-Deving-1896"
-REPO="fork-sync-all"
 WORKFLOW="update-readmes.yml"
 API="https://api.github.com"
 
@@ -125,18 +124,21 @@ for (( i=0; i<total; i+=BATCH_SIZE )); do
 
   echo "  Batch ${batch_num}: ${repos_input}"
 
-  payload=$(python3 -c "
-import json, sys
+  payload=$(python3 - "$repos_input" "$DRY_RUN" <<'PYEOF'
+import json
+import sys
+
 print(json.dumps({
-  'ref': 'main',
-  'inputs': {
-    'repos': ${repos_input@Q},
-    'priority_only': 'false',
-    'dry_run': '${DRY_RUN}',
-    'force_rewrite': 'false'
-  }
+    "ref": "main",
+    "inputs": {
+        "repos": sys.argv[1],
+        "priority_only": "false",
+        "dry_run": sys.argv[2],
+        "force_rewrite": "false",
+    },
 }))
-")
+PYEOF
+)
 
   response=$(curl -s -w "\n%{http_code}" \
     -X POST \
