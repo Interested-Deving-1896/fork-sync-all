@@ -158,3 +158,14 @@ def test_new_mapped_branches_start_from_configured_baseline():
     sequential = IMPORTER.split("sequential_merge() {", 1)[1].split("# ── Main", 1)[0]
     assert 'checkout -b "$dest_branch" "$MONOREPO_BRANCH"' in sequential
     assert "whichever mapped branch happened to be processed immediately before" in sequential
+
+def test_nparent_ref_and_checkout_updates_fail_closed():
+    nparent = IMPORTER.split("nparent_merge() {", 1)[1].split("# ── Sequential merge", 1)[0]
+    assert 'write-tree 2>/dev/null)' in nparent
+    assert 'Unable to write N-parent merge tree' in nparent
+    assert 'Unable to create N-parent merge commit' in nparent
+    assert 'update-ref "refs/heads/${MONOREPO_BRANCH}" "$commit_sha" "$mono_head"' in nparent
+    assert 'Unable to update N-parent destination branch' in nparent
+    assert 'checkout --force "$MONOREPO_BRANCH"' in nparent
+    assert 'Unable to check out completed N-parent destination branch' in nparent
+    assert 'checkout "$MONOREPO_BRANCH" -- 2>/dev/null || true' not in nparent
