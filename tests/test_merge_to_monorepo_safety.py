@@ -193,3 +193,22 @@ def test_lfs_payloads_are_staged_and_uploaded_before_git_ref_publication():
     lfs_section = IMPORTER[lfs_push:git_push]
     assert "error" in lfs_section
     assert "refusing destination ref publication" in lfs_section
+
+
+def test_importer_and_workflow_default_to_non_publishing_dry_run():
+    workflow = (ROOT / ".github/workflows/merge-to-monorepo.yml").read_text()
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in IMPORTER
+    assert 'DRY_RUN must be true or false' in IMPORTER
+    assert 'dry_run:' in workflow
+    assert 'default: true' in workflow.split('      dry_run:', 1)[1].split('      ', 1)[0]
+    assert 'DRY_RUN: ${{ inputs.dry_run }}' in workflow
+
+    dry_run = IMPORTER.index('if [[ "$DRY_RUN" == "true" ]]')
+    remote_setup = IMPORTER.index('prepare_destination_remote "$mono_dir"')
+    lfs_upload = IMPORTER.index('git -C "$mono_dir" lfs push --all origin')
+    git_push = IMPORTER.index('git -C "$mono_dir" push origin')
+    mirror_dispatch = IMPORTER.index('add-mirror-repo.yml/dispatches')
+    assert dry_run < remote_setup < lfs_upload < git_push < mirror_dispatch
+    dry_run_section = IMPORTER[dry_run:remote_setup]
+    assert 'budget_report' in dry_run_section
+    assert 'exit 0' in dry_run_section
