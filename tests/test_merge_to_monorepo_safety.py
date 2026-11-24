@@ -518,3 +518,68 @@ def test_destination_validation_requires_matching_identity_active_repo_and_push_
     assert validate(no_push).returncode != 0
     archived = '{"owner":{"login":"expected-owner"},"name":"expected-repo","archived":true,"permissions":{"push":true}}'
     assert validate(archived).returncode != 0
+
+
+def test_missing_lfs_payload_blocks_destination_git_ref_publication(tmp_path):
+    import os
+    import re
+    import shutil
+    import subprocess
+
+    if not shutil.which("git-lfs"):
+        import pytest
+        pytest.skip("git-lfs is not installed")
+
+    destination = tmp_path / "destination"
+    remote = tmp_path / "destination.git"
+    subprocess.run(["git", "init", "--bare", str(remote)], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    subprocess.run(["git", "--git-dir", str(remote), "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
+    subprocess.run(["git", "init", "--initial-branch=main", str(destination)], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(destination), *args], check=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    git("config", "user.name", "LFS Failure Test")
+    git("config", "user.email", "lfs-failure@example.invalid")
+    git("lfs", "install", "--local")
+    git("lfs", "track", "*.bin")
+    (destination / "payload.bin").write_bytes(os.urandom(32 * 1024))
+    git("add", ".gitattributes", "payload.bin")
+    git("commit", "-m", "add LFS payload")
+    git("remote", "add", "origin", str(remote))
+    shutil.rmtree(destination / ".git/lfs/objects")
+
+    stage = IMPORTER.split("# Stage and verify LFS payloads locally.", 1)[1].split(
+        "# Dry-run validates source preparation", 1
+    )[0]
+    push = IMPORTER.split("# Fast-forward-only push.", 1)[1].split('echo ""', 1)[0]
+    command = (
+        "set -o pipefail\n"
+        "error() { echo \\"$*\\" >&2; exit 99; }\n"
+        "sanitize() { cat; }\n"
+        "info() { :; }\n"
+        "USE_GIT_LFS=true\n"
+        'mono_dir="$1"\n'
+        "src_dirs=()\n"
+        "publish_branches=(main)\n"
+        + stage
+        + '\npush_refspecs=()\nfor branch_name in "${publish_branches[@]}"; do push_refspecs+=("refs/heads/${branch_name}:refs/heads/${branch_name}"); done\n'
+        + push
+    )
+    result = subprocess.run(
+        ["bash", "-c", command, "_", str(destination)],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1"},
+    )
+    assert result.returncode == 99, result.stderr
+    assert "Git LFS object verification failed" in result.stderr
+    refs = subprocess.run(
+        ["git", "--git-dir", str(remote), "show-ref"],
+        capture_output=True,
+        text=True,
+    )
+    assert refs.returncode != 0 and not refs.stdout.strip(), "failed LFS verification must publish no Git refs"
