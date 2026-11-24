@@ -3,7 +3,7 @@
     {
       "id": "markdown-link-engine",
       "path": "scripts/check-markdown-links.py",
-      "sha256": "d56ecabd0b9f2bedaf6b53159ba187026dca707be0eee191863b37586fb46549"
+      "sha256": "6ae58c58eeaf56603058c26f9f5a3fbd23d68a46aeed0aea1c302a201da0a11c"
     },
     {
       "id": "readme-policy-engine",
