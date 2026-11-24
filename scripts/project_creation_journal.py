@@ -54,10 +54,20 @@ def _fingerprint(plan: Any) -> str:
 class SQLiteCreationJournal:
     """SQLite-backed state journal suitable for a persistent local data path.
 
+    Legal state changes are deliberately narrow; compare-and-swap alone is not
+    sufficient because it would otherwise permit arbitrary state transitions.
     A database on ephemeral runner storage is not durable across runner loss.
     Production callers must supply a persistent, access-controlled path and
     protect it with normal filesystem/database backup controls.
     """
+
+    _ALLOWED_TRANSITIONS = {
+        "prepared": frozenset({"creation_started"}),
+        "creation_started": frozenset({"created", "reconciliation_required"}),
+        "created": frozenset({"verified", "reconciliation_required"}),
+        "verified": frozenset(),
+        "reconciliation_required": frozenset(),
+    }
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
@@ -141,6 +151,10 @@ class SQLiteCreationJournal:
 
     def advance(self, key: str, expected: str, target: str, error_code: str | None = None) -> bool:
         self._validate_key(key)
+        if expected not in self._ALLOWED_TRANSITIONS:
+            raise JournalError(f"unknown expected journal state: {expected!r}")
+        if target not in self._ALLOWED_TRANSITIONS[expected]:
+            raise JournalError(f"illegal journal transition: {expected!r} -> {target!r}")
         now = _now()
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")

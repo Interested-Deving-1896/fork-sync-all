@@ -5,6 +5,7 @@ from pathlib import Path
 from scripts.project_creation_engine import ProjectSpec, Template, ProjectSpecError, create_project
 from scripts.project_creation_journal import (
     IdempotencyConflict,
+    JournalError,
     SQLiteCreationJournal,
     create_project_with_journal,
 )
@@ -134,6 +135,17 @@ class ProjectCreationJournalTests(unittest.TestCase):
         result = self.run_create(adapter)
         self.assertEqual(result["status"], "conflict")
         self.assertEqual(adapter.create_calls, 0)
+
+    def test_advance_rejects_illegal_transitions_without_mutating_state(self):
+        adapter = FakeAdapter()
+        from scripts.project_creation_engine import build_plan
+        plan = build_plan(self.spec, self.template, adapter.capabilities())
+        self.journal.prepare("transition-key", plan)
+        with self.assertRaisesRegex(JournalError, "illegal journal transition"):
+            self.journal.advance("transition-key", "prepared", "verified")
+        with self.assertRaisesRegex(JournalError, "unknown expected journal state"):
+            self.journal.advance("unknown", "not-a-state", "verified")
+        self.assertEqual(self.journal.get("transition-key")["state"], "prepared")
 
     def test_journal_survives_reopening_database(self):
         adapter = FakeAdapter()
