@@ -8,6 +8,11 @@ name: Setup OSP Mirror Workflows
 # New repos imported to OSP from upstream are picked up automatically.
 # After setup, rewrites Interested-Deving-1896 references in OSP + OOC
 # mirror repos so URLs and comments point to the correct org.
+#
+# TEMPORARY GLOBAL DEFERRAL: the job below is intentionally disabled while
+# the source/target writer graph and downstream impact of prior runs are audited.
+# Do not remove this guard until the global authorization gate is verified and
+# the mirror deferral is explicitly lifted.
 
 on:
   schedule:
@@ -43,6 +48,9 @@ concurrency:
 
 jobs:
   setup:
+    # Keep the trigger registered for auditability, but prevent every entrypoint
+    # (schedule, workflow_run, and manual dispatch) from reaching any writer.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
