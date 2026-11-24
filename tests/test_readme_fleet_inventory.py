@@ -40,6 +40,28 @@ class FleetInventoryTests(unittest.TestCase):
         self.assertEqual(by_name["Interested-Deving-1896/protected-repo"]["write_authority"], "none")
         self.assertEqual(by_name["Interested-Deving-1896/paused-repo"]["write_authority"], "none")
 
+    def test_managed_template_tier_does_not_grant_readme_write_access(self):
+        report = build_inventory(
+            [{"name": "managed-repo", "tier": "managed"}], [],
+            {"source": {"namespace": "Interested-Deving-1896"}, "projects": []},
+            {"projects": {}},
+        )
+        item = report["projects"][0]
+        self.assertEqual(item["classification"], "managed-template-consumer")
+        self.assertEqual(item["write_authority"], "non-readme-template-files-only")
+
+    def test_profile_source_remains_profile_owned_when_template_registered(self):
+        report = build_inventory(
+            [{"name": "Interested-Deving-1896", "tier": "managed", "profile": "readme-profile"}], [],
+            {"source": {"namespace": "Interested-Deving-1896"}, "projects": []},
+            {"projects": {"profile": {"namespace": "Interested-Deving-1896",
+                                      "project": "Interested-Deving-1896",
+                                      "role": "content-source"}}},
+        )
+        item = report["projects"][0]
+        self.assertEqual(item["classification"], "canonical-profile-content-source")
+        self.assertEqual(item["write_authority"], "none")
+
     def test_duplicate_consumer_declaration_is_reported(self):
         report = build_inventory(
             [{"name": "same"}, {"name": "same"}], [],
