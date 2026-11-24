@@ -1,6 +1,12 @@
 name: Monorepo Import Safety
 
 on:
+  push:
+    paths:
+      - 'scripts/merge-to-monorepo.sh'
+      - 'scripts/includes/gh-api.sh'
+      - 'tests/test_merge_to_monorepo_safety.py'
+      - '.github/workflows/monorepo-import-safety.yml'
   pull_request:
     branches: [main]
     paths:
