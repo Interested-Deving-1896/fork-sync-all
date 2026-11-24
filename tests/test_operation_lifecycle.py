@@ -119,9 +119,13 @@ def test_postflight_stale_evidence_is_unverifiable():
 def test_postflight_partial_and_failed_are_not_success():
     op = operation()
     pre = engine.evaluate_preflight(op, evidence())
-    partial = engine.evaluate_postflight(op, pre, evidence(), {"unit-tests": "passed"})
+    partial = engine.evaluate_postflight(
+        op, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "not_run"},
+        criteria_evidence={"unit-tests": ["ev-1"]},
+    )
     failed = engine.evaluate_postflight(
-        op, pre, evidence(), {"unit-tests": "failed", "artifact-digest": "passed"}
+        op, pre, evidence(), {"unit-tests": "failed", "artifact-digest": "passed"},
+        criteria_evidence={"artifact-digest": ["ev-2"]},
     )
     assert partial["status"] == "partial" and failed["status"] == "failed"
 
