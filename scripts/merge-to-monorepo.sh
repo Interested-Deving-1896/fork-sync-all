@@ -176,6 +176,10 @@ setup_monorepo() {
 
   git -C "$mono_dir" config user.name "Fork-Sync-All Importer"
   git -C "$mono_dir" config user.email "fork-sync-all-importer@users.noreply.github.com"
+  if ! git -C "$mono_dir" rev-parse HEAD >/dev/null 2>&1; then
+    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" \\
+      || error "Unable to initialize destination repository"
+  fi
 }
 
 # Create or connect the remote only after every local merge has validated.
