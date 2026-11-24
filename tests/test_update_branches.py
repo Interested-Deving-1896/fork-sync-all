@@ -73,6 +73,7 @@ def test_branch_refresh_workflow_is_scoped_and_scans_are_serialized() -> None:
     assert "REPO: ${{ github.repository }}" in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
     assert "github.event.repository.default_branch" in workflow
+    assert 'PR_LIFECYCLE_DRY: "true"' in workflow
 
 
 def _listing_pr(number: int = 1) -> dict[str, object]:
