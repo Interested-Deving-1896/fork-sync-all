@@ -20,9 +20,9 @@ def operation():
 def evidence():
     return [
         {"evidence_id": "ev-1", "kind": "source_revision", "status": "observed",
-         "source": "git", "revision": "a" * 40, "locator": "commit:a"},
+         "source": "git", "revision": "a" * 40, "locator": "commit:a", "digest": "1" * 64},
         {"evidence_id": "ev-2", "kind": "toolchain", "status": "observed",
-         "source": "manifest", "revision": "a" * 40, "locator": "toolchain.yml"},
+         "source": "manifest", "revision": "a" * 40, "locator": "toolchain.yml", "digest": "2" * 64},
     ]
 
 
@@ -84,10 +84,14 @@ def test_postflight_passes_only_when_all_criteria_have_supporting_evidence():
     op = operation()
     pre = engine.evaluate_preflight(op, evidence())
     result = engine.evaluate_postflight(
-        op, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "passed"}
+        op, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "passed"},
+        criteria_evidence={"unit-tests": ["ev-1"], "artifact-digest": ["ev-2"]},
     )
     assert result["status"] == "passed" and not result["follow_up_required"]
     assert result["authority"]["remediation_authorized"] is False
+    assert result["criterion_evidence"] == {
+        "unit-tests": ["ev-1"], "artifact-digest": ["ev-2"]
+    }
 
 
 def test_postflight_without_evidence_is_unverifiable():
@@ -115,9 +119,13 @@ def test_postflight_stale_evidence_is_unverifiable():
 def test_postflight_partial_and_failed_are_not_success():
     op = operation()
     pre = engine.evaluate_preflight(op, evidence())
-    partial = engine.evaluate_postflight(op, pre, evidence(), {"unit-tests": "passed"})
+    partial = engine.evaluate_postflight(
+        op, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "not_run"},
+        criteria_evidence={"unit-tests": ["ev-1"]},
+    )
     failed = engine.evaluate_postflight(
-        op, pre, evidence(), {"unit-tests": "failed", "artifact-digest": "passed"}
+        op, pre, evidence(), {"unit-tests": "failed", "artifact-digest": "passed"},
+        criteria_evidence={"artifact-digest": ["ev-2"]},
     )
     assert partial["status"] == "partial" and failed["status"] == "failed"
 
@@ -171,3 +179,37 @@ def test_postflight_cannot_pass_with_tampered_preflight_digest():
     )
     assert result["status"] == "failed"
     assert any("digest is missing or invalid" in item for item in result["deviations"])
+
+
+def test_postflight_passed_criterion_requires_bound_evidence():
+    op = operation()
+    pre = engine.evaluate_preflight(op, evidence())
+    result = engine.evaluate_postflight(
+        op, pre, evidence(), {"unit-tests": "passed", "artifact-digest": "passed"},
+        criteria_evidence={"unit-tests": ["ev-1"]},
+    )
+    assert result["status"] == "unverifiable"
+    assert result["unbound_criteria"] == ["artifact-digest"]
+
+
+def test_postflight_binding_requires_digest_and_current_observation():
+    op = operation()
+    pre = engine.evaluate_preflight(op, evidence())
+    records = evidence()
+    records[0].pop("digest")
+    result = engine.evaluate_postflight(
+        op, pre, records, {"unit-tests": "passed", "artifact-digest": "passed"},
+        criteria_evidence={"unit-tests": ["ev-1"], "artifact-digest": ["ev-2"]},
+    )
+    assert result["status"] == "unverifiable"
+    assert result["unbound_criteria"] == ["unit-tests"]
+
+
+def test_postflight_rejects_unknown_criterion_evidence_binding():
+    op = operation()
+    pre = engine.evaluate_preflight(op, evidence())
+    with pytest.raises(engine.ContractError, match="unknown criteria"):
+        engine.evaluate_postflight(
+            op, pre, evidence(), {"unit-tests": "passed"},
+            criteria_evidence={"not-a-criterion": ["ev-1"]},
+        )

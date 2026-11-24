@@ -54,7 +54,7 @@
       }
     },
     "postflightResult": {
-      "type": "object", "required": ["schema_version", "kind", "operation_id", "operation_type", "target", "revision", "status", "acceptance_criteria", "evidence", "follow_up_required", "result_digest"],
+      "type": "object", "required": ["schema_version", "kind", "operation_id", "operation_type", "target", "revision", "status", "acceptance_criteria", "criterion_evidence", "unbound_criteria", "evidence", "follow_up_required", "result_digest"],
       "properties": {
         "schema_version": {"const": "1.0"}, "kind": {"const": "postflight_result"},
         "operation_id": {"$ref": "#/$defs/nonEmptyString"},
@@ -62,6 +62,11 @@
         "target": {"$ref": "#/$defs/nonEmptyString"}, "revision": {"$ref": "#/$defs/nonEmptyString"},
         "status": {"enum": ["passed", "failed", "partial", "inconclusive", "unverifiable"]},
         "acceptance_criteria": {"type": "object"},
+        "criterion_evidence": {
+          "type": "object",
+          "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/nonEmptyString"}}
+        },
+        "unbound_criteria": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/nonEmptyString"}},
         "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
         "follow_up_required": {"type": "boolean"},
         "result_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
