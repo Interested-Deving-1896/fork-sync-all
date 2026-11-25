@@ -126,6 +126,41 @@ class OperationalEventAdapterTests(unittest.TestCase):
                          now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
         self.assertTrue(all(e["completeness"]["state"] == "partial" for e in events))
 
+
+    def test_runner_snapshot_emits_capacity_and_queue_events(self):
+        snapshot = {
+            "schema_version": 1, "observed_at": "2026-11-25T12:00:00Z",
+            "organization": "example-org", "health_state": "healthy",
+            "completeness": "complete", "quota_remaining": 321,
+            "counts": {"in_progress": 2, "queued": 4},
+            "oldest_queue_age_min": 7, "workflows": [{"workflow": "CI", "queued": 4}],
+            "collection_errors": []
+        }
+        events = convert(snapshot, "", now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
+        self.assertEqual([e["event_type"] for e in events], ["runner.capacity", "runner.queue"])
+        self.assertEqual(events[0]["status"], "success")
+        self.assertEqual(events[1]["status"], "queued")
+        self.assertEqual(events[0]["runner"]["queued_count"], 4)
+        self.assertEqual(events[0]["freshness"]["state"], "fresh")
+        self.assertEqual(events[0]["completeness"]["state"], "complete")
+        self.assertEqual(events[1]["attributes"]["workflow_group_count"], 1)
+
+    def test_partial_runner_snapshot_remains_unknown(self):
+        snapshot = {
+            "schema_version": 1, "observed_at": "2026-11-25T12:00:00Z",
+            "health_state": "unknown", "completeness": "partial",
+            "counts": {"in_progress": 0, "queued": 2},
+            "collection_errors": ["queued page failed"]
+        }
+        events = convert(snapshot, "", now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
+        self.assertTrue(all(e["status"] == "unknown" for e in events))
+        self.assertTrue(all(e["completeness"]["state"] == "partial" for e in events))
+        self.assertEqual(events[0]["collection_errors"], ["queued page failed"])
+
+    def test_runner_snapshot_requires_counts(self):
+        with self.assertRaises(ValueError):
+            convert({"schema_version": 1}, "")
+
     def test_missing_run_id_is_rejected(self):
         self.trace["trace"].pop("run_id")
         with self.assertRaises(ValueError):
