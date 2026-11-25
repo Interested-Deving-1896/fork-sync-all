@@ -58,6 +58,25 @@ SUMMARY="${GITHUB_STEP_SUMMARY:-}"
 FETCH_ERROR_FILE="$(mktemp)"
 trap 'rm -f "$FETCH_ERROR_FILE"' EXIT
 
+write_unknown_snapshot() {
+  [[ -z "${RUNNER_STATUS_JSON:-}" ]] && return 0
+  RUNNER_STATUS_MODE="$2" RUNNER_STATUS_MESSAGE="$3" python3 - <<'PYEOF'
+import datetime, json, os, pathlib
+snapshot = {
+    "schema_version": 1,
+    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+    "organization": os.environ.get("ORG", ""),
+    "fetch_mode": os.environ["RUNNER_STATUS_MODE"],
+    "health_state": "unknown", "completeness": "unavailable",
+    "quota_remaining": int(os.environ.get("RUNNER_STATUS_QUOTA", "0")),
+    "counts": {"in_progress": 0, "queued": 0}, "oldest_queue_age_min": 0,
+    "workflows": [], "in_progress": [], "queued": [],
+    "collection_errors": [os.environ["RUNNER_STATUS_MESSAGE"]]
+}
+p = pathlib.Path(os.environ["RUNNER_STATUS_JSON"]); p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+PYEOF
+}
 # ── Quota guard ───────────────────────────────────────────────────────────────
 # Check remaining quota before doing anything. Runner status is visibility-only;
 # it should not consume quota that other workflows need more urgently.
@@ -72,6 +91,7 @@ remaining=$(curl -sf \
 info "Quota remaining: ${remaining} (min required: ${MIN_QUOTA})"
 
 if [[ "$remaining" -lt "$MIN_QUOTA" ]]; then
+  RUNNER_STATUS_QUOTA="$remaining" write_unknown_snapshot "unknown" "skipped" "quota below configured minimum"
   warn "Quota too low (${remaining} < ${MIN_QUOTA}) — skipping to preserve quota for higher-priority workflows."
   {
     echo "in_progress_total=0"
@@ -103,6 +123,7 @@ probe_code=$(curl -sf -o /dev/null -w "%{http_code}" \
   2>/dev/null || echo "000")
 
 if [[ "$probe_code" != "200" ]]; then
+  RUNNER_STATUS_QUOTA="$remaining" write_unknown_snapshot "unknown" "unavailable" "org endpoint HTTP ${probe_code}"
   warn "Org endpoint returned HTTP ${probe_code} — token lacks org-level actions:read."
   warn "Fix: classic PAT with 'repo' scope, or fine-grained PAT with 'actions: read' at org level."
   warn "Per-repo fallback removed (burned ~450 REST calls/hr). Exiting cleanly."
@@ -235,8 +256,8 @@ if [[ -n "${RUNNER_STATUS_JSON:-}" ]]; then
   export RUNNER_STATUS_FETCH_MODE="$([[ "$collection_partial" == "true" ]] && echo partial || echo org)"
   export RUNNER_STATUS_HEALTH_STATE="$([[ "$collection_partial" == "true" ]] && echo unknown || { [[ "$healthy" == "True" ]] && echo healthy || echo unhealthy; })"
   export RUNNER_STATUS_QUOTA="$remaining"
-  export RUNNER_STATUS_ERRORS="$(python3 -c 'import pathlib,os; p=pathlib.Path(os.environ["FETCH_ERROR_FILE"]); print(json.dumps([x[:240] for x in p.read_text().splitlines()]))' 2>/dev/null || echo '[]')"
   export FETCH_ERROR_FILE
+  export RUNNER_STATUS_ERRORS="$(python3 -c 'import pathlib,os; p=pathlib.Path(os.environ["FETCH_ERROR_FILE"]); print(json.dumps([x[:240] for x in p.read_text().splitlines()]))' 2>/dev/null || echo '[]')"
   python3 - <<'PYEOF'
 import datetime, json, os, pathlib
 analysis = json.loads(os.environ["RUNNER_STATUS_ANALYSIS"])
