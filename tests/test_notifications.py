@@ -180,3 +180,13 @@ def test_resolver_script_forces_dry_run_even_when_caller_requests_live_mode() ->
     assert 'DRY_RUN="${DRY_RUN:-false}"' not in script
     assert "no verified canonical #1011 authorization context" in script
 
+
+
+def test_pre_mirror_gate_never_dispatches_resolver_without_global_gate() -> None:
+    script = (REPO_ROOT / "scripts" / "pre-mirror-ci-gate.sh").read_text()
+    workflow = (REPO_ROOT / ".github" / "workflows" / "pre-mirror-ci-gate.yml").read_text()
+    assert 'DRY_RUN="true"' in script
+    assert "dispatch-and-wait.sh" not in script
+    assert "Resolver dispatch is blocked until canonical #1011 authorization" in script
+    assert "actions: read" in workflow
+    assert "actions: write" not in workflow
