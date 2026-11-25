@@ -218,6 +218,8 @@ class WorkflowDispatchEngine:
                    if item.workflow_id == workflow_id and item.repository == repository]
         if len(matches) != 1:
             raise DispatchError("workflow is unknown or ambiguous")
+        if matches[0].provider != provider:
+            raise DispatchError("provider adapter returned a mismatched workflow provider")
         if not matches[0].dispatchable:
             raise DispatchError("workflow does not declare a supported dispatch trigger")
         return matches[0]
@@ -255,5 +257,9 @@ class WorkflowDispatchEngine:
     @staticmethod
     def _descriptor_dict(workflow: WorkflowDescriptor) -> dict[str, Any]:
         result = asdict(workflow)
-        result["inputs"] = [asdict(item) for item in workflow.inputs]
+        result["inputs"] = [
+            {**asdict(item), "default": "[REDACTED]" if SECRET_KEY.search(item.name)
+             and item.default is not None else redact(item.default)}
+            for item in workflow.inputs
+        ]
         return redact(result)

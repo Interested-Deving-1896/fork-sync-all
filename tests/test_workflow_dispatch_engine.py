@@ -19,6 +19,7 @@ class FakeProvider:
             name="Build", source=".github/workflows/build.yml", dispatchable=True,
             triggers=("workflow_dispatch",),
             inputs=(engine_module.WorkflowInput("target", required=True),
+                    engine_module.WorkflowInput("api_token", default="sensitive-default"),
                     engine_module.WorkflowInput("dry_run", input_type="boolean", default=True),
                     engine_module.WorkflowInput("mode", input_type="choice",
                                                 choices=("safe", "full"), default="safe")),
@@ -54,6 +55,8 @@ class WorkflowDispatchEngineTests(unittest.TestCase):
         engine, provider = make_engine()
         result = engine.catalog("github", "owner/repo")
         self.assertEqual(len(result), 2)
+        token_input = next(item for item in result[0]["inputs"] if item["name"] == "api_token")
+        self.assertEqual(token_input["default"], "[REDACTED]")
         self.assertEqual(provider.dispatch_calls, [])
 
     def test_plan_never_dispatches(self):
@@ -143,6 +146,14 @@ class WorkflowDispatchEngineTests(unittest.TestCase):
             engine.catalog("github", "other/repo")
         with self.assertRaisesRegex(engine_module.DispatchError, "allowlist"):
             engine.plan("github", "owner/repo", "build.yml", "feature")
+
+    def test_provider_mismatch_from_adapter_fails_closed(self):
+        engine, provider = make_engine()
+        provider.workflows[0] = engine_module.WorkflowDescriptor(
+            provider="gitlab", repository="owner/repo", workflow_id="build.yml",
+            name="Build", source=".github/workflows/build.yml", dispatchable=True)
+        with self.assertRaisesRegex(engine_module.DispatchError, "mismatched"):
+            engine.plan("github", "owner/repo", "build.yml", "main")
 
     def test_status_is_a_separate_read_operation(self):
         engine, _ = make_engine()
