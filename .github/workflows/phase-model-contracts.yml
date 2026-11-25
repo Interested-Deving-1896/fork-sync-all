@@ -37,8 +37,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install schema validator
-        run: python -m pip install --disable-pip-version-check jsonschema
+        run: python -m pip install --disable-pip-version-check jsonschema pytest
       - name: Validate phase schemas and fixtures
         run: python scripts/validate-phase-model.py
       - name: Run focused offline tests
-        run: python -m unittest discover -s tests -p 'test_phase_model.py' -v
+        run: python -m pytest tests/test_phase_model.py -q
