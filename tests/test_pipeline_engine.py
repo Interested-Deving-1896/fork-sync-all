@@ -39,3 +39,14 @@ def test_duplicate_ids_block_plan():
 
 def test_invalid_pipeline_is_blocked():
     assert plan_pipeline({"stages": "not-a-list"})["status"] == "blocked"
+
+
+def test_stage_admission_uses_fail_closed_evidence_gate():
+    from pipeline_engine import admit_stage
+    from datetime import datetime, timezone
+
+    policy = {"policy_id": "pipeline-v1", "authorized": True,
+              "required_evidence": ["checks"], "max_evidence_age_seconds": 60}
+    evidence = {"checks": {"status": "satisfied", "observed_at": "2025-12-31T23:59:30Z"}}
+    assert admit_stage(policy, evidence)["decision"] == "allow"
+    assert admit_stage({**policy, "authorized": False}, evidence)["decision"] == "deny"
