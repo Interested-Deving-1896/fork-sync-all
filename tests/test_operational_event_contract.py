@@ -53,8 +53,6 @@ class OperationalEventContractTests(unittest.TestCase):
         for forbidden in ("access_token", "refresh_token", "password", "shell_command", "raw_prompt"):
             self.assertNotIn(forbidden, serialized)
 
-if __name__ == "__main__":
-    unittest.main()
 
 from datetime import datetime, timezone
 import sys
@@ -107,3 +105,25 @@ class OperationalEventAdapterTests(unittest.TestCase):
     def test_invalid_repository_is_rejected(self):
         with self.assertRaises(ValueError):
             convert(self.trace, "not-a-repository")
+
+    def test_empty_jobs_are_unknown_not_complete(self):
+        self.trace["trace"]["jobs"] = []
+        events = convert(self.trace, "acme/demo",
+                         now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
+        self.assertTrue(all(e["completeness"]["state"] == "unknown" for e in events))
+
+    def test_full_page_of_jobs_is_marked_partial(self):
+        self.trace["trace"]["jobs"] = [{"id": i, "name": f"job-{i}", "conclusion": "success"}
+                                       for i in range(100)]
+        events = convert(self.trace, "acme/demo",
+                         now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
+        self.assertTrue(all(e["completeness"]["state"] == "partial" for e in events))
+
+    def test_missing_run_id_is_rejected(self):
+        self.trace["trace"].pop("run_id")
+        with self.assertRaises(ValueError):
+            convert(self.trace, "acme/demo")
+
+
+if __name__ == "__main__":
+    unittest.main()
