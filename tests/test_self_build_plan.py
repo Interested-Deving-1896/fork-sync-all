@@ -39,7 +39,7 @@ def fixture() -> dict:
                 },
                 "revision": {"ref": "v1.2.0", "commit_sha": "b" * 40},
                 "dependencies": ["core"],
-                "license_status": "identified",
+                "license_status": "approved",
                 "provenance_status": "verified",
                 "freshness": "current",
                 "evidence_refs": ["fixture:cli"],
