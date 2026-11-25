@@ -49,3 +49,13 @@ jobs:
             --json-report build/shellcheck-report.json \
             --markdown-report build/shellcheck-report.md \
             | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload machine-readable reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # ratchet:actions/upload-artifact@v4.6.2
+        with:
+          name: shellcheck-engine-report-${{ github.run_id }}
+          path: |
+            build/shellcheck-report.json
+            build/shellcheck-report.md
+          if-no-files-found: error
+          retention-days: 14
