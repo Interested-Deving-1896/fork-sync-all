@@ -41,8 +41,8 @@ def evaluate_transition(policy: dict[str, Any], evidence: dict[str, Any], *, now
     if len(set(required)) != len(required):
         reasons.append({"code": "duplicate_requirement", "detail": "required_evidence contains duplicate keys."})
     instant = now or datetime.now(timezone.utc)
-    if instant.tzinfo is None:
-        reasons.append({"code": "invalid_clock", "detail": "Evaluation time must be timezone-aware."})
+    if not isinstance(instant, datetime) or instant.tzinfo is None:
+        reasons.append({"code": "invalid_clock", "detail": "Evaluation time must be a timezone-aware datetime."})
     else:
         instant = instant.astimezone(timezone.utc)
         for key in sorted(set(required)):
@@ -72,6 +72,6 @@ def evaluate_transition(policy: dict[str, Any], evidence: dict[str, Any], *, now
                 expiry = _parse_time(expires)
                 if expiry is None or expiry <= instant:
                     reasons.append({"code": "evidence_stale", "detail": f"Evidence '{key}' is expired or has an invalid expiry."})
-    hard_denials = {"not_authorized", "evidence_failed", "duplicate_requirement"}
+    hard_denials = {"not_authorized", "evidence_failed"}
     decision = "deny" if any(r["code"] in hard_denials for r in reasons) else ("indeterminate" if reasons else "allow")
     return {"decision": decision, "policy_id": policy_id, "reasons": reasons}
