@@ -187,11 +187,6 @@ jobs:
       - name: Mark all read (disabled pending Global Authorization Gate)
         if: false
         # Deliberately disabled: confirmation input alone is not a #1011 authorization.
-        # if: >
-          steps.quota.outputs.skip == 'false' &&
-          github.event.inputs.action == 'mark-all-read' &&
-          github.event.inputs.dry_run != 'true' &&
-          github.event.inputs.confirm_all == 'true'
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: |
