@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/linktree-profile.schema.json",
+  "title": "Provider-neutral Link-in-Bio Profile",
+  "type": "object",
+  "required": ["schema_version", "slug", "name", "links"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "bio": { "type": "string", "maxLength": 500 },
+    "avatar_url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+    "avatar_alt": { "type": "string", "maxLength": 200 },
+    "locale": { "type": "string", "default": "en", "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$" },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "background": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "foreground": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      },
+      "additionalProperties": false
+    },
+    "links": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "url"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+          "description": { "type": "string", "maxLength": 240 },
+          "category": { "type": "string", "maxLength": 60 },
+          "position": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "analytics": {
+      "type": "object",
+      "properties": { "provider": { "const": "none" } },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
