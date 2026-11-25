@@ -21,7 +21,7 @@ def run_adapter(tmp_path: Path, *, dry_run: str = "false", force: str = "false")
     lib.mkdir(parents=True)
     quota_marker = tmp_path / "quota-called"
     (lib / "fsa-adapter.sh").write_text(
-        'fsa_quota_check() { : > "$QUOTA_MARKER"; return 0; }\\n'
+        'fsa_quota_check() { : > "$QUOTA_MARKER"; return 0; }\n'
     )
 
     fake_bin = tmp_path / "bin"
@@ -29,10 +29,10 @@ def run_adapter(tmp_path: Path, *, dry_run: str = "false", force: str = "false")
     python_marker = tmp_path / "python-called"
     fake_python = fake_bin / "python3"
     fake_python.write_text(
-        '#!/usr/bin/env bash\\n'
-        ': > "$PYTHON_MARKER"\\n'
-        'cat >/dev/null\\n'
-        'printf "{}\\n"\\n'
+        '#!/usr/bin/env bash\n'
+        ': > "$PYTHON_MARKER"\n'
+        'cat >/dev/null\n'
+        'printf "{}\n"\n'
     )
     fake_python.chmod(0o755)
 
