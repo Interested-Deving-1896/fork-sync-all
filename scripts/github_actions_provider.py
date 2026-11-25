@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import re
 from typing import Any, Callable
+from urllib.parse import quote
 
 from workflow_dispatch_engine import DispatchError, WorkflowDescriptor, WorkflowInput
 
@@ -24,11 +25,21 @@ class GitHubActionsProvider:
     host validation, timeouts, and TLS policy belong to the injected transport.
     """
 
-    def __init__(self, request: Callable[..., Any], yaml_loader: Callable[[str], Any]):
-        if not callable(request) or not callable(yaml_loader):
-            raise TypeError("request transport and yaml_loader must be callable")
+    def __init__(self, request: Callable[..., Any],
+                 yaml_loader: Callable[[str], Any] | None = None):
+        if not callable(request) or (yaml_loader is not None and not callable(yaml_loader)):
+            raise TypeError("request transport and optional yaml_loader must be callable")
         self._request = request
-        self._yaml_loader = yaml_loader
+        self._yaml_loader = yaml_loader or self._safe_yaml_load
+
+    @staticmethod
+    def _safe_yaml_load(source: str) -> Any:
+        """Use PyYAML's safe loader for production workflow parsing."""
+        try:
+            import yaml
+        except ImportError as exc:
+            raise DispatchError("PyYAML is required to parse GitHub workflow files") from exc
+        return yaml.safe_load(source)
 
     @staticmethod
     def _repo(repository: str) -> str:
@@ -38,17 +49,35 @@ class GitHubActionsProvider:
 
     def list_workflows(self, repository: str) -> list[WorkflowDescriptor]:
         repository = self._repo(repository)
-        response = self._request("GET", f"/repos/{repository}/actions/workflows?per_page=100")
-        if not isinstance(response, dict) or not isinstance(response.get("workflows"), list):
-            raise DispatchError("GitHub workflow listing returned an invalid response")
+        # Follow REST pagination, with a hard bound against broken transports.
+        workflow_items = []
+        for page in range(1, 101):
+            response = self._request(
+                "GET", f"/repos/{repository}/actions/workflows?per_page=100&page={page}"
+            )
+            if not isinstance(response, dict) or not isinstance(response.get("workflows"), list):
+                raise DispatchError("GitHub workflow listing returned an invalid response")
+            page_items = response["workflows"]
+            workflow_items.extend(page_items)
+            if len(page_items) < 100:
+                break
+        else:
+            raise DispatchError("GitHub workflow listing exceeded the 100-page safety limit")
         descriptors = []
-        for item in response["workflows"]:
+        seen_ids = set()
+        for item in workflow_items:
             if not isinstance(item, dict) or not item.get("path") or item.get("id") is None:
                 continue
             path = item["path"]
-            if not isinstance(path, str) or not path.startswith(".github/workflows/"):
+            if (not isinstance(path, str) or not path.startswith(".github/workflows/")
+                    or "\\" in path or any(part in {".", ".."} for part in path.split("/"))):
                 continue
-            file_response = self._request("GET", f"/repos/{repository}/contents/{path}")
+            workflow_id = str(item["id"])
+            if workflow_id in seen_ids:
+                raise DispatchError("GitHub workflow listing contains a duplicate workflow id")
+            seen_ids.add(workflow_id)
+            encoded_path = quote(path, safe="/")
+            file_response = self._request("GET", f"/repos/{repository}/contents/{encoded_path}")
             if not isinstance(file_response, dict) or file_response.get("encoding") != "base64":
                 raise DispatchError(f"GitHub workflow content unavailable for {path}")
             try:
@@ -87,7 +116,6 @@ class GitHubActionsProvider:
                     input_type=input_type, default=spec.get("default"),
                     choices=tuple(str(value) for value in choices),
                 ))
-            workflow_id = str(item["id"])
             descriptors.append(WorkflowDescriptor(
                 provider="github", repository=repository, workflow_id=workflow_id,
                 name=str(item.get("name") or item.get("path") or workflow_id),
