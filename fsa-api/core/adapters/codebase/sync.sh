@@ -20,14 +20,14 @@ DEPLOYMENTS_FILE="${_FSA_ROOT}/config/fsa-deployments.yml"
 case "$DRY_RUN" in
     true|false) ;;
     *)
-        printf '%s\\n' '{"ok":false,"error":"dry_run must be true or false","code":400}'
+        printf '%s\n' '{"ok":false,"error":"dry_run must be true or false","code":400}'
         exit 1
         ;;
 esac
 case "$FORCE" in
     true|false) ;;
     *)
-        printf '%s\\n' '{"ok":false,"error":"force must be true or false","code":400}'
+        printf '%s\n' '{"ok":false,"error":"force must be true or false","code":400}'
         exit 1
         ;;
 esac
@@ -35,13 +35,13 @@ esac
 # No live codebase-sync request is permitted until the canonical global gate
 # and final writer-boundary revalidation are wired into this route.
 if [[ "$DRY_RUN" == "false" ]]; then
-    printf '%s\\n' '{"ok":false,"action":"blocked","reason":"global_authorization_gate_unavailable","message":"Live codebase sync is disabled until the canonical Global Authorization Gate is integrated","code":403}'
+    printf '%s\n' '{"ok":false,"action":"blocked","reason":"global_authorization_gate_unavailable","message":"Live codebase sync is disabled until the canonical Global Authorization Gate is integrated","code":403}'
     exit 1
 fi
 
 # A read-only request is never promoted to a write by force.
 if [[ "$DRY_RUN" == "true" && "$FORCE" == "true" ]]; then
-    printf '%s\\n' '{"ok":true,"node_position":"unresolved","dry_run":true,"force":true,"action":"dry_run","dispatch_suppressed":true,"message":"dry_run takes precedence over force; no workflow or pipeline was dispatched"}'
+    printf '%s\n' '{"ok":true,"node_position":"unresolved","dry_run":true,"force":true,"action":"dry_run","dispatch_suppressed":true,"message":"dry_run takes precedence over force; no workflow or pipeline was dispatched"}'
     exit 0
 fi
 
