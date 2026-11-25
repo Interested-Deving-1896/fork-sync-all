@@ -21,10 +21,11 @@ def validate_record(record):
     if record.get("schema_version") != 1:
         errors.append("schema_version must equal 1")
 
-    resource = record.get("resource", {})
-    for field in ("provider", "instance", "namespace", "project", "stable_id"):
-        if not isinstance(resource.get(field), str) or not resource[field].strip():
-            errors.append(f"resource.{field} must be a non-empty string")
+    if kind != "consolidation-plan":
+        resource = record.get("resource", {})
+        for field in ("provider", "instance", "namespace", "project", "stable_id"):
+            if not isinstance(resource.get(field), str) or not resource[field].strip():
+                errors.append(f"resource.{field} must be a non-empty string")
 
     if kind == "enrollment":
         if record.get("state") == "enrolled" and not record.get("evidence"):
