@@ -19,14 +19,16 @@ class Transport:
     def __init__(self):
         self.calls = []
         self.workflow_response = {"workflows": [{"id": 77, "name": "Build", "path": ".github/workflows/build.yml", "state": "active"}]}
+        self.workflow_pages = {}
         self.content_response = {"encoding": "base64", "content": base64.b64encode(b"name: Build\non: workflow_dispatch\n").decode()}
         self.dispatch_response = None
         self.run_response = {"id": 123, "status": "completed", "conclusion": "success", "token": "never-return"}
 
     def __call__(self, method, path, json_body=None):
         self.calls.append((method, path, json_body))
-        if method == "GET" and path.endswith("/actions/workflows?per_page=100"):
-            return self.workflow_response
+        if method == "GET" and "/actions/workflows?" in path:
+            page = int(path.rsplit("page=", 1)[1])
+            return self.workflow_pages.get(page, self.workflow_response if page == 1 else {"workflows": []})
         if method == "GET" and "/contents/" in path:
             return self.content_response
         if method == "POST":
@@ -48,6 +50,24 @@ class GitHubActionsProviderTests(unittest.TestCase):
         self.assertEqual(workflows[0].inputs[0].name, "target")
         self.assertEqual(workflows[0].inputs[1].choices, ("safe", "full"))
         self.assertTrue(all(call[0] == "GET" for call in self.transport.calls))
+
+    def test_discovery_paginates_until_a_short_page(self):
+        self.transport.workflow_pages = {
+            1: {"workflows": [{} for _ in range(100)]},
+            2: {"workflows": [{"id": 88, "name": "Second page",
+                               "path": ".github/workflows/second.yml", "state": "active"}]},
+        }
+        workflows = self.provider.list_workflows("owner/repo")
+        self.assertEqual([item.workflow_id for item in workflows], ["88"])
+        page_calls = [call[1] for call in self.transport.calls
+                      if "/actions/workflows?" in call[1]]
+        self.assertEqual(len(page_calls), 2)
+        self.assertTrue(page_calls[1].endswith("page=2"))
+
+    def test_default_loader_uses_safe_yaml_parser_when_available(self):
+        import yaml
+        provider = GitHubActionsProvider(self.transport)
+        self.assertEqual(provider._yaml_loader("name: Safe"), {"name": "Safe"})
 
     def test_dispatch_posts_only_ref_and_inputs_and_accepts_empty_204(self):
         workflow = WorkflowDescriptor("github", "owner/repo", "77", "Build",
