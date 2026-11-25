@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import jsonschema
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "validate-lifecycle-contracts.py"
 FIXTURES = ROOT / "tests" / "fixtures" / "lifecycle"
@@ -20,6 +22,14 @@ def load_records():
 def test_offline_fixture_set_is_valid():
     for record in load_records():
         assert validator.validate_record(record) == []
+
+
+def test_json_schema_accepts_each_contract_type():
+    schema = json.loads((ROOT / "schema" / "fsa-lifecycle-contracts.schema.json").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    check = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
+    for record in load_records():
+        check.validate(record)
 
 
 def test_discovery_does_not_enroll_or_authorize():
