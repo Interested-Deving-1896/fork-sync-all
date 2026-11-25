@@ -13,17 +13,17 @@ description: >
 
 ## Overview
 
-The notifications tool is a hybrid CLI + TUI + web UI + GitHub Actions workflow
-for managing GitHub notifications across the `Interested-Deving-1896` org.
+The notifications tool currently supports read-only CLI listing/filtering/opening
+and report-only GitHub Actions workflows. TUI, web UI, acknowledgement, snooze,
+and automatic triage are disabled pending canonical #1011 authorization.
 
 **Components:**
-- `scripts/notifications.sh` — CLI and TUI (fzf) interface
-- `vendor/notifications-ui/index.html` — web UI (served by `--serve` mode)
+- `scripts/notifications.sh` — read-only CLI interface (TUI/write modes blocked)
+- `vendor/notifications-ui/index.html` — legacy web UI assets (serving blocked)
 - `.github/workflows/notify-manager.yml` — post-resolver triage + manual dispatch
 
-**Token:** Uses `GH_TOKEN` or `SYNC_TOKEN`. Both belong to the same user and
-share the same 5000 req/hr REST quota. Notification API calls are cheap (~1-3
-per run).
+**Token:** Uses `GH_TOKEN` or `SYNC_TOKEN`. Do not infer that token scopes
+replace the canonical #1011 authorization gate.
 
 ---
 
