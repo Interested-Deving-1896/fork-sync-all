@@ -196,7 +196,7 @@ def test_render_markdown_escapes_provenance_table_content():
     })
     rendered = render_markdown(model)
     assert "| A \\| B second line (" in rendered
-    assert "path/with\\\`tick" in rendered
+    assert "(``path/with`tick``)" in rendered
     assert "note \\| detail continued" in rendered
 
 
