@@ -174,6 +174,15 @@ namespace isolation, worker properties, quotas, cancellation, and artifact
 provenance have been verified. Adding this provenance record configures no
 live service or worker.
 
+## Experimental policy and pipeline engines
+
+Two additional engine boundaries are registered as experimental:
+
+- **Fail-Closed Engine** (`scripts/fail_closed_engine.py`) evaluates an explicit policy, explicit caller authorization, and required evidence records with an explicit positive maximum age. It returns `allow`, `deny`, or `indeterminate` with reason codes. Missing, unknown, malformed, future-dated, or expired evidence never produces an allow decision. It is a pure decision helper: it does not grant permissions, create authorization, or execute mutations.
+- **Pipeline Engine** (`scripts/pipeline_engine.py`) validates a declarative stage DAG and produces a deterministic topological plan. Unknown dependencies, duplicate stage IDs, invalid stage data, or cycles block the plan. It is plan-only: it does not dispatch workflows, run commands, access providers, retry stages, or mutate repositories.
+
+The Pipeline Engine delegates stage admission to the Fail-Closed Engine. Planning is not authorization; every consequential transition requires fresh explicit authorization and evidence. The existing Merge Classifier remains the specialized merge-readiness classifier, and Flush Lifecycle remains a specialized workflow consumer rather than being replaced. These experimental contracts must be validated before any execution adapter, retry/checkpoint system, or production enablement is considered.
+
 ## Rollout and acceptance criteria
 
 - [x] Add schema and CI validation for the structured Origins and engine manifests.

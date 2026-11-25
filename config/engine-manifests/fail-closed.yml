@@ -1,0 +1,41 @@
+schema_version: 1
+id: fail-closed
+name: Fail-Closed Policy and Evidence Gate
+lifecycle: experimental
+ownership: fsa
+capabilities:
+  - evaluate-explicit-transition-authorization
+  - validate-required-evidence-freshness
+  - return-allow-deny-indeterminate-decisions
+interfaces:
+  - python-module:scripts/fail_closed_engine.py
+origins:
+  mode: original
+  references: []
+runtime:
+  execution_mode: local
+  platforms:
+    - linux
+    - macos
+    - windows
+  toolchains:
+    - python3
+io:
+  inputs:
+    - explicit policy with policy_id authorization required evidence keys and maximum evidence age
+    - evidence records with status and timezone-aware timestamps
+  outputs:
+    - deterministic allow deny or indeterminate decision with reason codes
+security:
+  trust: reviewed
+  permissions:
+    - input-data-read
+  secrets: none
+  network: none
+validation:
+  tests:
+    - tests/test_fail_closed_engine.py
+  evidence:
+    - unit-tests:fail-closed-contract
+dependencies: []
+notes: Pure decision helper only. It grants no permissions, obtains no authorization, performs no mutations, and treats missing or uncertain evidence as indeterminate.

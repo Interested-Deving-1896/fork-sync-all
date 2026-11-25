@@ -1,0 +1,44 @@
+schema_version: 1
+id: pipeline
+name: Provider-neutral Pipeline DAG Planner
+lifecycle: experimental
+ownership: fsa
+capabilities:
+  - validate-pipeline-dependency-graph
+  - detect-missing-dependencies-and-cycles
+  - produce-deterministic-plan-only-stage-order
+  - delegate-stage-admission-to-fail-closed
+interfaces:
+  - python-module:scripts/pipeline_engine.py
+origins:
+  mode: original
+  references: []
+runtime:
+  execution_mode: informational
+  platforms:
+    - linux
+    - macos
+    - windows
+  toolchains:
+    - python3
+io:
+  inputs:
+    - declarative stage list with stable identifiers and dependencies
+    - explicit fail-closed policy and evidence for stage admission
+  outputs:
+    - deterministic topological plan or blocked findings
+    - stage admission decision from fail-closed helper
+security:
+  trust: reviewed
+  permissions:
+    - input-data-read
+  secrets: none
+  network: none
+validation:
+  tests:
+    - tests/test_pipeline_engine.py
+  evidence:
+    - unit-tests:pipeline-planner-contract
+dependencies:
+  - fail-closed
+notes: Experimental plan-only engine. It does not execute commands, dispatch workflows, access providers, retry work, or mutate repositories. Consequential transitions require a separate explicit admission decision.
