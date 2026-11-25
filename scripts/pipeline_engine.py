@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
+from datetime import datetime
 from typing import Any
 
 from fail_closed_engine import evaluate_transition
@@ -56,6 +57,6 @@ def plan_pipeline(pipeline: dict[str, Any]) -> dict[str, Any]:
             "execution": "none_plan_only", "stage_count": len(by_id)}
 
 
-def admit_stage(policy: dict[str, Any], evidence: dict[str, Any]) -> dict[str, Any]:
+def admit_stage(policy: dict[str, Any], evidence: dict[str, Any], *, now: datetime | None = None) -> dict[str, Any]:
     """Return an admission decision for one consequential stage transition."""
-    return evaluate_transition(policy, evidence)
+    return evaluate_transition(policy, evidence, now=now)
