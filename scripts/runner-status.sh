@@ -74,7 +74,7 @@ snapshot = {
     "collection_errors": [os.environ["RUNNER_STATUS_MESSAGE"]]
 }
 p = pathlib.Path(os.environ["RUNNER_STATUS_JSON"]); p.parent.mkdir(parents=True, exist_ok=True)
-p.write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+p.write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 PYEOF
 }
 # ── Quota guard ───────────────────────────────────────────────────────────────
