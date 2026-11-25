@@ -35,10 +35,17 @@ passwords, and secret values are prohibited.
 
 ## Existing collector integration
 
-`scripts/pipeline-telemetry.sh` and `scripts/runner-status.sh` are candidate sources;
-their outputs are not yet declared conformant. Adapter work must report quota skips,
-missing scopes, and API failures as incomplete/unknown rather than healthy. Do not
-adapt `scripts/quota-monitor.sh` as passive telemetry without separating its
+`scripts/pipeline-telemetry.sh` emits a per-run trace artifact.
+`scripts/operational_event_adapter.py` converts that artifact deterministically into
+JSONL `workflow.run`, `workflow.job`, and `workflow.step` events. Supply
+`--repository owner/name`; freshness is derived from `generated_at`, missing
+timestamps remain unknown, empty job collections remain unknown, and a full
+100-job page is marked partial rather than assumed complete.
+
+`scripts/runner-status.sh` now marks quota skips and unavailable API probes unknown.
+Pagination/API or JSON failures also mark the resulting snapshot partial/unknown.
+Machine-readable runner event output is still outstanding. Do not adapt
+`scripts/quota-monitor.sh` as passive telemetry without separating its
 workflow-dispatch behavior.
 
 ## Delivery sequence
