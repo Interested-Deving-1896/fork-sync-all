@@ -87,6 +87,7 @@ jobs:
           NOTIFS_FILE="/tmp/notifs.json"
           if ! http_code=$(curl -sS \
             -o "$NOTIFS_FILE" \
+            -D /tmp/notifs.headers \
             -w "%{http_code}" \
             -H "Authorization: token ${GH_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
@@ -99,6 +100,13 @@ jobs:
           if [[ "$http_code" != "200" ]]; then
             message=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('message','unknown error'))" "$NOTIFS_FILE" 2>/dev/null || echo "unknown error")
             echo "::error::Notifications API returned HTTP ${http_code}: ${message}"
+            exit 1
+          fi
+
+          # One-page read is not a complete inbox when GitHub advertises more pages.
+          if grep -qiE '^link:.*rel="next"' /tmp/notifs.headers; then
+            echo "::error::Notification collection is incomplete: pagination is required; no triage will run."
+            echo "scan_complete=false (pagination required)" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
