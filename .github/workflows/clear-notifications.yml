@@ -34,7 +34,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           SCOPE: ${{ inputs.scope }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          # Containment: callers cannot turn this workflow into an inbox writer.
+          DRY_RUN: "true"
           CONFIRM_ALL: ${{ inputs.confirm_all }}
           REPO: ${{ github.repository }}
         run: |
