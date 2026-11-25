@@ -32,8 +32,11 @@ def evaluate_transition(policy: dict[str, Any], evidence: dict[str, Any], *, now
         return {"decision": "indeterminate", "policy_id": None, "reasons": [{"code": "invalid_input", "detail": "Policy and evidence must be mappings."}]}
     policy_id = policy.get("policy_id") if isinstance(policy.get("policy_id"), str) else None
     required = policy.get("required_evidence")
-    if not policy_id or not isinstance(required, list) or any(not isinstance(x, str) or not x for x in required):
-        return {"decision": "indeterminate", "policy_id": policy_id, "reasons": [{"code": "invalid_policy", "detail": "policy_id and required_evidence are required."}]}
+    max_age = policy.get("max_evidence_age_seconds")
+    if (not policy_id or not isinstance(required, list)
+            or any(not isinstance(x, str) or not x for x in required)
+            or not isinstance(max_age, int) or isinstance(max_age, bool) or max_age <= 0):
+        return {"decision": "indeterminate", "policy_id": policy_id, "reasons": [{"code": "invalid_policy", "detail": "policy_id, required_evidence, and positive max_evidence_age_seconds are required."}]}
     if policy.get("authorized") is False:
         reasons.append({"code": "not_authorized", "detail": "The caller did not authorize this transition."})
     elif policy.get("authorized") is not True:
@@ -63,6 +66,9 @@ def evaluate_transition(policy: dict[str, Any], evidence: dict[str, Any], *, now
                 continue
             if observed > instant:
                 reasons.append({"code": "evidence_from_future", "detail": f"Evidence '{key}' is newer than the evaluation clock."})
+                continue
+            if (instant - observed).total_seconds() > max_age:
+                reasons.append({"code": "evidence_stale", "detail": f"Evidence '{key}' exceeds the policy freshness window."})
                 continue
             expires = item.get("expires_at")
             if expires is not None:
