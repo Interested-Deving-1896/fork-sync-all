@@ -6,7 +6,13 @@
 # Body (JSON): { "dry_run": false }
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
 
-DRY_RUN="${BODY_dry_run:-false}"
+DRY_RUN="${BODY_dry_run:-true}"
+
+# Fail closed: this adapter has no verified #1011 authorization context.
+if [[ "$DRY_RUN" != "true" ]]; then
+  fsa_error "notification acknowledgement is disabled until canonical #1011 authorization is integrated" 403
+  exit 0
+fi
 
 NOTIF_SCRIPT="${_FSA_ROOT}/scripts/notifications.sh"
 if [[ ! -f "$NOTIF_SCRIPT" ]]; then
