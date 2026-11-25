@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: shellcheck-engine-\${{ github.workflow }}-\${{ github.ref }}
+  group: shellcheck-engine-${{ github.workflow }}-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
