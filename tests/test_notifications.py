@@ -190,3 +190,5 @@ def test_pre_mirror_gate_never_dispatches_resolver_without_global_gate() -> None
     assert "Resolver dispatch is blocked until canonical #1011 authorization" in script
     assert "actions: read" in workflow
     assert "actions: write" not in workflow
+    assert "DRY_RUN: 'true'" in workflow
+    assert "default: true" in workflow
