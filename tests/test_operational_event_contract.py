@@ -55,3 +55,55 @@ class OperationalEventContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+from datetime import datetime, timezone
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from operational_event_adapter import convert
+
+
+class OperationalEventAdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.trace = {
+            "schema_version": "1.0", "generated_at": "2026-11-25T12:00:00Z",
+            "trace": {"run_id": 42, "run_attempt": 1, "workflow_id": 7,
+                      "name": "CI", "conclusion": "success", "sha": "abcdef1234567",
+                      "ref": "refs/heads/main", "url": "https://github.com/acme/demo/actions/runs/42",
+                      "started_at": "2026-11-25T11:00:00Z", "completed_at": "2026-11-25T11:05:00Z",
+                      "jobs": [{"id": 9, "name": "test", "conclusion": "failure",
+                                "started_at": "2026-11-25T11:01:00Z", "completed_at": "2026-11-25T11:04:00Z",
+                                "steps": [{"number": 1, "name": "unit tests", "conclusion": "failure",
+                                           "started_at": "2026-11-25T11:02:00Z",
+                                           "completed_at": "2026-11-25T11:03:00Z",
+                                           "log_summary": {"total": 3, "errors": 1, "warnings": 0}}]}]}
+        }
+
+    def test_converts_workflow_job_and_step_with_provenance(self):
+        now = datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc)
+        events = convert(self.trace, "acme/demo", now=now)
+        self.assertEqual([e["event_type"] for e in events],
+                         ["workflow.run", "workflow.job", "workflow.step"])
+        self.assertEqual(events[0]["status"], "success")
+        self.assertEqual(events[1]["status"], "failure")
+        self.assertEqual(events[2]["workflow"]["step_number"], 1)
+        for event in events:
+            self.assertEqual(event["source"]["provider"], "github")
+            self.assertEqual(event["repository"]["owner"], "acme")
+            self.assertEqual(event["freshness"]["state"], "fresh")
+            self.assertEqual(event["completeness"]["state"], "complete")
+            self.assertTrue(event["evidence"])
+
+    def test_missing_timestamp_is_unknown_not_fresh(self):
+        self.trace.pop("generated_at")
+        events = convert(self.trace, "acme/demo",
+                         now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
+        self.assertTrue(all(e["freshness"]["state"] == "unknown" for e in events))
+
+    def test_old_trace_is_stale(self):
+        events = convert(self.trace, "acme/demo",
+                         now=datetime(2026, 11, 26, 12, 0, tzinfo=timezone.utc))
+        self.assertTrue(all(e["freshness"]["state"] == "stale" for e in events))
+
+    def test_invalid_repository_is_rejected(self):
+        with self.assertRaises(ValueError):
+            convert(self.trace, "not-a-repository")
