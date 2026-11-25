@@ -192,3 +192,6 @@ def test_pre_mirror_gate_never_dispatches_resolver_without_global_gate() -> None
     assert "actions: write" not in workflow
     assert "DRY_RUN: 'true'" in workflow
     assert "default: true" in workflow
+    assert "SCAN_COMPLETE=true" in script
+    assert "CI inventory is incomplete; mirror is blocked" in script
+    assert "total_count" in script
