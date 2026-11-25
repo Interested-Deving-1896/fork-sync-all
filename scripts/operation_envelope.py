@@ -101,9 +101,11 @@ def validate_envelope(payload: Mapping[str, Any]) -> OperationEnvelope:
         _string_list(payload[field], field)
 
     try:
-        datetime.fromisoformat(payload["created_at"].replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(payload["created_at"].replace("Z", "+00:00"))
+        if timestamp.tzinfo is None:
+            raise ValueError("timezone is required")
     except (TypeError, ValueError) as exc:
-        raise EnvelopeError("created_at must be an ISO-8601 timestamp") from exc
+        raise EnvelopeError("created_at must be a timezone-aware ISO-8601 timestamp") from exc
 
     _reject_secret_material(payload)
     unsigned = {k: v for k, v in payload.items() if k != "plan_digest"}
@@ -118,12 +120,21 @@ def validate_envelope(payload: Mapping[str, Any]) -> OperationEnvelope:
     return OperationEnvelope(canonical_json=_canonical(signed), plan_digest=digest)
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise EnvelopeError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
 def parse_envelope(raw_json: str) -> OperationEnvelope:
-    """Parse strict JSON; malformed or non-object input fails closed."""
+    """Parse strict JSON; malformed, duplicate-key, or non-object input fails closed."""
     if not isinstance(raw_json, str) or not raw_json.strip():
         raise EnvelopeError("envelope JSON must be a non-empty string")
     try:
-        payload = json.loads(raw_json)
+        payload = json.loads(raw_json, object_pairs_hook=_unique_object)
     except json.JSONDecodeError as exc:
         raise EnvelopeError(f"malformed envelope JSON: {exc.msg}") from exc
     if not isinstance(payload, dict):
