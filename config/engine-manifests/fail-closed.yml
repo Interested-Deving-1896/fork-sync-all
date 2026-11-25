@@ -22,7 +22,7 @@ runtime:
     - python3
 io:
   inputs:
-    - explicit policy with policy_id authorization and required evidence keys
+    - explicit policy with policy_id authorization required evidence keys and maximum evidence age
     - evidence records with status and timezone-aware timestamps
   outputs:
     - deterministic allow deny or indeterminate decision with reason codes
