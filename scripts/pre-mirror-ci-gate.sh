@@ -51,16 +51,16 @@ _quota_remaining=$(curl -sf \
   2>/dev/null || echo 0)
 
 if (( _quota_remaining < MIN_QUOTA )); then
-  warn "Quota too low (${_quota_remaining} < ${MIN_QUOTA}) — skipping pre-mirror CI gate."
-  exit 0
+  fail "Quota too low or unavailable (${_quota_remaining} < ${MIN_QUOTA}) — CI inventory is incomplete; blocking mirror."
+  exit 1
 fi
 info "Quota: ${_quota_remaining} remaining"
 
 # ── Load OSP-bound repo list from config ─────────────────────────────────────
 CONFIG="${REPO_ROOT}/config/gitlab-subgroups.yml"
 if [[ ! -f "$CONFIG" ]]; then
-  warn "config/gitlab-subgroups.yml not found — skipping."
-  exit 0
+  fail "config/gitlab-subgroups.yml not found — repository inventory is unavailable; blocking mirror."
+  exit 1
 fi
 
 mapfile -t OSP_REPOS < <(python3 - "$CONFIG" <<'PYEOF'
@@ -75,6 +75,7 @@ PYEOF
 )
 
 info "OSP-bound repos to check: ${#OSP_REPOS[@]}"
+SCAN_COMPLETE=true
 
 # ── CI check function ─────────────────────────────────────────────────────────
 # Returns a space-separated list of failing repo names (short names only)
@@ -84,33 +85,61 @@ check_ci_status() {
   local failing=()
 
   for repo in "${repos[@]}"; do
-    budget_check "$repo" || break
+    if ! budget_check "$repo"; then
+      SCAN_COMPLETE=false
+      warn "Budget exhausted before all repositories were checked."
+      break
+    fi
     [[ -n "$REPO_FILTER" && "$repo" != *"$REPO_FILTER"* ]] && continue
 
     # Get default branch HEAD SHA
     local default_branch sha
-    default_branch=$(gh_get "https://api.github.com/repos/${owner}/${repo}" \
-      | python3 -c "import sys,json; print(json.load(sys.stdin).get('default_branch','main'))" \
-      2>/dev/null || echo "main")
-    sha=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${default_branch}" \
-      | python3 -c "import sys,json; print(json.load(sys.stdin).get('sha',''))" \
-      2>/dev/null || echo "")
+    local repo_json default_branch sha check_json check_result
+    if ! repo_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}"); then
+      SCAN_COMPLETE=false
+      warn "  INCOMPLETE: unable to read repository metadata for ${owner}/${repo}"
+      continue
+    fi
+    default_branch=$(python3 -c "import sys,json; print(json.load(sys.stdin).get('default_branch',''))" <<< "$repo_json" 2>/dev/null) || default_branch=""
+    if [[ -z "$default_branch" ]]; then
+      SCAN_COMPLETE=false
+      warn "  INCOMPLETE: default branch unavailable for ${owner}/${repo}"
+      continue
+    fi
+    if ! sha_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${default_branch}"); then
+      SCAN_COMPLETE=false
+      warn "  INCOMPLETE: unable to resolve HEAD for ${owner}/${repo}"
+      continue
+    fi
+    sha=$(python3 -c "import sys,json; print(json.load(sys.stdin).get('sha',''))" <<< "$sha_json" 2>/dev/null) || sha=""
+    if [[ -z "$sha" ]]; then
+      SCAN_COMPLETE=false
+      warn "  INCOMPLETE: HEAD SHA unavailable for ${owner}/${repo}"
+      continue
+    fi
 
-    [[ -z "$sha" ]] && continue
-
-    # Check runs
-    local check_result
-    check_result=$(gh_get \
-      "https://api.github.com/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100" \
-      | python3 -c "
+    # Check runs: the API's total_count detects a truncated first page.
+    if ! check_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100"); then
+      SCAN_COMPLETE=false
+      warn "  INCOMPLETE: unable to read check runs for ${owner}/${repo}"
+      continue
+    fi
+    check_result=$(python3 -c "
 import sys,json
 d=json.load(sys.stdin)
 runs=d.get('check_runs',[])
-failing=[r['name'] for r in runs if r.get('conclusion') in ('failure','action_required','timed_out')]
-print('FAIL' if failing else 'OK')
-" 2>/dev/null || echo "OK")
+if d.get('total_count', len(runs)) > len(runs):
+    print('INCOMPLETE')
+elif any(r.get('conclusion') in ('failure','action_required','timed_out') for r in runs):
+    print('FAIL')
+else:
+    print('OK')
+" <<< "$check_json" 2>/dev/null) || check_result="INCOMPLETE"
 
-    if [[ "$check_result" == "FAIL" ]]; then
+    if [[ "$check_result" == "INCOMPLETE" ]]; then
+      SCAN_COMPLETE=false
+      warn "  INCOMPLETE: check-run results are paginated or invalid for ${owner}/${repo}"
+    elif [[ "$check_result" == "FAIL" ]]; then
       warn "  FAIL: ${owner}/${repo}"
       failing+=("$repo")
     else
@@ -134,8 +163,13 @@ qi_end
 info ""
 info "Pass 1 result: ${FAILING_COUNT} failing repo(s)"
 
+if [[ "$SCAN_COMPLETE" != "true" ]]; then
+  fail "CI inventory is incomplete; mirror is blocked even if no failures were observed."
+  exit 1
+fi
+
 if [[ "$FAILING_COUNT" -eq 0 ]]; then
-  ok "All OSP-bound repos are green — safe to mirror."
+  ok "All OSP-bound repos were checked and no failing check runs were found."
   exit 0
 fi
 
