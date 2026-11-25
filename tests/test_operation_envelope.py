@@ -106,3 +106,19 @@ def test_bad_timestamp_and_empty_target_fail():
         assert False, "empty target must fail"
     except module.EnvelopeError:
         pass
+
+
+def test_timezone_is_required_and_duplicate_json_keys_fail():
+    payload = sample()
+    payload["created_at"] = "2026-11-25T08:00:00"
+    try:
+        module.validate_envelope(payload)
+        assert False, "timezone-less timestamp must fail"
+    except module.EnvelopeError:
+        pass
+    duplicate = json.dumps(sample()).replace('"operation_id": "op-001"', '"operation_id": "op-001", "operation_id": "op-002"')
+    try:
+        module.parse_envelope(duplicate)
+        assert False, "duplicate JSON keys must fail"
+    except module.EnvelopeError:
+        pass
