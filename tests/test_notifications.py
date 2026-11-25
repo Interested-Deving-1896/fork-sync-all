@@ -195,3 +195,5 @@ def test_pre_mirror_gate_never_dispatches_resolver_without_global_gate() -> None
     assert "SCAN_COMPLETE=true" in script
     assert "CI inventory is incomplete; mirror is blocked" in script
     assert "total_count" in script
+    assert "Repository inventory is empty; blocking mirror." in script
+    assert "not isinstance(total, int)" in script
