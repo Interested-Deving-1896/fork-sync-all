@@ -95,8 +95,8 @@ def build_plan(discovery: dict[str, Any], selected_ids: list[str], target: str) 
         _require(isinstance(sha, str) and _SHA.fullmatch(sha),
                  f"{component_id}: immutable 40-64 character commit_sha is required")
         _require(revision.get("ref"), f"{component_id}: source ref is required")
-        _require(item.get("license_status") in _ALLOWED_LICENSE,
-                 f"{component_id}: license evidence is missing, unknown, conflicting, or unapproved")
+        _require(item.get("license_status") == "approved",
+                 f"{component_id}: license policy must explicitly approve this source")
         _require(item.get("provenance_status") in _ALLOWED_PROVENANCE,
                  f"{component_id}: provenance must be independently verified")
         _require(item.get("freshness") == "current", f"{component_id}: stale or unknown observation blocks planning")
