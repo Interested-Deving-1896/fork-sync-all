@@ -42,6 +42,11 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
         raise ValueError("repository must be owner/name")
 
     trace = trace_doc["trace"]
+    if not trace.get("run_id"):
+        raise ValueError("trace is missing a workflow run_id")
+    jobs = trace.get("jobs")
+    if not isinstance(jobs, list):
+        raise ValueError("trace jobs must be an array")
     generated = parse_time(trace_doc.get("generated_at"))
     observed = generated or (now or dt.datetime.now(dt.timezone.utc))
     current = now or dt.datetime.now(dt.timezone.utc)
@@ -62,7 +67,7 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
         "repository": {"provider": "github", "owner": repo_owner, "name": repo_name},
         "observed_at": observed.isoformat().replace("+00:00", "Z"),
         "freshness": {"state": freshness_state, **({"age_seconds": age} if age is not None else {})},
-        "completeness": {"state": "complete", "collected_items": 1},
+        "completeness": {\n            "state": "unknown" if not jobs else "partial" if len(jobs) >= 100 else "complete",\n            "collected_items": len(jobs),\n        },
         "evidence": evidence,
     }
     events: list[dict[str, Any]] = []
@@ -96,7 +101,7 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
                     "event": trace.get("event"), "duration_seconds": trace.get("duration_s")},
          trace.get("started_at"), trace.get("completed_at"))
 
-    for job in trace.get("jobs", []):
+    for job in jobs:
         job_workflow = {**workflow, "job_id": job.get("id"), "job_name": job.get("name")}
         emit("workflow.job", job.get("id"), event_status(job.get("conclusion")), job_workflow,
              {"runner_name": job.get("runner_name"), "runner_os": job.get("runner_os"),
