@@ -34,7 +34,7 @@ The inspected `ota-self-update.yml` is a source-update writer lifecycle (branch/
 - `schema/self-build-plan.schema.json` defines the versioned output shape.
 - `tests/test_self_build_plan.py` tests deterministic ordering, stable digest, pinned immutable source revisions, identity completeness, coverage, freshness, license/provenance gates, dependency closure and cycles, and explicit non-executable flags.
 
-The planner fails closed when discovery coverage is incomplete, repository identity is ambiguous, a commit SHA is not pinned, license/provenance is unknown or unapproved, an observation is stale, or dependency closure is incomplete/cyclic. It never fetches a provider, invokes a runner, runs repository scripts, writes a ref, dispatches a workflow, authorizes a mutation, publishes, deploys or propagates a mirror.
+The planner fails closed when discovery coverage is incomplete, repository identity is ambiguous, a commit SHA is not pinned, license policy is not explicitly approved or provenance is unknown/unverified, an observation is stale, or dependency closure is incomplete/cyclic. It never fetches a provider, invokes a runner, runs repository scripts, writes a ref, dispatches a workflow, authorizes a mutation, publishes, deploys or propagates a mirror.
 
 ## Offline fixture usage
 
