@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
-from typing import Any, Callable
+from typing import Any
 
 from fail_closed_engine import evaluate_transition
 
