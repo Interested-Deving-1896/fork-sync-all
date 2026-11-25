@@ -83,18 +83,18 @@ check_ci_status() {
   local owner="$1"
   local -a repos=("${@:2}")
   local failing=()
+  local incomplete=false
 
   for repo in "${repos[@]}"; do
     if ! budget_check "$repo"; then
-      SCAN_COMPLETE=false
+      incomplete=true
       warn "Budget exhausted before all repositories were checked."
       break
     fi
     [[ -n "$REPO_FILTER" && "$repo" != *"$REPO_FILTER"* ]] && continue
 
     # Get default branch HEAD SHA
-    local default_branch sha
-    local repo_json default_branch sha check_json check_result
+    local repo_json default_branch sha sha_json check_json check_result
     if ! repo_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}"); then
       SCAN_COMPLETE=false
       warn "  INCOMPLETE: unable to read repository metadata for ${owner}/${repo}"
@@ -148,6 +148,7 @@ else:
   done
 
   echo "${failing[*]:-}"
+  [[ "$incomplete" == "false" ]]
 }
 
 # ── Pass 1: initial check ─────────────────────────────────────────────────────
@@ -155,7 +156,9 @@ info ""
 info "Pass 1: checking CI status on I-D-1896 OSP-bound repos..."
 qi_begin
 
-FAILING_REPOS=$(check_ci_status "Interested-Deving-1896" "${OSP_REPOS[@]}")
+if ! FAILING_REPOS=$(check_ci_status "Interested-Deving-1896" "${OSP_REPOS[@]}"); then
+  SCAN_COMPLETE=false
+fi
 FAILING_COUNT=$(echo "$FAILING_REPOS" | tr ' ' '\n' | grep -c '\S' || true)
 
 qi_end
