@@ -1,11 +1,13 @@
 """Contract and safety tests for the provider-neutral Workflow Dispatch Engine."""
 import importlib.util
 import pathlib
+import sys
 import unittest
 
 MODULE_PATH = pathlib.Path(__file__).parents[1] / "scripts" / "workflow_dispatch_engine.py"
 spec = importlib.util.spec_from_file_location("workflow_dispatch_engine", MODULE_PATH)
 engine_module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = engine_module
 spec.loader.exec_module(engine_module)
 
 
