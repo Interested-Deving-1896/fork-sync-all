@@ -44,3 +44,16 @@ def test_failed_evidence_denies():
 
 def test_naive_clock_is_not_trusted():
     assert evaluate_transition(POLICY, evidence(), now=datetime(2026, 1, 1))["decision"] == "indeterminate"
+
+
+def test_evidence_older_than_policy_window_is_stale():
+    items = evidence()
+    items["checks"]["observed_at"] = "2025-12-31T22:59:59Z"
+    result = evaluate_transition(POLICY, items, now=NOW)
+    assert result["decision"] == "indeterminate"
+    assert any(item["code"] == "evidence_stale" for item in result["reasons"])
+
+
+def test_policy_without_freshness_window_is_indeterminate():
+    policy = {key: value for key, value in POLICY.items() if key != "max_evidence_age_seconds"}
+    assert evaluate_transition(policy, evidence(), now=NOW)["decision"] == "indeterminate"
