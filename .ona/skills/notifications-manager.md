@@ -94,7 +94,7 @@ authorization is absent.
 - `filter_type`: notification reason to filter (blank = all)
 - `filter_repo`: repo name substring (blank = all)
 - `dry_run`: report without marking read (manual default: `true`)
-- `confirm_all`: required for a live `mark-all-read` operation
+- `confirm_all`: legacy input retained for compatibility; it does not authorize a live operation
 
 ---
 
