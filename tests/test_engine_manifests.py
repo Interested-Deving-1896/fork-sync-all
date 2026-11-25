@@ -16,10 +16,12 @@ def test_checked_in_engine_inventory_validates():
     )
     assert engines == [
         "branch-topology",
+        "fail-closed",
         "flush-lifecycle",
         "live-chain-admission",
         "merge-classifier",
         "nativelink-adapter",
+        "pipeline",
         "origins-core",
         "repository-onboarding",
         "template-lifecycle",
