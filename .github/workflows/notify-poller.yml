@@ -135,6 +135,14 @@ jobs:
             | tr -d '\r' | awk '{print $2}')
           [[ -n "$new_etag" ]] && printf '%s' "$new_etag" > "$ETAG_FILE"
 
+          # The current poll is intentionally one-page. Never imply completeness
+          # when GitHub advertises another page; stop before classifying/dispatching.
+          if grep -qiE '^link:.*rel="next"' "$HEADERS_FILE"; then
+            echo "::error::Notification scan is incomplete: GitHub returned a next-page link. No resolver dispatch will occur."
+            echo "scan_complete=false (pagination required)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
           count=$(python3 -c "import json,sys; print(sum(n.get('reason') == 'ci_activity' for n in json.load(open(sys.argv[1]))))" "$BODY_FILE")
 
           printf 'ci_activity_count=%s\n' "${count}" >> "$GITHUB_OUTPUT"
@@ -148,19 +156,12 @@ jobs:
           path: ~/.cache/notify-poller
           key: notify-poller-etag-v2-${{ github.run_id }}
 
-      - name: Trigger resolver if CI activity is found
+      - name: Report resolver dispatch blocked by Global Authorization Gate
         if: steps.quota.outputs.skip == 'false' && steps.fsa.outputs.managed == 'false' && steps.check.outputs.ci_activity_count != '0'
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        # Containment: notification detection is read-only; remediation dispatch requires #1011 authorization.
         run: |
-          echo "Found ${{ steps.check.outputs.ci_activity_count }} CI notification(s) — triggering resolver..."
-          curl -sSf \
-            -X POST \
-            -H "Authorization: token ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/resolve-failures.yml/dispatches" \
-            -d '{"ref":"main"}'
-          echo "Resolver triggered."
+          echo "::notice::Detected ${{ steps.check.outputs.ci_activity_count }} CI notification(s); resolver dispatch is blocked until the canonical #1011 gate authorizes an exact plan."
+          echo "No remediation workflow was dispatched." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check SYNC_TOKEN expiry
         if: steps.quota.outputs.skip == 'false' && steps.fsa.outputs.managed == 'false'
