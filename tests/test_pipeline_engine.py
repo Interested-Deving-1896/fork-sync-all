@@ -1,6 +1,7 @@
 """Pipeline planner contract tests; planning never executes."""
 import sys
 from pathlib import Path
+from datetime import datetime, timezone
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pipeline_engine import plan_pipeline  # noqa: E402
@@ -48,5 +49,6 @@ def test_stage_admission_uses_fail_closed_evidence_gate():
     policy = {"policy_id": "pipeline-v1", "authorized": True,
               "required_evidence": ["checks"], "max_evidence_age_seconds": 60}
     evidence = {"checks": {"status": "satisfied", "observed_at": "2025-12-31T23:59:30Z"}}
-    assert admit_stage(policy, evidence)["decision"] == "allow"
-    assert admit_stage({**policy, "authorized": False}, evidence)["decision"] == "deny"
+    instant = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    assert admit_stage(policy, evidence, now=instant)["decision"] == "allow"
+    assert admit_stage({**policy, "authorized": False}, evidence, now=instant)["decision"] == "deny"
