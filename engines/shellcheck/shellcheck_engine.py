@@ -1,12 +1,34 @@
 #!/usr/bin/env python3
 """Read-only discovery, analysis, and reporting for tracked shell scripts."""
 from __future__ import annotations
-import argparse, json, os, subprocess, sys, tempfile
+import argparse, json, os, shlex, subprocess, sys, tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 SHELL_SUFFIXES = {".sh", ".bash"}
+SHELL_INTERPRETERS = {"sh", "bash", "dash", "ksh"}
+
+def has_shell_shebang(first_line: str) -> bool:
+    """Recognize shell interpreters without substring false positives."""
+    if not first_line.startswith("#!"):
+        return False
+    try:
+        tokens = shlex.split(first_line[2:].strip())
+    except ValueError:
+        return False
+    if not tokens:
+        return False
+    interpreter = os.path.basename(tokens[0])
+    if interpreter == "env":
+        # Support the common portable forms: env bash and env -S bash -e.
+        tokens = tokens[1:]
+        while tokens and (tokens[0] == "-S" or tokens[0] == "--split-string"):
+            tokens = tokens[1:]
+        if not tokens:
+            return False
+        interpreter = os.path.basename(tokens[0])
+    return interpreter in SHELL_INTERPRETERS
 
 def discover_shell_files(root: Path) -> list[str]:
     result = subprocess.run(["git", "-C", str(root), "ls-files", "-z"],
@@ -24,8 +46,7 @@ def discover_shell_files(root: Path) -> list[str]:
             if not matched:
                 with path.open("rb") as stream:
                     first = stream.readline(512).decode("utf-8", "replace").lower()
-                matched = first.startswith("#!") and any(
-                    token in first for token in ("sh", "bash", "dash", "ksh"))
+                matched = has_shell_shebang(first)
             if matched:
                 paths.append(relative.replace(os.sep, "/"))
         except OSError:
