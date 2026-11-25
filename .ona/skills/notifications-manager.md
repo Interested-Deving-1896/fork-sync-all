@@ -41,59 +41,20 @@ For JSON output (useful for piping to jq or further processing):
 GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --list --json
 ```
 
-### Auto-triage known-safe noise
+### Auto-triage and acknowledgement (currently blocked)
 
-Marks as read: Mirror failures in consumer repos, btrfs-devel sync noise,
-quota-exhaustion artifacts, Dependabot PRs.
+Automatic triage, mark-read, snooze, the TUI, and the web UI are disabled until
+all notification writers are routed through the canonical Global Authorization
+Gate (#1011). Do not run these commands or describe them as available:
 
-```bash
-GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --auto-triage
-```
+- `--auto-triage`
+- `--mark-read`
+- `--snooze`
+- `--tui`
+- `--serve`
 
-### Interactive TUI (requires fzf)
-
-```bash
-GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --tui
-```
-
-TUI keybindings:
-- `ENTER` — open selected notification in browser
-- `ctrl-r` — mark selected as read
-- `ctrl-a` — mark all as read
-- `ctrl-t` — run auto-triage
-- `ESC` — quit
-
-### Web UI
-
-```bash
-GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --serve
-# Opens at http://localhost:7788
-```
-
-Or via exec_preview for Ona environments:
-```bash
-GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --serve
-```
-Then use exec_preview on port 7788.
-
-### Mark a specific notification as read
-
-```bash
-GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --mark-read 12345678
-```
-
-### Mark all as read
-
-```bash
-GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --mark-read
-```
-
-### Snooze a notification
-
-```bash
-GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --snooze 12345678 24
-# Snoozes for 24 hours (marks read now, logs wake time)
-```
+Read-only listing, JSON output, filtering, and opening a notification remain
+available.
 
 ### Filter by type or repo
 
@@ -110,38 +71,21 @@ GH_TOKEN=$SYNC_TOKEN bash scripts/notifications.sh --filter ci_activity --filter
 
 ### Trigger the workflow manually
 
-```bash
-gh workflow run notify-manager.yml \
-  --field action=auto-triage \
-  --field scope=unread
-```
-
-Available actions: `auto-triage`, `list`, `mark-all-read`. Manual dispatch
-defaults to read-only `list` with `dry_run=true`; global mark-all operations
-also require `confirm_all=true`.
+The workflow is report-only. Manual dispatch defaults to listing; auto-triage
+and mark-all-read are contained and must not be used as live operations.
 
 ---
 
-## Known-safe auto-triage patterns
+## Historical triage patterns (reference only)
 
-These narrowly matched notification titles are eligible for automatic triage
-only when their repository belongs to one of the three managed owners:
-
-| Pattern | Reason |
-|---|---|
-| `Mirror to OpenOS-Project-OSP` | Consumer repo mirror failures — handled by mirror chain |
-| `Sync btrfs-devel Branches` | Pre-existing upstream sync noise |
-| `rate limit exceeded` / `API rate limit` | Explicit quota exhaustion artifacts |
-| `quota exhausted` | Same as above |
-| `Dependabot` | Auto-merged dependency bumps |
-| `chore(deps)` / `chore: bump` / `build(deps)` | Automated dependency PRs |
-
----
+The former title patterns are retained only as historical classification
+examples. They are not eligible for automatic acknowledgement while #1011
+authorization is absent.
 
 ## Workflow: notify-manager.yml
 
-**Trigger:** after a successful `Resolve CI Failures` run, or manual dispatch
-**Quota cost:** ~3-5 REST calls per run (fetch + per-notification PATCH)
+**Trigger:** manual dispatch or workflow completion; all acknowledgement paths are contained
+**Quota cost:** read-only listing; acknowledgement PATCH paths are disabled
 **Priority tier:** 4 (LOW) — cancelled first under quota pressure
 
 **Manual dispatch inputs:**
@@ -156,35 +100,28 @@ only when their repository belongs to one of the three managed owners:
 
 ## Relationship to existing notification workflows
 
-| Workflow | Purpose |
+| Workflow | Current behavior |
 |---|---|
-| `notify-poller.yml` | Polls every 4h for CI failures → triggers `resolve-failures.yml` |
-| `resolve-failures.yml` | Scans repos for failed runs, applies LLM-assisted fixes |
-| `clear-notifications.yml` | Manual, dry-run-first repository/all-inbox clear |
-| `notify-manager.yml` | **This tool** — post-resolver triage + management interface |
+| `notify-poller.yml` | Read-only polling; no resolver dispatch. Fails closed if another page exists. |
+| `resolve-failures.yml` | Forced dry-run; no repository, workflow, issue, or notification remediation. |
+| `clear-notifications.yml` | Forced dry-run; cannot clear live notifications. |
+| `notify-manager.yml` | Auto-triage forced dry-run; global mark-all-read disabled. |
 
-`notify-manager.yml` complements `notify-poller.yml` — the poller triggers
-automated fixes, the manager handles human-facing triage and noise reduction.
-
----
+All state changes require exact-plan authorization through #1011. A successful
+resolver workflow run is not evidence that a notification should be acknowledged.
 
 ## Quota impact
 
-Notification API calls do **not** use ETag caching in the manager (unlike the
-poller). Each triggered run costs:
-- 1 call: fetch notifications list
-- N calls: PATCH per triaged notification (typically 0-10)
-
-With `MIN_QUOTA: 200`, the workflow skips entirely when quota is low.
+Read-only listing costs one notifications API request per scan (ETag caching is
+used by the poller). No notification PATCH/PUT should occur in this contained
+phase.
 
 ---
 
 ## Anti-patterns
 
-- Do NOT call `--mark-read` (all) during active debugging sessions — you'll
-  lose context on what's failing.
-- Do NOT add generic auto-triage patterns such as `CI`, `Build`, `Checks`, or
-  organization names. Verify every new title is genuinely non-actionable and
-  already handled by the control plane.
-- The `--serve` web UI proxies all API calls through Python — do not expose
-  port 7788 publicly (no auth on the proxy).
+- Do NOT call `--mark-read`, `--snooze`, `--auto-triage`, `--tui`, or `--serve`;
+  these paths are intentionally blocked until #1011 authorization exists.
+- Do NOT treat a successful resolver run as permission to acknowledge a thread.
+- Do NOT add generic auto-triage patterns. Classification is informational only.
+- Do NOT expose the web proxy; the interface is disabled and has no auth layer.
