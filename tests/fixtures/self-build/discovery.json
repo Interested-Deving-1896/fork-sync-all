@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "read_only": true,
+  "scope_id": "fixture://fsa-self-build",
+  "observed_at": "2026-11-25T00:00:00Z",
+  "coverage": {
+    "complete": true,
+    "pages_observed": 1,
+    "pages_expected": 1
+  },
+  "provider_capabilities": {
+    "code_search": "fixture"
+  },
+  "repositories": [
+    {
+      "component_id": "core",
+      "identity": {
+        "provider": "github",
+        "instance": "https://github.com",
+        "namespace": "Interested-Deving-1896",
+        "name": "fsa-core",
+        "immutable_id": "repo:1001",
+        "canonical_url": "https://github.com/Interested-Deving-1896/fsa-core"
+      },
+      "revision": {
+        "ref": "main",
+        "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "dependencies": [],
+      "license_status": "approved",
+      "provenance_status": "verified",
+      "freshness": "current",
+      "evidence_refs": [
+        "fixture:core"
+      ]
+    },
+    {
+      "component_id": "cli",
+      "identity": {
+        "provider": "github",
+        "instance": "https://github.com",
+        "namespace": "Interested-Deving-1896",
+        "name": "fsa-cli",
+        "immutable_id": "repo:1002",
+        "canonical_url": "https://github.com/Interested-Deving-1896/fsa-cli"
+      },
+      "revision": {
+        "ref": "v1.2.0",
+        "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "dependencies": [
+        "core"
+      ],
+      "license_status": "approved",
+      "provenance_status": "verified",
+      "freshness": "current",
+      "evidence_refs": [
+        "fixture:cli"
+      ]
+    }
+  ]
+}
