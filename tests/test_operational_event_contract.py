@@ -48,6 +48,13 @@ class OperationalEventContractTests(unittest.TestCase):
             self.assertIn('echo "health_state=unknown"', block)
             self.assertNotIn('echo "healthy=true"', block)
 
+    def test_runner_monitor_marks_pagination_errors_unknown_and_partial(self):
+        script = RUNNER_STATUS.read_text(encoding="utf-8")
+        self.assertIn('>> "$FETCH_ERROR_FILE"', script)
+        self.assertIn('collection_partial=true', script)
+        self.assertIn('echo "health_state=unknown"', script)
+        self.assertIn('echo "fetch_mode=partial"', script)
+
     def test_no_secret_or_arbitrary_command_fields_are_defined(self):
         serialized = json.dumps(self.schema).lower()
         for forbidden in ("access_token", "refresh_token", "password", "shell_command", "raw_prompt"):
