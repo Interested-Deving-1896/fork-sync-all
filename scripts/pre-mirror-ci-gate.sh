@@ -2,17 +2,16 @@
 #
 # pre-mirror-ci-gate.sh
 #
-# Checks CI status on all OSP-bound repos in Interested-Deving-1896 before
-# they are mirrored outward. Dispatches resolve-failures.yml for any red repos,
-# waits for it to finish, then re-checks. Exits non-zero if repos are still
-# failing after the resolver runs.
+# Read-only CI inventory before mirror operations. Resolver dispatch is
+# intentionally disabled until the canonical Global Authorization Gate (#1011)
+# authorizes an exact remediation plan.
 #
 # Required env vars:
-#   GH_TOKEN       — PAT with repo + actions:write scope (SYNC_TOKEN)
-#   REPO           — owner/repo of fork-sync-all (for dispatch-and-wait)
+#   GH_TOKEN       — PAT with read access to repository/check-run metadata
+#   REPO           — owner/repo of fork-sync-all
 #
 # Optional env vars:
-#   DRY_RUN        — "true" to report without dispatching resolver (default: false)
+#   DRY_RUN        — retained for compatibility; this script is always report-only
 #   REPO_FILTER    — substring filter on repo name (default: all)
 #   BLOCK_ON_FAIL  — "true" to exit 1 if repos still red after resolver (default: true)
 #   BUDGET_MINUTES — time budget in minutes (default: 55)
@@ -23,7 +22,8 @@ set -uo pipefail
 : "${GH_TOKEN:?GH_TOKEN is required}"
 : "${REPO:?REPO is required}"
 
-DRY_RUN="${DRY_RUN:-false}"
+# Fail closed regardless of caller input; this script has no #1011 gate context.
+DRY_RUN="true"
 REPO_FILTER="${REPO_FILTER:-}"
 BLOCK_ON_FAIL="${BLOCK_ON_FAIL:-true}"
 MIN_QUOTA="${MIN_QUOTA:-800}"
@@ -141,49 +141,12 @@ fi
 
 info "Failing repos: ${FAILING_REPOS}"
 
-# ── Dispatch resolver ─────────────────────────────────────────────────────────
-if [[ "$DRY_RUN" == "true" ]]; then
-  warn "DRY RUN — would dispatch resolve-failures.yml for: ${FAILING_REPOS}"
-  [[ "$BLOCK_ON_FAIL" == "true" ]] && exit 1 || exit 0
-fi
-
-info ""
-info "Dispatching resolve-failures.yml for failing repos..."
-REPO_FILTER_ARG="${FAILING_REPOS// /|}"
-
-bash "${SCRIPT_DIR}/dispatch-and-wait.sh" resolve-failures.yml 120 \
-  "{\"dry_run\":\"false\",\"repo_filter\":\"${REPO_FILTER_ARG}\",\"scan_owners\":\"Interested-Deving-1896\",\"watchdog_repo\":\"\"}"
-rc=$?
-if [[ $rc -eq 2 ]]; then
-  warn "Resolver was cancelled by queue-manager — proceeding to re-check."
-elif [[ $rc -ne 0 ]]; then
-  warn "Resolver failed or timed out — proceeding to re-check anyway."
-fi
-
-# ── Pass 2: re-check after resolver ──────────────────────────────────────────
-info ""
-info "Pass 2: re-checking CI status after resolver..."
-
-# Give CI a moment to register new runs
-sleep 30
-
-FAILING_REPOS_2=$(check_ci_status "Interested-Deving-1896" "${OSP_REPOS[@]}")
-FAILING_COUNT_2=$(echo "$FAILING_REPOS_2" | tr ' ' '\n' | grep -c '\S' || true)
-
-info ""
-info "Pass 2 result: ${FAILING_COUNT_2} failing repo(s)"
-
-if [[ "$FAILING_COUNT_2" -eq 0 ]]; then
-  ok "All OSP-bound repos are green after resolver — safe to mirror."
-  exit 0
-fi
-
-warn "Still failing after resolver: ${FAILING_REPOS_2}"
-
+# ── Report-only containment ───────────────────────────────────────────────────
+warn "Resolver dispatch is blocked until canonical #1011 authorization is integrated."
+warn "No resolver was dispatched and no second-pass success is claimed."
 if [[ "$BLOCK_ON_FAIL" == "true" ]]; then
-  fail "Blocking mirror — ${FAILING_COUNT_2} repo(s) still red after resolver."
+  fail "Blocking mirror — ${FAILING_COUNT} repo(s) have failing CI."
   exit 1
-else
-  warn "BLOCK_ON_FAIL=false — continuing despite ${FAILING_COUNT_2} failing repo(s)."
-  exit 0
 fi
+warn "BLOCK_ON_FAIL=false — reporting failures without remediation."
+exit 0
