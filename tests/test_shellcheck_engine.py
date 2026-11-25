@@ -13,6 +13,15 @@ engine = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(engine)
 
 class ShellCheckEngineTests(unittest.TestCase):
+    def test_shell_shebang_detection_handles_env_and_exact_interpreters(self):
+        self.assertTrue(engine.has_shell_shebang("#!/bin/sh"))
+        self.assertTrue(engine.has_shell_shebang("#!/usr/bin/env bash"))
+        self.assertTrue(engine.has_shell_shebang("#!/usr/bin/env -S bash -e"))
+        self.assertTrue(engine.has_shell_shebang("#!/usr/bin/dash"))
+        self.assertFalse(engine.has_shell_shebang("#!/usr/bin/notbash"))
+        self.assertFalse(engine.has_shell_shebang("#!/usr/bin/python3"))
+        self.assertFalse(engine.has_shell_shebang("#!"))
+
     def test_discovery_is_tracked_sorted_and_skips_symlinks(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
