@@ -48,6 +48,17 @@ class OperationalEventContractTests(unittest.TestCase):
             self.assertIn('echo "health_state=unknown"', block)
             self.assertNotIn('echo "healthy=true"', block)
 
+
+    def test_runner_monitor_exports_optional_sanitized_snapshot_on_all_paths(self):
+        script = RUNNER_STATUS.read_text(encoding="utf-8")
+        self.assertIn('RUNNER_STATUS_JSON', script)
+        self.assertIn('write_unknown_snapshot "unknown" "skipped"', script)
+        self.assertIn('write_unknown_snapshot "unknown" "unavailable"', script)
+        self.assertIn('"completeness": "partial" if', script)
+        self.assertIn('def safe_run(run):', script)
+        self.assertIn('"html_url"', script)
+        self.assertNotIn('"head_commit"', script)
+
     def test_runner_monitor_marks_pagination_errors_unknown_and_partial(self):
         script = RUNNER_STATUS.read_text(encoding="utf-8")
         self.assertIn('>> "$FETCH_ERROR_FILE"', script)
