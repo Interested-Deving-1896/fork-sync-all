@@ -422,22 +422,23 @@ notify-poller:
   timeout: 5m
   script:
     - |
-      count=$(curl -sf \
+      headers=$(mktemp)
+      body=$(mktemp)
+      trap 'rm -f "$headers" "$body"' EXIT
+      if ! curl -sf -D "$headers" -o "$body" \
         -H "Authorization: token ${WORKFLOW_SECRET}" \
         -H "Accept: application/vnd.github+json" \
-        "https://api.github.com/notifications?all=false&per_page=50" \
-        | grep -c '"ci_activity"' || echo 0)
-      echo "Unread CI activity notifications: ${count}"
-      if [ "${count}" -gt 0 ]; then
-        echo "Triggering resolve-failures pipeline..."
-        curl -sf -X POST \
-          -H "Authorization: token ${WORKFLOW_SECRET}" \
-          -H "Accept: application/vnd.github+json" \
-          "https://api.github.com/repos/Interested-Deving-1896/fork-sync-all/actions/workflows/resolve-failures.yml/dispatches" \
-          -d '{"ref":"main"}' \
-          && echo "GitHub resolver triggered." \
-          || echo "Failed to trigger resolver — will retry on next poll."
+        "https://api.github.com/notifications?all=false&per_page=50"; then
+        echo "Notification scan failed; completeness is unknown."
+        exit 1
       fi
+      count=$(grep -c '"ci_activity"' "$body" || true)
+      echo "Unread CI activity notifications on first page: ${count}"
+      if grep -qiE '^Link:.*rel="next"' "$headers"; then
+        echo "scan_complete=false: additional notification pages exist."
+        exit 1
+      fi
+      echo "Report-only mode: automatic resolver dispatch is blocked pending canonical #1011 authorization."
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "poller" && $NOTIFY_POLL == "true"'
     - when: never
@@ -457,7 +458,7 @@ resolve-failures:
     GH_TOKEN: $WORKFLOW_SECRET
     SCAN_OWNERS: "Interested-Deving-1896 OpenOS-Project-OSP OpenOS-Project-Ecosystem-OOC"
     OSP_REPOS_OVERRIDE: ""
-    DRY_RUN: "false"
+    DRY_RUN: "true"
   script:
     - bash scripts/resolve-failures.sh
   rules:
