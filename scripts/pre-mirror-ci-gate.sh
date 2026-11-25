@@ -75,6 +75,10 @@ PYEOF
 )
 
 info "OSP-bound repos to check: ${#OSP_REPOS[@]}"
+if [[ "${#OSP_REPOS[@]}" -eq 0 ]]; then
+  fail "Repository inventory is empty; blocking mirror."
+  exit 1
+fi
 SCAN_COMPLETE=true
 
 # ── CI check function ─────────────────────────────────────────────────────────
@@ -127,8 +131,11 @@ check_ci_status() {
     check_result=$(python3 -c "
 import sys,json
 d=json.load(sys.stdin)
-runs=d.get('check_runs',[])
-if d.get('total_count', len(runs)) > len(runs):
+runs=d.get('check_runs')
+total=d.get('total_count')
+if not isinstance(d, dict) or not isinstance(runs, list) or not isinstance(total, int):
+    print('INCOMPLETE')
+elif total > len(runs):
     print('INCOMPLETE')
 elif any(r.get('conclusion') in ('failure','action_required','timed_out') for r in runs):
     print('FAIL')
