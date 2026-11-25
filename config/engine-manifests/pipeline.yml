@@ -4,7 +4,7 @@ name: Provider-neutral Pipeline DAG Planner
 lifecycle: experimental
 ownership: fsa
 capabilities:
-  - validate-pipeline-stage-contracts
+  - validate-pipeline-dependency-graph
   - detect-missing-dependencies-and-cycles
   - produce-deterministic-plan-only-stage-order
   - delegate-stage-admission-to-fail-closed
