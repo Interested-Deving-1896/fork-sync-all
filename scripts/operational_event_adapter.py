@@ -76,8 +76,8 @@ def convert_runner_snapshot(snapshot: dict[str, Any], now: dt.datetime | None = 
     events = []
     for event_type, event_status_value, attrs in (
         ("runner.capacity", status, {"quota_remaining": snapshot.get("quota_remaining")}),
-        ("runner.queue", "unknown" if completeness != "complete" else ("failure" if queued else "success"),
-         {"workflows": snapshot.get("workflows", [])}),
+        ("runner.queue", "unknown" if completeness != "complete" else ("queued" if queued else "success"),
+         {"workflow_group_count": len(snapshot.get("workflows", []))}),
     ):
         event = dict(base)
         event.update({
