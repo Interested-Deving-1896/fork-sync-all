@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/schema/self-build-plan.schema.json",
+  "title": "FSA Self-Build Plan",
+  "description": "Versioned, immutable, non-executable plan generated from read-only Repository Intelligence evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plan_type", "discovery", "target", "component_order", "components", "policy_requirements", "execution", "plan_id"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "plan_type": {"const": "fsa-self-build"},
+    "plan_id": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "discovery": {
+      "type": "object",
+      "required": ["scope_id", "coverage"],
+      "properties": {
+        "scope_id": {"type": "string", "minLength": 1},
+        "observed_at": {"type": ["string", "null"]},
+        "coverage": {
+          "type": "object",
+          "required": ["complete"],
+          "properties": {"complete": {"type": "boolean"}},
+          "additionalProperties": true
+        },
+        "provider_capabilities": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "target": {"type": "string", "minLength": 1},
+    "component_order": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["component_id", "identity", "source", "dependencies", "license_status", "provenance_status", "evidence_refs"],
+        "properties": {
+          "component_id": {"type": "string", "minLength": 1},
+          "identity": {
+            "type": "object",
+            "required": ["provider", "instance", "namespace", "name", "immutable_id", "canonical_url"],
+            "properties": {
+              "provider": {"type": "string"},
+              "instance": {"type": "string"},
+              "namespace": {"type": "string"},
+              "name": {"type": "string"},
+              "immutable_id": {"type": "string"},
+              "canonical_url": {"type": "string", "format": "uri"}
+            },
+            "additionalProperties": false
+          },
+          "source": {
+            "type": "object",
+            "required": ["ref", "commit_sha"],
+            "properties": {
+              "ref": {"type": "string", "minLength": 1},
+              "commit_sha": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"}
+            },
+            "additionalProperties": false
+          },
+          "dependencies": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "license_status": {"enum": ["identified", "approved"]},
+          "provenance_status": {"const": "verified"},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "policy_requirements": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "execution": {
+      "type": "object",
+      "required": ["mode", "authorized", "execution_permitted", "repository_content_execution", "repository_writes", "workflow_dispatch", "publication", "deployment", "mirror_propagation"],
+      "properties": {
+        "mode": {"const": "plan-only"},
+        "authorized": {"const": false},
+        "execution_permitted": {"const": false},
+        "repository_content_execution": {"const": false},
+        "repository_writes": {"const": false},
+        "workflow_dispatch": {"const": false},
+        "publication": {"const": false},
+        "deployment": {"const": false},
+        "mirror_propagation": {"const": false}
+      },
+      "additionalProperties": false
+    }
+  }
+}
