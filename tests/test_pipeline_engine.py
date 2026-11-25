@@ -1,5 +1,9 @@
 """Pipeline planner contract tests; planning never executes."""
-from pipeline_engine import plan_pipeline
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from pipeline_engine import plan_pipeline  # noqa: E402
 
 
 def test_plans_deterministic_dependency_order():
