@@ -34,10 +34,69 @@ def stable_id(*parts: Any) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def convert_runner_snapshot(snapshot: dict[str, Any], now: dt.datetime | None = None,
+                            max_age_seconds: int = 1800) -> list[dict[str, Any]]:
+    """Normalize a sanitized runner-status snapshot into capacity and queue events."""
+    if not isinstance(snapshot, dict) or snapshot.get("schema_version") != 1:
+        raise ValueError("runner snapshot must use schema_version 1")
+    counts = snapshot.get("counts")
+    if not isinstance(counts, dict):
+        raise ValueError("runner snapshot is missing counts")
+    observed = parse_time(snapshot.get("observed_at"))
+    current = now or dt.datetime.now(dt.timezone.utc)
+    age = max(0.0, (current - observed).total_seconds()) if observed else None
+    freshness = ("fresh" if age is not None and age <= max_age_seconds
+                 else "stale" if age is not None else "unknown")
+    completeness = snapshot.get("completeness", "unknown")
+    completeness = completeness if completeness in {"complete", "partial", "unavailable", "unknown"} else "unknown"
+    health = snapshot.get("health_state", "unknown")
+    status = {"healthy": "success", "unhealthy": "failure"}.get(health, "unknown")
+    captured = (observed or current).isoformat().replace("+00:00", "Z")
+    evidence = [{"kind": "local_record", "reference": "runner-status.json", "captured_at": captured}]
+    base = {
+        "schema_version": 1,
+        "source": {"engine": "monitoring-observability", "provider": "generic",
+                   "collector": "runner-status.sh"},
+        "observed_at": captured,
+        "freshness": {"state": freshness, **({"age_seconds": age} if age is not None else {})},
+        "completeness": {"state": completeness},
+        "evidence": evidence,
+        "collection_errors": [str(x)[:240] for x in snapshot.get("collection_errors", [])],
+    }
+    organization = snapshot.get("organization")
+    if organization:
+        base["attributes"] = {"organization": str(organization)}
+    in_progress = int(counts.get("in_progress", 0))
+    queued = int(counts.get("queued", 0))
+    runner = {
+        "in_progress_count": in_progress,
+        "queued_count": queued,
+        "oldest_queued_age_seconds": max(0, float(snapshot.get("oldest_queue_age_min", 0)) * 60),
+    }
+    events = []
+    for event_type, event_status_value, attrs in (
+        ("runner.capacity", status, {"quota_remaining": snapshot.get("quota_remaining")}),
+        ("runner.queue", "unknown" if completeness != "complete" else ("failure" if queued else "success"),
+         {"workflows": snapshot.get("workflows", [])}),
+    ):
+        event = dict(base)
+        event.update({
+            "event_id": stable_id(organization, snapshot.get("observed_at"), event_type),
+            "event_type": event_type,
+            "status": event_status_value,
+            "runner": runner,
+            "attributes": {k: v for k, v in attrs.items() if v is not None},
+        })
+        events.append(event)
+    return events
+
+
 def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None = None,
             max_age_seconds: int = 3600) -> list[dict[str, Any]]:
+    if isinstance(trace_doc, dict) and "counts" in trace_doc:
+        return convert_runner_snapshot(trace_doc, now=now, max_age_seconds=max_age_seconds)
     if not isinstance(trace_doc, dict) or not isinstance(trace_doc.get("trace"), dict):
-        raise ValueError("input must contain a trace object")
+        raise ValueError("input must contain a trace object or runner snapshot")
     if "/" not in repository or any(not part for part in repository.split("/", 1)):
         raise ValueError("repository must be owner/name")
 
