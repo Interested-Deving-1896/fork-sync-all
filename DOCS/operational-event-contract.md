@@ -44,7 +44,7 @@ workflow-dispatch behavior.
 ## Delivery sequence
 
 1. Land and validate this schema contract.
-2. Add deterministic adapters for pipeline telemetry and runner status.
+2. Add deterministic adapters for pipeline telemetry and runner status (pipeline trace adapter implemented; runner JSON/partial-pagination work remains).
 3. Publish a read-only operational event artifact/API.
 4. Connect Dashboard to the read model with freshness and evidence.
 5. Add Connectivity & Availability aggregation and offline reconciliation.
