@@ -1,0 +1,24 @@
+name: Operational Event Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'schema/operational-event.schema.json'
+      - 'tests/test_operational_event_contract.py'
+      - 'DOCS/operational-event-contract.md'
+      - '.github/workflows/operational-event-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Validate operational event contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate JSON syntax
+        run: python3 -m json.tool schema/operational-event.schema.json > /dev/null
+      - name: Run contract safety tests
+        run: python3 -m unittest discover -s tests -p 'test_operational_event_contract.py' -v
