@@ -181,6 +181,7 @@ ALLOWED_WORKFLOWS=(
   "manage-repo-settings.yml"
   "manage-subtrees.yml"
   "submodule-directory-audit.yml" # read-only submodule/gitlink/directory inventory
+  "self-build-contract.yml" # read-only offline self-building plan contract and fixture tests
   "registered-consumer-inventory.yml" # read-only registered-consumer submodule inventory
   "declared-source-scope.yml" # read-only cross-registry declaration inventory
   "merge-ready-prs.yml"
