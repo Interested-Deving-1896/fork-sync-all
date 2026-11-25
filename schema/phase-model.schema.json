@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/phase-model.schema.json",
+  "title": "FSA Provider-Neutral Phase Model",
+  "description": "Declarative phase contracts and execution evidence records. This schema does not grant authorization or perform execution.",
+  "oneOf": [
+    { "$ref": "#/$defs/phaseContract" },
+    { "$ref": "#/$defs/phaseExecutionRecord" }
+  ],
+  "$defs": {
+    "nonEmptyString": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "stringList": { "type": "array", "items": { "$ref": "#/$defs/nonEmptyString" }, "uniqueItems": true },
+    "phaseContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind", "schema_version", "phase_id", "owner", "scope", "sequence",
+        "depends_on", "entry_conditions", "exit_conditions",
+        "capability_requirements", "authorization_policy_ref", "timeout_seconds",
+        "retry_policy", "concurrency", "evidence_requirements",
+        "human_review_required"
+      ],
+      "properties": {
+        "kind": { "const": "phase-contract" },
+        "schema_version": { "const": "1.0" },
+        "phase_id": { "$ref": "#/$defs/nonEmptyString" },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["engine", "issue"],
+          "properties": {
+            "engine": { "$ref": "#/$defs/nonEmptyString" },
+            "issue": { "type": "string", "pattern": "^#[1-9][0-9]*$" }
+          }
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id"],
+          "properties": {
+            "kind": { "$ref": "#/$defs/nonEmptyString" },
+            "id": { "$ref": "#/$defs/nonEmptyString" }
+          }
+        },
+        "sequence": { "type": "integer", "minimum": 0 },
+        "depends_on": { "$ref": "#/$defs/stringList" },
+        "entry_conditions": { "$ref": "#/$defs/stringList" },
+        "exit_conditions": { "$ref": "#/$defs/stringList" },
+        "capability_requirements": { "$ref": "#/$defs/stringList" },
+        "authorization_policy_ref": { "$ref": "#/$defs/nonEmptyString" },
+        "operation_plan_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "timeout_seconds": { "type": "integer", "minimum": 1 },
+        "retry_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_attempts", "retry_on", "backoff_seconds"],
+          "properties": {
+            "max_attempts": { "type": "integer", "minimum": 1 },
+            "retry_on": { "$ref": "#/$defs/stringList" },
+            "backoff_seconds": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "concurrency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "key"],
+          "properties": {
+            "mode": { "enum": ["serial", "parallel"] },
+            "key": { "$ref": "#/$defs/nonEmptyString" }
+          }
+        },
+        "evidence_requirements": { "$ref": "#/$defs/stringList" },
+        "checkpoint_ref": { "$ref": "#/$defs/nonEmptyString" },
+        "recovery_guidance": { "$ref": "#/$defs/nonEmptyString" },
+        "human_review_required": { "type": "boolean" }
+      }
+    },
+    "phaseExecutionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind", "schema_version", "run_id", "phase_id", "plan_revision",
+        "state", "attempt", "entry_conditions_met", "exit_conditions_met",
+        "evidence_complete", "updated_at"
+      ],
+      "properties": {
+        "kind": { "const": "phase-execution-record" },
+        "schema_version": { "const": "1.0" },
+        "run_id": { "$ref": "#/$defs/nonEmptyString" },
+        "phase_id": { "$ref": "#/$defs/nonEmptyString" },
+        "plan_revision": { "$ref": "#/$defs/nonEmptyString" },
+        "state": {
+          "enum": ["pending", "blocked", "running", "partial", "suspended", "failed", "skipped", "completed"]
+        },
+        "attempt": { "type": "integer", "minimum": 0 },
+        "entry_conditions_met": { "type": "boolean" },
+        "exit_conditions_met": { "type": "boolean" },
+        "evidence_complete": { "type": "boolean" },
+        "authorization_decision_ref": { "$ref": "#/$defs/nonEmptyString" },
+        "result_ref": { "$ref": "#/$defs/nonEmptyString" },
+        "failure_ref": { "$ref": "#/$defs/nonEmptyString" },
+        "blocked_reason": { "$ref": "#/$defs/nonEmptyString" },
+        "skip_reason": { "$ref": "#/$defs/nonEmptyString" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
