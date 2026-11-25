@@ -27,7 +27,7 @@ on:
         default: ""
         type: string
       block_on_fail:
-        description: "Fail this workflow if repos are still red after resolver"
+        description: "Fail this workflow if repos are still red"
         required: false
         default: true
         type: boolean
@@ -35,7 +35,7 @@ on:
     inputs:
       dry_run:
         type: boolean
-        default: false
+        default: true
       repo_filter:
         type: string
         default: ""
