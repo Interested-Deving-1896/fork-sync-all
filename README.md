@@ -423,7 +423,7 @@ origin(s), as declared in each repo's `## Origins` README section.
 ## Accessibility
 
 <!-- AI:start:accessibility -->
-No  was found when this README was generated. Check the
+No `accessibility-report.json` was found when this README was generated. Check the
 [Actions tab](https://github.com/Interested-Deving-1896/fork-sync-all/actions) for repository-specific checks, and document an
 accessibility status only when a report or workflow provides evidence for it.
 
@@ -457,8 +457,8 @@ Direct commits to OSP or OOC are detected and opened as PRs back to `Interested-
 <!-- AI:start:contributors -->
 | Contributor | Commits |
 |---|---|
-| [@Interested-Deving-1896](https://github.com/Interested-Deving-1896) | 1147 |
-| [@github-actions[bot]](https://github.com/apps/github-actions) | 291 |
+| [@Interested-Deving-1896](https://github.com/Interested-Deving-1896) | 1155 |
+| [@github-actions[bot]](https://github.com/apps/github-actions) | 297 |
 | [@dependabot[bot]](https://github.com/apps/dependabot) | 18 |
 | [@actions-user](https://github.com/actions-user) | 7 |
 | [@web-flow](https://github.com/web-flow) | 5 |
