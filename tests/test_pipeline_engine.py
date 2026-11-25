@@ -1,0 +1,37 @@
+"""Pipeline planner contract tests; planning never executes."""
+from pipeline_engine import plan_pipeline
+
+
+def test_plans_deterministic_dependency_order():
+    result = plan_pipeline({"stages": [
+        {"id": "publish", "depends_on": ["build"]},
+        {"id": "build", "depends_on": []},
+        {"id": "audit", "depends_on": []},
+    ]})
+    assert result["status"] == "planned"
+    assert result["order"] == ["audit", "build", "publish"]
+    assert result["execution"] == "none_plan_only"
+
+
+def test_unknown_dependency_blocks_plan():
+    result = plan_pipeline({"stages": [{"id": "deploy", "depends_on": ["missing"]}]})
+    assert result["status"] == "blocked"
+    assert result["order"] == []
+
+
+def test_cycle_blocks_plan():
+    result = plan_pipeline({"stages": [
+        {"id": "a", "depends_on": ["b"]},
+        {"id": "b", "depends_on": ["a"]},
+    ]})
+    assert result["status"] == "blocked"
+    assert any(item["code"] == "dependency_cycle" for item in result["findings"])
+
+
+def test_duplicate_ids_block_plan():
+    result = plan_pipeline({"stages": [{"id": "a"}, {"id": "a"}]})
+    assert result["status"] == "blocked"
+
+
+def test_invalid_pipeline_is_blocked():
+    assert plan_pipeline({"stages": "not-a-list"})["status"] == "blocked"
