@@ -47,7 +47,12 @@ result = {
     'message': None,
 }
 
-if not dry_run:\n    result['ok'] = False\n    result['action'] = 'blocked'\n    result['message'] = 'Live codebase sync is disabled: canonical Global Authorization Gate is not wired to this route.'\n    result['reason'] = 'global_authorization_gate_unavailable'\nelif node_position == 'source':
+if not dry_run:
+    result['ok'] = False
+    result['action'] = 'blocked'
+    result['message'] = 'Live codebase sync is disabled: canonical Global Authorization Gate is not wired to this route.'
+    result['reason'] = 'global_authorization_gate_unavailable'
+elif node_position == 'source':
     result['action'] = 'none'
     result['message'] = 'This is the source instance — already authoritative. No sync needed.'
 
