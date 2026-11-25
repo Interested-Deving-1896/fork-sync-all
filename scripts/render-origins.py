@@ -2,6 +2,7 @@
 """Render validated structured Origins provenance as README Markdown."""
 from __future__ import annotations
 
+import re
 import sys
 
 import yaml
@@ -27,7 +28,7 @@ def _table_cell(value: str) -> str:
 def _inline_code(value: str) -> str:
     """Wrap untrusted text in a code span with a delimiter longer than its backticks."""
     value = value.replace("\r", " ").replace("\n", " ")
-    longest = max((len(run) for run in __import__("re").findall(r"`+", value)), default=0)
+    longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
     delimiter = "`" * (longest + 1)
     padding = " " if value.startswith("`") or value.endswith("`") else ""
     return f"{delimiter}{padding}{value}{padding}{delimiter}"
@@ -48,7 +49,7 @@ def render_markdown(model: dict[str, list[dict[str, str]]]) -> str:
             project = f'[{_table_cell(item["source"])}]({item["url"]})'
             detail = _table_cell(item["what"])
             if item.get("artifact"):
-                detail += f' (`{_inline_code(item["artifact"])}`)'
+                detail += f' ({_inline_code(item["artifact"])})'
             if item.get("notes"):
                 detail += f' — {_table_cell(item["notes"])}'
             lines.append(f"| {project} | {detail} |")
