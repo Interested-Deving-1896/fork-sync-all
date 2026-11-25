@@ -1,6 +1,6 @@
 # Source Tree
 
-> Auto-generated 2026-11-24 by `scripts/generate-book-pages.py`
+> Auto-generated 2026-11-25 by `scripts/generate-book-pages.py`
 
 Complete directory and file index of the fork-sync-all source hierarchy.
 Click any path to view it on GitHub.
@@ -419,6 +419,7 @@ Click any path to view it on GitHub.
 | [`forge-capacity-governor.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/forge-capacity-governor.md) |  |
 | [`forge-readme-parity.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/forge-readme-parity.md) |  |
 | [`fsa-api-deployment.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/fsa-api-deployment.md) |  |
+| [`linktree-engine.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/linktree-engine.md) |  |
 | [`mirror-readme-audit.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/mirror-readme-audit.md) |  |
 | [`ota-reconcile.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ota-reconcile.md) |  |
 | [`ota-system.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ota-system.md) |  |
@@ -1081,6 +1082,12 @@ Click any path to view it on GitHub.
 |---|---|
 | [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/openbooklm/reports/README.md) | Project overview, mirror chain diagram, workflow count |
 
+## [examples/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/examples) {#examples}
+
+| File | Description |
+|---|---|
+| [`linktree-profile.example.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/examples/linktree-profile.example.json) |  |
+
 ## [fsa-api/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api) {#fsa-api}
 
 | File | Description |
@@ -1262,6 +1269,7 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`fleet-engine.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/fleet-engine.schema.json) |  |
+| [`linktree-profile.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/linktree-profile.schema.json) |  |
 | [`readme-subsystem.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/readme-subsystem.schema.json) |  |
 
 ## [scripts/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/scripts) {#scripts}
@@ -1343,6 +1351,7 @@ Click any path to view it on GitHub.
 | [`inject-badges.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/inject-badges.sh) |  |
 | [`inject-motto.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/inject-motto.sh) |  |
 | [`kde-path-to-gl-id.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/kde-path-to-gl-id.json) |  |
+| [`linktree_engine.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/linktree_engine.py) |  |
 | [`list-active-runs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/list-active-runs.sh) |  |
 | [`list-chromium-gl-repos.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/list-chromium-gl-repos.py) |  |
 | [`list-ci-targets.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/list-ci-targets.py) |  |
@@ -1571,6 +1580,7 @@ Click any path to view it on GitHub.
 | [`test_gh_api_transport.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_gh_api_transport.py) |  |
 | [`test_git_platform_sync.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_git_platform_sync.py) |  |
 | [`test_hw_detect_ci.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_hw_detect_ci.py) |  |
+| [`test_linktree_engine.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_linktree_engine.py) |  |
 | [`test_live_chain_manifest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_live_chain_manifest.py) |  |
 | [`test_llm_response.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_llm_response.py) |  |
 | [`test_manage_subtrees_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_manage_subtrees_safety.py) |  |
