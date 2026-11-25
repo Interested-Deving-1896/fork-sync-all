@@ -55,6 +55,8 @@ GH_API="${GH_API:-https://api.github.com}"
 
 OUTPUT="${GITHUB_OUTPUT:-/dev/null}"
 SUMMARY="${GITHUB_STEP_SUMMARY:-}"
+FETCH_ERROR_FILE="$(mktemp)"
+trap 'rm -f "$FETCH_ERROR_FILE"' EXIT
 
 # ── Quota guard ───────────────────────────────────────────────────────────────
 # Check remaining quota before doing anything. Runner status is visibility-only;
@@ -141,9 +143,10 @@ _fetch_org_runs() {
       "${GH_API}/orgs/${ORG}/actions/runs?status=${status}&per_page=100&page=${page}" \
       2>/dev/null || echo '{"message":"curl_failed"}')
 
-    msg=$(echo "$body" | python3 -c "import json,sys; print(json.load(sys.stdin).get('message',''))" 2>/dev/null || echo "")
+    msg=$(echo "$body" | python3 -c "import json,sys; print(json.load(sys.stdin).get('message',''))" 2>/dev/null || echo "__invalid_json__")
     if [[ -n "$msg" ]]; then
       warn "API error fetching ${status} runs (page ${page}): ${msg}" >&2
+      printf "%s\\n" "${status} page ${page}: ${msg}" >> "$FETCH_ERROR_FILE"
       break
     fi
 
@@ -161,6 +164,10 @@ _fetch_org_runs() {
 info "Fetching runs for org: ${ORG}"
 in_progress_json=$(_fetch_org_runs "in_progress")
 queued_json=$(_fetch_org_runs "queued")
+collection_partial=false
+if [[ -s "$FETCH_ERROR_FILE" ]]; then
+  collection_partial=true
+fi
 
 # ── Analyse ───────────────────────────────────────────────────────────────────
 export IN_PROGRESS_JSON="$in_progress_json"
@@ -227,6 +234,9 @@ queued_total=$(echo "$analysis"      | python3 -c "import json,sys; print(json.l
 oldest_age=$(echo "$analysis"        | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queue_age_min'])")
 oldest_wf=$(echo "$analysis"         | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queued_workflow'])")
 healthy=$(echo "$analysis"           | python3 -c "import json,sys; print(json.load(sys.stdin)['healthy'])")
+if [[ "$collection_partial" == "true" ]]; then
+  healthy="False"
+fi
 criticals=$(echo "$analysis"         | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_critical']) or 'none')")
 warnings_list=$(echo "$analysis"     | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_warning']) or 'none')")
 
@@ -238,12 +248,16 @@ info "in_progress=${in_progress_total}  queued=${queued_total}  oldest=${oldest_
   echo "queued_total=${queued_total}"
   echo "oldest_queue_age_min=${oldest_age}"
   echo "healthy=${healthy}"
-  if [[ "$healthy" == "True" ]]; then
+  if [[ "$collection_partial" == "true" ]]; then
+    echo "health_state=unknown"
+    echo "fetch_mode=partial"
+  elif [[ "$healthy" == "True" ]]; then
     echo "health_state=healthy"
+    echo "fetch_mode=org"
   else
     echo "health_state=unhealthy"
+    echo "fetch_mode=org"
   fi
-  echo "fetch_mode=org"
   echo "workflows_critical=${criticals}"
   echo "workflows_warning=${warnings_list}"
 } >> "$OUTPUT"
@@ -253,7 +267,9 @@ if [[ -n "$SUMMARY" ]]; then
   {
     echo "## Runner Status"
     echo ""
-    if [[ "$healthy" == "True" ]]; then
+    if [[ "$collection_partial" == "true" ]]; then
+      echo "⚠️ **Unknown / partial collection** — some pages could not be retrieved"
+    elif [[ "$healthy" == "True" ]]; then
       echo "✅ **Healthy** — ${in_progress_total} running, ${queued_total} queued"
     elif [[ "$criticals" != "none" ]]; then
       echo "🔴 **Critical queue depth** — ${in_progress_total} running, ${queued_total} queued"
@@ -269,7 +285,13 @@ if [[ -n "$SUMMARY" ]]; then
     [[ -n "$oldest_wf" ]] && echo "| Oldest queued workflow | \`${oldest_wf}\` |"
     echo "| Warn threshold (per workflow) | ${QUEUE_DEPTH_WARN} |"
     echo "| Critical threshold (per workflow) | ${QUEUE_DEPTH_CRIT} |"
-    echo "| Fetch mode | org |"
+    if [[ "$collection_partial" == "true" ]]; then
+      echo "| Fetch mode | partial |"
+      echo "| Collection completeness | partial / unknown |"
+    else
+      echo "| Fetch mode | org |"
+      echo "| Collection completeness | complete |"
+    fi
     echo "| Quota remaining | ${remaining} |"
     echo ""
 
