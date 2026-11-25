@@ -126,6 +126,24 @@ def test_resolver_workflow_checks_out_before_sourcing_scripts() -> None:
     assert checkout < source
 
 
+def test_cli_denies_all_unprotected_mutation_surfaces() -> None:
+    script = NOTIFICATIONS_SCRIPT.read_text()
+    assert "Notification state changes are disabled until canonical #1011 authorization is integrated." in script
+    assert 'if [[ "$MODE" == "tui" || "$SERVE" == "true" ]]' in script
+
+
+def test_api_triage_adapter_fails_closed_without_global_gate() -> None:
+    adapter = (REPO_ROOT / "fsa-api" / "core" / "adapters" / "notifications" / "triage.sh").read_text()
+    assert 'DRY_RUN="${BODY_dry_run:-true}"' in adapter
+    assert "notification acknowledgement is disabled until canonical #1011 authorization is integrated" in adapter
+
+
+def test_clear_workflow_cannot_disable_dry_run() -> None:
+    clearer = (REPO_ROOT / ".github" / "workflows" / "clear-notifications.yml").read_text()
+    assert 'DRY_RUN: "true"' in clearer
+    assert 'DRY_RUN: ${{ inputs.dry_run }}' not in clearer
+
+
 def test_notification_web_proxy_is_loopback_only() -> None:
     script = NOTIFICATIONS_SCRIPT.read_text()
     assert "HTTPServer(('127.0.0.1', PORT)" in script
