@@ -203,7 +203,8 @@ ALLOWED_WORKFLOWS=(
   "ota-self-update.yml"
   "pin-manager.yml"
   "pin-workflows.yml"
-  "operational-event-contract.yml" # PR-only validation of normalized operational events\n  "pipeline-telemetry.yml"
+  "operational-event-contract.yml" # PR-only validation of normalized operational events
+  "pipeline-telemetry.yml"
   "post-flush-prep.yml"
   "pr-gate.yml"
   "pr-lifecycle-guard.yml"
