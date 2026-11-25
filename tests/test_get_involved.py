@@ -65,3 +65,11 @@ def test_cli_validate_and_discover_use_only_local_fixture(tmp_path: Path):
     result = subprocess.run([sys.executable, str(ROOT / "scripts/get-involved.py"), "discover", "--input", str(path)], cwd=ROOT, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)[0]["id"] == "docs"
+
+def test_checked_in_catalog_is_valid_and_does_not_claim_an_open_task():
+    from get_involved import load_catalog
+
+    catalog = load_catalog(ROOT / "config" / "get-involved.json")
+    assert len(catalog["projects"]) == 1
+    assert discover(catalog) == []
+    assert discover(catalog, include_unavailable=True)[0]["status"] == "not_listed"
