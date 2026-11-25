@@ -40,7 +40,9 @@ protected-environment controls.
 ## Integration sequence
 
 1. Implement and test the provider-neutral contract.
-2. Add GitHub Actions discovery, dispatch, and run lookup adapter.
+2. Add GitHub Actions discovery, dispatch, and run lookup adapter. The
+   adapter paginates workflow discovery (bounded to 100 pages), uses PyYAML
+   `safe_load` by default, and permits an injected loader for tests.
 3. Add GitLab CI/CD and Gitea/Forgejo adapter conformance.
 4. Route existing FSA API, docs, and deployment dispatch facades through the
    engine after behavioral parity tests.
