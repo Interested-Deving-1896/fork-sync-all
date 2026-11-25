@@ -6,6 +6,7 @@ on:
     paths:
       - 'schema/operational-event.schema.json'
       - 'tests/test_operational_event_contract.py'
+      - 'scripts/runner-status.sh'
       - 'DOCS/operational-event-contract.md'
       - '.github/workflows/operational-event-contract.yml'
 
