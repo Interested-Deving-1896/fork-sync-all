@@ -27,4 +27,6 @@ jobs:
       - name: Compile adapter
         run: python3 -m py_compile scripts/operational_event_adapter.py
       - name: Run contract safety tests
+      - name: Validate workflow registry
+        run: bash scripts/validate-workflows.sh
         run: python3 -m unittest discover -s tests -p 'test_operational_event_contract.py' -v
