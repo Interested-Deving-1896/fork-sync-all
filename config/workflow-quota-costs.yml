@@ -354,10 +354,8 @@ workflows:
   cost_mid: 2
   cost_high: 5
   basis: code-audit
-  notes: Dry-run-first manual workflow. A live run uses one PUT to mark this repository's
-    notifications read by default; global scope requires explicit confirmation.
-  synopsis: Safely marks repository-scoped or explicitly confirmed global GitHub notifications
-    as read.
+  notes: Forced dry-run containment. No live notification acknowledgement is permitted until #1011 authorization is integrated.
+  synopsis: Reports notification-clear intent in forced dry-run mode; no notifications are marked as read.
 - name: Clone Org
   min_quota: 200
   cost_low: 20
@@ -950,20 +948,16 @@ workflows:
   cost_mid: 5
   cost_high: 15
   basis: code-audit
-  notes: 'Runs after a successful CI resolver or by manual dispatch: 1 call to fetch
-    notifications + 1 PATCH per triaged item.'
-  synopsis: Post-resolver notification triage. Auto-marks known-safe patterns after
-    successful resolution and supports manual read-only audits or explicit triage
-    actions.
+  notes: Read-only listing plus forced dry-run auto-triage; global mark-all-read is disabled pending #1011 authorization.
+  synopsis: Read-only notification reporting; no automatic acknowledgement or live triage.
 - name: Notification Poller
   min_quota: 50
   cost_low: 1
   cost_mid: 5
   cost_high: 15
   basis: code-audit
-  notes: Single ETag-aware notifications API call + optional workflow dispatch
-  synopsis: Polls GitHub notifications for unread CI activity and triggers resolve-failures
-    when any is found; authentication and HTTP failures are surfaced.
+  notes: Single ETag-aware read-only notifications API call. No resolver dispatch; incomplete scans fail closed when another page is advertised.
+  synopsis: Read-only poll of GitHub notifications for CI activity; reports incomplete scans and never dispatches remediation.
 - name: Onboard Bugzilla
   workflow_file: onboard-bugzilla.yml
   min_quota: 100
@@ -1148,9 +1142,7 @@ workflows:
   basis: code-audit
   notes: 2 REST calls per OSP-bound repo (HEAD SHA + check-runs) × ~49 repos = ~100
     calls per pass. Two passes if resolver runs.
-  synopsis: Checks CI status on all OSP-bound repos in Interested-Deving-1896 before
-    mirroring. Dispatches resolve-failures for red repos, waits, then re-checks. Blocks
-    the mirror if repos are still failing.
+  synopsis: Read-only CI inventory before mirroring. Resolver dispatch is disabled pending #1011 authorization; failing CI can block the mirror.
 - name: Provision GitLab Maintenance Schedules
   workflow_file: provision-maintenance.yml
   min_quota: 0
@@ -1301,8 +1293,7 @@ workflows:
   cost_high: 100
   basis: code-audit
   notes: Failed run list + job details + file reads/writes per fix
-  synopsis: Analyses CI failure patterns across OSP-bound repos and applies automated
-    fixes (dependency updates, config corrections, workflow patches) where possible.
+  synopsis: Reports CI failure patterns in forced dry-run mode; no repository, workflow, issue, or notification mutations.
 - name: Resolve CI Failures (Agnostic)
   min_quota: 100
   cost_low: 10
