@@ -96,31 +96,31 @@ check_ci_status() {
     # Get default branch HEAD SHA
     local repo_json default_branch sha sha_json check_json check_result
     if ! repo_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}"); then
-      SCAN_COMPLETE=false
+      incomplete=true
       warn "  INCOMPLETE: unable to read repository metadata for ${owner}/${repo}"
       continue
     fi
     default_branch=$(python3 -c "import sys,json; print(json.load(sys.stdin).get('default_branch',''))" <<< "$repo_json" 2>/dev/null) || default_branch=""
     if [[ -z "$default_branch" ]]; then
-      SCAN_COMPLETE=false
+      incomplete=true
       warn "  INCOMPLETE: default branch unavailable for ${owner}/${repo}"
       continue
     fi
     if ! sha_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${default_branch}"); then
-      SCAN_COMPLETE=false
+      incomplete=true
       warn "  INCOMPLETE: unable to resolve HEAD for ${owner}/${repo}"
       continue
     fi
     sha=$(python3 -c "import sys,json; print(json.load(sys.stdin).get('sha',''))" <<< "$sha_json" 2>/dev/null) || sha=""
     if [[ -z "$sha" ]]; then
-      SCAN_COMPLETE=false
+      incomplete=true
       warn "  INCOMPLETE: HEAD SHA unavailable for ${owner}/${repo}"
       continue
     fi
 
     # Check runs: the API's total_count detects a truncated first page.
     if ! check_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100"); then
-      SCAN_COMPLETE=false
+      incomplete=true
       warn "  INCOMPLETE: unable to read check runs for ${owner}/${repo}"
       continue
     fi
@@ -137,7 +137,7 @@ else:
 " <<< "$check_json" 2>/dev/null) || check_result="INCOMPLETE"
 
     if [[ "$check_result" == "INCOMPLETE" ]]; then
-      SCAN_COMPLETE=false
+      incomplete=true
       warn "  INCOMPLETE: check-run results are paginated or invalid for ${owner}/${repo}"
     elif [[ "$check_result" == "FAIL" ]]; then
       warn "  FAIL: ${owner}/${repo}"
