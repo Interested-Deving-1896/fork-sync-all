@@ -286,9 +286,9 @@ paired:
     env_vars:
       - WORKFLOW_SECRET
     notes: >
-      Polls GitHub notifications API for CI activity. On GitHub, dispatches
-      resolve-failures.yml directly. On GitLab, triggers the GitHub resolver
-      via the API. Both sides share the same polling logic.
+      Read-only notification poller on both platforms. It reports first-page
+      CI activity only and fails closed when pagination is advertised. Resolver
+      dispatch is blocked until canonical #1011 authorization is integrated.
 
   - name: GitLab Critical Deploy
     scripts:
