@@ -10,7 +10,7 @@ from fail_closed_engine import evaluate_transition
 
 def plan_pipeline(pipeline: dict[str, Any]) -> dict[str, Any]:
     """Validate a pipeline and return deterministic topological order; never execute stages."""
-    if not isinstance(pipeline, dict) or not isinstance(pipeline.get("stages"), list):
+    if not isinstance(pipeline, dict) or not isinstance(pipeline.get("stages"), list) or not pipeline["stages"]:
         return {"status": "blocked", "order": [], "findings": [{"code": "invalid_pipeline"}]}
     stages = pipeline["stages"]
     by_id: dict[str, dict[str, Any]] = {}
@@ -20,7 +20,7 @@ def plan_pipeline(pipeline: dict[str, Any]) -> dict[str, Any]:
             findings.append({"code": "invalid_stage", "detail": "Every stage must be a mapping."})
             continue
         stage_id = stage.get("id")
-        if not isinstance(stage_id, str) or not stage_id.strip():
+        if not isinstance(stage_id, str) or not stage_id.strip() or stage_id != stage_id.strip():
             findings.append({"code": "invalid_stage_id", "detail": "Every stage needs a non-empty id."})
             continue
         if stage_id in by_id:
@@ -31,7 +31,8 @@ def plan_pipeline(pipeline: dict[str, Any]) -> dict[str, Any]:
     indegree = {key: 0 for key in by_id}
     for stage_id, stage in by_id.items():
         dependencies = stage.get("depends_on", [])
-        if not isinstance(dependencies, list) or any(not isinstance(x, str) for x in dependencies):
+        if (not isinstance(dependencies, list) or any(not isinstance(x, str) or not x or x != x.strip() for x in dependencies)
+                or len(set(dependencies)) != len(dependencies)):
             findings.append({"code": "invalid_dependencies", "detail": f"Stage {stage_id} has invalid depends_on."})
             continue
         for dependency in sorted(set(dependencies)):
