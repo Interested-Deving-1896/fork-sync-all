@@ -5,9 +5,6 @@ from datetime import datetime, timezone
 from typing import Any
 
 
-DECISIONS = {"allow", "deny", "indeterminate"}
-
-
 def _parse_time(value: Any) -> datetime | None:
     if not isinstance(value, str) or not value.strip():
         return None
@@ -23,7 +20,7 @@ def _parse_time(value: Any) -> datetime | None:
 def evaluate_transition(policy: dict[str, Any], evidence: dict[str, Any], *, now: datetime | None = None) -> dict[str, Any]:
     """Evaluate explicit policy/evidence. Missing or uncertain evidence never allows.
 
-    policy: {policy_id, authorized: bool, required_evidence: [keys]}
+    policy: {policy_id, authorized: bool, required_evidence: [keys], max_evidence_age_seconds: positive integer}
     evidence[key]: {status: "satisfied"|"failed"|"unknown", observed_at: ISO8601, expires_at?: ISO8601}
     The function is pure and does not interpret provenance as authorization.
     """
