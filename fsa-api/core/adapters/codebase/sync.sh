@@ -13,6 +13,29 @@ DRY_RUN="${BODY_dry_run:-false}"
 FORCE="${BODY_force:-false}"
 DEPLOYMENTS_FILE="${_FSA_ROOT}/config/fsa-deployments.yml"
 
+# Reject malformed controls before quota checks, target discovery, or any
+# provider-facing code. Only canonical JSON boolean spellings are accepted.
+case "$DRY_RUN" in
+    true|false) ;;
+    *)
+        printf '%s\\n' '{"ok":false,"error":"dry_run must be true or false","code":400}'
+        exit 1
+        ;;
+esac
+case "$FORCE" in
+    true|false) ;;
+    *)
+        printf '%s\\n' '{"ok":false,"error":"force must be true or false","code":400}'
+        exit 1
+        ;;
+esac
+
+# A read-only request is never promoted to a write by force.
+if [[ "$DRY_RUN" == "true" && "$FORCE" == "true" ]]; then
+    printf '%s\\n' '{"ok":true,"node_position":"unresolved","dry_run":true,"force":true,"action":"dry_run","dispatch_suppressed":true,"message":"dry_run takes precedence over force; no workflow or pipeline was dispatched"}'
+    exit 0
+fi
+
 fsa_quota_check 30 || exit 0
 
 # Detect which node we are
