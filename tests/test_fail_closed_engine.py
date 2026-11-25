@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from fail_closed_engine import evaluate_transition  # noqa: E402
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
-POLICY = {"policy_id": "test-v1", "authorized": True, "required_evidence": ["checks", "review"]}
+POLICY = {"policy_id": "test-v1", "authorized": True, "required_evidence": ["checks", "review"], "max_evidence_age_seconds": 3600}
 
 
 def evidence():
