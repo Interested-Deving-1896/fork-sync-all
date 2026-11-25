@@ -67,7 +67,10 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
         "repository": {"provider": "github", "owner": repo_owner, "name": repo_name},
         "observed_at": observed.isoformat().replace("+00:00", "Z"),
         "freshness": {"state": freshness_state, **({"age_seconds": age} if age is not None else {})},
-        "completeness": {\n            "state": "unknown" if not jobs else "partial" if len(jobs) >= 100 else "complete",\n            "collected_items": len(jobs),\n        },
+        "completeness": {
+            "state": "unknown" if not jobs else "partial" if len(jobs) >= 100 else "complete",
+            "collected_items": len(jobs),
+        },
         "evidence": evidence,
     }
     events: list[dict[str, Any]] = []
