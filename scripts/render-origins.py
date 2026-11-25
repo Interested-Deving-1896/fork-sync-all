@@ -25,8 +25,12 @@ def _table_cell(value: str) -> str:
 
 
 def _inline_code(value: str) -> str:
-    """Escape delimiters before placing a provenance value in inline code."""
-    return value.replace("\\", "\\\\").replace("`", "\\`").replace("\r", " ").replace("\n", " ")
+    """Wrap untrusted text in a code span with a delimiter longer than its backticks."""
+    value = value.replace("\r", " ").replace("\n", " ")
+    longest = max((len(run) for run in __import__("re").findall(r"`+", value)), default=0)
+    delimiter = "`" * (longest + 1)
+    padding = " " if value.startswith("`") or value.endswith("`") else ""
+    return f"{delimiter}{padding}{value}{padding}{delimiter}"
 
 
 def render_markdown(model: dict[str, list[dict[str, str]]]) -> str:
