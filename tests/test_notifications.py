@@ -173,3 +173,10 @@ def test_retired_bootstrap_triggers_has_no_active_registrations() -> None:
     ):
         content = (REPO_ROOT / relative_path).read_text()
         assert "bootstrap-triggers" not in content
+
+def test_resolver_script_forces_dry_run_even_when_caller_requests_live_mode() -> None:
+    script = (REPO_ROOT / "scripts" / "resolve-failures.sh").read_text()
+    assert 'DRY_RUN="true"' in script
+    assert 'DRY_RUN="${DRY_RUN:-false}"' not in script
+    assert "no verified canonical #1011 authorization context" in script
+
