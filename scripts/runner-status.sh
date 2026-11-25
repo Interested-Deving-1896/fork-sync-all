@@ -228,6 +228,46 @@ print(json.dumps({
 PYEOF
 )
 
+# ── Optional machine-readable runner snapshot ─────────────────────────────────
+# Set RUNNER_STATUS_JSON to persist a sanitized snapshot for the event adapter.
+if [[ -n "${RUNNER_STATUS_JSON:-}" ]]; then
+  export RUNNER_STATUS_ANALYSIS="$analysis"
+  export RUNNER_STATUS_FETCH_MODE="$([[ "$collection_partial" == "true" ]] && echo partial || echo org)"
+  export RUNNER_STATUS_HEALTH_STATE="$([[ "$collection_partial" == "true" ]] && echo unknown || { [[ "$healthy" == "True" ]] && echo healthy || echo unhealthy; })"
+  export RUNNER_STATUS_QUOTA="$remaining"
+  export RUNNER_STATUS_ERRORS="$(python3 -c 'import pathlib,os; p=pathlib.Path(os.environ["FETCH_ERROR_FILE"]); print(json.dumps([x[:240] for x in p.read_text().splitlines()]))' 2>/dev/null || echo '[]')"
+  export FETCH_ERROR_FILE
+  python3 - <<'PYEOF'
+import datetime, json, os, pathlib
+analysis = json.loads(os.environ["RUNNER_STATUS_ANALYSIS"])
+in_progress = json.loads(os.environ["IN_PROGRESS_JSON"])
+queued = json.loads(os.environ["QUEUED_JSON"])
+def safe_run(run):
+    repo = run.get("repository") or {}
+    return {k: run.get(k) for k in ("id", "name", "status", "created_at", "run_started_at",
+                                     "workflow_id", "html_url") if run.get(k) is not None} | (
+        {"repository": repo.get("full_name")} if repo.get("full_name") else {})
+snapshot = {
+    "schema_version": 1,
+    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+    "organization": os.environ.get("ORG", ""),
+    "fetch_mode": os.environ["RUNNER_STATUS_FETCH_MODE"],
+    "health_state": os.environ["RUNNER_STATUS_HEALTH_STATE"],
+    "completeness": "partial" if os.environ["RUNNER_STATUS_FETCH_MODE"] == "partial" else "complete",
+    "quota_remaining": int(os.environ.get("RUNNER_STATUS_QUOTA", "0")),
+    "counts": {"in_progress": len(in_progress), "queued": len(queued)},
+    "oldest_queue_age_min": analysis["oldest_queue_age_min"],
+    "workflows": analysis["rows"],
+    "in_progress": [safe_run(x) for x in in_progress],
+    "queued": [safe_run(x) for x in queued],
+    "collection_errors": json.loads(os.environ.get("RUNNER_STATUS_ERRORS", "[]")),
+}
+path = pathlib.Path(os.environ["RUNNER_STATUS_JSON"])
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+PYEOF
+fi
+
 # ── Parse results ─────────────────────────────────────────────────────────────
 in_progress_total=$(echo "$analysis" | python3 -c "import json,sys; print(json.load(sys.stdin)['in_progress_total'])")
 queued_total=$(echo "$analysis"      | python3 -c "import json,sys; print(json.load(sys.stdin)['queued_total'])")
