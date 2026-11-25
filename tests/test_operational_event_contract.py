@@ -5,6 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "schema" / "operational-event.schema.json"
+RUNNER_STATUS = ROOT / "scripts" / "runner-status.sh"
 
 class OperationalEventContractTests(unittest.TestCase):
     @classmethod
@@ -37,6 +38,15 @@ class OperationalEventContractTests(unittest.TestCase):
         connectivity = self.schema["$defs"]["connectivity"]
         self.assertEqual(connectivity["properties"]["state"]["enum"], ["unknown", "online", "offline", "degraded"])
         self.assertIn("state", connectivity["required"])
+
+    def test_runner_monitor_does_not_claim_health_when_collection_is_skipped(self):
+        script = RUNNER_STATUS.read_text(encoding="utf-8")
+        quota_block = script.split('if [[ "$remaining" -lt "$MIN_QUOTA" ]]; then', 1)[1].split("\nfi", 1)[0]
+        unavailable_block = script.split('if [[ "$probe_code" != "200" ]]; then', 1)[1].split("\nfi", 1)[0]
+        for block in (quota_block, unavailable_block):
+            self.assertIn('echo "healthy=false"', block)
+            self.assertIn('echo "health_state=unknown"', block)
+            self.assertNotIn('echo "healthy=true"', block)
 
     def test_no_secret_or_arbitrary_command_fields_are_defined(self):
         serialized = json.dumps(self.schema).lower()
