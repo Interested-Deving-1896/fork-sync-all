@@ -21,8 +21,8 @@ def test_checked_in_engine_inventory_validates():
         "live-chain-admission",
         "merge-classifier",
         "nativelink-adapter",
-        "pipeline",
         "origins-core",
+        "pipeline",
         "repository-onboarding",
         "template-lifecycle",
     ]
