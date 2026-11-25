@@ -146,7 +146,7 @@ _fetch_org_runs() {
     msg=$(echo "$body" | python3 -c "import json,sys; print(json.load(sys.stdin).get('message',''))" 2>/dev/null || echo "__invalid_json__")
     if [[ -n "$msg" ]]; then
       warn "API error fetching ${status} runs (page ${page}): ${msg}" >&2
-      printf "%s\\n" "${status} page ${page}: ${msg}" >> "$FETCH_ERROR_FILE"
+      printf "%s\n" "${status} page ${page}: ${msg}" >> "$FETCH_ERROR_FILE"
       break
     fi
 
