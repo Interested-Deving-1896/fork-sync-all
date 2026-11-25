@@ -7,7 +7,9 @@ on:
       - 'schema/operational-event.schema.json'
       - 'tests/test_operational_event_contract.py'
       - 'scripts/runner-status.sh'
-      - 'scripts/operational_event_adapter.py'\n      - 'scripts/validate-workflows.sh'\n      - 'tests/test_validate_workflows_allowlist.py'
+      - 'scripts/operational_event_adapter.py'
+      - 'scripts/validate-workflows.sh'
+      - 'tests/test_validate_workflows_allowlist.py'
       - 'DOCS/operational-event-contract.md'
       - '.github/workflows/operational-event-contract.yml'
 
