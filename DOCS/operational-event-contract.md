@@ -44,7 +44,14 @@ timestamps remain unknown, empty job collections remain unknown, and a full
 
 `scripts/runner-status.sh` now marks quota skips and unavailable API probes unknown.
 Pagination/API or JSON failures also mark the resulting snapshot partial/unknown.
-Machine-readable runner event output is still outstanding. Do not adapt
+Set `RUNNER_STATUS_JSON=/path/to/runner-status.json` to write a sanitized,
+machine-readable snapshot. It includes counts, workflow queue groups, bounded
+run metadata, quota remaining, collection quality, and redacted/truncated error
+summaries. Quota skips and unavailable probes also write an explicit
+unavailable/unknown snapshot. Pass the snapshot to
+`scripts/operational_event_adapter.py --input ... --repository owner/name`; the
+adapter detects runner snapshots and emits `runner.capacity` and `runner.queue`
+events. Partial/unavailable snapshots remain unknown and retain provenance. Do not adapt
 `scripts/quota-monitor.sh` as passive telemetry without separating its
 workflow-dispatch behavior.
 
