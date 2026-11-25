@@ -6,6 +6,9 @@ engines:
   - id: branch-topology
     manifest: config/engine-manifests/branch-topology.yml
     status: active
+  - id: fail-closed
+    manifest: config/engine-manifests/fail-closed.yml
+    status: experimental
   - id: flush-lifecycle
     manifest: config/engine-manifests/flush-lifecycle.yml
     status: active
@@ -15,6 +18,9 @@ engines:
   - id: merge-classifier
     manifest: config/engine-manifests/merge-classifier.yml
     status: active
+  - id: pipeline
+    manifest: config/engine-manifests/pipeline.yml
+    status: experimental
   - id: nativelink-adapter
     manifest: config/engine-manifests/nativelink-adapter.yml
     status: experimental
