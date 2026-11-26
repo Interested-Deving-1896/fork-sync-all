@@ -117,6 +117,28 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      - name: Normalize operational events
+        if: steps.quota.outputs.skip == 'false'
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.run_attempt || '1' }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 scripts/operational_event_adapter.py \
+            --input "/tmp/telemetry/trace_${RUN_ID}_${RUN_ATTEMPT}.json" \
+            --repository "${REPO}" \
+            --output "/tmp/telemetry/operational-events_${RUN_ID}_${RUN_ATTEMPT}.jsonl"
+
+      - name: Upload normalized operational events
+        if: steps.quota.outputs.skip == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
+        with:
+          name: operational-events-${{ github.event.workflow_run.id || inputs.run_id }}-${{ github.event.workflow_run.run_attempt || inputs.run_attempt || '1' }}
+          path: /tmp/telemetry/operational-events_*.jsonl
+          retention-days: 30
+          if-no-files-found: error
+
+
       - name: Write summary
         if: always()
         env:
