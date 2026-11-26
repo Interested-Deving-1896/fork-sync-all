@@ -7,26 +7,117 @@
       "kind": "model-provider",
       "label": "Cohere Platform",
       "organization": "Cohere",
-      "capabilities": ["model-api", "reasoning", "tool-use", "function-calling", "retrieval", "embeddings", "reranking", "multilingual", "agent-building"]
+      "capabilities": [
+        "model-api",
+        "reasoning",
+        "tool-use",
+        "function-calling",
+        "retrieval",
+        "embeddings",
+        "reranking",
+        "multilingual",
+        "agent-building"
+      ]
     },
     {
       "id": "cohere-north",
       "kind": "agentic-platform",
       "label": "Cohere North",
       "organization": "Cohere",
-      "capabilities": ["enterprise-assistant", "custom-agents", "workflow-automation", "enterprise-search", "connected-data", "mcp-integrations", "document-generation", "on-premises-deployment", "air-gapped-deployment"]
+      "capabilities": [
+        "enterprise-assistant",
+        "custom-agents",
+        "workflow-automation",
+        "enterprise-search",
+        "connected-data",
+        "mcp-integrations",
+        "document-generation",
+        "on-premises-deployment",
+        "air-gapped-deployment"
+      ]
     },
     {
       "id": "cohere-north-mini-code",
       "kind": "coding-model",
       "label": "Cohere North Mini Code",
       "organization": "Cohere",
-      "capabilities": ["agentic-coding", "repository-level-code-changes", "terminal-tool-use", "multi-step-software-engineering", "sub-agent-orchestration", "code-generation", "open-code-harness-compatibility", "local-deployment"]
+      "capabilities": [
+        "agentic-coding",
+        "repository-level-code-changes",
+        "terminal-tool-use",
+        "multi-step-software-engineering",
+        "sub-agent-orchestration",
+        "code-generation",
+        "open-code-harness-compatibility",
+        "local-deployment"
+      ]
     },
-    {"id":"codex","kind":"coding-agent","label":"OpenAI Codex","capabilities":["repository-editing","terminal","tests","pull-requests","multi-step-coding"]},
-    {"id":"claude-code","kind":"coding-agent","label":"Claude Code","capabilities":["repository-editing","terminal","tests","multi-step-coding","code-review"]},
-    {"id":"github-copilot","kind":"coding-assistant","label":"GitHub Copilot","capabilities":["code-completion","chat","pull-requests","code-review"]},
-    {"id":"cursor","kind":"coding-agent","label":"Cursor","capabilities":["repository-editing","multi-step-coding","code-review"]},
-    {"id":"gemini-cli","kind":"coding-agent","label":"Gemini CLI","capabilities":["repository-editing","terminal","tests","multi-step-coding"]}
+    {
+      "id": "codex",
+      "kind": "coding-agent",
+      "label": "OpenAI Codex",
+      "capabilities": [
+        "repository-editing",
+        "terminal",
+        "tests",
+        "pull-requests",
+        "multi-step-coding"
+      ]
+    },
+    {
+      "id": "claude-code",
+      "kind": "coding-agent",
+      "label": "Claude Code",
+      "capabilities": [
+        "repository-editing",
+        "terminal",
+        "tests",
+        "multi-step-coding",
+        "code-review"
+      ]
+    },
+    {
+      "id": "github-copilot",
+      "kind": "coding-assistant",
+      "label": "GitHub Copilot",
+      "capabilities": [
+        "code-completion",
+        "chat",
+        "pull-requests",
+        "code-review"
+      ]
+    },
+    {
+      "id": "cursor",
+      "kind": "coding-agent",
+      "label": "Cursor",
+      "capabilities": [
+        "repository-editing",
+        "multi-step-coding",
+        "code-review"
+      ]
+    },
+    {
+      "id": "gemini-cli",
+      "kind": "coding-agent",
+      "label": "Gemini CLI",
+      "capabilities": [
+        "repository-editing",
+        "terminal",
+        "tests",
+        "multi-step-coding"
+      ]
+    },
+    {
+      "id": "chatgpt-remote",
+      "kind": "remote-agent-surface",
+      "label": "ChatGPT Remote",
+      "organization": "OpenAI",
+      "capabilities": [],
+      "evidence_status": "pending",
+      "limitations": [
+        "Remote interaction is not evidence of a supported automation API, persistent host, or direct process-control interface."
+      ]
+    }
   ]
 }

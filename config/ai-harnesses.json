@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "description": "Evidence-backed harness inventory. A harness provides an agent/model tool loop and interfaces; it is not a model or execution host.",
+  "harnesses": [
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "kind": "coding-agent-harness",
+      "status": "documented-only",
+      "version_policy": "pin-at-execution",
+      "capabilities": [
+        "tool-loop",
+        "terminal",
+        "filesystem",
+        "git-workspace",
+        "mcp-client",
+        "permission-controls",
+        "model-provider-adapters"
+      ],
+      "interfaces": [
+        "cli",
+        "tui"
+      ],
+      "evidence": [
+        {
+          "url": "https://opencode.ai/docs/mcp-servers/",
+          "claim": "OpenCode connects local and remote MCP servers and exposes tools, prompts, resources and instructions."
+        },
+        {
+          "url": "https://opencode.ai/docs/permissions/",
+          "claim": "OpenCode exposes permission controls for tool actions."
+        }
+      ],
+      "limitations": [
+        "Harness availability does not prove a runner host, credentials, or repository authorization exists.",
+        "Tool permissions and workspace boundaries must be configured per task."
+      ],
+      "last_verified": "2026-11-26"
+    },
+    {
+      "id": "mcp-client",
+      "label": "Model Context Protocol client interface",
+      "kind": "protocol-harness-interface",
+      "status": "documented-only",
+      "version_policy": "protocol-version-negotiated",
+      "capabilities": [
+        "mcp-client",
+        "tool-discovery",
+        "resource-discovery",
+        "prompt-discovery"
+      ],
+      "interfaces": [
+        "stdio",
+        "streamable-http"
+      ],
+      "evidence": [
+        {
+          "url": "https://modelcontextprotocol.io/specification/2025-11-25",
+          "claim": "MCP defines protocol-level client/server interactions; a client interface is not itself an agent or runner."
+        }
+      ],
+      "limitations": [
+        "A protocol interface alone does not define an agent tool loop, sandbox, host, or authorization policy."
+      ],
+      "last_verified": "2026-11-26"
+    }
+  ]
+}

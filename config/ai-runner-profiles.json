@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "description": "Logical per-agent runner identities mapped to shared backends. Every entry is non-executable until adapter status is explicitly verified and promoted.",
+  "profiles": [
+    {
+      "id": "runner-codex",
+      "agent_profile_id": "codex",
+      "backend_id": "github-actions-ephemeral",
+      "harness_ids": [],
+      "status": "pending",
+      "capabilities": [],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": []
+    },
+    {
+      "id": "runner-claude-code",
+      "agent_profile_id": "claude-code",
+      "backend_id": "github-actions-ephemeral",
+      "harness_ids": [],
+      "status": "pending",
+      "capabilities": [],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": []
+    },
+    {
+      "id": "runner-github-copilot",
+      "agent_profile_id": "github-copilot",
+      "backend_id": "github-actions-ephemeral",
+      "harness_ids": [],
+      "status": "pending",
+      "capabilities": [],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": []
+    },
+    {
+      "id": "runner-cursor",
+      "agent_profile_id": "cursor",
+      "backend_id": "github-actions-ephemeral",
+      "harness_ids": [],
+      "status": "pending",
+      "capabilities": [],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": []
+    },
+    {
+      "id": "runner-gemini-cli",
+      "agent_profile_id": "gemini-cli",
+      "backend_id": "github-actions-ephemeral",
+      "harness_ids": [],
+      "status": "pending",
+      "capabilities": [],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": []
+    },
+    {
+      "id": "runner-cohere-north",
+      "agent_profile_id": "cohere-north",
+      "backend_id": "cohere-platform-api",
+      "harness_ids": [],
+      "status": "pending",
+      "capabilities": [],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": []
+    },
+    {
+      "id": "runner-cohere-north-mini-code",
+      "agent_profile_id": "cohere-north-mini-code",
+      "backend_id": "local-process",
+      "harness_ids": [
+        "opencode"
+      ],
+      "status": "documented-only",
+      "capabilities": [
+        "terminal",
+        "filesystem",
+        "git-workspace"
+      ],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": [
+        {
+          "url": "https://docs.cohere.com/v1/docs/north-mini-code-1.0",
+          "claim": "Cohere documents use of North Mini Code in coding harnesses such as OpenCode; this does not validate an FSA runner adapter."
+        }
+      ]
+    },
+    {
+      "id": "runner-chatgpt-remote",
+      "agent_profile_id": "chatgpt-remote",
+      "backend_id": "chatgpt-remote",
+      "harness_ids": [],
+      "status": "pending",
+      "capabilities": [],
+      "concurrency_limit": 1,
+      "budget_policy_ref": null,
+      "evidence": []
+    }
+  ]
+}

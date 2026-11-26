@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "description": "Runner backend types. These are infrastructure/interaction types, not provisioned hosts. Status must be evidence-backed.",
+  "backends": [
+    {
+      "id": "github-actions-ephemeral",
+      "label": "GitHub Actions ephemeral job",
+      "execution_mode": "ephemeral-job",
+      "status": "documented-only",
+      "capabilities": [
+        "linux-runner",
+        "windows-runner",
+        "macos-runner",
+        "workflow-artifacts"
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.github.com/en/actions"
+        }
+      ],
+      "limitations": [
+        "No AI task adapter or runner lease integration is claimed."
+      ]
+    },
+    {
+      "id": "gitlab-ci-ephemeral",
+      "label": "GitLab CI ephemeral job",
+      "execution_mode": "ephemeral-job",
+      "status": "documented-only",
+      "capabilities": [
+        "ci-job",
+        "job-artifacts"
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.gitlab.com/ci/"
+        }
+      ],
+      "limitations": [
+        "No AI task adapter or runner lease integration is claimed."
+      ]
+    },
+    {
+      "id": "incus-isolated",
+      "label": "Incus isolated instance",
+      "execution_mode": "isolated-instance",
+      "status": "pending",
+      "capabilities": [
+        "linux-runner",
+        "workspace-isolation",
+        "persistent-instance"
+      ],
+      "evidence": [],
+      "limitations": [
+        "FSA adapter, policy profile, image lifecycle and health/lease integration are not yet verified."
+      ]
+    },
+    {
+      "id": "local-process",
+      "label": "Local isolated process",
+      "execution_mode": "local-process",
+      "status": "pending",
+      "capabilities": [
+        "local-execution"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Host isolation, credentials, filesystem and egress policy must be supplied by an approved adapter."
+      ]
+    },
+    {
+      "id": "chatgpt-remote",
+      "label": "ChatGPT remote interaction",
+      "execution_mode": "remote-session",
+      "status": "pending",
+      "capabilities": [],
+      "evidence": [],
+      "limitations": [
+        "Do not infer a supported automation API, persistent host, or direct process control from a ChatGPT remote interaction surface."
+      ]
+    },
+    {
+      "id": "cohere-platform-api",
+      "label": "Cohere Platform API",
+      "execution_mode": "api-request",
+      "status": "documented-only",
+      "capabilities": [
+        "model-inference",
+        "tool-use-api"
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.cohere.com/v2/docs/models"
+        }
+      ],
+      "limitations": [
+        "API inference is not a repository runner; it does not grant terminal, filesystem, or Git access."
+      ]
+    }
+  ]
+}
