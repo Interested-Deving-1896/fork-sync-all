@@ -7,7 +7,6 @@ live runner instances, expand expressions, or claim that conditional jobs run.
 from __future__ import annotations
 
 import argparse
-import itertools
 import json
 from pathlib import Path
 from typing import Any
@@ -107,9 +106,11 @@ def inventory(root: Path) -> dict[str, Any]:
         files.append({
             "path": relative,
             "name": document.get("name"),
-            "triggers": sorted(str(key) for key in (document.get("on") or {}).keys())
-                if isinstance(document.get("on"), dict)
-                else document.get("on"),
+            # PyYAML's YAML 1.1 resolver may decode GitHub Actions
+            # "on" as boolean True; accept both representations.
+            "triggers": sorted(str(key) for key in (document.get("on", document.get(True)) or {}).keys())
+                if isinstance(document.get("on", document.get(True)), dict)
+                else document.get("on", document.get(True)),
             "workflow_permissions": document.get("permissions", "platform-default"),
             "job_count": len(jobs),
             "jobs": jobs,
