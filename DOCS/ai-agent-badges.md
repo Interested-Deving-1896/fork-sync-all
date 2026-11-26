@@ -21,25 +21,32 @@ availability changes; treat the official catalogue as authoritative and the
 registry timestamp as the date of last review. `scripts/agent-badge-registry.py`
 validates and renders the managed Markdown and removes legacy Ona badges.
 
+## Agent and model catalogue
+
+| Badge / integration | Kind | Synopsis | Supported model families / models | Best-fit workloads | Evidence |
+|---|---|---|---|---|---|
+| Cohere | Model provider | API/model platform; not a standalone coding agent | Command, North, Embed, Rerank, Aya, Parse, Transcribe | Tool use, agentic coding, RAG, embeddings, reranking, multilingual generation, document parsing, transcription | [Official model catalogue](https://docs.cohere.com/docs/models); availability is deployment-dependent |
+| OpenAI Codex | Coding agent | Repository agent available through cloud, connected hosts, CLI and IDE surfaces | OpenAI models selectable in Codex; documented current families include GPT-6.2 Astra/Sol, GPT-6.1 Sol/Terra and GPT-6 Luna | Multi-step repository changes, implementation, tests, code review, delegated work | [Codex model guide](https://learn.chatgpt.com/docs/models?surface=app); account and surface dependent |
+| Claude Code | Coding agent | Terminal-centric coding agent with supported remote/cloud session workflows | Claude model families selectable by Claude Code (Opus, Sonnet, Haiku; exact versions change) | Codebase exploration, implementation, debugging, refactoring, terminal workflows | [Model selection guidance](https://claude.com/resources/articles/claude-model-and-effort-level-in-claude-code); plan dependent |
+| GitHub Copilot | Coding agent | GitHub-native assistant across GitHub, IDE and CLI surfaces | Dynamic catalog spanning OpenAI, Anthropic, Google, xAI, Microsoft and other providers; see official list | Inline coding, repository chat, PR/code review, agentic coding tasks | [Supported model catalogue](https://docs.github.com/en/copilot/reference/ai-models/supported-models); plan/surface dependent |
+| Cursor | Coding agent/editor | Code editor and background-agent product with selectable first- and third-party models | Cursor Composer and provider models; exact list changes by plan and entitlement | Interactive codebase editing, agentic implementation, review and background tasks | [Available models](https://prod.cursor.com/help/models-and-usage/available-models); plan dependent |
+| Gemini CLI | Coding agent/CLI | Open-source terminal agent with tool-assisted repository workflows | Gemini model family configured for the CLI; exact supported IDs depend on release/configuration | Terminal coding, repository inspection, scripted tool use | [Gemini CLI documentation](https://github.com/google-gemini/gemini-cli/blob/main/docs/index.md) |
+
+**Important:** this table distinguishes the *agent interface* from the *model provider*. A product badge does not prove that every model from that provider is selectable in that product. Model lists, access, context windows, pricing, regions, and preview status change; official live catalogues are authoritative. The registry's evidence status is about what FSA has verified, not a provider endorsement.
+
 ## Provider and agent glossary
 
-| Entry | Kind | Best suited for | Evidence |
-|---|---|---|---|
-| Cohere | Model provider | Tool-using applications, RAG, embeddings, reranking, multilingual generation, and agentic coding models | Documented model catalogue; verify deployment/account availability |
-| OpenAI Codex | Coding agent | Multi-step repository work, implementation, tests, and review across cloud/connected hosts | Product integration; model availability is account-dependent |
-| Claude Code | Coding agent | Terminal-centric coding, repository exploration, and multi-step implementation | Product integration; model availability is account-dependent |
-| GitHub Copilot | Coding agent | IDE/repository assistance, code review, and GitHub-native workflows | Product integration; model availability varies by plan and surface |
-| Cursor | Coding agent/editor | Interactive codebase editing and background-agent workflows | Product integration; model availability varies by plan |
-| Gemini CLI | Coding agent/CLI | Terminal-based repository tasks and tool-assisted coding | Product integration; model availability depends on configuration |
-
-Cohere's official catalogue currently documents the Command, North, Embed,
-Rerank, Aya, Parse, and Transcribe families. These serve different roles:
-Command/North for generation and agentic coding, Embed for vector representations,
-Rerank for relevance ordering, Aya for multilingual generation, Parse for
-structured document extraction, and Transcribe for audio transcription. Consult
-[the live Cohere model catalogue](https://docs.cohere.com/docs/models) for exact
-model IDs, lifecycle status, modalities, and deployment availability; this
-README does not freeze a model list that can become stale.
+| Term | Meaning | Best suited for |
+|---|---|---|
+| Agent | Product/runtime that plans and performs tasks using tools | Repository-level workflows, tool execution, iterative implementation |
+| Model provider | Organization/API supplying model inference | Model selection, inference, embeddings, reranking, hosted model services |
+| Command / North | Cohere generation and agentic model families | Tool use, reasoning/generation, coding and enterprise workflows |
+| Embed | Cohere embedding models | Semantic search, retrieval and classification |
+| Rerank | Cohere relevance-ranking models | Improving retrieval ordering without replacing the search index |
+| Aya | Cohere multilingual model family | Multilingual generation and language coverage |
+| Parse / Transcribe | Document extraction and audio transcription services | Structured document ingestion and speech-to-text |
+| RAG | Retrieval-augmented generation | Grounding responses in indexed documents and project evidence |
+| Evidence level | FSA's verification state for a capability claim | Preventing inferred or untested support from appearing as verified |
 
 ## Desktop and mobile capabilities
 
