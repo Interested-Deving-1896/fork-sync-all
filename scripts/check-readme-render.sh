@@ -18,7 +18,7 @@
 #  11.  Bare [text] without a URL — GitHub blanks these out
 #  12.  Raw angle brackets outside code blocks — parsed as HTML, text hidden
 #
-# Cross-platform / mobile rendering checks (GitHub Android app + all browser engines):
+# Cross-platform / mobile heuristics (advisories only; verify per provider/client/version):
 #
 #  13.  <img align="..."> — CSS align stripped by GFM; images stack vertically on mobile
 #  14.  <img> with no alt text — screen readers and some mobile parsers skip these
@@ -27,11 +27,11 @@
 #  16.  Image URLs with unencoded spaces — Android app does not auto-encode spaces
 #  17.  <div> layout blocks — stripped by GFM sanitiser on all platforms; content lost
 #  18.  <kbd> / <sub> / <sup> inside table cells — mobile parser memory pressure /
-#       rendering failure; also broken in some WebKit versions
-#  19.  Wide tables (> 5 data columns) — no horizontal scroll on mobile; content cut off
-#  20.  Very long lines (> 500 chars outside code) — mobile parser memory pressure
-#  21.  Deeply nested <details> blocks (> 2 levels) — crashes GitHub Android app parser
-#  22.  SVG <img> src not from raw.githubusercontent.com or camo — CSP-blocked on Android
+#       verify in each supported client/version
+#  19.  Wide tables (> 5 data columns) — responsive behavior needs viewport testing
+#  20.  Very long lines (> 500 chars outside code) — wrapping/layout heuristic
+#  21.  Deeply nested <details> blocks (> 2 levels) — target behavior needs testing
+#  22.  External image hosts — verify redirects, content type and client policy
 #  23.  Markdown image syntax with non-lowercase extension — same case-sensitivity issue
 #
 # Usage:
@@ -238,7 +238,7 @@ _img_align_re='<img[^>]* align='
 for (( i=0; i<total_lines; i++ )); do
   [[ "${in_fence_map[$i]:-0}" == "1" ]] && continue
   if echo "${lines[$i]}" | grep -qP "$_img_align_re"; then
-    WARNINGS+=("line $(( i+1 )): <img align=...> — align attribute stripped by GFM; images stack on mobile")
+    WARNINGS+=("line $(( i+1 )): <img align=...> — align attribute detected; rendering is target-specific and needs verification")
   fi
 done
 
@@ -250,14 +250,14 @@ for (( i=0; i<total_lines; i++ )); do
   while IFS= read -r tag_body; do
     [[ -z "$tag_body" ]] && continue
     if ! echo "$tag_body" | grep -qiP 'alt\s*='; then
-      WARNINGS+=("line $(( i+1 )): <img> missing alt attribute — skipped by some mobile parsers and screen readers")
+      WARNINGS+=("line $(( i+1 )): <img> missing alt attribute — may affect accessibility; verify with the target renderer and assistive technology")
     fi
   done < <(echo "$line" | grep -oP '<img\s[^>]+>' || true)
 done
 
 # ── 15 & 23. Image URLs with uppercase extensions ─────────────────────────────
 # Covers both <img src="..."> and ![alt](url) syntax.
-# Android's URL parser is case-sensitive; .PNG/.JPG/.SVG fail to load.
+# Uppercase extensions are flagged for inspection; do not infer client failure.
 for (( i=0; i<total_lines; i++ )); do
   [[ "${in_fence_map[$i]:-0}" == "1" ]] && continue
   line="${lines[$i]}"
@@ -266,7 +266,7 @@ for (( i=0; i<total_lines; i++ )); do
     [[ -z "$url" ]] && continue
     ext="${url##*.}"
     if [[ "$ext" =~ ^(PNG|JPG|JPEG|GIF|SVG|WEBP|BMP|ICO)$ ]]; then
-      WARNINGS+=("line $(( i+1 )): image URL has uppercase extension .${ext} — Android app fails to load (case-sensitive)")
+      WARNINGS+=("line $(( i+1 )): image URL has uppercase extension .${ext} — asset loading is host/client-specific; verify reachability")
     fi
   done < <(echo "$line" | grep -oP '(?<=src=")[^"]+' || true)
   # Markdown image syntax ![alt](url)
@@ -276,7 +276,7 @@ for (( i=0; i<total_lines; i++ )); do
     # Strip query strings / fragments before checking extension
     ext="${ext%%[?#]*}"
     if [[ "$ext" =~ ^(PNG|JPG|JPEG|GIF|SVG|WEBP|BMP|ICO)$ ]]; then
-      WARNINGS+=("line $(( i+1 )): markdown image URL has uppercase extension .${ext} — Android app fails to load (case-sensitive)")
+      WARNINGS+=("line $(( i+1 )): markdown image URL has uppercase extension .${ext} — asset loading is host/client-specific; verify reachability")
     fi
   done < <(python3 -c "import re,sys; [print(u) for u in re.findall(r'!\[[^\]]*\]\(([^) ]+)', sys.argv[1])]" "$line" 2>/dev/null || true)
 done
@@ -288,17 +288,17 @@ for (( i=0; i<total_lines; i++ )); do
   while IFS= read -r url; do
     [[ -z "$url" ]] && continue
     if [[ "$url" == *" "* ]]; then
-      WARNINGS+=("line $(( i+1 )): image URL contains unencoded space — Android app fails to decode path")
+      WARNINGS+=("line $(( i+1 )): image URL contains unencoded space — URL parsing is provider/client-specific; verify asset reachability")
     fi
   done < <(python3 -c "import re,sys; l=sys.argv[1]; [print(u) for u in re.findall(r'src=\"([^\"]+)', l)+re.findall(r'!\[[^\]]*\]\(([^)]+)', l)]" "$line" 2>/dev/null || true)
 done
 
 # ── 17. <div> layout blocks ───────────────────────────────────────────────────
-# GFM sanitiser strips <div> on all platforms; any content inside is lost.
+# <div> handling is provider/surface-specific; flag for target verification.
 for (( i=0; i<total_lines; i++ )); do
   [[ "${in_fence_map[$i]:-0}" == "1" ]] && continue
   if echo "${lines[$i]}" | grep -qP '<div[\s/>]'; then
-    WARNINGS+=("line $(( i+1 )): <div> block — stripped by GFM sanitiser on all platforms; use plain Markdown instead")
+    WARNINGS+=("line $(( i+1 )): <div> block — HTML sanitization is provider-specific; consider a portable Markdown fallback")
   fi
 done
 
@@ -308,7 +308,7 @@ for (( i=0; i<total_lines; i++ )); do
   line="${lines[$i]}"
   [[ "$line" =~ ^\| ]] || continue
   if echo "$line" | grep -qiP '<(kbd|sub|sup)\b'; then
-    WARNINGS+=("line $(( i+1 )): <kbd>/<sub>/<sup> inside table cell — causes rendering failure on GitHub Android app and some WebKit versions")
+    WARNINGS+=("line $(( i+1 )): <kbd>/<sub>/<sup> inside table cell — client-specific rendering needs verification; consider a portable Markdown fallback")
   fi
 done
 
@@ -322,7 +322,7 @@ for (( i=0; i<total_lines; i++ )); do
   col_count=$(echo "$line" | tr -cd '|' | wc -c)
   col_count=$(( col_count - 1 ))
   if (( col_count > 5 )); then
-    WARNINGS+=("line $(( i+1 )): table has ${col_count} columns — overflows on mobile (no horizontal scroll); consider splitting or simplifying")
+    WARNINGS+=("line $(( i+1 )): table has ${col_count} columns — may overflow narrow viewports; inspect target viewport and consider simplifying")
   fi
 done
 
@@ -333,7 +333,7 @@ for (( i=0; i<total_lines; i++ )); do
   [[ "${#line}" -gt 500 ]] || continue
   # Skip HTML comment lines (AI markers, etc.)
   [[ "$line" =~ ^[[:space:]]*\<\!-- ]] && continue
-  WARNINGS+=("line $(( i+1 )): line is ${#line} chars — very long lines cause mobile parser memory pressure (>500 chars)")
+  WARNINGS+=("line $(( i+1 )): line is ${#line} chars — long line may wrap poorly; inspect target viewport (heuristic only)")
 done
 
 # ── 21. Deeply nested <details> blocks (> 2 levels) ──────────────────────────
@@ -344,7 +344,7 @@ for (( i=0; i<total_lines; i++ )); do
   if echo "$line" | grep -qP '<details'; then
     (( details_depth++ )) || true
     if (( details_depth > 2 )); then
-      WARNINGS+=("line $(( i+1 )): <details> nested ${details_depth} levels deep — GitHub Android app parser crashes beyond 2 levels")
+      WARNINGS+=("line $(( i+1 )): <details> nested ${details_depth} levels deep — deep nesting may render inconsistently; verify the target client")
     fi
   fi
   if echo "$line" | grep -qP '</details>' && (( details_depth > 0 )); then
@@ -375,7 +375,7 @@ print(m.group(1) if m else '')
 import re, sys
 sys.exit(0 if re.match(r'^(' + sys.argv[2] + r')$', sys.argv[1]) else 1)
 " "$host" "$TRUSTED_IMG_HOSTS" 2>/dev/null; then
-      WARNINGS+=("line $(( i+1 )): image from untrusted host '${host}' — may be CSP-blocked on GitHub Android app")
+      WARNINGS+=("line $(( i+1 )): image from untrusted host '${host}' — host policy, redirects and response content type are unverified for this client")
     fi
   done < <(python3 -c "import re,sys; l=sys.argv[1]; [print(u) for u in re.findall(r'src=\"([^\"]+)', l)+re.findall(r'!\[[^\]]*\]\(([^) ]+)', l)]" "$line" 2>/dev/null || true)
 done
