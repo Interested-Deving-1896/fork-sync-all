@@ -168,6 +168,15 @@ class OperationalEventAdapterTests(unittest.TestCase):
         self.assertTrue(all(e["completeness"]["state"] == "partial" for e in events))
         self.assertEqual(events[0]["collection_errors"], ["queued page failed"])
 
+    def test_incomplete_runner_snapshot_cannot_report_healthy(self):
+        snapshot = {
+            "schema_version": 1, "observed_at": "2026-11-25T12:00:00Z",
+            "health_state": "healthy", "completeness": "partial",
+            "counts": {"in_progress": 1, "queued": 0}, "collection_errors": []
+        }
+        events = convert(snapshot, "", now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
+        self.assertTrue(all(event["status"] == "unknown" for event in events))
+
     def test_runner_snapshot_requires_counts(self):
         with self.assertRaises(ValueError):
             convert({"schema_version": 1}, "")
