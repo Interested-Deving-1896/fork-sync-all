@@ -21,7 +21,7 @@ conflict references, traceability links, and verification evidence.
 
 Input is JSON with schema_version 1.0, source provenance, and a requirements
 array. IDs are stable and unique. Conflicts are reciprocal and dependencies
-must resolve. A verified requirement must include a verification method and
+must resolve into an acyclic graph. A verified requirement must include a verification method and
 evidence references. The engine never infers satisfaction from code presence
 or a green workflow.
 
