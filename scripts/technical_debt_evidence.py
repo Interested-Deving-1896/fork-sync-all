@@ -113,9 +113,11 @@ def normalize_dependency_report(
 
     signals: list[dict[str, Any]] = []
     seen: set[tuple[str, str, int]] = set()
-    for index, alert in enumerate(alerts):
+    observed_by_namespace = {namespace: 0 for namespace in inventory}
+    for is_exempt, source_alerts in ((False, alerts), (True, exempt_alerts)):
+        for index, alert in enumerate(source_alerts):
         if not isinstance(alert, dict):
-            raise EvidenceError(f"alerts[{index}] must be an object")
+            raise EvidenceError(f"alert evidence[{index}] must be an object")
         namespace = alert.get("namespace")
         repository = alert.get("repository")
         number = alert.get("number")
@@ -132,6 +134,7 @@ def normalize_dependency_report(
         if identity in seen:
             raise EvidenceError(f"duplicate Dependabot alert identity: {identity}")
         seen.add(identity)
+        observed_by_namespace[namespace] += 1
         signals.append({
             "id": f"dependabot:{namespace}:{repository}:{number}",
             "kind": "dependency-vulnerability",
@@ -146,7 +149,15 @@ def normalize_dependency_report(
             "source_url": alert.get("url", ""),
             "created_at": alert.get("created_at"),
             "classification": "security-evidence-not-automatically-technical-debt",
+            "policy_exception": is_exempt,
         })
+
+    for namespace, expected_count in inventory.items():
+        if observed_by_namespace[namespace] != expected_count:
+            raise EvidenceError(
+                f"alert totals do not reconcile with inventory for {namespace}: "
+                f"expected {expected_count}, observed {observed_by_namespace[namespace]}"
+            )
 
     if freshness != "fresh":
         complete = False
