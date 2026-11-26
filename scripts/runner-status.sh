@@ -249,6 +249,18 @@ print(json.dumps({
 PYEOF
 )
 
+# ── Parse results ─────────────────────────────────────────────────────────────
+in_progress_total=$(echo "$analysis" | python3 -c "import json,sys; print(json.load(sys.stdin)['in_progress_total'])")
+queued_total=$(echo "$analysis"      | python3 -c "import json,sys; print(json.load(sys.stdin)['queued_total'])")
+oldest_age=$(echo "$analysis"        | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queue_age_min'])")
+oldest_wf=$(echo "$analysis"         | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queued_workflow'])")
+healthy=$(echo "$analysis"           | python3 -c "import json,sys; print(json.load(sys.stdin)['healthy'])")
+if [[ "$collection_partial" == "true" ]]; then
+  healthy="False"
+fi
+criticals=$(echo "$analysis"         | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_critical']) or 'none')")
+warnings_list=$(echo "$analysis"     | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_warning']) or 'none')")
+
 # ── Optional machine-readable runner snapshot ─────────────────────────────────
 # Set RUNNER_STATUS_JSON to persist a sanitized snapshot for the event adapter.
 if [[ -n "${RUNNER_STATUS_JSON:-}" ]]; then
@@ -289,17 +301,6 @@ path.write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n", encoding=
 PYEOF
 fi
 
-# ── Parse results ─────────────────────────────────────────────────────────────
-in_progress_total=$(echo "$analysis" | python3 -c "import json,sys; print(json.load(sys.stdin)['in_progress_total'])")
-queued_total=$(echo "$analysis"      | python3 -c "import json,sys; print(json.load(sys.stdin)['queued_total'])")
-oldest_age=$(echo "$analysis"        | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queue_age_min'])")
-oldest_wf=$(echo "$analysis"         | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queued_workflow'])")
-healthy=$(echo "$analysis"           | python3 -c "import json,sys; print(json.load(sys.stdin)['healthy'])")
-if [[ "$collection_partial" == "true" ]]; then
-  healthy="False"
-fi
-criticals=$(echo "$analysis"         | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_critical']) or 'none')")
-warnings_list=$(echo "$analysis"     | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_warning']) or 'none')")
 
 info "in_progress=${in_progress_total}  queued=${queued_total}  oldest=${oldest_age}min  healthy=${healthy}"
 
