@@ -14,6 +14,7 @@ on:
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
+      - config/accessibility/**
       - config/workflow-priority-tiers.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
@@ -330,6 +331,33 @@ jobs:
           INPUTS_JSON: ${{ toJSON(inputs) }}
         run: bash scripts/write-summary.sh
 
+  validate-accessibility-integration:
+    name: Validate accessibility/rendering/evidence contract
+    needs: fsa-check
+    if: needs.fsa-check.outputs.managed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+
+      - name: Validate accessibility integration contract
+        run: python3 scripts/validate-accessibility-integration.py
+
+      - name: Validate rendering target profiles and fixtures
+        run: python3 scripts/validate-rendering-profiles.py
+
+      - name: Write summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: bash scripts/write-summary.sh
+
   pytest:
     name: Validator unit tests
     runs-on: ubuntu-latest
@@ -579,6 +607,7 @@ jobs:
       - validate-agent-budget
       - validate-priority-tiers
       - validate-template-config
+      - validate-accessibility-integration
       - pytest
       - lint-yaml
       - scan-agent-configs
