@@ -116,41 +116,41 @@ def normalize_dependency_report(
     observed_by_namespace = {namespace: 0 for namespace in inventory}
     for is_exempt, source_alerts in ((False, alerts), (True, exempt_alerts)):
         for index, alert in enumerate(source_alerts):
-        if not isinstance(alert, dict):
-            raise EvidenceError(f"alert evidence[{index}] must be an object")
-        namespace = alert.get("namespace")
-        repository = alert.get("repository")
-        number = alert.get("number")
-        severity = alert.get("severity")
-        if not isinstance(namespace, str) or namespace not in inventory:
-            raise EvidenceError(f"alerts[{index}] has an unknown namespace")
-        if not isinstance(repository, str) or "/" not in repository:
-            raise EvidenceError(f"alerts[{index}] has an invalid repository identity")
-        if isinstance(number, bool) or not isinstance(number, int) or number < 1:
-            raise EvidenceError(f"alerts[{index}] has an invalid alert number")
-        if severity not in SEVERITIES:
-            raise EvidenceError(f"alerts[{index}] has an unsupported severity")
-        identity = (namespace, repository, number)
-        if identity in seen:
-            raise EvidenceError(f"duplicate Dependabot alert identity: {identity}")
-        seen.add(identity)
-        observed_by_namespace[namespace] += 1
-        signals.append({
-            "id": f"dependabot:{namespace}:{repository}:{number}",
-            "kind": "dependency-vulnerability",
-            "namespace": namespace,
-            "repository": repository,
-            "source_alert_number": number,
-            "severity": severity,
-            "package": alert.get("package", "unknown"),
-            "ecosystem": alert.get("ecosystem", "unknown"),
-            "manifest": alert.get("manifest", "unknown"),
-            "summary": alert.get("summary", ""),
-            "source_url": alert.get("url", ""),
-            "created_at": alert.get("created_at"),
-            "classification": "security-evidence-not-automatically-technical-debt",
-            "policy_exception": is_exempt,
-        })
+            if not isinstance(alert, dict):
+                raise EvidenceError(f"alert evidence[{index}] must be an object")
+            namespace = alert.get("namespace")
+            repository = alert.get("repository")
+            number = alert.get("number")
+            severity = alert.get("severity")
+            if not isinstance(namespace, str) or namespace not in inventory:
+                raise EvidenceError(f"alerts[{index}] has an unknown namespace")
+            if not isinstance(repository, str) or "/" not in repository:
+                raise EvidenceError(f"alerts[{index}] has an invalid repository identity")
+            if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+                raise EvidenceError(f"alerts[{index}] has an invalid alert number")
+            if severity not in SEVERITIES:
+                raise EvidenceError(f"alerts[{index}] has an unsupported severity")
+            identity = (namespace, repository, number)
+            if identity in seen:
+                raise EvidenceError(f"duplicate Dependabot alert identity: {identity}")
+            seen.add(identity)
+            observed_by_namespace[namespace] += 1
+            signals.append({
+                "id": f"dependabot:{namespace}:{repository}:{number}",
+                "kind": "dependency-vulnerability",
+                "namespace": namespace,
+                "repository": repository,
+                "source_alert_number": number,
+                "severity": severity,
+                "package": alert.get("package", "unknown"),
+                "ecosystem": alert.get("ecosystem", "unknown"),
+                "manifest": alert.get("manifest", "unknown"),
+                "summary": alert.get("summary", ""),
+                "source_url": alert.get("url", ""),
+                "created_at": alert.get("created_at"),
+                "classification": "security-evidence-not-automatically-technical-debt",
+                "policy_exception": is_exempt,
+            })
 
     for namespace, expected_count in inventory.items():
         if observed_by_namespace[namespace] != expected_count:
