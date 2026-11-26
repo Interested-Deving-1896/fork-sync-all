@@ -1,7 +1,7 @@
 FORK-SYNC-ALL — WORKFLOW TRIGGERS
 ===================================
 Generated from .github/workflows/ and config/workflow-quota-costs.yml
-Last updated: 2026-11-24
+Last updated: 2026-11-26
 
 Legend
 ------
@@ -1089,6 +1089,10 @@ Validate README Render  (validate-readme-render.yml)
   bare brackets, raw angle brackets, unclosed AI markers, missing H1, and
   empty sections.
   push       README.md
+  push       config/rendering/**
+  push       scripts/validate-rendering-profiles.py
+  push       DOCS/rendering-compatibility.md
+  pull_request
   dispatch
 
 Inject AI Agent Badges  (inject-badges.yml)

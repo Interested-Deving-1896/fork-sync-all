@@ -38,7 +38,7 @@ Control plane for the `Interested-Deving-1896` GitHub org. Runs 147 GitHub Actio
 > See the [Codex Cloud migration guide](DOCS/codex-cloud-migration.md) for the
 > checked-in installation command, start instructions, and credential handoff.
 
-<!-- FSA-COUNTS-START — updated 2026-11-24 by generate-workflow-triggers-doc.py -->
+<!-- FSA-COUNTS-START — updated 2026-11-26 by generate-workflow-triggers-doc.py -->
 | | |
 |---|---|
 | Workflows | **194** |
@@ -122,7 +122,7 @@ This project automates repository management tasks for git-based platforms, addr
 
 ## Workflow groups
 
-<!-- FSA-GROUPS-START — updated 2026-11-24 by generate-workflow-triggers-doc.py -->
+<!-- FSA-GROUPS-START — updated 2026-11-26 by generate-workflow-triggers-doc.py -->
 159 workflows across 20 functional groups. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).
 
 | Group | Workflows | Description |
