@@ -66,3 +66,17 @@ The fixture path above is an example for a future committed fixture; current tes
 - Untrusted repository code is never executed because it appeared in search results.
 - Search and planning operate with read-only inputs; execution, repository writes, publication, deployment and mirror propagation are separate, explicitly authorized operations.
 - No self-merge or automatic deployment is part of this capability.
+
+
+## Schema validation and malformed-input hardening
+
+The offline planner rejects malformed top-level documents, non-string dependency
+and evidence references, duplicate references, malformed identity/revision
+fields, and unsupported nested types with a stable `PlanError` rather than
+leaking incidental Python `TypeError` or `AttributeError` exceptions.
+
+The contract workflow validates the generated plan against
+`schema/self-build-plan.schema.json` using the pinned JSON Schema validator.
+This makes schema drift a CI failure instead of relying only on hand-written
+assertions. The discovery schema remains an interim adapter contract until
+Repository Intelligence (#1137) publishes its canonical normalized schema.
