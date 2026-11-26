@@ -108,7 +108,7 @@ def build_plan(discovery: Any, selected_ids: Any, target: Any) -> dict[str, Any]
         item = selected[component_id]
         revision = item["revision"]
         components.append({
-            "component_id": component_id, "identity": item["identity"],
+            "component_id": component_id, "identity": {field: item["identity"][field] for field in ("provider", "instance", "namespace", "name", "immutable_id", "canonical_url")},
             "source": {"ref": revision["ref"], "commit_sha": revision["commit_sha"]},
             "dependencies": sorted(item.get("dependencies", [])),
             "license_status": item["license_status"],
