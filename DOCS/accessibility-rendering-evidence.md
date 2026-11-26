@@ -20,7 +20,8 @@ Capture service, Git platform connector or status-check system.
 
 1. Discover changed content and configured presentation targets.
 2. Run source/static checks (README, CODEOWNERS, metadata, links and structure).
-3. Render supported fixtures and run axe-core/pa11y only where target DOM is available.
+3. Render supported fixtures and run axe-core/pa11y only where target DOM is available
+   through a verified, security-approved browser runner.
 4. Run keyboard/focus, zoom/reflow and assistive-technology checks only when runner
    capability is positively discovered; otherwise report unknown or skipped with reason.
 5. Request a screenshot only for an explicitly selected checkpoint and verified,
@@ -45,6 +46,47 @@ The existing `check-accessibility.yml` still has repository-write permissions an
 a generated-artifact commit path. This first integration slice does not silently
 change that legacy behavior. A separate least-privilege migration is required
 before treating it as a strictly read-only audit workflow.
+
+## Browser adapter readiness audit (2026-11-26)
+
+The browser capability is owned upstream by
+[`Interested-Deving-1896/unified-agnostic-api`](https://github.com/Interested-Deving-1896/unified-agnostic-api).
+The FSA paths `fsa-api/uaa` and `vendor/unified-agnostic-api` currently contain
+a limited snapshot, not the executable browser adapter scripts. The authoritative
+upstream tree contains `adapters/browser/automate.sh`,
+`adapters/browser/screenshot.sh` and `adapters/browser/scrape.sh`.
+
+The current upstream implementation is **not approved for unattended FSA
+accessibility rendering or evidence capture**:
+
+- The scrape route is not marked authenticated and accepts arbitrary URLs.
+- The screenshot route is authenticated, but the adapter does not enforce an
+  origin allowlist, reject private/loopback/link-local/metadata destinations,
+  or revalidate redirect destinations.
+- The Chromium fallback uses `--no-sandbox`.
+- Screenshot dimensions, wait time, output size and format are not bounded by
+  an explicit adapter policy.
+- The server defaults to binding `0.0.0.0`, while bearer-token authentication
+  is optional.
+- The automation adapter falls back to a dry-run plan when
+  `tools/automate.js` is absent. Neither `tools/automate.js` nor
+  `tools/screenshot.js` is present in the current upstream tree, so actual
+  Puppeteer automation/screenshot execution is not demonstrated.
+- The upstream server integration workflow does not exercise browser routes or
+  their security boundaries.
+
+These findings are tracked in
+[UAA issue #6](https://github.com/Interested-Deving-1896/unified-agnostic-api/issues/6).
+That issue requests authenticated routes, strict URL and redirect controls,
+sandboxed browser execution, resource limits, explicit helper/dependency
+management, fixture-only integration tests and safe artifact handling.
+
+**Integration gate:** do not enable browser scraping, rendered-DOM execution,
+screenshots, recordings, live sessions, audio capture or artifact transmission
+until the upstream hardening is merged, a pinned source snapshot is synchronized
+into FSA, and a disposable local fixture runner proves the expected behavior.
+Do not mistake a dry-run plan for executed browser automation. No parallel
+Playwright stack is introduced by this integration.
 
 ## Validation
 
