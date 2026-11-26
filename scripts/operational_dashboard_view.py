@@ -95,12 +95,14 @@ def dashboard_view(model: Any) -> dict[str, Any]:
     projected = [safe_event(event, i) for i, event in enumerate(events)]
 
     statuses = {event["status"] for event in projected}
-    if not projected or freshness == "unknown" or completeness in {"unknown", "unavailable"}:
+    if not projected:
         overall = "unknown"
     elif "failure" in statuses or "blocked" in statuses or any(
         event.get("severity") == "critical" for event in projected
     ):
         overall = "failed"
+    elif freshness == "unknown" or completeness in {"unknown", "unavailable"}:
+        overall = "unknown"
     elif freshness == "stale":
         overall = "stale"
     elif completeness == "partial" or "degraded" in statuses:
