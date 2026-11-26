@@ -28,7 +28,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Install schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
       - name: Run offline contract tests
         run: python3 -m unittest discover -s tests -p 'test_fixture_engine.py' -v
-      - name: Validate deterministic selection
-        run: python3 scripts/fixture_engine.py tests/fixtures/fixture-engine/manifest.json --select workflow.failed --output /tmp/fixture-selection.json
+      - name: Validate manifest against schema and deterministic selection
+        run: |
+          python3 -c "import json,jsonschema; schema=json.load(open('schema/fixture-manifest.schema.json')); doc=json.load(open('tests/fixtures/fixture-engine/manifest.json')); jsonschema.Draft202012Validator.check_schema(schema); jsonschema.validate(doc,schema)"
+          python3 scripts/fixture_engine.py tests/fixtures/fixture-engine/manifest.json --select workflow.failed --output /tmp/fixture-selection.json
