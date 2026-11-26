@@ -40,7 +40,8 @@ def validate_profiles() -> list[str]:
     profiles = instance.get("profiles", {}) if isinstance(instance, dict) else {}
     for name, profile in profiles.items():
         fallback = profile.get("fallback") if isinstance(profile, dict) else None
-        if fallback is not None and fallback not in profiles:
+        # "none" is the catalogue's explicit no-fallback sentinel.
+        if fallback not in (None, "none") and fallback not in profiles:
             messages.append(f"{profile_path.relative_to(ROOT)}: profile {name!r} references unknown fallback {fallback!r}")
     return messages
 
