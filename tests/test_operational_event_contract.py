@@ -205,6 +205,19 @@ class OperationalEventAdapterTests(unittest.TestCase):
         events = convert(snapshot, "", now=datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc))
         self.assertTrue(all(event["status"] == "unknown" for event in events))
 
+    def test_runner_snapshot_missing_timestamp_has_unknown_provenance(self):
+        snapshot = {
+            "schema_version": 1, "health_state": "unknown",
+            "completeness": "unavailable", "counts": {"in_progress": 0, "queued": 0}
+        }
+        now = datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc)
+        events = convert(snapshot, "", now=now)
+        for event in events:
+            self.assertEqual(event["freshness"]["state"], "unknown")
+            self.assertEqual(event["attributes"]["source_timestamp_state"], "unknown")
+            self.assertEqual(event["attributes"]["converted_at"], "2026-11-25T12:01:00Z")
+            self.assertNotIn("captured_at", event["evidence"][0])
+
     def test_runner_snapshot_requires_counts(self):
         with self.assertRaises(ValueError):
             convert({"schema_version": 1}, "")
