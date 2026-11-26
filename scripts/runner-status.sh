@@ -155,6 +155,8 @@ _fetch_org_runs() {
   local status="$1"
   local page=1
   local all_runs="[]"
+  local max_pages="${MAX_RUN_PAGES:-20}"
+  declare -A seen_pages=()
 
   while true; do
     local body msg batch count
@@ -171,11 +173,27 @@ _fetch_org_runs() {
       break
     fi
 
-    batch=$(echo "$body" | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin).get('workflow_runs',[])))" 2>/dev/null || echo "[]")
-    count=$(echo "$batch" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo "0")
-    all_runs=$(python3 -c "import json,sys; print(json.dumps(json.loads(sys.argv[1]) + json.loads(sys.argv[2])))" "$all_runs" "$batch" 2>/dev/null || echo "$all_runs")
+    batch=$(echo "$body" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict), "response is not an object"; runs=d.get("workflow_runs"); assert isinstance(runs,list), "workflow_runs is missing or not an array"; assert all(isinstance(x,dict) for x in runs), "workflow_runs contains a non-object record"; print(json.dumps(runs))' 2>/dev/null) || {
+      warn "Malformed ${status} response on page ${page}" >&2
+      printf "%s\\n" "${status} page ${page}: malformed response shape" >> "$FETCH_ERROR_FILE"
+      break
+    }
+    count=$(echo "$batch" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))")
+    fingerprint=$(printf "%s" "$batch" | sha256sum | awk '{print $1}')
+    if [[ "$count" -eq 100 && -n "${seen_pages[$fingerprint]:-}" ]]; then
+      warn "Repeated full ${status} page ${page}; stopping pagination" >&2
+      printf "%s\\n" "${status} page ${page}: repeated page detected" >> "$FETCH_ERROR_FILE"
+      break
+    fi
+    seen_pages[$fingerprint]=1
+    all_runs=$(python3 -c "import json,sys; print(json.dumps(json.loads(sys.argv[1]) + json.loads(sys.argv[2])))" "$all_runs" "$batch")
 
     [[ "$count" -lt 100 ]] && break
+    if [[ "$page" -ge "$max_pages" ]]; then
+      warn "Reached MAX_RUN_PAGES=${max_pages} for ${status}; result is partial" >&2
+      printf "%s\\n" "${status}: page cap reached (${max_pages})" >> "$FETCH_ERROR_FILE"
+      break
+    fi
     (( page++ ))
   done
 
