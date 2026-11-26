@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "engine_family": "project-engines",
+  "mode": "audit-only",
+  "implementation_status": "registry-contract",
+  "policy": {
+    "default_operation_authority": "none",
+    "unknown_build_or_test_command": "do-not-run",
+    "external_network_access": "deny-unless-explicitly-approved",
+    "secrets_access": "deny",
+    "release_and_deployment": "deny",
+    "destructive_operations": "deny",
+    "registry_membership_grants_write": false,
+    "require_evidence_before_capability_enablement": true
+  },
+  "shared_capabilities": [
+    "repository_identity_and_provenance",
+    "source_and_dependency_inventory",
+    "architecture_and_platform_assessment",
+    "build_and_test_discovery",
+    "security_and_license_review",
+    "documentation_and_accessibility_audit",
+    "ci_workflow_assessment",
+    "release_readiness_assessment",
+    "evidence_and_postcondition_reporting"
+  ],
+  "projects": [
+    {
+      "id": "openciviwiki",
+      "repository": "Interested-Deving-1896/OpenCiviWiki",
+      "upstream": "CiviWiki/OpenCiviWiki",
+      "engine": "civic-engagement-project-engine",
+      "domain": "civic-engagement-platform",
+      "scope_evidence": "README describes a community-developed democratic engagement web system, contributed media, policy feeds and citizen/representative engagement.",
+      "specialized_capabilities": [
+        "web-application-architecture-audit",
+        "community-contribution-workflow-audit",
+        "privacy-and-data-governance-review",
+        "content-and-moderation-model-review",
+        "accessibility-and-localization-audit"
+      ],
+      "unknowns": [
+        "runtime_and_framework",
+        "database_and_service_topology",
+        "build_and_test_commands",
+        "deployment_model"
+      ],
+      "operation_authority": "none"
+    },
+    {
+      "id": "wikitolearn-chapters-backend",
+      "repository": "Interested-Deving-1896/wikitolearn-chapters-backend",
+      "upstream": "KDE/wikitolearn-chapters-backend",
+      "engine": "wikitolearn-chapters-backend-engine",
+      "domain": "wiki-learning-backend",
+      "scope_evidence": "Repository README identifies a WikiToLearn chapters backend; architecture and CI sections are placeholders.",
+      "specialized_capabilities": [
+        "chapter-domain-model-audit",
+        "api-contract-discovery",
+        "content-integrity-review",
+        "backend-dependency-audit",
+        "service-test-plan"
+      ],
+      "unknowns": [
+        "runtime_and_framework",
+        "api_contracts",
+        "database_and_storage",
+        "build_and_test_commands",
+        "deployment_model"
+      ],
+      "operation_authority": "none"
+    },
+    {
+      "id": "wikitolearn-pages-backend",
+      "repository": "Interested-Deving-1896/wikitolearn-pages-backend",
+      "upstream": "KDE/wikitolearn-pages-backend",
+      "engine": "wikitolearn-pages-backend-engine",
+      "domain": "wiki-learning-backend",
+      "scope_evidence": "Repository README identifies a WikiToLearn pages backend; architecture and CI sections are placeholders.",
+      "specialized_capabilities": [
+        "page-domain-model-audit",
+        "api-contract-discovery",
+        "rendering_and_content-integrity-review",
+        "backend-dependency-audit",
+        "service-test-plan"
+      ],
+      "unknowns": [
+        "runtime_and_framework",
+        "api_contracts",
+        "database_and_storage",
+        "build_and_test_commands",
+        "deployment_model"
+      ],
+      "operation_authority": "none"
+    },
+    {
+      "id": "openspace",
+      "repository": "Interested-Deving-1896/OpenSpace",
+      "upstream": "OpenSpace/OpenSpace",
+      "engine": "scientific-visualization-engine",
+      "domain": "scientific-visualization-software",
+      "scope_evidence": "README describes cross-platform interactive visualization software for astronomical, scientific and space-mission data, including high-resolution displays and shared experiences.",
+      "specialized_capabilities": [
+        "cross-platform-build-matrix",
+        "graphics-api-and-driver-compatibility-review",
+        "scientific-data-ingestion-and-provenance-review",
+        "rendering-performance-and-regression-plan",
+        "high-resolution-display-and-planetarium-validation",
+        "third-party-dataset-and-asset-license-review"
+      ],
+      "unknowns": [
+        "supported_compiler_versions",
+        "graphics_backend_matrix",
+        "dataset_fetch_and_fixture_policy",
+        "build_and_test_commands",
+        "hardware_test_requirements"
+      ],
+      "operation_authority": "none"
+    },
+    {
+      "id": "contribute-foss",
+      "repository": "Interested-Deving-1896/contribute-foss",
+      "upstream": "Linux-For-Everyone/contribute-foss",
+      "engine": "foss-community-resource-engine",
+      "domain": "community-knowledgebase",
+      "scope_evidence": "README describes a living guide to ways of contributing to Linux and FOSS projects across technical and non-technical roles.",
+      "specialized_capabilities": [
+        "link-and-resource-integrity-audit",
+        "taxonomy-and-categorization-review",
+        "contribution-pathway-coverage-audit",
+        "accessibility-and-readability-review",
+        "community-guideline-and-license-review"
+      ],
+      "unknowns": [
+        "content_source_format",
+        "site_generator_or_publication_pipeline",
+        "link_checking_policy",
+        "build_and_test_commands"
+      ],
+      "operation_authority": "none"
+    },
+    {
+      "id": "incus-gentoo-github-pullrequest-tester",
+      "repository": "Interested-Deving-1896/incus-gentoo-github-pullrequest-tester",
+      "upstream": "juippis/incus-gentoo-github-pullrequest-tester",
+      "engine": "incus-gentoo-pr-test-engine",
+      "domain": "incus-gentoo-integration-test-harness",
+      "scope_evidence": "Repository identity and upstream project name indicate an Incus/Gentoo GitHub pull-request testing harness; README could not be retrieved during this audit.",
+      "specialized_capabilities": [
+        "incus-integration-test-discovery",
+        "gentoo-ebuild-and-overlay-validation",
+        "pull-request-fixture-and-isolation-review",
+        "container-and-system-resource-safety-review",
+        "test-matrix-and-result-provenance"
+      ],
+      "unknowns": [
+        "repository_default_branch_and_contents",
+        "test_harness_implementation",
+        "privileged_execution_requirements",
+        "build_and_test_commands",
+        "required_secrets_and_external_services"
+      ],
+      "operation_authority": "none"
+    },
+    {
+      "id": "wikitolearn-coursessecurity-backend",
+      "repository": "Interested-Deving-1896/wikitolearn-coursessecurity-backend",
+      "upstream": "KDE/wikitolearn-coursessecurity-backend",
+      "engine": "wikitolearn-course-security-engine",
+      "domain": "wiki-learning-security-backend",
+      "scope_evidence": "Repository README identifies a WikiToLearn course-security backend; architecture and CI sections are placeholders.",
+      "specialized_capabilities": [
+        "course-access-control-review",
+        "authorization-and-permission-matrix-audit",
+        "security-boundary-and-threat-model-review",
+        "api-contract-discovery",
+        "security-regression-test-plan"
+      ],
+      "unknowns": [
+        "runtime_and_framework",
+        "security_model_and_roles",
+        "api_contracts",
+        "database_and_storage",
+        "build_and_test_commands"
+      ],
+      "operation_authority": "none"
+    },
+    {
+      "id": "panfrost-driver",
+      "repository": "Interested-Deving-1896/Panfrost.driver",
+      "upstream": "Unicorn-OS/Panfrost.driver",
+      "engine": "panfrost-gpu-driver-engine",
+      "domain": "linux-gpu-kernel-driver",
+      "scope_evidence": "README identifies Panfrost/Lima graphics driver work and links to Debian Panfrost/Lima documentation.",
+      "specialized_capabilities": [
+        "kernel-driver-source-audit",
+        "gpu-generation_and_architecture-matrix",
+        "mesa-kernel-interface-compatibility-review",
+        "firmware-and-device-tree-dependency-audit",
+        "kernel-config-and-cross-architecture-build-plan",
+        "hardware-backed-regression-test-plan"
+      ],
+      "unknowns": [
+        "supported_gpu_generations",
+        "kernel_and_mesa_version_matrix",
+        "firmware_and_device_tree_sources",
+        "build_and_test_commands",
+        "hardware_lab_requirements"
+      ],
+      "operation_authority": "none"
+    }
+  ]
+}
