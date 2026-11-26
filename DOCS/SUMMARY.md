@@ -13,6 +13,7 @@
 # Reference
 
 - [Architecture](architecture.md)
+- [Git Head & Repository Intelligence Engine](git-head-repository-intelligence-engine.md)
 - [Workflow Triggers](workflow-triggers.md)
 - [Workflow Scheduling Guide](workflow-scheduling.md)
 - [Quota Cost Registry](quota-costs.md)
