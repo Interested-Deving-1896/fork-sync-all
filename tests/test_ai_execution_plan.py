@@ -65,3 +65,24 @@ def test_duplicate_registry_ids_are_rejected():
         assert "duplicate harnesses id" in str(exc)
     else:
         raise AssertionError("duplicate harness ID was accepted")
+
+
+def test_each_agent_product_has_a_logical_runner_profile():
+    import json
+    agents = json.loads((ROOT / "config" / "agent-capability-profiles.json").read_text(encoding="utf-8"))
+    runners = json.loads((ROOT / "config" / "ai-runner-profiles.json").read_text(encoding="utf-8"))
+    agent_ids = {row["id"] for row in agents["profiles"] if row.get("kind") != "model-provider"}
+    runner_ids = {row["agent_profile_id"] for row in runners["profiles"]}
+    assert agent_ids <= runner_ids
+
+
+def test_chatgpt_remote_is_separate_and_pending():
+    import json
+    agents = json.loads((ROOT / "config" / "agent-capability-profiles.json").read_text(encoding="utf-8"))
+    runners = json.loads((ROOT / "config" / "ai-runner-profiles.json").read_text(encoding="utf-8"))
+    remote = next(row for row in agents["profiles"] if row["id"] == "chatgpt-remote")
+    runner = next(row for row in runners["profiles"] if row["id"] == "runner-chatgpt-remote")
+    assert remote["kind"] == "remote-agent-surface"
+    assert remote["evidence_status"] == "pending"
+    assert runner["agent_profile_id"] == "chatgpt-remote"
+    assert runner["status"] == "pending"
