@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/schema/requirements.schema.json",
+  "title": "FSA Requirements Set",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "requirements"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "reference", "revision"],
+      "properties": {
+        "kind": {"type": "string", "minLength": 1},
+        "reference": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "statement", "kind", "priority", "owner", "status", "acceptance_criteria"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{1,127}$"},
+          "statement": {"type": "string", "minLength": 1},
+          "kind": {"type": "string", "minLength": 1},
+          "priority": {"type": "string", "minLength": 1},
+          "owner": {"type": "string", "minLength": 1},
+          "status": {"enum": ["proposed", "accepted", "deferred", "blocked", "superseded", "verified", "failed", "unverifiable"]},
+          "acceptance_criteria": {"type": "array", "items": {"type": "string"}},
+          "dependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "conflicts": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "design_refs": {"type": "array", "items": {"type": "string"}},
+          "contract_refs": {"type": "array", "items": {"type": "string"}},
+          "implementation_refs": {"type": "array", "items": {"type": "string"}},
+          "test_refs": {"type": "array", "items": {"type": "string"}},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}},
+          "verification": {
+            "type": "object",
+            "properties": {
+              "method": {"type": "string"},
+              "evidence_refs": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        }
+      }
+    }
+  }
+}
