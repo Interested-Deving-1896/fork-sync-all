@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"FSA Accessibility Rendering and Visual Evidence Integration Contract",
+  "type":"object",
+  "required":["schema_version","mode","orchestrator","consumers","actions","evidence","status_policy"],
+  "properties":{
+    "$schema":{"type":"string"},
+    "schema_version":{"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "mode":{"const":"read-only"},
+    "orchestrator":{"type":"object","required":["workflow_group","workflow","policy_owner","report_format"],"properties":{"workflow_group":{"const":"accessibility"},"workflow":{"type":"string"},"policy_owner":{"type":"string"},"report_format":{"type":"string"}},"additionalProperties":false},
+    "consumers":{"type":"object"},
+    "actions":{"type":"array","items":{"type":"object","required":["id","owner","method","enabled","writes_repository"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},"owner":{"type":"string"},"method":{"enum":["static","rendered-dom","derived-output","target-render","capture","live-session"]},"enabled":{"type":"boolean"},"writes_repository":{"const":false}},"additionalProperties":false},
+    "evidence":{"type":"object"},
+    "status_policy":{"type":"object"}
+  },
+  "additionalProperties":false
+}
