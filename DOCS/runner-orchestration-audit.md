@@ -74,3 +74,36 @@ These are profile definitions for planning. They do not assert that correspondin
 5. Implement Load Balancing simulation with auditable reason codes and deterministic tests.
 6. Pilot one reproducible low-risk workload on an isolated ephemeral runner only after separate infrastructure and credential review.
 7. Integrate with Pipeline/Fleet coordination after dry-run and real-run evidence; expand incrementally.
+
+
+## Implemented plan-only foundation in PR #1173
+
+The draft branch adds these read-only components:
+
+- `scripts/runner-workflow-inventory.py` inventories workflow YAML files and job definitions, including nested `workflows/` directories. It records `runs-on`, reusable-workflow references, conditions, dependencies, environment, permissions, concurrency, timeout, matrix dimensions, actions, containers and services. It deliberately marks every job `unassigned`; static declarations are not execution authorization.
+- `scripts/runner-placement-plan.py` consumes the profile catalogue plus explicit JSON contract and runner-observation snapshots. It produces deterministic `place` / `defer` decisions and reason codes. It enforces freshness, trust/isolation compatibility, declared network/side-effect boundaries, resource fit and concurrency. It never dispatches, provisions, reserves, or persists runner state.
+- `tests/test_runner_workflow_inventory.py` and `tests/test_runner_placement_plan.py` cover inventory parsing, reusable-workflow references, matrix estimates, malformed YAML, stale capacity, concurrency/no-overcommit, mutation approval and deterministic request ordering.
+- `config/runner-profiles.yml` contains eight desired profiles. It is a declaration of intended classes, not a live inventory.
+
+Example read-only commands from the repository root:
+
+```bash
+python3 scripts/runner-workflow-inventory.py --output /tmp/fsa-runner-workflows.json
+python3 scripts/runner-placement-plan.py \
+  --profiles config/runner-profiles.yml \
+  --contracts /path/to/contracts.json \
+  --runners /path/to/runner-observations.json \
+  --now 2026-11-26T18:00:00Z
+```
+
+Both commands are report/plan-only. The placement simulator requires explicit timestamped observations; unknown or stale capacity is deferred. No generated inventory or sample runner observation is represented as live production evidence.
+
+## Remaining implementation sequence
+
+1. Add automated validation of `config/runner-profiles.yml` against `schema/runner-profiles.schema.json` and validate representative execution contracts against their schema.
+2. Run the full unit suite and the new targeted tests against the latest PR head; resolve any failures.
+3. Execute the workflow inventory in CI and publish its machine-readable output as a reviewable artifact, distinguishing file count, job-definition count, matrix estimates and reusable-workflow calls.
+4. Normalize trusted observations from existing Runner Status and Forge Capacity Governor outputs, preserving freshness/confidence and keeping API quota separate from compute resources.
+5. Extend simulation with reservation-aware multi-cycle fairness/starvation and hysteresis tests before live manager integration.
+6. Pilot a reproducible low-risk workload on an isolated ephemeral runner only after separate infrastructure and credential review.
+7. Integrate with Pipeline/Fleet coordination after dry-run and real-run evidence; expand incrementally.
