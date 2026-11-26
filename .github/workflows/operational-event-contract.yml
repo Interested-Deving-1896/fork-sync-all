@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Validate JSON syntax
         run: python3 -m json.tool schema/operational-event.schema.json > /dev/null
+      - name: Validate runner shell syntax
+        run: bash -n scripts/runner-status.sh
       - name: Compile adapter
         run: python3 -m py_compile scripts/operational_event_adapter.py
       - name: Run contract safety tests
