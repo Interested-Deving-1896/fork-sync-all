@@ -350,9 +350,9 @@ for (( i=0; i<total_lines; i++ )); do
   fi
 done
 
-# ── 22. SVG/image src not from trusted GitHub CDN domains ────────────────────
+# ── 22. SVG/image src host outside the legacy advisory list ─────────────────
 # Legacy host list is only a heuristic. It is not an authoritative CSP or host policy.
-TRUSTED_IMG_HOSTS="raw\.githubusercontent\.com|camo\.githubusercontent\.com|github\.com|user-images\.githubusercontent\.com|avatars\.githubusercontent\.com|shields\.io|img\.shields\.io|badge\.fury\.io|badgen\.net|codecov\.io|travis-ci\.(org|com)|circleci\.com|github\.io|api\.green-coding\.io"
+KNOWN_IMG_HOSTS="raw\.githubusercontent\.com|camo\.githubusercontent\.com|github\.com|user-images\.githubusercontent\.com|avatars\.githubusercontent\.com|shields\.io|img\.shields\.io|badge\.fury\.io|badgen\.net|codecov\.io|travis-ci\.(org|com)|circleci\.com|github\.io|api\.green-coding\.io"
 for (( i=0; i<total_lines; i++ )); do
   [[ "${in_fence_map[$i]:-0}" == "1" ]] && continue
   line="${lines[$i]}"
@@ -360,7 +360,7 @@ for (( i=0; i<total_lines; i++ )); do
   while IFS= read -r url; do
     [[ -z "$url" ]] && continue
     [[ "$url" =~ ^https?:// ]] || continue
-    # Extract hostname and check trusted list via python3 (grep -oP lookbehind
+    # Extract hostname and check the legacy advisory list via python3 (grep -oP lookbehind
     # is unreliable across PCRE versions on different CI runners)
     host=$(python3 -c "
 import re, sys
