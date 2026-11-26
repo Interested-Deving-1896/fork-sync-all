@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/connectivity-observation.schema.json",
+  "title": "FSA Connectivity Observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "observed_at", "local_network", "provider_api", "authentication"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "source": {"type": "string", "minLength": 1, "maxLength": 128},
+    "provider": {"type": "string", "minLength": 1, "maxLength": 128},
+    "local_network": {"enum": ["online", "offline", "unknown"]},
+    "provider_api": {"enum": ["online", "offline", "unknown"]},
+    "authentication": {"enum": ["valid", "expired", "unknown"]},
+    "rate_limited": {"type": "boolean"},
+    "service_degraded": {"type": "boolean"},
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collected_at"],
+      "properties": {
+        "collected_at": {"type": "string", "format": "date-time"},
+        "max_age_seconds": {"type": "integer", "minimum": 0},
+        "source_revision": {"type": ["string", "null"]},
+        "completeness": {"enum": ["complete", "partial", "unknown"]}
+      }
+    }
+  }
+}
