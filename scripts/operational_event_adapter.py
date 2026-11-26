@@ -50,7 +50,8 @@ def convert_runner_snapshot(snapshot: dict[str, Any], now: dt.datetime | None = 
     completeness = snapshot.get("completeness", "unknown")
     completeness = completeness if completeness in {"complete", "partial", "unavailable", "unknown"} else "unknown"
     health = snapshot.get("health_state", "unknown")
-    status = {"healthy": "success", "unhealthy": "failure"}.get(health, "unknown")
+    status = ({"healthy": "success", "unhealthy": "failure"}.get(health, "unknown")
+             if completeness == "complete" else "unknown")
     captured = (observed or current).isoformat().replace("+00:00", "Z")
     evidence = [{"kind": "local_record", "reference": "runner-status.json", "captured_at": captured}]
     base = {
@@ -186,7 +187,7 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, type=Path, help="pipeline trace JSON")
-    parser.add_argument("--repository", required=True, help="GitHub owner/name")
+    parser.add_argument("--repository", default="", help="GitHub owner/name (required for workflow traces)")
     parser.add_argument("--output", type=Path, help="write JSONL here; stdout if omitted")
     args = parser.parse_args()
     document = json.loads(args.input.read_text(encoding="utf-8"))
