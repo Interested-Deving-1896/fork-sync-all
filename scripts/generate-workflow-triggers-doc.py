@@ -3,8 +3,8 @@
 Regenerates docs/workflow-triggers.md and docs/workflow-triggers.txt
 by parsing all workflow files in .github/workflows/.
 
-Groups are defined in GROUPS below. Any workflow not matched by a group
-is appended to the "Utility / On-Demand" section automatically.
+Groups are defined in GROUPS below. Every workflow must match an explicit
+group pattern; unknown workflows fail generation until deliberately classified.
 
 Usage:
     python3 scripts/generate-workflow-triggers-doc.py [repo-root]
@@ -32,11 +32,14 @@ GROUPS = [
     ]),
     ("AI & Cost Tracking", [
         "track-agent-costs", "sync-agent-prices",
-        "eco-audit", "opencode",
+        "eco-audit", "opencode", "agent-budget-governor",
     ]),
     ("BDFS / Filesystem Workspace", [
         "bdfs-dev", "bdfs-dev-btrfs", "bdfs-dev-dwarfs",
         "bdfs-dev-overlay", "bdfs-package",
+    ]),
+    ("Workflow & Engine Management", [
+        "workflow-completion-router",
     ]),
     ("Bugzilla Integration", [
         "onboard-bugzilla", "sync-to-bugzilla",
@@ -99,6 +102,7 @@ GROUPS = [
         "generate-dep-graph", "token-health", "rotate-token",
         "validate-config",
         "branch-hygiene-report", "manage-subtrees",
+        "registered-consumer-inventory", "submodule-directory-audit",
         "org-storage-maintenance", "pin-manager",
         "update-kde-builder-vendor",
     ]),
@@ -106,7 +110,7 @@ GROUPS = [
         # Core push chain: source → OSP → OOC → GitLab
         "mirror-to-osp", "mirror-osp-to-ooc", "mirror-osp-to-gitlab",
         "mirror-orgs", "mirror-releases", "mirror-artifacts",
-        "mirror-orgs-watchdog",
+        "mirror-orgs-watchdog", "mirror-readme-audit",
         # Dispatcher and integrity layer
         "mirror-chain-dispatch", "verify-fork-integrity", "verify-mirror-integrity",
         # Package/image mirrors
@@ -118,6 +122,7 @@ GROUPS = [
         "add-mirror-repo", "check-osp-ci", "setup-osp-mirrors",
         "create-ooc-subgroups", "delete-stale-repos",
         "manage-repo-settings", "onboard-repo", "provision-maintenance",
+        "bootstrap-org",
     ]),
     ("OTA System", [
         "ota-release", "ota-reconcile", "ota-self-update",
@@ -126,7 +131,7 @@ GROUPS = [
     ("PR Governance & Trust", [
         "vouch-check-pr", "vouch-manage", "vouch-sync-codeowners",
         "pr-gate", "pr-lifecycle-guard", "labeler",
-        "a11y-pr-gate", "pr-automation",
+        "a11y-pr-gate", "pr-automation", "vouch-onboard",
         "auto-merge-prs", "merge-ready-prs", "rebase-prs",
     ]),
     ("Quota & Queue Management", [
@@ -138,12 +143,15 @@ GROUPS = [
         "create-readmes", "update-readmes", "validate-readme-render",
         "inject-badges", "lts-readmes", "inject-motto",
         "generate-repo-descriptions", "translate-readmes",
+        "forge-readme-parity", "readme-subsystem", "readme-subsystem-status",
+        "readme-updater-validation",
         # on-demand / non-pipeline
         "readme-wizard", "patch-origins", "trigger-readme-update",
     ]),
     ("Security & Compliance", [
         "generate-sbom", "codeql-analysis", "enforce-agnostic-vendor",
         "full-audit", "audit-arch-repos", "pin-workflows",
+        "declared-source-scope", "dependency-risk-audit",
     ]),
     ("Utility / On-Demand", [
         "cancel-stale-runs", "clone-org",
@@ -151,7 +159,7 @@ GROUPS = [
         "sync-eggs-docs", "shallow-reclone", "gl-storage-scan",
         "list-chromium", "setup-gitlab-schedules", "trigger-artifact",
         "ci", "clear-notifications", "setup-dashboard-vars",
-        "upload-asset",
+        "upload-asset", "support-bundle",
     ]),
 ]
 
@@ -460,7 +468,10 @@ def assign_group(fname: str) -> str:
         for pat in patterns:
             if pat in fname:
                 return group_name
-    return "Utility / On-Demand"
+    raise ValueError(
+        f"Unclassified workflow {fname!r}: add an explicit GROUPS pattern "
+        "before regenerating workflow documentation"
+    )
 
 
 # ── Format triggers for Markdown table cell ───────────────────────────────────
