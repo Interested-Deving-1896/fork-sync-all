@@ -1,0 +1,23 @@
+{
+  "schema_version":"1.0.0",
+  "fixtures":[
+    {"id":"markdown-basic","kind":"markdown","description":"Headings, paragraphs, emphasis and lists","evidence_class":"static-fixture"},
+    {"id":"gfm-table-narrow","kind":"table","description":"Three-column GFM table","evidence_class":"static-fixture"},
+    {"id":"gfm-table-wide","kind":"table","description":"Six-column GFM table for viewport inspection","evidence_class":"static-fixture"},
+    {"id":"image-markdown-lowercase","kind":"image","description":"Markdown image with lowercase extension and alt text","evidence_class":"static-fixture"},
+    {"id":"image-markdown-uppercase","kind":"image","description":"Uppercase image extension; no platform failure assumed","evidence_class":"static-fixture"},
+    {"id":"image-url-encoded-space","kind":"image","description":"Image URL with percent-encoded space","evidence_class":"static-fixture"},
+    {"id":"image-url-unencoded-space","kind":"image","description":"Image URL with unencoded space","evidence_class":"static-fixture"},
+    {"id":"html-details-nested","kind":"html","description":"Nested details and summary blocks","evidence_class":"static-fixture"},
+    {"id":"html-inline-semantic","kind":"html","description":"kbd, sub and sup elements outside tables","evidence_class":"static-fixture"},
+    {"id":"html-semantic-in-table","kind":"html","description":"kbd, sub and sup elements inside table cells","evidence_class":"static-fixture"},
+    {"id":"html-div-layout","kind":"html","description":"Div wrapper with ordinary text","evidence_class":"static-fixture"},
+    {"id":"svg-image","kind":"image","description":"SVG image reference; host and content type require testing","evidence_class":"static-fixture"},
+    {"id":"badge-link","kind":"badge","description":"Linked status badge image","evidence_class":"static-fixture"},
+    {"id":"relative-anchor-link","kind":"link","description":"Relative repository link and heading anchor","evidence_class":"static-fixture"},
+    {"id":"unicode-long-line","kind":"text","description":"Unicode and long unbroken text for responsive inspection","evidence_class":"static-fixture"},
+    {"id":"accessibility-alt-heading","kind":"accessibility","description":"Image alt text, heading hierarchy and descriptive links","evidence_class":"static-fixture"},
+    {"id":"raw-html-sanitization","kind":"html","description":"Allowlisted and non-allowlisted HTML comparison","evidence_class":"static-fixture"},
+    {"id":"code-fence-markdown","kind":"code","description":"Markdown-looking content inside fenced code blocks","evidence_class":"static-fixture"}
+  ]
+}
