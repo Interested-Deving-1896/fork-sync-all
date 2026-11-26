@@ -27,6 +27,7 @@
 - [OTA Reconciliation](ota-reconcile.md)
 - [Organization Profile READMEs](profile-readmes.md)
 - [Forge-neutral README Subsystem](readme-subsystem.md)
+- [Gated Upstream–Downstream Flow Engine](gated-upstream-downstream-flow-engine.md)
 - [Mirror-chain README Audit](mirror-readme-audit.md)
 - [Forge README Parity and Link Audit](forge-readme-parity.md)
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)
