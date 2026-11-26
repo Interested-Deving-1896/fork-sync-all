@@ -28,7 +28,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Install schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
       - name: Run offline contract tests
         run: python3 -m unittest discover -s tests -p 'test_requirements_engine.py' -v
-      - name: Validate sample export
-        run: python3 scripts/requirements_engine.py tests/fixtures/requirements/sample.json --output /tmp/requirements-export.json
+      - name: Validate fixture against schema and export sample
+        run: |
+          python3 -c "import json,jsonschema; schema=json.load(open('schema/requirements.schema.json')); doc=json.load(open('tests/fixtures/requirements/sample.json')); jsonschema.Draft202012Validator.check_schema(schema); jsonschema.validate(doc,schema)"
+          python3 scripts/requirements_engine.py tests/fixtures/requirements/sample.json --output /tmp/requirements-export.json
