@@ -20,14 +20,12 @@
 #
 # Cross-platform / mobile heuristics (advisories only; verify per provider/client/version):
 #
-#  13.  <img align="..."> — CSS align stripped by GFM; images stack vertically on mobile
-#  14.  <img> with no alt text — screen readers and some mobile parsers skip these
-#  15.  Image URLs with uppercase extensions (.PNG/.JPG/.GIF/.SVG) — Android URL
-#       parser is case-sensitive and fails to load the image
-#  16.  Image URLs with unencoded spaces — Android app does not auto-encode spaces
-#  17.  <div> layout blocks — stripped by GFM sanitiser on all platforms; content lost
-#  18.  <kbd> / <sub> / <sup> inside table cells — mobile parser memory pressure /
-#       verify in each supported client/version
+#  13.  <img align="..."> — layout behavior is provider/client-specific
+#  14.  <img> with no alt text — accessibility advisory
+#  15.  Image URLs with uppercase extensions — asset behavior is host/client-specific
+#  16.  Image URLs with unencoded spaces — URL handling may vary by target
+#  17.  <div> layout blocks — sanitization is provider/surface-specific
+#  18.  <kbd> / <sub> / <sup> inside table cells — target rendering needs verification
 #  19.  Wide tables (> 5 data columns) — responsive behavior needs viewport testing
 #  20.  Very long lines (> 500 chars outside code) — wrapping/layout heuristic
 #  21.  Deeply nested <details> blocks (> 2 levels) — target behavior needs testing
@@ -353,8 +351,7 @@ for (( i=0; i<total_lines; i++ )); do
 done
 
 # ── 22. SVG/image src not from trusted GitHub CDN domains ────────────────────
-# GitHub Android app enforces strict CSP: only camo.githubusercontent.com and
-# raw.githubusercontent.com are allowed for external images. Other hosts are blocked.
+# Legacy host list is only a heuristic. It is not an authoritative CSP or host policy.
 TRUSTED_IMG_HOSTS="raw\.githubusercontent\.com|camo\.githubusercontent\.com|github\.com|user-images\.githubusercontent\.com|avatars\.githubusercontent\.com|shields\.io|img\.shields\.io|badge\.fury\.io|badgen\.net|codecov\.io|travis-ci\.(org|com)|circleci\.com|github\.io|api\.green-coding\.io"
 for (( i=0; i<total_lines; i++ )); do
   [[ "${in_fence_map[$i]:-0}" == "1" ]] && continue
@@ -375,7 +372,7 @@ print(m.group(1) if m else '')
 import re, sys
 sys.exit(0 if re.match(r'^(' + sys.argv[2] + r')$', sys.argv[1]) else 1)
 " "$host" "$TRUSTED_IMG_HOSTS" 2>/dev/null; then
-      WARNINGS+=("line $(( i+1 )): image from untrusted host '${host}' — host policy, redirects and response content type are unverified for this client")
+      WARNINGS+=("line $(( i+1 )): image host '${host}' is outside the legacy advisory list — verify redirects, response content type and client policy")
     fi
   done < <(python3 -c "import re,sys; l=sys.argv[1]; [print(u) for u in re.findall(r'src=\"([^\"]+)', l)+re.findall(r'!\[[^\]]*\]\(([^) ]+)', l)]" "$line" 2>/dev/null || true)
 done
