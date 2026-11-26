@@ -1,0 +1,14 @@
+{
+  "kind": "phase-execution-record",
+  "schema_version": "1.0",
+  "run_id": "run-offline-001",
+  "phase_id": "fsa.self-operation.verify",
+  "plan_revision": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "state": "completed",
+  "attempt": 1,
+  "entry_conditions_met": true,
+  "exit_conditions_met": true,
+  "evidence_complete": true,
+  "result_ref": "evidence://run-offline-001/verify",
+  "updated_at": "2026-11-25T12:00:00-07:00"
+}

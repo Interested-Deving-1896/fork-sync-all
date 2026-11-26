@@ -204,6 +204,7 @@ ALLOWED_WORKFLOWS=(
   "pin-manager.yml"
   "pin-workflows.yml"
   "pipeline-telemetry.yml"
+  "phase-model-contracts.yml" # read-only provider-neutral phase contract validation
   "post-flush-prep.yml"
   "pr-gate.yml"
   "pr-lifecycle-guard.yml"

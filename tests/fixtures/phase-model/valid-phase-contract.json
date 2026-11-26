@@ -1,0 +1,21 @@
+{
+  "kind": "phase-contract",
+  "schema_version": "1.0",
+  "phase_id": "fsa.self-operation.verify",
+  "owner": { "engine": "Self-Operation Engine", "issue": "#962" },
+  "scope": { "kind": "repository", "id": "Interested-Deving-1896/fork-sync-all" },
+  "sequence": 40,
+  "depends_on": ["fsa.self-operation.execute"],
+  "entry_conditions": ["execution result is available", "target identity is resolved"],
+  "exit_conditions": ["postconditions are independently read back", "evidence is complete"],
+  "capability_requirements": ["provider.read"],
+  "authorization_policy_ref": "global-authorization-gate/v1",
+  "operation_plan_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "timeout_seconds": 900,
+  "retry_policy": { "max_attempts": 2, "retry_on": ["transient-read-error"], "backoff_seconds": 30 },
+  "concurrency": { "mode": "serial", "key": "repository:Interested-Deving-1896/fork-sync-all" },
+  "evidence_requirements": ["provider read-back", "postcondition report"],
+  "checkpoint_ref": "checkpoint://sha256/example",
+  "recovery_guidance": "Re-read target state and classify partial or ambiguous outcomes before resuming",
+  "human_review_required": true
+}
