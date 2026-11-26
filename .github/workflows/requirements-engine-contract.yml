@@ -1,0 +1,34 @@
+name: Requirements Engine Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/requirements_engine.py'
+      - 'schema/requirements.schema.json'
+      - 'tests/test_requirements_engine.py'
+      - 'tests/fixtures/requirements/**'
+      - 'DOCS/requirements-engine.md'
+      - '.github/workflows/requirements-engine-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/requirements_engine.py'
+      - 'schema/requirements.schema.json'
+      - 'tests/test_requirements_engine.py'
+      - 'tests/fixtures/requirements/**'
+      - 'DOCS/requirements-engine.md'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Run offline contract tests
+        run: python3 -m unittest discover -s tests -p 'test_requirements_engine.py' -v
+      - name: Validate sample export
+        run: python3 scripts/requirements_engine.py tests/fixtures/requirements/sample.json --output /tmp/requirements-export.json
