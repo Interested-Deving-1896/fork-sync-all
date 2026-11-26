@@ -13,9 +13,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-BADGE_RE = re.compile(r"\\[!\\[([^\\]]*)\\]\\(([^)]+)\\)\\]\\(([^)]+)\\)")
-WORKFLOW_RE = re.compile(r"github\\.com/[^/]+/[^/]+/actions/workflows/([^/]+)/badge\\.svg")
-CLAIM_RE = re.compile(r"\\b(certified|certification|compliant|verified)\\b", re.IGNORECASE)
+BADGE_RE = re.compile(r"\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)")
+WORKFLOW_RE = re.compile(r"github\.com/[^/]+/[^/]+/actions/workflows/([^/]+)/badge\.svg")
+CLAIM_RE = re.compile(r"\b(certified|certification|compliant|verified)\b", re.IGNORECASE)
 
 
 def read_badges(path: Path, label: str) -> dict[str, Any]:
@@ -33,15 +33,15 @@ def read_badges(path: Path, label: str) -> dict[str, Any]:
             "semantic_review": bool(CLAIM_RE.search(alt) or CLAIM_RE.search(image_url)),
         })
 
-    first_h1 = re.search(r"(?m)^#\\s+.+$", content)
+    first_h1 = re.search(r"(?m)^#\s+.+$", content)
     first_badge = BADGE_RE.search(content)
     return {
         "label": label,
         "path": str(path),
         "badge_count": len(badges),
         "badges": badges,
-        "first_h1_line": content[:first_h1.start()].count("\\n") + 1 if first_h1 else None,
-        "first_badge_line": content[:first_badge.start()].count("\\n") + 1 if first_badge else None,
+        "first_h1_line": content[:first_h1.start()].count("\n") + 1 if first_h1 else None,
+        "first_badge_line": content[:first_badge.start()].count("\n") + 1 if first_badge else None,
         "workflow_badges": [b for b in badges if b["kind"] == "workflow-status"],
         "semantic_review_badges": [b for b in badges if b["semantic_review"]],
     }
