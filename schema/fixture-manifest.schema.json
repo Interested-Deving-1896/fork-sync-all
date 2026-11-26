@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/schema/fixture-manifest.schema.json",
+  "title": "FSA Fixture Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generator_version", "fixtures"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "generator_version": {"type": "string", "minLength": 1},
+    "fixtures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "synthetic", "provenance", "payload"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{1,127}$"},
+          "kind": {"type": "string", "minLength": 1},
+          "synthetic": {"const": true},
+          "provenance": {"type": "object", "required": ["source", "revision"], "properties": {
+            "source": {"type": "string", "minLength": 1},
+            "revision": {"type": "string", "minLength": 1}
+          }},
+          "dependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "payload": {}
+        }
+      }
+    }
+  }
+}
