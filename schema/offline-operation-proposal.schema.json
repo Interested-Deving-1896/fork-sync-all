@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/offline-operation-proposal.schema.json",
+  "title": "FSA Offline Operation Proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation_id", "idempotency_key", "target", "inputs", "action_class", "created_at", "expires_at"],
+  "properties": {
+    "operation_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 256},
+    "target": {"type": "object", "minProperties": 1},
+    "inputs": {"type": "object"},
+    "action_class": {"enum": ["read_only", "mutation"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"}
+  }
+}
