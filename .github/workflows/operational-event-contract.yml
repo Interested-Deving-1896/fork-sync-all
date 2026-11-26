@@ -1,0 +1,41 @@
+name: Operational Event Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'schema/operational-event.schema.json'
+      - 'tests/test_operational_event_contract.py'
+      - 'scripts/runner-status.sh'
+      - '.github/workflows/pipeline-telemetry.yml'
+      - '.github/workflows/runner-status.yml'
+      - 'scripts/operational_event_adapter.py'
+      - 'scripts/validate-workflows.sh'
+      - 'tests/test_validate_workflows_allowlist.py'
+      - 'DOCS/operational-event-contract.md'
+      - '.github/workflows/operational-event-contract.yml'
+      - '.github/workflows/operational-read-model.yml'
+      - 'scripts/operational_read_model.py'
+      - 'tests/test_operational_read_model.py'\n      - 'scripts/operational_dashboard_view.py'\n      - 'tests/test_operational_dashboard_view.py'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Validate operational event contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate JSON syntax
+        run: python3 -m json.tool schema/operational-event.schema.json > /dev/null
+      - name: Validate runner shell syntax
+        run: bash -n scripts/runner-status.sh
+      - name: Compile adapter
+        run: python3 -m py_compile scripts/operational_event_adapter.py
+      - name: Run contract safety tests
+        run: python3 -m unittest discover -s tests -p 'test_operational_event_contract.py' -v
+      - name: Run operational read-model tests
+        run: python3 -m unittest discover -s tests -p 'test_operational_read_model.py' -v
+      - name: Compile dashboard projection\n        run: python3 -m py_compile scripts/operational_dashboard_view.py\n      - name: Run dashboard projection tests\n        run: python3 -m unittest discover -s tests -p 'test_operational_dashboard_view.py' -v\n      - name: Validate workflow registry
+        run: bash scripts/validate-workflows.sh

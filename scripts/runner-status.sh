@@ -55,7 +55,28 @@ GH_API="${GH_API:-https://api.github.com}"
 
 OUTPUT="${GITHUB_OUTPUT:-/dev/null}"
 SUMMARY="${GITHUB_STEP_SUMMARY:-}"
+FETCH_ERROR_FILE="$(mktemp)"
+trap 'rm -f "$FETCH_ERROR_FILE"' EXIT
 
+write_unknown_snapshot() {
+  [[ -z "${RUNNER_STATUS_JSON:-}" ]] && return 0
+  RUNNER_STATUS_MODE="$2" RUNNER_STATUS_MESSAGE="$3" python3 - <<'PYEOF'
+import datetime, json, os, pathlib
+snapshot = {
+    "schema_version": 1,
+    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+    "organization": os.environ.get("ORG", ""),
+    "fetch_mode": os.environ["RUNNER_STATUS_MODE"],
+    "health_state": "unknown", "completeness": "unavailable",
+    "quota_remaining": int(os.environ.get("RUNNER_STATUS_QUOTA", "0")),
+    "counts": {"in_progress": 0, "queued": 0}, "oldest_queue_age_min": 0,
+    "workflows": [], "in_progress": [], "queued": [],
+    "collection_errors": [os.environ["RUNNER_STATUS_MESSAGE"]]
+}
+p = pathlib.Path(os.environ["RUNNER_STATUS_JSON"]); p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+PYEOF
+}
 # ── Quota guard ───────────────────────────────────────────────────────────────
 # Check remaining quota before doing anything. Runner status is visibility-only;
 # it should not consume quota that other workflows need more urgently.
@@ -70,12 +91,14 @@ remaining=$(curl -sf \
 info "Quota remaining: ${remaining} (min required: ${MIN_QUOTA})"
 
 if [[ "$remaining" -lt "$MIN_QUOTA" ]]; then
+  RUNNER_STATUS_QUOTA="$remaining" write_unknown_snapshot "unknown" "skipped" "quota below configured minimum"
   warn "Quota too low (${remaining} < ${MIN_QUOTA}) — skipping to preserve quota for higher-priority workflows."
   {
     echo "in_progress_total=0"
     echo "queued_total=0"
     echo "oldest_queue_age_min=0"
-    echo "healthy=true"
+    echo "healthy=false"
+    echo "health_state=unknown"
     echo "fetch_mode=skipped"
     echo "workflows_critical=none"
     echo "workflows_warning=none"
@@ -100,6 +123,7 @@ probe_code=$(curl -sf -o /dev/null -w "%{http_code}" \
   2>/dev/null || echo "000")
 
 if [[ "$probe_code" != "200" ]]; then
+  RUNNER_STATUS_QUOTA="$remaining" write_unknown_snapshot "unknown" "unavailable" "org endpoint HTTP ${probe_code}"
   warn "Org endpoint returned HTTP ${probe_code} — token lacks org-level actions:read."
   warn "Fix: classic PAT with 'repo' scope, or fine-grained PAT with 'actions: read' at org level."
   warn "Per-repo fallback removed (burned ~450 REST calls/hr). Exiting cleanly."
@@ -107,7 +131,8 @@ if [[ "$probe_code" != "200" ]]; then
     echo "in_progress_total=0"
     echo "queued_total=0"
     echo "oldest_queue_age_min=0"
-    echo "healthy=true"
+    echo "healthy=false"
+    echo "health_state=unknown"
     echo "fetch_mode=unavailable"
     echo "workflows_critical=none"
     echo "workflows_warning=none"
@@ -130,6 +155,12 @@ _fetch_org_runs() {
   local status="$1"
   local page=1
   local all_runs="[]"
+  local max_pages="${MAX_RUN_PAGES:-20}"
+  if ! [[ "$max_pages" =~ ^[1-9][0-9]*$ ]]; then
+    warn "Invalid MAX_RUN_PAGES; using safe default 20"
+    max_pages=20
+  fi
+  declare -A seen_pages=()
 
   while true; do
     local body msg batch count
@@ -139,17 +170,34 @@ _fetch_org_runs() {
       "${GH_API}/orgs/${ORG}/actions/runs?status=${status}&per_page=100&page=${page}" \
       2>/dev/null || echo '{"message":"curl_failed"}')
 
-    msg=$(echo "$body" | python3 -c "import json,sys; print(json.load(sys.stdin).get('message',''))" 2>/dev/null || echo "")
+    msg=$(echo "$body" | python3 -c "import json,sys; print(json.load(sys.stdin).get('message',''))" 2>/dev/null || echo "__invalid_json__")
     if [[ -n "$msg" ]]; then
       warn "API error fetching ${status} runs (page ${page}): ${msg}" >&2
+      printf "%s\n" "${status} page ${page}: API request failed or returned invalid JSON" >> "$FETCH_ERROR_FILE"
       break
     fi
 
-    batch=$(echo "$body" | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin).get('workflow_runs',[])))" 2>/dev/null || echo "[]")
-    count=$(echo "$batch" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo "0")
-    all_runs=$(python3 -c "import json,sys; print(json.dumps(json.loads(sys.argv[1]) + json.loads(sys.argv[2])))" "$all_runs" "$batch" 2>/dev/null || echo "$all_runs")
+    batch=$(echo "$body" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict), "response is not an object"; runs=d.get("workflow_runs"); assert isinstance(runs,list), "workflow_runs is missing or not an array"; assert all(isinstance(x,dict) for x in runs), "workflow_runs contains a non-object record"; print(json.dumps(runs))' 2>/dev/null) || {
+      warn "Malformed ${status} response on page ${page}" >&2
+      printf "%s\\n" "${status} page ${page}: malformed response shape" >> "$FETCH_ERROR_FILE"
+      break
+    }
+    count=$(echo "$batch" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))")
+    fingerprint=$(printf "%s" "$batch" | sha256sum | awk '{print $1}')
+    if [[ "$count" -eq 100 && -n "${seen_pages[$fingerprint]:-}" ]]; then
+      warn "Repeated full ${status} page ${page}; stopping pagination" >&2
+      printf "%s\\n" "${status} page ${page}: repeated page detected" >> "$FETCH_ERROR_FILE"
+      break
+    fi
+    seen_pages[$fingerprint]=1
+    all_runs=$(python3 -c "import json,sys; print(json.dumps(json.loads(sys.argv[1]) + json.loads(sys.argv[2])))" "$all_runs" "$batch")
 
     [[ "$count" -lt 100 ]] && break
+    if [[ "$page" -ge "$max_pages" ]]; then
+      warn "Reached MAX_RUN_PAGES=${max_pages} for ${status}; result is partial" >&2
+      printf "%s\\n" "${status}: page cap reached (${max_pages})" >> "$FETCH_ERROR_FILE"
+      break
+    fi
     (( page++ ))
   done
 
@@ -159,6 +207,10 @@ _fetch_org_runs() {
 info "Fetching runs for org: ${ORG}"
 in_progress_json=$(_fetch_org_runs "in_progress")
 queued_json=$(_fetch_org_runs "queued")
+collection_partial=false
+if [[ -s "$FETCH_ERROR_FILE" ]]; then
+  collection_partial=true
+fi
 
 # ── Analyse ───────────────────────────────────────────────────────────────────
 export IN_PROGRESS_JSON="$in_progress_json"
@@ -225,8 +277,52 @@ queued_total=$(echo "$analysis"      | python3 -c "import json,sys; print(json.l
 oldest_age=$(echo "$analysis"        | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queue_age_min'])")
 oldest_wf=$(echo "$analysis"         | python3 -c "import json,sys; print(json.load(sys.stdin)['oldest_queued_workflow'])")
 healthy=$(echo "$analysis"           | python3 -c "import json,sys; print(json.load(sys.stdin)['healthy'])")
+if [[ "$collection_partial" == "true" ]]; then
+  healthy="False"
+fi
 criticals=$(echo "$analysis"         | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_critical']) or 'none')")
 warnings_list=$(echo "$analysis"     | python3 -c "import json,sys; d=json.load(sys.stdin); print(', '.join(d['workflows_warning']) or 'none')")
+
+# ── Optional machine-readable runner snapshot ─────────────────────────────────
+# Set RUNNER_STATUS_JSON to persist a sanitized snapshot for the event adapter.
+if [[ -n "${RUNNER_STATUS_JSON:-}" ]]; then
+  export RUNNER_STATUS_ANALYSIS="$analysis"
+  export RUNNER_STATUS_FETCH_MODE="$([[ "$collection_partial" == "true" ]] && echo partial || echo org)"
+  export RUNNER_STATUS_HEALTH_STATE="$([[ "$collection_partial" == "true" ]] && echo unknown || { [[ "$healthy" == "True" ]] && echo healthy || echo unhealthy; })"
+  export RUNNER_STATUS_QUOTA="$remaining"
+  export FETCH_ERROR_FILE
+  export RUNNER_STATUS_ERRORS="$(python3 -c 'import pathlib,os; p=pathlib.Path(os.environ["FETCH_ERROR_FILE"]); print(json.dumps([x[:240] for x in p.read_text().splitlines()]))' 2>/dev/null || echo '[]')"
+  python3 - <<'PYEOF'
+import datetime, json, os, pathlib
+analysis = json.loads(os.environ["RUNNER_STATUS_ANALYSIS"])
+in_progress = json.loads(os.environ["IN_PROGRESS_JSON"])
+queued = json.loads(os.environ["QUEUED_JSON"])
+def safe_run(run):
+    repo = run.get("repository") or {}
+    return {k: run.get(k) for k in ("id", "name", "status", "created_at", "run_started_at",
+                                     "workflow_id", "html_url") if run.get(k) is not None} | (
+        {"repository": repo.get("full_name")} if repo.get("full_name") else {})
+snapshot = {
+    "schema_version": 1,
+    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+    "organization": os.environ.get("ORG", ""),
+    "fetch_mode": os.environ["RUNNER_STATUS_FETCH_MODE"],
+    "health_state": os.environ["RUNNER_STATUS_HEALTH_STATE"],
+    "completeness": "partial" if os.environ["RUNNER_STATUS_FETCH_MODE"] == "partial" else "complete",
+    "quota_remaining": int(os.environ.get("RUNNER_STATUS_QUOTA", "0")),
+    "counts": {"in_progress": len(in_progress), "queued": len(queued)},
+    "oldest_queue_age_min": analysis["oldest_queue_age_min"],
+    "workflows": analysis["rows"],
+    "in_progress": [safe_run(x) for x in in_progress],
+    "queued": [safe_run(x) for x in queued],
+    "collection_errors": json.loads(os.environ.get("RUNNER_STATUS_ERRORS", "[]")),
+}
+path = pathlib.Path(os.environ["RUNNER_STATUS_JSON"])
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+PYEOF
+fi
+
 
 info "in_progress=${in_progress_total}  queued=${queued_total}  oldest=${oldest_age}min  healthy=${healthy}"
 
@@ -236,7 +332,16 @@ info "in_progress=${in_progress_total}  queued=${queued_total}  oldest=${oldest_
   echo "queued_total=${queued_total}"
   echo "oldest_queue_age_min=${oldest_age}"
   echo "healthy=${healthy}"
-  echo "fetch_mode=org"
+  if [[ "$collection_partial" == "true" ]]; then
+    echo "health_state=unknown"
+    echo "fetch_mode=partial"
+  elif [[ "$healthy" == "True" ]]; then
+    echo "health_state=healthy"
+    echo "fetch_mode=org"
+  else
+    echo "health_state=unhealthy"
+    echo "fetch_mode=org"
+  fi
   echo "workflows_critical=${criticals}"
   echo "workflows_warning=${warnings_list}"
 } >> "$OUTPUT"
@@ -246,7 +351,9 @@ if [[ -n "$SUMMARY" ]]; then
   {
     echo "## Runner Status"
     echo ""
-    if [[ "$healthy" == "True" ]]; then
+    if [[ "$collection_partial" == "true" ]]; then
+      echo "⚠️ **Unknown / partial collection** — some pages could not be retrieved"
+    elif [[ "$healthy" == "True" ]]; then
       echo "✅ **Healthy** — ${in_progress_total} running, ${queued_total} queued"
     elif [[ "$criticals" != "none" ]]; then
       echo "🔴 **Critical queue depth** — ${in_progress_total} running, ${queued_total} queued"
@@ -262,7 +369,13 @@ if [[ -n "$SUMMARY" ]]; then
     [[ -n "$oldest_wf" ]] && echo "| Oldest queued workflow | \`${oldest_wf}\` |"
     echo "| Warn threshold (per workflow) | ${QUEUE_DEPTH_WARN} |"
     echo "| Critical threshold (per workflow) | ${QUEUE_DEPTH_CRIT} |"
-    echo "| Fetch mode | org |"
+    if [[ "$collection_partial" == "true" ]]; then
+      echo "| Fetch mode | partial |"
+      echo "| Collection completeness | partial / unknown |"
+    else
+      echo "| Fetch mode | org |"
+      echo "| Collection completeness | complete |"
+    fi
     echo "| Quota remaining | ${remaining} |"
     echo ""
 

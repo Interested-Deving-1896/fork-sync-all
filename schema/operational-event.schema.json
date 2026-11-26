@@ -1,0 +1,502 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/operational-event.schema.json",
+  "title": "FSA provider-neutral operational event contract",
+  "description": "Versioned evidence-oriented event envelope for monitoring, dashboards, connectivity and typed operational requests. Unknown or unavailable observations must never be represented as healthy.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "source",
+    "observed_at",
+    "status",
+    "freshness",
+    "completeness",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "event_type": {
+      "enum": [
+        "workflow.run",
+        "workflow.job",
+        "workflow.step",
+        "runner.capacity",
+        "runner.queue",
+        "provider.connectivity",
+        "engine.health",
+        "incident.signal",
+        "adhoc.request"
+      ]
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "repository": {
+      "$ref": "#/$defs/repository"
+    },
+    "workflow": {
+      "$ref": "#/$defs/workflow"
+    },
+    "runner": {
+      "$ref": "#/$defs/runner"
+    },
+    "connectivity": {
+      "$ref": "#/$defs/connectivity"
+    },
+    "incident": {
+      "$ref": "#/$defs/incident"
+    },
+    "adhoc": {
+      "$ref": "#/$defs/adhoc"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "unknown",
+        "queued",
+        "in_progress",
+        "success",
+        "failure",
+        "cancelled",
+        "skipped",
+        "online",
+        "offline",
+        "degraded",
+        "planned",
+        "awaiting_approval",
+        "blocked",
+        "completed"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "unknown",
+        "info",
+        "warning",
+        "error",
+        "critical"
+      ]
+    },
+    "freshness": {
+      "$ref": "#/$defs/freshness"
+    },
+    "completeness": {
+      "$ref": "#/$defs/completeness"
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "integer",
+          "string",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "attributes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "integer",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "collection_errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "engine",
+        "provider",
+        "collector"
+      ],
+      "properties": {
+        "engine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "enum": [
+            "github",
+            "gitlab",
+            "gitea",
+            "forgejo",
+            "codeberg",
+            "generic",
+            "local",
+            "unknown"
+          ]
+        },
+        "collector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "collector_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "repository": {
+      "type": "object",
+      "required": [
+        "provider",
+        "owner",
+        "name"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "github",
+            "gitlab",
+            "gitea",
+            "forgejo",
+            "codeberg",
+            "generic"
+          ]
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    },
+    "workflow": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "run_attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "workflow_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "workflow_name": {
+          "type": "string"
+        },
+        "job_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "job_name": {
+          "type": "string"
+        },
+        "step_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "step_name": {
+          "type": "string"
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{7,64}$"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    },
+    "runner": {
+      "type": "object",
+      "properties": {
+        "runner_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "runner_name": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "queued_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "in_progress_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "oldest_queued_age_seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "connectivity": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "unknown",
+            "online",
+            "offline",
+            "degraded"
+          ]
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_success_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "incident": {
+      "type": "object",
+      "properties": {
+        "incident_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "deduplication_key": {
+          "type": "string"
+        },
+        "detected_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "adhoc": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "operation_type",
+        "mode"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "inspect",
+            "plan",
+            "execute"
+          ]
+        },
+        "plan_id": {
+          "type": "string"
+        },
+        "authorization_reference": {
+          "type": "string"
+        },
+        "executor_engine": {
+          "type": "string"
+        },
+        "result_reference": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "freshness": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "fresh",
+            "stale",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "age_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_age_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "last_successful_collection_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "completeness": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "complete",
+            "partial",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "expected_items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "kind",
+        "reference"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "api",
+            "workflow_run",
+            "job_log",
+            "artifact",
+            "file",
+            "url",
+            "local_record"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{32,128}$"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
