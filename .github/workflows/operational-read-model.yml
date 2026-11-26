@@ -1,6 +1,8 @@
 name: Operational Read Model
 
 on:
+  schedule:
+    - cron: '5,35 * * * *'
   workflow_run:
     workflows:
       - Pipeline Telemetry
@@ -27,27 +29,34 @@ jobs:
         with:
           ref: main
 
-      - name: Download normalized event artifacts
+      - name: Collect recent normalized event artifacts
         id: download
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/operational-events
-          names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
-            --jq '.artifacts[] | select(.expired == false) | .name')
           found=false
-          while IFS= read -r name; do
-            [[ -n "$name" ]] || continue
-            case "$name" in
-              operational-events-*|runner-operational-events-*)
-                gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
-                  --name "$name" --dir /tmp/operational-events
-                found=true
-                ;;
-            esac
-          done <<< "$names"
+          for workflow in pipeline-telemetry.yml runner-status.yml; do
+            while IFS= read -r run_id; do
+              [[ -n "$run_id" ]] || continue
+              names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+                --jq '.artifacts[] | select(.expired == false) | .name')
+              while IFS= read -r name; do
+                [[ -n "$name" ]] || continue
+                case "$name" in
+                  operational-events-*|runner-operational-events-*)
+                    mkdir -p "/tmp/operational-events/run-$run_id"
+                    gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+                      --name "$name" --dir "/tmp/operational-events/run-$run_id"
+                    found=true
+                    ;;
+                esac
+              done <<< "$names"
+            done < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" \
+              --branch main --status completed --limit 10 --json databaseId \
+              --jq '.[].databaseId')
+          done
           echo "available=$found" >> "$GITHUB_OUTPUT"
 
       - name: Build shared operational read model
