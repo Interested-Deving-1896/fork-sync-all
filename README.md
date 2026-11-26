@@ -1,7 +1,7 @@
 # fork-sync-all
 
 [![AI agent ready](https://img.shields.io/badge/AI_agent-ready-2ea44f?style=flat-square)](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-badges.md)
-[![Cohere models](https://img.shields.io/badge/AI_models-Cohere-39594D?style=flat-square)](https://docs.cohere.com/docs/models)
+[![Cohere AI](https://img.shields.io/badge/AI-Cohere-39594D?style=flat-square)](https://cohere.com/)
 [![Open in Codex](https://img.shields.io/badge/Open_in-Codex-000000?style=flat-square&logo=openai&logoColor=white)](https://openai.com/codex/)
 [![Open in Claude Code](https://img.shields.io/badge/Open_in-Claude_Code-d97757?style=flat-square&logo=anthropic&logoColor=white)](https://claude.ai/code)
 [![Open in GitHub Copilot](https://img.shields.io/badge/Open_in-GitHub_Copilot-181717?style=flat-square&logo=githubcopilot&logoColor=white)](https://github.com/copilot)
@@ -113,7 +113,7 @@ This project automates repository management tasks for git-based platforms, addr
 | [OTA System](DOCS/ota-system.md) | OTA delivery architecture and opt-in guide |
 | [Organization Profiles](DOCS/profile-readmes.md) | Source-derived OSP and OOC GitHub profile rendering |
 | [AI Agent Costs](DOCS/ai-agent-costs.md) | OCU pricing, tokenizer reference, per-task estimates |
-| [AI Capability Matrix](DOCS/agent-capability-matrix.md) | Evidence-first agent/provider × engine fit matrix and integration boundary |
+| [AI Capability Matrix](DOCS/agent-capability-matrix.md) | Evidence-first AI product, agent, model, and engine-fit matrix |
 | [AI-Agnostic Skills API](DOCS/agent-skills-api.md) | Discover, validate, and export portable skills across AI providers |
 | [Quota Costs](DOCS/quota-costs.md) | Per-workflow REST call estimates (p50/p95) |
 | [Workflow Scheduling](DOCS/workflow-scheduling.md) | Optimal dispatch windows, quota floors, EST/UTC timing |
