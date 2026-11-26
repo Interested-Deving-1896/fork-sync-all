@@ -156,6 +156,10 @@ _fetch_org_runs() {
   local page=1
   local all_runs="[]"
   local max_pages="${MAX_RUN_PAGES:-20}"
+  if ! [[ "$max_pages" =~ ^[1-9][0-9]*$ ]]; then
+    warn "Invalid MAX_RUN_PAGES; using safe default 20"
+    max_pages=20
+  fi
   declare -A seen_pages=()
 
   while true; do
