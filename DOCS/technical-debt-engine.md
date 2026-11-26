@@ -133,3 +133,30 @@ scores are explainable, stale evidence is visible, all surfaces share one
 contract, remediation is authorized and verified, and offline plus protected
 end-to-end tests prove the full lifecycle. The current MVP is not yet at that
 threshold.
+
+
+## First evidence adapter: Dependency Risk Audit
+
+The new scripts/technical_debt_evidence.py adapter consumes the existing
+version-1 dependency-risk.json report offline. The caller must bind the artifact
+to its originating workflow run ID and full source commit SHA; the adapter
+validates those provenance fields, the report timestamp, alert identities,
+namespace membership, and coverage arithmetic.
+
+The adapter emits stable, sorted dependency-vulnerability **signals** with
+source links and provenance. It deliberately does not create Technical Debt
+records: a vulnerability is important security evidence, but deciding whether
+it constitutes technical debt requires classification and accountable review.
+The report also preserves organization-aggregate versus admitted-project
+coverage, and marks missing, unavailable, inconsistent, or stale coverage as
+unknown/partial rather than treating it as zero.
+
+The adapter is read-only, performs no network calls, does not invoke the
+Dependency Risk Audit workflow, and does not touch that workflow's persistent
+issue dashboard. An empty alert list is explicitly not interpreted as zero
+technical debt. Offline regression tests cover provenance, freshness,
+coverage completeness, duplicate identity, malformed input, and this
+classification boundary.
+
+This is the first evidence adapter only. It does not yet establish
+repository-wide evidence coverage or a complete portfolio read model.
