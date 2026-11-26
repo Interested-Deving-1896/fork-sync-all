@@ -31,3 +31,15 @@ def test_tested_status_without_evidence_is_rejected():
         assert "requires an evidence reference" in str(exc)
     else:
         raise AssertionError("missing evidence was accepted")
+
+
+def test_cohere_products_have_distinct_capability_profiles():
+    from json import loads
+    profiles = loads((ROOT / "config" / "agent-capability-profiles.json").read_text(encoding="utf-8"))
+    by_id = {item["id"]: item for item in profiles["profiles"]}
+    assert by_id["cohere-platform"]["kind"] == "model-provider"
+    assert by_id["cohere-north"]["kind"] == "agentic-platform"
+    assert by_id["cohere-north-mini-code"]["kind"] == "coding-model"
+    assert "agent-building" in by_id["cohere-platform"]["capabilities"]
+    assert "workflow-automation" in by_id["cohere-north"]["capabilities"]
+    assert "terminal-tool-use" in by_id["cohere-north-mini-code"]["capabilities"]
