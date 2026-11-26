@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "id": "fsa-self-build-operation",
+  "name": "FSA Self-Build & Self-Operation",
+  "lifecycle_owner": "issue-962",
+  "build_integration_owner": "issue-1143",
+  "authorization_authority": "issue-1011",
+  "workflow_dispatch_authority": "issue-1136",
+  "runner_lifecycle_authority": "issue-1015",
+  "workflow_group": "Full Pipeline",
+  "full_chain_flush_member": false,
+  "default_mode": "audit",
+  "modes": {
+    "audit": {
+      "writes": false,
+      "dispatches": false,
+      "description": "Read-only discovery and evidence inspection."
+    },
+    "plan": {
+      "writes": false,
+      "dispatches": false,
+      "description": "Generate and validate an immutable plan without dispatching child workflows."
+    },
+    "offline_rehearsal": {
+      "writes": false,
+      "live_dispatches": false,
+      "description": "Run deterministic fixtures and fake adapters only."
+    },
+    "isolated_build": {
+      "requires_explicit_authorization": true,
+      "production_writes": false,
+      "description": "Build and test in an ephemeral least-privilege sandbox; no repository publication."
+    },
+    "live_operation": {
+      "requires_operation_specific_authorization": true,
+      "description": "Only individually approved operations with independently verified postconditions."
+    },
+    "publish_deploy_mirror": {
+      "requires_separate_explicit_authorization": true,
+      "description": "Publication, deployment and mirror propagation are separate mutation scopes."
+    }
+  },
+  "stages": [
+    {
+      "id": "bootstrap-preflight",
+      "name": "Bootstrap trust and preflight",
+      "depends_on": [],
+      "engine": "bootstrap-trust",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "independent-bootstrap",
+      "authorization": "none-read-only",
+      "idempotent": true,
+      "outputs": [
+        "bootstrap-evidence",
+        "preflight-report"
+      ]
+    },
+    {
+      "id": "discover",
+      "name": "Discover engines, sources and runtime",
+      "depends_on": [
+        "bootstrap-preflight"
+      ],
+      "engine": "repository-intelligence",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "read-only",
+      "authorization": "none-read-only",
+      "idempotent": true,
+      "outputs": [
+        "discovery-snapshot",
+        "provenance-record"
+      ]
+    },
+    {
+      "id": "plan",
+      "name": "Build immutable execution plan",
+      "depends_on": [
+        "discover"
+      ],
+      "engine": "self-building",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "read-only",
+      "authorization": "none-read-only",
+      "idempotent": true,
+      "outputs": [
+        "build-operation-plan"
+      ]
+    },
+    {
+      "id": "validate-authorize",
+      "name": "Validate contracts and authorize operation",
+      "depends_on": [
+        "plan"
+      ],
+      "engine": "global-authorization-gate",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "policy",
+      "authorization": "operation-specific",
+      "idempotent": true,
+      "outputs": [
+        "validation-report",
+        "authorization-decision"
+      ]
+    },
+    {
+      "id": "build",
+      "name": "Build FSA components",
+      "depends_on": [
+        "validate-authorize"
+      ],
+      "engine": "specialist-build-engines",
+      "status": "blocked",
+      "workflow_binding": null,
+      "runner_class": "isolated-build",
+      "authorization": "isolated-build",
+      "idempotent": true,
+      "outputs": [
+        "staged-build-artifacts"
+      ]
+    },
+    {
+      "id": "test-verify",
+      "name": "Test and independently verify artifacts",
+      "depends_on": [
+        "build"
+      ],
+      "engine": "test-and-artifact-verification",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "isolated-test",
+      "authorization": "isolated-build",
+      "idempotent": true,
+      "outputs": [
+        "test-results",
+        "artifact-verification",
+        "sbom-provenance"
+      ]
+    },
+    {
+      "id": "stage-checkpoint",
+      "name": "Stage artifacts and checkpoint evidence",
+      "depends_on": [
+        "test-verify"
+      ],
+      "engine": "checkpoint-evidence",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "artifact-staging",
+      "authorization": "staging-only",
+      "idempotent": true,
+      "outputs": [
+        "checkpoint",
+        "artifact-lineage"
+      ]
+    },
+    {
+      "id": "operate",
+      "name": "Operate approved FSA maintenance tasks",
+      "depends_on": [
+        "stage-checkpoint"
+      ],
+      "engine": "self-operation",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "operation-specific",
+      "authorization": "operation-specific",
+      "idempotent": false,
+      "outputs": [
+        "operation-results"
+      ]
+    },
+    {
+      "id": "reconcile-report",
+      "name": "Reconcile state and report",
+      "depends_on": [
+        "operate"
+      ],
+      "engine": "self-operation",
+      "status": "planned",
+      "workflow_binding": null,
+      "runner_class": "read-only",
+      "authorization": "none-read-only",
+      "idempotent": true,
+      "outputs": [
+        "reconciliation-report",
+        "redacted-lifecycle-journal"
+      ]
+    }
+  ],
+  "invariants": [
+    "Audit and plan modes never write or dispatch child workflows.",
+    "Offline rehearsal uses fake providers and disposable fixtures only.",
+    "A build artifact cannot be its own sole bootstrap trust root.",
+    "Successful build or CI status does not grant mutation authorization.",
+    "Publish, deploy and mirror propagation require separate explicit authorization.",
+    "Full Pipeline workflow-group membership does not imply Full Chain Flush DAG membership.",
+    "All engine and workflow bindings must resolve through the canonical engine registry and Workflow Dispatch Engine.",
+    "All runner selection and lifecycle operations must use Runner Lifecycle & Capacity Engine."
+  ],
+  "notes": [
+    "This is a declarative target contract, not a claim that the stages are already implemented or operational.",
+    "Null workflow_binding and planned/blocked status explicitly represent integration gaps pending canonical engine/workflow registration.",
+    "The existing full-chain-flush.yml mirror sequence is intentionally not modified."
+  ]
+}
