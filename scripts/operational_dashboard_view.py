@@ -45,7 +45,7 @@ def safe_event(event: Any, index: int) -> dict[str, Any]:
             raise ValueError(f"events[{index}] is missing {key}")
     if not isinstance(event["event_id"], str) or not event["event_id"]:
         raise ValueError(f"events[{index}].event_id is invalid")
-    if not isinstance(event["event_type"], str) or not isinstance(event["status"], str):
+    if not isinstance(event["event_type"], str) or not isinstance(event["status"], str) or not event["status"]:
         raise ValueError(f"events[{index}] type/status is invalid")
     if not isinstance(event["source"], dict):
         raise ValueError(f"events[{index}].source is invalid")
