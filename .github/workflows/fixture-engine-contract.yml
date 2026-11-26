@@ -1,0 +1,34 @@
+name: Fixture Engine Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/fixture_engine.py'
+      - 'schema/fixture-manifest.schema.json'
+      - 'tests/test_fixture_engine.py'
+      - 'tests/fixtures/fixture-engine/**'
+      - 'DOCS/fixture-engine.md'
+      - '.github/workflows/fixture-engine-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/fixture_engine.py'
+      - 'schema/fixture-manifest.schema.json'
+      - 'tests/test_fixture_engine.py'
+      - 'tests/fixtures/fixture-engine/**'
+      - 'DOCS/fixture-engine.md'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Run offline contract tests
+        run: python3 -m unittest discover -s tests -p 'test_fixture_engine.py' -v
+      - name: Validate deterministic selection
+        run: python3 scripts/fixture_engine.py tests/fixtures/fixture-engine/manifest.json --select workflow.failed --output /tmp/fixture-selection.json
