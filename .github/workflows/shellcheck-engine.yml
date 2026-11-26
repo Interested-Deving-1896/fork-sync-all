@@ -1,0 +1,61 @@
+name: ShellCheck Engine
+
+on:
+  pull_request:
+    paths:
+      - "**/*.sh"
+      - "**/*.bash"
+      - "engines/shellcheck/**"
+      - "tests/test_shellcheck_engine.py"
+      - ".github/workflows/shellcheck-engine.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**/*.sh"
+      - "**/*.bash"
+      - "engines/shellcheck/**"
+      - "tests/test_shellcheck_engine.py"
+      - ".github/workflows/shellcheck-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shellcheck-engine-${{ github.workflow }}-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shellcheck:
+    name: Discover, lint, and report shell sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+
+      - name: Test ShellCheck Engine
+        run: python3 -m unittest discover -s tests -p 'test_shellcheck_engine.py' -v
+
+      - name: Run ShellCheck Engine
+        run: |
+          mkdir -p build
+          python3 engines/shellcheck/shellcheck_engine.py \
+            --json-report build/shellcheck-report.json \
+            --markdown-report build/shellcheck-report.md \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload machine-readable reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # ratchet:actions/upload-artifact@v4.6.2
+        with:
+          name: shellcheck-engine-report-${{ github.run_id }}
+          path: |
+            build/shellcheck-report.json
+            build/shellcheck-report.md
+          if-no-files-found: error
+          retention-days: 14

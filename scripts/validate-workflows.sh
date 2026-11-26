@@ -232,6 +232,7 @@ ALLOWED_WORKFLOWS=(
   "sync-pieroproietti-gl-forks.yml"
   "sync-registry-backend.yml"
   "sync-shell-tools.yml"
+  "shellcheck-engine.yml" # read-only shell source lint, reports, and baseline discovery
   "sync-to-bugzilla.yml"
   "sync-to-gitlab-variant.yml"
   "sync-uaa-vendor.yml"
