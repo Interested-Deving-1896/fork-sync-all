@@ -157,7 +157,7 @@ def main() -> int:
         model = json.loads(args.input.read_text(encoding="utf-8"))
         view = dashboard_view(model)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(view, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(view, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
         print(f"operational-dashboard-view: {exc}", file=sys.stderr)
         return 1
