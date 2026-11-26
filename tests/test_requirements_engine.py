@@ -26,6 +26,12 @@ class RequirementsEngineTests(unittest.TestCase):
         with self.assertRaises(RequirementsError): validate_requirements(doc)
         doc=sample(); doc["requirements"][0]["dependencies"]=["missing"]
         with self.assertRaises(RequirementsError): validate_requirements(doc)
+    def test_dependency_cycles_are_rejected(self):
+        doc=sample()
+        doc["requirements"][0]["dependencies"]=["req.core.evidence"]
+        doc["requirements"][1]["dependencies"]=["req.core.identity"]
+        with self.assertRaisesRegex(RequirementsError, "dependency cycle"):
+            validate_requirements(doc)
     def test_verified_requires_evidence(self):
         doc=sample(); doc["requirements"][1]["verification"]["evidence_refs"]=[]
         with self.assertRaises(RequirementsError): validate_requirements(doc)
