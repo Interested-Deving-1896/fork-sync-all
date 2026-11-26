@@ -110,6 +110,8 @@ def build_snapshot(observation: dict[str, Any], now: datetime | None = None) -> 
 def create_proposal(request: dict[str, Any]) -> dict[str, Any]:
     required = ("operation_id", "idempotency_key", "target", "inputs",
                 "action_class", "created_at", "expires_at")
+    if not isinstance(request, dict):
+        raise ValueError("proposal must be an object")
     missing = [key for key in required if key not in request]
     if missing:
         raise ValueError("missing proposal fields: " + ", ".join(missing))
@@ -163,12 +165,20 @@ def reconcile_proposal(proposal: dict[str, Any], connectivity: dict[str, Any],
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", required=True, help="JSON observation or proposal envelope")
+    parser.add_argument("--input", required=True, help="JSON envelope for selected mode")
     parser.add_argument("--output", help="write JSON result to this path")
-    parser.add_argument("--mode", choices=("snapshot", "proposal"), default="snapshot")
+    parser.add_argument("--mode", choices=("snapshot", "proposal", "reconcile"), default="snapshot")
     args = parser.parse_args()
     payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
-    result = build_snapshot(payload) if args.mode == "snapshot" else create_proposal(payload)
+    if args.mode == "snapshot":
+        result = build_snapshot(payload)
+    elif args.mode == "proposal":
+        result = create_proposal(payload)
+    else:
+        result = reconcile_proposal(
+            payload["proposal"], payload["connectivity"], payload["current_target"],
+            parse_time(payload["now"]) if payload.get("now") else None,
+        )
     rendered = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.output:
         Path(args.output).write_text(rendered, encoding="utf-8")
