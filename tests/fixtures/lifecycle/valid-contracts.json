@@ -1,0 +1,56 @@
+[
+  {
+    "contract_type": "enrollment",
+    "schema_version": 1,
+    "record_id": "enroll-gh-example",
+    "resource": {"provider":"github","instance":"https://github.com","namespace":"example-org","project":"sample","stable_id":"repo:123456"},
+    "state": "enrollment-proposed",
+    "actor": {"id":"offline-fixture","kind":"human"},
+    "scope": "inventory-only",
+    "evidence": ["fixture:discovery-snapshot"],
+    "policy_version": "fixture-policy-v1",
+    "approved_capabilities": [],
+    "permitted_operations": [],
+    "authorization": {"grants_write":false,"gate_reference":null}
+  },
+  {
+    "contract_type": "preservation-reference",
+    "schema_version": 1,
+    "reference_id": "preserve-example",
+    "resource": {"provider":"gitlab","instance":"https://gitlab.com","namespace":"group","project":"sample","stable_id":"project:654321"},
+    "checkpoint": {"engine":"FSA-1126-Checkpoint-Engine","checkpoint_id":"fixture-checkpoint-1","content_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","digest_algorithm":"sha256","verified":true,"source_revision":"0123456789abcdef"},
+    "provenance": ["fixture:source-record"],
+    "retention": {"policy":"fixture-only","expires_at":null},
+    "redaction": {"applied":true,"fields":["fixture-secret"]},
+    "restore_policy": "proposal-only"
+  },
+  {
+    "contract_type": "reconciliation-result",
+    "schema_version": 1,
+    "result_id": "reconcile-example",
+    "resource": {"provider":"generic","instance":"https://forge.example","namespace":"team","project":"sample","stable_id":"project:offline-1"},
+    "scope": ["identity","ownership"],
+    "status": "unknown",
+    "coverage": {"complete":false,"observed":1,"expected":2,"unresolved":1},
+    "evidence": ["fixture:partial-observation"],
+    "observed_revision": null,
+    "desired_revision": "desired-v1",
+    "observed_at": "2026-11-25T00:00:00Z",
+    "mutations_performed": false
+  },
+  {
+    "contract_type": "consolidation-plan",
+    "schema_version": 1,
+    "plan_id": "consolidate-example",
+    "mode": "dry-run",
+    "inputs": ["fixture:source-a","fixture:source-b"],
+    "result_identity": "canonical:sample-record",
+    "mappings": [
+      {"source":"fixture:source-a","result":"canonical:sample-record","provenance":["fixture:source-a"]},
+      {"source":"fixture:source-b","result":"canonical:sample-record","provenance":["fixture:source-b"]}
+    ],
+    "conflicts": ["owner-field requires human review"],
+    "provenance_preserved": true,
+    "human_owned_content_policy": "conflict-requires-review"
+  }
+]

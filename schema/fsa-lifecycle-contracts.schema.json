@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/fsa-lifecycle-contracts.schema.json",
+  "title": "FSA provider-neutral lifecycle contracts",
+  "description": "Offline contracts for enrollment, preservation references, reconciliation results and consolidation plans. These records do not authorize mutations.",
+  "oneOf": [
+    { "$ref": "#/$defs/enrollment_record" },
+    { "$ref": "#/$defs/preservation_reference" },
+    { "$ref": "#/$defs/reconciliation_result" },
+    { "$ref": "#/$defs/consolidation_plan" }
+  ],
+  "$defs": {
+    "resource_identity": {
+      "type": "object",
+      "required": ["provider", "instance", "namespace", "project", "stable_id"],
+      "properties": {
+        "provider": { "enum": ["github", "gitlab", "gitea", "forgejo", "codeberg", "generic"] },
+        "instance": { "type": "string", "minLength": 1 },
+        "namespace": { "type": "string", "minLength": 1 },
+        "project": { "type": "string", "minLength": 1 },
+        "stable_id": { "type": "string", "minLength": 1 },
+        "canonical_url": { "type": "string", "format": "uri" }
+      },
+      "additionalProperties": false
+    },
+    "enrollment_record": {
+      "type": "object",
+      "required": ["contract_type", "schema_version", "record_id", "resource", "state", "actor", "scope", "evidence", "policy_version", "approved_capabilities", "permitted_operations", "authorization"],
+      "properties": {
+        "contract_type": { "const": "enrollment" },
+        "schema_version": { "const": 1 },
+        "record_id": { "type": "string", "minLength": 1 },
+        "resource": { "$ref": "#/$defs/resource_identity" },
+        "state": { "enum": ["discovered", "enrollment-proposed", "pending-review", "approved", "enrolled", "suspended", "opt-out", "delegated", "external", "withdrawal-pending", "withdrawn", "archived", "rejected", "unresolved"] },
+        "actor": {
+          "type": "object",
+          "required": ["id", "kind"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["human", "service", "workflow", "adapter"] }
+          },
+          "additionalProperties": false
+        },
+        "scope": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "policy_version": { "type": "string", "minLength": 1 },
+        "approved_capabilities": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "permitted_operations": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "authorization": {
+          "type": "object",
+          "required": ["grants_write", "gate_reference"],
+          "properties": {
+            "grants_write": { "const": false },
+            "gate_reference": { "type": ["string", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "supersedes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "preservation_reference": {
+      "type": "object",
+      "required": ["contract_type", "schema_version", "reference_id", "resource", "checkpoint", "provenance", "retention", "restore_policy"],
+      "properties": {
+        "contract_type": { "const": "preservation-reference" },
+        "schema_version": { "const": 1 },
+        "reference_id": { "type": "string", "minLength": 1 },
+        "resource": { "$ref": "#/$defs/resource_identity" },
+        "checkpoint": {
+          "type": "object",
+          "required": ["engine", "checkpoint_id", "content_digest", "digest_algorithm", "verified"],
+          "properties": {
+            "engine": { "const": "FSA-1126-Checkpoint-Engine" },
+            "checkpoint_id": { "type": "string", "minLength": 1 },
+            "content_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "digest_algorithm": { "const": "sha256" },
+            "verified": { "type": "boolean" },
+            "source_revision": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "provenance": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "retention": {
+          "type": "object",
+          "required": ["policy", "expires_at"],
+          "properties": {
+            "policy": { "type": "string", "minLength": 1 },
+            "expires_at": { "type": ["string", "null"], "format": "date-time" }
+          },
+          "additionalProperties": false
+        },
+        "redaction": {
+          "type": "object",
+          "properties": {
+            "applied": { "type": "boolean" },
+            "fields": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "restore_policy": { "enum": ["proposal-only", "separately-authorized"] }
+      },
+      "additionalProperties": false
+    },
+    "reconciliation_result": {
+      "type": "object",
+      "required": ["contract_type", "schema_version", "result_id", "resource", "scope", "status", "coverage", "evidence", "mutations_performed"],
+      "properties": {
+        "contract_type": { "const": "reconciliation-result" },
+        "schema_version": { "const": 1 },
+        "result_id": { "type": "string", "minLength": 1 },
+        "resource": { "$ref": "#/$defs/resource_identity" },
+        "scope": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "status": { "enum": ["unchanged", "drifted", "missing", "unexpected", "conflicting", "partial", "stale", "inaccessible", "unsupported", "unknown", "converged"] },
+        "coverage": {
+          "type": "object",
+          "required": ["complete", "observed", "expected", "unresolved"],
+          "properties": {
+            "complete": { "type": "boolean" },
+            "observed": { "type": "integer", "minimum": 0 },
+            "expected": { "type": "integer", "minimum": 0 },
+            "unresolved": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "observed_revision": { "type": ["string", "null"] },
+        "desired_revision": { "type": ["string", "null"] },
+        "observed_at": { "type": "string", "format": "date-time" },
+        "mutations_performed": { "const": false }
+      },
+      "additionalProperties": false
+    },
+    "consolidation_plan": {
+      "type": "object",
+      "required": ["contract_type", "schema_version", "plan_id", "mode", "inputs", "result_identity", "mappings", "conflicts", "provenance_preserved"],
+      "properties": {
+        "contract_type": { "const": "consolidation-plan" },
+        "schema_version": { "const": 1 },
+        "plan_id": { "type": "string", "minLength": 1 },
+        "mode": { "const": "dry-run" },
+        "inputs": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } },
+        "result_identity": { "type": "string", "minLength": 1 },
+        "mappings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["source", "result", "provenance"],
+            "properties": {
+              "source": { "type": "string", "minLength": 1 },
+              "result": { "type": "string", "minLength": 1 },
+              "provenance": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "conflicts": { "type": "array", "items": { "type": "string" } },
+        "provenance_preserved": { "const": true },
+        "human_owned_content_policy": { "enum": ["preserve", "conflict-requires-review"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}
