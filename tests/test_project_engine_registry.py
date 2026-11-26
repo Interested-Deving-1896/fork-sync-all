@@ -25,6 +25,17 @@ class ProjectEngineRegistryTests(unittest.TestCase):
         self.registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
         self.schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
 
+
+    def test_project_engine_registry_is_a_fleet_source(self):
+        fleet = json.loads((ROOT / "config" / "fleet-engine.json").read_text(encoding="utf-8"))
+        sources = {item["id"]: item for item in fleet["sources"]}
+        self.assertIn("project-engines", sources)
+        source = sources["project-engines"]
+        self.assertEqual(source["path"], "config/project-engines.json")
+        self.assertIn("project-domain-profile", source["authoritative_for"])
+        self.assertIn("specialized-audit-capabilities", source["authoritative_for"])
+        self.assertNotIn("write-authority", source["authoritative_for"])
+
     def test_registry_is_explicitly_audit_only(self):
         self.assertEqual(self.registry["mode"], "audit-only")
         self.assertEqual(self.registry["implementation_status"], "registry-contract")
