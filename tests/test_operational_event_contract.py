@@ -59,6 +59,14 @@ class OperationalEventContractTests(unittest.TestCase):
         self.assertIn('"html_url"', script)
         self.assertNotIn('"head_commit"', script)
 
+    def test_runner_monitor_bounds_and_validates_pagination(self):
+        script = RUNNER_STATUS.read_text(encoding="utf-8")
+        self.assertIn('MAX_RUN_PAGES:-20', script)
+        self.assertIn('workflow_runs is missing or not an array', script)
+        self.assertIn('Repeated full', script)
+        self.assertIn('page cap reached', script)
+        self.assertIn('collection_partial=true', script)
+
     def test_runner_monitor_marks_pagination_errors_unknown_and_partial(self):
         script = RUNNER_STATUS.read_text(encoding="utf-8")
         self.assertIn('>> "$FETCH_ERROR_FILE"', script)
@@ -119,6 +127,26 @@ class OperationalEventAdapterTests(unittest.TestCase):
         events = convert(self.trace, "acme/demo",
                          now=datetime(2026, 11, 26, 12, 0, tzinfo=timezone.utc))
         self.assertTrue(all(e["freshness"]["state"] == "stale" for e in events))
+
+    def test_missing_trace_timestamp_is_not_fabricated_as_evidence_time(self):
+        self.trace.pop("generated_at")
+        now = datetime(2026, 11, 25, 12, 1, tzinfo=timezone.utc)
+        events = convert(self.trace, "acme/demo", now=now)
+        for event in events:
+            self.assertEqual(event["freshness"]["state"], "unknown")
+            self.assertEqual(event["attributes"]["source_timestamp_state"], "unknown")
+            self.assertEqual(event["attributes"]["converted_at"], "2026-11-25T12:01:00Z")
+            self.assertNotIn("captured_at", event["evidence"][0])
+
+    def test_non_object_job_is_rejected(self):
+        self.trace["trace"]["jobs"] = ["not-an-object"]
+        with self.assertRaisesRegex(ValueError, "job at index 0"):
+            convert(self.trace, "acme/demo")
+
+    def test_non_object_step_is_rejected(self):
+        self.trace["trace"]["jobs"][0]["steps"] = [None]
+        with self.assertRaisesRegex(ValueError, "non-object step"):
+            convert(self.trace, "acme/demo")
 
     def test_invalid_repository_is_rejected(self):
         with self.assertRaises(ValueError):
