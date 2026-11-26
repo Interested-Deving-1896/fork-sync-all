@@ -1,0 +1,10 @@
+{
+  "$schema": "./presentation-target.schema.json",
+  "schema_version": "1.0.0",
+  "targets": [
+    {"id":"github-com-readme-web","provider":"github","instance":"https://github.com","surface":"repository-readme","client":"web","tested_version":null,"status":"unknown","renderer":"GitHub Markdown (version not exposed)","features":{"gfm_tables":"unknown","alerts":"unknown","details_summary":"unknown","raw_html_sanitization":"unknown","svg_images":"unknown","relative_links":"unknown"},"evidence":[],"notes":"Baseline target declaration only; populate verified behavior from reproducible observations."},
+    {"id":"github-com-readme-android","provider":"github","instance":"https://github.com","surface":"repository-readme","client":"android","tested_version":null,"status":"unknown","renderer":"GitHub for Android (version not recorded)","features":{"gfm_tables":"unknown","alerts":"unknown","details_summary":"unknown","raw_html_sanitization":"unknown","svg_images":"unknown","relative_links":"unknown"},"evidence":[],"notes":"Do not infer native-app rendering behavior from GitHub web behavior or static source assertions."},
+    {"id":"gitlab-com-readme-web","provider":"gitlab","instance":"https://gitlab.com","surface":"repository-readme","client":"web","tested_version":null,"status":"unknown","renderer":"GitLab Markdown (version not recorded)","features":{"gfm_tables":"unknown","alerts":"unknown","details_summary":"unknown","raw_html_sanitization":"unknown","svg_images":"unknown","relative_links":"unknown"},"evidence":[],"notes":"Provider-specific semantics must be measured; do not assume GitHub parity."},
+    {"id":"forgejo-readme-web","provider":"forgejo","instance":null,"surface":"repository-readme","client":"web","tested_version":null,"status":"unknown","renderer":"Forgejo instance renderer (version not recorded)","features":{"gfm_tables":"unknown","alerts":"unknown","details_summary":"unknown","raw_html_sanitization":"unknown","svg_images":"unknown","relative_links":"unknown"},"evidence":[],"notes":"Instance URL and exact version are required before a result can be marked verified."}
+  ]
+}
