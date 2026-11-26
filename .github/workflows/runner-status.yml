@@ -157,23 +157,23 @@ jobs:
         run: |
           if [[ ! -s /tmp/runner-status.json ]]; then
             python3 - <<'PYEOF'
-import datetime, json, pathlib
-snapshot = {
-    "schema_version": 1,
-    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
-    "organization": "${{ github.repository_owner }}",
-    "fetch_mode": "skipped",
-    "health_state": "unknown",
-    "completeness": "unavailable",
-    "counts": {"in_progress": 0, "queued": 0},
-    "oldest_queue_age_min": 0,
-    "workflows": [],
-    "in_progress": [],
-    "queued": [],
-    "collection_errors": ["runner status workflow did not produce a collected snapshot"]
-}
-pathlib.Path("/tmp/runner-status.json").write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n")
-PYEOF
+            import datetime, json, pathlib
+            snapshot = {
+                "schema_version": 1,
+                "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+                "organization": "${{ github.repository_owner }}",
+                "fetch_mode": "skipped",
+                "health_state": "unknown",
+                "completeness": "unavailable",
+                "counts": {"in_progress": 0, "queued": 0},
+                "oldest_queue_age_min": 0,
+                "workflows": [],
+                "in_progress": [],
+                "queued": [],
+                "collection_errors": ["runner status workflow did not produce a collected snapshot"]
+            }
+            pathlib.Path("/tmp/runner-status.json").write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n")
+          PYEOF
           fi
 
       - name: Normalize runner operational events
