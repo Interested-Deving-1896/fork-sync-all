@@ -66,7 +66,7 @@ def convert_runner_snapshot(snapshot: dict[str, Any], now: dt.datetime | None = 
     }
     organization = snapshot.get("organization")
     if organization:
-        base["attributes"] = {"organization": str(organization)}
+        base["attributes"]["organization"] = str(organization)
     in_progress = int(counts.get("in_progress", 0))
     queued = int(counts.get("queued", 0))
     runner = {
