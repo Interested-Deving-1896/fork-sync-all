@@ -1,0 +1,42 @@
+name: Self-Build Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/self_build_plan.py'
+      - 'scripts/validate_self_build_plan.py'
+      - 'schema/self-build-plan.schema.json'
+      - 'tests/test_self_build_plan.py'
+      - 'tests/fixtures/self-build/**'
+      - 'DOCS/self-building-repository-intelligence.md'
+      - '.github/workflows/self-build-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/self_build_plan.py'
+      - 'scripts/validate_self_build_plan.py'
+      - 'schema/self-build-plan.schema.json'
+      - 'tests/test_self_build_plan.py'
+      - 'tests/fixtures/self-build/**'
+      - 'DOCS/self-building-repository-intelligence.md'
+      - '.github/workflows/self-build-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    name: Offline self-build contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Install schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+      - name: Run deterministic contract tests
+        run: python3 -m unittest discover -s tests -p 'test_self_build_plan.py' -v
+      - name: Generate and validate plan against the committed schema
+        run: |
+          python3 scripts/self_build_plan.py --discovery tests/fixtures/self-build/discovery.json --select core,cli --target linux-x86_64 --output /tmp/fsa-self-build-plan.json
+          python3 scripts/validate_self_build_plan.py /tmp/fsa-self-build-plan.json schema/self-build-plan.schema.json
