@@ -1,0 +1,25 @@
+name: Connectivity Engine Contract
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/connectivity_engine.py'
+      - 'schema/connectivity-observation.schema.json'
+      - 'tests/test_connectivity_engine.py'
+      - '.github/workflows/connectivity-engine-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate schema JSON
+        run: python3 -m json.tool schema/connectivity-observation.schema.json >/dev/null
+      - name: Compile engine
+        run: python3 -m py_compile scripts/connectivity_engine.py
+      - name: Run offline contract tests
+        run: python3 -m unittest discover -s tests -p 'test_connectivity_engine.py' -v
