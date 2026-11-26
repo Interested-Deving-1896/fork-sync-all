@@ -94,14 +94,18 @@ def main() -> int:
                 "_slots_remaining": max(0, int(raw.get("concurrency_total", 0)) - int(raw.get("concurrency_used", 0))),
             })
 
-        # Stable priority/age ordering prevents input-file order from deciding
-        # which equal-priority request receives the first available slot.
+        # FSA priority tiers follow config/workflow-priority-tiers.yml:
+        # tier 1 is critical/highest priority; tier 4 is low. Older requests
+        # win within a tier, with engine_id as the deterministic final tie-break.
         def request_key(item: Any) -> tuple[Any, ...]:
             if not isinstance(item, dict):
-                return (0, "", "")
+                return (5, float("inf"), "")
             submitted = parse_time(item.get("submitted_at"))
             stamp = submitted.timestamp() if submitted else float("inf")
-            return (-int(item.get("priority", 3)), stamp, str(item.get("engine_id", "")))
+            priority = item.get("priority", 3)
+            if not isinstance(priority, int) or isinstance(priority, bool) or priority not in {1, 2, 3, 4}:
+                priority = 3
+            return (priority, stamp, str(item.get("engine_id", "")))
 
         decisions = []
         for contract in sorted(contracts, key=request_key):
