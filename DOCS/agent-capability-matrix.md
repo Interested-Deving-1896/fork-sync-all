@@ -3,10 +3,37 @@
 This is an evaluation layer, not a new agent runtime or authorization source.
 It consumes three explicit inputs:
 
-- `config/agent-capability-profiles.json`: declared product/provider type and
-  advertised capability tags. These are claims to test, not measured results.
+- `config/agent-capability-profiles.json`: declared product, platform, model,
+  and agent types plus advertised capability tags. These are claims to test,
+  not measured results.
 - An engine manifest supplied with `--engines`: stable engine IDs and labels.
 - `config/agent-engine-evaluations.json`: explicit outcomes with evidence.
+
+## Cohere product and capability model
+
+Cohere must not be represented as only a model provider. The organization
+publishes several distinct, related products:
+
+| Profile | FSA classification | Documented role |
+|---|---|---|
+| Cohere Platform | `model-provider` | Model APIs; Command supports chat, RAG, tool use, function calling, and agent-building |
+| Cohere North | `agentic-platform` | Ready-to-use enterprise assistant and agent platform; customizable agents, workflow automations, connected data, and MCP integrations |
+| Cohere North Mini Code | `coding-model` | Agentic coding model intended to work inside coding harnesses; repository-level engineering, terminal tasks, and sub-agent orchestration |
+
+North Mini Code is a coding model, not by itself a complete coding-agent harness.
+Cohere documents compatibility with OpenCode and other harnesses. FSA must
+therefore distinguish the model's coding capability from the runtime, tools,
+permissions, and execution environment supplied by a harness. North is
+separately an agentic enterprise platform; it should not be conflated with
+North Mini Code or the Cohere API.
+
+Official evidence:
+- [Cohere product and model overview](https://docs.cohere.com/docs/welcome)
+- [North product overview](https://cohere.com/products)
+- [North Mini Code: agentic coding](https://cohere.com/blog/north-mini-code)
+- [North Mini Code model documentation](https://docs.cohere.com/docs/north-mini-code-1.0)
+- [Cohere tool use and agents](https://docs.cohere.com/docs/tool-use-quickstart)
+- [Cohere GitHub organization](https://github.com/cohere-ai)
 
 ## Generate a matrix
 
