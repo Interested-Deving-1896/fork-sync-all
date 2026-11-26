@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "task": {
+    "agent_profile_id": "cohere-north-mini-code",
+    "required_capabilities": [
+      "terminal",
+      "git-workspace"
+    ],
+    "requested_harness_ids": [
+      "opencode"
+    ],
+    "requested_runner_profile_ids": [
+      "runner-cohere-north-mini-code"
+    ]
+  }
+}
