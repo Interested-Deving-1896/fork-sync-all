@@ -14,7 +14,7 @@ on:
         description: "Dry run — detect failures without applying fixes"
         type: boolean
         required: false
-        default: false
+        default: true
       scan_owners:
         description: "Space-separated orgs to scan (blank = all three)"
         required: false
@@ -31,8 +31,8 @@ on:
   # Note: notify-poller.yml triggers this via REST workflow_dispatch, not workflow_call.
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
+  issues: read
 
 concurrency:
   group: resolve-failures
@@ -106,7 +106,8 @@ jobs:
           WATCHDOG_REPO: ${{ inputs.watchdog_repo || github.repository }}
           SCAN_OWNERS: ${{ steps.fsa.outputs.scan_owners }}
           REPO_FILTER: ${{ inputs.repo_filter || '' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          # Containment: caller inputs cannot enable live remediation before #1011 approval.
+          DRY_RUN: 'true'
           # Scopes the I-D-1896 scan to OSP-bound repos only.
           # Scanning all 4000+ I-D-1896 repos exhausts the rate limit and
           # times out. OSP/OOC orgs (33 repos each) are scanned in full.

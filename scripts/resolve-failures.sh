@@ -12,7 +12,10 @@ set -uo pipefail
 : "${GH_TOKEN:?GH_TOKEN is required}"
 : "${SCAN_OWNERS:?SCAN_OWNERS is required}"
 
-DRY_RUN="${DRY_RUN:-false}"
+# Containment: the resolver has direct repository, workflow, issue, rerun, and
+# notification writers but no verified canonical #1011 authorization context.
+# Force dry-run regardless of caller environment until every writer is gated.
+DRY_RUN="true"
 REPO_FILTER="${REPO_FILTER:-}"
 # JSON_OUT: if set, write a structured JSON summary to this file path at exit.
 # Used by resolve-ci.sh to produce a unified summary across all targets.

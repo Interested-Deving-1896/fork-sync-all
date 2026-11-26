@@ -208,9 +208,8 @@ Notification Poller  (notify-poller.yml)
   dispatch
 
 Resolve CI Failures  (resolve-failures.yml)
-  Analyses CI failure patterns across OSP-bound repos and applies automated
-  fixes (dependency updates, config corrections, workflow patches) where
-  possible.
+  Reports CI failure patterns in forced dry-run mode; no automated repository,
+  workflow, issue, or notification mutations.
   dispatch
 
 Rebuild LTS Branch (penguins-eggs)  (rebase-lts.yml)

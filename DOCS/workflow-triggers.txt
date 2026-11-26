@@ -241,15 +241,14 @@ Rate-Limit Re-trigger  (rate-limit-rerun.yml)
   dispatch
 
 Notification Poller  (notify-poller.yml)
-  Polls GitHub notifications for unread CI failure notifications and triggers
-  resolve-failures immediately when any are found.
+  Read-only poll of GitHub notifications for CI activity. Reports incomplete
+  scans when another page exists; never dispatches remediation.
   schedule   Every 4h at :32  (32 */4 * * *)
   dispatch
 
 Resolve CI Failures  (resolve-failures.yml)
-  Analyses CI failure patterns across OSP-bound repos and applies automated
-  fixes (dependency updates, config corrections, workflow patches) where
-  possible.
+  Reports CI failure patterns in forced dry-run mode; no automated repository,
+  workflow, issue, or notification mutations.
   schedule   Daily 07:43  (43 7 * * *)
   dispatch
 

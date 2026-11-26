@@ -96,6 +96,16 @@ esac
 
 API="https://api.github.com"
 
+# Containment: all inbox mutations and write-capable UI surfaces are denied
+# until the canonical Global Authorization Gate (#1011) authorizes each writer.
+# Listing and opening notifications remain read-only.
+if [[ "$MODE" == "mark-read" || "$MODE" == "snooze" || "$AUTO_TRIAGE" == "true" ]]; then
+  die "Notification state changes are disabled until canonical #1011 authorization is integrated."
+fi
+if [[ "$MODE" == "tui" || "$SERVE" == "true" ]]; then
+  die "Interactive/web notification surfaces are disabled because they expose unguarded write routes; use read-only --list/--json."
+fi
+
 # ── API helpers ───────────────────────────────────────────────────────────────
 _api_get() {
   local url="$1"

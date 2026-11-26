@@ -2,17 +2,16 @@
 #
 # pre-mirror-ci-gate.sh
 #
-# Checks CI status on all OSP-bound repos in Interested-Deving-1896 before
-# they are mirrored outward. Dispatches resolve-failures.yml for any red repos,
-# waits for it to finish, then re-checks. Exits non-zero if repos are still
-# failing after the resolver runs.
+# Read-only CI inventory before mirror operations. Resolver dispatch is
+# intentionally disabled until the canonical Global Authorization Gate (#1011)
+# authorizes an exact remediation plan.
 #
 # Required env vars:
-#   GH_TOKEN       — PAT with repo + actions:write scope (SYNC_TOKEN)
-#   REPO           — owner/repo of fork-sync-all (for dispatch-and-wait)
+#   GH_TOKEN       — PAT with read access to repository/check-run metadata
+#   REPO           — owner/repo of fork-sync-all
 #
 # Optional env vars:
-#   DRY_RUN        — "true" to report without dispatching resolver (default: false)
+#   DRY_RUN        — retained for compatibility; this script is always report-only
 #   REPO_FILTER    — substring filter on repo name (default: all)
 #   BLOCK_ON_FAIL  — "true" to exit 1 if repos still red after resolver (default: true)
 #   BUDGET_MINUTES — time budget in minutes (default: 55)
@@ -23,7 +22,8 @@ set -uo pipefail
 : "${GH_TOKEN:?GH_TOKEN is required}"
 : "${REPO:?REPO is required}"
 
-DRY_RUN="${DRY_RUN:-false}"
+# Fail closed regardless of caller input; this script has no #1011 gate context.
+DRY_RUN="true"
 REPO_FILTER="${REPO_FILTER:-}"
 BLOCK_ON_FAIL="${BLOCK_ON_FAIL:-true}"
 MIN_QUOTA="${MIN_QUOTA:-800}"
@@ -51,16 +51,16 @@ _quota_remaining=$(curl -sf \
   2>/dev/null || echo 0)
 
 if (( _quota_remaining < MIN_QUOTA )); then
-  warn "Quota too low (${_quota_remaining} < ${MIN_QUOTA}) — skipping pre-mirror CI gate."
-  exit 0
+  fail "Quota too low or unavailable (${_quota_remaining} < ${MIN_QUOTA}) — CI inventory is incomplete; blocking mirror."
+  exit 1
 fi
 info "Quota: ${_quota_remaining} remaining"
 
 # ── Load OSP-bound repo list from config ─────────────────────────────────────
 CONFIG="${REPO_ROOT}/config/gitlab-subgroups.yml"
 if [[ ! -f "$CONFIG" ]]; then
-  warn "config/gitlab-subgroups.yml not found — skipping."
-  exit 0
+  fail "config/gitlab-subgroups.yml not found — repository inventory is unavailable; blocking mirror."
+  exit 1
 fi
 
 mapfile -t OSP_REPOS < <(python3 - "$CONFIG" <<'PYEOF'
@@ -75,6 +75,11 @@ PYEOF
 )
 
 info "OSP-bound repos to check: ${#OSP_REPOS[@]}"
+if [[ "${#OSP_REPOS[@]}" -eq 0 ]]; then
+  fail "Repository inventory is empty; blocking mirror."
+  exit 1
+fi
+SCAN_COMPLETE=true
 
 # ── CI check function ─────────────────────────────────────────────────────────
 # Returns a space-separated list of failing repo names (short names only)
@@ -82,35 +87,66 @@ check_ci_status() {
   local owner="$1"
   local -a repos=("${@:2}")
   local failing=()
+  local incomplete=false
 
   for repo in "${repos[@]}"; do
-    budget_check "$repo" || break
+    if ! budget_check "$repo"; then
+      incomplete=true
+      warn "Budget exhausted before all repositories were checked."
+      break
+    fi
     [[ -n "$REPO_FILTER" && "$repo" != *"$REPO_FILTER"* ]] && continue
 
     # Get default branch HEAD SHA
-    local default_branch sha
-    default_branch=$(gh_get "https://api.github.com/repos/${owner}/${repo}" \
-      | python3 -c "import sys,json; print(json.load(sys.stdin).get('default_branch','main'))" \
-      2>/dev/null || echo "main")
-    sha=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${default_branch}" \
-      | python3 -c "import sys,json; print(json.load(sys.stdin).get('sha',''))" \
-      2>/dev/null || echo "")
+    local repo_json default_branch sha sha_json check_json check_result
+    if ! repo_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}"); then
+      incomplete=true
+      warn "  INCOMPLETE: unable to read repository metadata for ${owner}/${repo}"
+      continue
+    fi
+    default_branch=$(python3 -c "import sys,json; print(json.load(sys.stdin).get('default_branch',''))" <<< "$repo_json" 2>/dev/null) || default_branch=""
+    if [[ -z "$default_branch" ]]; then
+      incomplete=true
+      warn "  INCOMPLETE: default branch unavailable for ${owner}/${repo}"
+      continue
+    fi
+    if ! sha_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${default_branch}"); then
+      incomplete=true
+      warn "  INCOMPLETE: unable to resolve HEAD for ${owner}/${repo}"
+      continue
+    fi
+    sha=$(python3 -c "import sys,json; print(json.load(sys.stdin).get('sha',''))" <<< "$sha_json" 2>/dev/null) || sha=""
+    if [[ -z "$sha" ]]; then
+      incomplete=true
+      warn "  INCOMPLETE: HEAD SHA unavailable for ${owner}/${repo}"
+      continue
+    fi
 
-    [[ -z "$sha" ]] && continue
-
-    # Check runs
-    local check_result
-    check_result=$(gh_get \
-      "https://api.github.com/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100" \
-      | python3 -c "
+    # Check runs: the API's total_count detects a truncated first page.
+    if ! check_json=$(gh_get "https://api.github.com/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100"); then
+      incomplete=true
+      warn "  INCOMPLETE: unable to read check runs for ${owner}/${repo}"
+      continue
+    fi
+    check_result=$(python3 -c "
 import sys,json
 d=json.load(sys.stdin)
-runs=d.get('check_runs',[])
-failing=[r['name'] for r in runs if r.get('conclusion') in ('failure','action_required','timed_out')]
-print('FAIL' if failing else 'OK')
-" 2>/dev/null || echo "OK")
+runs=d.get('check_runs')
+total=d.get('total_count')
+if not isinstance(d, dict) or not isinstance(runs, list) or not isinstance(total, int):
+    print('INCOMPLETE')
+elif total > len(runs):
+    print('INCOMPLETE')
+elif any(r.get('conclusion') in ('failure','action_required','timed_out') for r in runs):
+    print('FAIL')
+else:
+    print('OK')
+" <<< "$check_json" 2>/dev/null) || check_result="INCOMPLETE"
 
-    if [[ "$check_result" == "FAIL" ]]; then
+    if [[ "$check_result" == "INCOMPLETE" ]]; then
+      incomplete=true
+      warn "  INCOMPLETE: check-run results are paginated or invalid for ${owner}/${repo}"
+    elif [[ "$check_result" == "FAIL" ]]; then
       warn "  FAIL: ${owner}/${repo}"
       failing+=("$repo")
     else
@@ -119,6 +155,7 @@ print('FAIL' if failing else 'OK')
   done
 
   echo "${failing[*]:-}"
+  [[ "$incomplete" == "false" ]]
 }
 
 # ── Pass 1: initial check ─────────────────────────────────────────────────────
@@ -126,7 +163,9 @@ info ""
 info "Pass 1: checking CI status on I-D-1896 OSP-bound repos..."
 qi_begin
 
-FAILING_REPOS=$(check_ci_status "Interested-Deving-1896" "${OSP_REPOS[@]}")
+if ! FAILING_REPOS=$(check_ci_status "Interested-Deving-1896" "${OSP_REPOS[@]}"); then
+  SCAN_COMPLETE=false
+fi
 FAILING_COUNT=$(echo "$FAILING_REPOS" | tr ' ' '\n' | grep -c '\S' || true)
 
 qi_end
@@ -134,56 +173,24 @@ qi_end
 info ""
 info "Pass 1 result: ${FAILING_COUNT} failing repo(s)"
 
+if [[ "$SCAN_COMPLETE" != "true" ]]; then
+  fail "CI inventory is incomplete; mirror is blocked even if no failures were observed."
+  exit 1
+fi
+
 if [[ "$FAILING_COUNT" -eq 0 ]]; then
-  ok "All OSP-bound repos are green — safe to mirror."
+  ok "All OSP-bound repos were checked and no failing check runs were found."
   exit 0
 fi
 
 info "Failing repos: ${FAILING_REPOS}"
 
-# ── Dispatch resolver ─────────────────────────────────────────────────────────
-if [[ "$DRY_RUN" == "true" ]]; then
-  warn "DRY RUN — would dispatch resolve-failures.yml for: ${FAILING_REPOS}"
-  [[ "$BLOCK_ON_FAIL" == "true" ]] && exit 1 || exit 0
-fi
-
-info ""
-info "Dispatching resolve-failures.yml for failing repos..."
-REPO_FILTER_ARG="${FAILING_REPOS// /|}"
-
-bash "${SCRIPT_DIR}/dispatch-and-wait.sh" resolve-failures.yml 120 \
-  "{\"dry_run\":\"false\",\"repo_filter\":\"${REPO_FILTER_ARG}\",\"scan_owners\":\"Interested-Deving-1896\",\"watchdog_repo\":\"\"}"
-rc=$?
-if [[ $rc -eq 2 ]]; then
-  warn "Resolver was cancelled by queue-manager — proceeding to re-check."
-elif [[ $rc -ne 0 ]]; then
-  warn "Resolver failed or timed out — proceeding to re-check anyway."
-fi
-
-# ── Pass 2: re-check after resolver ──────────────────────────────────────────
-info ""
-info "Pass 2: re-checking CI status after resolver..."
-
-# Give CI a moment to register new runs
-sleep 30
-
-FAILING_REPOS_2=$(check_ci_status "Interested-Deving-1896" "${OSP_REPOS[@]}")
-FAILING_COUNT_2=$(echo "$FAILING_REPOS_2" | tr ' ' '\n' | grep -c '\S' || true)
-
-info ""
-info "Pass 2 result: ${FAILING_COUNT_2} failing repo(s)"
-
-if [[ "$FAILING_COUNT_2" -eq 0 ]]; then
-  ok "All OSP-bound repos are green after resolver — safe to mirror."
-  exit 0
-fi
-
-warn "Still failing after resolver: ${FAILING_REPOS_2}"
-
+# ── Report-only containment ───────────────────────────────────────────────────
+warn "Resolver dispatch is blocked until canonical #1011 authorization is integrated."
+warn "No resolver was dispatched and no second-pass success is claimed."
 if [[ "$BLOCK_ON_FAIL" == "true" ]]; then
-  fail "Blocking mirror — ${FAILING_COUNT_2} repo(s) still red after resolver."
+  fail "Blocking mirror — ${FAILING_COUNT} repo(s) have failing CI."
   exit 1
-else
-  warn "BLOCK_ON_FAIL=false — continuing despite ${FAILING_COUNT_2} failing repo(s)."
-  exit 0
 fi
+warn "BLOCK_ON_FAIL=false — reporting failures without remediation."
+exit 0

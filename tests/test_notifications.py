@@ -126,6 +126,24 @@ def test_resolver_workflow_checks_out_before_sourcing_scripts() -> None:
     assert checkout < source
 
 
+def test_cli_denies_all_unprotected_mutation_surfaces() -> None:
+    script = NOTIFICATIONS_SCRIPT.read_text()
+    assert "Notification state changes are disabled until canonical #1011 authorization is integrated." in script
+    assert 'if [[ "$MODE" == "tui" || "$SERVE" == "true" ]]' in script
+
+
+def test_api_triage_adapter_fails_closed_without_global_gate() -> None:
+    adapter = (REPO_ROOT / "fsa-api" / "core" / "adapters" / "notifications" / "triage.sh").read_text()
+    assert 'DRY_RUN="${BODY_dry_run:-true}"' in adapter
+    assert "notification acknowledgement is disabled until canonical #1011 authorization is integrated" in adapter
+
+
+def test_clear_workflow_cannot_disable_dry_run() -> None:
+    clearer = (REPO_ROOT / ".github" / "workflows" / "clear-notifications.yml").read_text()
+    assert 'DRY_RUN: "true"' in clearer
+    assert 'DRY_RUN: ${{ inputs.dry_run }}' not in clearer
+
+
 def test_notification_web_proxy_is_loopback_only() -> None:
     script = NOTIFICATIONS_SCRIPT.read_text()
     assert "HTTPServer(('127.0.0.1', PORT)" in script
@@ -155,3 +173,27 @@ def test_retired_bootstrap_triggers_has_no_active_registrations() -> None:
     ):
         content = (REPO_ROOT / relative_path).read_text()
         assert "bootstrap-triggers" not in content
+
+def test_resolver_script_forces_dry_run_even_when_caller_requests_live_mode() -> None:
+    script = (REPO_ROOT / "scripts" / "resolve-failures.sh").read_text()
+    assert 'DRY_RUN="true"' in script
+    assert 'DRY_RUN="${DRY_RUN:-false}"' not in script
+    assert "no verified canonical #1011 authorization context" in script
+
+
+
+def test_pre_mirror_gate_never_dispatches_resolver_without_global_gate() -> None:
+    script = (REPO_ROOT / "scripts" / "pre-mirror-ci-gate.sh").read_text()
+    workflow = (REPO_ROOT / ".github" / "workflows" / "pre-mirror-ci-gate.yml").read_text()
+    assert 'DRY_RUN="true"' in script
+    assert "dispatch-and-wait.sh" not in script
+    assert "Resolver dispatch is blocked until canonical #1011 authorization" in script
+    assert "actions: read" in workflow
+    assert "actions: write" not in workflow
+    assert "DRY_RUN: 'true'" in workflow
+    assert "default: true" in workflow
+    assert "SCAN_COMPLETE=true" in script
+    assert "CI inventory is incomplete; mirror is blocked" in script
+    assert "total_count" in script
+    assert "Repository inventory is empty; blocking mirror." in script
+    assert "not isinstance(total, int)" in script
