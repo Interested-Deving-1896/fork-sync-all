@@ -82,6 +82,16 @@ class DashboardViewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dashboard_view(bad)
 
+    def test_rejects_invalid_event_status_and_evidence(self):
+        bad = model()
+        bad["events"][0]["status"] = "looks-good"
+        with self.assertRaises(ValueError):
+            dashboard_view(bad)
+        bad = model()
+        bad["events"][0]["evidence"] = [{"kind": "url"}]
+        with self.assertRaises(ValueError):
+            dashboard_view(bad)
+
     def test_rejects_timezone_free_timestamps(self):
         bad = model()
         bad["generated_at"] = "2026-11-26T19:01:00"
