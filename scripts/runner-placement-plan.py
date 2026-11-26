@@ -126,6 +126,12 @@ def main() -> int:
             ):
                 decisions.append({"engine_id": engine, "decision": "defer", "reason": "untrusted-input-boundary-violation"})
                 continue
+            if contract.get("trust") != profile.get("trust"):
+                decisions.append({"engine_id": engine, "decision": "defer", "reason": "trust-profile-mismatch"})
+                continue
+            if contract.get("network") is not None and contract.get("network") != profile.get("network"):
+                decisions.append({"engine_id": engine, "decision": "defer", "reason": "network-policy-mismatch"})
+                continue
             if not set(contract.get("side_effects", [])) <= set(profile.get("side_effects", [])):
                 decisions.append({"engine_id": engine, "decision": "defer", "reason": "side-effects-exceed-profile"})
                 continue
