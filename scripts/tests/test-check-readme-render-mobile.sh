@@ -163,7 +163,7 @@ content
 # ── Check 22: untrusted image host ───────────────────────────────────────────
 run_test "22-untrusted-host-detected" \
   '![logo](https://example.com/logo.png)' \
-  "untrusted host"
+  "outside the legacy advisory list"
 
 run_test "22-trusted-host-raw-clean" \
   '![logo](https://raw.githubusercontent.com/test/repo/main/logo.png)' \
