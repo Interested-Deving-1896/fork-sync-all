@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "evaluations": [],
+  "status_vocabulary": ["pending","not-applicable","unsupported","documented-only","tested","passed","failed","stale"]
+}
