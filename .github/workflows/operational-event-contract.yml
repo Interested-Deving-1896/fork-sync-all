@@ -8,6 +8,7 @@ on:
       - 'tests/test_operational_event_contract.py'
       - 'scripts/runner-status.sh'
       - '.github/workflows/pipeline-telemetry.yml'
+      - '.github/workflows/runner-status.yml'
       - 'scripts/operational_event_adapter.py'
       - 'scripts/validate-workflows.sh'
       - 'tests/test_validate_workflows_allowlist.py'
