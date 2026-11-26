@@ -27,6 +27,7 @@
 - [OTA Reconciliation](ota-reconcile.md)
 - [Organization Profile READMEs](profile-readmes.md)
 - [Forge-neutral README Subsystem](readme-subsystem.md)
+- [Get Involved Engine](get-involved-engine.md)
 - [Mirror-chain README Audit](mirror-readme-audit.md)
 - [Forge README Parity and Link Audit](forge-readme-parity.md)
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)

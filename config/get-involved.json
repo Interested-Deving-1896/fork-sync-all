@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "projects": [
+    {
+      "id": "fsa",
+      "name": "Fork-Sync-All",
+      "provider": "github",
+      "url": "https://github.com/Interested-Deving-1896/fork-sync-all",
+      "opportunities": [
+        {
+          "id": "fsa-contributing-guide",
+          "mode": "documentation",
+          "title": "Read the project contribution guidance",
+          "url": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/contributing.md",
+          "status": "not_listed",
+          "freshness": "current",
+          "completeness": "complete",
+          "observed_at": "2026-11-25T00:00:00Z",
+          "source_revision": "c54f7cc96c90453512c558e8517281b8660260ae",
+          "skills": [],
+          "prerequisites": [
+            "Read the repository README and AGENTS.md",
+            "Follow the contribution and safety guidance"
+          ]
+        }
+      ]
+    }
+  ]
+}
