@@ -6,6 +6,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "schema" / "operational-event.schema.json"
 RUNNER_STATUS = ROOT / "scripts" / "runner-status.sh"
+PIPELINE_TELEMETRY = ROOT / ".github" / "workflows" / "pipeline-telemetry.yml"
 
 class OperationalEventContractTests(unittest.TestCase):
     @classmethod
@@ -48,6 +49,14 @@ class OperationalEventContractTests(unittest.TestCase):
             self.assertIn('echo "health_state=unknown"', block)
             self.assertNotIn('echo "healthy=true"', block)
 
+
+    def test_pipeline_telemetry_publishes_normalized_events(self):
+        workflow = PIPELINE_TELEMETRY.read_text(encoding="utf-8")
+        self.assertIn("scripts/operational_event_adapter.py", workflow)
+        self.assertIn("operational-events_", workflow)
+        self.assertIn("Upload normalized operational events", workflow)
+        self.assertIn("retention-days: 30", workflow)
+        self.assertIn("if: steps.quota.outputs.skip == 'false'", workflow)
 
     def test_runner_monitor_exports_optional_sanitized_snapshot_on_all_paths(self):
         script = RUNNER_STATUS.read_text(encoding="utf-8")
