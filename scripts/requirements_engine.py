@@ -76,6 +76,19 @@ def validate_requirements(document: Any) -> dict[str, Any]:
         for field in ("dependencies", "conflicts"):
             for ref in item.get(field, []):
                 _need(ref in index, f"{rid}: {field} references unknown requirement {ref}")
+    visiting: set[str] = set()
+    visited: set[str] = set()
+    def visit(rid: str) -> None:
+        _need(rid not in visiting, f"dependency cycle includes {rid}")
+        if rid in visited:
+            return
+        visiting.add(rid)
+        for dependency in sorted(index[rid].get("dependencies", [])):
+            visit(dependency)
+        visiting.remove(rid)
+        visited.add(rid)
+    for rid in sorted(index):
+        visit(rid)
     for rid, item in index.items():
         for conflict in item.get("conflicts", []):
             _need(rid in index[conflict].get("conflicts", []),
