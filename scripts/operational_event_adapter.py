@@ -11,7 +11,7 @@ from typing import Any
 
 
 def parse_time(value: str | None) -> dt.datetime | None:
-    if not value:
+    if not isinstance(value, str) or not value:
         return None
     try:
         parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -53,7 +53,10 @@ def convert_runner_snapshot(snapshot: dict[str, Any], now: dt.datetime | None = 
     status = ({"healthy": "success", "unhealthy": "failure"}.get(health, "unknown")
              if completeness == "complete" else "unknown")
     captured = (observed or current).isoformat().replace("+00:00", "Z")
-    evidence = [{"kind": "local_record", "reference": "runner-status.json", "captured_at": captured}]
+    evidence_item = {"kind": "local_record", "reference": "runner-status.json"}
+    if observed:
+        evidence_item["captured_at"] = captured
+    evidence = [evidence_item]
     base = {
         "schema_version": 1,
         "source": {"engine": "monitoring-observability", "provider": "generic",
@@ -63,6 +66,8 @@ def convert_runner_snapshot(snapshot: dict[str, Any], now: dt.datetime | None = 
         "completeness": {"state": completeness},
         "evidence": evidence,
         "collection_errors": [str(x)[:240] for x in snapshot.get("collection_errors", [])],
+        "attributes": {"source_timestamp_state": "known" if observed else "unknown",
+                       "converted_at": current.isoformat().replace("+00:00", "Z")},
     }
     organization = snapshot.get("organization")
     if organization:
@@ -149,8 +154,8 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
             "event_type": event_type,
             "status": status,
             "workflow": {k: v for k, v in workflow.items() if v not in (None, "")},
-            "attributes": {k: v for k, v in attributes.items()
-                           if isinstance(v, (str, int, float, bool)) or v is None},
+            "attributes": {**base.get("attributes", {}), **{k: v for k, v in attributes.items()
+                           if isinstance(v, (str, int, float, bool)) or v is None}},
         })
         if started:
             event["started_at"] = started
