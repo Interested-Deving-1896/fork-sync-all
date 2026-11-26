@@ -62,6 +62,16 @@ class OperationalReadModelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid JSON"):
                 aggregate([path])
 
+    def test_invalid_timestamp_and_untyped_enums_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "events.jsonl"
+            write_jsonl(path, [event("bad-time", observed_at="not-a-date")])
+            with self.assertRaisesRegex(ValueError, "ISO-8601"):
+                aggregate([path])
+            write_jsonl(path, [event("bad-type", event_type=[])])
+            with self.assertRaisesRegex(ValueError, "event_type"):
+                aggregate([path])
+
     def test_unknown_and_partial_states_are_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "events.jsonl"
