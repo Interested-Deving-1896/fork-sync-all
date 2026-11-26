@@ -107,5 +107,23 @@ class DependencyEvidenceTests(unittest.TestCase):
             )
 
 
+    def test_exempt_alerts_are_preserved_as_signals(self):
+        source = report()
+        source["inventory"]["example-org"] = 2
+        exempt = dict(source["alerts"][0], number=8)
+        source["exempt_alerts"] = [exempt]
+        result = self.normalize(source)
+        self.assertEqual(result["signal_count"], 2)
+        self.assertTrue(next(
+            item for item in result["signals"] if item["source_alert_number"] == 8
+        )["policy_exception"])
+
+    def test_alert_count_mismatch_fails_closed(self):
+        source = report()
+        source["inventory"]["example-org"] = 2
+        with self.assertRaisesRegex(EvidenceError, "do not reconcile"):
+            self.normalize(source)
+
+
 if __name__ == "__main__":
     unittest.main()
