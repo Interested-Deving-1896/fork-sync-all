@@ -1,0 +1,38 @@
+name: Prototype Engine Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/prototype_engine.py'
+      - 'schema/prototype-proposal.schema.json'
+      - 'tests/test_prototype_engine.py'
+      - 'tests/fixtures/prototype-engine/**'
+      - 'DOCS/prototype-engine.md'
+      - '.github/workflows/prototype-engine-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/prototype_engine.py'
+      - 'schema/prototype-proposal.schema.json'
+      - 'tests/test_prototype_engine.py'
+      - 'tests/fixtures/prototype-engine/**'
+      - 'DOCS/prototype-engine.md'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Install schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+      - name: Run offline contract tests
+        run: python3 -m unittest discover -s tests -p 'test_prototype_engine.py' -v
+      - name: Validate proposal fixture against schema
+        run: |
+          python3 -c "import json,jsonschema; schema=json.load(open('schema/prototype-proposal.schema.json')); doc=json.load(open('tests/fixtures/prototype-engine/proposal.json')); jsonschema.Draft202012Validator.check_schema(schema); jsonschema.validate(doc,schema)"
+          python3 scripts/prototype_engine.py tests/fixtures/prototype-engine/proposal.json --output /tmp/prototype-proposal.json

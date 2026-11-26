@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/schema/prototype-proposal.schema.json",
+  "title": "FSA Prototype Proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "prototype_id", "problem", "scope", "fidelity", "risk", "inputs", "assumptions", "unknowns", "unresolved_decisions", "alternatives", "components", "contracts", "threats", "data_flows", "failure_modes", "acceptance_criteria", "fixture_needs", "migration_notes"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "prototype_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{1,127}$"},
+    "problem": {"type": "string", "minLength": 1},
+    "scope": {"type": "string", "minLength": 1},
+    "fidelity": {"enum": ["conceptual", "schema-contract", "pseudocode", "offline-integration-fixture"]},
+    "risk": {"enum": ["low", "moderate", "high", "critical"]},
+    "inputs": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["reference", "revision", "digest"], "properties": {
+      "reference": {"type": "string", "minLength": 1},
+      "revision": {"type": "string", "minLength": 1},
+      "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+    }}},
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "unknowns": {"type": "array", "items": {"type": "string"}},
+    "unresolved_decisions": {"type": "array", "items": {"type": "string"}},
+    "alternatives": {"type": "array", "minItems": 1},
+    "components": {"type": "array"},
+    "contracts": {"type": "array"},
+    "threats": {"type": "array"},
+    "data_flows": {"type": "array"},
+    "failure_modes": {"type": "array"},
+    "acceptance_criteria": {"type": "array", "minItems": 1},
+    "fixture_needs": {"type": "array"},
+    "migration_notes": {"type": "array"}
+  }
+}
