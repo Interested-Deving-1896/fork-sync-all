@@ -16,15 +16,15 @@ def test_registry_renders_universal_and_provider_badges():
 
     assert "AI agent ready" in rendered
     assert rendered.splitlines()[0].startswith("[![AI agent ready]")
-    assert rendered.splitlines()[1].startswith("[![Cohere models]")
-    assert "Cohere models" in rendered
+    assert rendered.splitlines()[1].startswith("[![Cohere AI]")
+    assert "Cohere AI" in rendered
     assert "Open in Codex" in rendered
     assert "Open in Claude Code" in rendered
     assert "Open in GitHub Copilot" in rendered
     assert "Open in Cursor" in rendered
     assert "Use with Gemini CLI" in rendered
     assert config["providers"][0]["id"] == "cohere"
-    assert config["providers"][0]["kind"] == "model-provider"
+    assert config["providers"][0]["kind"] == "ai-ecosystem"
     assert "ona.com" not in rendered
 
 
