@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "schema" / "operational-event.schema.json"
 RUNNER_STATUS = ROOT / "scripts" / "runner-status.sh"
 PIPELINE_TELEMETRY = ROOT / ".github" / "workflows" / "pipeline-telemetry.yml"
+RUNNER_STATUS_WORKFLOW = ROOT / ".github" / "workflows" / "runner-status.yml"
 
 class OperationalEventContractTests(unittest.TestCase):
     @classmethod
@@ -57,6 +58,16 @@ class OperationalEventContractTests(unittest.TestCase):
         self.assertIn("Upload normalized operational events", workflow)
         self.assertIn("retention-days: 30", workflow)
         self.assertIn("if: steps.quota.outputs.skip == 'false'", workflow)
+
+    def test_runner_status_workflow_publishes_events_even_when_skipped(self):
+        workflow = RUNNER_STATUS_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("scripts/operational_event_adapter.py", workflow)
+        self.assertIn("RUNNER_STATUS_JSON: /tmp/runner-status.json", workflow)
+        self.assertIn("Ensure runner snapshot exists", workflow)
+        self.assertIn("Normalize runner operational events", workflow)
+        self.assertIn("Upload runner operational events", workflow)
+        self.assertIn("completeness", workflow)
+        self.assertIn("retention-days: 30", workflow)
 
     def test_runner_monitor_exports_optional_sanitized_snapshot_on_all_paths(self):
         script = RUNNER_STATUS.read_text(encoding="utf-8")
