@@ -120,7 +120,7 @@ profiles:
     labels: [linux, security]
     architecture: [x86_64]
     isolation: disposable-vm
-    trust: untrusted-input-isolated
+    trust: untrusted-input
     network: disabled-by-default
     credential_scope: none
     side_effects: [plan, read, analysis]
