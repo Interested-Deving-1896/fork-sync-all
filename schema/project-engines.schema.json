@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/project-engines.schema.json",
+  "title": "FSA Project Engine Registry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "engine_family",
+    "mode",
+    "implementation_status",
+    "policy",
+    "shared_capabilities",
+    "projects"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "engine_family": {
+      "const": "project-engines"
+    },
+    "mode": {
+      "enum": [
+        "audit-only",
+        "plan-only",
+        "controlled-execution"
+      ]
+    },
+    "implementation_status": {
+      "enum": [
+        "registry-contract",
+        "discovery-implemented",
+        "verified-operational"
+      ]
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "default_operation_authority",
+        "unknown_build_or_test_command",
+        "secrets_access",
+        "release_and_deployment",
+        "destructive_operations",
+        "registry_membership_grants_write",
+        "require_evidence_before_capability_enablement"
+      ],
+      "properties": {
+        "default_operation_authority": {
+          "const": "none"
+        },
+        "unknown_build_or_test_command": {
+          "const": "do-not-run"
+        },
+        "external_network_access": {
+          "enum": [
+            "deny-unless-explicitly-approved",
+            "allow-listed-only"
+          ]
+        },
+        "secrets_access": {
+          "const": "deny"
+        },
+        "release_and_deployment": {
+          "const": "deny"
+        },
+        "destructive_operations": {
+          "const": "deny"
+        },
+        "registry_membership_grants_write": {
+          "const": false
+        },
+        "require_evidence_before_capability_enablement": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "shared_capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/project"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "project": {
+      "type": "object",
+      "required": [
+        "id",
+        "repository",
+        "upstream",
+        "engine",
+        "domain",
+        "scope_evidence",
+        "specialized_capabilities",
+        "unknowns",
+        "operation_authority"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "upstream": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "engine": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope_evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "specialized_capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "operation_authority": {
+          "const": "none"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
