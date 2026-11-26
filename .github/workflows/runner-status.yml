@@ -172,7 +172,7 @@ snapshot = {
     "queued": [],
     "collection_errors": ["runner status workflow did not produce a collected snapshot"]
 }
-pathlib.Path("/tmp/runner-status.json").write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\\n")
+pathlib.Path("/tmp/runner-status.json").write_text(json.dumps(snapshot, sort_keys=True, indent=2) + "\n")
 PYEOF
           fi
 
