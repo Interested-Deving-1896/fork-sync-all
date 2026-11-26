@@ -9,6 +9,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+EVENT_TYPES = {"workflow.run", "workflow.job", "workflow.step", "runner.capacity",
+               "runner.queue", "provider.connectivity", "engine.health",
+               "incident.signal", "adhoc.request"}
+VALID_STATUSES = {"unknown", "queued", "in_progress", "success", "failure", "cancelled",
+                  "skipped", "online", "offline", "degraded", "planned",
+                  "awaiting_approval", "blocked", "completed"}
 POSITIVE = {"success", "online", "completed"}
 FAILED = {"failure", "blocked"}
 UNKNOWN = {"unknown", "skipped"}
@@ -45,7 +51,7 @@ def safe_event(event: Any, index: int) -> dict[str, Any]:
             raise ValueError(f"events[{index}] is missing {key}")
     if not isinstance(event["event_id"], str) or not event["event_id"]:
         raise ValueError(f"events[{index}].event_id is invalid")
-    if not isinstance(event["event_type"], str) or not isinstance(event["status"], str) or not event["status"]:
+    if event["event_type"] not in EVENT_TYPES or event["status"] not in VALID_STATUSES:
         raise ValueError(f"events[{index}] type/status is invalid")
     if not isinstance(event["source"], dict):
         raise ValueError(f"events[{index}].source is invalid")
@@ -57,10 +63,15 @@ def safe_event(event: Any, index: int) -> dict[str, Any]:
         raise ValueError(f"events[{index}].evidence must be an array")
     # Evidence references are deliberately not copied into the client payload.
     # A future evidence resolver must authorize and redact them independently.
-    evidence_kinds = sorted({
-        item["kind"] for item in event["evidence"]
-        if isinstance(item, dict) and isinstance(item.get("kind"), str)
-    })
+    evidence_kinds = set()
+    for evidence_index, item in enumerate(event["evidence"]):
+        if not isinstance(item, dict) or not all(
+            isinstance(item.get(key), str) and item[key]
+            for key in ("kind", "reference")
+        ):
+            raise ValueError(f"events[{index}].evidence[{evidence_index}] is invalid")
+        evidence_kinds.add(item["kind"])
+    evidence_kinds = sorted(evidence_kinds)
     result = {
         "event_id": event["event_id"],
         "event_type": event["event_type"],
