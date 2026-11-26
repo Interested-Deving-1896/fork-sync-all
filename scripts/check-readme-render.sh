@@ -371,7 +371,7 @@ print(m.group(1) if m else '')
     if ! python3 -c "
 import re, sys
 sys.exit(0 if re.match(r'^(' + sys.argv[2] + r')$', sys.argv[1]) else 1)
-" "$host" "$TRUSTED_IMG_HOSTS" 2>/dev/null; then
+" "$host" "$KNOWN_IMG_HOSTS" 2>/dev/null; then
       WARNINGS+=("line $(( i+1 )): image host '${host}' is outside the legacy advisory list — verify redirects, response content type and client policy")
     fi
   done < <(python3 -c "import re,sys; l=sys.argv[1]; [print(u) for u in re.findall(r'src=\"([^\"]+)', l)+re.findall(r'!\[[^\]]*\]\(([^) ]+)', l)]" "$line" 2>/dev/null || true)
