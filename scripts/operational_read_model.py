@@ -36,9 +36,9 @@ def validate_event(event: Any, location: str) -> dict[str, Any]:
         raise ValueError(f"{location}: unsupported schema_version")
     if not isinstance(event["event_id"], str) or not event["event_id"]:
         raise ValueError(f"{location}: event_id must be a non-empty string")
-    if event["event_type"] not in EVENT_TYPES:
+    if not isinstance(event["event_type"], str) or event["event_type"] not in EVENT_TYPES:
         raise ValueError(f"{location}: unsupported event_type")
-    if event["status"] not in STATUSES:
+    if not isinstance(event["status"], str) or event["status"] not in STATUSES:
         raise ValueError(f"{location}: unsupported status")
     if not isinstance(event["source"], dict) or not all(
         isinstance(event["source"].get(k), str) and event["source"][k]
@@ -47,9 +47,15 @@ def validate_event(event: Any, location: str) -> dict[str, Any]:
         raise ValueError(f"{location}: source provenance is incomplete")
     if not isinstance(event["observed_at"], str) or not event["observed_at"]:
         raise ValueError(f"{location}: observed_at must be a non-empty timestamp")
+    try:
+        observed = dt.datetime.fromisoformat(event["observed_at"].replace("Z", "+00:00"))
+        if observed.tzinfo is None:
+            raise ValueError("timezone required")
+    except ValueError as exc:
+        raise ValueError(f"{location}: observed_at must be an ISO-8601 timestamp with timezone") from exc
     for field, allowed in (("freshness", FRESHNESS), ("completeness", COMPLETENESS)):
         value = event[field]
-        if not isinstance(value, dict) or value.get("state") not in allowed:
+        if not isinstance(value, dict) or not isinstance(value.get("state"), str) or value.get("state") not in allowed:
             raise ValueError(f"{location}: {field}.state is missing or invalid")
     if not isinstance(event["evidence"], list):
         raise ValueError(f"{location}: evidence must be an array")
