@@ -1,0 +1,28 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"FSA Git Platform Presentation Target Registry",
+  "type":"object",
+  "required":["schema_version","targets"],
+  "properties":{
+    "schema_version":{"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "targets":{"type":"array","items":{
+      "type":"object",
+      "required":["id","provider","surface","client","status","features","evidence"],
+      "properties":{
+        "id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},
+        "provider":{"enum":["github","gitlab","gitea","forgejo","codeberg","other"]},
+        "instance":{"type":["string","null"],"format":"uri"},
+        "surface":{"enum":["repository-readme","issue","pull-request","wiki","pages","release-notes"]},
+        "client":{"enum":["web","mobile-web","android","ios"]},
+        "tested_version":{"type":["string","null"]},
+        "status":{"enum":["verified","partially-verified","unsupported","unknown","stale"]},
+        "renderer":{"type":["string","null"]},
+        "features":{"type":"object","additionalProperties":{"enum":["supported","partial","unsupported","unknown"]}},
+        "evidence":{"type":"array","items":{"type":"string"}},
+        "notes":{"type":"string"}
+      },
+      "additionalProperties":false
+    }}
+  },
+  "additionalProperties":false
+}
