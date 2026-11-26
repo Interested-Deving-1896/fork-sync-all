@@ -15,6 +15,15 @@ on:
       - 'config/rendering/**'
       - 'scripts/validate-rendering-profiles.py'
       - 'DOCS/rendering-compatibility.md'
+  pull_request:
+    paths:
+      - 'README.md'
+      - 'config/rendering/**'
+      - 'scripts/check-readme-render.sh'
+      - 'scripts/tests/test-check-readme-render-mobile.sh'
+      - 'scripts/validate-rendering-profiles.py'
+      - '.github/workflows/validate-readme-render.yml'
+      - 'DOCS/rendering-compatibility.md'
   # README update completions are aggregated by workflow-completion-router.yml.
   workflow_dispatch:
     inputs:
@@ -51,6 +60,7 @@ jobs:
     if: >
       !contains(github.event.head_commit.message, '[skip ci]') && (
         github.event_name == 'push' ||
+        github.event_name == 'pull_request' ||
         (github.event_name == 'workflow_dispatch' &&
          inputs.repos == '' && inputs.osp_bound != true)
       )
