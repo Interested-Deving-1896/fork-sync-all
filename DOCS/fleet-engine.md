@@ -39,6 +39,7 @@ provide evidence for one dimension without deciding another.
 | `config/readme-subsystem.json` | Profile project roles and artifact ownership/direction | General fleet write permission |
 | `config/gitlab-subgroups.yml` | GitLab subgroup placement; unlisted repositories fall back to `ops` | README ownership, lifecycle or write permission |
 | Runtime workflow discovery | Dynamic targets observed in workflow configuration/execution | Static completeness or authorization without resolution |
+| `config/project-engines.json` | Project-specific domain profiles and specialized audit capabilities | Repository identity, fleet disposition or write authority |
 
 The five concepts below must remain separate:
 
@@ -55,6 +56,11 @@ An import's `target_name` is not sufficient to infer its destination namespace.
 An unlisted GitLab project may be placed in `ops`, but that fallback must not
 be interpreted as content ownership. A dynamic workflow target must retain
 its discovery source and be marked unresolved until verified.
+
+
+### Project-domain engine integration
+
+`config/project-engines.json` is a domain-profile source consumed by the Fleet Engine's inventory and planning phases. It supplies project-specific audit capabilities and known unknowns for each registered project. The Fleet Engine remains authoritative for identity reconciliation, disposition, evidence conflict handling and operation policy. A project profile cannot grant write authority, override protected/unresolved dispositions, or cause a build/test command to execute. The eight initial profiles remain audit-only until read-only discovery produces repository evidence and a separately reviewed plan.
 
 ## Dispositions and policy
 
