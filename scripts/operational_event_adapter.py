@@ -86,7 +86,7 @@ def convert_runner_snapshot(snapshot: dict[str, Any], now: dt.datetime | None = 
             "event_type": event_type,
             "status": event_status_value,
             "runner": runner,
-            "attributes": {k: v for k, v in attrs.items() if v is not None},
+            "attributes": {**base.get("attributes", {}), **{k: v for k, v in attrs.items() if v is not None}},
         })
         events.append(event)
     return events
