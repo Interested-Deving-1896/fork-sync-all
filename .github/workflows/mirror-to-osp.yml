@@ -35,6 +35,11 @@ permissions:
 #   SYNC_TOKEN requires the `workflow` scope to push repos containing
 #   .github/workflows/ — a missing scope logs a clear error and skips that
 #   repo rather than retrying indefinitely.
+#
+# TEMPORARY GLOBAL DEFERRAL: the job below is intentionally disabled while
+# the source/target writer graph and downstream impact of prior runs are audited.
+# Do not remove this guard until the global authorization gate is verified and
+# the mirror deferral is explicitly lifted.
 
 concurrency:
   group: mirror-to-osp-${{ github.ref }}
@@ -42,6 +47,9 @@ concurrency:
 
 jobs:
   mirror:
+    # Keep the trigger registered for auditability, but prevent scheduled and
+    # manual invocations from reaching the downstream mirror writer.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
