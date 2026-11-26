@@ -13,15 +13,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-CONNECTIVITY_STATES = {
-    "online", "offline", "degraded", "provider_unavailable",
-    "auth_required", "unknown",
-}
-FRESHNESS_STATES = {"fresh", "stale", "unknown", "unavailable"}
+CONNECTIVITY_STATES = {"online", "offline", "degraded", "provider_unavailable", "auth_required", "unknown"}
 COMPLETENESS_STATES = {"complete", "partial", "unknown"}
 
 
 def parse_time(value: str) -> datetime:
+    if not isinstance(value, str):
+        raise ValueError("timestamp must be a string")
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         raise ValueError("timestamps must include a timezone")
@@ -34,28 +32,24 @@ def canonical_digest(value: Any) -> str:
 
 
 def cache_state(cache: dict[str, Any] | None, now: datetime) -> dict[str, Any]:
-    if not cache:
+    if cache is None:
         return {"available": False, "freshness": "unavailable", "age_seconds": None,
                 "source_revision": None, "completeness": "unknown"}
-    collected = cache.get("collected_at")
+    if not isinstance(cache, dict):
+        raise ValueError("cache must be an object")
     try:
-        age = max(0, int((now - parse_time(collected)).total_seconds()))
+        age = max(0, int((now - parse_time(cache.get("collected_at"))).total_seconds()))
     except (TypeError, ValueError):
         age = None
     max_age = cache.get("max_age_seconds", 3600)
-    if not isinstance(max_age, int) or max_age < 0:
+    if type(max_age) is not int or max_age < 0:
         raise ValueError("cache max_age_seconds must be a non-negative integer")
     freshness = "unknown" if age is None else ("fresh" if age <= max_age else "stale")
     completeness = cache.get("completeness", "unknown")
     if completeness not in COMPLETENESS_STATES:
         raise ValueError("invalid cache completeness")
-    return {
-        "available": True,
-        "freshness": freshness,
-        "age_seconds": age,
-        "source_revision": cache.get("source_revision"),
-        "completeness": completeness,
-    }
+    return {"available": True, "freshness": freshness, "age_seconds": age,
+            "source_revision": cache.get("source_revision"), "completeness": completeness}
 
 
 def derive_connectivity(observation: dict[str, Any]) -> str:
@@ -68,9 +62,9 @@ def derive_connectivity(observation: dict[str, Any]) -> str:
         raise ValueError("invalid provider_api state")
     if auth not in {"valid", "expired", "unknown"}:
         raise ValueError("invalid authentication state")
-    if not isinstance(observation.get("rate_limited", False), bool):
+    if type(observation.get("rate_limited", False)) is not bool:
         raise ValueError("rate_limited must be boolean")
-    if not isinstance(observation.get("service_degraded", False), bool):
+    if type(observation.get("service_degraded", False)) is not bool:
         raise ValueError("service_degraded must be boolean")
     if local == "offline":
         return "offline"
@@ -86,6 +80,8 @@ def derive_connectivity(observation: dict[str, Any]) -> str:
 
 
 def build_snapshot(observation: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
+    if not isinstance(observation, dict) or observation.get("schema_version") != 1:
+        raise ValueError("unsupported or missing observation schema_version")
     observed_at = parse_time(observation["observed_at"])
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is None:
@@ -98,12 +94,9 @@ def build_snapshot(observation: dict[str, Any], now: datetime | None = None) -> 
         "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
         "state": state,
         "capabilities": {
-            "read_live": live,
-            "read_cached": cached["available"],
-            "plan_locally": True,
-            "validate_locally": True,
-            "request_authorization": live,
-            "execute_mutation": False,
+            "read_live": live, "read_cached": cached["available"],
+            "plan_locally": True, "validate_locally": True,
+            "request_authorization": live, "execute_mutation": False,
         },
         "cache": cached,
         "provenance": {
@@ -129,7 +122,6 @@ def create_proposal(request: dict[str, Any]) -> dict[str, Any]:
     created, expires = parse_time(request["created_at"]), parse_time(request["expires_at"])
     if expires <= created:
         raise ValueError("proposal expiry must be later than creation")
-    # Never persist credentials, bearer tokens, private keys or secret-like fields.
     forbidden = {"token", "password", "secret", "private_key", "authorization"}
     def inspect(value: Any) -> None:
         if isinstance(value, dict):
@@ -162,13 +154,10 @@ def reconcile_proposal(proposal: dict[str, Any], connectivity: dict[str, Any],
     else:
         decision = "ready_for_fresh_authorization"
     return {
-        "operation_id": proposal["operation_id"],
-        "decision": decision,
-        "auto_execute": False,
-        "replay": False,
+        "operation_id": proposal["operation_id"], "decision": decision,
+        "auto_execute": False, "replay": False,
         "requires_fresh_authorization": proposal["action_class"] == "mutation",
-        "requires_precondition_recheck": True,
-        "requires_new_plan_if_drifted": True,
+        "requires_precondition_recheck": True, "requires_new_plan_if_drifted": True,
     }
 
 
