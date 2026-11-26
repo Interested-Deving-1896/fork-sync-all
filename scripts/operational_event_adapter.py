@@ -108,8 +108,8 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
     if not isinstance(jobs, list):
         raise ValueError("trace jobs must be an array")
     generated = parse_time(trace_doc.get("generated_at"))
-    observed = generated or (now or dt.datetime.now(dt.timezone.utc))
     current = now or dt.datetime.now(dt.timezone.utc)
+    observed = generated or current
     age = max(0.0, (current - observed).total_seconds()) if generated else None
     freshness_state = ("fresh" if age is not None and age <= max_age_seconds
                        else "stale" if age is not None else "unknown")
@@ -119,8 +119,10 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
     evidence_ref = trace.get("url") or (
         f"https://github.com/{repository}/actions/runs/{trace.get('run_id', '')}"
     )
-    evidence = [{"kind": "workflow_run", "reference": evidence_ref,
-                 "captured_at": observed.isoformat().replace("+00:00", "Z")}]
+    evidence_item = {"kind": "workflow_run", "reference": evidence_ref}
+    if generated:
+        evidence_item["captured_at"] = generated.isoformat().replace("+00:00", "Z")
+    evidence = [evidence_item]
     base = {
         "schema_version": 1,
         "source": source,
@@ -132,6 +134,8 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
             "collected_items": len(jobs),
         },
         "evidence": evidence,
+        "attributes": {"source_timestamp_state": "known" if generated else "unknown",
+                       "converted_at": current.isoformat().replace("+00:00", "Z")},
     }
     events: list[dict[str, Any]] = []
 
@@ -164,13 +168,20 @@ def convert(trace_doc: dict[str, Any], repository: str, now: dt.datetime | None 
                     "event": trace.get("event"), "duration_seconds": trace.get("duration_s")},
          trace.get("started_at"), trace.get("completed_at"))
 
-    for job in jobs:
+    for job_index, job in enumerate(jobs):
+        if not isinstance(job, dict):
+            raise ValueError(f"trace job at index {job_index} must be an object")
+        steps = job.get("steps", [])
+        if not isinstance(steps, list):
+            raise ValueError(f"trace job at index {job_index} steps must be an array")
+        if not all(isinstance(step, dict) for step in steps):
+            raise ValueError(f"trace job at index {job_index} contains a non-object step")
         job_workflow = {**workflow, "job_id": job.get("id"), "job_name": job.get("name")}
         emit("workflow.job", job.get("id"), event_status(job.get("conclusion")), job_workflow,
              {"runner_name": job.get("runner_name"), "runner_os": job.get("runner_os"),
               "duration_seconds": job.get("duration_s")},
              job.get("started_at"), job.get("completed_at"))
-        for step in job.get("steps", []):
+        for step in steps:
             step_workflow = {**job_workflow, "step_number": step.get("number"),
                              "step_name": step.get("name")}
             emit("workflow.step", f"{job.get('id')}:{step.get('number')}",
