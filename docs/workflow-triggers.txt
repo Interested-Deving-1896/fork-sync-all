@@ -677,6 +677,7 @@ Validate Config  (validate-config.yml)
   push       config/workflow-sync.yml
   push       config/workflow-cost-profiles.yml
   push       config/agent-budget.yml
+  push       config/accessibility/**
   push       config/workflow-priority-tiers.yml
   push       config/template-manifest.yml
   push       config/template-consumers.yml
