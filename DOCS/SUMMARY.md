@@ -20,6 +20,7 @@
 - [GitHub Actions Limits](OPERATIONS.md)
 - [AI Agent Cost Reference](ai-agent-costs.md)
 - [AI Agent Badges and Mobile Access](ai-agent-badges.md)
+- [AI Harness and Per-Agent Runner Architecture](ai-harness-runner-architecture.md)
 - [Codex Cloud Migration](codex-cloud-migration.md)
 - [AI Agent Compute-Budget Governor](agent-budget-governor.md)
 - [AI-Agnostic Skills API](agent-skills-api.md)
