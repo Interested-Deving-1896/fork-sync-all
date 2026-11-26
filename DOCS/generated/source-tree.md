@@ -427,6 +427,7 @@ Click any path to view it on GitHub.
 | [`profile-readmes.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/profile-readmes.md) |  |
 | [`quota-costs.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/quota-costs.md) |  |
 | [`readme-subsystem.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/readme-subsystem.md) |  |
+| [`rendering-compatibility.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/rendering-compatibility.md) |  |
 | [`runbooks.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/runbooks.md) |  |
 | [`support-bundles.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/support-bundles.md) |  |
 | [`update-pr-branches.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/update-pr-branches.md) |  |
@@ -559,6 +560,14 @@ Click any path to view it on GitHub.
 | [`workflow-priority-tiers.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/workflow-priority-tiers.yml) | Workflow priority tiers (1=critical → 4=low) |
 | [`workflow-quota-costs.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/workflow-quota-costs.yml) | Per-workflow REST call cost estimates |
 | [`workflow-sync.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/workflow-sync.yml) | Workflow sync registry (github_only vs paired) |
+
+### [rendering/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/config/rendering) {#config-rendering}
+
+| File | Description |
+|---|---|
+| [`fixtures.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/rendering/fixtures.json) |  |
+| [`presentation-target.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/rendering/presentation-target.schema.json) |  |
+| [`presentation-targets.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/rendering/presentation-targets.json) |  |
 
 ## [data/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/data) {#data}
 
@@ -1474,6 +1483,7 @@ Click any path to view it on GitHub.
 | [`validate-live-chain-manifest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-live-chain-manifest.py) |  |
 | [`validate-priority-tiers.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-priority-tiers.py) |  |
 | [`validate-registered-imports.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-registered-imports.py) |  |
+| [`validate-rendering-profiles.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-rendering-profiles.py) |  |
 | [`validate-template-config.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-template-config.py) |  |
 | [`validate-workflow-guards.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-workflow-guards.py) | Validates all 112 workflow files (5 checks) |
 | [`validate-workflow-shell.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-workflow-shell.py) |  |
