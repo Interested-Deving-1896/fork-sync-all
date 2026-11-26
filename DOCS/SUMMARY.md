@@ -13,6 +13,7 @@
 # Reference
 
 - [Architecture](architecture.md)
+- [Repository Surface Engine Map](repository-surface-engine-map.md)
 - [Workflow Triggers](workflow-triggers.md)
 - [Workflow Scheduling Guide](workflow-scheduling.md)
 - [Quota Cost Registry](quota-costs.md)
