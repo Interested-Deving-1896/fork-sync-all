@@ -16,7 +16,7 @@ on:
       - '.github/workflows/operational-event-contract.yml'
       - '.github/workflows/operational-read-model.yml'
       - 'scripts/operational_read_model.py'
-      - 'tests/test_operational_read_model.py'
+      - 'tests/test_operational_read_model.py'\n      - 'scripts/operational_dashboard_view.py'\n      - 'tests/test_operational_dashboard_view.py'
 
 permissions:
   contents: read
@@ -37,5 +37,5 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_operational_event_contract.py' -v
       - name: Run operational read-model tests
         run: python3 -m unittest discover -s tests -p 'test_operational_read_model.py' -v
-      - name: Validate workflow registry
+      - name: Compile dashboard projection\n        run: python3 -m py_compile scripts/operational_dashboard_view.py\n      - name: Run dashboard projection tests\n        run: python3 -m unittest discover -s tests -p 'test_operational_dashboard_view.py' -v\n      - name: Validate workflow registry
         run: bash scripts/validate-workflows.sh
