@@ -47,3 +47,35 @@ This phase is schema, fixture, validation and planning only. It does not provisi
 4. Add authorization-bound execution only through #1011 and lifecycle ownership through #962.
 5. Add independent read-back, cleanup and failure-injection tests before any isolated pilot.
 6. Pilot one low-risk workload only after separately approved live-operation plan; no automatic fleet-wide migration.
+
+## Credential, Btrfs and signing-key lifecycle
+
+### Never bake secrets into runner images
+The BDFS base image and every distributable image layer, Btrfs snapshot, filesystem send stream, build cache and published artifact must be secret-free. Never bake forge credentials, API tokens, passwords, SSH/TLS private keys, encryption keys, long-lived signing keys or reusable bootstrap tokens into an image or its writable overlay.
+
+A writable Btrfs layer is not a security boundary. Btrfs is copy-on-write: snapshots, reflinks, backups and send/receive streams can preserve data that was later overwritten or deleted. Image export and cache reuse can also carry sensitive state forward. Deleting a secret file is not a reliable secure-erasure guarantee on copy-on-write storage.
+
+### Use the existing credential broker
+Extend and reuse #905 as the canonical provider-neutral credential broker/injection lifecycle; do not create a second credential registry or a new engine whose purpose is to bake secrets into images. Prefer provider-native workload identity/OIDC and short-lived, narrowly scoped credentials. Resolve and inject a credential just in time, only after #1011 authorization, for the exact workload, provider, target and operation. Bind its expiry/revocation lifecycle to the operation lease, but do not assume runner teardown itself revokes a provider-issued credential.
+
+Keep secret values out of images, overlays, snapshots, send streams, caches, artifacts, workspaces, environment dumps, plans, journals, logs and reports. Read-only verification workers must not inherit writer credentials. Revoke or allow credentials to expire independently of runner cleanup.
+
+### Keep signing keys outside the guest
+Prefer a remote signing service or HSM/TPM-backed signer. The runner submits a policy-authorized digest and signing request; the signer enforces key-use policy and returns a signature without exporting the long-lived private key. FSA coordinates the authorized request and records redacted evidence; it does not become the key custodian or a second authorization authority.
+
+If a narrowly scoped ephemeral job key is unavoidable, generate it per job, constrain its purpose and validity, never place it in the image, and revoke/destroy it after use. Do not treat deletion from a Btrfs filesystem as proof that all copies have been erased.
+
+### Appropriate Btrfs use
+Btrfs remains valuable for mutable workspaces, non-secret per-instance state, caches and redacted logs. Prefer tmpfs or a short-lived secret mount for unavoidable temporary file-backed secrets. An encrypted per-instance Btrfs subvolume can be defense-in-depth only when its encryption key is held outside the guest and outside the image, snapshot/send/backup behavior is explicitly controlled, and cleanup is verified. Encryption at rest does not make a shared or distributable image safe to contain reusable credentials.
+
+### Required offline tests
+- Reject any profile or artifact metadata that declares baked-in credentials, private signing keys or reusable bootstrap secrets.
+- Prove that credential values never appear in plans, journals, logs, artifacts, caches or diagnostic output.
+- Test denied, expired, wrong-workload, wrong-target and over-scoped credential requests.
+- Test TTL expiry and revocation independently of runner/guest teardown.
+- Test that read-only verification workers receive no writer credentials.
+- Test signer denial, wrong digest/identity/purpose, and signing requests without an authorization decision.
+- Test that Btrfs snapshot/send/backup fixtures do not include secret-bearing state and that deletion is never treated as secure erasure.
+- Keep all tests offline with fake credential brokers and signers; no live credentials, key creation, key rotation or signing operations.
+
+These requirements are contract/documentation only in this phase. They do not authorize credential creation or rotation, provider configuration changes, live signing, runner provisioning, protected workflow dispatch, artifact publication, mirror writes or merges.
