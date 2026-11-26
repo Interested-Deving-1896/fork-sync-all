@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/runner-execution-contract.schema.json",
+  "title": "FSA runner execution contract",
+  "type": "object",
+  "required": ["version", "engine_id", "mode", "profile", "side_effects", "trust", "resources", "concurrency", "timeout_minutes", "retry", "credential_scope"],
+  "properties": {
+    "version": { "const": 1 },
+    "engine_id": { "type": "string", "minLength": 1 },
+    "mode": { "enum": ["plan-only", "read-only", "build", "mutating"] },
+    "profile": { "type": "string", "minLength": 1 },
+    "required_capabilities": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "side_effects": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["plan", "read", "analysis", "build", "artifact", "temporary-filesystem-mutation", "privileged-filesystem-mutation", "network-write", "repository-write", "deployment"] }
+    },
+    "trust": { "enum": ["untrusted-input", "untrusted-code-isolated", "untrusted-code-safe", "reviewed-source", "explicitly-approved-workload"] },
+    "network": { "enum": ["disabled-by-default", "forge-endpoints-only", "dependency-mirrors-only", "restricted-by-job", "explicitly-allowlisted"] },
+    "credential_scope": { "enum": ["none", "read-only-by-default", "least-privilege", "environment-scoped", "explicitly-scoped-write", "no-publish-credentials"] },
+    "resources": {
+      "type": "object",
+      "required": ["cpu_cores", "memory_gib", "disk_gib", "accelerator"],
+      "properties": {
+        "cpu_cores": { "type": ["integer", "null"], "minimum": 1 },
+        "memory_gib": { "type": ["integer", "null"], "minimum": 1 },
+        "disk_gib": { "type": ["integer", "null"], "minimum": 1 },
+        "accelerator": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "concurrency": { "type": "integer", "minimum": 1 },
+    "timeout_minutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+    "retry": {
+      "type": "object",
+      "required": ["max_attempts", "idempotent"],
+      "properties": {
+        "max_attempts": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "idempotent": { "type": "boolean" },
+        "backoff_seconds": { "type": "integer", "minimum": 0, "maximum": 3600 }
+      },
+      "additionalProperties": false
+    },
+    "priority": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "fallback_profile": { "type": ["string", "null"] },
+    "requires_approval": { "type": "boolean" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "mode": { "const": "mutating" } } },
+      "then": {
+        "properties": {
+          "requires_approval": { "const": true },
+          "credential_scope": { "enum": ["environment-scoped", "explicitly-scoped-write"] }
+        },
+        "required": ["requires_approval"]
+      }
+    },
+    {
+      "if": { "properties": { "trust": { "const": "untrusted-input" } } },
+      "then": {
+        "properties": {
+          "credential_scope": { "const": "none" },
+          "side_effects": { "items": { "enum": ["plan", "read", "analysis"] } }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}
