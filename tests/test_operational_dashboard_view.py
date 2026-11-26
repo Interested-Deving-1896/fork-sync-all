@@ -46,6 +46,12 @@ class DashboardViewTests(unittest.TestCase):
     def test_failure_wins_over_freshness_and_completeness(self):
         self.assertEqual(dashboard_view(model([event("failure")]))["overall_state"], "failed")
 
+    def test_known_failure_is_not_hidden_by_incomplete_collection(self):
+        self.assertEqual(
+            dashboard_view(model([event("failure")], completeness="unknown"))["overall_state"],
+            "failed",
+        )
+
     def test_stale_never_rolls_up_healthy(self):
         self.assertEqual(dashboard_view(model(freshness="stale"))["overall_state"], "stale")
 
