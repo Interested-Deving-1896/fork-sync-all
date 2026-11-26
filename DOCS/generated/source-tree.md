@@ -405,6 +405,7 @@ Click any path to view it on GitHub.
 | [`OPERATIONS.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/OPERATIONS.md) |  |
 | [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/README.md) | Project overview, mirror chain diagram, workflow count |
 | [`SUMMARY.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/SUMMARY.md) |  |
+| [`accessibility-rendering-evidence.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/accessibility-rendering-evidence.md) |  |
 | [`accessibility.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/accessibility.md) |  |
 | [`agent-budget-governor.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agent-budget-governor.md) |  |
 | [`agent-skills-api.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agent-skills-api.md) |  |
@@ -560,6 +561,13 @@ Click any path to view it on GitHub.
 | [`workflow-priority-tiers.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/workflow-priority-tiers.yml) | Workflow priority tiers (1=critical → 4=low) |
 | [`workflow-quota-costs.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/workflow-quota-costs.yml) | Per-workflow REST call cost estimates |
 | [`workflow-sync.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/workflow-sync.yml) | Workflow sync registry (github_only vs paired) |
+
+### [accessibility/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/config/accessibility) {#config-accessibility}
+
+| File | Description |
+|---|---|
+| [`integration-contract.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/accessibility/integration-contract.json) |  |
+| [`integration-contract.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/accessibility/integration-contract.schema.json) |  |
 
 ### [rendering/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/config/rendering) {#config-rendering}
 
@@ -1476,6 +1484,7 @@ Click any path to view it on GitHub.
 | [`upstream-commits.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/upstream-commits.sh) |  |
 | [`upstream-prs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/upstream-prs.sh) |  |
 | [`upstream-workflow-proposal.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/upstream-workflow-proposal.sh) |  |
+| [`validate-accessibility-integration.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-accessibility-integration.py) |  |
 | [`validate-agent-budget-config.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-agent-budget-config.py) |  |
 | [`validate-cost-profiles.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-cost-profiles.py) |  |
 | [`validate-flush-stage-contracts.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-flush-stage-contracts.py) |  |
@@ -1561,6 +1570,7 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`conftest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/conftest.py) |  |
+| [`test_accessibility_integration.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_accessibility_integration.py) |  |
 | [`test_add_mirror_repo.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_add_mirror_repo.py) |  |
 | [`test_agent_badge_registry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_badge_registry.py) |  |
 | [`test_agent_budget_governor.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_budget_governor.py) |  |
