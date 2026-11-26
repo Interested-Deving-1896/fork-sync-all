@@ -9,6 +9,8 @@ _README_BADGES_LOADED=1
 _README_BADGES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 README_AGENT_BADGE_TOOL="${_README_BADGES_DIR}/../agent-badge-registry.py"
 README_AGENT_BADGE_CONFIG="${README_AGENT_BADGE_CONFIG:-${_README_BADGES_DIR}/../../config/ai-agent-badges.json}"
+# Consumed by scripts that source this shared include; ShellCheck sees this file alone.
+# shellcheck disable=SC2034
 README_AGENT_BADGE_MARKER=$(python3 "$README_AGENT_BADGE_TOOL" \
   --config "$README_AGENT_BADGE_CONFIG" required-marker) || return 1
 [[ -n "$README_AGENT_BADGE_MARKER" ]] || return 1
