@@ -36,20 +36,25 @@ passwords, and secret values are prohibited.
 ## Existing collector integration
 
 `scripts/pipeline-telemetry.sh` emits a per-run trace artifact.
-`scripts/operational_event_adapter.py` converts that artifact deterministically into
-JSONL `workflow.run`, `workflow.job`, and `workflow.step` events. Supply
+The Pipeline Telemetry workflow now converts that trace with
+`scripts/operational_event_adapter.py` and uploads a companion 30-day
+`operational-events-*` JSONL artifact containing `workflow.run`, `workflow.job`,
+and `workflow.step` events. The adapter rejects malformed job/step records and
+keeps conversion time distinct from source timestamp provenance. Supply
 `--repository owner/name`; freshness is derived from `generated_at`, missing
 timestamps remain unknown, empty job collections remain unknown, and a full
 100-job page is marked partial rather than assumed complete.
 
-`scripts/runner-status.sh` now marks quota skips and unavailable API probes unknown.
-Pagination/API or JSON failures also mark the resulting snapshot partial/unknown.
-Set `RUNNER_STATUS_JSON=/path/to/runner-status.json` to write a sanitized,
-machine-readable snapshot. It includes counts, workflow queue groups, bounded
-run metadata, quota remaining, collection quality, and redacted/truncated error
-summaries. Quota skips and unavailable probes also write an explicit
-unavailable/unknown snapshot. Pass the snapshot to
-`scripts/operational_event_adapter.py --input ... --repository owner/name`; the
+`scripts/runner-status.sh` writes a sanitized snapshot when
+`RUNNER_STATUS_JSON=/path/to/runner-status.json` is set. Quota skips and unavailable
+API probes write explicit unavailable/unknown snapshots. Malformed API response
+shapes, pagination failures, repeated full pages, and the configurable page cap
+(default 20, `MAX_RUN_PAGES`) mark collection partial/unknown. The collector does
+not interpret malformed or repeated data as an empty healthy queue.
+The Runner Status workflow always ensures a snapshot exists, normalizes it, and
+uploads a 30-day `runner-operational-events-*` JSONL artifact. If collection is
+skipped or produces no snapshot, the workflow publishes an explicit
+unavailable/unknown observation rather than implying zero queued work. The
 adapter detects runner snapshots and emits `runner.capacity` and `runner.queue`
 events. Partial/unavailable snapshots remain unknown and retain provenance. Do not adapt
 `scripts/quota-monitor.sh` as passive telemetry without separating its
@@ -58,8 +63,8 @@ workflow-dispatch behavior.
 ## Delivery sequence
 
 1. Land and validate this schema contract.
-2. Add deterministic adapters for pipeline telemetry and runner status (pipeline trace adapter implemented; runner JSON/partial-pagination work remains).
-3. Publish a read-only operational event artifact/API.
+2. Add deterministic adapters for pipeline telemetry and runner status (implemented with per-run normalized artifacts).
+3. Build a shared read-only operational read model that aggregates the normalized artifacts and exposes freshness, completeness, and provenance.
 4. Connect Dashboard to the read model with freshness and evidence.
 5. Add Connectivity & Availability aggregation and offline reconciliation.
 6. Add typed Ad-Hoc request schema, authorization gate, and domain-engine routing.
