@@ -2,9 +2,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from scripts.connectivity_engine import (
-    build_snapshot, create_proposal, reconcile_proposal,
-)
+from scripts.connectivity_engine import build_snapshot, create_proposal, reconcile_proposal
 
 NOW = datetime(2026, 11, 26, 12, 0, tzinfo=timezone.utc)
 
@@ -12,12 +10,9 @@ NOW = datetime(2026, 11, 26, 12, 0, tzinfo=timezone.utc)
 class ConnectivityEngineTests(unittest.TestCase):
     def observation(self, **changes):
         value = {
-            "observed_at": "2026-11-26T11:59:00Z",
-            "source": "fixture",
-            "provider": "github",
-            "local_network": "online",
-            "provider_api": "online",
-            "authentication": "valid",
+            "schema_version": 1, "observed_at": "2026-11-26T11:59:00Z",
+            "source": "fixture", "provider": "github",
+            "local_network": "online", "provider_api": "online", "authentication": "valid",
         }
         value.update(changes)
         return value
@@ -35,10 +30,8 @@ class ConnectivityEngineTests(unittest.TestCase):
         self.assertFalse(snapshot["capabilities"]["execute_mutation"])
 
     def test_provider_outage_and_auth_expiry_are_distinct(self):
-        self.assertEqual(build_snapshot(self.observation(provider_api="offline"), NOW)["state"],
-                         "provider_unavailable")
-        self.assertEqual(build_snapshot(self.observation(authentication="expired"), NOW)["state"],
-                         "auth_required")
+        self.assertEqual(build_snapshot(self.observation(provider_api="offline"), NOW)["state"], "provider_unavailable")
+        self.assertEqual(build_snapshot(self.observation(authentication="expired"), NOW)["state"], "auth_required")
 
     def test_rate_limit_and_degradation_are_not_healthy(self):
         self.assertEqual(build_snapshot(self.observation(rate_limited=True), NOW)["state"], "degraded")
@@ -117,6 +110,12 @@ class ConnectivityEngineTests(unittest.TestCase):
     def test_naive_timestamp_is_rejected(self):
         with self.assertRaises(ValueError):
             build_snapshot(self.observation(observed_at="2026-11-26T11:59:00"), NOW)
+
+    def test_missing_schema_version_is_rejected(self):
+        payload = self.observation()
+        del payload["schema_version"]
+        with self.assertRaisesRegex(ValueError, "schema_version"):
+            build_snapshot(payload, NOW)
 
 
 if __name__ == "__main__":
