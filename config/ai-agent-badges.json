@@ -9,6 +9,42 @@
   },
   "providers": [
     {
+      "id": "cohere",
+      "kind": "model-provider",
+      "label": "Cohere models",
+      "image_url": "https://img.shields.io/badge/AI_models-Cohere-39594D?style=flat-square",
+      "launch_url": "https://docs.cohere.com/docs/models",
+      "enabled": true,
+      "surfaces": [
+        "api",
+        "model-vault"
+      ],
+      "mobile_mode": "not-applicable",
+      "docs_url": "https://docs.cohere.com/docs/models",
+      "synopsis": "Model provider for tool use, retrieval-augmented generation, embeddings, reranking, multilingual generation, and agentic coding models.",
+      "model_families": [
+        "Command",
+        "North",
+        "Embed",
+        "Rerank",
+        "Aya",
+        "Parse",
+        "Transcribe"
+      ],
+      "strengths": [
+        "tool-use",
+        "retrieval-augmented-generation",
+        "embeddings",
+        "reranking",
+        "multilingual",
+        "agentic-coding"
+      ],
+      "evidence_level": "documented",
+      "evidence_url": "https://docs.cohere.com/docs/models",
+      "last_verified": "2026-11-26",
+      "caveat": "Provider badge only; does not claim that every FSA agent or account can access every Cohere model."
+    },
+    {
       "id": "codex",
       "label": "Open in Codex",
       "image_url": "https://img.shields.io/badge/Open_in-Codex-000000?style=flat-square&logo=openai&logoColor=white",
