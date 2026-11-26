@@ -1304,6 +1304,7 @@ HW Detect CI  (hw-detect-ci.yml)
   push       scripts/kport/kport-build-flags.sh
   push       scripts/kport/kport-toolchain.sh
   push       config/hardware.conf.tpl
+  push       .github/workflows/hw-detect-ci.yml
   pull_request
   dispatch
 
