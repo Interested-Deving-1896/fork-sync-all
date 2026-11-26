@@ -55,7 +55,7 @@ echo ""
 # ── Check 13: <img align="..."> ───────────────────────────────────────────────
 run_test "13-img-align-detected" \
   '<img align="right" src="https://raw.githubusercontent.com/test/repo/main/logo.png" alt="logo">' \
-  "align attribute stripped by GFM"
+  "align attribute detected"
 
 run_test "13-img-no-align-clean" \
   '<img src="https://raw.githubusercontent.com/test/repo/main/logo.png" alt="logo">' \
@@ -100,7 +100,7 @@ run_test "16-img-url-encoded-space-clean" \
 # ── Check 17: <div> layout blocks ────────────────────────────────────────────
 run_test "17-div-detected" \
   '<div align="center">some content</div>' \
-  "stripped by GFM sanitiser"
+  "HTML sanitization is provider-specific"
 
 run_test "17-no-div-clean" \
   'Some plain paragraph text.' \
@@ -122,7 +122,7 @@ run_test "19-wide-table-detected" \
   '| A | B | C | D | E | F |
 |---|---|---|---|---|---|
 | 1 | 2 | 3 | 4 | 5 | 6 |' \
-  "overflows on mobile"
+  "may overflow narrow viewports"
 
 run_test "19-narrow-table-clean" \
   '| A | B | C |
@@ -134,7 +134,7 @@ run_test "19-narrow-table-clean" \
 LONG_LINE=$(python3 -c "print('x' * 501)")
 run_test "20-long-line-detected" \
   "$LONG_LINE" \
-  "mobile parser memory pressure"
+  "long line may wrap poorly"
 
 SHORT_LINE=$(python3 -c "print('x' * 100)")
 run_test "20-short-line-clean" \
