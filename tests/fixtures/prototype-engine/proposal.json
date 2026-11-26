@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "prototype_id": "proto.requirements-fixture",
+  "problem": "Demonstrate a reviewable architecture proposal.",
+  "scope": "offline fixture only",
+  "fidelity": "conceptual",
+  "risk": "low",
+  "inputs": [{"reference": "#1159", "revision": "fixture-r1", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],
+  "assumptions": ["Existing FSA ownership boundaries remain authoritative."],
+  "unknowns": ["No production integration is proven by this fixture."],
+  "unresolved_decisions": ["Human reviewer must select an alternative."],
+  "alternatives": [{"name": "bounded proposal", "rationale": "Produces reviewable output without execution."}],
+  "components": [{"name": "proposal-validator", "responsibility": "validate structure"}],
+  "contracts": [{"name": "prototype-proposal", "version": "1.0"}],
+  "threats": ["Untrusted output could be mistaken for executable code."],
+  "data_flows": ["Pinned inputs -> inert proposal -> human review"],
+  "failure_modes": ["Missing provenance", "Unresolved dependency"],
+  "acceptance_criteria": ["Proposal pins every input and remains non-executable."],
+  "fixture_needs": ["missing-input", "unsupported-fidelity"],
+  "migration_notes": ["No repository files are modified by prototype execution."]
+}
