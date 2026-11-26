@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "source": {"kind": "issue", "reference": "#1157", "revision": "fixture-r1"},
+  "requirements": [
+    {
+      "id": "req.core.identity",
+      "statement": "Requirements have stable identities and source provenance.",
+      "kind": "functional",
+      "priority": "high",
+      "owner": "requirements-engine",
+      "status": "accepted",
+      "acceptance_criteria": ["Every requirement has a unique stable ID"],
+      "dependencies": [],
+      "conflicts": [],
+      "design_refs": ["arch://requirements-v1"],
+      "contract_refs": ["schema://requirements-v1"],
+      "implementation_refs": [],
+      "test_refs": ["tests/test_requirements_engine.py"],
+      "evidence_refs": []
+    }
+  ]
+}
