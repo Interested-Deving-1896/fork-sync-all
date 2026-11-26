@@ -1,0 +1,151 @@
+# Declarative runner profile catalogue.
+# Profiles describe eligible execution characteristics; they do not provision runners,
+# grant credentials, or authorize workflow routing changes.
+version: 1
+default_profile: unassigned
+unknown_capacity_policy: defer
+profiles:
+  general-hosted:
+    description: Provider-hosted general-purpose CI for low-risk jobs.
+    provider: github
+    runner_class: hosted
+    labels: [ubuntu-latest]
+    architecture: [x86_64]
+    isolation: hosted-ephemeral
+    trust: untrusted-code-safe
+    network: restricted-by-job
+    credential_scope: least-privilege
+    side_effects: [plan, read]
+    resources:
+      cpu_cores: null
+      memory_gib: null
+      disk_gib: null
+      accelerator: none
+    concurrency: 1
+    fallback: none
+  git-operations:
+    description: Bounded Git clone, fetch, diff and metadata operations.
+    provider: generic
+    runner_class: shared
+    labels: [git]
+    architecture: [x86_64, arm64]
+    isolation: ephemeral
+    trust: untrusted-code-safe
+    network: forge-endpoints-only
+    credential_scope: read-only-by-default
+    side_effects: [plan, read]
+    resources:
+      cpu_cores: 2
+      memory_gib: 4
+      disk_gib: 20
+      accelerator: none
+    concurrency: 2
+    fallback: general-hosted
+  build-linux-x86_64:
+    description: Resource-bounded Linux x86_64 compilation.
+    provider: generic
+    runner_class: dedicated-or-isolated-pool
+    labels: [linux, x86_64, build]
+    architecture: [x86_64]
+    isolation: ephemeral
+    trust: reviewed-source
+    network: dependency-mirrors-only
+    credential_scope: no-publish-credentials
+    side_effects: [plan, read, build, artifact]
+    resources:
+      cpu_cores: 8
+      memory_gib: 16
+      disk_gib: 80
+      accelerator: none
+    concurrency: 1
+    fallback: none
+  build-linux-arm64:
+    description: Resource-bounded Linux ARM64 compilation.
+    provider: generic
+    runner_class: dedicated-or-isolated-pool
+    labels: [linux, arm64, build]
+    architecture: [arm64]
+    isolation: ephemeral
+    trust: reviewed-source
+    network: dependency-mirrors-only
+    credential_scope: no-publish-credentials
+    side_effects: [plan, read, build, artifact]
+    resources:
+      cpu_cores: 8
+      memory_gib: 16
+      disk_gib: 80
+      accelerator: none
+    concurrency: 1
+    fallback: none
+  filesystem-isolated:
+    description: Filesystem and storage tests inside a disposable isolated environment.
+    provider: generic
+    runner_class: dedicated-ephemeral
+    labels: [linux, filesystem-isolated]
+    architecture: [x86_64]
+    isolation: disposable-vm-or-container
+    trust: reviewed-source
+    network: disabled-by-default
+    credential_scope: none
+    side_effects: [plan, read, temporary-filesystem-mutation]
+    resources:
+      cpu_cores: 4
+      memory_gib: 8
+      disk_gib: 40
+      accelerator: none
+    concurrency: 1
+    fallback: none
+  bdfs-native-isolated:
+    description: BDFS host/storage operations requiring a dedicated approved environment.
+    provider: github
+    runner_class: dedicated
+    labels: [bdfs-native]
+    architecture: [x86_64]
+    isolation: host-boundary
+    trust: explicitly-approved-workload
+    network: explicitly-allowlisted
+    credential_scope: environment-scoped
+    side_effects: [plan, read, privileged-filesystem-mutation]
+    resources:
+      cpu_cores: null
+      memory_gib: null
+      disk_gib: null
+      accelerator: none
+    concurrency: 1
+    fallback: none
+  security-isolated:
+    description: Security analysis with no inherited deployment or publication credentials.
+    provider: generic
+    runner_class: ephemeral-isolated
+    labels: [linux, security]
+    architecture: [x86_64]
+    isolation: disposable-vm
+    trust: untrusted-input-isolated
+    network: disabled-by-default
+    credential_scope: none
+    side_effects: [plan, read, analysis]
+    resources:
+      cpu_cores: 4
+      memory_gib: 8
+      disk_gib: 30
+      accelerator: none
+    concurrency: 1
+    fallback: none
+  documentation-analysis:
+    description: Documentation, metadata and static analysis.
+    provider: generic
+    runner_class: shared-ephemeral
+    labels: [linux, docs]
+    architecture: [x86_64, arm64]
+    isolation: ephemeral
+    trust: untrusted-code-safe
+    network: disabled-by-default
+    credential_scope: none
+    side_effects: [plan, read, analysis]
+    resources:
+      cpu_cores: 2
+      memory_gib: 4
+      disk_gib: 10
+      accelerator: none
+    concurrency: 2
+    fallback: general-hosted
