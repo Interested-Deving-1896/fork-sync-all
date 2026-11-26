@@ -92,7 +92,7 @@
     },
     {
       "id": "runner-chatgpt-remote",
-      "agent_profile_id": "codex",
+      "agent_profile_id": "chatgpt-remote",
       "backend_id": "chatgpt-remote",
       "harness_ids": [],
       "status": "pending",
