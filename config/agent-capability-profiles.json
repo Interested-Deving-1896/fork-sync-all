@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "description": "Declared agent/provider capabilities; declarations are not measured suitability.",
+  "profiles": [
+    {"id":"cohere","kind":"model-provider","label":"Cohere","capabilities":["reasoning","tool-use","retrieval","embeddings","reranking","multilingual"]},
+    {"id":"codex","kind":"coding-agent","label":"OpenAI Codex","capabilities":["repository-editing","terminal","tests","pull-requests","multi-step-coding"]},
+    {"id":"claude-code","kind":"coding-agent","label":"Claude Code","capabilities":["repository-editing","terminal","tests","multi-step-coding","code-review"]},
+    {"id":"github-copilot","kind":"coding-assistant","label":"GitHub Copilot","capabilities":["code-completion","chat","pull-requests","code-review"]},
+    {"id":"cursor","kind":"coding-agent","label":"Cursor","capabilities":["repository-editing","multi-step-coding","code-review"]},
+    {"id":"gemini-cli","kind":"coding-agent","label":"Gemini CLI","capabilities":["repository-editing","terminal","tests","multi-step-coding"]}
+  ]
+}
