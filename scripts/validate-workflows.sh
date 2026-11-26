@@ -166,6 +166,7 @@ ALLOWED_WORKFLOWS=(
   "fsa-api.yml"
   "full-audit.yml"
   "full-chain-flush.yml"
+  "fixture-engine-contract.yml" # local offline fixture contract validation
   "gen-arch-config.yml"
   "generate-book-pages.yml"
   "generate-notebooklm.yml"
