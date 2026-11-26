@@ -1,4 +1,6 @@
 import json
+import tempfile
+import unittest
 import subprocess
 import sys
 from pathlib import Path
@@ -25,7 +27,10 @@ def write_jsonl(path, values):
     path.write_text("".join(json.dumps(value) + "\n" for value in values), encoding="utf-8")
 
 
-def test_aggregate_sorts_and_deduplicates_identical_events(tmp_path):
+class OperationalReadModelTests(unittest.TestCase):
+    def test_aggregate_sorts_and_deduplicates_identical_events(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_path = Path(directory)
     first, second = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
     one, two = event("b"), event("a", observed_at="2026-11-26T09:00:00Z")
     write_jsonl(first, [one])
@@ -39,7 +44,9 @@ def test_aggregate_sorts_and_deduplicates_identical_events(tmp_path):
     assert model["completeness"]["state"] == "complete"
 
 
-def test_conflicting_duplicate_is_rejected(tmp_path):
+    def test_conflicting_duplicate_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_path = Path(directory)
     first, second = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
     write_jsonl(first, [event("same")])
     write_jsonl(second, [event("same", status="failure")])
@@ -51,7 +58,9 @@ def test_conflicting_duplicate_is_rejected(tmp_path):
         raise AssertionError("conflicting duplicate must fail closed")
 
 
-def test_invalid_event_and_malformed_json_are_rejected(tmp_path):
+    def test_invalid_event_and_malformed_json_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_path = Path(directory)
     path = tmp_path / "events.jsonl"
     write_jsonl(path, [event("bad", status="green")])
     try:
@@ -69,7 +78,9 @@ def test_invalid_event_and_malformed_json_are_rejected(tmp_path):
         raise AssertionError("malformed JSON must be rejected")
 
 
-def test_unknown_and_partial_states_are_preserved(tmp_path):
+    def test_unknown_and_partial_states_are_preserved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_path = Path(directory)
     path = tmp_path / "events.jsonl"
     write_jsonl(path, [event("unknown", status="unknown",
                              freshness={"state": "unknown"},
@@ -80,7 +91,9 @@ def test_unknown_and_partial_states_are_preserved(tmp_path):
     assert model["events"][0]["status"] == "unknown"
 
 
-def test_event_and_byte_limits_fail_instead_of_dropping_data(tmp_path):
+    def test_event_and_byte_limits_fail_instead_of_dropping_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_path = Path(directory)
     path = tmp_path / "events.jsonl"
     write_jsonl(path, [event("one"), event("two")])
     for kwargs, expected in [({"max_events": 1}, "event count"),
@@ -93,7 +106,9 @@ def test_event_and_byte_limits_fail_instead_of_dropping_data(tmp_path):
             raise AssertionError(f"{expected} must fail closed")
 
 
-def test_cli_writes_read_only_model(tmp_path):
+    def test_cli_writes_read_only_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_path = Path(directory)
     source, output = tmp_path / "input.jsonl", tmp_path / "model.json"
     write_jsonl(source, [event()])
     result = subprocess.run(
