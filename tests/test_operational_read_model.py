@@ -1,8 +1,8 @@
 import json
-import tempfile
-import unittest
 import subprocess
 import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -30,94 +30,74 @@ def write_jsonl(path, values):
 class OperationalReadModelTests(unittest.TestCase):
     def test_aggregate_sorts_and_deduplicates_identical_events(self):
         with tempfile.TemporaryDirectory() as directory:
-            tmp_path = Path(directory)
-    first, second = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
-    one, two = event("b"), event("a", observed_at="2026-11-26T09:00:00Z")
-    write_jsonl(first, [one])
-    write_jsonl(second, [two, one])
-    model = aggregate([first, second], generated_at="2026-11-26T11:00:00Z")
-    assert [item["event_id"] for item in model["events"]] == ["a", "b"]
-    assert model["event_count"] == 2
-    assert model["source_file_count"] == 2
-    assert model["read_only"] is True
-    assert model["freshness"]["state"] == "fresh"
-    assert model["completeness"]["state"] == "complete"
-
+            root = Path(directory)
+            first, second = root / "a.jsonl", root / "b.jsonl"
+            one, two = event("b"), event("a", observed_at="2026-11-26T09:00:00Z")
+            write_jsonl(first, [one])
+            write_jsonl(second, [two, one])
+            model = aggregate([first, second], generated_at="2026-11-26T11:00:00Z")
+            self.assertEqual([item["event_id"] for item in model["events"]], ["a", "b"])
+            self.assertEqual(model["event_count"], 2)
+            self.assertEqual(model["source_file_count"], 2)
+            self.assertTrue(model["read_only"])
+            self.assertEqual(model["freshness"]["state"], "fresh")
+            self.assertEqual(model["completeness"]["state"], "complete")
 
     def test_conflicting_duplicate_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
-            tmp_path = Path(directory)
-    first, second = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
-    write_jsonl(first, [event("same")])
-    write_jsonl(second, [event("same", status="failure")])
-    try:
-        aggregate([first, second])
-    except ValueError as exc:
-        assert "conflicting duplicate" in str(exc)
-    else:
-        raise AssertionError("conflicting duplicate must fail closed")
-
+            root = Path(directory)
+            first, second = root / "a.jsonl", root / "b.jsonl"
+            write_jsonl(first, [event("same")])
+            write_jsonl(second, [event("same", status="failure")])
+            with self.assertRaisesRegex(ValueError, "conflicting duplicate"):
+                aggregate([first, second])
 
     def test_invalid_event_and_malformed_json_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
-            tmp_path = Path(directory)
-    path = tmp_path / "events.jsonl"
-    write_jsonl(path, [event("bad", status="green")])
-    try:
-        aggregate([path])
-    except ValueError as exc:
-        assert "unsupported status" in str(exc)
-    else:
-        raise AssertionError("invalid status must be rejected")
-    path.write_text("{not-json}\n", encoding="utf-8")
-    try:
-        aggregate([path])
-    except ValueError as exc:
-        assert "invalid JSON" in str(exc)
-    else:
-        raise AssertionError("malformed JSON must be rejected")
-
+            path = Path(directory) / "events.jsonl"
+            write_jsonl(path, [event("bad", status="green")])
+            with self.assertRaisesRegex(ValueError, "unsupported status"):
+                aggregate([path])
+            path.write_text("{not-json}\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid JSON"):
+                aggregate([path])
 
     def test_unknown_and_partial_states_are_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
-            tmp_path = Path(directory)
-    path = tmp_path / "events.jsonl"
-    write_jsonl(path, [event("unknown", status="unknown",
-                             freshness={"state": "unknown"},
-                             completeness={"state": "partial"})])
-    model = aggregate([path], generated_at="2026-11-26T11:00:00Z")
-    assert model["freshness"]["state"] == "unknown"
-    assert model["completeness"]["state"] == "partial"
-    assert model["events"][0]["status"] == "unknown"
-
+            path = Path(directory) / "events.jsonl"
+            write_jsonl(path, [event("unknown", status="unknown",
+                                     freshness={"state": "unknown"},
+                                     completeness={"state": "partial"})])
+            model = aggregate([path], generated_at="2026-11-26T11:00:00Z")
+            self.assertEqual(model["freshness"]["state"], "unknown")
+            self.assertEqual(model["completeness"]["state"], "partial")
+            self.assertEqual(model["events"][0]["status"], "unknown")
 
     def test_event_and_byte_limits_fail_instead_of_dropping_data(self):
         with tempfile.TemporaryDirectory() as directory:
-            tmp_path = Path(directory)
-    path = tmp_path / "events.jsonl"
-    write_jsonl(path, [event("one"), event("two")])
-    for kwargs, expected in [({"max_events": 1}, "event count"),
-                             ({"max_bytes": 1}, "byte limit")]:
-        try:
-            aggregate([path], **kwargs)
-        except ValueError as exc:
-            assert expected in str(exc)
-        else:
-            raise AssertionError(f"{expected} must fail closed")
-
+            path = Path(directory) / "events.jsonl"
+            write_jsonl(path, [event("one"), event("two")])
+            with self.assertRaisesRegex(ValueError, "event count"):
+                aggregate([path], max_events=1)
+            with self.assertRaisesRegex(ValueError, "byte limit"):
+                aggregate([path], max_bytes=1)
 
     def test_cli_writes_read_only_model(self):
         with tempfile.TemporaryDirectory() as directory:
-            tmp_path = Path(directory)
-    source, output = tmp_path / "input.jsonl", tmp_path / "model.json"
-    write_jsonl(source, [event()])
-    result = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts/operational_read_model.py"),
-         "--input", str(source), "--output", str(output),
-         "--generated-at", "2026-11-26T11:00:00Z"],
-        capture_output=True, text=True, check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    model = json.loads(output.read_text(encoding="utf-8"))
-    assert model["read_only"] is True
-    assert model["event_count"] == 1
+            root = Path(directory)
+            source, output = root / "input.jsonl", root / "model.json"
+            write_jsonl(source, [event()])
+            result = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts/operational_read_model.py"),
+                 "--input", str(source), "--output", str(output),
+                 "--generated-at", "2026-11-26T11:00:00Z"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            model = json.loads(output.read_text(encoding="utf-8"))
+            self.assertTrue(model["read_only"])
+            self.assertEqual(model["event_count"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
