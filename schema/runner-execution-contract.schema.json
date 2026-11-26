@@ -47,7 +47,7 @@
   },
   "allOf": [
     {
-      "if": { "properties": { "mode": { "const": "mutating" } } },
+      "if": { "required": ["mode"], "properties": { "mode": { "const": "mutating" } } },
       "then": {
         "properties": {
           "requires_approval": { "const": true },
@@ -57,7 +57,7 @@
       }
     },
     {
-      "if": { "properties": { "trust": { "const": "untrusted-input" } } },
+      "if": { "required": ["trust"], "properties": { "trust": { "const": "untrusted-input" } } },
       "then": {
         "properties": {
           "credential_scope": { "const": "none" },
