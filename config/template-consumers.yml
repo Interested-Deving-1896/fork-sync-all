@@ -396,6 +396,52 @@ consumers:
     profile: standalone
     skip_osp_setup: true
 
+
+  # ── Additional upstream project forks (inventory + safe FSA hygiene) ──────
+  # These repositories are existing project forks, not FSA mirror-chain nodes.
+  # Start with the standalone profile and keep OSP/OOC mirror setup disabled.
+  # Upstream write/sync registration is deliberately separate: each source/target
+  # branch and tag relationship must be audited before enabling mirror-style pushes.
+  # Civic engagement and participatory democracy project; upstream: https://github.com/CiviWiki/OpenCiviWiki
+  - name: OpenCiviWiki
+    profile: standalone
+    skip_osp_setup: true
+
+  # WikiToLearn chapters backend; upstream: https://github.com/KDE/wikitolearn-chapters-backend
+  - name: wikitolearn-chapters-backend
+    profile: standalone
+    skip_osp_setup: true
+
+  # WikiToLearn pages backend; upstream: https://github.com/KDE/wikitolearn-pages-backend
+  - name: wikitolearn-pages-backend
+    profile: standalone
+    skip_osp_setup: true
+
+  # Open-source astrovisualization project; upstream: https://github.com/OpenSpace/OpenSpace
+  - name: OpenSpace
+    profile: standalone
+    skip_osp_setup: true
+
+  # Linux and FOSS contribution knowledge base; upstream: https://github.com/Linux-For-Everyone/contribute-foss
+  - name: contribute-foss
+    profile: standalone
+    skip_osp_setup: true
+
+  # Incus Gentoo GitHub pull-request testing; upstream: https://github.com/juippis/incus-gentoo-github-pullrequest-tester
+  - name: incus-gentoo-github-pullrequest-tester
+    profile: standalone
+    skip_osp_setup: true
+
+  # WikiToLearn course-security backend; upstream: https://github.com/KDE/wikitolearn-coursessecurity-backend
+  - name: wikitolearn-coursessecurity-backend
+    profile: standalone
+    skip_osp_setup: true
+
+  # Panfrost/Lima graphics driver project; upstream: https://github.com/Unicorn-OS/Panfrost.driver
+  - name: Panfrost.driver
+    profile: standalone
+    skip_osp_setup: true
+
 # Example entries (uncomment and edit to activate):
 #
 # consumers:
