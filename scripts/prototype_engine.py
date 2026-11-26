@@ -39,7 +39,7 @@ def build_prototype(spec: Any) -> dict[str, Any]:
         _need(isinstance(item, dict), f"inputs[{pos}] must be an object")
         for field in ("reference", "revision", "digest"):
             _need(isinstance(item.get(field), str) and item[field].strip(), f"inputs[{pos}].{field} is required")
-        _need(item["digest"].startswith("sha256:"), f"inputs[{pos}].digest must be content-addressed")
+        _need(re.fullmatch(r"sha256:[0-9a-f]{64}", item["digest"]) is not None, f"inputs[{pos}].digest must be a SHA-256 digest")
     assumptions = spec.get("assumptions")
     unknowns = spec.get("unknowns")
     decisions = spec.get("unresolved_decisions")
