@@ -25,6 +25,7 @@ on:
       - scripts/kport/kport-build-flags.sh
       - scripts/kport/kport-toolchain.sh
       - config/hardware.conf.tpl
+      - .github/workflows/hw-detect-ci.yml
   pull_request:
     paths:
       - scripts/hw-detect.sh
@@ -33,6 +34,7 @@ on:
       - scripts/kport/kport-build-flags.sh
       - scripts/kport/kport-toolchain.sh
       - config/hardware.conf.tpl
+      - .github/workflows/hw-detect-ci.yml
   schedule:
     - cron: '19 6 * * 1' # weekly Monday 06:19 UTC
   workflow_dispatch: {}
