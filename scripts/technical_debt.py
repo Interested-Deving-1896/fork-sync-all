@@ -55,10 +55,10 @@ def validate_inventory(data: Any, today: date | None = None) -> dict[str, Any]:
         for field in ("title", "description", "scope", "owner"):
             if not _nonempty(item.get(field)):
                 raise InventoryError(f"{item_id}: {field} must be a non-empty string")
-        if item.get("category") not in CATEGORIES:
+        if not isinstance(item.get("category"), str) or item["category"] not in CATEGORIES:
             raise InventoryError(f"{item_id}: unsupported category: {item.get('category')}")
         status = item.get("status")
-        if status not in STATUSES:
+        if not isinstance(status, str) or status not in STATUSES:
             raise InventoryError(f"{item_id}: unsupported status: {status}")
         evidence = item.get("evidence")
         if not isinstance(evidence, list) or not evidence or not all(_nonempty(x) for x in evidence):
