@@ -1,8 +1,28 @@
 {
   "schema_version": 1,
-  "description": "Declared agent/provider capabilities; declarations are not measured suitability.",
+  "description": "Declared product, platform, model, and agent capabilities; declarations are not measured suitability. Distinct Cohere products share an organization but are not collapsed into one runtime.",
   "profiles": [
-    {"id":"cohere","kind":"model-provider","label":"Cohere","capabilities":["reasoning","tool-use","retrieval","embeddings","reranking","multilingual"]},
+    {
+      "id": "cohere-platform",
+      "kind": "model-provider",
+      "label": "Cohere Platform",
+      "organization": "Cohere",
+      "capabilities": ["model-api", "reasoning", "tool-use", "function-calling", "retrieval", "embeddings", "reranking", "multilingual", "agent-building"]
+    },
+    {
+      "id": "cohere-north",
+      "kind": "agentic-platform",
+      "label": "Cohere North",
+      "organization": "Cohere",
+      "capabilities": ["enterprise-assistant", "custom-agents", "workflow-automation", "enterprise-search", "connected-data", "mcp-integrations", "document-generation", "on-premises-deployment", "air-gapped-deployment"]
+    },
+    {
+      "id": "cohere-north-mini-code",
+      "kind": "coding-model",
+      "label": "Cohere North Mini Code",
+      "organization": "Cohere",
+      "capabilities": ["agentic-coding", "repository-level-code-changes", "terminal-tool-use", "multi-step-software-engineering", "sub-agent-orchestration", "code-generation", "open-code-harness-compatibility", "local-deployment"]
+    },
     {"id":"codex","kind":"coding-agent","label":"OpenAI Codex","capabilities":["repository-editing","terminal","tests","pull-requests","multi-step-coding"]},
     {"id":"claude-code","kind":"coding-agent","label":"Claude Code","capabilities":["repository-editing","terminal","tests","multi-step-coding","code-review"]},
     {"id":"github-copilot","kind":"coding-assistant","label":"GitHub Copilot","capabilities":["code-completion","chat","pull-requests","code-review"]},
