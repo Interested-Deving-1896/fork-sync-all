@@ -12,6 +12,9 @@ on:
   push:
     paths:
       - 'README.md'
+      - 'config/rendering/**'
+      - 'scripts/validate-rendering-profiles.py'
+      - 'DOCS/rendering-compatibility.md'
   # README update completions are aggregated by workflow-completion-router.yml.
   workflow_dispatch:
     inputs:
@@ -54,6 +57,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+
+      - name: Validate presentation target registry and fixture references
+        run: python3 scripts/validate-rendering-profiles.py
 
       - name: Self-test check-readme-render.sh
         run: bash scripts/tests/test-check-readme-render-mobile.sh
