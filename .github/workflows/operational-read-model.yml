@@ -3,12 +3,6 @@ name: Operational Read Model
 on:
   schedule:
     - cron: '5,35 * * * *'
-  workflow_run:
-    workflows:
-      - Pipeline Telemetry
-      - Runner Status
-    types: [completed]
-
 permissions:
   actions: read
   contents: read
