@@ -49,6 +49,23 @@ The runner consumes BDFS storage capabilities as a composed guest filesystem, no
 - Benchmark compression ratio, startup/mount time, cache and memory use, random/sequential I/O, write amplification and task duration. Do not assume DwarFS compression improves every workload.
 - Keep all initial validation offline/virtualized. No live host partition changes, Incus VM launch/import, provider workflow dispatch, device flashing or publication is included in this contract phase.
 
+
+## Kernel selection inside BDFS-native runner guests
+
+The runner profile references (but does not replace or duplicate) the authoritative BDFS tri-kernel manifest in [BDFS #146](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/issues/146).
+
+The required priority is:
+
+1. **Primary/default:** [Liqxanmod](https://github.com/Interested-Deving-1896/liqxanmod)
+2. **Fallback 1:** [Liquorix Unified Kernel](https://github.com/Interested-Deving-1896/liquorix-unified-kernel)
+3. **Fallback 2:** [XanMod Unified Kernel](https://github.com/Interested-Deving-1896/xanmod-unified-kernel)
+
+BDFS owns the versioned kernel manifest, package/boot lifecycle policy and compatibility evidence. FSA consumes that manifest when planning a bootable guest image; it must not maintain a competing kernel registry or infer kernel identity from filenames. Each kernel remains an independently built and packaged family. The runner must verify the exact source revision, package digest, architecture, kernel ABI, matching headers, initramfs, module/signature constraints and BDFS Btrfs/DwarFS/blended-namespace compatibility for the exact artifact.
+
+The ordered list is a preference and recovery policy, not permission to install kernels or rewrite boot state. A fallback is eligible only after bootloader/platform evidence confirms the preceding boot attempt failed and the fallback artifact has independently passed compatibility checks. A build failure, missing artifact, provider denial, timeout or absent application heartbeat is not proof of a failed boot and must not trigger an automatic kernel switch. Preserve the existing known-good distro/recovery entry outside the tri-kernel sequence.
+
+The profile remains `draft` until BDFS #146's manifest and all three providers expose immutable, verified package artifacts. `controlled-execution` is rejected unless the referenced BDFS manifest is marked verified and pinned by immutable revision and SHA-256 digest. This contract does not install a kernel, change the guest bootloader, import an Incus image or launch a VM.
+
 ## Ask-first / ask-second
 1. Resolve engine execution contract, trust boundary, target architecture and resource envelope.
 2. Verify immutable BDFS artifact identity, SHA-256 digest, provenance, artifact kind/format, OS/architecture and boot compatibility. A container rootfs or DwarFS archive is not automatically a bootable VM disk.
