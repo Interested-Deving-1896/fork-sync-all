@@ -13,7 +13,8 @@
     "provider_preference",
     "fallback",
     "security",
-    "lifecycle"
+    "lifecycle",
+    "kernel_policy"
   ],
   "properties": {
     "schema_version": {
@@ -389,7 +390,112 @@
         }
       },
       "additionalProperties": false
+    },
+    "kernel_policy": {
+      "type": "object",
+      "required": [
+        "authority",
+        "profile_id",
+        "activation_state",
+        "selection_order",
+        "fallback_trigger",
+        "fallback_on_build_failure",
+        "preserve_recovery_entry",
+        "require_verified_artifacts",
+        "require_module_compatibility"
+      ],
+      "properties": {
+        "authority": {
+          "const": "bdfs-tri-kernel-manifest"
+        },
+        "profile_id": {
+          "const": "bdfs-linux-tri-kernel"
+        },
+        "activation_state": {
+          "enum": [
+            "draft",
+            "verified",
+            "blocked"
+          ]
+        },
+        "manifest_revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "manifest_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "selection_order": {
+          "const": [
+            "https://github.com/Interested-Deving-1896/liqxanmod",
+            "https://github.com/Interested-Deving-1896/liquorix-unified-kernel",
+            "https://github.com/Interested-Deving-1896/xanmod-unified-kernel"
+          ]
+        },
+        "fallback_trigger": {
+          "const": "bootloader-confirmed-failed-boot"
+        },
+        "fallback_on_build_failure": {
+          "const": false
+        },
+        "preserve_recovery_entry": {
+          "const": true
+        },
+        "require_verified_artifacts": {
+          "const": true
+        },
+        "require_module_compatibility": {
+          "const": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "activation_state": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "activation_state"
+            ]
+          },
+          "then": {
+            "required": [
+              "manifest_revision",
+              "manifest_digest"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "controlled-execution"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kernel_policy": {
+            "properties": {
+              "activation_state": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
