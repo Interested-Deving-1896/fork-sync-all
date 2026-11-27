@@ -85,5 +85,20 @@
     "copy_up": true,
     "archive_store": "btrfs-backed-image-store",
     "secret_free": true
+  },
+  "kernel_policy": {
+    "authority": "bdfs-tri-kernel-manifest",
+    "profile_id": "bdfs-linux-tri-kernel",
+    "activation_state": "draft",
+    "selection_order": [
+      "https://github.com/Interested-Deving-1896/liqxanmod",
+      "https://github.com/Interested-Deving-1896/liquorix-unified-kernel",
+      "https://github.com/Interested-Deving-1896/xanmod-unified-kernel"
+    ],
+    "fallback_trigger": "bootloader-confirmed-failed-boot",
+    "fallback_on_build_failure": false,
+    "preserve_recovery_entry": true,
+    "require_verified_artifacts": true,
+    "require_module_compatibility": true
   }
 }
