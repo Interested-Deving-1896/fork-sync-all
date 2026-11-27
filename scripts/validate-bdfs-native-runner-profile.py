@@ -25,6 +25,28 @@ def validate(data):
     if errors: return errors
     if workload.get("architecture") not in ARCHITECTURES or image.get("architecture") not in ARCHITECTURES: errors.append("architecture must be recognized")
     if workload.get("architecture") != image.get("architecture"): errors.append("workload architecture must match image architecture")
+    storage=data.get("storage",{})
+    if not isinstance(storage,dict):
+        errors.append("storage must be an object")
+    else:
+        if storage.get("namespace") != "bdfs-blended-unified":
+            errors.append("storage namespace must be bdfs-blended-unified")
+        if storage.get("namespace_backend") not in {"kernel-bdfs-blend","userspace-overlayfs"}:
+            errors.append("storage namespace backend must be a supported BDFS blend backend")
+        immutable=storage.get("immutable_root",{})
+        if not isinstance(immutable,dict) or immutable.get("backend") != "dwarfs" or immutable.get("access") != "read-only":
+            errors.append("DwarFS immutable root must remain read-only")
+        writable=storage.get("writable_layer",{})
+        if not isinstance(writable,dict) or writable.get("backend") not in {"btrfs-subvolume","tmpfs"}:
+            errors.append("writable layer must explicitly select Btrfs subvolume or tmpfs")
+        elif writable.get("ephemeral") is not True or writable.get("snapshot_policy") not in {"controlled","disabled"}:
+            errors.append("writable layer must be ephemeral with an explicit snapshot policy")
+        if storage.get("copy_up") is not True:
+            errors.append("blend namespace must require copy-up for writes to immutable lower content")
+        if storage.get("archive_store") not in {"btrfs-backed-image-store","dwarfs-backed-archive","none"}:
+            errors.append("archive_store must explicitly identify the BDFS image/archive storage tier")
+        if storage.get("secret_free") is not True:
+            errors.append("all BDFS image, layer, cache and snapshot inputs must remain secret-free")
     if image.get("artifact_kind") != "bootable-vm-disk": errors.append("artifact_kind must be bootable-vm-disk; rootfs/archive is not a VM disk")
     if image.get("format") not in {"qcow2","raw","ova","vmdk"}: errors.append("image format is unsupported")
     if not re.fullmatch(r"sha256:[a-f0-9]{64}",str(image.get("digest",""))): errors.append("image digest must be immutable sha256:<64 lowercase hex>")
