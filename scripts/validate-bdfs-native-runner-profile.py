@@ -13,14 +13,15 @@ def validate(data):
     errors = []
     if not isinstance(data, dict):
         return ["profile must be a JSON object"]
-    required = {"schema_version","profile_id","mode","workload","image","provider_preference","fallback","security","lifecycle"}
+    required = {"schema_version","profile_id","mode","workload","image","provider_preference","fallback","security","lifecycle","kernel_policy"}
     missing = sorted(required - data.keys())
     if missing:
         return ["missing top-level fields: " + ", ".join(missing)]
     if data["schema_version"] != 1: errors.append("schema_version must be 1")
     if data["mode"] not in {"audit-only","plan-only","controlled-execution"}: errors.append("mode is invalid")
     workload,image,provider,fallback,security,lifecycle = (data[k] for k in ("workload","image","provider_preference","fallback","security","lifecycle"))
-    for name,obj in (("workload",workload),("image",image),("provider_preference",provider),("fallback",fallback),("security",security),("lifecycle",lifecycle)):
+    kernel_policy=data.get("kernel_policy")
+    for name,obj in (("workload",workload),("image",image),("provider_preference",provider),("fallback",fallback),("security",security),("lifecycle",lifecycle),("kernel_policy",kernel_policy)):
         if not isinstance(obj,dict): errors.append(name + " must be an object")
     if errors: return errors
     if workload.get("architecture") not in ARCHITECTURES or image.get("architecture") not in ARCHITECTURES: errors.append("architecture must be recognized")
@@ -47,6 +48,32 @@ def validate(data):
             errors.append("archive_store must explicitly identify the BDFS image/archive storage tier")
         if storage.get("secret_free") is not True:
             errors.append("all BDFS image, layer, cache and snapshot inputs must remain secret-free")
+    expected_kernel_order = [
+        "https://github.com/Interested-Deving-1896/liqxanmod",
+        "https://github.com/Interested-Deving-1896/liquorix-unified-kernel",
+        "https://github.com/Interested-Deving-1896/xanmod-unified-kernel",
+    ]
+    if kernel_policy.get("authority") != "bdfs-tri-kernel-manifest" or kernel_policy.get("profile_id") != "bdfs-linux-tri-kernel":
+        errors.append("kernel policy must reference the BDFS-owned tri-kernel manifest")
+    if kernel_policy.get("selection_order") != expected_kernel_order:
+        errors.append("kernel order must be Liqxanmod, Liquorix Unified Kernel, then XanMod Unified Kernel")
+    if kernel_policy.get("activation_state") not in {"draft","verified","blocked"}:
+        errors.append("kernel activation_state must be draft, verified or blocked")
+    if kernel_policy.get("fallback_trigger") != "bootloader-confirmed-failed-boot":
+        errors.append("kernel fallback requires bootloader-confirmed failed-boot evidence")
+    if kernel_policy.get("fallback_on_build_failure") is not False:
+        errors.append("kernel build failure must not trigger boot fallback")
+    if kernel_policy.get("preserve_recovery_entry") is not True:
+        errors.append("kernel policy must preserve the existing recovery entry")
+    if kernel_policy.get("require_verified_artifacts") is not True or kernel_policy.get("require_module_compatibility") is not True:
+        errors.append("kernel artifacts and BDFS module compatibility must be independently verified")
+    if kernel_policy.get("activation_state") == "verified":
+        if not re.fullmatch(r"[a-f0-9]{40,64}",str(kernel_policy.get("manifest_revision",""))):
+            errors.append("verified kernel policy requires an immutable BDFS manifest revision")
+        if not re.fullmatch(r"sha256:[a-f0-9]{64}",str(kernel_policy.get("manifest_digest",""))):
+            errors.append("verified kernel policy requires a manifest sha256 digest")
+    if data.get("mode") == "controlled-execution" and kernel_policy.get("activation_state") != "verified":
+        errors.append("controlled execution requires a verified BDFS tri-kernel manifest")
     if image.get("artifact_kind") != "bootable-vm-disk": errors.append("artifact_kind must be bootable-vm-disk; rootfs/archive is not a VM disk")
     if image.get("format") not in {"qcow2","raw","ova","vmdk"}: errors.append("image format is unsupported")
     if not re.fullmatch(r"sha256:[a-f0-9]{64}",str(image.get("digest",""))): errors.append("image digest must be immutable sha256:<64 lowercase hex>")
