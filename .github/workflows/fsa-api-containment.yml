@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'fsa-api/server/fsa-start.sh'
+      - 'fsa-api/server/host-guard.sh'
       - 'fsa-api/README.md'
       - 'fsa-api/tests/test-server-containment.sh'
       - '.github/workflows/fsa-api-containment.yml'
@@ -30,7 +31,8 @@ jobs:
       - name: Check shell syntax and lint
         run: |
           bash -n fsa-api/server/fsa-start.sh
+          bash -n fsa-api/server/host-guard.sh
           bash -n fsa-api/tests/test-server-containment.sh
-          shellcheck -S warning fsa-api/server/fsa-start.sh fsa-api/tests/test-server-containment.sh
+          shellcheck -S warning fsa-api/server/fsa-start.sh fsa-api/server/host-guard.sh fsa-api/tests/test-server-containment.sh
       - name: Test bind restrictions
         run: bash fsa-api/tests/test-server-containment.sh
