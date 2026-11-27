@@ -1,0 +1,26 @@
+{
+  "contract_version": "1.0.0",
+  "subject": {
+    "architecture": "unknown",
+    "operating_environment": {
+      "os": "unknown",
+      "kernel": null
+    },
+    "accelerators": []
+  },
+  "qualification": {
+    "state": "detected",
+    "scope": "fsa-discovery",
+    "constraints": [],
+    "coverage_gaps": ["No host hardware probe was run for this fixture"]
+  },
+  "evidence": {
+    "source": "FSA schema integration fixture",
+    "source_revision": null,
+    "collected_at": "2026-11-27T17:00:00Z",
+    "method": "synthetic-fixture",
+    "test_id": "fsa-contract-fixture-001",
+    "confidence": "unknown",
+    "notes": ["Fixture only; not a hardware support claim"]
+  }
+}
