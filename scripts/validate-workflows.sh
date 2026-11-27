@@ -146,6 +146,7 @@ ALLOWED_WORKFLOWS=(
   "ci.yaml"
   "clear-notifications.yml"
   "codeql-analysis.yml"
+  "connectivity-engine-contract.yml" # provider-neutral offline contract tests
   "create-ooc-subgroups.yml"
   "critical-deploy-all.yml"
   "critical-deploy-github-ooc.yml"
