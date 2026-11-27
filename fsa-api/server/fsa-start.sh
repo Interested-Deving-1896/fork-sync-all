@@ -36,7 +36,7 @@ FSA_BACKEND="${FSA_BACKEND:-shell2http}"
 FSA_LOG="${FSA_LOG:-info}"
 FSA_ORG="${FSA_ORG:-Interested-Deving-1896}"
 FSA_REPO="${FSA_REPO:-fork-sync-all}"
-FSA_CONSUMER_CFG="${FSA_CONSUMER_CFG:-$FSA_API_ROOT/config/fsa-consumer.yml}"
+FSA_CONSUMER_CFG="$FSA_API_ROOT/config/fsa-consumer.yml"
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 while [[ $# -gt 0 ]]; do
