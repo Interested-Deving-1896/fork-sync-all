@@ -1,0 +1,395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/bdfs-native-runner-profile.schema.json",
+  "title": "BDFS-native provider-neutral runner profile",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "profile_id",
+    "mode",
+    "workload",
+    "image",
+    "storage",
+    "provider_preference",
+    "fallback",
+    "security",
+    "lifecycle"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$"
+    },
+    "mode": {
+      "enum": [
+        "audit-only",
+        "plan-only",
+        "controlled-execution"
+      ]
+    },
+    "workload": {
+      "type": "object",
+      "required": [
+        "os",
+        "architecture",
+        "isolation",
+        "side_effect_class"
+      ],
+      "properties": {
+        "os": {
+          "type": "string",
+          "minLength": 1
+        },
+        "architecture": {
+          "enum": [
+            "x86_64",
+            "aarch64",
+            "armv7",
+            "riscv64",
+            "other"
+          ]
+        },
+        "isolation": {
+          "enum": [
+            "disposable-vm",
+            "dedicated-runner",
+            "shared-unprivileged"
+          ]
+        },
+        "side_effect_class": {
+          "enum": [
+            "read-only",
+            "build-only",
+            "provider-write"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "vcpus": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 256
+            },
+            "disk_gib": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "artifact_version",
+        "artifact_kind",
+        "format",
+        "architecture",
+        "digest",
+        "source"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_kind": {
+          "const": "bootable-vm-disk"
+        },
+        "format": {
+          "enum": [
+            "qcow2",
+            "raw",
+            "ova",
+            "vmdk"
+          ]
+        },
+        "architecture": {
+          "enum": [
+            "x86_64",
+            "aarch64",
+            "armv7",
+            "riscv64",
+            "other"
+          ]
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "repository",
+            "revision"
+          ],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "pattern": "^https://(github.com|gitlab.com)/[^/]+/[^/]+$"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40,64}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "boot": {
+          "type": "object",
+          "properties": {
+            "firmware": {
+              "enum": [
+                "uefi",
+                "bios"
+              ]
+            },
+            "secure_boot": {
+              "type": "boolean"
+            },
+            "kernel": {
+              "type": "string"
+            },
+            "init_system": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "provenance": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "provider_preference": {
+      "type": "object",
+      "required": [
+        "strategy",
+        "eligible_providers"
+      ],
+      "properties": {
+        "strategy": {
+          "const": "ask-first"
+        },
+        "eligible_providers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "github",
+              "gitlab",
+              "gitea",
+              "forgejo",
+              "codeberg",
+              "generic"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "fallback": {
+      "type": "object",
+      "required": [
+        "strategy",
+        "on_provider_denial",
+        "on_provider_unsupported",
+        "incus_target",
+        "require_explicit_policy_allow",
+        "require_nested_virtualization_capability"
+      ],
+      "properties": {
+        "strategy": {
+          "const": "ask-second"
+        },
+        "on_provider_denial": {
+          "const": "stop"
+        },
+        "on_provider_unsupported": {
+          "enum": [
+            "stop",
+            "incus-vm-if-policy-allows"
+          ]
+        },
+        "incus_target": {
+          "enum": [
+            "local-approved-host",
+            "approved-remote-endpoint",
+            "either"
+          ]
+        },
+        "require_explicit_policy_allow": {
+          "const": true
+        },
+        "require_nested_virtualization_capability": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "security": {
+      "type": "object",
+      "required": [
+        "credentials",
+        "host_mounts",
+        "network_policy",
+        "signing_keys_in_image",
+        "untrusted_pull_requests_share_privileged_runner"
+      ],
+      "properties": {
+        "credentials": {
+          "const": "short-lived-scoped-at-authorized-boundary"
+        },
+        "host_mounts": {
+          "const": "none-by-default"
+        },
+        "network_policy": {
+          "enum": [
+            "deny-by-default",
+            "declared-allowlist"
+          ]
+        },
+        "signing_keys_in_image": {
+          "const": false
+        },
+        "untrusted_pull_requests_share_privileged_runner": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "lifecycle": {
+      "type": "object",
+      "required": [
+        "ephemeral",
+        "lease_required",
+        "cleanup_required",
+        "independent_readback_required"
+      ],
+      "properties": {
+        "ephemeral": {
+          "const": true
+        },
+        "lease_required": {
+          "const": true
+        },
+        "cleanup_required": {
+          "const": true
+        },
+        "independent_readback_required": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "storage": {
+      "type": "object",
+      "required": [
+        "namespace",
+        "namespace_backend",
+        "immutable_root",
+        "writable_layer",
+        "copy_up",
+        "archive_store",
+        "secret_free"
+      ],
+      "properties": {
+        "namespace": {
+          "const": "bdfs-blended-unified"
+        },
+        "namespace_backend": {
+          "enum": [
+            "kernel-bdfs-blend",
+            "userspace-overlayfs"
+          ]
+        },
+        "immutable_root": {
+          "type": "object",
+          "required": [
+            "backend",
+            "access"
+          ],
+          "properties": {
+            "backend": {
+              "const": "dwarfs"
+            },
+            "access": {
+              "const": "read-only"
+            }
+          },
+          "additionalProperties": false
+        },
+        "writable_layer": {
+          "type": "object",
+          "required": [
+            "backend",
+            "ephemeral",
+            "snapshot_policy"
+          ],
+          "properties": {
+            "backend": {
+              "enum": [
+                "btrfs-subvolume",
+                "tmpfs"
+              ]
+            },
+            "ephemeral": {
+              "const": true
+            },
+            "snapshot_policy": {
+              "enum": [
+                "controlled",
+                "disabled"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "copy_up": {
+          "const": true
+        },
+        "archive_store": {
+          "enum": [
+            "btrfs-backed-image-store",
+            "dwarfs-backed-archive",
+            "none"
+          ]
+        },
+        "secret_free": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

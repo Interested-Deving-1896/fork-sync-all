@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Offline structural and safety validation for BDFS-native runner profiles."""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ARCHITECTURES = {"x86_64", "aarch64", "armv7", "riscv64", "other"}
+PROVIDERS = {"github", "gitlab", "gitea", "forgejo", "codeberg", "generic"}
+
+def validate(data):
+    errors = []
+    if not isinstance(data, dict):
+        return ["profile must be a JSON object"]
+    required = {"schema_version","profile_id","mode","workload","image","provider_preference","fallback","security","lifecycle"}
+    missing = sorted(required - data.keys())
+    if missing:
+        return ["missing top-level fields: " + ", ".join(missing)]
+    if data["schema_version"] != 1: errors.append("schema_version must be 1")
+    if data["mode"] not in {"audit-only","plan-only","controlled-execution"}: errors.append("mode is invalid")
+    workload,image,provider,fallback,security,lifecycle = (data[k] for k in ("workload","image","provider_preference","fallback","security","lifecycle"))
+    for name,obj in (("workload",workload),("image",image),("provider_preference",provider),("fallback",fallback),("security",security),("lifecycle",lifecycle)):
+        if not isinstance(obj,dict): errors.append(name + " must be an object")
+    if errors: return errors
+    if workload.get("architecture") not in ARCHITECTURES or image.get("architecture") not in ARCHITECTURES: errors.append("architecture must be recognized")
+    if workload.get("architecture") != image.get("architecture"): errors.append("workload architecture must match image architecture")
+    storage=data.get("storage",{})
+    if not isinstance(storage,dict):
+        errors.append("storage must be an object")
+    else:
+        if storage.get("namespace") != "bdfs-blended-unified":
+            errors.append("storage namespace must be bdfs-blended-unified")
+        if storage.get("namespace_backend") not in {"kernel-bdfs-blend","userspace-overlayfs"}:
+            errors.append("storage namespace backend must be a supported BDFS blend backend")
+        immutable=storage.get("immutable_root",{})
+        if not isinstance(immutable,dict) or immutable.get("backend") != "dwarfs" or immutable.get("access") != "read-only":
+            errors.append("DwarFS immutable root must remain read-only")
+        writable=storage.get("writable_layer",{})
+        if not isinstance(writable,dict) or writable.get("backend") not in {"btrfs-subvolume","tmpfs"}:
+            errors.append("writable layer must explicitly select Btrfs subvolume or tmpfs")
+        elif writable.get("ephemeral") is not True or writable.get("snapshot_policy") not in {"controlled","disabled"}:
+            errors.append("writable layer must be ephemeral with an explicit snapshot policy")
+        if storage.get("copy_up") is not True:
+            errors.append("blend namespace must require copy-up for writes to immutable lower content")
+        if storage.get("archive_store") not in {"btrfs-backed-image-store","dwarfs-backed-archive","none"}:
+            errors.append("archive_store must explicitly identify the BDFS image/archive storage tier")
+        if storage.get("secret_free") is not True:
+            errors.append("all BDFS image, layer, cache and snapshot inputs must remain secret-free")
+    if image.get("artifact_kind") != "bootable-vm-disk": errors.append("artifact_kind must be bootable-vm-disk; rootfs/archive is not a VM disk")
+    if image.get("format") not in {"qcow2","raw","ova","vmdk"}: errors.append("image format is unsupported")
+    if not re.fullmatch(r"sha256:[a-f0-9]{64}",str(image.get("digest",""))): errors.append("image digest must be immutable sha256:<64 lowercase hex>")
+    source=image.get("source",{})
+    if not isinstance(source,dict) or not re.fullmatch(r"[a-f0-9]{40,64}",str(source.get("revision",""))): errors.append("image source must pin an immutable commit")
+    if provider.get("strategy") != "ask-first" or not provider.get("eligible_providers") or not set(provider.get("eligible_providers",[])) <= PROVIDERS: errors.append("provider preference must be ask-first with known providers")
+    if fallback.get("strategy") != "ask-second": errors.append("fallback strategy must be ask-second")
+    if fallback.get("on_provider_denial") != "stop": errors.append("provider denial must stop; Incus must not bypass permission")
+    if fallback.get("on_provider_unsupported") not in {"stop","incus-vm-if-policy-allows"}: errors.append("unsupported-provider fallback disposition is invalid")
+    if fallback.get("on_provider_unsupported") == "incus-vm-if-policy-allows" and fallback.get("require_explicit_policy_allow") is not True: errors.append("Incus fallback requires explicit policy allow")
+    if fallback.get("require_nested_virtualization_capability") is not True: errors.append("Incus VM fallback requires verified virtualization capability")
+    if security.get("credentials") != "short-lived-scoped-at-authorized-boundary": errors.append("credentials must be short-lived and injected at authorized boundary")
+    if security.get("host_mounts") != "none-by-default" or security.get("signing_keys_in_image") is not False: errors.append("host mounts must be absent by default and signing keys must not be baked into images")
+    if security.get("untrusted_pull_requests_share_privileged_runner") is not False: errors.append("untrusted pull requests cannot share privileged runners")
+    if any(lifecycle.get(k) is not True for k in ("ephemeral","lease_required","cleanup_required","independent_readback_required")): errors.append("ephemeral lease, cleanup and independent read-back are mandatory")
+    return errors
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile",type=Path)
+    args=parser.parse_args()
+    try: data=json.loads(args.profile.read_text(encoding="utf-8"))
+    except (OSError,json.JSONDecodeError) as exc:
+        print("ERROR: " + str(exc),file=sys.stderr); return 2
+    errors=validate(data)
+    if errors:
+        for error in errors: print("ERROR: " + error,file=sys.stderr)
+        return 1
+    print("OK: " + str(args.profile) + " satisfies BDFS-native runner safety invariants")
+    return 0
+
+if __name__ == "__main__": raise SystemExit(main())

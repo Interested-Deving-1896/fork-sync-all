@@ -1,0 +1,78 @@
+import importlib.util
+import json
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+SCRIPT=ROOT/"scripts/validate-bdfs-native-runner-profile.py"
+FIXTURE=ROOT/"examples/bdfs-native-runner-profile.example.json"
+
+def validator():
+    spec=importlib.util.spec_from_file_location("bdfs_native_runner_validator",SCRIPT)
+    module=importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+def profile():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+def test_fixture_is_valid():
+    assert validator().validate(profile()) == []
+
+def test_architecture_mismatch_is_rejected():
+    data=profile(); data["image"]["architecture"]="aarch64"
+    assert any("architecture must match" in e for e in validator().validate(data))
+
+def test_mutable_digest_is_rejected():
+    data=profile(); data["image"]["digest"]="latest"
+    assert any("immutable sha256" in e for e in validator().validate(data))
+
+def test_rootfs_is_not_a_bootable_vm_disk():
+    data=profile(); data["image"]["artifact_kind"]="container-rootfs"
+    assert any("bootable-vm-disk" in e for e in validator().validate(data))
+
+def test_provider_denial_never_falls_back():
+    data=profile(); data["fallback"]["on_provider_denial"]="incus-vm-if-policy-allows"
+    assert any("provider denial must stop" in e for e in validator().validate(data))
+
+def test_incus_fallback_requires_explicit_policy_allow():
+    data=profile(); data["fallback"]["require_explicit_policy_allow"]=False
+    assert any("requires explicit policy allow" in e for e in validator().validate(data))
+
+def test_virtualization_capability_is_mandatory():
+    data=profile(); data["fallback"]["require_nested_virtualization_capability"]=False
+    assert any("virtualization capability" in e for e in validator().validate(data))
+
+def test_untrusted_workload_cannot_share_privileged_runner():
+    data=profile(); data["security"]["untrusted_pull_requests_share_privileged_runner"]=True
+    assert any("untrusted pull requests" in e for e in validator().validate(data))
+
+def test_cleanup_and_readback_are_mandatory():
+    data=profile(); data["lifecycle"]["cleanup_required"]=False
+    assert any("cleanup and independent read-back" in e for e in validator().validate(data))
+
+def test_required_contract_fields_are_mandatory():
+    data=profile(); del data["image"]
+    assert any("missing top-level fields" in e for e in validator().validate(data))
+
+def test_storage_contract_selects_readonly_dwarfs_and_writable_btrfs():
+    data=profile()
+    assert data["storage"]["immutable_root"] == {"backend":"dwarfs","access":"read-only"}
+    assert data["storage"]["writable_layer"]["backend"] == "btrfs-subvolume"
+    assert validator().validate(data) == []
+
+def test_dwarfs_root_cannot_be_declared_writable():
+    data=profile(); data["storage"]["immutable_root"]["access"]="read-write"
+    assert any("DwarFS immutable root must remain read-only" in e for e in validator().validate(data))
+
+def test_storage_namespace_requires_supported_blend_backend():
+    data=profile(); data["storage"]["namespace_backend"]="magic-mount"
+    assert any("supported BDFS blend backend" in e for e in validator().validate(data))
+
+def test_storage_snapshot_policy_must_be_explicit():
+    data=profile(); data["storage"]["writable_layer"]["snapshot_policy"]="automatic-unbounded"
+    assert any("explicit snapshot policy" in e for e in validator().validate(data))
+
+def test_storage_layers_must_be_secret_free():
+    data=profile(); data["storage"]["secret_free"]=False
+    assert any("secret-free" in e for e in validator().validate(data))
