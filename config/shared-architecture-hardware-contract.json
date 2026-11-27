@@ -1,0 +1,14 @@
+{
+  "contract_version": "1.0.0",
+  "schema_owner": "Interested-Deving-1896/KPort",
+  "schema_repository": "Interested-Deving-1896/KPort",
+  "schema_path": "schema/architecture-hardware-capability.schema.json",
+  "schema_revision": "a7aef9f47366d28c11fd53d9345b2b0c210f1920",
+  "schema_blob_sha": "7246882b4be6d7cc773bbdc4713d4e01161b6606",
+  "consumers": {
+    "fsa": "discovery, provenance aggregation, compatibility planning and controlled propagation",
+    "bdfs": "OS, kernel, firmware, driver, rootfs, image and system qualification",
+    "kport": "hardware detection vocabulary, ABI, toolchain, target and package qualification"
+  },
+  "pinning_policy": "Consumers must validate against this immutable KPort commit. Schema upgrades require an explicit manifest update and passing compatibility tests."
+}
