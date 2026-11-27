@@ -13,6 +13,42 @@ This is not a second scheduler, dispatcher, authorization authority, image build
 
 The FSA profile schema is an execution request, not a replacement for BDFS's authoritative artifact manifest or Incus runtime configuration.
 
+## BDFS storage composition inside a runner
+
+The runner consumes BDFS storage capabilities as a composed guest filesystem, not as three competing runner formats.
+
+### 1. DwarFS: immutable root and archive tier
+- Use a verified, digest-pinned DwarFS image as the read-only lower/root content where the selected guest boot design and DwarFS mount implementation support it.
+- DwarFS is suitable for immutable OS/toolchain/application trees, reusable base content and archived snapshots.
+- A DwarFS image or DwarFS-backed archive partition is not, by itself, a bootable VM disk. The bootable guest artifact must separately provide firmware/bootloader, kernel, initramfs/early userspace and boot metadata, or package the DwarFS root as a lower layer within a separately verified bootable disk.
+- Treat DwarFS export/import as an artifact transformation: verify source-tree fidelity, metadata, digest and provenance before making the image eligible for runner use.
+
+### 2. Btrfs: writable execution and image-store tier
+- Prefer a disposable Btrfs subvolume as the writable upper/workspace for each runner lease. It provides CoW snapshots, rollback/test fixtures and efficient workspace cloning where policy allows.
+- Route writes to the Btrfs upper layer; copy up lower-layer files before modification. Never write into the immutable DwarFS source.
+- A Btrfs-backed partition is the image-store/container tier for .dwarfs files; it can add Btrfs checksumming and snapshots around the image collection. It is distinct from the writable Btrfs upper subvolume used by the guest.
+- A DwarFS-backed partition is the archive tier: Btrfs subvolumes/snapshots are serialized as compressed DwarFS images. It is appropriate for read-mostly, retained or distributable snapshots, not as a writable live upper.
+- If Btrfs is unavailable, tmpfs may be used only when the profile explicitly allows a non-persistent scratch upper and workload capacity/durability requirements permit it. Do not silently substitute a generic writable host directory.
+
+### 3. BDFS Blended/Unified Namespace Core Backend
+- Present the read-only DwarFS lower layer(s) and writable Btrfs upper layer through the BDFS blended namespace; preserve copy-up, whiteout, metadata, ACL/xattr and path-resolution semantics.
+- The existing repository describes both a kernel bdfs_blend backend and a userspace fuse-overlayfs path. FSA should negotiate and record the selected backend and its verified capabilities; it must not assume the kernel module is available on every provider/guest.
+- The unified namespace is the guest-visible filesystem view. It is not a new storage format, artifact builder, bootloader, or replacement for Btrfs/DwarFS. BDFS owns filesystem semantics and storage lifecycle; FSA owns runner placement, lease, authorization integration and independent task verification; Incus owns VM/container lifecycle.
+- Require a versioned BDFS storage manifest that binds layer roles, filesystem/backend versions, mount options, copy-up policy, snapshot/retention policy, architecture, image digest, provenance and compatibility evidence. Do not infer compatibility merely because a mount command or module load succeeds.
+
+### 4. Runner lifecycle and isolation
+- Create a fresh writable upper/workspace per lease; never share a mutable upper between unrelated or untrusted workloads.
+- Snapshot/export only after quiescing or using a documented consistent-snapshot procedure. Tag every snapshot with workload, lease, source image digest and provenance.
+- Keep credentials, private signing keys and reusable bootstrap tokens out of DwarFS images, Btrfs layers, snapshots, send streams, caches and exported artifacts. Btrfs CoW snapshots and send/receive can preserve deleted data.
+- Cleanup must independently verify unmount, subvolume disposal/retention policy, cache handling and lease reconciliation. Deletion is not proof of secure erasure.
+
+### 5. Required validation before runner use
+- Validate the BDFS manifest and immutable digest, guest boot chain, DwarFS lower image, Btrfs upper capabilities and namespace backend as separate but linked components.
+- Test copy-up/whiteout, file type and metadata fidelity, ACLs/xattrs, hardlinks/symlinks, permissions, concurrent reads/writes, crash/interruption recovery, snapshot consistency and clean teardown.
+- Test both kernel and userspace namespace paths where supported; record explicit unsupported capability rather than silently changing semantics.
+- Benchmark compression ratio, startup/mount time, cache and memory use, random/sequential I/O, write amplification and task duration. Do not assume DwarFS compression improves every workload.
+- Keep all initial validation offline/virtualized. No live host partition changes, Incus VM launch/import, provider workflow dispatch, device flashing or publication is included in this contract phase.
+
 ## Ask-first / ask-second
 1. Resolve engine execution contract, trust boundary, target architecture and resource envelope.
 2. Verify immutable BDFS artifact identity, SHA-256 digest, provenance, artifact kind/format, OS/architecture and boot compatibility. A container rootfs or DwarFS archive is not automatically a bootable VM disk.
