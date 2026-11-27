@@ -25,11 +25,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FSA_API_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 UAA_ROOT="$FSA_API_ROOT/uaa"
 
-# Source UAA libs (log + routes + shared)
-source "$UAA_ROOT/lib/log.sh"
-source "$UAA_ROOT/lib/shared.sh"
-source "$UAA_ROOT/lib/routes.sh"
-
 FSA_PORT="${FSA_PORT:-8090}"
 FSA_HOST="${FSA_HOST:-127.0.0.1}"
 FSA_BACKEND="${FSA_BACKEND:-shell2http}"
@@ -37,6 +32,10 @@ FSA_LOG="${FSA_LOG:-info}"
 FSA_ORG="${FSA_ORG:-Interested-Deving-1896}"
 FSA_REPO="${FSA_REPO:-fork-sync-all}"
 FSA_CONSUMER_CFG="$FSA_API_ROOT/config/fsa-consumer.yml"
+
+# Keep the host guard independent of the UAA snapshot: it must run even when
+# the vendored UAA runtime is incomplete or unavailable.
+source "$SCRIPT_DIR/host-guard.sh"
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 while [[ $# -gt 0 ]]; do
@@ -49,20 +48,19 @@ while [[ $# -gt 0 ]]; do
       grep '^#' "$0" | sed 's/^# \?//'
       exit 0
       ;;
-    *) warn "unknown argument: $1"; shift ;;
+    *) printf 'WARN: unknown argument: %s\\n' "$1" >&2; shift ;;
   esac
 done
 
 # Until route authentication is enforced and verified for every backend,
 # the FSA API must remain loopback-only. This is an HTTP-server boundary;
 # direct local CLI invocation is unaffected.
-case "$FSA_HOST" in
-  127.*|localhost|::1) ;;
-  *)
-    error "refusing non-loopback bind ($FSA_HOST): FSA route authentication is not yet enforced consistently across backends"
-    exit 1
-    ;;
-esac
+fsa_validate_host "$FSA_HOST" || exit 1
+
+# Source UAA libs only after the host has passed the independent safety guard.
+source "$UAA_ROOT/lib/log.sh"
+source "$UAA_ROOT/lib/shared.sh"
+source "$UAA_ROOT/lib/routes.sh"
 
 export FSA_PORT FSA_HOST FSA_LOG FSA_ORG FSA_REPO FSA_API_ROOT UAA_ROOT
 
