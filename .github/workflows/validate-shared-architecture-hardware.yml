@@ -1,0 +1,65 @@
+name: Shared Architecture Hardware Contract
+
+on:
+  pull_request:
+    paths:
+      - config/shared-architecture-hardware-contract.json
+      - tests/fixtures/shared-architecture-hardware-detected.json
+      - DOCS/shared-architecture-hardware-contract.md
+      - .github/workflows/validate-shared-architecture-hardware.yml
+  push:
+    branches: [main]
+    paths:
+      - config/shared-architecture-hardware-contract.json
+      - tests/fixtures/shared-architecture-hardware-detected.json
+      - DOCS/shared-architecture-hardware-contract.md
+      - .github/workflows/validate-shared-architecture-hardware.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate pinned KPort contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Checkout pinned KPort schema
+        uses: actions/checkout@v6
+        with:
+          repository: Interested-Deving-1896/KPort
+          ref: a7aef9f47366d28c11fd53d9345b2b0c210f1920
+          path: .contract-source
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - name: Install schema validator
+        run: python -m pip install --disable-pip-version-check "jsonschema[format]"
+      - name: Verify schema pin and validate fixture
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import subprocess
+          import jsonschema
+
+          root = pathlib.Path(".")
+          manifest = json.loads((root / "config/shared-architecture-hardware-contract.json").read_text())
+          schema_root = root / ".contract-source"
+          actual_revision = subprocess.check_output(
+              ["git", "-C", str(schema_root), "rev-parse", "HEAD"], text=True
+          ).strip()
+          assert actual_revision == manifest["schema_revision"], (
+              f"schema revision mismatch: {actual_revision}"
+          )
+          schema = json.loads((schema_root / manifest["schema_path"]).read_text())
+          assert schema["$id"].endswith("/KPort/blob/main/schema/architecture-hardware-capability.schema.json")
+          fixture = json.loads(
+              (root / "tests/fixtures/shared-architecture-hardware-detected.json").read_text()
+          )
+          jsonschema.Draft202012Validator(
+              schema, format_checker=jsonschema.FormatChecker()
+          ).validate(fixture)
+          print("Pinned KPort schema and FSA evidence fixture validated.")
+          PY
