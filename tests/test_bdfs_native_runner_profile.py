@@ -54,3 +54,25 @@ def test_cleanup_and_readback_are_mandatory():
 def test_required_contract_fields_are_mandatory():
     data=profile(); del data["image"]
     assert any("missing top-level fields" in e for e in validator().validate(data))
+
+def test_storage_contract_selects_readonly_dwarfs_and_writable_btrfs():
+    data=profile()
+    assert data["storage"]["immutable_root"] == {"backend":"dwarfs","access":"read-only"}
+    assert data["storage"]["writable_layer"]["backend"] == "btrfs-subvolume"
+    assert validator().validate(data) == []
+
+def test_dwarfs_root_cannot_be_declared_writable():
+    data=profile(); data["storage"]["immutable_root"]["access"]="read-write"
+    assert any("DwarFS immutable root must remain read-only" in e for e in validator().validate(data))
+
+def test_storage_namespace_requires_supported_blend_backend():
+    data=profile(); data["storage"]["namespace_backend"]="magic-mount"
+    assert any("supported BDFS blend backend" in e for e in validator().validate(data))
+
+def test_storage_snapshot_policy_must_be_explicit():
+    data=profile(); data["storage"]["writable_layer"]["snapshot_policy"]="automatic-unbounded"
+    assert any("explicit snapshot policy" in e for e in validator().validate(data))
+
+def test_storage_layers_must_be_secret_free():
+    data=profile(); data["storage"]["secret_free"]=False
+    assert any("secret-free" in e for e in validator().validate(data))
