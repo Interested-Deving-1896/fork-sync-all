@@ -11,10 +11,10 @@
 #
 # Environment:
 #   FSA_PORT     — listen port (default: 8090)
-#   FSA_HOST     — listen host (default: 0.0.0.0)
+#   FSA_HOST     — listen host (default: 127.0.0.1; loopback only)
 #   FSA_BACKEND  — http backend: shell2http | cgi | webhook (default: shell2http)
 #   FSA_LOG      — log level: debug | info | warn (default: info)
-#   FSA_AUTH     — bearer token for auth-gated routes (optional)
+#   FSA_AUTH     — reserved bearer token; route-level enforcement is not yet verified
 #   GH_TOKEN     — GitHub token for FSA adapter calls (required)
 #   FSA_ORG      — GitHub org (default: Interested-Deving-1896)
 #   FSA_REPO     — control-plane repo (default: fork-sync-all)
@@ -31,11 +31,12 @@ source "$UAA_ROOT/lib/shared.sh"
 source "$UAA_ROOT/lib/routes.sh"
 
 FSA_PORT="${FSA_PORT:-8090}"
-FSA_HOST="${FSA_HOST:-0.0.0.0}"
+FSA_HOST="${FSA_HOST:-127.0.0.1}"
 FSA_BACKEND="${FSA_BACKEND:-shell2http}"
 FSA_LOG="${FSA_LOG:-info}"
 FSA_ORG="${FSA_ORG:-Interested-Deving-1896}"
 FSA_REPO="${FSA_REPO:-fork-sync-all}"
+FSA_CONSUMER_CFG="${FSA_CONSUMER_CFG:-$FSA_API_ROOT/config/fsa-consumer.yml}"
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 while [[ $# -gt 0 ]]; do
@@ -51,6 +52,17 @@ while [[ $# -gt 0 ]]; do
     *) warn "unknown argument: $1"; shift ;;
   esac
 done
+
+# Until route authentication is enforced and verified for every backend,
+# the FSA API must remain loopback-only. This is an HTTP-server boundary;
+# direct local CLI invocation is unaffected.
+case "$FSA_HOST" in
+  127.*|localhost|::1) ;;
+  *)
+    error "refusing non-loopback bind ($FSA_HOST): FSA route authentication is not yet enforced consistently across backends"
+    exit 1
+    ;;
+esac
 
 export FSA_PORT FSA_HOST FSA_LOG FSA_ORG FSA_REPO FSA_API_ROOT UAA_ROOT
 
@@ -80,7 +92,6 @@ print(c.get('consumer',{}).get('api_prefix',''))
 " 2>/dev/null)
   fi
 fi
-FSA_CONSUMER_CFG="${FSA_CONSUMER_CFG:-$FSA_API_ROOT/config/fsa-consumer.yml}"
 # UAA libs use REPO_ROOT; point it at the FSA API root so relative script
 # paths in fsa-routes.yml resolve correctly.
 export REPO_ROOT="$FSA_API_ROOT"
@@ -95,7 +106,6 @@ fi
 UAA_ROUTES="$UAA_ROOT/config/routes.yml"
 FSA_ROUTES="$FSA_API_ROOT/config/fsa-routes.yml"
 FSA_TOGGLES="$FSA_API_ROOT/config/fsa-toggles.yml"
-FSA_CONSUMER_CFG="$FSA_API_ROOT/config/fsa-consumer.yml"
 MERGED_ROUTES="/tmp/fsa-merged-routes-$$.yml"
 
 [[ -f "$UAA_ROUTES" ]] || { error "UAA routes not found: $UAA_ROUTES"; exit 1; }
