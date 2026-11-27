@@ -76,3 +76,30 @@ def test_storage_snapshot_policy_must_be_explicit():
 def test_storage_layers_must_be_secret_free():
     data=profile(); data["storage"]["secret_free"]=False
     assert any("secret-free" in e for e in validator().validate(data))
+
+def test_kernel_policy_uses_bdfs_owned_tri_kernel_order():
+    data=profile()
+    assert data["kernel_policy"]["selection_order"] == [
+        "https://github.com/Interested-Deving-1896/liqxanmod",
+        "https://github.com/Interested-Deving-1896/liquorix-unified-kernel",
+        "https://github.com/Interested-Deving-1896/xanmod-unified-kernel",
+    ]
+    assert validator().validate(data) == []
+
+def test_kernel_fallback_is_only_for_confirmed_boot_failure():
+    data=profile(); data["kernel_policy"]["fallback_trigger"]="build-failed"
+    assert any("bootloader-confirmed failed-boot" in e for e in validator().validate(data))
+
+def test_kernel_build_failure_does_not_switch_fallback():
+    data=profile(); data["kernel_policy"]["fallback_on_build_failure"]=True
+    assert any("build failure must not trigger" in e for e in validator().validate(data))
+
+def test_unverified_kernel_manifest_cannot_execute():
+    data=profile(); data["mode"]="controlled-execution"
+    assert any("controlled execution requires a verified" in e for e in validator().validate(data))
+
+def test_verified_kernel_manifest_requires_immutable_identity():
+    data=profile(); data["kernel_policy"]["activation_state"]="verified"
+    errors=validator().validate(data)
+    assert any("immutable BDFS manifest revision" in e for e in errors)
+    assert any("manifest sha256 digest" in e for e in errors)
