@@ -16,6 +16,8 @@ on:
       - config/agent-budget.yml
       - config/accessibility/**
       - config/workflow-priority-tiers.yml
+      - config/runner-profiles.yml
+      - schema/runner-*.schema.json
       - config/template-manifest.yml
       - config/template-consumers.yml
       - registered-imports.json
@@ -51,6 +53,8 @@ on:
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
       - config/workflow-priority-tiers.yml
+      - config/runner-profiles.yml
+      - schema/runner-*.schema.json
       - config/workflow-quota-costs.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
