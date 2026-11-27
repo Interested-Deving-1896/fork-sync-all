@@ -1,9 +1,89 @@
 {
- "schema_version":1,"profile_id":"bdfs-linux-x86_64-build","mode":"plan-only",
- "workload":{"os":"debian","architecture":"x86_64","isolation":"disposable-vm","side_effect_class":"build-only","capabilities":["git","python3","btrfs-progs"],"resources":{"vcpus":4,"memory_mib":8192,"disk_gib":80,"timeout_seconds":3600}},
- "image":{"artifact_id":"bdfs/runner/debian-build","artifact_version":"1.0.0","artifact_kind":"bootable-vm-disk","format":"qcow2","architecture":"x86_64","digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","source":{"repository":"https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"boot":{"firmware":"uefi","secure_boot":false,"kernel":"linux","init_system":"systemd"},"provenance":"fixture-only; replace with verified BDFS attestation"},
- "provider_preference":{"strategy":"ask-first","eligible_providers":["github","gitlab","gitea","forgejo","codeberg","generic"]},
- "fallback":{"strategy":"ask-second","on_provider_denial":"stop","on_provider_unsupported":"incus-vm-if-policy-allows","incus_target":"approved-remote-endpoint","require_explicit_policy_allow":true,"require_nested_virtualization_capability":true},
- "security":{"credentials":"short-lived-scoped-at-authorized-boundary","host_mounts":"none-by-default","network_policy":"deny-by-default","signing_keys_in_image":false,"untrusted_pull_requests_share_privileged_runner":false},
- "lifecycle":{"ephemeral":true,"lease_required":true,"cleanup_required":true,"independent_readback_required":true}
+  "schema_version": 1,
+  "profile_id": "bdfs-linux-x86_64-build",
+  "mode": "plan-only",
+  "workload": {
+    "os": "debian",
+    "architecture": "x86_64",
+    "isolation": "disposable-vm",
+    "side_effect_class": "build-only",
+    "capabilities": [
+      "git",
+      "python3",
+      "btrfs-progs"
+    ],
+    "resources": {
+      "vcpus": 4,
+      "memory_mib": 8192,
+      "disk_gib": 80,
+      "timeout_seconds": 3600
+    }
+  },
+  "image": {
+    "artifact_id": "bdfs/runner/debian-build",
+    "artifact_version": "1.0.0",
+    "artifact_kind": "bootable-vm-disk",
+    "format": "qcow2",
+    "architecture": "x86_64",
+    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "source": {
+      "repository": "https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "boot": {
+      "firmware": "uefi",
+      "secure_boot": false,
+      "kernel": "linux",
+      "init_system": "systemd"
+    },
+    "provenance": "fixture-only; replace with verified BDFS attestation"
+  },
+  "provider_preference": {
+    "strategy": "ask-first",
+    "eligible_providers": [
+      "github",
+      "gitlab",
+      "gitea",
+      "forgejo",
+      "codeberg",
+      "generic"
+    ]
+  },
+  "fallback": {
+    "strategy": "ask-second",
+    "on_provider_denial": "stop",
+    "on_provider_unsupported": "incus-vm-if-policy-allows",
+    "incus_target": "approved-remote-endpoint",
+    "require_explicit_policy_allow": true,
+    "require_nested_virtualization_capability": true
+  },
+  "security": {
+    "credentials": "short-lived-scoped-at-authorized-boundary",
+    "host_mounts": "none-by-default",
+    "network_policy": "deny-by-default",
+    "signing_keys_in_image": false,
+    "untrusted_pull_requests_share_privileged_runner": false
+  },
+  "lifecycle": {
+    "ephemeral": true,
+    "lease_required": true,
+    "cleanup_required": true,
+    "independent_readback_required": true
+  },
+  "storage": {
+    "namespace": "bdfs-blended-unified",
+    "namespace_backend": "userspace-overlayfs",
+    "immutable_root": {
+      "backend": "dwarfs",
+      "access": "read-only"
+    },
+    "writable_layer": {
+      "backend": "btrfs-subvolume",
+      "ephemeral": true,
+      "snapshot_policy": "controlled"
+    },
+    "copy_up": true,
+    "archive_store": "btrfs-backed-image-store",
+    "secret_free": true
+  }
 }
