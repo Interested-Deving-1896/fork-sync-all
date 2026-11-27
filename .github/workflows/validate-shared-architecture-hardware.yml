@@ -53,7 +53,15 @@ jobs:
           assert actual_revision == manifest["schema_revision"], (
               f"schema revision mismatch: {actual_revision}"
           )
-          schema = json.loads((schema_root / manifest["schema_path"]).read_text())
+          schema_path = manifest["schema_path"]
+          schema_file = schema_root / schema_path
+          actual_blob = subprocess.check_output(
+              ["git", "-C", str(schema_root), "rev-parse", f"HEAD:{schema_path}"], text=True
+          ).strip()
+          assert actual_blob == manifest["schema_blob_sha"], (
+              f"schema blob mismatch: {actual_blob}"
+          )
+          schema = json.loads(schema_file.read_text())
           assert schema["$id"].endswith("/KPort/blob/main/schema/architecture-hardware-capability.schema.json")
           fixture = json.loads(
               (root / "tests/fixtures/shared-architecture-hardware-detected.json").read_text()
