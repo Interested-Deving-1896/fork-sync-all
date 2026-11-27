@@ -79,6 +79,22 @@ def test_stale_capacity_fails_closed(tmp_path):
     assert result["decisions"][0]["reason"] == "stale-capacity"
 
 
+def test_future_dated_observation_fails_closed(tmp_path):
+    future = runner()
+    future["observed_at"] = "2026-11-26T18:01:00Z"
+    result = run_plan(tmp_path, [contract()], [future])
+    assert result["decisions"][0]["decision"] == "defer"
+    assert result["decisions"][0]["reason"] == "stale-capacity"
+
+
+def test_missing_resource_dimensions_fail_closed(tmp_path):
+    incomplete = runner()
+    del incomplete["available_resources"]["memory_gib"]
+    result = run_plan(tmp_path, [contract()], [incomplete])
+    assert result["decisions"][0]["decision"] == "defer"
+    assert result["decisions"][0]["reason"] == "no-compatible-capacity"
+
+
 def test_concurrency_and_resources_are_not_overcommitted(tmp_path):
     requests = [contract("docs-a"), contract("docs-b")]
     result = run_plan(tmp_path, requests, [runner()])
@@ -113,3 +129,13 @@ def test_security_profile_accepts_untrusted_input_without_credentials(tmp_path):
     })
     result = run_plan(tmp_path, [item], [isolated_runner])
     assert result["decisions"][0]["decision"] == "place"
+
+
+def test_plan_is_repeatable_across_cycles_without_persisting_runner_state(tmp_path):
+    requests = [contract("docs-b"), contract("docs-a")]
+    observations = [runner("runner-b"), runner("runner-a")]
+    first = run_plan(tmp_path, requests, observations)
+    second = run_plan(tmp_path, requests, observations)
+    assert first == second
+    assert first["dispatch_performed"] is False
+    assert first["runner_state_persisted"] is False
