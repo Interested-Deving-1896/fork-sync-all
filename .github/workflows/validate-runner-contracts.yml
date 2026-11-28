@@ -1,0 +1,47 @@
+name: Validate Runner Contracts
+
+on:
+  pull_request:
+    paths:
+      - config/runner-profiles.yml
+      - schema/runner-*.schema.json
+      - scripts/validate-runner-contracts.py
+      - scripts/runner-placement-plan.py
+      - tests/test_runner_placement_plan.py
+      - .github/workflows/validate-runner-contracts.yml
+  push:
+    branches: [main]
+    paths:
+      - config/runner-profiles.yml
+      - schema/runner-*.schema.json
+      - scripts/validate-runner-contracts.py
+      - scripts/runner-placement-plan.py
+      - tests/test_runner_placement_plan.py
+      - .github/workflows/validate-runner-contracts.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-runner-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate runner profiles and placement safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Install validation dependencies
+        run: python3 -m pip install --disable-pip-version-check PyYAML jsonschema pytest
+      - name: Validate runner contracts and schemas
+        run: python3 scripts/validate-runner-contracts.py
+      - name: Test plan-only runner placement safety
+        run: python3 -m pytest -q tests/test_runner_placement_plan.py
