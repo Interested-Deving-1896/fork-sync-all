@@ -103,3 +103,35 @@ def test_verified_kernel_manifest_requires_immutable_identity():
     errors=validator().validate(data)
     assert any("immutable BDFS manifest revision" in e for e in errors)
     assert any("manifest sha256 digest" in e for e in errors)
+
+\ndef test_linuxboot_is_preferred_only_when_platform_is_qualified():
+    data=profile()
+    assert data["boot_policy"]["strategy"] == "linuxboot-preferred-when-qualified"
+    assert data["boot_policy"]["require_platform_evidence"] is True
+    assert validator().validate(data) == []
+
+def test_linuxboot_firmware_artifact_requires_immutable_identity():
+    data=profile(); data["boot_policy"]["firmware_artifact"]["digest"]="latest"
+    assert any("LinuxBoot firmware artifact must have an immutable sha256 digest" in e for e in validator().validate(data))
+
+def test_linuxboot_fallback_requires_qualified_compatibility_and_policy():
+    data=profile(); data["boot_policy"]["fallback"]["require_explicit_policy_allow"]=False
+    assert any("native boot fallback requires qualified compatibility evidence" in e for e in validator().validate(data))
+
+def test_linuxboot_cannot_bypass_provider_denial():
+    data=profile(); data["boot_policy"]["fallback"]["on_provider_denial"]="native-uefi-os-bootloader"
+    assert any("provider denial must stop" in e for e in validator().validate(data))
+
+def test_linuxboot_platform_firmware_is_never_mutated_by_runner_contract():
+    data=profile(); data["boot_policy"]["firmware_mutation"]=True
+    assert any("must not flash or mutate platform firmware" in e for e in validator().validate(data))
+
+def test_unverified_linuxboot_manifest_cannot_execute():
+    data=profile(); data["mode"]="controlled-execution"
+    assert any("controlled execution requires a verified BDFS LinuxBoot manifest" in e for e in validator().validate(data))
+
+def test_verified_linuxboot_manifest_requires_immutable_identity():
+    data=profile(); data["boot_policy"]["activation_state"]="verified"
+    errors=validator().validate(data)
+    assert any("immutable BDFS manifest revision" in e for e in errors)
+    assert any("manifest sha256 digest" in e for e in errors)
