@@ -99,7 +99,7 @@ def validate(data):
     if boot_policy.get("require_platform_evidence") is not True:
         errors.append("LinuxBoot requires exact platform and firmware compatibility evidence")
     boot_fallback=boot_policy.get("fallback",{})
-    if not isinstance(boot_fallback,dict) or boot_fallback.get("strategy") != "native-uefi-os-bootloader":
+    if not isinstance(boot_fallback,dict) or boot_fallback.get("strategy") != "platform-native-os-bootloader":
         errors.append("LinuxBoot fallback must be the qualified native UEFI OS boot path")
     elif boot_fallback.get("when_linuxboot_unsupported") != "qualified-platform-compatibility-only" or boot_fallback.get("require_explicit_policy_allow") is not True:
         errors.append("native boot fallback requires qualified compatibility evidence and explicit policy allow")
