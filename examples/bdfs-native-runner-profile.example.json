@@ -100,5 +100,28 @@
     "preserve_recovery_entry": true,
     "require_verified_artifacts": true,
     "require_module_compatibility": true
+  },
+  "boot_policy": {
+    "authority": "bdfs-boot-manifest",
+    "profile_id": "bdfs-linuxboot-first",
+    "activation_state": "draft",
+    "strategy": "linuxboot-preferred-when-qualified",
+    "firmware_artifact": {
+      "artifact_id": "bdfs/firmware/linuxboot-u-root",
+      "target": "uefi-dxe",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "runtime_userspace": "u-root",
+    "handoff": "verified-kexec",
+    "require_platform_evidence": true,
+    "fallback": {
+      "strategy": "native-uefi-os-bootloader",
+      "when_linuxboot_unsupported": "qualified-platform-compatibility-only",
+      "on_provider_denial": "stop",
+      "require_explicit_policy_allow": true
+    },
+    "preserve_recovery_entry": true,
+    "firmware_mutation": false
   }
-}
+}\n
