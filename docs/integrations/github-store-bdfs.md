@@ -159,4 +159,50 @@ These are the proposed additions; they should enter generated workflow-group doc
 6. Add GitHub-Store metadata presentation as a download-only extension, preserving current Android/Desktop installer behavior.
 7. Only after a separate BDFS client qualification should mounting, privileged operations, rollback automation or telemetry be enabled.
 
+No stage should trigger downstream mirror propagation, protected branch writes, signing, public release, deployment or host installation unless its own authorization gate is satisfied.### Required safeguards and corrections to the source proposal
+
+6. **No claimed atomic activation from `ln -sfn` alone.** Validate mount readiness, filesystem identity, previous pointer, and crash consistency; use BDFS's supported API rather than an independent mount implementation.
+7. **The supplied sample script does not implement its claimed CoW overlay.** It creates a Btrfs subvolume but never attaches it as the writable layer; the DwarFS path is mounted separately and only a symlink is activated. It also checks symlink existence rather than application health, does not consistently route DwarFS-command failures through rollback, and has no mount lock or complete cleanup protocol. Treat it as a sketch, not a runnable installer.
+8. **Validate all path and identity inputs.** Package slug, version, architecture, URL scheme/host, artifact filename and mountpoint must be constrained before constructing filesystem paths or invoking external commands. Reject traversal, symlink escapes and unexpected URL schemes.
+9. **No signature downgrade.** The earlier sample used `require_signature: false`; production stable policy should require an authenticated signature/attestation or explicitly label the artifact unsigned and block protected promotion.
+10. **No fabricated compatibility.** Build, install, runtime and hardware support are separate evidence levels. An artifact extension or schema-valid manifest is not runtime qualification.
+11. **No tier or token values in build jobs.** Build steps are untrusted and must be isolated, credential-free by default and resource-bounded.
+
+## Workflow groups and engine capabilities
+
+These are the proposed additions; they should enter generated workflow-group documentation only when actual workflows exist.
+
+### FSA: Store and Artifact Distribution
+
+- **BDFS Repository Packaging Engine** — tracked by [FSA #1197](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1197); discovers/pins sources, resolves BDFS recipes and coordinates isolated builds.
+- **Artifact Manifest and Provenance Engine** — binds BDFS package manifests, checksums, SBOMs, licenses, source commits and evidence.
+- **Release Candidate and Promotion Engine** — prepares a release candidate and keeps publication behind an explicit protected gate.
+- **Catalog/Store Adapter** — publishes metadata through GitHub Releases first; provider-specific adapters remain replaceable.
+- **Mirror Continuity Evidence Engine** — reports endpoint health and verified mirror identity without rewriting source provenance.
+
+### BDFS: Package and Runtime Delivery
+
+- **Package Recipe Validation Engine** — validates declarative recipes and rejects unsafe paths, dependencies and unsupported targets.
+- **Package Manifest Engine** — emits immutable digest-addressed package metadata and evidence.
+- **Environment Dependency Resolver** — resolves exact package versions and manifest digests against target architecture/ABI.
+- **Artifact Verification Engine** — verifies digests, signatures/attestations, SBOM and compatibility before activation.
+- **BDFS Store Client Adapter** — optional CLI/client integration; delegates mount and CoW lifecycle to supported BDFS APIs.
+- **Rollback and Recovery Engine** — snapshots state, tracks known-good versions, pins failures and records recovery evidence.
+
+### GitHub-Store: App-side capabilities
+
+- **BDFS Artifact Metadata Presenter** — identifies `.dwarfs` assets without treating them as installable app packages.
+- **Verified Download Handoff** — shows checksum/signature/evidence status and hands the artifact to a user-selected BDFS client when one is configured.
+- **Compatibility Disclosure** — presents OS, architecture, ABI and required BDFS/FUSE capabilities without making unsupported install claims.
+
+## Sequencing and acceptance gates
+
+1. Land and validate the BDFS-owned package/environment schemas first (BDFS #149).
+2. Implement FSA's read-only source classification and dry-run package plan (FSA #1197).
+3. Build synthetic fixtures in a disposable runner; test path traversal, symlink escape, duplicate versions, missing recipes, unsupported targets and reproducibility drift.
+4. Emit and verify package manifests, SBOMs, license notices, checksums and provenance.
+5. Add release-candidate metadata and a protected publication workflow, initially disabled by default.
+6. Add GitHub-Store metadata presentation as a download-only extension, preserving current Android/Desktop installer behavior.
+7. Only after a separate BDFS client qualification should mounting, privileged operations, rollback automation or telemetry be enabled.
+
 No stage should trigger downstream mirror propagation, protected branch writes, signing, public release, deployment or host installation unless its own authorization gate is satisfied.
