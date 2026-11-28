@@ -66,6 +66,48 @@ The ordered list is a preference and recovery policy, not permission to install 
 
 The profile remains `draft` until BDFS #146's manifest and all three providers expose immutable, verified package artifacts. `controlled-execution` is rejected unless the referenced BDFS manifest is marked verified and pinned by immutable revision and SHA-256 digest. This contract does not install a kernel, change the guest bootloader, import an Incus image or launch a VM.
 
+## LinuxBoot-first boot capability for native runners
+
+The runner profile references (but does not replace or duplicate) the authoritative BDFS boot manifest. The preferred boot path is LinuxBoot **when the exact firmware target, architecture, virtual platform and bootable guest artifact have been qualified**. LinuxBoot is a firmware-stage Linux kernel plus initramfs/userspace; it is not the production OS kernel and is not a replacement for the BDFS root assembly or the tri-kernel policy.
+
+### Boot-stage ownership and handoff
+
+1. Platform firmware performs board/platform initialization. LinuxBoot does not remove the need for the underlying platform firmware.
+2. A qualified LinuxBoot payload runs at its declared integration point (for this contract, UEFI DXE or a coreboot payload) with a digest-pinned LinuxBoot kernel and u-root initramfs.
+3. The LinuxBoot userspace verifies the BDFS boot manifest and exact production-kernel artifact, then performs a verified kexec handoff.
+4. The production OS kernel is selected through the existing BDFS tri-kernel manifest: Liqxanmod primary, Liquorix Unified Kernel fallback 1, XanMod Unified Kernel fallback 2. This is a distinct policy from the LinuxBoot firmware kernel.
+5. The selected production kernel/initramfs boots the guest and assembles the BDFS root: immutable DwarFS lower, disposable writable Btrfs upper, and the verified BDFS blended namespace.
+
+### Capability negotiation
+
+- Treat LinuxBoot as the preferred boot capability, not an unconditional assumption. Require fresh, target-specific evidence for architecture, firmware integration point, virtual/physical platform, LinuxBoot payload identity, required drivers, storage visibility, Secure Boot/measured-boot behavior where applicable, and verified-kexec support.
+- Provider-native runners may be reported as LinuxBoot-backed only when the provider exposes and verifies the required firmware/payload configuration. A provider-controlled opaque firmware path is not LinuxBoot support.
+- If LinuxBoot is explicitly unsupported or unavailable, the native UEFI/OS bootloader path (for example GRUB or systemd-boot) may be planned only when the exact platform compatibility is verified and policy explicitly permits it. Preserve the known-good recovery entry.
+- Unknown, stale, ambiguous or merely inferred capability is not support. Stop/defer rather than claiming LinuxBoot or silently changing the boot path.
+- Provider permission denial always stops. Neither the native boot fallback nor Incus may bypass provider authorization or policy denial. Incus remains the existing second-stage runner-placement fallback and still requires explicit policy allow and verified virtualization capability.
+- The runner contract does not flash ROMs, write SPI flash, change host firmware, alter host EFI/NVRAM entries, or mutate physical boot state. Physical firmware deployment is a separate, explicitly approved and independently verified operation.
+
+### LinuxBoot artifact and security requirements
+
+- Pin the LinuxBoot firmware payload, firmware build source revision, LinuxBoot kernel, u-root initramfs and provenance by immutable identity and digest. The firmware payload is a distinct artifact from the production OS kernel and from the bootable VM disk.
+- Use u-root as the initial runner-oriented LinuxBoot userspace. Other initramfs implementations require a separately reviewed profile and evidence; do not assume all LinuxBoot implementations have identical features.
+- Verify signatures and hashes before selecting a production kernel. Bind the selected kernel, initramfs, command line, root identity and BDFS manifest to the same boot decision.
+- Do not use a network boot source as an implicit trust anchor. Network access, if later enabled, must be explicitly allowlisted and the retrieved artifacts independently verified.
+- Keep LinuxBoot firmware, initramfs and BDFS runner images free of credentials, signing keys and reusable bootstrap secrets.
+- Fail closed on missing/invalid signatures, digest mismatch, unsupported firmware target, missing storage driver, incompatible architecture, or unverifiable boot-attempt state.
+- Keep the existing known-good OS recovery entry outside the tri-kernel sequence. Kernel fallback remains limited to independently evidenced failed boots; build failures, provider denial, timeouts or missing application heartbeats are not boot-failure evidence.
+
+### LinuxBoot offline validation
+
+- Validate LinuxBoot firmware manifest schema, immutable source revision, digest, target, architecture and provenance.
+- Exercise the LinuxBoot payload and u-root handoff under QEMU/OVMF or a supported coreboot emulation before any physical target.
+- Test LinuxBoot selection and verified kexec for each of the three production-kernel artifacts, then test BDFS DwarFS/Btrfs/blended-root assembly.
+- Inject bad signatures, wrong digests, missing firmware drivers, unsupported targets, failed kexec and interrupted boot attempts; prove fail-closed behavior and recovery-entry preservation.
+- Record platform-specific Secure Boot and measured-boot limitations rather than claiming universal coverage.
+- No physical firmware flashing, host EFI/NVRAM changes, Incus VM launch, provider workflow dispatch, publication or deployment is included in this offline contract phase.
+
+The initial profile uses a fixture-only LinuxBoot artifact identity and remains in `draft`. Controlled execution requires both the BDFS LinuxBoot manifest and BDFS tri-kernel manifest to be verified and pinned. This contract does not imply that any current provider or host is LinuxBoot-capable.
+
 ## Ask-first / ask-second
 1. Resolve engine execution contract, trust boundary, target architecture and resource envelope.
 2. Verify immutable BDFS artifact identity, SHA-256 digest, provenance, artifact kind/format, OS/architecture and boot compatibility. A container rootfs or DwarFS archive is not automatically a bootable VM disk.
