@@ -14,7 +14,8 @@
     "fallback",
     "security",
     "lifecycle",
-    "kernel_policy"
+    "kernel_policy",
+    "boot_policy"
   ],
   "properties": {
     "schema_version": {
@@ -470,6 +471,138 @@
         }
       ],
       "additionalProperties": false
+    },
+    "boot_policy": {
+      "type": "object",
+      "required": [
+        "authority",
+        "profile_id",
+        "activation_state",
+        "strategy",
+        "firmware_artifact",
+        "runtime_userspace",
+        "handoff",
+        "require_platform_evidence",
+        "fallback",
+        "preserve_recovery_entry",
+        "firmware_mutation"
+      ],
+      "properties": {
+        "authority": {
+          "const": "bdfs-boot-manifest"
+        },
+        "profile_id": {
+          "const": "bdfs-linuxboot-first"
+        },
+        "activation_state": {
+          "enum": [
+            "draft",
+            "verified",
+            "blocked"
+          ]
+        },
+        "manifest_revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "manifest_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "strategy": {
+          "const": "linuxboot-preferred-when-qualified"
+        },
+        "firmware_artifact": {
+          "type": "object",
+          "required": [
+            "artifact_id",
+            "target",
+            "digest",
+            "source_revision"
+          ],
+          "properties": {
+            "artifact_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "enum": [
+                "uefi-dxe",
+                "coreboot-payload"
+              ]
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "source_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40,64}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "runtime_userspace": {
+          "const": "u-root"
+        },
+        "handoff": {
+          "const": "verified-kexec"
+        },
+        "require_platform_evidence": {
+          "const": true
+        },
+        "fallback": {
+          "type": "object",
+          "required": [
+            "strategy",
+            "when_linuxboot_unsupported",
+            "on_provider_denial",
+            "require_explicit_policy_allow"
+          ],
+          "properties": {
+            "strategy": {
+              "const": "native-uefi-os-bootloader"
+            },
+            "when_linuxboot_unsupported": {
+              "const": "qualified-platform-compatibility-only"
+            },
+            "on_provider_denial": {
+              "const": "stop"
+            },
+            "require_explicit_policy_allow": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "preserve_recovery_entry": {
+          "const": true
+        },
+        "firmware_mutation": {
+          "const": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "activation_state": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "activation_state"
+            ]
+          },
+          "then": {
+            "required": [
+              "manifest_revision",
+              "manifest_digest"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
     }
   },
   "additionalProperties": false,
@@ -496,6 +629,29 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "controlled-execution"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "boot_policy": {
+            "properties": {
+              "activation_state": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      }
     }
   ]
-}
+}\n
