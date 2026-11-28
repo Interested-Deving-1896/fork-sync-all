@@ -116,7 +116,7 @@
     "handoff": "verified-kexec",
     "require_platform_evidence": true,
     "fallback": {
-      "strategy": "native-uefi-os-bootloader",
+      "strategy": "platform-native-os-bootloader",
       "when_linuxboot_unsupported": "qualified-platform-compatibility-only",
       "on_provider_denial": "stop",
       "require_explicit_policy_allow": true
