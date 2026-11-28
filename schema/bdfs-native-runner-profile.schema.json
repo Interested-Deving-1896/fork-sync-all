@@ -561,7 +561,7 @@
           ],
           "properties": {
             "strategy": {
-              "const": "native-uefi-os-bootloader"
+              "const": "platform-native-os-bootloader"
             },
             "when_linuxboot_unsupported": {
               "const": "qualified-platform-compatibility-only"
