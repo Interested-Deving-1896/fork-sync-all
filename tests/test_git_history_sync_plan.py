@@ -67,6 +67,7 @@ class GitHistorySyncPlanTests(unittest.TestCase):
         (self.destination / "destination.txt").write_text("destination\n")
         git(self.destination, "add", "destination.txt")
         git(self.destination, "commit", "-qm", "destination change")
+        git(self.destination, "update-ref", "refs/heads/main", "HEAD")
         source, destination = self.inventories()
         result = ENGINE.plan(source, destination, self.policy())
         main = next(x for x in result["operations"] if x["ref"] == "refs/heads/main")
@@ -83,7 +84,7 @@ class GitHistorySyncPlanTests(unittest.TestCase):
         self.assertEqual(feature["action"], "create")
 
     def test_destination_only_ref_is_preserved(self):
-        git(self.destination, "branch", "keep-me")
+        git(self.destination, "branch", "keep-me", "refs/heads/main")
         source, destination = self.inventories()
         result = ENGINE.plan(source, destination, self.policy())
         item = next(x for x in result["operations"] if x["ref"] == "refs/heads/keep-me")
