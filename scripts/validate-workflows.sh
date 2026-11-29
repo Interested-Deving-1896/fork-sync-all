@@ -44,6 +44,7 @@ ALLOWED_WORKFLOWS=(
   "runner-status.yml"           # hourly + post-queue-manager: runner utilisation and queue depth report
   "rate-limit-rerun.yml"        # re-triggers rate-limit-failed runs after reset
   "token-health.yml"            # weekly PAT expiry check
+  "credential-audit-contract.yml" # offline provider-neutral credential audit contract tests
   "rotate-token.yml"            # token rotation helper
   "pr-automation.yml"           # auto-label, auto-assign, stale PR management
   "update-infra-deps.yml"       # weekly GitHub Actions version bumps
