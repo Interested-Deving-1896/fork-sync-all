@@ -98,6 +98,19 @@ class GitHubTokenContractTests(unittest.TestCase):
             LifecycleState.INVALID,
         )
 
+
+    def test_expired_credential_is_not_reported_as_merely_expiring(self):
+        self.assertEqual(
+            classify_observation(
+                authenticated=True,
+                expiry_known=True,
+                expires_at="2026-11-28T00:00:00Z",
+                evidence_freshness="current",
+                now=datetime(2026, 11, 29, tzinfo=timezone.utc),
+            ),
+            LifecycleState.EXPIRED,
+        )
+
     def test_expiry_within_warning_window_is_expiring(self):
         self.assertEqual(
             classify_observation(
