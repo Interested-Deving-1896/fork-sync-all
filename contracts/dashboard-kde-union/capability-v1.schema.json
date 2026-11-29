@@ -5,73 +5,254 @@
   "description": "Provider-neutral, versioned capability metadata exchanged by the FSA Dashboard and KDE Union integration adapters. Describes capabilities; it does not grant authorization or carry credentials.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["contract_version", "capability_id", "owner", "name", "version", "direction", "interaction", "availability", "supported_surfaces", "supported_form_factors", "operations"],
+  "required": [
+    "contract_version",
+    "capability_id",
+    "owner",
+    "name",
+    "version",
+    "direction",
+    "interaction",
+    "availability",
+    "supported_surfaces",
+    "supported_form_factors",
+    "operations"
+  ],
   "properties": {
-    "contract_version": {"const": "1.0.0"},
-    "capability_id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$", "maxLength": 160},
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "capability_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$",
+      "maxLength": 160
+    },
     "owner": {
-      "type": "object", "additionalProperties": false, "required": ["engine_id", "product"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine_id",
+        "product"
+      ],
       "properties": {
-        "engine_id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$", "maxLength": 160},
-        "product": {"enum": ["fsa-dashboard", "kde-union"]},
-        "source_ref": {"type": "string", "maxLength": 512}
+        "engine_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$",
+          "maxLength": 160
+        },
+        "product": {
+          "enum": [
+            "fsa-dashboard",
+            "kde-union",
+            "github-store",
+            "kde-discover"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Pinned source revision or provider contract reference for the capability owner."
+        }
       }
     },
-    "name": {"type": "string", "minLength": 1, "maxLength": 120},
-    "description": {"type": "string", "maxLength": 2000},
-    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"},
-    "direction": {"enum": ["dashboard-to-union", "union-to-dashboard", "bidirectional"]},
-    "interaction": {"enum": ["read-only", "mutation"]},
-    "availability": {"enum": ["available", "unavailable", "unsupported", "degraded", "stale", "planned"]},
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "direction": {
+      "enum": [
+        "dashboard-to-union",
+        "union-to-dashboard",
+        "bidirectional"
+      ]
+    },
+    "interaction": {
+      "enum": [
+        "read-only",
+        "mutation"
+      ]
+    },
+    "availability": {
+      "enum": [
+        "available",
+        "unavailable",
+        "unsupported",
+        "degraded",
+        "stale",
+        "planned"
+      ]
+    },
     "supported_surfaces": {
-      "type": "array", "uniqueItems": true, "minItems": 1,
-      "items": {"enum": ["api", "cli", "tui", "gui", "qml"]}
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "api",
+          "cli",
+          "tui",
+          "gui",
+          "qml"
+        ]
+      }
     },
     "supported_form_factors": {
-      "type": "array", "uniqueItems": true,
-      "items": {"enum": ["desktop", "bigscreen", "mobile", "nano"]}
-    },
-    "dependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string", "maxLength": 160}},
-    "freshness": {
-      "type": "object", "additionalProperties": false, "required": ["observed_at"],
-      "properties": {
-        "observed_at": {"type": "string", "format": "date-time"},
-        "expires_at": {"type": "string", "format": "date-time"},
-        "source_revision": {"type": "string", "maxLength": 256}
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "desktop",
+          "bigscreen",
+          "mobile",
+          "nano"
+        ]
       }
     },
-    "operations": {"type": "array", "items": {"$ref": "#/$defs/operation"}},
+    "dependencies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 160
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observed_at"
+      ],
+      "properties": {
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_revision": {
+          "type": "string",
+          "maxLength": 256
+        }
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/operation"
+      }
+    },
     "metadata": {
       "type": "object",
       "description": "Non-secret display and compatibility metadata only.",
-      "additionalProperties": {"type": ["string", "number", "boolean"]}
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
     }
   },
   "$defs": {
     "operation": {
-      "type": "object", "additionalProperties": false,
-      "required": ["operation_id", "name", "interaction", "input_schema", "authorization"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "name",
+        "interaction",
+        "input_schema",
+        "authorization"
+      ],
       "properties": {
-        "operation_id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$", "maxLength": 160},
-        "name": {"type": "string", "minLength": 1, "maxLength": 120},
-        "description": {"type": "string", "maxLength": 2000},
-        "interaction": {"enum": ["read-only", "mutation"]},
-        "input_schema": {"type": "object", "description": "JSON Schema for validated operation input."},
-        "idempotency": {"enum": ["required", "supported", "not-applicable"]},
+        "operation_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$",
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "interaction": {
+          "enum": [
+            "read-only",
+            "mutation"
+          ]
+        },
+        "input_schema": {
+          "type": "object",
+          "description": "JSON Schema for validated operation input."
+        },
+        "idempotency": {
+          "enum": [
+            "required",
+            "supported",
+            "not-applicable"
+          ]
+        },
         "authorization": {
-          "type": "object", "additionalProperties": false,
-          "required": ["gate", "required"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "gate",
+            "required"
+          ],
           "properties": {
-            "gate": {"const": "fsa.global-authorization-gate"},
-            "required": {"type": "boolean"},
-            "policy_ref": {"type": "string", "maxLength": 256}
+            "gate": {
+              "const": "fsa.global-authorization-gate"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "policy_ref": {
+              "type": "string",
+              "maxLength": 256
+            }
           }
         }
       },
-      "allOf": [{
-        "if": {"properties": {"interaction": {"const": "mutation"}}, "required": ["interaction"]},
-        "then": {"properties": {"authorization": {"properties": {"required": {"const": true}}}}}
-      }]
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "interaction": {
+                "const": "mutation"
+              }
+            },
+            "required": [
+              "interaction"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authorization": {
+                "properties": {
+                  "required": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
