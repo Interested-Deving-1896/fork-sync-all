@@ -276,7 +276,7 @@ while IFS= read -r -d '' wf_path; do
     echo "  If it does not belong here, remove it before propagating." >&2
     found_unknown=true
   fi
-done < <(find "$WORKFLOWS_DIR" -maxdepth 1 ( -name "*.yml" -o -name "*.yaml" ) -print0 | sort -z)
+done < <(find "$WORKFLOWS_DIR" -maxdepth 1 \( -name "*.yml" -o -name "*.yaml" \) -print0 | sort -z)
 
 if [[ "$found_unknown" == "true" ]]; then
   if [[ "$WARN_ONLY" == "true" ]]; then
@@ -287,6 +287,6 @@ if [[ "$found_unknown" == "true" ]]; then
   exit 1
 fi
 
-echo "validate-workflows: all $(find "$WORKFLOWS_DIR" -maxdepth 1 ( -name "*.yml" -o -name "*.yaml" ) | wc -l | tr -d ' ') workflows are on the allowlist."
+echo "validate-workflows: all $(find "$WORKFLOWS_DIR" -maxdepth 1 \( -name "*.yml" -o -name "*.yaml" \) | wc -l | tr -d ' ') workflows are on the allowlist."
 budget_report
 exit 0
