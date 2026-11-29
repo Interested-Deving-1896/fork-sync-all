@@ -18,6 +18,9 @@ def _strings(value: Any, field: str, errors: list[str]) -> list[str]:
     if len(value) != len(set(value)): errors.append(f"{field} contains duplicate values")
     return value
 
+def _in(value: Any, allowed: set[str]) -> bool:
+    return isinstance(value, str) and value in allowed
+
 def validate_manifest(data: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(data, dict): return ["manifest must be a JSON object"]
@@ -35,11 +38,11 @@ def validate_manifest(data: Any) -> list[str]:
             errors.append(f"{p}.id must be a stable lowercase dotted/dashed identifier")
         elif eid in indexed: errors.append(f"duplicate entry id: {eid}")
         else: indexed[eid] = entry
-        if kind not in {"engine", "capability"}: errors.append(f"{p}.kind must be engine or capability")
+        if not _in(kind, {"engine", "capability"}): errors.append(f"{p}.kind must be engine or capability")
         if not isinstance(entry.get("owner"), str) or not entry.get("owner", "").strip():
             errors.append(f"{p}.owner is required")
-        if entry.get("lifecycle") not in LIFECYCLES: errors.append(f"{p}.lifecycle is invalid")
-        if entry.get("safety_class") not in SAFETY_CLASSES: errors.append(f"{p}.safety_class is invalid")
+        if not _in(entry.get("lifecycle"), LIFECYCLES): errors.append(f"{p}.lifecycle is invalid")
+        if not _in(entry.get("safety_class"), SAFETY_CLASSES): errors.append(f"{p}.safety_class is invalid")
         if not isinstance(entry.get("contract_version"), str) or not entry.get("contract_version", "").strip():
             errors.append(f"{p}.contract_version is required")
         if kind == "engine":
@@ -59,7 +62,7 @@ def validate_manifest(data: Any) -> list[str]:
                         if not isinstance(b, dict):
                             errors.append(f"{bp} must be an object"); continue
                         state = b.get("status")
-                        if state not in BINDING_STATES: errors.append(f"{bp}.status is invalid")
+                        if not _in(state, BINDING_STATES): errors.append(f"{bp}.status is invalid")
                         if state == "operational":
                             for field in ("workflow_file", "invocation", "verification"):
                                 if not isinstance(b.get(field), str) or not b.get(field, "").strip():
@@ -73,7 +76,7 @@ def validate_manifest(data: Any) -> list[str]:
                 for field in ("inputs", "outputs", "errors"):
                     if not isinstance(contract.get(field), list) or not contract[field]:
                         errors.append(f"{p}.contract.{field} must be a non-empty array")
-                if contract.get("side_effects") not in {"none", "read_only", "declared"}:
+                if not _in(contract.get("side_effects"), {"none", "read_only", "declared"}):
                     errors.append(f"{p}.contract.side_effects must be none, read_only, or declared")
             _strings(entry.get("implementation_engines", []), f"{p}.implementation_engines", errors)
             _strings(entry.get("consumer_engines", []), f"{p}.consumer_engines", errors)
@@ -85,13 +88,15 @@ def validate_manifest(data: Any) -> list[str]:
                 refs = entry.get(field, [])
                 if isinstance(refs, list):
                     for ref in refs:
-                        if ref not in capability_ids: errors.append(f"entry {eid}.{field} references unknown capability: {ref}")
+                        if isinstance(ref, str) and ref not in capability_ids:
+                            errors.append(f"entry {eid}.{field} references unknown capability: {ref}")
         elif entry.get("kind") == "capability":
             for field in ("implementation_engines", "consumer_engines"):
                 refs = entry.get(field, [])
                 if isinstance(refs, list):
                     for ref in refs:
-                        if ref not in engine_ids: errors.append(f"entry {eid}.{field} references unknown engine: {ref}")
+                        if isinstance(ref, str) and ref not in engine_ids:
+                            errors.append(f"entry {eid}.{field} references unknown engine: {ref}")
     return errors
 
 def main() -> int:
