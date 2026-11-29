@@ -34,6 +34,7 @@ class LifecycleState(str, Enum):
     DISCOVERED = "discovered"
     HEALTHY = "healthy"
     EXPIRING = "expiring"
+    EXPIRED = "expired"
     STALE = "stale"
     INVALID = "invalid"
     REVOKED = "revoked"
@@ -157,7 +158,7 @@ def classify_observation(
         raise ValueError("now must include a timezone")
     days_left = (expiry - current.astimezone(timezone.utc)).total_seconds() / 86400
     if days_left <= 0:
-        return LifecycleState.EXPIRING
+        return LifecycleState.EXPIRED
     if days_left <= warning_days:
         return LifecycleState.EXPIRING
     return LifecycleState.HEALTHY
