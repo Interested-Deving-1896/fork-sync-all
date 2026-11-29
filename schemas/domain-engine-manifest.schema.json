@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Domain Engine and Reusable Capability Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/engine"
+          },
+          {
+            "$ref": "#/$defs/capability"
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "base": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "owner",
+        "lifecycle",
+        "contract_version",
+        "safety_class"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lifecycle": {
+          "enum": [
+            "planned",
+            "partial",
+            "operational",
+            "blocked",
+            "deprecated"
+          ]
+        },
+        "contract_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "safety_class": {
+          "enum": [
+            "read_only",
+            "planned_mutation",
+            "mutation",
+            "protected_mutation"
+          ]
+        }
+      }
+    },
+    "engine": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "engine"
+            },
+            "provides": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "consumes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "implementation": {
+              "type": "object",
+              "properties": {
+                "entrypoint": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": true
+            },
+            "workflow_bindings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "missing",
+                      "planned",
+                      "partial",
+                      "operational",
+                      "blocked"
+                    ]
+                  },
+                  "workflow_file": {
+                    "type": "string"
+                  },
+                  "invocation": {
+                    "type": "string"
+                  },
+                  "verification": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "capability": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "contract"
+          ],
+          "properties": {
+            "kind": {
+              "const": "capability"
+            },
+            "contract": {
+              "type": "object",
+              "required": [
+                "inputs",
+                "outputs",
+                "errors",
+                "side_effects"
+              ],
+              "properties": {
+                "inputs": {
+                  "type": "array",
+                  "minItems": 1
+                },
+                "outputs": {
+                  "type": "array",
+                  "minItems": 1
+                },
+                "errors": {
+                  "type": "array",
+                  "minItems": 1
+                },
+                "side_effects": {
+                  "enum": [
+                    "none",
+                    "read_only",
+                    "declared"
+                  ]
+                }
+              },
+              "additionalProperties": true
+            },
+            "implementation_engines": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "consumer_engines": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    }
+  }
+}
