@@ -172,6 +172,7 @@ ALLOWED_WORKFLOWS=(
   "generate-notebooklm.yml"
   "generate-repo-descriptions.yml"
   "generate-sbom.yml"
+  "git-history-sync-engines.yml" # local read-only Git history/transport planner validation
   "git-platform-sync.yml"
   "gitbook-oss.yml"
   "hw-detect-ci.yml"
