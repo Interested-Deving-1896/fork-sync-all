@@ -50,7 +50,8 @@ def validate(registry, policies):
             errors.append(f"{where}.provider_id is invalid"); continue
         if pid in providers: errors.append(f"duplicate provider_id: {pid}")
         providers[pid] = p
-        if p.get("provider_type") not in PROVIDER_TYPES: errors.append(f"{where}.provider_type is invalid")
+        provider_type = p.get("provider_type")
+        if not isinstance(provider_type, str) or provider_type not in PROVIDER_TYPES: errors.append(f"{where}.provider_type is invalid")
         if not isinstance(p.get("host"), str) or not p["host"].strip() or "/" in p["host"] or "://" in p["host"]:
             errors.append(f"{where}.host must be a hostname, not a URL")
         if not isinstance(p.get("enabled"), bool): errors.append(f"{where}.enabled must be boolean")
@@ -72,14 +73,17 @@ def validate(registry, policies):
             seen.add(pid)
         if not isinstance(provider, str) or provider not in providers:
             errors.append(f"{where}.provider_id is not registered")
-        if policy.get("direction") not in DIRECTIONS: errors.append(f"{where}.direction is invalid")
-        if policy.get("authority") not in AUTHORITIES: errors.append(f"{where}.authority must be explicit")
+        direction = policy.get("direction")
+        if not isinstance(direction, str) or direction not in DIRECTIONS: errors.append(f"{where}.direction is invalid")
+        authority = policy.get("authority")
+        if not isinstance(authority, str) or authority not in AUTHORITIES: errors.append(f"{where}.authority must be explicit")
         scope = policy.get("object_scope")
         if not isinstance(scope, list) or not scope or any(not isinstance(x, str) or not x.strip() for x in scope) or len(scope) != len(set(scope)):
             errors.append(f"{where}.object_scope must be a non-empty unique string array")
         if not isinstance(policy.get("allow_mutation"), bool): errors.append(f"{where}.allow_mutation must be boolean")
         if policy.get("approval_required") is not True: errors.append(f"{where}.approval_required must be true")
-        if policy.get("conflict_strategy") not in CONFLICTS: errors.append(f"{where}.conflict_strategy must be reject or manual_review")
+        conflict_strategy = policy.get("conflict_strategy")
+        if not isinstance(conflict_strategy, str) or conflict_strategy not in CONFLICTS: errors.append(f"{where}.conflict_strategy must be reject or manual_review")
         if policy.get("allow_mutation") is True and policy.get("approval_required") is not True:
             errors.append(f"{where}: mutation without approval is forbidden")
         if isinstance(provider, str) and provider in providers and providers[provider].get("enabled") is not True:
