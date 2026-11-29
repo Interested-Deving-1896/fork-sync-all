@@ -34,7 +34,7 @@ This map is a source-level inventory, not a claim that every workflow has been e
 
 ## Shared core contract
 
-The three engines should use a versioned, provider-neutral operation envelope. A future schema should include at least:
+The three engines use a versioned, provider-neutral operation envelope defined in `schema/vendor-operation.schema.json` (JSON Schema 2020-12). The current contract covers identity/correlation, direction, provider capabilities, source and destination, authority, ownership policy, requested action, dry-run state, optional provenance, planned mutations, and execution bounds. It is a planning contract, not an execution authorization. Its required fields include:
 
 - `schema_version`, `operation_id`, `idempotency_key`, `correlation_id`
 - `direction`: `to_vendor`, `from_vendor`, or `serve_as_vendor`
@@ -46,9 +46,9 @@ The three engines should use a versioned, provider-neutral operation envelope. A
 - `checkpoint`, retry budget, timeout/resource bounds, and conflict strategy
 - `result`, structured status, timestamps, and redacted audit metadata
 
-The exact JSON/YAML schema should be introduced separately with schema validation and fixtures; this document does not pretend that such a schema already exists.
+The operation contract is currently consumed by `scripts/vendor-plan.py`, with an offline example in `config/vendor-operation.example.json` and tests in `tests/test_vendor_plan.py`. The planner is deliberately standard-library-only, accepts `dry_run: true` only, performs no network access or credential lookup, and emits `execution_enabled: false`. Its validation is a focused hand-written subset of the JSON Schema rather than a complete JSON Schema implementation; schema/validator parity remains follow-up work.
 
-## Required invariants
+## Implemented configuration foundation\n\nPR #1215 introduced the operation schema, offline dry-run planner, example operation, and planner tests. PR #1218 adds `schema/vendor-provider-registry.schema.json` and `schema/vendor-ownership-policy.schema.json`, disabled-by-default examples in `config/vendor-providers.example.json` and `config/vendor-ownership-policies.example.json`, and `scripts/vendor-config-validate.py` with regression tests. The provider examples contain no credentials and do not activate integrations. The validator is non-networked and reports `execution_enabled: false`.\n\nThe provider registry describes provider identity, host, capabilities, trust, enabled state, and optional protected credential references. Ownership policies bind a provider and object scope to an explicit direction, authority, mutation permission, approval requirement, and conflict strategy. These configuration contracts do not yet implement a live adapter, transfer, or provider mutation.\n\n## Required invariants
 
 1. **Canonical authority is explicit.** External vendor presence never makes that vendor authoritative for an FSA canonical repository.
 2. **No implicit write-back.** Vendor-to-FSA mutations require a registered source, explicit scope, policy approval, and appropriate protected credentials.
@@ -77,8 +77,8 @@ The shared core should be implemented once. The three directional engines should
 
 ## Phased delivery
 
-1. **Audit and contracts:** complete the workflow/registry inventory, define ownership vocabulary, threat model, and schema.
-2. **Read-only foundation:** provider registry, capability discovery, provenance records, deterministic dry-run plans, and fixture tests.
+1. **Audit and contracts:** initial workflow inventory and ownership vocabulary are documented; operation, provider-registry, and ownership-policy schemas now exist. Complete threat-model review and schema/validator parity.
+2. **Read-only foundation:** provider registry/policy configuration and deterministic dry-run planning exist; read-only adapter discovery, provenance records, and broader fixture tests remain.
 3. **Reference adapters:** first use existing GitHub/GitLab paths for one safe outbound and one safe inbound read-only/dry-run case.
 4. **Controlled mutations:** add approval-gated import/export with idempotency, checkpoints, conflict handling, compensation/rollback, and status checks.
 5. **FSA as Vendor:** expose a versioned catalog and artifact/repository contract behind verified authentication and authorization; add consumer conformance tests.
@@ -108,5 +108,5 @@ The shared core should be implemented once. The three directional engines should
 ## Related work
 
 - FSA issue #1205: Vendor Interoperability design and implementation tracking.
-- FSA PR #1203: API loopback containment (pending validation repair).
-- FSA PR #1204: UAA full vendor checkout fix (merged).
+- FSA PR #1203: API loopback containment (merged; host binding is loopback-restricted, but route-level authentication/authorization is not yet independently verified).
+- FSA PR #1204: UAA full vendor checkout fix (merged); PR #1207 corrected staged/untracked-file detection in the follow-up sync workflow.
