@@ -55,7 +55,7 @@ def _names(values: Any, field: str) -> list[str]:
         if isinstance(item, str):
             name = item
         elif isinstance(item, dict):
-            name = item.get("login") or item.get("username") or item.get("name")
+            name = item.get("login") or item.get("username") or item.get("name") or item.get("slug")
         else:
             name = None
         if not isinstance(name, str) or not name.strip():
@@ -65,6 +65,8 @@ def _names(values: Any, field: str) -> list[str]:
 
 
 def _state(value: Any) -> str:
+    if value == "opened":
+        return "open"
     if value not in {"open", "closed", "merged"}:
         raise AdapterError(f"unsupported or unknown provider lifecycle state: {value!r}")
     return value
