@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fsa.openos.dev/schemas/pr-mr-operation.schema.json",
+  "$id": "urn:fsa:schema:pr-mr-operation:1.0",
   "title": "FSA PR-MR interoperability operation",
   "type": "object",
   "additionalProperties": false,
