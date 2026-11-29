@@ -11,7 +11,7 @@ COMMIT = "a" * 40
 def fixture():
     return {
         "source": {"url": "https://github.com/example/project", "ref": "refs/heads/main", "commit": COMMIT},
-        "inventory": {"paths": ["pyproject.toml", "src/app.py", "bdfs/package-recipe.json"]},
+        "inventory": {"paths": ["package.json", "src/app.py", "bdfs/package-recipe.json"]},
         "recipe": {"path": "bdfs/package-recipe.json", "sha256": "b" * 64},
         "targets": [{"os": "linux", "distribution": "debian", "release": "stable", "architecture": "x86_64", "abi": "gnu", "formats": ["deb", "appimage"]}],
     }
@@ -49,7 +49,10 @@ class RepositoryPlanTests(unittest.TestCase):
         self.assertEqual(result["decision"], "blocked_unsupported_target")
         self.assertEqual(result["targets"][0]["status"], "unsupported_architecture")
     def test_conflicting_markers_remain_unknown(self):
-        kind, _ = planner.classify(["pyproject.toml", "action.yml"])
+        kind, _ = planner.classify(["package.json", "action.yml"])
+        self.assertEqual(kind, "unknown")
+    def test_generic_build_manifest_is_not_misclassified(self):
+        kind, _ = planner.classify(["pyproject.toml", "src/module.py"])
         self.assertEqual(kind, "unknown")
 
 if __name__ == "__main__":
