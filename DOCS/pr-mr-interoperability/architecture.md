@@ -1,6 +1,6 @@
 # GitHub Pull Request ↔ GitLab Merge Request Interoperability
 
-**Status:** contract and plan-only foundation. No live PR/MR synchronization is enabled.
+**Status:** versioned contract, deterministic plan-only planner, and fixture-driven read-only provider normalizers. No live PR/MR synchronization is enabled.
 
 ## Purpose
 
@@ -77,7 +77,7 @@ A counterpart's native approvals, checks, discussions, mergeability, and merge s
 ## Phased implementation
 
 1. **Contract and planner:** versioned schema, mapping policy, deterministic plan-only CLI, fixtures and regression tests.
-2. **Read-only adapters:** enumerate PRs/MRs and normalize provider responses; verify repository/branch identity.
+2. **Read-only adapters:** fixture-driven GitHub PR and GitLab MR response normalizers are implemented. They validate provider identity, repository path, branches, lifecycle state, and head SHA. They intentionally do not enumerate provider objects or make network requests; live read-only enumeration remains a separate integration step.
 3. **Controlled counterpart creation:** create draft counterparts on mapped branches, attach reciprocal identity markers, and persist checkpoints.
 4. **Metadata updates:** field ownership, identity resolution, label mapping, conflict detection and unsupported-field reports.
 5. **Lifecycle and discussion references:** conservative state mapping and comment/thread link preservation.
@@ -99,6 +99,6 @@ A counterpart's native approvals, checks, discussions, mergeability, and merge s
 
 ## Current implementation boundary
 
-This initial FSA change adds the contract and deterministic plan-only foundation. It does not yet create or update live PRs/MRs, subscribe to webhooks, synchronize comments, or alter `git-platform-sync`. Those capabilities remain gated on adapter fixtures, explicit mapping configuration, and a separately reviewed write path.
+This FSA change adds the contract, deterministic plan-only planner, and fixture-driven read-only normalizers for both providers. It does not yet enumerate live PRs/MRs, verify destination branch existence through provider APIs, create or update live counterparts, subscribe to webhooks, synchronize comments, or alter `git-platform-sync`. Those capabilities remain gated on explicit repository/branch mappings, provider read integration, and a separately reviewed write path.
 
 Related tracking: [FSA issue #1223](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1223).
