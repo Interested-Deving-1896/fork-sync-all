@@ -63,7 +63,7 @@ def audit_inventory(doc, today=None):
                 if days < 0: state, reason = "invalid", f"expired {abs(days)} days ago"
                 elif days <= int(doc.get("warn_days", 45)): state, reason = "expiring", f"expires in {days} days"
                 else: state, reason = "healthy", "available metadata checks passed"
-        if not complete and state == "healthy": state, reason = "unknown", "inventory coverage is incomplete"
+        if not complete and state in {"healthy", "expiring"}: state, reason = "unknown", "inventory coverage is incomplete"
         audited.append({"id": cid, "platform": rec["platform"], "host": rec["host"], "credential_type": rec["credential_type"], "owner": rec["owner"], "purpose": rec["purpose"], "consumers": rec["consumers"], "state": state, "reason": reason, "evidence_source": source, "evidence_observed_at": observed})
         if state == "expiring":
             plan.append({"credential_id": cid, "action": "review-and-prepare-renewal", "consumers": rec["consumers"], "blocked": False, "reason": reason})
