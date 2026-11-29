@@ -75,7 +75,8 @@ The capability descriptor may describe capabilities owned by:
 - FSA Dashboard (fsa-dashboard);
 - KDE Union (kde-union);
 - GitHub-Store (github-store);
-- KDE Discover (kde-discover);\n- BDFS Web Platform (bdfs), which owns browser/PWA runtime capability semantics.
+- KDE Discover (kde-discover);
+- BDFS Web Platform (bdfs), which owns browser/PWA runtime capability semantics.
 
 The owner field identifies the system that actually implements and remains authoritative for the capability. Dashboard and KDE Union may discover, present and route requests to these owners, but must not claim ownership or duplicate their business logic.
 
