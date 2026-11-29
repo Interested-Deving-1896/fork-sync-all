@@ -65,10 +65,10 @@ def audit_inventory(doc, today=None):
                 else: state, reason = "healthy", "available metadata checks passed"
         if not complete and state == "healthy": state, reason = "unknown", "inventory coverage is incomplete"
         audited.append({"id": cid, "platform": rec["platform"], "host": rec["host"], "credential_type": rec["credential_type"], "owner": rec["owner"], "purpose": rec["purpose"], "consumers": rec["consumers"], "state": state, "reason": reason, "evidence_source": source, "evidence_observed_at": observed})
-        if state != "healthy":
-            plan.append({"credential_id": cid, "action": "review-and-prepare-renewal", "consumers": rec["consumers"], "blocked": True, "reason": reason})
-        elif state == "expiring":
+        if state == "expiring":
             plan.append({"credential_id": cid, "action": "review-and-prepare-renewal", "consumers": rec["consumers"], "blocked": False, "reason": reason})
+        elif state != "healthy":
+            plan.append({"credential_id": cid, "action": "review-and-prepare-renewal", "consumers": rec["consumers"], "blocked": True, "reason": reason})
     states = ("healthy", "expiring", "stale", "invalid", "revoked", "unknown", "unsupported", "blocked")
     return {"schema_version": 1, "mode": "read-only-dry-run", "inventory_complete": complete, "mutation_performed": False, "credentials_audited": len(audited), "summary": {s: sum(x["state"] == s for x in audited) for s in states}, "credentials": audited, "renewal_plan": plan, "limitations": ["No provider authentication or secret-store access was performed.", "Provider-native capabilities require adapter-specific evidence.", "Credential creation, secret writes, consumer updates and revocation are not implemented."]}
 
