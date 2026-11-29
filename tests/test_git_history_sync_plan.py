@@ -31,7 +31,6 @@ class GitHistorySyncPlanTests(unittest.TestCase):
         git(self.source, "branch", "-M", "main")
         git(self.source, "remote", "add", "destination", str(self.destination))
         git(self.source, "push", "-q", "destination", "main")
-        git(self.destination, "branch", "-M", "main")
 
     def tearDown(self):
         self.tmp.cleanup()
