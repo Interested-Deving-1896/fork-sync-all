@@ -53,3 +53,21 @@ def test_rejects_mutation_without_approval(tmp_path):
     policies["policies"][0]["approval_required"] = False
     code, output = run(tmp_path, registry, policies)
     assert code == 1 and "approval_required must be true" in output
+
+def test_rejects_non_string_capability_without_crashing(tmp_path):
+    registry, policies = fixtures()
+    registry["providers"][0]["capabilities"] = ["read", {"unexpected": "object"}]
+    code, output = run(tmp_path, registry, policies)
+    assert code == 1 and "invalid or duplicate capabilities" in output
+
+def test_rejects_non_string_policy_id_without_crashing(tmp_path):
+    registry, policies = fixtures()
+    policies["policies"][0]["policy_id"] = {"unexpected": "object"}
+    code, output = run(tmp_path, registry, policies)
+    assert code == 1 and "policy_id is invalid" in output
+
+def test_rejects_non_string_provider_reference_without_crashing(tmp_path):
+    registry, policies = fixtures()
+    policies["policies"][0]["provider_id"] = ["gitlab-mirror"]
+    code, output = run(tmp_path, registry, policies)
+    assert code == 1 and "provider_id is not registered" in output
