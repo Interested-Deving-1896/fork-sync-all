@@ -1,8 +1,7 @@
 import json
 import unittest
-from datetime import datetime, timezone
 
-from parse_pr_gate_rate_limit import classify
+from scripts.parse_pr_gate_rate_limit import classify
 
 
 def response(remaining=500, reset=1790000000):
