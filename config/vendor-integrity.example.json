@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "run_id": "example-read-only-audit",
+  "authorities": [
+    {
+      "canonical_id": "repository:fork-sync-all",
+      "provider_id": "github-canonical"
+    }
+  ],
+  "observations": [
+    {
+      "object_id": "github-main",
+      "provider_id": "github-canonical",
+      "canonical_id": "repository:fork-sync-all",
+      "origin_id": "github:Interested-Deving-1896/fork-sync-all",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "operation_id": "sync-001",
+      "idempotency_key": "sync-key-001"
+    },
+    {
+      "object_id": "gitlab-main",
+      "provider_id": "gitlab-mirror",
+      "canonical_id": "repository:fork-sync-all",
+      "origin_id": "gitlab:openos-project/ops/fork-sync-all",
+      "parent_origin_ids": [
+        "github:Interested-Deving-1896/fork-sync-all"
+      ],
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "operation_id": "sync-001",
+      "idempotency_key": "sync-key-001"
+    }
+  ]
+}
