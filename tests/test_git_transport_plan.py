@@ -28,7 +28,8 @@ class GitTransportPlanTests(unittest.TestCase):
         }
 
     def test_preview_is_dry_run_and_lease_protected(self):
-        result = ENGINE.build_preview(self.plan, "origin", [])
+        self.plan["status"] = "manual_review"
+        result = ENGINE.build_preview(self.plan, "origin", ["refs/heads/main", "refs/heads/feature"])
         self.assertEqual(len(result["operations"]), 2)
         main = result["operations"][0]
         self.assertIn("--dry-run", main["argv"])
