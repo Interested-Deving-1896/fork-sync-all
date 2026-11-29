@@ -88,3 +88,21 @@ The Dashboard read model may normalize and display (when verified): canonical or
 KDE Union consumes the normalized read model and invokes only registered, user-consented handoff operations. It must not implement a second browser engine or PWA lifecycle. PWA open/install handoff is distinct from APK/DEB/RPM/AppImage/EXE/MSI/DMG/PKG package installation, and firmware/OS-update transaction flows remain separate.
 
 These are candidate descriptors, not assertions that provider adapters or runtime invocation paths are already implemented. Read-only discovery is the first integration milestone. Mutations remain disabled until the owning writer boundary and FSA #1011 authorization are proven end-to-end.
+
+
+## Default FSA presentation layer: KDE Union
+
+FSA's intended default GUI presentation provider is KDE Union, integrated through the shared Qt Quick application owned by #944. This is a presentation-layer choice, not a merger of engine ownership or business logic.
+
+- **KDE Union** supplies the default visual language, reusable components and presentation conventions where its actual package/runtime compatibility is verified.
+- **FSA Dashboard (#1200)** remains the canonical capability catalogue, read-model owner, navigation model and operation-routing surface.
+- **Accessibility (#1178)** remains the owner of accessibility policies, checks, findings and evidence. The Union-based client is itself an accessibility test target; use of a toolkit does not prove conformance.
+- **README and Documentation engines** retain content ownership, generation, preservation, validation, translation, build and publishing logic. The shared client presents their read models, previews and typed operations.
+- **#944** owns the shared Qt Quick application, view models and form-factor adaptation. CLI/TUI clients use the same API and capability contracts but do not depend on Qt or Union.
+- If Union is unavailable or incompatible on a verified target, use the documented Qt Quick/Kirigami fallback and report the actual provider in client diagnostics.
+
+The presentation-provider contract should version component/token mappings, accessibility semantics, navigation, responsive behavior, input modalities, localization, user preferences (including contrast and reduced motion), compatibility and fallback behavior separately from operation envelopes. A theme or component descriptor never grants permission to invoke an operation.
+
+The current `Interested-Deving-1896/union` repository README is a scaffold and does not establish a complete FSA application, API or runtime integration. Before making it a required dependency, verify its real exports, license, versioning, Qt/Kirigami compatibility and maintained package boundary. Do not move FSA APIs, capability registries, authorization, accessibility policy or documentation business logic into the styling library.
+
+Initial integration remains read-only. All mutations continue to require #1011 authorization at the owning engine's writer boundary.
