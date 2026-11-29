@@ -5,7 +5,9 @@ on:
     paths:
       - 'DOCS/git-history-transport/**'
       - 'schemas/git-sync-operation.schema.json'
+      - 'schemas/shared-sync-control-plane.schema.json'
       - 'scripts/git-history-sync-plan.py'
+      - 'scripts/validate-workflows.sh'
       - 'scripts/git-transport-plan.py'
       - 'tests/test_git_history_sync_plan.py'
       - 'tests/test_git_transport_plan.py'
@@ -29,7 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Validate schema JSON
-        run: python3 -m json.tool schemas/git-sync-operation.schema.json >/dev/null
+        run: |
+          python3 -m json.tool schemas/git-sync-operation.schema.json >/dev/null
+          python3 -m json.tool schemas/shared-sync-control-plane.schema.json >/dev/null
       - name: Compile planner
         run: python3 -m py_compile scripts/git-history-sync-plan.py scripts/git-transport-plan.py tests/test_git_history_sync_plan.py tests/test_git_transport_plan.py
       - name: Run local Git history tests
