@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "providers": [
+    {
+      "provider_id": "canonical-github",
+      "provider_type": "git",
+      "host": "github.com",
+      "enabled": false,
+      "capabilities": ["discover", "read"],
+      "trust_level": "trusted",
+      "notes": "Example only. Disabled until separately reviewed and explicitly enabled."
+    },
+    {
+      "provider_id": "gitlab-mirror",
+      "provider_type": "git",
+      "host": "gitlab.com",
+      "enabled": false,
+      "capabilities": ["discover", "read"],
+      "trust_level": "reviewed",
+      "notes": "Example mirror endpoint; no write capability is granted."
+    }
+  ]
+}
