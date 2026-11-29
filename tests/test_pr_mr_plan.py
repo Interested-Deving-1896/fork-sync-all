@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "pr-mr-plan.py"
 FIXTURE = ROOT / "tests" / "fixtures" / "pr-mr-plan-github-to-gitlab.json"
+REVERSE_FIXTURE = ROOT / "tests" / "fixtures" / "pr-mr-plan-gitlab-to-github.json"
 
 
 class PrMrPlannerTests(unittest.TestCase):
@@ -30,6 +31,15 @@ class PrMrPlannerTests(unittest.TestCase):
         self.assertEqual(plan["action"], "would_create_counterpart")
         self.assertTrue(plan["dry_run"])
         self.assertFalse(plan["execution_enabled"])
+        self.assertFalse(plan["mutation_performed"])
+
+    def test_gitlab_to_github_plan_is_dry_run(self):
+        payload = json.loads(REVERSE_FIXTURE.read_text(encoding="utf-8"))
+        result = self.run_plan(payload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = json.loads(result.stdout)
+        self.assertEqual(plan["direction"], "gitlab_to_github")
+        self.assertEqual(plan["action"], "would_create_counterpart")
         self.assertFalse(plan["mutation_performed"])
 
     def test_reverse_direction_requires_matching_platforms(self):
