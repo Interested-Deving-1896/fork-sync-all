@@ -95,3 +95,15 @@ Dashboard (#1200), KDE Union/shared Qt Quick (#944/#1211), CLI, TUI and Ad-Hoc (
 The first milestone is inventory, schemas, deterministic preview, validation and tests. Live mutation activation is disabled by default. A first execution slice may be enabled only after its exact writer is proven to enforce #1011 and tests cover denial, plan drift, expiry, replay, dry-run side effects, partial failure and independent postcondition verification.
 
 This document is a contract proposal. It is not evidence that the runtime engine, all writer adapters, or global enforcement already exist.
+
+## Read-only implementation milestone
+
+The initial implementation now includes:
+
+- `schema/mutation-request.schema.json`: versioned request shape with exact targets and no raw credential fields.
+- `scripts/mutations-plan.py`: deterministic SHA-256 plan generation with no network access, credential lookup, or provider writer calls.
+- `tests/test_mutations_plan.py`: tests for deterministic plans, required targets, idempotency, raw-secret rejection, missing input and refusal of non-dry-run requests.
+
+The planner reports `execution_enabled: false`, authorization `not_requested`, and provider writes / credential access / network access as false. It does not call #1011 and does not authorize execution; the #1011 integration and writer-boundary enforcement remain future work. This is an inert planning primitive, not a live Mutations Engine.
+
+The JSON Schema is a machine-readable contract; the current Python validator independently enforces the initial safety invariants. Full JSON Schema conformance, operation registry resolution, immutable persisted plans, expiry/freshness, concurrency/idempotency storage, audit linkage, and independent postcondition verification are not implemented by this milestone.
