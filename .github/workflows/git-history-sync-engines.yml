@@ -6,7 +6,9 @@ on:
       - 'DOCS/git-history-transport/**'
       - 'schemas/git-sync-operation.schema.json'
       - 'scripts/git-history-sync-plan.py'
+      - 'scripts/git-transport-plan.py'
       - 'tests/test_git_history_sync_plan.py'
+      - 'tests/test_git_transport_plan.py'
       - '.github/workflows/git-history-sync-engines.yml'
   push:
     branches: [main]
@@ -32,6 +34,8 @@ jobs:
       - name: Validate schema JSON
         run: python -m json.tool schemas/git-sync-operation.schema.json >/dev/null
       - name: Compile planner
-        run: python -m py_compile scripts/git-history-sync-plan.py tests/test_git_history_sync_plan.py
+        run: python -m py_compile scripts/git-history-sync-plan.py scripts/git-transport-plan.py tests/test_git_history_sync_plan.py tests/test_git_transport_plan.py
       - name: Run local Git history tests
         run: python -m unittest discover -s tests -p 'test_git_history_sync_plan.py' -v
+      - name: Run Git transport planner tests
+        run: python -m unittest discover -s tests -p 'test_git_transport_plan.py' -v
