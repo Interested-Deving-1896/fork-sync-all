@@ -1,22 +1,22 @@
 # Dashboard ↔ KDE Union integration contract
 
-**Status:** initial contract draft; not an implemented or enabled runtime integration.
+**Status:** contract and validation foundation; runtime discovery and invocation are not yet implemented or enabled.
 
 This contract supports two FSA-owned directional engines:
 
 - **Dashboard To KDE Union Engine** — exposes FSA Dashboard capability descriptors and read models to KDE Union clients.
 - **KDE Union To Dashboard Engine** — imports KDE Union capability descriptors for Dashboard discovery and presentation.
 
-Both adapters exchange the same versioned capability descriptor defined in capability-v1.schema.json. The descriptor identifies the owning engine, direction, interaction class, supported client surfaces/form factors, availability, operations, input schemas and authorization requirements.
+Both adapters exchange the same versioned capability descriptor defined in [capability-v1.schema.json](capability-v1.schema.json). Requests use [operation-envelope-v1.schema.json](operation-envelope-v1.schema.json). These schemas define interoperable metadata; they do not themselves authenticate a caller, authorize an operation, prevent replay, or execute anything.
 
 ## Trust and ownership
 
 1. Capability metadata is discovery information, not permission to execute.
-2. The engine named by owner.engine_id remains the authoritative implementation and source of truth for its operations.
+2. The engine named by `owner.engine_id` remains the authoritative implementation and source of truth for its operations.
 3. Clients must never call forge/provider APIs or execute shell commands directly.
-4. Mutation operations must pass through the FSA Global Authorization Gate (#1011) and the owning engine's actual writer boundary. The descriptor cannot grant or bypass authorization.
-5. Never put credentials, bearer tokens, secrets, private paths or other sensitive runtime data in capability descriptors or UI bundles.
-6. Unknown contract versions, unknown operations, invalid inputs, stale descriptors and unsupported targets fail closed.
+4. Mutation operations must pass through the FSA Global Authorization Gate (#1011) and the owning engine's actual writer boundary. A descriptor or request field cannot grant or bypass authorization.
+5. Never put credentials, bearer tokens, secrets, private paths or other sensitive runtime data in capability descriptors, operation envelopes or UI bundles.
+6. Unknown contract versions, unknown operations, invalid inputs, stale descriptors, expired requests and unsupported targets fail closed.
 7. The Dashboard capability catalogue (#1200) remains the single FSA catalogue. KDE Union is an external consumer/provider of capabilities, not a second FSA registry.
 
 ## Directional flow
@@ -37,20 +37,16 @@ Both adapters exchange the same versioned capability descriptor defined in capab
 4. Invocation is routed to the owning KDE Union adapter/service boundary, never to arbitrary client-provided URLs or commands.
 5. Dashboard receives a correlated result and renders status/evidence without claiming ownership of the operation.
 
-## Operation envelope requirements
+## Operation envelope
 
-The capability schema describes operation inputs. The runtime request/response envelope must additionally carry:
+The request envelope requires stable request and correlation UUIDs, capability/operation IDs, an explicit owner and target, typed input, creation/expiry timestamps, execution mode and an authorization decision object.
 
-- contract version and stable operation ID;
-- immutable request/correlation ID;
-- exact target identity and validated input;
-- creation and expiry timestamps;
-- idempotency key where applicable;
-- dry-run/preview intent;
-- authorization decision reference for mutations;
-- execution state, result, audit reference and verification evidence.
+- Read-only requests declare authorization as not required.
+- Mutation requests declare the Global Authorization Gate as required.
+- A mutation in `execute` mode additionally requires an approved decision reference, a SHA-256 immutable plan digest and an idempotency key.
+- A mutation may be previewed without exposing an executable writer path; preview is not approval to execute.
 
-The operation envelope is a separate runtime contract and must be specified before invocation adapters are enabled. Do not infer authorization from a UI action, user prompt, descriptor field or client identity alone.
+The schema validates shape and required fields only. Runtime code must still verify that the request has not expired, that `expires_at` is after `created_at`, that the UUID/idempotency key has not been replayed, that the owner/capability/operation/target/input match the current registered descriptor, and that the authorization decision is valid, unexpired and bound to the exact plan and target. The writer must re-check authorization immediately before mutation. No invocation adapter is enabled by adding this schema.
 
 ## Form factors
 
@@ -58,25 +54,24 @@ Desktop, Bigscreen, Mobile and Nano are capability profiles, not proof of runtim
 
 ## Implementation sequence
 
-1. Validate this schema and add positive/negative fixtures.
+1. Validate both schemas and positive/negative fixtures.
 2. Inventory the actual KDE Union exported interfaces and FSA Dashboard/API integration points.
 3. Implement capability discovery in both directions with read-only operations only.
 4. Add the shared Qt Quick view-model/client integration and compatibility negotiation.
-5. Specify and test the operation envelope, correlation, expiry, replay protection and error model.
+5. Implement and test request lifecycle enforcement: expiry, replay protection, owner/target/input binding, correlation and errors.
 6. Integrate #1011 at each actual mutation writer boundary; only then expose mutation operations.
 7. Add CI contract tests for version mismatch, invalid schemas, stale/offline providers, unsupported form factors, duplicate requests, denied authorization and partial failures.
 
-Related: #944, #1011, #1129, #1144 and #1200.
-
+Related: #944, #1011, #1129, #1144, #1200, #1211 and #1229.
 
 ## Federated domain capability owners
 
 The capability descriptor may describe capabilities owned by:
-- FSA Dashboard (fsa-dashboard);
-- KDE Union (kde-union);
-- GitHub-Store (github-store);
-- KDE Discover (kde-discover);
-- BDFS Web Platform (bdfs), which owns browser/PWA runtime capability semantics.
+- FSA Dashboard (`fsa-dashboard`);
+- KDE Union (`kde-union`);
+- GitHub-Store (`github-store`);
+- KDE Discover (`kde-discover`);
+- BDFS Web Platform (`bdfs`), which owns browser/PWA runtime capability semantics.
 
 The owner field identifies the system that actually implements and remains authoritative for the capability. Dashboard and KDE Union may discover, present and route requests to these owners, but must not claim ownership or duplicate their business logic.
 
@@ -92,4 +87,4 @@ The Dashboard read model may normalize and display (when verified): canonical or
 
 KDE Union consumes the normalized read model and invokes only registered, user-consented handoff operations. It must not implement a second browser engine or PWA lifecycle. PWA open/install handoff is distinct from APK/DEB/RPM/AppImage/EXE/MSI/DMG/PKG package installation, and firmware/OS-update transaction flows remain separate.
 
-These are candidate descriptors, not assertions that the provider adapters or runtime invocation paths are already implemented. Read-only discovery is the first integration milestone. Mutations remain disabled until the owning writer boundary and FSA #1011 authorization are proven end-to-end.
+These are candidate descriptors, not assertions that provider adapters or runtime invocation paths are already implemented. Read-only discovery is the first integration milestone. Mutations remain disabled until the owning writer boundary and FSA #1011 authorization are proven end-to-end.
