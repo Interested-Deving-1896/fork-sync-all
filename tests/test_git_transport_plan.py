@@ -22,6 +22,8 @@ class GitTransportPlanTests(unittest.TestCase):
                  "source_sha": SHA_B, "expected_old_sha": None},
                 {"ref": "refs/heads/stable", "action": "no_op",
                  "source_sha": SHA_A, "expected_old_sha": SHA_A},
+                {"ref": "refs/heads/unsafe", "action": "manual_review",
+                 "source_sha": SHA_B, "expected_old_sha": SHA_A},
             ],
         }
 
@@ -45,7 +47,7 @@ class GitTransportPlanTests(unittest.TestCase):
 
     def test_unreviewed_action_is_rejected(self):
         with self.assertRaises(ValueError):
-            ENGINE.build_preview(self.plan, "origin", ["refs/heads/stable", "refs/heads/feature"])
+            ENGINE.build_preview(self.plan, "origin", ["refs/heads/unsafe"])
 
     def test_remote_url_is_rejected(self):
         with self.assertRaises(ValueError):
