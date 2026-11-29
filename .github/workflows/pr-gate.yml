@@ -48,34 +48,27 @@ jobs:
           MIN_QUOTA: "400"
         run: |
           # ── Quota check ──────────────────────────────────────────────────
-          rate_json=$(curl -sf \
+          rate_file=$(mktemp)
+          trap 'rm -f "$rate_file"' EXIT
+          if http_status=$(curl --silent --show-error --output "$rate_file" \
+            --write-out '%{http_code}' \
+            --connect-timeout 10 --max-time 20 \
             -H "Authorization: token ${GH_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/rate_limit" || echo '{}')
-
-          remaining=$(echo "$rate_json" | python3 -c \
-            "import sys,json; print(json.load(sys.stdin).get('resources',{}).get('core',{}).get('remaining',0))" \
-            2>/dev/null || echo 0)
-
-          reset_at=$(echo "$rate_json" | python3 -c \
-            "import sys,json; from datetime import datetime,timezone; \
-             r=json.load(sys.stdin).get('resources',{}).get('core',{}).get('reset',0); \
-             print(datetime.fromtimestamp(r,tz=timezone.utc).strftime('%H:%M UTC') if r else 'unknown')" \
-            2>/dev/null || echo "unknown")
-
-          echo "quota_remaining=${remaining}" >> "$GITHUB_OUTPUT"
-          echo "quota_reset=${reset_at}" >> "$GITHUB_OUTPUT"
-
-          if [[ "${remaining}" -lt "${MIN_QUOTA}" ]]; then
-            echo "healthy=false" >> "$GITHUB_OUTPUT"
-            echo "reason=quota" >> "$GITHUB_OUTPUT"
-            echo "[pr-gate] Quota too low: ${remaining} < ${MIN_QUOTA} (resets ${reset_at})" >&2
+            "https://api.github.com/rate_limit"); then
+            curl_exit=0
           else
-            echo "healthy=true" >> "$GITHUB_OUTPUT"
-            echo "reason=ok" >> "$GITHUB_OUTPUT"
-            echo "[pr-gate] Quota OK: ${remaining} remaining" >&2
+            curl_exit=$?
           fi
 
+          # Unknown/API failure is distinct from confirmed low quota and remains fail-closed.
+          python3 scripts/parse-pr-gate-rate-limit.py \
+            --http-status "${http_status:-}" \
+            --curl-exit "$curl_exit" \
+            --body "$rate_file" \
+            --min-quota "$MIN_QUOTA" >> "$GITHUB_OUTPUT"
+
+          python3 -m unittest discover -s tests -p 'test_pr_gate_rate_limit.py'
       - name: Post degraded-system comment
         if: steps.health.outputs.healthy == 'false'
         env:
@@ -109,7 +102,7 @@ jobs:
           else:
               msg = (
                   '> [!WARNING]\n'
-                  '> **PR Gate blocked — system degraded**\n'
+                  '> **PR Gate blocked — API health unavailable**\n'
                   '>\n'
                   '> This is an infrastructure constraint, not a problem with your PR.\n'
                   '> CI will re-run automatically once the system recovers.'
@@ -130,16 +123,18 @@ jobs:
               if 'PR Gate blocked' in c.get('body',''):
                   print('exists')
                   break
-          " 2>/dev/null || echo "")
+          " 2>/dev/null || true)
 
           if [[ "$existing" != "exists" ]]; then
-            curl -sf -X POST \
+            if ! curl -sf -X POST \
               -H "Authorization: token ${GH_TOKEN}" \
               -H "Accept: application/vnd.github+json" \
               -H "Content-Type: application/json" \
               -d "$body" \
               "https://api.github.com/repos/${REPO}/issues/${PR_NUMBER}/comments" \
-              > /dev/null
+              > /dev/null; then
+              echo "[pr-gate] Warning: degraded-system comment could not be posted; preserving gate result" >&2
+            fi
           fi
 
       - name: Fail gate on degraded system
