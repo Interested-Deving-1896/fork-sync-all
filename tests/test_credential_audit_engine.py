@@ -9,7 +9,7 @@ ENGINE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ENGINE)
 
 def record(**changes):
-    r = {"id":"cred-1","platform":"github","host":"github.com","credential_type":"fine_grained_pat","owner":"automation","purpose":"sync","consumers":["repo-a"],"expires_at":"2027-01-01","evidence":{"source":"fixture","observed_at":"2026-11-29","freshness_days":7,"authentication":"valid","permissions":"verified"}}
+    r = {"id":"cred-1","platform":"github","host":"github.com","credential_type":"fine_grained_pat","owner":"automation","purpose":"sync","consumers":["repo-a"],"expires_at":"2027-06-01","evidence":{"source":"fixture","observed_at":"2026-11-29","freshness_days":7,"authentication":"valid","permissions":"verified"}}
     r.update(changes)
     return r
 
