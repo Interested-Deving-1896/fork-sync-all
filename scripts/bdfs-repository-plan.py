@@ -15,8 +15,9 @@ COMMIT_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 FORMATS = {"apk", "android-apk", "exe", "msi", "dmg", "pkg", "deb", "rpm", "appimage", "oci", "dwarfs", "tar", "tar.zst"}
 ARCHES = {"x86_64", "aarch64", "riscv64", "i386", "armv7", "universal", "unknown"}
 MARKERS = {
-    "application": {"pyproject.toml", "package.json", "Cargo.toml", "go.mod", "CMakeLists.txt", "meson.build"},
-    "library": {"Cargo.toml", "go.mod", "setup.py", "pyproject.toml"},
+    "application": {"package.json", "CMakeLists.txt", "meson.build"},
+    # Generic manifests such as pyproject.toml, Cargo.toml and go.mod do not
+    # distinguish an application from a library; require explicit_kind.
     "integration": {"action.yml", "action.yaml", "plugin.yml", "plugin.yaml"},
     "environment": {"environment.yml", "devcontainer.json", "Dockerfile", "Containerfile"},
     "tool": {"Makefile", "justfile"},
