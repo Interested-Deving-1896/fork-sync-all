@@ -25,7 +25,10 @@ def capability(**overrides):
 def manifest(*entries): return {"schema_version":1,"entries":list(entries)}
 
 def test_reusable_capability_many_to_many_contract_is_valid():
-    assert MODULE.validate_manifest(manifest(engine(), capability())) == []
+    provider = engine()
+    consumer = engine(id="workflow.adapter", provides=[], consumes=["semantic.interpretation-consistency"])
+    shared = capability(consumer_engines=["repo.audit", "workflow.adapter"])
+    assert MODULE.validate_manifest(manifest(provider, consumer, shared)) == []
 
 def test_duplicate_ids_are_rejected():
     assert any("duplicate entry id" in e for e in MODULE.validate_manifest(manifest(engine(), engine())))
