@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "operation_id": "pr-mr-demo-0001",
+  "direction": "github_to_gitlab",
+  "mode": "plan",
+  "dry_run": true,
+  "source": {
+    "platform": "github",
+    "host": "https://github.com",
+    "namespace": "Interested-Deving-1896",
+    "repository": "fork-sync-all",
+    "object_number": 1223,
+    "url": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1223",
+    "title": "Example review change",
+    "description": "Plan-only fixture.",
+    "state": "open",
+    "draft": true,
+    "source_branch": "feature/example",
+    "target_branch": "main",
+    "source_repository": "Interested-Deving-1896/fork-sync-all",
+    "target_repository": "Interested-Deving-1896/fork-sync-all",
+    "head_sha": "0123456789abcdef0123456789abcdef01234567",
+    "base_sha": "abcdef0123456789abcdef0123456789abcdef01",
+    "labels": [
+      "engine"
+    ],
+    "assignees": [],
+    "reviewers": [],
+    "milestone": null,
+    "extensions": {}
+  },
+  "destination": {
+    "platform": "gitlab",
+    "host": "https://gitlab.com",
+    "namespace": "openos-project/ops",
+    "repository": "fork-sync-all",
+    "project_id": 83526937,
+    "source_branch": "feature/example",
+    "target_branch": "main",
+    "existing_object_number": null,
+    "counterpart_url": null
+  },
+  "policy": {
+    "authority": "github_canonical",
+    "allow_create": false,
+    "allow_update": false,
+    "field_ownership": {
+      "title": "source",
+      "description": "source",
+      "draft": "source",
+      "state": "manual",
+      "labels": "manual",
+      "reviewers": "manual"
+    },
+    "lifecycle_policy": "annotate_only"
+  },
+  "provenance": {
+    "source_url": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1223",
+    "source_object_number": 1223,
+    "source_head_sha": "0123456789abcdef0123456789abcdef01234567",
+    "observed_at": "2026-11-29T01:25:33Z",
+    "correlation_id": "fsa-pr-mr-0001",
+    "idempotency_key": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "policy_version": "0.1"
+  }
+}
