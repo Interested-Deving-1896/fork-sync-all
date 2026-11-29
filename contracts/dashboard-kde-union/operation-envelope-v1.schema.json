@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.dev/schemas/dashboard-kde-union/operation-envelope-v1.schema.json",
+  "title": "FSA Dashboard and KDE Union Operation Request Envelope",
+  "description": "Typed, target-bound request metadata for a registered capability operation. Schema validity is necessary but never substitutes for runtime authorization, expiry, replay, ownership, or writer-boundary checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "request_id",
+    "correlation_id",
+    "capability_id",
+    "operation_id",
+    "owner",
+    "interaction",
+    "target",
+    "input",
+    "created_at",
+    "expires_at",
+    "execution_mode",
+    "authorization"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "capability_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$",
+      "maxLength": 160
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$",
+      "maxLength": 160
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine_id", "product"],
+      "properties": {
+        "engine_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9-]+)+$",
+          "maxLength": 160
+        },
+        "product": {
+          "enum": ["fsa-dashboard", "kde-union", "github-store", "kde-discover", "bdfs"]
+        }
+      }
+    },
+    "interaction": {
+      "enum": ["read-only", "mutation"]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource_type", "resource_id"],
+      "properties": {
+        "resource_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "resource_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "source_ref": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "description": "Operation-specific input; validate against the input_schema in the registered capability descriptor."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256
+    },
+    "execution_mode": {
+      "enum": ["preview", "execute"]
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gate", "required", "decision"],
+      "properties": {
+        "gate": {
+          "const": "fsa.global-authorization-gate"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "decision": {
+          "enum": ["not-required", "approved", "denied"]
+        },
+        "decision_ref": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "plan_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "interaction": { "const": "read-only" }
+        },
+        "required": ["interaction"]
+      },
+      "then": {
+        "properties": {
+          "authorization": {
+            "properties": {
+              "required": { "const": false },
+              "decision": { "const": "not-required" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "interaction": { "const": "mutation" }
+        },
+        "required": ["interaction"]
+      },
+      "then": {
+        "properties": {
+          "authorization": {
+            "properties": {
+              "required": { "const": true }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "execution_mode": { "const": "execute" },
+          "interaction": { "const": "mutation" }
+        },
+        "required": ["execution_mode", "interaction"]
+      },
+      "then": {
+        "properties": {
+          "authorization": {
+            "required": ["decision_ref", "plan_digest"],
+            "properties": {
+              "decision": { "const": "approved" }
+            }
+          },
+          "idempotency_key": { "type": "string", "minLength": 16 }
+        },
+        "required": ["idempotency_key"]
+      }
+    }
+  ]
+}
