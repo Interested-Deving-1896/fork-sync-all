@@ -106,6 +106,17 @@ class GitHistorySyncPlanTests(unittest.TestCase):
         self.assertEqual(main["action"], "manual_review")
 
 
+
+    def test_identical_tree_with_different_commit_history_is_conflict(self):
+        tree = git(self.source, "rev-parse", "refs/heads/main^{tree}")
+        alternate = git(self.destination, "commit-tree", tree, "-m", "same tree, different history")
+        git(self.destination, "update-ref", "refs/heads/main", alternate)
+        source, destination = self.inventories()
+        self.assertNotEqual(source["history_digest"], destination["history_digest"])
+        result = ENGINE.plan(source, destination, self.policy())
+        main = next(x for x in result["operations"] if x["ref"] == "refs/heads/main")
+        self.assertEqual(main["action"], "conflict")
+
     def test_equal_refs_with_shallow_history_are_not_fully_verified(self):
         source, destination = self.inventories()
         source["shallow"] = True
