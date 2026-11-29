@@ -15,6 +15,7 @@ def valid_descriptor(owner_product: str) -> dict:
         "kde-union": "kde.union",
         "github-store": "github.store",
         "kde-discover": "kde.discover",
+        "bdfs": "bdfs.web-platform",
         "unknown-provider": "unknown.provider",
     }[owner_product]
     return {
@@ -69,6 +70,21 @@ class DashboardKdeUnionContractTests(unittest.TestCase):
 
     def test_kde_discover_provider_owner_is_valid(self):
         self.validator.validate(valid_descriptor("kde-discover"))
+
+    def test_bdfs_owned_pwa_resource_is_valid(self):
+        descriptor = valid_descriptor("bdfs")
+        descriptor["capability_id"] = "bdfs.web-platform.pwa.inspect"
+        descriptor["owner"]["engine_id"] = "bdfs.web-platform"
+        descriptor["owner"]["source_ref"] = "https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/issues/89"
+        descriptor["name"] = "PWA capability inspection"
+        descriptor["resource_type"] = "pwa"
+        self.validator.validate(descriptor)
+
+    def test_unknown_resource_type_is_rejected(self):
+        descriptor = valid_descriptor("bdfs")
+        descriptor["resource_type"] = "native-apk-pwa"
+        with self.assertRaises(ValidationError):
+            self.validator.validate(descriptor)
 
     def test_unknown_owner_is_rejected(self):
         descriptor = valid_descriptor("unknown-provider")
