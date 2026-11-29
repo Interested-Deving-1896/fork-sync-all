@@ -37,7 +37,7 @@ def test_unknown_capability_and_engine_references_are_rejected():
     assert any("unknown engine" in e for e in errors)
 
 def test_operational_engine_requires_entrypoint_and_real_binding():
-    value = engine(lifecycle="operational",implementation={"entrypoint":"scripts/audit.py"},
+    value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
                    workflow_bindings=[{"status":"planned"}])
     errors = MODULE.validate_manifest(manifest(value))
     assert any("no operational workflow binding" in e for e in errors)
