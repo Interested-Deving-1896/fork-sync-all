@@ -108,7 +108,7 @@ jobs:
                   '> **PR Gate blocked — API health unavailable**\n'
                   '>\n'
                   '> This is an infrastructure constraint, not a problem with your PR.\n'
-                  '> CI will re-run automatically once the system recovers.'
+                  '> Retry the gate once GitHub API access is restored.'
               )
 
           print(json.dumps({'body': msg}))
