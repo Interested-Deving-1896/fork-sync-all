@@ -10,11 +10,18 @@ SCHEMA_PATH = ROOT / "contracts/dashboard-kde-union/capability-v1.schema.json"
 
 
 def valid_descriptor(owner_product: str) -> dict:
+    owner_prefix = {
+        "fsa-dashboard": "fsa.dashboard",
+        "kde-union": "kde.union",
+        "github-store": "github.store",
+        "kde-discover": "kde.discover",
+        "unknown-provider": "unknown.provider",
+    }[owner_product]
     return {
         "contract_version": "1.0.0",
-        "capability_id": f"{owner_product}.catalog.discover",
+        "capability_id": f"{owner_prefix}.catalog.discover",
         "owner": {
-            "engine_id": f"{owner_product}.catalog",
+            "engine_id": f"{owner_prefix}.catalog",
             "product": owner_product,
             "source_ref": "sha256:" + "a" * 64,
         },
@@ -27,7 +34,7 @@ def valid_descriptor(owner_product: str) -> dict:
         "supported_form_factors": ["desktop", "mobile"],
         "operations": [
             {
-                "operation_id": f"{owner_product}.catalog.search",
+                "operation_id": f"{owner_prefix}.catalog.search",
                 "name": "Search catalog",
                 "interaction": "read-only",
                 "input_schema": {
