@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fsa:schema:git-sync-operation:1.0",
+  "title": "FSA Git Synchronization Operation",
+  "description": "Provider-neutral contract for read-only history analysis and future policy-gated Git transport.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation_id", "idempotency_key", "direction", "mode", "dry_run", "apply", "authority", "source", "destination", "refspecs", "policy", "history", "status"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "operation_id": { "type": "string", "minLength": 1 },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "idempotency_key": { "type": "string", "minLength": 1 },
+    "direction": { "enum": ["source_to_destination", "destination_to_source", "read_only"] },
+    "mode": { "enum": ["inventory", "plan", "fetch", "push", "verify"] },
+    "dry_run": { "type": "boolean" },
+    "apply": { "type": "boolean" },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "allowed_directions"],
+      "properties": {
+        "owner": { "type": "string", "minLength": 1 },
+        "allowed_directions": { "type": "array", "items": { "enum": ["source_to_destination", "destination_to_source"] }, "uniqueItems": true },
+        "policy_version": { "type": "string" }
+      }
+    },
+    "source": { "$ref": "#/$defs/endpoint" },
+    "destination": { "$ref": "#/$defs/endpoint" },
+    "refspecs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_ref", "destination_ref", "expected_old_sha"],
+        "properties": {
+          "source_ref": { "type": "string", "pattern": "^refs/" },
+          "destination_ref": { "type": "string", "pattern": "^refs/" },
+          "source_sha": { "type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+          "expected_old_sha": { "type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+          "operation": { "enum": ["create", "fast_forward", "no_op", "manual_review", "conflict"] }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow_create_refs", "allow_create_tags", "allow_non_fast_forward", "allow_delete_refs"],
+      "properties": {
+        "allow_create_refs": { "type": "boolean" },
+        "allow_create_tags": { "type": "boolean" },
+        "allow_non_fast_forward": { "const": false },
+        "allow_delete_refs": { "const": false },
+        "approved_by": { "type": "string" },
+        "approval_reference": { "type": "string" }
+      }
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["object_format", "source_digest", "destination_digest", "source_shallow", "destination_shallow"],
+      "properties": {
+        "object_format": { "enum": ["sha1", "sha256", "unknown"] },
+        "source_digest": { "type": ["string", "null"] },
+        "destination_digest": { "type": ["string", "null"] },
+        "source_shallow": { "type": "boolean" },
+        "destination_shallow": { "type": "boolean" },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lfs": { "enum": ["verified", "not_present", "unknown", "not_checked"] },
+            "submodules": { "enum": ["verified", "not_present", "unknown", "not_checked"] },
+            "notes": { "enum": ["verified", "not_present", "unknown", "not_checked"] },
+            "signatures": { "enum": ["verified", "not_present", "unknown", "not_checked"] }
+          }
+        }
+      }
+    },
+    "credentials": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_credential_ref": { "type": "string" },
+        "destination_credential_ref": { "type": "string" }
+      }
+    },
+    "checkpoint": { "type": ["object", "null"] },
+    "status": { "enum": ["planned", "in_progress", "succeeded", "failed", "manual_review", "conflict"] },
+    "provenance": { "type": "object" }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "host", "repository"],
+      "properties": {
+        "platform": { "type": "string", "minLength": 1 },
+        "host": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string" },
+        "repository": { "type": "string", "minLength": 1 },
+        "remote_name": { "type": "string" },
+        "inventory_digest": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
