@@ -6,8 +6,12 @@ on:
       - "DOCS/pr-mr-interoperability/**"
       - "schemas/pr-mr-operation.schema.json"
       - "scripts/pr-mr-plan.py"
+      - "scripts/pr-mr-adapters.py"
       - "tests/test_pr_mr_plan.py"
+      - "tests/test_pr_mr_adapters.py"
       - "tests/fixtures/pr-mr-plan-github-to-gitlab.json"
+      - "tests/fixtures/pr-mr-github-pr.json"
+      - "tests/fixtures/pr-mr-gitlab-mr.json"
       - ".github/workflows/pr-mr-contract.yml"
   workflow_dispatch:
 
@@ -24,8 +28,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate planner syntax
-        run: python -m py_compile scripts/pr-mr-plan.py tests/test_pr_mr_plan.py
+        run: python -m py_compile scripts/pr-mr-plan.py scripts/pr-mr-adapters.py tests/test_pr_mr_plan.py tests/test_pr_mr_adapters.py
       - name: Run plan-only regression tests
-        run: python -m unittest discover -s tests -p 'test_pr_mr_plan.py' -v
+        run: python -m unittest discover -s tests -p 'test_pr_mr_*.py' -v
       - name: Validate operation schema JSON
         run: python -m json.tool schemas/pr-mr-operation.schema.json > /dev/null
