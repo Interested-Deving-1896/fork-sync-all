@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ class DashboardKdeUnionContractTests(unittest.TestCase):
 
     def test_unknown_owner_is_rejected(self):
         descriptor = valid_descriptor("unknown-provider")
-        with self.assertRaises(Exception):
+        with self.assertRaises(ValidationError):
             self.validator.validate(descriptor)
 
     def test_mutation_without_global_authorization_is_rejected(self):
