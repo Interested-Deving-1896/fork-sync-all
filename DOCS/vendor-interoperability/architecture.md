@@ -110,3 +110,15 @@ The shared core should be implemented once. The three directional engines should
 - FSA issue #1205: Vendor Interoperability design and implementation tracking.
 - FSA PR #1203: API loopback containment (pending validation repair).
 - FSA PR #1204: UAA full vendor checkout fix (merged).
+
+## Cross-cutting collaboration-object interoperability
+
+The **PR/MR Interoperability Engine** is a collaboration-object adapter shared by the vendor interoperability subsystem. It maps GitHub Pull Requests and GitLab Merge Requests in both directions using a normalized operation contract. It is not a repository/ref transport and must not be folded into `git-platform-sync`.
+
+- Contract: [PR/MR interoperability architecture](../pr-mr-interoperability/architecture.md)
+- Schema: [pr-mr-operation.schema.json](../../schemas/pr-mr-operation.schema.json)
+- Planner: [scripts/pr-mr-plan.py](../../scripts/pr-mr-plan.py)
+- Tracking: [FSA issue #1223](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1223)
+
+The first implementation slice is plan-only. Provider API adapters, counterpart writes, webhook orchestration, lifecycle propagation, and discussion synchronization are not enabled. The engine inherits the vendor subsystem's canonical-authority, dry-run, provenance, idempotency, and fail-closed requirements. For FSA-owned repositories, GitHub remains canonical; GitLab-originated work can only become a candidate GitHub PR, never a direct write to canonical `main`.
+
