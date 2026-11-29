@@ -67,3 +67,20 @@ Desktop, Bigscreen, Mobile and Nano are capability profiles, not proof of runtim
 7. Add CI contract tests for version mismatch, invalid schemas, stale/offline providers, unsupported form factors, duplicate requests, denied authorization and partial failures.
 
 Related: #944, #1011, #1129, #1144 and #1200.
+
+
+## Federated domain capability owners
+
+The capability descriptor may describe capabilities owned by:
+- FSA Dashboard (fsa-dashboard);
+- KDE Union (kde-union);
+- GitHub-Store (github-store);
+- KDE Discover (kde-discover).
+
+The owner field identifies the system that actually implements and remains authoritative for the capability. Dashboard and KDE Union may discover, present and route requests to these owners, but must not claim ownership or duplicate their business logic.
+
+Initial GitHub-Store capability candidates are read-only release/repository discovery, asset metadata and format detection, publisher/source provenance, favorites where implemented, update availability, integrity evidence, and target-specific installer handoff descriptors.
+
+Initial KDE Discover capability candidates are backend/resource discovery, application metadata/search/categories, installed/updateable state and transaction status/results. Keep application package backends distinct from firmware (fwupd) and OS/system-image (systemd-sysupdate) operations; reviews are data-only and DummyBackend is test-only.
+
+These are candidate descriptors, not assertions that the provider adapters or runtime invocation paths are already implemented. Read-only discovery is the first integration milestone. Mutations remain disabled until the owning writer boundary and FSA #1011 authorization are proven end-to-end.
