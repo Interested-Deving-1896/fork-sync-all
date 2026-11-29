@@ -106,5 +106,15 @@ class GitHistorySyncPlanTests(unittest.TestCase):
         self.assertEqual(main["action"], "manual_review")
 
 
+    def test_equal_refs_with_shallow_history_are_not_fully_verified(self):
+        source, destination = self.inventories()
+        source["shallow"] = True
+        destination["shallow"] = True
+        result = ENGINE.plan(source, destination, self.policy())
+        self.assertEqual(result["status"], "manual_review")
+        self.assertEqual(result["history_verification"], "incomplete_shallow_history")
+        self.assertEqual(source["coverage"]["object_payloads"], "not_checked")
+
+
 if __name__ == "__main__":
     unittest.main()
