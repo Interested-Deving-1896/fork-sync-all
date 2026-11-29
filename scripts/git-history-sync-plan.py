@@ -59,6 +59,9 @@ def inventory(repo: str) -> dict[str, Any]:
         "schema_version": SCHEMA_VERSION, "repository": str(Path(root).resolve()),
         "bare": bare, "shallow": shallow, "object_format": object_format,
         "refs": refs, "commit_graph": graph,
+        "coverage": {"refs": "verified", "commit_graph": "verified", "object_payloads": "not_checked",
+                     "lfs": "not_checked", "submodules": "not_checked", "notes": "not_checked",
+                     "signatures": "not_checked"},
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     payload["history_digest"] = hashlib.sha256(canonical).hexdigest()
@@ -115,13 +118,17 @@ def plan(source: dict[str, Any], destination: dict[str, Any], policy: dict[str, 
         else:
             operations.append({**base, "action": "manual_review", "reason": "ancestry_not_proven_by_inventory"})
     actions = {item["action"] for item in operations}
-    status = "conflict" if "conflict" in actions else "manual_review" if "manual_review" in actions else "planned"
+    incomplete = bool(source.get("shallow") or destination.get("shallow"))
+    status = "conflict" if "conflict" in actions else "manual_review" if "manual_review" in actions or incomplete else "planned"
     return {
         "schema_version": SCHEMA_VERSION, "status": status, "mode": "read_only_plan",
         "dry_run": True, "apply": False,
         "source_digest": source.get("history_digest"), "destination_digest": destination.get("history_digest"),
         "source_shallow": source.get("shallow"), "destination_shallow": destination.get("shallow"),
-        "object_format": source.get("object_format"), "operations": operations,
+        "object_format": source.get("object_format"),
+        "history_verification": "incomplete_shallow_history" if incomplete else "commit_graph_only",
+        "coverage": {"source": source.get("coverage", {}), "destination": destination.get("coverage", {})},
+        "operations": operations,
         "safety": {"network_transport_performed": False, "remote_refs_mutated": False,
                    "refs_deleted": False, "history_rewritten": False},
     }
