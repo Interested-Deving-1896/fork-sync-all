@@ -7,26 +7,26 @@ This document defines the validation contract for the single canonical domain-en
 - **Engine** — an operational owner with a stable identity, lifecycle, implementation entrypoint, safety class and (when operational) a real workflow binding.
 - **Capability** — a versioned reusable interface that one or more engines implement and one or more engines consume. A capability may be an in-process library or contract and does not automatically need its own workflow or execution lifecycle.
 
-The relationship is many-to-many. \`engine.provides\` and \`engine.consumes\` reference capability IDs; \`capability.implementation_engines\` and \`capability.consumer_engines\` reference engine IDs. These references must resolve within the same manifest.
+The relationship is many-to-many. `engine.provides` and `engine.consumes` reference capability IDs; `capability.implementation_engines` and `capability.consumer_engines` reference engine IDs. These references must resolve within the same manifest.
 
 ## Required shared metadata
 
 Every entry declares:
 
-- stable lowercase \`id\`;
-- \`kind\` (\`engine\` or \`capability\`);
-- accountable \`owner\`;
-- \`lifecycle\` (\`planned\`, \`partial\`, \`operational\`, \`blocked\`, \`deprecated\`);
-- \`contract_version\`;
-- \`safety_class\` (\`read_only\`, \`planned_mutation\`, \`mutation\`, \`protected_mutation\`).
+- stable lowercase `id`;
+- `kind` (`engine` or `capability`);
+- accountable `owner`;
+- `lifecycle` (`planned`, `partial`, `operational`, `blocked`, `deprecated`);
+- `contract_version`;
+- `safety_class` (`read_only`, `planned_mutation`, `mutation`, `protected_mutation`).
 
-An engine marked \`operational\` must identify an implementation entrypoint and at least one operational workflow binding. That binding must state the workflow file, actual invocation, and postcondition verification. A workflow file's existence or generic dispatchability is not sufficient.
+An engine marked `operational` must identify an implementation entrypoint and at least one operational workflow binding. That binding must state the workflow file, actual invocation, and postcondition verification. A workflow file's existence or generic dispatchability is not sufficient.
 
-A capability declares non-empty input, output and error contracts plus side-effect semantics (\`none\`, \`read_only\`, or \`declared\`). It may be reused by multiple engines without creating another dispatcher, registry, scheduler, authorization gate or workflow.
+A capability declares non-empty input, output and error contracts plus side-effect semantics (`none`, `read_only`, or `declared`). It may be reused by multiple engines without creating another dispatcher, registry, scheduler, authorization gate or workflow.
 
 ## Semantic interpretation and consistency
 
-The proposed \`semantic.interpretation-consistency\` capability should accept already validated observations and evidence references. Its outputs should preserve separate findings for consistency, contradictions, ambiguities and unknowns. Rules must be versioned and deterministic for a given input/rule version.
+The proposed `semantic.interpretation-consistency` capability should accept already validated observations and evidence references. Its outputs should preserve separate findings for consistency, contradictions, ambiguities and unknowns. Rules must be versioned and deterministic for a given input/rule version.
 
 It complements rather than replaces:
 
@@ -40,15 +40,15 @@ It must not invent facts or taxonomies, silently resolve conflicts, promote unkn
 
 A declaration remains planned/partial/blocked until its implementation, deterministic fixtures, safety boundary, evidence output and actual invocation path are verified. Registration is not enablement, authorization, dispatch or proof of execution.
 
-\`config/fleet-engine.json\` remains the repository/source inventory; it is not a substitute for this manifest. Workflow bindings belong to the existing #1175 contract, dispatch to #1136, and authorization to #1011.
+`config/fleet-engine.json` remains the repository/source inventory; it is not a substitute for this manifest. Workflow bindings belong to the existing #1175 contract, dispatch to #1136, and authorization to #1011.
 
 ## Validation
 
 Run:
 
-\`\`\`sh
+```sh
 python3 scripts/validate-domain-engine-manifest.py path/to/domain-engine-manifest.json
 python3 -m pytest -q tests/test_domain_engine_manifest.py
-\`\`\`
+```
 
 The validator accepts a manifest as input so it can be tested before the full authoritative inventory is ready. The canonical manifest and complete engine inventory remain pending the audit required by #1168.
