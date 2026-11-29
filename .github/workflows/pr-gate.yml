@@ -62,7 +62,7 @@ jobs:
           fi
 
           # Unknown/API failure is distinct from confirmed low quota and remains fail-closed.
-          python3 scripts/parse-pr-gate-rate-limit.py \
+          python3 scripts/parse_pr_gate_rate_limit.py \
             --http-status "${http_status:-}" \
             --curl-exit "$curl_exit" \
             --body "$rate_file" \
