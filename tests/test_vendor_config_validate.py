@@ -71,3 +71,27 @@ def test_rejects_non_string_provider_reference_without_crashing(tmp_path):
     policies["policies"][0]["provider_id"] = ["gitlab-mirror"]
     code, output = run(tmp_path, registry, policies)
     assert code == 1 and "provider_id is not registered" in output
+
+def test_rejects_non_string_provider_type_without_crashing(tmp_path):
+    registry, policies = fixtures()
+    registry["providers"][0]["provider_type"] = {"unexpected": "object"}
+    code, output = run(tmp_path, registry, policies)
+    assert code == 1 and "provider_type is invalid" in output
+
+def test_rejects_non_string_direction_without_crashing(tmp_path):
+    registry, policies = fixtures()
+    policies["policies"][0]["direction"] = ["to_vendor"]
+    code, output = run(tmp_path, registry, policies)
+    assert code == 1 and "direction is invalid" in output
+
+def test_rejects_non_string_authority_without_crashing(tmp_path):
+    registry, policies = fixtures()
+    policies["policies"][0]["authority"] = {"unexpected": "object"}
+    code, output = run(tmp_path, registry, policies)
+    assert code == 1 and "authority must be explicit" in output
+
+def test_rejects_non_string_conflict_strategy_without_crashing(tmp_path):
+    registry, policies = fixtures()
+    policies["policies"][0]["conflict_strategy"] = ["manual_review"]
+    code, output = run(tmp_path, registry, policies)
+    assert code == 1 and "conflict_strategy must be reject or manual_review" in output
