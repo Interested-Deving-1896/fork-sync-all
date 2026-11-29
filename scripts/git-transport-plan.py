@@ -68,7 +68,8 @@ def build_preview(plan, remote, selected_refs):
         "safety": {
             "git_push_invoked": False,
             "remote_refs_mutated": False,
-            "lease_option_present_in_preview": True,\n            "force_push_executed": False,
+            "lease_option_present_in_preview": True,
+            "force_push_executed": False,
             "deletion_enabled": False,
         },
     }
