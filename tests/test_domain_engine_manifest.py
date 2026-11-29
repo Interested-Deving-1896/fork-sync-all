@@ -41,7 +41,13 @@ def test_operational_engine_requires_entrypoint_and_real_binding():
                    workflow_bindings=[{"status":"planned"}])
     errors = MODULE.validate_manifest(manifest(value))
     assert any("no operational workflow binding" in e for e in errors)
-    assert any("requires workflow_file" in e for e in errors)
+
+def test_operational_binding_requires_invocation_and_verification_fields():
+    value = engine(lifecycle="operational",implementation={"entrypoint":"scripts/audit.py"},
+                   workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml"}])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any("requires invocation" in e for e in errors)
+    assert any("requires verification" in e for e in errors)
 
 def test_operational_engine_accepts_complete_binding():
     value = engine(lifecycle="operational",implementation={"entrypoint":"scripts/audit.py"},
@@ -61,3 +67,10 @@ def test_schema_version_must_be_integer_one():
 
 def test_malformed_entries_fail_without_crashing():
     assert "entries[0] must be an object" in MODULE.validate_manifest(manifest("not-an-object"))
+
+def test_malformed_enum_values_fail_without_crashing():
+    value = engine(kind=[], lifecycle={}, safety_class=[])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any(".kind must be engine or capability" in e for e in errors)
+    assert any(".lifecycle is invalid" in e for e in errors)
+    assert any(".safety_class is invalid" in e for e in errors)
