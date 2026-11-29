@@ -45,7 +45,8 @@
             "fsa-dashboard",
             "kde-union",
             "github-store",
-            "kde-discover"
+            "kde-discover",
+            "bdfs"
           ]
         },
         "source_ref": {
@@ -162,6 +163,19 @@
           "boolean"
         ]
       }
+    },
+    "resource_type": {
+      "type": "string",
+      "enum": [
+        "native-package",
+        "pwa",
+        "firmware",
+        "os-update",
+        "library",
+        "source",
+        "bdfs-artifact"
+      ],
+      "description": "Optional normalized catalog resource class. PWA is a web-app resource, not a native package format."
     }
   },
   "$defs": {
