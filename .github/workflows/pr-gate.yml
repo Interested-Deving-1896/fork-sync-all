@@ -38,10 +38,10 @@ jobs:
       - name: Quota + runner health check
         id: health
         env:
-          # Dependabot-triggered workflows may not receive SYNC_TOKEN. Fall
-          # back to the workflow-scoped token so the gate checks a real quota
-          # and does not mistake missing credentials for exhausted quota.
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          # Use the workflow-scoped token directly. A configured SYNC_TOKEN
+          # can be expired/revoked while still being non-empty; selecting it
+          # would mask the valid token supplied by GitHub Actions.
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           REPO: ${{ github.repository }}
@@ -104,9 +104,8 @@ jobs:
         if: steps.health.outputs.healthy == 'false'
         continue-on-error: true
         env:
-          # Use the same fallback as the health check; issues:write is granted
-          # above so the built-in token can comment on PR conversations.
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          # issues:write is granted above for best-effort PR comments.
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           REASON: ${{ steps.health.outputs.reason }}
