@@ -55,7 +55,8 @@ def validate(registry, policies):
             errors.append(f"{where}.host must be a hostname, not a URL")
         if not isinstance(p.get("enabled"), bool): errors.append(f"{where}.enabled must be boolean")
         caps = p.get("capabilities")
-        if not isinstance(caps, list) or len(caps) != len(set(caps)) or any(c not in CAPABILITIES for c in caps):
+        if (not isinstance(caps, list) or any(not isinstance(c, str) for c in caps)
+                or len(caps) != len(set(caps)) or any(c not in CAPABILITIES for c in caps)):
             errors.append(f"{where}.capabilities contains invalid or duplicate capabilities")
         if "credential_ref" in p and (not isinstance(p["credential_ref"], str) or not p["credential_ref"].strip()):
             errors.append(f"{where}.credential_ref must be a protected secret reference")
@@ -66,9 +67,11 @@ def validate(registry, policies):
             errors.append(f"{where} must be an object"); continue
         pid, provider = policy.get("policy_id"), policy.get("provider_id")
         if not isinstance(pid, str) or not ID.fullmatch(pid): errors.append(f"{where}.policy_id is invalid")
-        if pid in seen: errors.append(f"duplicate policy_id: {pid}")
-        seen.add(pid)
-        if provider not in providers: errors.append(f"{where}.provider_id is not registered")
+        if isinstance(pid, str) and ID.fullmatch(pid):
+            if pid in seen: errors.append(f"duplicate policy_id: {pid}")
+            seen.add(pid)
+        if not isinstance(provider, str) or provider not in providers:
+            errors.append(f"{where}.provider_id is not registered")
         if policy.get("direction") not in DIRECTIONS: errors.append(f"{where}.direction is invalid")
         if policy.get("authority") not in AUTHORITIES: errors.append(f"{where}.authority must be explicit")
         scope = policy.get("object_scope")
@@ -79,7 +82,7 @@ def validate(registry, policies):
         if policy.get("conflict_strategy") not in CONFLICTS: errors.append(f"{where}.conflict_strategy must be reject or manual_review")
         if policy.get("allow_mutation") is True and policy.get("approval_required") is not True:
             errors.append(f"{where}: mutation without approval is forbidden")
-        if provider in providers and providers[provider].get("enabled") is not True:
+        if isinstance(provider, str) and provider in providers and providers[provider].get("enabled") is not True:
             # Valid configuration, but deliberately inactive; never silently activate it.
             pass
     return errors
