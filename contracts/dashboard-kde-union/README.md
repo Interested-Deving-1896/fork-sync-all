@@ -75,12 +75,20 @@ The capability descriptor may describe capabilities owned by:
 - FSA Dashboard (fsa-dashboard);
 - KDE Union (kde-union);
 - GitHub-Store (github-store);
-- KDE Discover (kde-discover).
+- KDE Discover (kde-discover);\n- BDFS Web Platform (bdfs), which owns browser/PWA runtime capability semantics.
 
 The owner field identifies the system that actually implements and remains authoritative for the capability. Dashboard and KDE Union may discover, present and route requests to these owners, but must not claim ownership or duplicate their business logic.
 
 Initial GitHub-Store capability candidates are read-only release/repository discovery, asset metadata and format detection, publisher/source provenance, favorites where implemented, update availability, integrity evidence, and target-specific installer handoff descriptors.
 
 Initial KDE Discover capability candidates are backend/resource discovery, application metadata/search/categories, installed/updateable state and transaction status/results. Keep application package backends distinct from firmware (fwupd) and OS/system-image (systemd-sysupdate) operations; reviews are data-only and DummyBackend is test-only.
+
+## PWA resource projection
+
+PWA resources use the optional `resource_type: pwa` classification and are not represented as native package transactions. The BDFS Web Platform Engine (BDFS #89) remains authoritative for browser/runtime feature detection, manifest validation, service-worker scope, offline behavior, installability, permission handling, origin isolation and platform-specific lifecycle evidence.
+
+The Dashboard read model may normalize and display (when verified): canonical origin, app identity, manifest digest, icons, display mode, service-worker/offline evidence, browser/runtime and OS/architecture compatibility, freshness, deep-link/handler capabilities, security posture and a browser-mediated install/open handoff. Do not treat a manifest alone as proof of installability or a service worker alone as proof of offline operation. Keep cookies, browser profiles, tokens and personal browsing data out of descriptors.
+
+KDE Union consumes the normalized read model and invokes only registered, user-consented handoff operations. It must not implement a second browser engine or PWA lifecycle. PWA open/install handoff is distinct from APK/DEB/RPM/AppImage/EXE/MSI/DMG/PKG package installation, and firmware/OS-update transaction flows remain separate.
 
 These are candidate descriptors, not assertions that the provider adapters or runtime invocation paths are already implemented. Read-only discovery is the first integration milestone. Mutations remain disabled until the owning writer boundary and FSA #1011 authorization are proven end-to-end.
