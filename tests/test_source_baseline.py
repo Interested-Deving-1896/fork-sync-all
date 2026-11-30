@@ -68,6 +68,22 @@ def test_sensitive_paths_are_not_hashed(tmp_path):
     assert "do-not-export" not in json.dumps(manifest)
 
 
+def test_sensitive_excluded_paths_are_unverified_not_unchanged(tmp_path):
+    root = repo(tmp_path)
+    secret = root / ".env"
+    secret.write_text("TOKEN=first-value\\n", encoding="utf-8")
+    git(root, "add", ".env")
+    git(root, "commit", "-qm", "add excluded env")
+    before = baseline.build_baseline(root)
+    secret.write_text("TOKEN=second-value\\n", encoding="utf-8")
+    git(root, "add", ".env")
+    git(root, "commit", "-qm", "change excluded env")
+    after = baseline.build_baseline(root)
+    result = baseline.compare_baselines(before, after)
+    statuses = {item["path"]: item["status"] for item in result["changes"]}
+    assert statuses[".env"] == "unverified"
+
+
 def test_symlink_target_is_hashed_without_following(tmp_path):
     root = repo(tmp_path)
     os.symlink("tracked.txt", root / "link.txt")
