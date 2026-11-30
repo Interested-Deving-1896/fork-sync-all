@@ -256,6 +256,21 @@ def intake_bundle(envelope: Mapping[str, Any], payload: bytes, quarantine: Path,
     return receipt
 
 
+_SECRET_FIELD = re.compile(r"(token|secret|password|authorization|private[_-]?key|cookie|credential)", re.I)
+
+
+def redact_exchange_value(value: Any) -> Any:
+    """Remove secret-bearing keys recursively before exchange records are persisted."""
+    if isinstance(value, Mapping):
+        return {str(key): redact_exchange_value(item) for key, item in value.items()
+                if not _SECRET_FIELD.search(str(key))}
+    if isinstance(value, list):
+        return [redact_exchange_value(item) for item in value]
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
 def normalize_outcome(outcome: Mapping[str, Any], source: Mapping[str, Any],
                       bundle_sha256: str) -> dict[str, Any]:
     if outcome.get("type") not in OUTCOME_TYPES:
@@ -270,8 +285,8 @@ def normalize_outcome(outcome: Mapping[str, Any], source: Mapping[str, Any],
         "type": outcome["type"],
         "status": str(outcome.get("status", "observed")),
         "summary": str(outcome.get("summary", "")),
-        "details": dict(outcome.get("details", {})),
-        "source": dict(source),
+        "details": redact_exchange_value(dict(outcome.get("details", {}))),
+        "source": redact_exchange_value(dict(source)),
         "source_bundle_sha256": bundle_sha256,
         "observed_at": str(outcome.get("observed_at") or utc_now()),
         "execution_authorized": False,
@@ -286,7 +301,7 @@ def write_outtake(outcomes: list[Mapping[str, Any]], source: Mapping[str, Any],
         "exchange_id": "fsa-exchange-" + uuid.uuid4().hex,
         "direction": "outtake",
         "created_at": utc_now(),
-        "source": dict(source),
+        "source": redact_exchange_value(dict(source)),
         "source_bundle_sha256": bundle_sha256,
         "outcomes": normalized,
         "submission": {"status": "prepared", "provider_write_performed": False},
