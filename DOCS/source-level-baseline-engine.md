@@ -32,7 +32,7 @@ The builder reports complete=false when it cannot inspect a tracked path, encoun
 
 The manifest schema is versioned at schema/source-baseline.schema.json. Its canonical SHA-256 digest is calculated from stable manifest content with observation metadata excluded. Entries are path-sorted and contain kind, Git mode, byte size where safe, and digest where content was actually observed.
 
-Comparison classifies paths as added, removed, modified, or unchanged. It propagates incomplete status from either input and never turns missing evidence into a clean result. The comparator is read-only.
+Comparison classifies paths as added, removed, modified, unchanged, or unverified. A path whose content was deliberately excluded or could not be observed (including sensitive exclusions, unavailable entries, and unmaterialized LFS pointers) is reported as unverified when present in both baselines; it is never mislabeled unchanged. The comparison propagates incomplete status from either input and never turns missing evidence into a clean result. The comparator is read-only.
 
 ## Safety invariants
 
