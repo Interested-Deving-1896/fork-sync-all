@@ -1,0 +1,96 @@
+# FSA Engineering-Assurance Engines — architecture contract
+
+Issue: [#1272](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1272)  
+Related policy foundation: [#1254](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1254)  
+Lifecycle owner: [#962](https://github.com/Interested-Deving-1896/fork-sync-all/issues/962)  
+Authorization owner: [#1011](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1011)
+
+## Purpose
+
+Define a reviewable, provider-neutral chain from requirement to architecture, implementation, required checks, and independently verifiable integration evidence. The proposed engines are separate capabilities with versioned artifacts; they are not independent control planes.
+
+## Engine ownership
+
+| Engine | Owns | Must not own |
+|---|---|---|
+| Policy-Bundle JSON Schema Engine | Versioned policy-bundle schema validation and compatibility | Global authorization, policy activation, domain registries |
+| Python Policy Evaluator Engine | Deterministic offline rule evaluation and explanation | Provider I/O, dispatch, writes, final authorization |
+| Architectural Proposal Engine | Requirements traceability, alternatives, assumptions, architecture decisions, dependency/risk/migration plans | Silent approval or implementation mutation |
+| Implementation Reviewable Engine | Bounded change packages: proposal link, base/head, diff inventory, tests, review and rollback metadata | Self-approval, branch-protection bypass, merge/release/deploy |
+| Required Checks & Integration Evidence Support Engine | Required-check applicability, status normalization, immutable evidence binding, readiness report | Fabricated status, skipping required checks, performing protected actions |
+
+The first two capabilities are implemented as the offline foundation in #1254 / PR #1263. The remaining three are specified here as artifact contracts and are intended to be implemented incrementally.
+
+## Lifecycle
+
+1. Discover and inspect — capture exact source revisions, repository/provider identity, existing contracts, and evidence.
+2. Propose — create a versioned architectural proposal. Mark assumptions, unknowns, alternatives, and source citations explicitly.
+3. Authorize — submit the proposed operation to the existing Global Authorization Gate (#1011).
+4. Implement — create a bounded branch/commit/PR tied to the approved proposal revision.
+5. Validate and review — run tests and required checks; collect review and security evidence.
+6. Integrate — only through existing provider-native protections and authorized FSA execution paths.
+7. Verify and reconcile — verify the exact integrated commit and target state; report gaps and stale evidence.
+
+## Artifact contracts
+
+- schemas/architectural-proposal-v1.schema.json defines a proposal with source revision, requirements, assumptions, decisions, component ownership, dependencies, risks, acceptance criteria, migration/rollback plans, unresolved questions, and provenance.
+- schemas/implementation-review-packet-v1.schema.json binds a review packet to an approved proposal revision, base/head commits, PR, changed paths, requirement links, tests, risk, rollback, and independent review state.
+- schemas/integration-evidence-v1.schema.json normalizes check/evidence states and binds each observation to an exact commit and source run. skipped, pending, cancelled, timed_out, neutral, and unavailable are not success.
+- not_applicable requires an explicit applicability rule, owner, and reason. It cannot be inferred from a skipped job.
+- Readiness is a derived report, not a mutation permission. Green evidence never authorizes merge, release, signing, deployment, publication, or installation by itself.
+
+## Required-check semantics
+
+| State | Meaning | Satisfies a required check? |
+|---|---|---|
+| success | Provider reports completed success on the exact bound revision | Yes, subject to freshness and scope |
+| failure | Completed failure | No |
+| skipped | Provider did not execute the check | No |
+| pending | Still running or queued | No |
+| cancelled | Execution cancelled | No |
+| timed_out | Execution exceeded its time limit | No |
+| neutral | Provider did not report success/failure | No, unless a reviewed contract explicitly defines a non-required informational check |
+| unavailable | Evidence could not be retrieved or verified | No |
+| not_applicable | Explicitly excluded by a versioned applicability rule | Only when that rule is approved and recorded |
+
+A status is stale if its commit, PR head, workflow run, test suite, environment, target, or policy revision does not match the current operation contract. A rerun on a newer head does not validate an older head.
+
+## Reviewability contract
+
+Every implementation packet should include:
+- proposal ID, revision, and digest;
+- issue/requirement references and acceptance-criteria mapping;
+- exact base and head commit SHAs;
+- changed-file inventory and bounded scope statement;
+- tests run, exact commands, and result/evidence references;
+- required-check manifest and applicability decisions;
+- risk, data/permission impact, and rollback plan;
+- independent reviewer identity and decision;
+- explicit merge/release/deployment authorization reference where relevant.
+
+The implementation author cannot count their own approval as independent review. The engine may prepare a review package, but it must not self-approve.
+
+## Security and trust boundaries
+
+- User-supplied proposals, policy bundles, status summaries, and evidence are untrusted until validated and provenance-checked.
+- Evidence must be redacted; never persist tokens, credentials, or secret-bearing URLs.
+- Provider-reported status is an observation, not proof of downstream integration unless target-state evidence is also collected.
+- Exact commit and target binding is mandatory. Mutable branch names alone are insufficient.
+- Missing, contradictory, stale, malformed, or inaccessible evidence yields unverified, never ready.
+- The Global Authorization Gate (#1011) remains the sole authorization authority.
+- Domain engines retain their authoritative registries and operation semantics.
+- No engine in this set performs a protected mutation merely because a proposal is approved or checks are green.
+
+## Initial implementation sequence
+
+1. Adopt and validate the three artifact schemas.
+2. Add pure offline validators and fixtures for proposals, review packets, and evidence.
+3. Add negative tests for stale/mismatched commits, missing required checks, skipped required jobs, self-approval, and unapproved not-applicable decisions.
+4. Add provider-neutral evidence adapters that normalize provider observations without changing their meaning.
+5. Integrate with existing PR and CI lifecycle only after the repository-wide consumer and writer inventory.
+6. Expose read-only summaries through existing FSA-API/UAAPI interfaces.
+7. Keep merge/release/deploy operations behind #1011 and provider-native protection.
+
+## Status
+
+This document and schemas are a design/contract foundation, not a claim that the three engines are fully implemented or production-active. Implementation and enforcement require separate reviewable changes and exact-head validation.
