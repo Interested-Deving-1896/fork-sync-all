@@ -59,9 +59,14 @@ def collect(repo: Path, commit: str, ref: str) -> dict[str, Any]:
     if len(metadata) != 8:
         raise GitEvidenceError("Git returned incomplete commit metadata")
     sha, parents, author, author_email, authored_at, committer, committer_email, committed_at = metadata
-    # First-parent comparison gives merge commits a single, non-duplicated change view.
-    changed = git(repo, "diff-tree", "--root", "--first-parent", "--no-commit-id", "--name-status", "-r", resolved_commit).stdout.splitlines()
-    stat = git(repo, "diff-tree", "--root", "--first-parent", "--shortstat", "-r", resolved_commit).stdout.strip()
+    # Compare against only the first parent; root commits use the root-aware diff-tree form.
+    if parents:
+        first_parent = parents.split()[0]
+        changed = git(repo, "diff", "--name-status", "-r", first_parent, resolved_commit).stdout.splitlines()
+        stat = git(repo, "diff", "--shortstat", first_parent, resolved_commit).stdout.strip()
+    else:
+        changed = git(repo, "diff-tree", "--root", "--no-commit-id", "--name-status", "-r", resolved_commit).stdout.splitlines()
+        stat = git(repo, "show", "--format=", "--shortstat", resolved_commit).stdout.strip()
     observed_at = dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
 
     return {
