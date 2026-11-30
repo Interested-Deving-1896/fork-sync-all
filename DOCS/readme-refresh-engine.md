@@ -4,7 +4,7 @@
 
 Run \`python scripts/readme_refresh_engine.py --root . --output readme-refresh-report.json\`. The engine inventories Git-tracked Markdown/MDX/reStructuredText/AsciiDoc files, records the exact repository revision, and invokes the existing README subsystem's local contract validation, provenance-lock check, and README structure check.
 
-The report schema is \`schema/readme-refresh-report.schema.json\`. Findings are review actions only; the tool does not rewrite files, create branches/PRs, access remote links, or update consumer repositories.
+The report schema is \`schema/readme-refresh-report.schema.json\`. Findings are review actions only; the tool does not rewrite documentation, create branches/PRs, access remote links, or update consumer repositories. When \`--output\` is supplied, only the JSON report file is written; repository content is not changed.
 
 ## Reuse and ownership
 
