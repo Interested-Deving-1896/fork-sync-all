@@ -23,6 +23,8 @@ on:
       - scripts/runner-placement-plan.py
       - tests/test_runner_placement_plan.py
       - tests/test_memory_citation_contract.py
+      - scripts/memory_citation_resolver.py
+      - tests/test_memory_citation_resolver.py
       - .github/workflows/validate-runner-contracts.yml
 
 permissions:
