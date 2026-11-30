@@ -68,3 +68,31 @@ The offline tests in `tests/test_fsa_patch_plan.py` use temporary Git
 worktrees and cover deterministic output, unchanged worktree state, exact HEAD,
 stale content, path traversal, symlink rejection, duplicate paths, no-op
 changes, malformed requests and bounded input size/count.
+
+## Defect Resolver — read-only intake/triage slice
+
+`scripts/fsa_defect_triage.py` accepts a JSON array of defect observations and
+emits deterministic normalized records. It groups equivalent observations by
+repository, component and caller-supplied fingerprint while preserving distinct
+occurrences and their exact source revisions/evidence references.
+
+The normalizer distinguishes ordinary reproduction candidates from high-risk
+or critical records requiring human triage. Root cause remains
+`unconfirmed`, remediation authorization remains `not_authorized`, and the
+report states `mutations_performed: 0`.
+
+Run:
+
+```sh
+python3 scripts/fsa_defect_triage.py observations.json
+```
+
+This slice does not discover CI failures, call issue trackers, diagnose root
+causes, generate or apply patches, run tests, close defects, dispatch workflows
+or grant authorization. Fingerprints are supplied by the caller and are not
+treated as proof that two observations share a root cause. These records are
+advisory normalized evidence, not an authoritative issue tracker.
+
+Offline tests in `tests/test_fsa_defect_triage.py` cover deterministic grouping,
+occurrence preservation, duplicate-event idempotency, high-risk human review,
+conflicting classifications and malformed provenance.
