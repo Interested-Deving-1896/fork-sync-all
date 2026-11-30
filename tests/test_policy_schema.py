@@ -2,10 +2,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-import sys
+import importlib.util
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from validate_policy_bundle import validate_policy_bundle
+validator_path = Path(__file__).resolve().parents[1] / "scripts" / "validate-policy-bundle.py"
+spec = importlib.util.spec_from_file_location("validate_policy_bundle", validator_path)
+validator_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(validator_module)
+validate_policy_bundle = validator_module.validate_policy_bundle
 
 from jsonschema import Draft202012Validator, FormatChecker
 
