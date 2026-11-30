@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate FSA runner profile data and runner execution-contract schemas."""
+"""Validate FSA runner and memory-citation contracts."""
 from __future__ import annotations
 
 import json
@@ -50,14 +50,15 @@ def main() -> int:
     try:
         validate_schema_document(ROOT / "schema/runner-profiles.schema.json")
         validate_schema_document(ROOT / "schema/runner-execution-contract.schema.json")
+        validate_schema_document(ROOT / "schema/memory-citation.schema.json")
         errors = validate_profiles()
     except Exception as exc:
-        print(f"runner contract validation failed: {exc}", file=sys.stderr)
+        print(f"contract validation failed: {exc}", file=sys.stderr)
         return 1
     if errors:
-        print("\n".join(errors), file=sys.stderr)
+        print("\\n".join(errors), file=sys.stderr)
         return 1
-    print("Runner profile catalogue and both JSON Schema documents are valid.")
+    print("Runner profiles, runner execution contracts, and memory citation schema are valid.")
     return 0
 
 
