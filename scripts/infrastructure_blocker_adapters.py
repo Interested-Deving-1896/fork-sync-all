@@ -91,19 +91,20 @@ def adapt_capacity_snapshot(
         completeness = "complete"
         reason = f"Runner capacity is available ({total - running}/{total}) and no jobs are queued."
 
-    source = str(snapshot["source"])
-    scope = str(snapshot["scope"])
-    if not source.strip() or not scope.strip():
-        raise ValueError("source and scope must be non-empty strings")
+    platform = snapshot["platform"]
+    source = snapshot["source"]
+    scope = snapshot["scope"]
+    if any(not isinstance(value, str) or not value.strip() for value in (platform, source, scope)):
+        raise ValueError("platform, source, and scope must be non-empty strings")
     observation: dict[str, Any] = {
         "source": f"forge-capacity:{source}",
         "category": "runner_capacity",
         "status": status,
-        "scope": f"{snapshot['platform']}:{scope}",
+        "scope": f"{platform}:{scope}",
         "observed_at": observed.isoformat().replace("+00:00", "Z"),
         "completeness": completeness,
         "evidence_refs": [
-            f"capacity-snapshot:{snapshot['platform']}:{scope}:{observed.isoformat()}"
+            f"capacity-snapshot:{platform}:{scope}:{observed.isoformat()}"
         ],
         "reason": reason,
         "severity": "high" if status == "blocked" else "medium" if status == "degraded" else "unknown" if status == "unknown" else "low",
