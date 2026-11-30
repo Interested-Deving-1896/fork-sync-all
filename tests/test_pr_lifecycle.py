@@ -454,11 +454,11 @@ def test_rebase_prs_dry_run_propagates_to_lifecycle_guard(quota, complete):
     with open(script_path, encoding="utf-8") as f:
         caller = f.read()
 
-    guard = (
-        'if [[ "$DRY_RUN" == "true" ]]; then\\n'
-        "  export PR_LIFECYCLE_DRY=true\\n"
-        "fi"
-    )
+    guard = "\\n".join([
+        'if [[ "$DRY_RUN" == "true" ]]; then',
+        "  export PR_LIFECYCLE_DRY=true",
+        "fi",
+    ])
     assert guard in caller, "rebase-prs.sh must propagate DRY_RUN before sourcing lifecycle helper"
 
     server = _start_mock({"quota_remaining": quota})
@@ -474,6 +474,7 @@ def test_rebase_prs_dry_run_propagates_to_lifecycle_guard(quota, complete):
         "PR_MIN_QUOTA": "300",
     })
 
+    done_line = 'pr_lifecycle_done "repo-a"' if complete else ":"
     body = f'''
 DRY_RUN="${{DRY_RUN:-false}}"
 {guard}
@@ -481,7 +482,7 @@ source "{INCLUDE}"
 pr_lifecycle_init "rebase-prs.yml" "rebase-prs"
 pr_lifecycle_defer "repo-a"
 if pr_lifecycle_check "repo-a"; then
-  {"pr_lifecycle_done \"repo-a\"" if complete else ":"}
+  {done_line}
 fi
 pr_lifecycle_report
 '''
