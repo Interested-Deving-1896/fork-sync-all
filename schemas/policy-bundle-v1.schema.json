@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/policy-bundle-v1.schema.json",
+  "title": "FSA Policy Bundle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "revision", "rules"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "revision": {"type": "string", "minLength": 1},
+    "mandatory_deferrals": {"type": "array", "items": {"$ref": "#/$defs/selector"}},
+    "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}}
+  },
+  "$defs": {
+    "selector": {
+      "type": "object", "required": ["id", "match"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "match": {"type": "object", "minProperties": 1}},
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object", "required": ["id", "effect", "match"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "effect": {"enum": ["allow", "deny"]},
+        "match": {"type": "object", "minProperties": 1},
+        "not_before": {"type": "string", "format": "date-time"},
+        "expires_at": {"type": "string", "format": "date-time"},
+        "obligations": {"type": "array", "items": {"type": "string"}},
+        "constraints": {"type": "array", "items": {"type": "object"}},
+        "observe_only": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    }
+  }
+}
