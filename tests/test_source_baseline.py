@@ -23,7 +23,8 @@ def repo(tmp_path):
     git(root, "config", "user.email", "tests@example.invalid")
     git(root, "config", "user.name", "Baseline Tests")
     (root / "tracked.txt").write_text("first\n", encoding="utf-8")
-    git(root, "add", "tracked.txt")
+    (root / "gone.txt").write_text("remove me\n", encoding="utf-8")
+    git(root, "add", "tracked.txt", "gone.txt")
     git(root, "commit", "-qm", "initial")
     return root
 
@@ -45,15 +46,14 @@ def test_compare_classifies_added_removed_and_modified_paths(tmp_path):
     (root / "tracked.txt").write_text("changed\n", encoding="utf-8")
     (root / "added.txt").write_text("new\n", encoding="utf-8")
     git(root, "add", "tracked.txt", "added.txt")
-    (root / "gone.txt").write_text("remove me\n", encoding="utf-8")
-    git(root, "add", "gone.txt")
-    git(root, "commit", "-qm", "add files")
+    git(root, "rm", "gone.txt")
+    git(root, "commit", "-qm", "change files")
     after = baseline.build_baseline(root)
     result = baseline.compare_baselines(before, after)
     statuses = {item["path"]: item["status"] for item in result["changes"]}
     assert statuses["tracked.txt"] == "modified"
     assert statuses["added.txt"] == "added"
-    assert statuses["gone.txt"] == "added"
+    assert statuses["gone.txt"] == "removed"
 
 
 def test_sensitive_paths_are_not_hashed(tmp_path):
