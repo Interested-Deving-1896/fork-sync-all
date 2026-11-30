@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/architectural-proposal-v1.schema.json",
+  "title": "FSA Architectural Proposal v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "proposal_id", "revision", "status", "source_revision", "requirements", "assumptions", "decisions", "components", "dependencies", "risks", "acceptance_criteria", "migration_plan", "rollback_plan", "unresolved_questions", "provenance"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "proposal_id": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["draft", "in_review", "approved", "rejected", "superseded"] },
+    "source_revision": { "type": "string", "minLength": 7 },
+    "requirements": { "type": "array", "items": { "$ref": "#/$defs/reference" } },
+    "assumptions": { "type": "array", "items": { "type": "object", "required": ["id", "statement", "state"], "properties": { "id": {"type":"string"}, "statement": {"type":"string"}, "state": {"enum":["unverified","verified","rejected"]}, "evidence": {"type":"array","items":{"$ref":"#/$defs/reference"}} }, "additionalProperties": false } },
+    "decisions": { "type": "array", "items": { "type": "object", "required": ["id", "decision", "rationale"], "properties": { "id":{"type":"string"}, "decision":{"type":"string"}, "rationale":{"type":"string"}, "alternatives":{"type":"array","items":{"type":"string"}} }, "additionalProperties": false } },
+    "components": { "type": "array", "items": { "type": "object", "required": ["name", "responsibility", "owner"], "properties": { "name":{"type":"string"}, "responsibility":{"type":"string"}, "owner":{"type":"string"}, "interfaces":{"type":"array","items":{"type":"string"}} }, "additionalProperties": false } },
+    "dependencies": { "type": "array", "items": { "type": "object", "required": ["target", "kind"], "properties": { "target":{"type":"string"}, "kind":{"enum":["runtime","build","workflow","provider","policy","data"]}, "required":{"type":"boolean"}, "notes":{"type":"string"} }, "additionalProperties": false } },
+    "risks": { "type": "array", "items": { "type": "object", "required": ["id", "severity", "description", "mitigation"], "properties": { "id":{"type":"string"}, "severity":{"enum":["low","medium","high","critical"]}, "description":{"type":"string"}, "mitigation":{"type":"string"} }, "additionalProperties": false } },
+    "acceptance_criteria": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "criterion", "verification"], "properties": { "id":{"type":"string"}, "criterion":{"type":"string"}, "verification":{"type":"string"} }, "additionalProperties": false } },
+    "migration_plan": { "type": "array", "items": { "type": "string" } },
+    "rollback_plan": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "unresolved_questions": { "type": "array", "items": { "type": "string" } },
+    "provenance": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/reference" } }
+  },
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "required": ["kind", "uri", "revision"],
+      "properties": {
+        "kind": { "enum": ["issue", "pull_request", "commit", "file", "workflow_run", "external"] },
+        "uri": { "type": "string", "format": "uri" },
+        "revision": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
