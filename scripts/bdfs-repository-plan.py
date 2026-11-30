@@ -29,9 +29,9 @@ class PlanError(ValueError):
     pass
 
 def _safe_path(value: Any) -> str:
-    if not isinstance(value, str) or not value or "\\x00" in value:
+    if not isinstance(value, str) or not value or "\x00" in value:
         raise PlanError("inventory paths must be non-empty strings")
-    normalized = value.replace("\\\\", "/")
+    normalized = value.replace("\\", "/")
     path = PurePosixPath(normalized)
     if path.is_absolute() or re.match(r"^[A-Za-z]:", normalized) or any(p in {".", ".."} for p in path.parts):
         raise PlanError(f"unsafe repository-relative path: {value!r}")
@@ -145,7 +145,7 @@ def main() -> int:
     try:
         with open(args.input, encoding="utf-8") as stream:
             plan = build_plan(json.load(stream))
-        rendered = json.dumps(plan, indent=2, sort_keys=True) + "\\n"
+        rendered = json.dumps(plan, indent=2, sort_keys=True) + "\n"
         if args.output:
             with open(args.output, "x", encoding="utf-8") as stream:
                 stream.write(rendered)
