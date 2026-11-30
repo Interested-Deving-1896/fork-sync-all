@@ -50,7 +50,7 @@
       "required": ["network_accessed", "repository_content_mutated", "report_file_written", "key_material_emitted"],
       "properties": {
         "network_accessed": {"const": false},
-        "mutation_enabled": {"const": false},
+        "repository_content_mutated": {"const": false}, "report_file_written": {"type": "boolean"},
         "key_material_emitted": {"const": false}
       }
     }
