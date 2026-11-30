@@ -256,7 +256,7 @@ def intake_bundle(envelope: Mapping[str, Any], payload: bytes, quarantine: Path,
     return receipt
 
 
-_SECRET_FIELD = re.compile(r"(token|secret|password|authorization|private[_-]?key|cookie|credential)", re.I)
+_SECRET_FIELD = re.compile(r"(token|secret|password|authorization|private[_-]?key|api[_-]?key|access[_-]?key|cookie|credential|bearer)", re.I)
 
 
 def redact_exchange_value(value: Any) -> Any:
