@@ -109,3 +109,16 @@ def test_unsupported_outcome_is_rejected():
         assert "unsupported outcome" in str(exc)
     else:
         raise AssertionError("unsupported outcome accepted")
+
+
+def test_outtake_redacts_secret_fields_before_persisting(tmp_path):
+    source = {"platform": "github-actions", "repository": "owner/repo", "token": "never-store"}
+    output = tmp_path / "redacted.json"
+    document = exchange.write_outtake(
+        [{"type": "finding", "summary": "safe", "details": {"api_key": "never-store", "finding": "x"}}],
+        source, "e" * 64, output
+    )
+    rendered = output.read_text()
+    assert "never-store" not in rendered
+    assert "api_key" not in rendered
+    assert document["source"]["repository"] == "owner/repo"
