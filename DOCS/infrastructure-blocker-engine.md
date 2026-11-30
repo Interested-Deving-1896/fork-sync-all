@@ -41,7 +41,7 @@ Every observation should carry source provenance, exact scope, observation time,
 ## Safety and next integration steps
 
 - Read-only/offline only; no live probes, provisioning, scaling, restart, deletion, network-policy change, quota increase, package installation, credential mutation, workflow dispatch, deployment, or repository mutation.
-- Stale, partial, unsupported, inaccessible, conflicting, or unknown evidence must never become a healthy/cleared result.
+- Stale, partial, unsupported, inaccessible, conflicting, or unknown evidence must never become a healthy/cleared result. Contradictory status claims for the same operation/source/category/scope are now explicitly classified as inconclusive.
 - A finding includes a stable blocker identity, severity, disposition, evidence references, freshness, and resume condition.
 - `safe_to_resume` is only an infrastructure observation summary. The operation must still pass its own requirements, integration-readiness, preflight, authorization, and postcondition checks.
 - Next phase: audit existing runner/resource/quota/service observation sources; add read-only adapters that preserve raw evidence and pagination/freshness metadata; integrate typed findings into existing #962 and #1153 reports; add fake-provider end-to-end tests. Do not add a second storage or event system.
