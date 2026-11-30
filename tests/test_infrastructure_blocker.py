@@ -12,8 +12,12 @@ AS_OF = datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
 
 
 def snapshot(*items):
-    return {"schema_version": "1.0", "inventory_completeness": "complete",\n            "sources_scanned": ["runner-observer"], "observations": list(items)}
-
+    return {
+        "schema_version": "1.0",
+        "inventory_completeness": "complete",
+        "sources_scanned": ["runner-observer"],
+        "observations": list(items),
+    }
 
 def observation(**overrides):
     value = {
