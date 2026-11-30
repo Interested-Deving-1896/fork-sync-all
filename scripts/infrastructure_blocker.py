@@ -62,6 +62,8 @@ def stable_id(prefix: str, payload: Mapping[str, Any]) -> str:
 
 def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
     errors: list[str] = []
+    if not isinstance(snapshot, Mapping):
+        return ["snapshot must be an object"]
     if snapshot.get("schema_version") != VERSION:
         errors.append("schema_version must be '1.0'")
     if snapshot.get("inventory_completeness") not in COMPLETENESS:
@@ -110,15 +112,27 @@ def evaluate(snapshot: Mapping[str, Any], as_of: datetime | None = None,
     if as_of.tzinfo is None:
         raise ValueError("as_of must be timezone-aware")
 
+    # Conflicting fresh claims for the same operation/source/category/scope
+    # must not be interpreted independently as a healthy or blocked result.
+    claims: dict[tuple[Any, Any, Any, Any], set[str]] = {}
+    for item in snapshot["observations"]:
+        key = (item.get("operation_id"), item["source"], item["category"], item["scope"])
+        claims.setdefault(key, set()).add(item["status"])
+    conflicting = {key for key, statuses in claims.items() if len(statuses) > 1}
+
     findings: list[dict[str, Any]] = []
     for item in snapshot["observations"]:
+        identity_key = (item.get("operation_id"), item["source"], item["category"], item["scope"])
         observed = parse_timestamp(item["observed_at"])
         age = None if observed is None else int((as_of - observed).total_seconds())
         fresh = age is not None and 0 <= age <= max_age_seconds
         complete = item["completeness"] == "complete" and fresh
         raw_status = item["status"]
 
-        if not complete or raw_status == "unknown":
+        if identity_key in conflicting:
+            disposition, severity = "inconclusive", "unknown"
+            reason = "Conflicting status claims exist for the same operation, source, category, and scope."
+        elif not complete or raw_status == "unknown":
             disposition, severity = "inconclusive", "unknown"
             reason = "Evidence is incomplete, stale, has an invalid timestamp, or reports unknown state."
         elif raw_status == "blocked":
