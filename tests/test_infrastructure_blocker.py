@@ -172,7 +172,7 @@ def test_unknown_top_level_and_observation_fields_are_rejected():
         raise AssertionError("unknown top-level field was accepted")
 
 
-def test_optional_operation_id_must_be_a_non_empty_string():
+def test_optional_operation_id_must_be_a_non_empty_string_when_present():
     for value in (7, "", "   ", None):
         data = snapshot(observation(operation_id=value))
         try:
@@ -180,10 +180,11 @@ def test_optional_operation_id_must_be_a_non_empty_string():
         except ValueError as exc:
             assert "operation_id" in str(exc)
         else:
-            if value is None:
-                assert ib.evaluate(snapshot(observation(operation_id=None)), as_of=AS_OF)
-            else:
-                raise AssertionError("invalid operation_id was accepted")
+            raise AssertionError("invalid operation_id was accepted")
+
+    data = snapshot(observation())
+    del data["observations"][0]["operation_id"]
+    assert ib.evaluate(data, as_of=AS_OF)["findings"][0]["disposition"] == "blocked"
 
 
 def test_duplicate_sources_and_evidence_refs_are_rejected():
