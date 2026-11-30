@@ -56,7 +56,7 @@ def test_compare_classifies_added_removed_and_modified_paths(tmp_path):
     assert statuses["gone.txt"] == "removed"
 
 
-def test_sensitive_paths_are_not_hashed(tmp_path):
+def test_sensitive_paths_are_not_hashed_and_make_baseline_incomplete(tmp_path):
     root = repo(tmp_path)
     (root / ".env").write_text("TOKEN=do-not-export\n", encoding="utf-8")
     git(root, "add", ".env")
@@ -66,6 +66,8 @@ def test_sensitive_paths_are_not_hashed(tmp_path):
     assert entry["kind"] == "sensitive_excluded"
     assert "sha256" not in entry
     assert "do-not-export" not in json.dumps(manifest)
+    assert manifest["complete"] is False
+    assert "sensitive_path_content_excluded:.env" in manifest["incompleteness_reasons"]
 
 
 def test_sensitive_excluded_paths_are_unverified_not_unchanged(tmp_path):
@@ -82,6 +84,8 @@ def test_sensitive_excluded_paths_are_unverified_not_unchanged(tmp_path):
     result = baseline.compare_baselines(before, after)
     statuses = {item["path"]: item["status"] for item in result["changes"]}
     assert statuses[".env"] == "unverified"
+    assert result["complete"] is False
+    assert result["status"] == "incomplete"
 
 
 def test_symlink_target_is_hashed_without_following(tmp_path):
@@ -128,9 +132,10 @@ def test_tampered_manifest_is_rejected(tmp_path):
     else:
         raise AssertionError("tampered manifest must be rejected")
 
+
 def test_non_utf8_git_path_is_serialized_safely(tmp_path):
     root = repo(tmp_path)
-    unusual = os.fsdecode(b"odd-\xff.txt")
+    unusual = os.fsdecode(b"odd-\\xff.txt")
     (root / unusual).write_text("bytes path\n", encoding="utf-8")
     git(root, "add", unusual)
     git(root, "commit", "-qm", "add non utf8 path")
