@@ -46,3 +46,13 @@ def test_unsafe_paths_are_skipped(tmp_path):
     report = ci.build_inventory(tmp_path, ["../outside.yml"])
     assert report["skipped_paths"][0]["reason"] == "unsafe-path"
     assert report["coverage"]["status"] == "partial"
+
+
+def test_excludes_credential_files_and_private_key_names(tmp_path):
+    (tmp_path / "credentials.yml").write_text("RSA-4096")
+    (tmp_path / "keys").mkdir()
+    (tmp_path / "keys" / "id_ed25519").write_text("Ed25519")
+    report = ci.build_inventory(tmp_path, ["credentials.yml", "keys/id_ed25519"])
+    assert report["findings"] == []
+    assert report["coverage"]["paths_skipped"] == 2
+    assert all(item["reason"] == "sensitive-path-excluded" for item in report["skipped_paths"])
