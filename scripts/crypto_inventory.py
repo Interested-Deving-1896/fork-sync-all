@@ -69,6 +69,18 @@ def _is_sensitive(path: PurePosixPath) -> bool:
     )
 
 
+def _has_symlink_component(root: Path, relative: PurePosixPath) -> bool:
+    current = root
+    for part in relative.parts:
+        current = current / part
+        try:
+            if current.is_symlink():
+                return True
+        except OSError:
+            return True
+    return False
+
+
 def _tracked_paths(root: Path) -> list[str]:
     result = subprocess.run(
         ["git", "-C", str(root), "ls-files", "-z"],
@@ -105,6 +117,9 @@ def build_inventory(root: Path, tracked_paths: Iterable[str], revision: str = "u
             continue
         if rel.suffix.lower() not in TEXT_SUFFIXES:
             skipped.append({"path": raw_path, "reason": "non-text-extension"})
+            continue
+        if _has_symlink_component(root, rel):
+            skipped.append({"path": raw_path, "reason": "symlink-component"})
             continue
         target = root.joinpath(*rel.parts)
         try:
