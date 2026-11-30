@@ -445,3 +445,54 @@ def test_workflow_gates_on_proceed_output(workflow):
         content = f.read()
     assert "guard.outputs.proceed" in content, \
         f"{workflow} should gate on needs.guard.outputs.proceed"
+
+
+@pytest.mark.parametrize("quota,complete", [(50, False), (5000, True)])
+def test_rebase_prs_dry_run_propagates_to_lifecycle_guard(quota, complete):
+    """Caller DRY_RUN must suppress lifecycle writes on defer and completion."""
+    script_path = os.path.join(REPO_ROOT, "scripts", "rebase-prs.sh")
+    with open(script_path, encoding="utf-8") as f:
+        caller = f.read()
+
+    guard = chr(10).join([
+        'if [[ "$DRY_RUN" == "true" ]]; then',
+        "  export PR_LIFECYCLE_DRY=true",
+        "fi",
+    ])
+    assert guard in caller, "rebase-prs.sh must propagate DRY_RUN before sourcing lifecycle helper"
+
+    server = _start_mock({"quota_remaining": quota})
+    port = server.server_address[1]
+    api = f"http://127.0.0.1:{port}"
+    env = dict(os.environ)
+    env.update({
+        "GH_TOKEN": "tok",
+        "REPO": "test-org/test-repo",
+        "API": api,
+        "DRY_RUN": "true",
+        "PR_LIFECYCLE_DRY": "false",
+        "PR_MIN_QUOTA": "300",
+    })
+
+    done_line = 'pr_lifecycle_done "repo-a"' if complete else ":"
+    body = f'''
+DRY_RUN="${{DRY_RUN:-false}}"
+{guard}
+source "{INCLUDE}"
+pr_lifecycle_init "rebase-prs.yml" "rebase-prs"
+pr_lifecycle_defer "repo-a"
+if pr_lifecycle_check "repo-a"; then
+  {done_line}
+fi
+pr_lifecycle_report
+'''
+    result = subprocess.run(
+        ["bash", "-c", body],
+        env=env, capture_output=True, text=True, timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    assert server.config.get("get_calls"), "quota check should remain read-only and observable"
+    assert server.config.get("post_calls", []) == [], "dry-run must not POST variables or dispatch"
+    assert server.config.get("patch_calls", []) == [], "dry-run must not PATCH variables"
+    assert server.config.get("delete_calls", []) == [], "dry-run must not DELETE defer variables"
+    server.shutdown()
