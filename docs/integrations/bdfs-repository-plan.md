@@ -6,7 +6,7 @@ This implementation is the first executable slice of FSA issue #1197. It deliber
 
 - **FSA** supplies a forge/source identity already resolved to a full immutable Git commit, classifies repository layout, and produces a deterministic target plan.
 - **BDFS** remains authoritative for package recipe and manifest schemas, canonical source/package directories, dependency semantics, build/install behavior, and environment consumption.
-- **KPort** remains the native package backend owner for Android APK, Windows EXE/MSI, macOS DMG/PKG, Linux DEB/RPM and AppImage.
+- **KPort** remains the native package backend owner for Alpine APK and Android APK as separate ecosystems, Windows EXE/MSI, macOS DMG/PKG, Linux DEB/RPM and AppImage.
 - DwarFS images, Btrfs snapshots/subvolumes, rootfs and workspace images remain BDFS filesystem artifacts, not native installers.
 
 The planner consumes a JSON inventory supplied by an upstream source resolver. It does not fetch Git refs or infer a commit from a branch/tag. A full 40- or 64-character object ID is mandatory.
@@ -20,7 +20,7 @@ The input contains:
 - optional recipe: BDFS recipe path and SHA-256 digest (presence is recorded, not validated);
 - targets: target OS, optional distribution/release, architecture, ABI, and requested output formats.
 
-A repository with conflicting or absent markers remains unknown. The planner never assumes every repository is packageable. Path traversal, absolute paths, incomplete commit IDs, missing recipe paths, unknown architectures and unsupported formats fail closed.
+A repository with conflicting or absent markers remains unknown. The planner never assumes every repository is packageable. Path traversal, absolute paths, incomplete commit IDs, missing recipe paths, unknown architectures, ambiguous generic APK, empty output-format lists and unsupported formats fail closed. APK output identifiers must be ecosystem-specific: `alpine-apk` or `android-apk`.
 
 ## Decisions
 
