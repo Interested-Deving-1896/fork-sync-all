@@ -47,7 +47,7 @@
     },
     "execution": {
       "type": "object", "additionalProperties": false,
-      "required": ["network_accessed", "mutation_enabled", "key_material_emitted"],
+      "required": ["network_accessed", "repository_content_mutated", "report_file_written", "key_material_emitted"],
       "properties": {
         "network_accessed": {"const": false},
         "mutation_enabled": {"const": false},
