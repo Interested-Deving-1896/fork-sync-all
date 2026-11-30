@@ -36,7 +36,7 @@ python scripts/infrastructure_blocker.py config/infrastructure-blocker.example.j
 
 Input schema: `schema/infrastructure-blocker-observation.schema.json`. The top-level `inventory_completeness` and `sources_scanned` fields are mandatory. A complete set of individually clear observations cannot produce `safe_to_resume=true` unless the inventory itself is declared complete and at least one source was scanned. Future-dated observations are inconclusive.
 
-Every observation should carry source provenance, exact scope, observation time, completeness, and evidence references. Secret-like field names are rejected recursively. Provider-specific collectors are intentionally not implemented in this offline phase.
+Every observation should carry source provenance, exact scope, observation time, completeness, and evidence references. Secret-like field names are rejected recursively. The Python validator rejects unknown fields and enforces the schema's uniqueness constraints for scanned sources and evidence references; an optional `operation_id`, when present, must be a non-empty string. Provider-specific collectors are intentionally not implemented in this offline phase.
 
 ## Safety and next integration steps
 
