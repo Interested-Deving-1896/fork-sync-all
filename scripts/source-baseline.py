@@ -116,11 +116,15 @@ def compare_baselines(before: dict, after: dict) -> dict:
     old = {item["path"]: item for item in before.get("entries", [])}
     new = {item["path"]: item for item in after.get("entries", [])}
     changes = []
+    unobservable_kinds = {"sensitive_excluded", "lfs_pointer", "unavailable"}
     for path in sorted(set(old) | set(new)):
         if path not in old:
             status = "added"
         elif path not in new:
             status = "removed"
+        elif old[path].get("kind") in unobservable_kinds or new[path].get("kind") in unobservable_kinds:
+            # Presence is known, but content equality cannot be established.
+            status = "unverified"
         elif old[path] == new[path]:
             status = "unchanged"
         else:
