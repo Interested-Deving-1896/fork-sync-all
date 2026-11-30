@@ -34,7 +34,8 @@ def registry(**overrides):
         "revision": "rev-2",
         "accessible": True,
         "withdrawn": False,
-        "updated_at": "2026-11-30T19:59:00Z",
+        "access_decision_ref": "access-check-1",
+        "observed_at": "2026-11-30T19:59:00Z",
     }
     entry.update(overrides)
     return [entry]
@@ -69,12 +70,12 @@ def test_revision_mismatch_is_superseded():
 
 
 def test_old_source_is_resolved_stale():
-    old = registry(updated_at="2026-11-28T19:00:00Z")
+    old = registry(observed_at="2026-11-28T19:00:00Z")
     assert resolve_citation(citation(), old, now=NOW, max_age_seconds=3600)["resolution_status"] == "resolved_stale"
 
 
 def test_future_dated_source_fails_closed():
-    future = registry(updated_at="2026-12-01T00:00:00Z")
+    future = registry(observed_at="2026-12-01T00:00:00Z")
     assert resolve_citation(citation(), future, now=NOW)["resolution_status"] == "unresolved"
 
 
