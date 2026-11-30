@@ -24,9 +24,9 @@ The Source-Level Baseline Engine creates deterministic, versioned observations o
 
 The first implementation operates on a local Git working copy without network access or credential lookup. It enumerates paths recorded in the Git index, records the current checked-out commit, hashes regular-file bytes and symlink targets, and records submodule gitlink commit IDs without pretending to inventory submodule contents.
 
-Sensitive-path patterns are excluded from content hashing. This is a heuristic exclusion list, not comprehensive secret detection: sensitive material can exist in files whose names do not match the patterns. The manifest records an excluded path and its classification, not the file contents or a content digest. Consumers must scope source worktrees appropriately and must not treat other files as guaranteed secret-free. The inventory is intentionally limited to tracked/index paths; untracked and ignored files are outside this first milestone. Consumers must not mistake this scope for a complete filesystem inventory.
+Sensitive-path patterns are excluded from content hashing. This is a heuristic exclusion list, not comprehensive secret detection: sensitive material can exist in files whose names do not match the patterns. The manifest records an excluded path and its classification, not the file contents or a content digest. Because those bytes are deliberately unobserved, any baseline containing a sensitive-path exclusion is marked incomplete and carries an explicit incompleteness reason. Consumers must scope source worktrees appropriately and must not treat other files as guaranteed secret-free. The inventory is intentionally limited to tracked/index paths; untracked and ignored files are outside this first milestone. Consumers must not mistake this scope for a complete filesystem inventory.
 
-The builder reports complete=false when it cannot inspect a tracked path, encounters unresolved index stages or unsupported file types, or sees a Git LFS pointer without the corresponding object content. Submodules are represented by their pinned gitlink object ID; their nested source must be baselined separately.
+The builder reports complete=false when it cannot inspect a tracked path, encounters unresolved index stages or unsupported file types, sees a Git LFS pointer without the corresponding object content, or deliberately excludes sensitive-path content. Submodules are represented by their pinned gitlink object ID; their nested source must be baselined separately.
 
 ## Manifest and comparison
 
@@ -39,7 +39,7 @@ Comparison classifies paths as added, removed, modified, unchanged, or unverifie
 - No provider API, network access, credential access, mutation, branch/ref update, or automatic remediation.
 - A hash proves byte equality only relative to the observed bytes; it does not prove origin, authorship, safety, or trust.
 - Incomplete observations remain incomplete and must not be used as clean baselines.
-- Sensitive-path exclusions have no content digest.
+- Sensitive-path exclusions have no content digest and force an incomplete observation.
 - Baseline findings may be consumed by provenance, SHA, mirror recovery, audit, reporting, and Mutations Engine planning, but cannot authorize or execute changes.
 - Any remediation requires a separate typed plan, #1011 authorization, and the owning writer boundary.
 
