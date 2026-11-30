@@ -56,3 +56,13 @@ def test_excludes_credential_files_and_private_key_names(tmp_path):
     assert report["findings"] == []
     assert report["coverage"]["paths_skipped"] == 2
     assert all(item["reason"] == "sensitive-path-excluded" for item in report["skipped_paths"])
+
+
+def test_rejects_paths_beneath_symlink_directories(tmp_path):
+    outside = tmp_path.parent / (tmp_path.name + "-outside")
+    outside.mkdir()
+    (outside / "config.yml").write_text("RSA-4096")
+    (tmp_path / "alias").symlink_to(outside, target_is_directory=True)
+    report = ci.build_inventory(tmp_path, ["alias/config.yml"])
+    assert report["findings"] == []
+    assert report["skipped_paths"][0]["reason"] == "symlink-component"
