@@ -36,7 +36,7 @@
 #     .devcontainer/devcontainer.json   fork-sync-all dev environment (repo-specific)
 #     .devcontainer/features/           fork-sync-all custom devcontainer features
 #     .devcontainer/devcontainer.template.json  ← propagated to consumers (Ona + headroom)
-#     .devcontainer/automations.template.yaml   ← propagated to consumers (headroom proxy)
+#     .devcontainer/automations.template.yaml   legacy Ona compatibility source; not propagated
 #     config/workflow-cost-profiles.yml
 #     config/workflow-sync.yml
 #     tests/                        pytest suite for fork-sync-all validators
@@ -277,7 +277,6 @@ profiles:
       - LICENSE
       # Devcontainer + Ona automations + Sync-in service — scaffold-only (skipped if already present)
       - .devcontainer/devcontainer.template.json:.devcontainer/devcontainer.json
-      - .devcontainer/automations.template.yaml:.ona/automations.yaml
       - services/sync-in/start.sh
       - services/sync-in/install.sh
       # ── FSA API consumer layer ────────────────────────────────────────────
@@ -452,7 +451,6 @@ profiles:
       - config/fsa-pin.yml
       # Devcontainer + Ona automations + Sync-in service — scaffold-only (skipped if already present)
       - .devcontainer/devcontainer.template.json:.devcontainer/devcontainer.json
-      - .devcontainer/automations.template.yaml:.ona/automations.yaml
       - services/sync-in/start.sh
       - services/sync-in/install.sh
 
@@ -535,7 +533,6 @@ profiles:
       - .github/workflows/generate-sbom.yml
       # Devcontainer + Ona automations + Sync-in service — scaffold-only (skipped if already present)
       - .devcontainer/devcontainer.template.json:.devcontainer/devcontainer.json
-      - .devcontainer/automations.template.yaml:.ona/automations.yaml
       - services/sync-in/start.sh
       - services/sync-in/install.sh
 
@@ -565,6 +562,5 @@ profiles:
       - LICENSE
       # Devcontainer + Ona automations + Sync-in service — scaffold-only (skipped if already present)
       - .devcontainer/devcontainer.template.json:.devcontainer/devcontainer.json
-      - .devcontainer/automations.template.yaml:.ona/automations.yaml
       - services/sync-in/start.sh
       - services/sync-in/install.sh
