@@ -85,6 +85,8 @@ def test_operation_correlation_and_deterministic_evidence_reference():
         ([], {}),
         (capacity(running=-1), {}),
         (capacity(queued=True), {}),
+        (capacity(source=None), {}),
+        (capacity(scope=""), {}),
         (capacity(), {"operation_id": ""}),
         (capacity(), {"max_age_seconds": -1}),
     ],
