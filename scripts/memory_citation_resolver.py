@@ -64,8 +64,8 @@ def resolve_citation(
         elif item["revision"] != source.get("source_revision"):
             status = "superseded"
         else:
-            updated_at = _parse_timestamp(item["updated_at"])
-            age = (now_dt - updated_at).total_seconds()
+            observed_at = _parse_timestamp(item["observed_at"])
+            age = (now_dt - observed_at).total_seconds()
             if age < 0:
                 status = "unresolved"
             elif age > max_age_seconds:
