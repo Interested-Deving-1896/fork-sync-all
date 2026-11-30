@@ -64,6 +64,12 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
     errors: list[str] = []
     if snapshot.get("schema_version") != VERSION:
         errors.append("schema_version must be '1.0'")
+    if snapshot.get("inventory_completeness") not in COMPLETENESS:
+        errors.append("inventory_completeness must be complete, partial, or unknown")
+    if not isinstance(snapshot.get("sources_scanned"), list) or any(
+        not isinstance(source, str) or not source.strip() for source in snapshot.get("sources_scanned", [])
+    ):
+        errors.append("sources_scanned must be an array of non-empty source identifiers")
     if not isinstance(snapshot.get("observations"), list):
         errors.append("observations must be an array")
         return errors
@@ -103,8 +109,8 @@ def evaluate(snapshot: Mapping[str, Any], as_of: datetime | None = None,
     findings: list[dict[str, Any]] = []
     for item in snapshot["observations"]:
         observed = parse_timestamp(item["observed_at"])
-        age = None if observed is None else max(0, int((as_of - observed).total_seconds()))
-        fresh = age is not None and age <= max_age_seconds
+        age = None if observed is None else int((as_of - observed).total_seconds())
+        fresh = age is not None and 0 <= age <= max_age_seconds
         complete = item["completeness"] == "complete" and fresh
         raw_status = item["status"]
 
@@ -154,10 +160,18 @@ def evaluate(snapshot: Mapping[str, Any], as_of: datetime | None = None,
         "mode": "offline-read-only",
         "as_of": as_of.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
         "max_age_seconds": max_age_seconds,
+        "inventory_completeness": snapshot["inventory_completeness"],
+        "sources_scanned": sorted(set(snapshot["sources_scanned"])),
         "findings": findings,
         "summary": counts,
-        "safe_to_resume": bool(findings) and counts["blocked"] == 0
-                          and counts["degraded"] == 0 and counts["inconclusive"] == 0,
+        "safe_to_resume": (
+            bool(findings)
+            and snapshot["inventory_completeness"] == "complete"
+            and bool(snapshot["sources_scanned"])
+            and counts["blocked"] == 0
+            and counts["degraded"] == 0
+            and counts["inconclusive"] == 0
+        ),
         "limitations": [
             "Only captured observations are evaluated; no live infrastructure probe is performed.",
             "A clear finding is not authorization and does not prove application-level success.",
