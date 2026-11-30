@@ -1,7 +1,9 @@
 """Deterministic, offline resolver for FSA memory-citation references.
 
 The resolver never performs network access. Callers must supply a source registry
-snapshot obtained through an independently authorized adapter.
+snapshot obtained through an independently authorized adapter. This module
+is a pure evaluator: it does not authenticate that adapter or prove that the
+snapshot's access decision is genuine.
 """
 from __future__ import annotations
 
@@ -28,9 +30,10 @@ def resolve_citation(
 ) -> dict[str, Any]:
     """Return a copy of citation with a fail-closed resolution status.
 
-    Registry entries require source_ref, revision, accessible, withdrawn and
-    updated_at. Duplicate source refs are ambiguous. No status is upgraded to
-    currently_verified; this resolver only assesses resolution and freshness.
+    Registry entries require source_ref, revision, accessible, withdrawn,
+    access_decision_ref and observed_at. Freshness is based on the registry
+    observation time, not the source content's modification timestamp. Duplicate
+    source refs are ambiguous. No status is upgraded to currently_verified.
     """
     if max_age_seconds < 0:
         raise ValueError("max_age_seconds must be non-negative")
@@ -50,7 +53,7 @@ def resolve_citation(
         status = "conflicted"
     else:
         item = matches[0]
-        required = {"revision", "accessible", "withdrawn", "updated_at"}
+        required = {"revision", "accessible", "withdrawn", "access_decision_ref", "observed_at"}
         missing = required.difference(item)
         if missing:
             raise ValueError(f"source registry entry missing: {', '.join(sorted(missing))}")
