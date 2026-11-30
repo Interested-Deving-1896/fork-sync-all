@@ -62,10 +62,10 @@ def _safe_target(root: Path, raw_path: Any) -> tuple[str, Path]:
     if not isinstance(raw_path, str) or not raw_path:
         raise PlanError("each change path must be a non-empty string")
     posix = PurePosixPath(raw_path)
-    if posix.is_absolute() or any(part in ("", ".", "..") for part in posix.parts):
+    if posix.is_absolute() or not posix.parts or any(part in ("", ".", "..") for part in posix.parts):
         raise PlanError(f"unsafe repository-relative path: {raw_path!r}")
     normalized = posix.as_posix()
-    if normalized != raw_path or "\\\\" in raw_path:
+    if normalized != raw_path or "\\" in raw_path:
         raise PlanError(f"path must use normalized POSIX separators: {raw_path!r}")
 
     parent = root
