@@ -99,7 +99,7 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
         if extra:
             errors.append(f"{prefix} has unsupported field(s): {', '.join(sorted(map(str, extra)))}")
         operation_id = item.get("operation_id")
-        if operation_id is not None and (
+        if "operation_id" in item and (
             not isinstance(operation_id, str) or not operation_id.strip()
         ):
             errors.append(f"{prefix}.operation_id must be a non-empty string when supplied")
