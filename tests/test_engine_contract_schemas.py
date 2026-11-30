@@ -34,5 +34,22 @@ class EngineeringAssuranceSchemaTests(unittest.TestCase):
         self.assertIn("readiness", schema["required"])
 
 
+    def test_umbrella_assurance_record_is_non_authoritative(self):
+        schema = self.load_schema("engineering-assurance-record-v1.schema.json")
+        self.assertEqual(schema["properties"]["protected_action_permitted"]["const"], False)
+        self.assertEqual(
+            schema["properties"]["authorization"]["properties"]["authority"]["const"],
+            "global-authorization-gate-1011",
+        )
+        self.assertIn("lifecycle", schema["required"])
+        self.assertIn("readiness", schema["required"])
+        self.assertIn("artifacts", schema["required"])
+
+    def test_umbrella_record_binds_source_to_immutable_commits(self):
+        schema = self.load_schema("engineering-assurance-record-v1.schema.json")
+        commit = schema["$defs"]["commit"]
+        self.assertEqual(commit["pattern"], "^[0-9a-f]{40}$")
+        self.assertIn("base_commit", schema["properties"]["source"]["required"])
+
 if __name__ == "__main__":
     unittest.main()
