@@ -1,7 +1,7 @@
 """Offline tests for the read-only FSA patch planner."""
 import hashlib
 import importlib.util
-import json
+import sys
 import subprocess
 from pathlib import Path
 
@@ -11,6 +11,7 @@ SPEC = importlib.util.spec_from_file_location(
 )
 assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 
 
