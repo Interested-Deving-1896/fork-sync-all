@@ -88,7 +88,7 @@ def build_report(root: Path, paths: Iterable[str], revision: str, checks: list[d
             {"action": "review_finding", "path": item["path"], "finding_code": item["code"]}
             for item in findings
         ],
-        "execution": {"network_accessed": False, "mutation_enabled": False, "provider_write": False},
+        "execution": {"network_accessed": False, "repository_content_mutated": False, "report_file_written": False, "provider_write": False},
     }
 
 
