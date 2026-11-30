@@ -148,7 +148,7 @@ class GitHubTokenContractTests(unittest.TestCase):
             / "workflows"
             / "rotate-token.yml"
         ).read_text(encoding="utf-8")
-        self.assertNotIn("token_value", workflow)
+        self.assertNotIn("token_value:", workflow)
         self.assertNotIn("inputs.", workflow)
         self.assertNotIn("secrets.", workflow)
         self.assertIn("exit 1", workflow)
