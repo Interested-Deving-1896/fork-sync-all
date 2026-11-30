@@ -79,19 +79,26 @@ The first implementation is a metadata contract and deterministic tests in
 create tokens, install GitHub Apps, read secret values, write Actions secrets,
 propagate credentials, or revoke anything.
 
-The existing Token Monitor and Rotate Secret Token workflow remain the
-compatibility path while they are refactored behind the shared contract. The
-current rotation workflow still transports a replacement through a
-`workflow_dispatch` input. Masking and deleting that field from the runner's
-local event file does not remove it from the recorded workflow request. Do not
-use that path for new rotations; replace it with a separately authorized
-secret-store handoff before enabling live rotation again.
+The Token Health Monitor remains an observation-only compatibility path.
+The Rotate Secret Token workflow has been changed to fail closed and perform
+no credential operation: the former `workflow_dispatch` input accepted a
+replacement value that GitHub could retain in recorded workflow request
+metadata. Runner log masking and edits to the local event file cannot erase
+that record. The workflow now accepts no credential value and references no
+secret; it emits a clear blocker and exits non-zero.
+
+Do not re-enable live rotation until an independently authenticated,
+approved secret-manager broker is implemented and tested. The broker must
+support redaction, denial and recovery paths, and must not depend solely on
+the credential being rotated. Keep secret writes, consumer cutover, rollback,
+and revocation as separately authorized actions.
 
 ## Next stages
 
 1. Add the shared schema and adapter conformance tests for GitHub and GitLab.
-2. Replace workflow-input secret transport with an approved secret-manager
-   handoff; test denial, redaction, and recovery behavior.
+2. Implement an independently authenticated secret-manager handoff; the
+   current rotation workflow is intentionally fail-closed until this exists.
+   Test denial, redaction, recovery, and rollback behavior.
 3. Add read-only GitHub identity, scope, installation and secret-metadata
    preflight with explicit coverage gaps.
 4. Map every dependent workflow, repository, organization and mirror-chain
