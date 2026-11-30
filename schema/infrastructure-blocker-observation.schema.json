@@ -6,6 +6,8 @@
   "additionalProperties": false,
   "required": [
     "schema_version",
+    "inventory_completeness",
+    "sources_scanned",
     "observations"
   ],
   "properties": {
@@ -101,6 +103,21 @@
           }
         }
       }
+    },
+    "inventory_completeness": {
+      "enum": [
+        "complete",
+        "partial",
+        "unknown"
+      ]
+    },
+    "sources_scanned": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
     }
   }
 }
