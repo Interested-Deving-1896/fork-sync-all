@@ -114,7 +114,7 @@ def test_tampered_manifest_is_rejected(tmp_path):
 
 def test_non_utf8_git_path_is_serialized_safely(tmp_path):
     root = repo(tmp_path)
-    unusual = os.fsdecode(b"odd-\\xff.txt")
+    unusual = os.fsdecode(b"odd-\xff.txt")
     (root / unusual).write_text("bytes path\n", encoding="utf-8")
     git(root, "add", unusual)
     git(root, "commit", "-qm", "add non utf8 path")
