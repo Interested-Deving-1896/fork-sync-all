@@ -36,19 +36,6 @@ class PlannedFileChange:
     unified_diff: str
 
 
-@dataclass(frozen=True)
-class PatchPlan:
-    schema_version: int
-    mode: str
-    repository_root: str
-    base_sha: str
-    observed_head_sha: str
-    changes: tuple[PlannedFileChange, ...]
-    mutations_performed: int
-    write_capability: bool
-    plan_sha256: str
-
-
 def _canonical_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -78,22 +65,32 @@ def _safe_target(root: Path, raw_path: Any) -> tuple[str, Path]:
     if posix.is_absolute() or any(part in ("", ".", "..") for part in posix.parts):
         raise PlanError(f"unsafe repository-relative path: {raw_path!r}")
     normalized = posix.as_posix()
-    if normalized != raw_path or "\\" in raw_path:
+    if normalized != raw_path or "\\\\" in raw_path:
         raise PlanError(f"path must use normalized POSIX separators: {raw_path!r}")
 
-    target = root
-    for part in posix.parts:
-        target = target / part
+    parent = root
+    for part in posix.parts[:-1]:
+        parent = parent / part
         try:
-            info = target.lstat()
+            parent.lstat()
         except FileNotFoundError as exc:
-            raise PlanError(f"target does not exist: {raw_path}") from exc
-        if target.is_symlink():
-            raise PlanError(f"symlink targets are not permitted: {raw_path}")
-        if target != root and not target.resolve(strict=True).is_relative_to(root):
-            raise PlanError(f"path escapes repository root: {raw_path}")
-        if target != root and target != root.joinpath(*posix.parts[:-1]) and not target.is_dir():
+            raise PlanError(f"parent directory does not exist: {raw_path}") from exc
+        if parent.is_symlink():
+            raise PlanError(f"symlink path components are not permitted: {raw_path}")
+        if not parent.is_dir():
             raise PlanError(f"parent component is not a directory: {raw_path}")
+        if not parent.resolve(strict=True).is_relative_to(root):
+            raise PlanError(f"path escapes repository root: {raw_path}")
+
+    target = parent / posix.parts[-1]
+    try:
+        target.lstat()
+    except FileNotFoundError as exc:
+        raise PlanError(f"target does not exist: {raw_path}") from exc
+    if target.is_symlink():
+        raise PlanError(f"symlink targets are not permitted: {raw_path}")
+    if not target.resolve(strict=True).is_relative_to(root):
+        raise PlanError(f"path escapes repository root: {raw_path}")
     if not target.is_file():
         raise PlanError(f"target must be an existing regular file: {raw_path}")
     return normalized, target
