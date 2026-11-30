@@ -25,7 +25,7 @@ Statuses are deliberately distinct:
 - `clear`: fresh, complete evidence explicitly reports clear.
 - `inconclusive`: stale, partial, invalid-time, or unknown evidence.
 
-An empty observation inventory never establishes health or safe resumption. A clear infrastructure finding is not proof of application success and does not grant authorization.
+An empty or partial observation inventory never establishes health or safe resumption. A clear infrastructure finding is not proof of application success and does not grant authorization.
 
 ## CLI
 
@@ -34,7 +34,7 @@ python scripts/infrastructure_blocker.py config/infrastructure-blocker.example.j
   --as-of 2026-11-30T12:00:00Z --max-age-seconds 3600
 ```
 
-Input schema: `schema/infrastructure-blocker-observation.schema.json`.
+Input schema: `schema/infrastructure-blocker-observation.schema.json`. The top-level `inventory_completeness` and `sources_scanned` fields are mandatory. A complete set of individually clear observations cannot produce `safe_to_resume=true` unless the inventory itself is declared complete and at least one source was scanned. Future-dated observations are inconclusive.
 
 Every observation should carry source provenance, exact scope, observation time, completeness, and evidence references. Secret-like field names are rejected recursively. Provider-specific collectors are intentionally not implemented in this offline phase.
 
