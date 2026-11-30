@@ -150,7 +150,8 @@ def build_inventory(root: Path, tracked_paths: Iterable[str], revision: str = "u
         "skipped_paths": skipped,
         "execution": {
             "network_accessed": False,
-            "mutation_enabled": False,
+            "repository_content_mutated": False,
+            "report_file_written": False,
             "key_material_emitted": False,
         },
     }
