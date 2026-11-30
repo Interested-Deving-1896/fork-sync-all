@@ -59,8 +59,9 @@ def collect(repo: Path, commit: str, ref: str) -> dict[str, Any]:
     if len(metadata) != 8:
         raise GitEvidenceError("Git returned incomplete commit metadata")
     sha, parents, author, author_email, authored_at, committer, committer_email, committed_at = metadata
-    changed = git(repo, "diff-tree", "--root", "--no-commit-id", "--name-status", "-r", resolved_commit).stdout.splitlines()
-    stat = git(repo, "show", "--format=", "--shortstat", resolved_commit).stdout.strip()
+    # First-parent comparison gives merge commits a single, non-duplicated change view.
+    changed = git(repo, "diff-tree", "--root", "--first-parent", "--no-commit-id", "--name-status", "-r", resolved_commit).stdout.splitlines()
+    stat = git(repo, "diff-tree", "--root", "--first-parent", "--shortstat", "-r", resolved_commit).stdout.strip()
     observed_at = dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
 
     return {
@@ -72,8 +73,8 @@ def collect(repo: Path, commit: str, ref: str) -> dict[str, Any]:
             "verification_state": "verified" if reachable else "inconclusive",
             "reachable_from_ref": reachable,
             "parents": parents.split() if parents else [],
-            "author": {"name": author, "email": author_email, "timestamp": authored_at},
-            "committer": {"name": committer, "email": committer_email, "timestamp": committed_at},
+            "author": {"name": author, "timestamp": authored_at},
+            "committer": {"name": committer, "timestamp": committed_at},
             "changed_paths": changed,
             "change_summary": stat,
         },
@@ -87,7 +88,7 @@ def collect(repo: Path, commit: str, ref: str) -> dict[str, Any]:
         }],
         "limitations": [
             "Evidence is local to the supplied repository clone and does not prove the remote provider currently advertises this ref.",
-            "Author and committer identity fields are commit metadata, not authenticated identity assertions.",
+            "Author and committer names and timestamps are commit metadata, not authenticated identity assertions; email addresses are deliberately omitted.",
             "This adapter does not push, fetch, update refs, or contact a provider.",
         ],
     }
