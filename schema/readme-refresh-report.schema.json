@@ -24,6 +24,6 @@
     "checks": {"type": "array", "items": {"type": "object", "required": ["name", "status", "exit_code"], "properties": {"name": {"type": "string"}, "status": {"enum": ["passed", "failed", "unavailable", "error"]}, "exit_code": {"type": ["integer", "null"]}, "detail": {"type": "string"}}}},
     "findings": {"type": "array", "items": {"type": "object", "required": ["code", "severity", "path", "message"], "properties": {"code": {"type": "string"}, "severity": {"enum": ["error", "warning"]}, "path": {"type": "string"}, "message": {"type": "string"}}}},
     "actions": {"type": "array", "items": {"type": "object", "required": ["action", "path", "finding_code"], "properties": {"action": {"const": "review_finding"}, "path": {"type": "string"}, "finding_code": {"type": "string"}}}},
-    "execution": {"type": "object", "additionalProperties": false, "required": ["network_accessed", "mutation_enabled", "provider_write"], "properties": {"network_accessed": {"const": false}, "mutation_enabled": {"const": false}, "provider_write": {"const": false}}}
+    "execution": {"type": "object", "additionalProperties": false, "required": ["network_accessed", "repository_content_mutated", "report_file_written", "provider_write"], "properties": {"network_accessed": {"const": false}, "mutation_enabled": {"const": false}, "provider_write": {"const": false}}}
   }
 }
