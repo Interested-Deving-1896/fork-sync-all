@@ -67,6 +67,9 @@ def build_baseline(root: Path) -> dict:
             continue
         if sensitive_path(path):
             entries.append({"path": path, "kind": "sensitive_excluded", "mode": mode, "exclusion_reason": "sensitive_path_pattern"})
+            # Exclusion is deliberate, but the source contents were not observed.
+            # Preserve that uncertainty in the manifest-level completeness state.
+            reasons.append("sensitive_path_content_excluded:" + path)
             continue
         if mode == "160000":
             entries.append({"path": path, "kind": "submodule", "mode": mode, "git_object_id": object_id})
