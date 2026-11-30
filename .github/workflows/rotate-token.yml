@@ -1,9 +1,9 @@
 name: Rotate Secret Token (secure handoff required)
 
 # SECURITY HOLD:
-# The former workflow accepted a replacement credential through
-# workflow_dispatch.inputs.token_value. GitHub retains workflow request
-# metadata; masking logs or editing GITHUB_EVENT_PATH cannot erase that record.
+# The former workflow accepted a replacement credential as a manual-run
+# parameter. GitHub retains workflow request metadata; masking logs or editing
+# the runner's local event file cannot erase that record.
 #
 # This workflow intentionally performs no credential operation. Re-enable
 # rotation only after an independently authenticated secret-manager broker is
