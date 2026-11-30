@@ -151,3 +151,55 @@ def test_non_object_snapshot_is_rejected_cleanly():
         assert "snapshot must be an object" in str(exc)
     else:
         raise AssertionError("non-object snapshot was accepted")
+
+
+def test_unknown_top_level_and_observation_fields_are_rejected():
+    data = snapshot(observation(unreviewed_metadata="not-in-schema"))
+    try:
+        ib.evaluate(data, as_of=AS_OF)
+    except ValueError as exc:
+        assert "unsupported field" in str(exc)
+    else:
+        raise AssertionError("unknown observation field was accepted")
+
+    data = snapshot(observation())
+    data["unreviewed_metadata"] = "not-in-schema"
+    try:
+        ib.evaluate(data, as_of=AS_OF)
+    except ValueError as exc:
+        assert "unsupported top-level field" in str(exc)
+    else:
+        raise AssertionError("unknown top-level field was accepted")
+
+
+def test_optional_operation_id_must_be_a_non_empty_string():
+    for value in (7, "", "   ", None):
+        data = snapshot(observation(operation_id=value))
+        try:
+            ib.evaluate(data, as_of=AS_OF)
+        except ValueError as exc:
+            assert "operation_id" in str(exc)
+        else:
+            if value is None:
+                assert ib.evaluate(snapshot(observation(operation_id=None)), as_of=AS_OF)
+            else:
+                raise AssertionError("invalid operation_id was accepted")
+
+
+def test_duplicate_sources_and_evidence_refs_are_rejected():
+    data = snapshot(observation())
+    data["sources_scanned"] = ["runner-observer", "runner-observer"]
+    try:
+        ib.evaluate(data, as_of=AS_OF)
+    except ValueError as exc:
+        assert "sources_scanned entries must be unique" in str(exc)
+    else:
+        raise AssertionError("duplicate sources_scanned entries were accepted")
+
+    data = snapshot(observation(evidence_refs=["evidence:1", "evidence:1"]))
+    try:
+        ib.evaluate(data, as_of=AS_OF)
+    except ValueError as exc:
+        assert "evidence_refs entries must be unique" in str(exc)
+    else:
+        raise AssertionError("duplicate evidence_refs entries were accepted")
