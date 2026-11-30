@@ -31,7 +31,7 @@ def test_legacy_source_is_retained_but_not_deleted():
     assert (ROOT / ".devcontainer/automations.template.yaml").is_file()
     agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     assert "it is no longer included in" in agents
-    assert "Existing consumer .ona/automations.yaml files" in agents
+    assert "Existing consumer `.ona/automations.yaml` files" in agents
 
 
 def test_manifest_only_policy_change_is_not_a_push_propagation_trigger():
