@@ -77,6 +77,23 @@ def test_empty_inventory_does_not_claim_safe_to_resume():
     assert report["safe_to_resume"] is False
 
 
+def test_partial_inventory_cannot_claim_safe_to_resume_even_when_observation_is_clear():
+    data = snapshot(observation(status="clear"))
+    data["inventory_completeness"] = "partial"
+    report = ib.evaluate(data, as_of=AS_OF)
+    assert report["findings"][0]["disposition"] == "clear"
+    assert report["safe_to_resume"] is False
+
+
+def test_future_dated_observation_is_inconclusive():
+    report = ib.evaluate(
+        snapshot(observation(status="clear", observed_at="2026-11-30T12:05:00Z")),
+        as_of=AS_OF,
+    )
+    assert report["findings"][0]["disposition"] == "inconclusive"
+    assert report["findings"][0]["fresh"] is False
+
+
 def test_blocker_identity_and_report_are_deterministic():
     data = snapshot(observation())
     first = ib.evaluate(data, as_of=AS_OF)
