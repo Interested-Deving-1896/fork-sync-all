@@ -164,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         report = build_inventory(args.root, _tracked_paths(args.root), _revision(args.root))
+        report["execution"]["report_file_written"] = bool(args.output)
         rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.output:
             args.output.write_text(rendered, encoding="utf-8")
