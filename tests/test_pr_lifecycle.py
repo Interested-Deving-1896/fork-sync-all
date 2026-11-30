@@ -454,7 +454,7 @@ def test_rebase_prs_dry_run_propagates_to_lifecycle_guard(quota, complete):
     with open(script_path, encoding="utf-8") as f:
         caller = f.read()
 
-    guard = "\\n".join([
+    guard = chr(10).join([
         'if [[ "$DRY_RUN" == "true" ]]; then',
         "  export PR_LIFECYCLE_DRY=true",
         "fi",
