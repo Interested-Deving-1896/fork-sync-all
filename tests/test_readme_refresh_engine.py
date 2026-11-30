@@ -14,7 +14,7 @@ def test_clear_report_is_scoped_and_read_only():
         [{"name": "readme-subsystem", "status": "passed", "exit_code": 0}],
     )
     assert report["status"] == "clear_within_scope"
-    assert report["execution"] == {"network_accessed": False, "mutation_enabled": False, "provider_write": False}
+    assert report["execution"] == {"network_accessed": False, "repository_content_mutated": False, "report_file_written": False, "provider_write": False}
     assert "Untracked/ignored files" in report["coverage"]["limitations"][1]
 
 
