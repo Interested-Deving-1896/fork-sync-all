@@ -154,3 +154,66 @@ The existing **Validate Config** workflow already performs several of these func
 7. Consider an isolated live runner pilot only after the separate authorization, infrastructure, credential, trust, cleanup and rollback criteria in this document are met.
 
 **Status clarification:** This section is an architecture and non-live implementation plan. It does not claim that FSA already has a complete unit-test job scheduler, atomic live lease service, verified per-runner observation feed, or live runner manager. No workflow routing, queue state, Forge admission, runner labels, credentials, environments, infrastructure or downstream repository state is changed by this design.
+
+
+## Live-operation governance and mutation boundary engines
+
+The three proposed capabilities are accepted as distinct domain responsibilities in the architecture. They must integrate with the existing global authorization and self-operation lifecycle; they do not create parallel authorization, evidence-storage, queue, quota, Forge-capacity, lease, or workflow-dispatch authorities.
+
+| Engine | Authoritative responsibility | Inputs | Required outputs | Hard boundary |
+|---|---|---|---|---|
+| **Live-Operation Boundaries Engine** | Classifies and enforces the allowed operating mode for each requested action and each lifecycle transition | Operation intent, target/scope, side-effect classification, caller identity, authorization decision from #1011, lifecycle state from #962, policy version | Explicit mode (`observe`, `plan`, `non_live_implement`, `live_mutate`), allowed/denied capabilities, boundary reason codes, required approvals and postconditions | Cannot grant authorization, infer consent, broaden scope, or convert a plan/test result into permission. Missing, ambiguous, expired or out-of-scope authorization fails closed. |
+| **Available Evidence & Existing Safeguards Engine** | Builds a decision-grade evidence assessment and verifies that applicable safeguards are present and satisfied | Exact commit/revision, source provenance, timestamps/freshness, CI results, reviews, policy/config versions, ownership/authority registry, safeguard definitions and prior operation evidence | Evidence manifest, freshness/completeness/confidence status, safeguard matrix, gaps/conflicts, unsupported-claim warnings, explicit `ready` / `not_ready` / `blocked` assessment | Cannot manufacture evidence, treat skipped checks as passes, treat absence as success, or waive a safeguard. It assesses evidence; it does not authorize mutations. |
+| **Provisioning, Dispatch & Queue/Forge Mutation Engine** | Coordinates the execution adapter for explicitly authorized provisioning, workflow dispatch, queue changes and Forge mutations | Approved operation plan, authorization reference from #1011, boundary decision, evidence/safeguard assessment, idempotency key, target scope, existing queue/Forge/lease admission decisions | Mutation request and audit record, provider response, observed postconditions, cleanup/rollback evidence, reconciliation result | It is not an independent governor. It must call the existing provisioning/provider adapters and queue, Forge, quota, lease and workflow authorities. No direct bypass, shadow queue, shadow quota, duplicate Forge admission, or implicit dispatch. No mutation unless every gate is satisfied. |
+
+### Shared operation state machine
+
+Every consequential operation follows the #962 lifecycle and records a monotonic, auditable state transition:
+
+1. `discovered`: identify the exact target, caller, requested action and affected scope.
+2. `planned`: produce a deterministic plan, including expected changes, dependencies, rollback/cleanup strategy and idempotency key.
+3. `evidence_assessed`: bind evidence to exact revisions and sources; record freshness, completeness, conflicts and safeguard results.
+4. `authorization_checked`: obtain a current, scope-specific decision from #1011. A prior approval is reusable only when its subject, scope, action, expiry and policy version still match.
+5. `admitted`: consume the existing Forge/queue/quota/lease admission decisions as applicable; do not duplicate their state.
+6. `executing`: perform only the authorized action through the designated adapter, with bounded timeout, retry policy and cancellation behavior.
+7. `verified`: verify provider-side postconditions independently of the request/dispatch response.
+8. `reconciled`: compare desired, reported and observed state; record drift, cleanup, rollback or unresolved exceptions.
+9. `reported`: publish the final outcome and evidence references, including any incomplete or blocked stages.
+
+A failed or uncertain transition must not silently advance. Retry is allowed only when the operation is demonstrably idempotent or protected by a provider-supported idempotency/fencing mechanism. An ambiguous mutation outcome enters reconciliation; it must not be blindly repeated.
+
+### Evidence and safeguard rules
+
+- Evidence is bound to an immutable commit/revision, target resource, source identity, observation time, retrieval time and policy/schema version where applicable.
+- Distinguish `passed`, `failed`, `skipped_not_applicable`, `skipped_condition_false`, `blocked`, `cancelled`, `timed_out`, `incomplete`, `stale` and `unknown`. Only an explicitly required check that completed successfully for the exact target revision satisfies a required gate.
+- A green workflow summary is insufficient if required jobs were skipped, omitted, stale, run against another SHA, or did not exercise the relevant behavior.
+- Safeguards are evaluated per action and scope: identity and authorization, least privilege, environment/protection rules, isolation/trust, resource and quota admission, concurrency/lease ownership, idempotency, backup or rollback, cleanup, auditability and postcondition verification.
+- Record both positive evidence and evidence gaps. Confidence is not a substitute for a required safeguard.
+- If evidence conflicts, is stale, is inaccessible, or cannot be tied to the requested target, the assessment is `not_ready` or `blocked`; never infer readiness from silence.
+
+### Mutation authority and adapter contracts
+
+The Provisioning, Dispatch & Queue/Forge Mutation Engine is an orchestration facade, not a new owner of the systems it coordinates:
+
+- **Global authorization:** #1011 remains the sole authority for permission to mutate.
+- **Lifecycle:** #962 remains the discover → plan → authorize → execute → verify → reconcile/report coordinator.
+- **Runner provisioning, lifecycle and leases:** #1015 and the designated provider adapter remain authoritative for runner lifecycle and lease semantics.
+- **Runner management and placement:** #1163 and the plan/placement capabilities remain responsible for runner management and explainable placement; a placement result is not dispatch permission.
+- **Queue, quota and Forge:** existing Queue Manager, Quota Reserve, Forge Capacity Observer/Manager, Runner Status and Flush Lifecycle retain their state and admission decisions.
+- **Workflow dispatch:** the designated workflow/Actions adapter performs dispatch only after the boundary, evidence, authorization and existing admission gates succeed.
+- **Worktree lifecycle:** #1014 retains worktree ownership and workspace lease semantics.
+
+Adapters must declare supported operations, required permissions, side-effect classes, idempotency guarantees, timeout/retry behavior, provider response semantics, independent postcondition checks, cleanup and rollback limitations. Unsupported or unverifiable operations remain disabled rather than falling back to direct API calls.
+
+### Implementation phases and acceptance gates
+
+1. **Non-live contracts:** define schemas and fixtures for operation intent, boundary decisions, evidence manifests, safeguard assessments, authorization references, mutation plans and execution results.
+2. **Pure policy evaluation:** implement deterministic mode classification and evidence/safeguard evaluation with offline fixtures, stale/future evidence, missing checks, skipped jobs, conflicting policy versions, scope mismatch and expired-authorization tests.
+3. **Read-only integration:** consume existing CI, review, queue, Forge and runner evidence; emit explainable readiness reports without changing external state.
+4. **Mutation adapter simulation:** exercise fake provider/queue/Forge/Actions adapters with idempotency, duplicate requests, partial failure, timeouts, cancellation, ambiguous outcomes and rollback tests.
+5. **Protected live pilot:** only after a separate, explicit authorization for the exact target/action/scope, security and credential review, provider capability verification, rollback/cleanup plan and successful non-live acceptance tests. Use a disposable isolated target and verify postconditions independently.
+6. **Incremental expansion:** expand one operation class and provider at a time; retain kill switches, audit trails, reconciliation and fail-closed behavior.
+
+Acceptance requires proof that an unauthorized request cannot mutate state; stale or incomplete evidence cannot pass a gate; skipped jobs are never counted as successful checks; queue/Forge decisions are delegated rather than shadowed; duplicate/retried requests cannot create duplicate effects; and every attempted mutation ends in verified success or an explicit reconciled failure/unknown state.
+
+**Current status:** these three capabilities are now specified as an architecture design in this PR branch only. They are not yet implemented as executable engines or live adapters. No provisioning, workflow dispatch, queue mutation, Forge mutation, credential change, runner routing change or environment change is enabled by this specification.
