@@ -29,9 +29,10 @@ Observed is not verified. Empty, stale, inaccessible, conflicting, unsupported, 
 - resolve the requested ref and test commit ancestry with `git merge-base --is-ancestor`;
 - report `verified` only when the commit is reachable from that resolved ref;
 - report an existing but unreachable commit as `inconclusive`;
-- capture parents, author/committer metadata, changed paths, and a short change summary.
+- capture parents, author/committer names and timestamps (without email addresses), changed paths, and a short change summary;
+- use a first-parent diff for merge commits so their change view is explicit and does not double-count all parents.
 
-The adapter does not fetch, push, update refs, or contact GitHub/GitLab. Its proof is scoped to the local clone and the resolved local ref at observation time; it does not prove the remote provider currently advertises that ref. Author/committer fields are commit metadata, not authenticated identity assertions. The emitted evidence item can be incorporated into a committed report, with the adapter's limitations preserved.
+The adapter does not fetch, push, update refs, or contact GitHub/GitLab. Its proof is scoped to the local clone and the resolved local ref at observation time; it does not prove the remote provider currently advertises that ref. Author/committer names and timestamps are commit metadata, not authenticated identity assertions; email addresses are omitted. The emitted evidence item can be incorporated into a committed report, with the adapter's limitations preserved.
 
 ## Shared envelope
 
