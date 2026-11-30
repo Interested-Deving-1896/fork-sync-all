@@ -56,7 +56,7 @@ def main() -> int:
         print(f"contract validation failed: {exc}", file=sys.stderr)
         return 1
     if errors:
-        print("\\n".join(errors), file=sys.stderr)
+        print("\n".join(errors), file=sys.stderr)
         return 1
     print("Runner profiles, runner execution contracts, and memory citation schema are valid.")
     return 0
