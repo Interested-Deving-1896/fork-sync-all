@@ -59,7 +59,7 @@ def test_excludes_credential_files_and_private_key_names(tmp_path):
 
 
 def test_rejects_paths_beneath_symlink_directories(tmp_path):
-    outside = tmp_path.parent / (tmp_path.name + "-outside")
+    outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "config.yml").write_text("RSA-4096")
     (tmp_path / "alias").symlink_to(outside, target_is_directory=True)
