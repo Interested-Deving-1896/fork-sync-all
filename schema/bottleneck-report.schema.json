@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fork-sync-all.example/schema/bottleneck-report.schema.json",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/bottleneck-report.schema.json",
   "title": "FSA Bottleneck Engine Report",
   "description": "Versioned, evidence-backed, read-only bottleneck analysis report.",
   "type": "object",
@@ -110,6 +110,7 @@
       "additionalProperties": false,
       "required": [
         "id",
+        "rank",
         "type",
         "summary",
         "severity",
@@ -349,6 +350,41 @@
             },
             "approval_required": {
               "type": "boolean"
+            }
+          }
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based rank in the report; ties are allowed and must be explained."
+        },
+        "urgency": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            "immediate",
+            "unknown"
+          ]
+        },
+        "ranking_factors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "impact": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "string"
+            },
+            "critical_path_effect": {
+              "type": "string"
+            },
+            "remediation_effort": {
+              "type": "string"
+            },
+            "risk": {
+              "type": "string"
             }
           }
         }
