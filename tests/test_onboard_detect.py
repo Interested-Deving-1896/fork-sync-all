@@ -94,9 +94,9 @@ def test_onboarding_dry_run_never_calls_label_write_api(tmp_path):
     curl_log = tmp_path / "curl.log"
     fake_curl = bin_dir / "curl"
     fake_curl.write_text(
-        "#!/usr/bin/env bash\\n"
-        'printf "%s\\n" "$*" >> "$CURL_LOG"\\n'
-        'echo 200\\n',
+        "#!/usr/bin/env bash\n"
+        'printf "%s\n" "$*" >> "$CURL_LOG"\n'
+        'echo 200\n',
         encoding="utf-8",
     )
     fake_curl.chmod(0o755)
