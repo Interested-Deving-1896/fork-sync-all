@@ -28,7 +28,7 @@ def git_output(root: Path, *args: str) -> str:
 
 def tracked_paths(root: Path) -> list[str]:
     raw = git_output(root, "ls-files", "-z")
-    return [item.decode("utf-8", "surrogateescape") for item in raw.encode().split(b"\0") if item]
+    return [item.decode("utf-8", "surrogateescape") for item in raw.encode("utf-8", "surrogateescape").split(b"\0") if item]
 
 
 def run_local_check(root: Path, relative_script: str, *args: str) -> dict:
