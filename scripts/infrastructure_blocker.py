@@ -87,6 +87,10 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
             errors.append(f"{prefix}.status is unsupported")
         if item.get("completeness") not in COMPLETENESS:
             errors.append(f"{prefix}.completeness is unsupported")
+        if item.get("severity") is not None and item.get("severity") not in {"critical", "high", "medium", "low", "unknown"}:
+            errors.append(f"{prefix}.severity is unsupported")
+        if item.get("reason") is not None and not isinstance(item.get("reason"), str):
+            errors.append(f"{prefix}.reason must be a string")
         if not isinstance(item.get("evidence_refs", []), list):
             errors.append(f"{prefix}.evidence_refs must be an array")
         elif any(not isinstance(ref, str) or not ref.strip() for ref in item.get("evidence_refs", [])):
