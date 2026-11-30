@@ -24,9 +24,13 @@ TEXT_SUFFIXES = {
 }
 SENSITIVE_PARTS = {
     ".git", ".secrets", "secrets", "private", "private-keys", "private_keys",
-    "certs-private", "credentials", "node_modules", ".venv", "vendor",
+    "certs-private", "certs", "certificates", "keys", "key-material", "key_material",
+    "credential", "credentials", "node_modules", ".venv", "vendor",
 }
-SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".der"}
+SENSITIVE_SUFFIXES = {
+    ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".der", ".crt",
+    ".cer", ".asc", ".gpg", ".age", ".kdbx", ".jceks",
+}
 PATTERNS = (
     ("ML-KEM", r"(?i)\b(?:ML[-_ ]?KEM(?:[-_ ]?(?:512|768|1024))?|Kyber(?:512|768|1024)?)\b"),
     ("ML-DSA", r"(?i)\b(?:ML[-_ ]?DSA(?:[-_ ]?(?:44|65|87))?|Dilithium(?:2|3|5)?)\b"),
@@ -53,7 +57,16 @@ COMPILED = tuple((name, re.compile(pattern)) for name, pattern in PATTERNS)
 
 def _is_sensitive(path: PurePosixPath) -> bool:
     parts = {part.lower() for part in path.parts}
-    return bool(parts & SENSITIVE_PARTS) or path.suffix.lower() in SENSITIVE_SUFFIXES
+    name = path.name.lower()
+    sensitive_name = name.startswith((
+        "secret.", "secret_", "secret-", "credential.", "credentials.",
+        "private.", "private_", "private-", "id_rsa", "id_ed25519", "id_ecdsa",
+    ))
+    return (
+        bool(parts & SENSITIVE_PARTS)
+        or path.suffix.lower() in SENSITIVE_SUFFIXES
+        or sensitive_name
+    )
 
 
 def _tracked_paths(root: Path) -> list[str]:
