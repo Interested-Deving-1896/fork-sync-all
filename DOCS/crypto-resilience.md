@@ -2,7 +2,7 @@
 
 ## First implementation milestone: static reference inventory
 
-Run \`python scripts/crypto_inventory.py --root . --output crypto-inventory.json\` to build a local, read-only inventory from Git-tracked text files. It records algorithm/protocol identifiers, repository-relative paths, line numbers, and a static-reference classification. It does not retain source-line contents or line digests.
+Run \`python scripts/crypto_inventory.py --root . --output crypto-inventory.json\` to build a local, read-only inventory from Git-tracked text files. It records algorithm/protocol identifiers, repository-relative paths, line numbers, and a static-reference classification. It does not retain source-line contents or line digests. When \`--output\` is used, only the JSON report file is written; repository content is not changed.
 
 The report schema is \`schema/crypto-inventory.schema.json\`. A partial scan is reported as \`coverage.status: partial\` whenever paths are excluded or cannot be scanned. Key/certificate/credential paths, binary files, large files, symlinks, and non-UTF-8 content are excluded. No key material or source-line contents are emitted.
 
