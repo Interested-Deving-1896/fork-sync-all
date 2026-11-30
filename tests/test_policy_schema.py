@@ -2,6 +2,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from validate_policy_bundle import validate_policy_bundle
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -32,6 +36,18 @@ class PolicyBundleSchemaTests(unittest.TestCase):
                              "expires_at": "tomorrow"}]}
         errors = list(Draft202012Validator(SCHEMA, format_checker=FormatChecker()).iter_errors(bundle))
         self.assertTrue(errors)
+
+
+    def test_cli_validator_accepts_and_rejects_bundles(self):
+        valid = {"schema_version": 1, "revision": "r1",
+                 "rules": [{"id": "a", "effect": "allow", "match": {"action": "read"}}]}
+        invalid = {**valid, "mandatory_deferrals": []}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "policy.json"
+            path.write_text(json.dumps(valid), encoding="utf-8")
+            self.assertEqual(validate_policy_bundle(path), [])
+            path.write_text(json.dumps(invalid), encoding="utf-8")
+            self.assertTrue(validate_policy_bundle(path))
 
 
 if __name__ == "__main__":
