@@ -80,3 +80,53 @@ def test_new_registered_import_is_detected():
             "upstream_url": "https://example.test/new-project",
         }
     ]
+
+
+# The dry-run onboarding path must not PATCH labels that already exist.
+def test_onboarding_dry_run_never_calls_label_write_api(tmp_path):
+    import os
+    import subprocess
+
+    repo_root = Path(__file__).parents[1]
+    script = repo_root / "scripts" / "onboard-repo.sh"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    curl_log = tmp_path / "curl.log"
+    fake_curl = bin_dir / "curl"
+    fake_curl.write_text(
+        "#!/usr/bin/env bash\n"
+        'printf "%s\n" "$*" >> "$CURL_LOG"\n'
+        'echo 200\n',
+        encoding="utf-8",
+    )
+    fake_curl.chmod(0o755)
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "PATH": f"{bin_dir}:{env.get('PATH', '')}",
+            "CURL_LOG": str(curl_log),
+            "GH_TOKEN": "test-token",
+            "REPO_NAME": "dry-run-fixture",
+            "DRY_RUN": "true",
+            "DO_WELCOME_ISSUE": "false",
+            "DO_APPLY_LABELS": "true",
+            "DO_BRANCH_PROTECTION": "false",
+            "DO_APPLY_TOPICS": "false",
+            "DO_SET_DESCRIPTION": "false",
+            "DO_OSP_SETUP": "false",
+            "DO_DISPATCH_WORKFLOWS": "false",
+        }
+    )
+    result = subprocess.run(
+        ["bash", str(script)],
+        cwd=repo_root,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "[onboard][dry-run] would reconcile label:" in result.stderr
+    assert not curl_log.exists()

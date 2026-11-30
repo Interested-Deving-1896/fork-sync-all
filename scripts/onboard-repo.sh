@@ -169,6 +169,12 @@ for label in labels:
     desc = label.get('description', '')
     payload = json.dumps({'name': name, 'color': color, 'description': desc})
 
+    # Dry-run must short-circuit before PATCH as well as POST. Updating an
+    # existing label is a mutation even when no label creation is needed.
+    if dry:
+        print(f'[onboard][dry-run] would reconcile label: {name}', file=sys.stderr)
+        continue
+
     # Try PATCH (update) first, then POST (create)
     result = subprocess.run(
         ['curl', '-sf', '-o', '/dev/null', '-w', '%{http_code}',
@@ -182,9 +188,6 @@ for label in labels:
     code = result.stdout.strip()
     if code == '200':
         print(f'[onboard][ok] label updated: {name}', file=sys.stderr)
-        continue
-    if dry:
-        print(f'[onboard][dry-run] would create label: {name}', file=sys.stderr)
         continue
     result = subprocess.run(
         ['curl', '-sf', '-o', '/dev/null', '-w', '%{http_code}',
