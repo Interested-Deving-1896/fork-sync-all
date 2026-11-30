@@ -24,7 +24,7 @@ The Source-Level Baseline Engine creates deterministic, versioned observations o
 
 The first implementation operates on a local Git working copy without network access or credential lookup. It enumerates paths recorded in the Git index, records the current checked-out commit, hashes regular-file bytes and symlink targets, and records submodule gitlink commit IDs without pretending to inventory submodule contents.
 
-Sensitive-path patterns are excluded from content hashing. The manifest records the path and exclusion classification, not the file contents or a content digest. The inventory is intentionally limited to tracked/index paths; untracked and ignored files are outside this first milestone. Consumers must not mistake this scope for a complete filesystem inventory.
+Sensitive-path patterns are excluded from content hashing. This is a heuristic exclusion list, not comprehensive secret detection: sensitive material can exist in files whose names do not match the patterns. The manifest records an excluded path and its classification, not the file contents or a content digest. Consumers must scope source worktrees appropriately and must not treat other files as guaranteed secret-free. The inventory is intentionally limited to tracked/index paths; untracked and ignored files are outside this first milestone. Consumers must not mistake this scope for a complete filesystem inventory.
 
 The builder reports complete=false when it cannot inspect a tracked path, encounters unresolved index stages or unsupported file types, or sees a Git LFS pointer without the corresponding object content. Submodules are represented by their pinned gitlink object ID; their nested source must be baselined separately.
 
