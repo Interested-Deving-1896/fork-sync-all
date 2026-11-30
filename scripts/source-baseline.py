@@ -22,7 +22,7 @@ LFS_POINTER = b"version https://git-lfs.github.com/spec/v1"
 
 
 def canonical_json(value: object) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
 
 
 def sha256(data: bytes) -> str:
