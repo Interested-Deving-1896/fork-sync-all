@@ -53,7 +53,7 @@ def test_operational_binding_requires_invocation_and_verification_fields():
     assert any("requires verification" in e for e in errors)
 
 def test_operational_engine_accepts_complete_binding():
-    value = engine(lifecycle="operational",implementation={"entrypoint":"scripts/audit.py"},
+    value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
                    workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml",
                                        "invocation":"python3 scripts/audit.py --check",
                                        "verification":"assert report contains exact-head result"}])
