@@ -48,6 +48,26 @@ class RepositoryPlanTests(unittest.TestCase):
         result = planner.build_plan(data)
         self.assertEqual(result["decision"], "blocked_unsupported_target")
         self.assertEqual(result["targets"][0]["status"], "unsupported_architecture")
+    def test_unknown_literal_architecture_is_blocked(self):
+        data = fixture(); data["targets"][0]["architecture"] = "unknown"
+        result = planner.build_plan(data)
+        self.assertEqual(result["decision"], "blocked_unsupported_target")
+        self.assertEqual(result["targets"][0]["status"], "unsupported_architecture")
+    def test_generic_apk_is_rejected_as_ambiguous(self):
+        data = fixture(); data["targets"][0]["formats"] = ["apk"]
+        result = planner.build_plan(data)
+        self.assertEqual(result["decision"], "blocked_unsupported_target")
+        self.assertEqual(result["targets"][0]["unsupported_formats"], ["apk"])
+    def test_alpine_and_android_apk_are_distinct_supported_identifiers(self):
+        data = fixture(); data["targets"][0]["formats"] = ["alpine-apk", "android-apk"]
+        result = planner.build_plan(data)
+        self.assertEqual(result["decision"], "plan_ready")
+        self.assertEqual(result["targets"][0]["formats"], ["alpine-apk", "android-apk"])
+    def test_empty_output_formats_block_package_plan(self):
+        data = fixture(); data["targets"][0]["formats"] = []
+        result = planner.build_plan(data)
+        self.assertEqual(result["decision"], "blocked_unsupported_target")
+        self.assertEqual(result["targets"][0]["status"], "missing_output_formats")
     def test_conflicting_markers_remain_unknown(self):
         kind, _ = planner.classify(["package.json", "action.yml"])
         self.assertEqual(kind, "unknown")
