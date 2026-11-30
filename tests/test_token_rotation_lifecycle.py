@@ -23,11 +23,14 @@ def load_cleanup_module():
     return module
 
 
-def test_cleanup_is_integrated_and_old_workflow_is_removed():
+def test_rotation_workflow_is_fail_closed_until_secure_handoff_exists():
     assert not (ROOT / ".github/workflows/cancel-post-rotation.yml").exists()
-    assert "needs: rotate" in ROTATE_WORKFLOW
-    assert "run: python3 scripts/post-rotation-cleanup.py" in ROTATE_WORKFLOW
-    assert ROTATE_WORKFLOW.count("GH_TOKEN: ${{ github.token }}") >= 2
+    assert "workflow_dispatch:" in ROTATE_WORKFLOW
+    assert "secure-handoff-required:" in ROTATE_WORKFLOW
+    assert "exit 1" in ROTATE_WORKFLOW
+    assert "scripts/post-rotation-cleanup.py" not in ROTATE_WORKFLOW
+    assert "secrets." not in ROTATE_WORKFLOW
+    assert "inputs:" not in ROTATE_WORKFLOW
 
 
 def test_cleanup_runs_only_after_successful_rotation_job():
@@ -52,14 +55,13 @@ def test_cleanup_runs_only_after_successful_rotation_job():
     ) == (False, "post-rotation")
 
 
-def test_rotation_value_is_masked_before_third_party_actions():
-    mask = ROTATE_WORKFLOW.index("- name: Mask rotation value")
-    harden = ROTATE_WORKFLOW.index("- name: Harden runner")
-    checkout = ROTATE_WORKFLOW.index("- name: Checkout")
-    assert mask < harden < checkout
-    assert "::add-mask::${value_line}" in ROTATE_WORKFLOW
-    assert 'pop("token_value", None)' in ROTATE_WORKFLOW
-    assert "toJSON(inputs)" not in ROTATE_WORKFLOW
+def test_rotation_workflow_has_no_secret_input_or_rotation_side_effects():
+    assert "token_value:" not in ROTATE_WORKFLOW
+    assert "inputs." not in ROTATE_WORKFLOW
+    assert "secrets." not in ROTATE_WORKFLOW
+    assert "gh secret set" not in ROTATE_WORKFLOW
+    assert "scripts/rotate-token.sh" not in ROTATE_WORKFLOW
+    assert "exit 1" in ROTATE_WORKFLOW
 
 
 def test_rotation_failures_are_visible_and_expiry_commit_is_pushed():
