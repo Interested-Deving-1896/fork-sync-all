@@ -25,6 +25,14 @@ CATEGORIES = {
 }
 STATUSES = {"blocked", "degraded", "clear", "unknown"}
 COMPLETENESS = {"complete", "partial", "unknown"}
+TOP_LEVEL_FIELDS = {
+    "schema_version", "inventory_completeness", "sources_scanned", "observations",
+}
+OBSERVATION_FIELDS = {
+    "operation_id", "source", "category", "status", "scope", "observed_at",
+    "completeness", "evidence_refs", "reason", "severity",
+}
+SEVERITIES = {"critical", "high", "medium", "low", "unknown"}
 SECRET_KEY = re.compile(r"(token|secret|password|authorization|private[_-]?key|cookie|credential)", re.I)
 
 
@@ -64,22 +72,37 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
     errors: list[str] = []
     if not isinstance(snapshot, Mapping):
         return ["snapshot must be an object"]
+    extra = set(snapshot) - TOP_LEVEL_FIELDS
+    if extra:
+        errors.append(f"unsupported top-level field(s): {', '.join(sorted(map(str, extra)))}")
     if snapshot.get("schema_version") != VERSION:
         errors.append("schema_version must be '1.0'")
     if snapshot.get("inventory_completeness") not in COMPLETENESS:
         errors.append("inventory_completeness must be complete, partial, or unknown")
-    if not isinstance(snapshot.get("sources_scanned"), list) or any(
-        not isinstance(source, str) or not source.strip() for source in snapshot.get("sources_scanned", [])
+    sources = snapshot.get("sources_scanned")
+    if not isinstance(sources, list) or any(
+        not isinstance(source, str) or not source.strip() for source in sources
     ):
         errors.append("sources_scanned must be an array of non-empty source identifiers")
-    if not isinstance(snapshot.get("observations"), list):
+    elif len(sources) != len(set(sources)):
+        errors.append("sources_scanned entries must be unique")
+    observations = snapshot.get("observations")
+    if not isinstance(observations, list):
         errors.append("observations must be an array")
         return errors
-    for index, item in enumerate(snapshot["observations"]):
+    for index, item in enumerate(observations):
         prefix = f"observations[{index}]"
         if not isinstance(item, Mapping):
             errors.append(f"{prefix} must be an object")
             continue
+        extra = set(item) - OBSERVATION_FIELDS
+        if extra:
+            errors.append(f"{prefix} has unsupported field(s): {', '.join(sorted(map(str, extra)))}")
+        operation_id = item.get("operation_id")
+        if operation_id is not None and (
+            not isinstance(operation_id, str) or not operation_id.strip()
+        ):
+            errors.append(f"{prefix}.operation_id must be a non-empty string when supplied")
         for field in ("source", "category", "status", "scope", "observed_at", "completeness"):
             if not isinstance(item.get(field), str) or not item[field].strip():
                 errors.append(f"{prefix}.{field} must be a non-empty string")
@@ -89,14 +112,17 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
             errors.append(f"{prefix}.status is unsupported")
         if item.get("completeness") not in COMPLETENESS:
             errors.append(f"{prefix}.completeness is unsupported")
-        if item.get("severity") is not None and item.get("severity") not in {"critical", "high", "medium", "low", "unknown"}:
+        if item.get("severity") is not None and item.get("severity") not in SEVERITIES:
             errors.append(f"{prefix}.severity is unsupported")
         if item.get("reason") is not None and not isinstance(item.get("reason"), str):
             errors.append(f"{prefix}.reason must be a string")
-        if not isinstance(item.get("evidence_refs", []), list):
+        refs = item.get("evidence_refs", [])
+        if not isinstance(refs, list):
             errors.append(f"{prefix}.evidence_refs must be an array")
-        elif any(not isinstance(ref, str) or not ref.strip() for ref in item.get("evidence_refs", [])):
+        elif any(not isinstance(ref, str) or not ref.strip() for ref in refs):
             errors.append(f"{prefix}.evidence_refs entries must be non-empty strings")
+        elif len(refs) != len(set(refs)):
+            errors.append(f"{prefix}.evidence_refs entries must be unique")
     return errors
 
 
