@@ -96,7 +96,7 @@ def test_secret_bearing_fields_are_rejected_recursively():
 
 
 def test_invalid_category_and_timestamp_fail_closed():
-    invalid = observation(category="application_bug", observed_at="not-a-time", status="clear")
+    invalid = observation(category="network", observed_at="not-a-time", status="clear")
     report = ib.evaluate(snapshot(invalid), as_of=AS_OF)
     assert report["findings"][0]["disposition"] == "inconclusive"
     invalid["category"] = "not-a-category"
