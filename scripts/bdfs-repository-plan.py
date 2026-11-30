@@ -12,8 +12,10 @@ from pathlib import PurePosixPath
 from typing import Any
 
 COMMIT_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
-FORMATS = {"apk", "android-apk", "exe", "msi", "dmg", "pkg", "deb", "rpm", "appimage", "oci", "dwarfs", "tar", "tar.zst"}
-ARCHES = {"x86_64", "aarch64", "riscv64", "i386", "armv7", "universal", "unknown"}
+# Keep APK ecosystems distinct: generic "apk" is ambiguous between Alpine and Android.
+FORMATS = {"alpine-apk", "android-apk", "exe", "msi", "dmg", "pkg", "deb", "rpm", "appimage", "oci", "dwarfs", "tar", "tar.zst"}
+# Unknown is a state, never a supported architecture.
+ARCHES = {"x86_64", "aarch64", "riscv64", "i386", "armv7", "universal"}
 MARKERS = {
     "application": {"package.json", "CMakeLists.txt", "meson.build"},
     # Generic manifests such as pyproject.toml, Cargo.toml and go.mod do not
@@ -27,9 +29,9 @@ class PlanError(ValueError):
     pass
 
 def _safe_path(value: Any) -> str:
-    if not isinstance(value, str) or not value or "\x00" in value:
+    if not isinstance(value, str) or not value or "\\x00" in value:
         raise PlanError("inventory paths must be non-empty strings")
-    normalized = value.replace("\\", "/")
+    normalized = value.replace("\\\\", "/")
     path = PurePosixPath(normalized)
     if path.is_absolute() or re.match(r"^[A-Za-z]:", normalized) or any(p in {".", ".."} for p in path.parts):
         raise PlanError(f"unsafe repository-relative path: {value!r}")
@@ -96,6 +98,13 @@ def build_plan(data: Any) -> dict[str, Any]:
         formats = target.get("formats", [])
         if not isinstance(formats, list) or any(not isinstance(x, str) for x in formats):
             raise PlanError(f"targets[{index}].formats must be an array of strings")
+        if not formats:
+            planned_targets.append({
+                "os": target["os"], "distribution": target.get("distribution"), "release": target.get("release"),
+                "architecture": arch, "abi": target["abi"], "formats": [], "unsupported_formats": [],
+                "status": "missing_output_formats",
+            })
+            continue
         unsupported = sorted(set(formats) - FORMATS)
         planned_targets.append({
             "os": target["os"], "distribution": target.get("distribution"), "release": target.get("release"),
@@ -110,7 +119,7 @@ def build_plan(data: Any) -> dict[str, Any]:
         decision = "requires_bdfs_recipe"
     elif not targets:
         decision = "requires_target_matrix"
-    elif any(t["status"] in {"unsupported_architecture", "unsupported_format"} for t in planned_targets):
+    elif any(t["status"] in {"unsupported_architecture", "unsupported_format", "missing_output_formats"} for t in planned_targets):
         decision = "blocked_unsupported_target"
     else:
         decision = "plan_ready"
@@ -136,7 +145,7 @@ def main() -> int:
     try:
         with open(args.input, encoding="utf-8") as stream:
             plan = build_plan(json.load(stream))
-        rendered = json.dumps(plan, indent=2, sort_keys=True) + "\n"
+        rendered = json.dumps(plan, indent=2, sort_keys=True) + "\\n"
         if args.output:
             with open(args.output, "x", encoding="utf-8") as stream:
                 stream.write(rendered)
