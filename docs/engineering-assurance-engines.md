@@ -1,4 +1,4 @@
-# FSA Engineering-Assurance Engines — architecture contract
+# FSA Engineering Assurance Engine — architecture and lifecycle contract
 
 Issue: [#1272](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1272)  
 Related policy foundation: [#1254](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1254)  
@@ -7,7 +7,7 @@ Authorization owner: [#1011](https://github.com/Interested-Deving-1896/fork-sync
 
 ## Purpose
 
-Define a reviewable, provider-neutral chain from requirement to architecture, implementation, required checks, and independently verifiable integration evidence. The proposed engines are separate capabilities with versioned artifacts; they are not independent control planes.
+Define the overarching **Engineering Assurance Engine**: a reviewable, provider-neutral chain from requirement to architecture, implementation, required checks, and independently verifiable integration evidence. The five capabilities below are coordinated sub-capabilities with versioned artifacts; they are not five independent control planes. A new umbrella assurance-record schema ties the artifacts to one lifecycle stage, immutable source revisions, readiness state, and the existing authorization decision reference.
 
 ## Engine ownership
 
@@ -35,7 +35,7 @@ The first two capabilities are implemented as the offline foundation in #1254 / 
 
 - schemas/architectural-proposal-v1.schema.json defines a proposal with source revision, requirements, assumptions, decisions, component ownership, dependencies, risks, acceptance criteria, migration/rollback plans, unresolved questions, and provenance.
 - schemas/implementation-review-packet-v1.schema.json binds a review packet to an approved proposal revision, base/head commits, PR, changed paths, requirement links, tests, risk, rollback, and independent review state.
-- schemas/integration-evidence-v1.schema.json normalizes check/evidence states and binds each observation to an exact commit and source run. skipped, pending, cancelled, timed_out, neutral, and unavailable are not success.
+- schemas/integration-evidence-v1.schema.json normalizes check/evidence states and binds each observation to an exact commit and source run. skipped, pending, cancelled, timed_out, neutral, and unavailable are not success.\n- schemas/engineering-assurance-record-v1.schema.json is the umbrella lifecycle record. It joins proposal, policy evaluation, implementation packet, and evidence references to an exact source baseline, lifecycle stage, readiness state, and #1011 decision reference. `protected_action_permitted` is fixed to `false`: this record can never authorize a mutation.
 - not_applicable requires an explicit applicability rule, owner, and reason. It cannot be inferred from a skipped job.
 - Readiness is a derived report, not a mutation permission. Green evidence never authorizes merge, release, signing, deployment, publication, or installation by itself.
 
@@ -93,4 +93,4 @@ The implementation author cannot count their own approval as independent review.
 
 ## Status
 
-This document and schemas are a design/contract foundation, not a claim that the three engines are fully implemented or production-active. Implementation and enforcement require separate reviewable changes and exact-head validation.
+This document and schemas are a design/contract foundation, not a claim that runtime orchestration, provider adapters, or production enforcement are complete. The umbrella record is deliberately non-authoritative: it can report evidence and readiness but cannot grant permission. Implementation and enforcement require separate reviewable changes and exact-head validation.
