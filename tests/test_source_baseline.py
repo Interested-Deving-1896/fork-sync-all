@@ -111,3 +111,14 @@ def test_tampered_manifest_is_rejected(tmp_path):
         assert "digest verification" in str(exc)
     else:
         raise AssertionError("tampered manifest must be rejected")
+
+def test_non_utf8_git_path_is_serialized_safely(tmp_path):
+    root = repo(tmp_path)
+    unusual = os.fsdecode(b"odd-\\xff.txt")
+    (root / unusual).write_text("bytes path\n", encoding="utf-8")
+    git(root, "add", unusual)
+    git(root, "commit", "-qm", "add non utf8 path")
+    manifest = baseline.build_baseline(root)
+    assert baseline.verify_manifest(manifest)
+    encoded = json.dumps(manifest, ensure_ascii=True)
+    assert "odd-" in encoded
