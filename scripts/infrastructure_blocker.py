@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Offline, read-only infrastructure blocker classifier for FSA.
+
+Consumes captured observations only. It does not probe hosts, call providers,
+load credentials, change infrastructure, dispatch workflows, or remediate.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Mapping
+
+VERSION = "1.0"
+CATEGORIES = {
+    "runner_availability", "runner_capacity", "runtime_availability",
+    "cpu_pressure", "memory_pressure", "disk_pressure", "storage",
+    "network", "dns", "tls", "service_availability", "provider_quota",
+    "provider_rate_limit", "artifact_registry", "clock_sync",
+    "configuration_drift", "compatibility", "unknown",
+}
+STATUSES = {"blocked", "degraded", "clear", "unknown"}
+COMPLETENESS = {"complete", "partial", "unknown"}
+SECRET_KEY = re.compile(r"(token|secret|password|authorization|private[_-]?key|cookie|credential)", re.I)
+
+
+def canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def parse_timestamp(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            return None
+        return stamp.astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def reject_secrets(value: Any, path: str = "$") -> None:
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            if SECRET_KEY.search(str(key)):
+                raise ValueError(f"secret-like field is forbidden at {path}.{key}")
+            reject_secrets(child, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            reject_secrets(child, f"{path}[{index}]")
+
+
+def stable_id(prefix: str, payload: Mapping[str, Any]) -> str:
+    digest = hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
+    return f"{prefix}:{digest[:24]}"
+
+
+def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
+    errors: list[str] = []
+    if snapshot.get("schema_version") != VERSION:
+        errors.append("schema_version must be '1.0'")
+    if not isinstance(snapshot.get("observations"), list):
+        errors.append("observations must be an array")
+        return errors
+    for index, item in enumerate(snapshot["observations"]):
+        prefix = f"observations[{index}]"
+        if not isinstance(item, Mapping):
+            errors.append(f"{prefix} must be an object")
+            continue
+        for field in ("source", "category", "status", "scope", "observed_at", "completeness"):
+            if not isinstance(item.get(field), str) or not item[field].strip():
+                errors.append(f"{prefix}.{field} must be a non-empty string")
+        if item.get("category") not in CATEGORIES:
+            errors.append(f"{prefix}.category is unsupported")
+        if item.get("status") not in STATUSES:
+            errors.append(f"{prefix}.status is unsupported")
+        if item.get("completeness") not in COMPLETENESS:
+            errors.append(f"{prefix}.completeness is unsupported")
+        if not isinstance(item.get("evidence_refs", []), list):
+            errors.append(f"{prefix}.evidence_refs must be an array")
+        elif any(not isinstance(ref, str) or not ref.strip() for ref in item.get("evidence_refs", [])):
+            errors.append(f"{prefix}.evidence_refs entries must be non-empty strings")
+    return errors
+
+
+def evaluate(snapshot: Mapping[str, Any], as_of: datetime | None = None,
+             max_age_seconds: int = 3600) -> dict[str, Any]:
+    reject_secrets(snapshot)
+    errors = validate_snapshot(snapshot)
+    if errors:
+        raise ValueError("; ".join(errors))
+    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int) or max_age_seconds < 0:
+        raise ValueError("max_age_seconds must be a non-negative integer")
+    as_of = as_of or datetime.now(timezone.utc)
+    if as_of.tzinfo is None:
+        raise ValueError("as_of must be timezone-aware")
+
+    findings: list[dict[str, Any]] = []
+    for item in snapshot["observations"]:
+        observed = parse_timestamp(item["observed_at"])
+        age = None if observed is None else max(0, int((as_of - observed).total_seconds()))
+        fresh = age is not None and age <= max_age_seconds
+        complete = item["completeness"] == "complete" and fresh
+        raw_status = item["status"]
+
+        if not complete or raw_status == "unknown":
+            disposition, severity = "inconclusive", "unknown"
+            reason = "Evidence is incomplete, stale, has an invalid timestamp, or reports unknown state."
+        elif raw_status == "blocked":
+            disposition, severity = "blocked", item.get("severity", "high")
+            reason = item.get("reason") or "Source explicitly reports a blocking infrastructure condition."
+        elif raw_status == "degraded":
+            disposition, severity = "degraded", item.get("severity", "medium")
+            reason = item.get("reason") or "Source explicitly reports degraded infrastructure."
+        else:
+            disposition, severity = "clear", "none"
+            reason = "Fresh, complete source evidence explicitly reports the condition clear."
+
+        identity = {
+            "operation_id": item.get("operation_id"),
+            "source": item["source"],
+            "category": item["category"],
+            "scope": item["scope"],
+        }
+        findings.append({
+            "blocker_id": stable_id("fsa-blocker", identity),
+            **identity,
+            "disposition": disposition,
+            "severity": severity,
+            "reason": reason,
+            "observed_at": item["observed_at"],
+            "age_seconds": age,
+            "fresh": fresh,
+            "completeness": item["completeness"],
+            "evidence_refs": sorted(set(item.get("evidence_refs", []))),
+            "resume_condition": (
+                "Obtain fresh, complete evidence that the condition is clear."
+                if disposition in {"blocked", "degraded", "inconclusive"} else
+                "No blocker remains in this observation; operation authorization and other gates still apply."
+            ),
+        })
+
+    findings.sort(key=lambda row: (row["blocker_id"], row["disposition"]))
+    counts = {state: sum(1 for row in findings if row["disposition"] == state)
+              for state in ("blocked", "degraded", "clear", "inconclusive")}
+    return {
+        "schema_version": VERSION,
+        "engine": "fsa-infrastructure-blocker",
+        "mode": "offline-read-only",
+        "as_of": as_of.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "max_age_seconds": max_age_seconds,
+        "findings": findings,
+        "summary": counts,
+        "safe_to_resume": bool(findings) and counts["blocked"] == 0
+                          and counts["degraded"] == 0 and counts["inconclusive"] == 0,
+        "limitations": [
+            "Only captured observations are evaluated; no live infrastructure probe is performed.",
+            "A clear finding is not authorization and does not prove application-level success.",
+            "No remediation, provisioning, restart, quota change, dispatch, or provider mutation is performed.",
+            "An empty or partial inventory cannot establish fleet health.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", help="Captured infrastructure observations JSON")
+    parser.add_argument("--output", help="Write report JSON to this path")
+    parser.add_argument("--as-of", help="Pinned timezone-aware ISO-8601 evaluation time")
+    parser.add_argument("--max-age-seconds", type=int, default=3600)
+    args = parser.parse_args()
+    try:
+        snapshot = json.loads(Path(args.input).read_text(encoding="utf-8"))
+        as_of = parse_timestamp(args.as_of) if args.as_of else None
+        if args.as_of and as_of is None:
+            raise ValueError("--as-of must be a timezone-aware ISO-8601 timestamp")
+        report = evaluate(snapshot, as_of=as_of, max_age_seconds=args.max_age_seconds)
+        rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"infrastructure-blocker: rejected: {exc}", file=sys.stderr)
+        return 1
+    if args.output:
+        Path(args.output).write_text(rendered, encoding="utf-8")
+    else:
+        sys.stdout.write(rendered)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
