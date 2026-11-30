@@ -204,3 +204,25 @@ def test_duplicate_sources_and_evidence_refs_are_rejected():
         assert "evidence_refs entries must be unique" in str(exc)
     else:
         raise AssertionError("duplicate evidence_refs entries were accepted")
+
+
+def test_wrong_json_types_are_rejected_as_validation_errors():
+    cases = [
+        ({"inventory_completeness": []}, "inventory_completeness"),
+        ({"observations": [observation(category=[])]}, "category is unsupported"),
+        ({"observations": [observation(status={})]}, "status is unsupported"),
+        ({"observations": [observation(completeness=[])]}, "completeness is unsupported"),
+        ({"observations": [observation(severity=[])]}, "severity is unsupported"),
+    ]
+    for override, expected in cases:
+        data = snapshot(observation())
+        if "observations" in override:
+            data["observations"] = override["observations"]
+        else:
+            data.update(override)
+        try:
+            ib.evaluate(data, as_of=AS_OF)
+        except ValueError as exc:
+            assert expected in str(exc)
+        else:
+            raise AssertionError(f"malformed value for {expected} was accepted")
