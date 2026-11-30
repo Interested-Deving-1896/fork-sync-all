@@ -217,3 +217,68 @@ Adapters must declare supported operations, required permissions, side-effect cl
 Acceptance requires proof that an unauthorized request cannot mutate state; stale or incomplete evidence cannot pass a gate; skipped jobs are never counted as successful checks; queue/Forge decisions are delegated rather than shadowed; duplicate/retried requests cannot create duplicate effects; and every attempted mutation ends in verified success or an explicit reconciled failure/unknown state.
 
 **Current status:** these three capabilities are now specified as an architecture design in this PR branch only. They are not yet implemented as executable engines or live adapters. No provisioning, workflow dispatch, queue mutation, Forge mutation, credential change, runner routing change or environment change is enabled by this specification.
+
+
+## Memory Citation & Provenance Engine
+
+FSA should include a **Memory Citation & Provenance Engine** as a provider-neutral provenance capability. It makes claims derived from stored memory, prior decisions, conversation summaries, project notes or other authorized context sources traceable and reviewable. It is related to, but distinct from, the Available Evidence & Existing Safeguards Engine: the memory engine resolves and describes memory-source provenance; the evidence/safeguards engine evaluates whether that provenance is sufficient for a particular decision.
+
+This is an FSA-native capability. It must not depend on ChatGPT's `<MemoryCite />` presentation component, internal memory implementation, or any one model/vendor's citation syntax.
+
+### Responsibilities
+
+- Resolve a memory-derived claim to one or more authorized source references, such as a conversation/message reference, project document and revision, issue/PR/commit, or an explicitly consented external memory provider record.
+- Preserve the distinction between a remembered statement, a user-confirmed decision, an observed fact, an inference and a currently verified fact.
+- Record provenance metadata: source type and stable reference, source owner/scope, source revision or timestamp, retrieval time, applicable retention/consent basis, transformation or summarization lineage, and confidence/limitations.
+- Generate portable FSA citation records and render them through provider-specific adapters without making the underlying record depend on a UI marker.
+- Detect stale, superseded, conflicting, incomplete, inaccessible or withdrawn source references; mark the citation accordingly rather than silently treating it as current.
+- Support claim-level citations, including multiple supporting sources and explicit counter-evidence. A citation must support the specific claim it accompanies.
+- Provide an audit trail for citation resolution and validation while minimizing retained content.
+
+### Non-responsibilities and safeguards
+
+- It is not a general-purpose memory database, vector store, conversation archive, or replacement for existing project/file/source systems. It references authorized sources; it does not silently copy every source into a new FSA store.
+- It does not create, modify, infer, or delete user memory and cannot override source-system retention, consent, access-control or deletion rules.
+- It must not expose secrets, credentials, sensitive personal data or private content in citation metadata. Use opaque references and least-privilege access.
+- It cannot turn a remembered claim into a verified current fact. For changing facts, require current authoritative evidence and identify the verification time.
+- It cannot treat a citation's existence, confidence score or source count as proof of correctness, authorization or safeguard satisfaction.
+- If the source is unavailable, ambiguous, withdrawn, stale or outside the caller's access scope, emit an explicit unresolved/limited status; never fabricate a citation or fall back to a guessed source.
+- Respect user requests not to surface a topic or source. Respect source deletion and retention policies; derived citation records must not preserve deleted source content in violation of those policies.
+
+### Canonical record and status model
+
+Each citation record should carry, where available:
+
+- `citation_id`, `claim_id`, schema version and creation/retrieval timestamps;
+- source type, opaque stable source reference, source revision/message identifier and source timestamp;
+- source scope/owner and access-control decision reference (not credentials);
+- claim relationship (`supports`, `contradicts`, `qualifies`, `supersedes`, `derived_from`);
+- provenance lineage for summaries or transformations, including upstream source references;
+- epistemic class (`remembered`, `user_confirmed`, `observed`, `inferred`, `currently_verified`);
+- freshness and resolution status (`resolved_current`, `resolved_stale`, `superseded`, `conflicted`, `unavailable`, `withdrawn`, `access_denied`, `unresolved`);
+- confidence/limitations and verification requirements.
+
+Unknown fields remain explicitly unknown. Do not assign a numeric confidence where the source cannot support one. A source timestamp is not the same as the retrieval or verification timestamp.
+
+### Integration and authority boundaries
+
+- **#1168 canonical engine manifest:** register this as a domain capability only after its contract, owner and workflow bindings are defined; do not create a second registry.
+- **#962 lifecycle:** resolve citations during evidence assessment and include citation status in the operation's evidence manifest and final report.
+- **Available Evidence & Existing Safeguards Engine:** consumes citation records to assess freshness, completeness, conflicts and decision relevance. It remains the decision-grade evidence assessor.
+- **Existing source authorities:** conversations, project files, GitHub/GitLab records, connected providers and other memory sources remain authoritative for their own content, permissions and retention. FSA stores references and minimal provenance, not shadow copies.
+- **Reporting and audit capabilities:** display source type, date/revision, claim relationship and limitations; provide a route to inspect the source only when the caller is authorized.
+- **Authorization and privacy:** #1011 remains the sole global mutation authorization authority. Citation resolution is read-only by default and never grants access to a source.
+
+### Delivery and acceptance sequence
+
+1. Inventory existing FSA provenance, evidence-manifest, source-reference and reporting contracts; reuse them where suitable.
+2. Define a versioned citation schema and a provider-neutral source-reference interface, with fixtures for conversations, project files and repository records.
+3. Implement deterministic claim-to-source binding and lineage validation as a pure/offline capability.
+4. Add negative tests for fabricated references, wrong-revision support, stale/superseded sources, conflicting sources, inaccessible sources, withdrawn sources, privacy leakage and unsupported claim/source relationships.
+5. Integrate citation status into evidence assessment and reporting without creating a second evidence store or memory archive.
+6. Add read-only source adapters one at a time, honoring each provider's access and retention controls.
+7. Consider write-capable memory integrations only with separate, explicit authorization, source-provider support and deletion/retention semantics.
+
+Acceptance requires every emitted citation to resolve to a real authorized source reference; every claim/source relationship to be explicit; stale, conflicting, withdrawn and inaccessible sources to be visibly marked; no unsupported claim to be upgraded to verified fact; and no secret or prohibited personal content to be copied into citation metadata.
+
+**Current status:** this section specifies the proposed FSA engine and integration contract. It is documentation only; no executable memory adapter, citation resolver, persistent memory store or provider integration is implemented or enabled by this change.
