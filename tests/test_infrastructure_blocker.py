@@ -133,3 +133,21 @@ def test_severity_is_not_allowed_to_upgrade_a_finding():
     report = ib.evaluate(snapshot(observation(status="clear", severity="critical")), as_of=AS_OF)
     assert report["findings"][0]["disposition"] == "clear"
     assert report["findings"][0]["severity"] == "none"
+
+def test_conflicting_claims_for_same_scope_are_inconclusive():
+    clear = observation(status="clear")
+    blocked = observation(status="blocked", reason="A contradictory source claim.")
+    report = ib.evaluate(snapshot(clear, blocked), as_of=AS_OF)
+    assert len(report["findings"]) == 2
+    assert all(row["disposition"] == "inconclusive" for row in report["findings"])
+    assert all("Conflicting status claims" in row["reason"] for row in report["findings"])
+    assert report["safe_to_resume"] is False
+
+
+def test_non_object_snapshot_is_rejected_cleanly():
+    try:
+        ib.evaluate([], as_of=AS_OF)
+    except ValueError as exc:
+        assert "snapshot must be an object" in str(exc)
+    else:
+        raise AssertionError("non-object snapshot was accepted")
