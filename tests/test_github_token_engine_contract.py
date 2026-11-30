@@ -139,6 +139,20 @@ class GitHubTokenContractTests(unittest.TestCase):
         self.assertEqual(matrix["create_pat"], "unsupported")
         self.assertEqual(matrix["revoke_app_key"], "unknown")
 
+    def test_rotation_workflow_does_not_accept_or_resolve_secret_values(self):
+        from pathlib import Path
+
+        workflow = (
+            Path(__file__).resolve().parents[1]
+            / ".github"
+            / "workflows"
+            / "rotate-token.yml"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("token_value", workflow)
+        self.assertNotIn("inputs.", workflow)
+        self.assertNotIn("secrets.", workflow)
+        self.assertIn("exit 1", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
