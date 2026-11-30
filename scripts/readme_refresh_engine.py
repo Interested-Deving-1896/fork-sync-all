@@ -107,6 +107,7 @@ def main(argv: list[str] | None = None) -> int:
             run_local_check(root, "scripts/repair-readme-structure.py", "README.md", "--check"),
         ]
         report = build_report(root, paths, revision, checks)
+        report["execution"]["report_file_written"] = bool(args.output)
         rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.output:
             args.output.write_text(rendered, encoding="utf-8")
