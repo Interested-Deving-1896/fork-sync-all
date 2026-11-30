@@ -77,7 +77,8 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
         errors.append(f"unsupported top-level field(s): {', '.join(sorted(map(str, extra)))}")
     if snapshot.get("schema_version") != VERSION:
         errors.append("schema_version must be '1.0'")
-    if snapshot.get("inventory_completeness") not in COMPLETENESS:
+    inventory_state = snapshot.get("inventory_completeness")
+    if not isinstance(inventory_state, str) or inventory_state not in COMPLETENESS:
         errors.append("inventory_completeness must be complete, partial, or unknown")
     sources = snapshot.get("sources_scanned")
     if not isinstance(sources, list) or any(
@@ -106,13 +107,17 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> list[str]:
         for field in ("source", "category", "status", "scope", "observed_at", "completeness"):
             if not isinstance(item.get(field), str) or not item[field].strip():
                 errors.append(f"{prefix}.{field} must be a non-empty string")
-        if item.get("category") not in CATEGORIES:
+        category = item.get("category")
+        if not isinstance(category, str) or category not in CATEGORIES:
             errors.append(f"{prefix}.category is unsupported")
-        if item.get("status") not in STATUSES:
+        status = item.get("status")
+        if not isinstance(status, str) or status not in STATUSES:
             errors.append(f"{prefix}.status is unsupported")
-        if item.get("completeness") not in COMPLETENESS:
+        completeness = item.get("completeness")
+        if not isinstance(completeness, str) or completeness not in COMPLETENESS:
             errors.append(f"{prefix}.completeness is unsupported")
-        if item.get("severity") is not None and item.get("severity") not in SEVERITIES:
+        severity = item.get("severity")
+        if severity is not None and (not isinstance(severity, str) or severity not in SEVERITIES):
             errors.append(f"{prefix}.severity is unsupported")
         if item.get("reason") is not None and not isinstance(item.get("reason"), str):
             errors.append(f"{prefix}.reason must be a string")
@@ -135,8 +140,8 @@ def evaluate(snapshot: Mapping[str, Any], as_of: datetime | None = None,
     if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int) or max_age_seconds < 0:
         raise ValueError("max_age_seconds must be a non-negative integer")
     as_of = as_of or datetime.now(timezone.utc)
-    if as_of.tzinfo is None:
-        raise ValueError("as_of must be timezone-aware")
+    if not isinstance(as_of, datetime) or as_of.tzinfo is None:
+        raise ValueError("as_of must be a timezone-aware datetime")
 
     # Conflicting fresh claims for the same operation/source/category/scope
     # must not be interpreted independently as a healthy or blocked result.
