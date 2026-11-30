@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "observations": [
+    {
+      "operation_id": "fsa-op-example-0001",
+      "source": "runner-capacity-observer",
+      "category": "runner_capacity",
+      "status": "blocked",
+      "scope": "workflow/build-linux",
+      "observed_at": "2026-11-30T11:55:00Z",
+      "completeness": "complete",
+      "evidence_refs": [
+        "evidence:capacity-snapshot-001"
+      ],
+      "reason": "No compatible runner capacity was available at observation time.",
+      "severity": "high"
+    },
+    {
+      "operation_id": "fsa-op-example-0001",
+      "source": "service-health-observer",
+      "category": "service_availability",
+      "status": "unknown",
+      "scope": "artifact-registry",
+      "observed_at": "2026-11-30T11:54:00Z",
+      "completeness": "partial",
+      "evidence_refs": [
+        "evidence:registry-health-001"
+      ],
+      "reason": "The service health source returned incomplete coverage."
+    }
+  ]
+}
