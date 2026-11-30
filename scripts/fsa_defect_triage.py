@@ -60,13 +60,13 @@ def normalize_observation(item: Any) -> dict[str, Any]:
     if not isinstance(revision, str) or not REVISION_RE.fullmatch(revision):
         raise DefectInputError("revision must be a full 40-64 character Git SHA")
     source = item.get("source")
-    if source not in SOURCES:
+    if not isinstance(source, str) or source not in SOURCES:
         raise DefectInputError(f"source must be one of: {', '.join(sorted(SOURCES))}")
     severity = item.get("severity")
-    if severity not in SEVERITIES:
+    if not isinstance(severity, str) or severity not in SEVERITIES:
         raise DefectInputError(f"severity must be one of: {', '.join(sorted(SEVERITIES))}")
     classification = item.get("classification")
-    if classification not in CLASSIFICATIONS:
+    if not isinstance(classification, str) or classification not in CLASSIFICATIONS:
         raise DefectInputError(
             f"classification must be one of: {', '.join(sorted(CLASSIFICATIONS))}"
         )
