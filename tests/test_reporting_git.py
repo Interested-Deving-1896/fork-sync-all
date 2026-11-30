@@ -18,6 +18,7 @@ class GitReportingAdapterTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.repo = Path(self.temp.name)
         run(self.repo, "init", "-q")
+        run(self.repo, "branch", "-M", "main")
         run(self.repo, "config", "user.name", "FSA Test")
         run(self.repo, "config", "user.email", "fsa-test@example.invalid")
         (self.repo / "tracked.txt").write_text("first\n", encoding="utf-8")
@@ -47,6 +48,24 @@ class GitReportingAdapterTests(unittest.TestCase):
         result = collect(self.repo, self.commit, "HEAD")
         self.assertEqual("inconclusive", result["commit"]["verification_state"])
         self.assertFalse(result["commit"]["reachable_from_ref"])
+
+    def test_merge_commit_uses_first_parent_change_view(self):
+        run(self.repo, "checkout", "-qb", "feature")
+        (self.repo / "feature.txt").write_text("feature\\n", encoding="utf-8")
+        run(self.repo, "add", "feature.txt")
+        run(self.repo, "commit", "-qm", "feature change")
+        run(self.repo, "checkout", "main")
+        (self.repo / "main.txt").write_text("main\\n", encoding="utf-8")
+        run(self.repo, "add", "main.txt")
+        run(self.repo, "commit", "-qm", "main change")
+        run(self.repo, "merge", "--no-ff", "feature", "-m", "merge feature")
+        merge_sha = run(self.repo, "rev-parse", "HEAD")
+        result = collect(self.repo, merge_sha, "HEAD")
+        self.assertEqual(2, len(result["commit"]["parents"]))
+        self.assertTrue(result["commit"]["changed_paths"])
+        self.assertTrue(any("feature.txt" in path for path in result["commit"]["changed_paths"]))
+        self.assertNotIn("email", result["commit"]["author"])
+        self.assertNotIn("email", result["commit"]["committer"])
 
     def test_rejects_abbreviated_commit_ids(self):
         with self.assertRaises(GitEvidenceError):
