@@ -28,5 +28,10 @@
       ],
       "reason": "The service health source returned incomplete coverage."
     }
+  ],
+  "inventory_completeness": "partial",
+  "sources_scanned": [
+    "runner-capacity-observer",
+    "service-health-observer"
   ]
 }
