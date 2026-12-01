@@ -131,5 +131,36 @@ class PromotedGitSourceTests(unittest.TestCase):
         self.assertEqual(self.evaluate(data)["eligibility"], "blocked")
 
 
+    def test_boolean_workflow_run_id_is_rejected(self):
+        data = fixture()
+        data["pipeline_cycle"]["workflow_run_id"] = True
+        self.assertEqual(self.evaluate(data)["eligibility"], "blocked")
+
+    def test_boolean_repository_id_is_rejected(self):
+        data = fixture()
+        data["source"]["repository_id"] = True
+        self.assertEqual(self.evaluate(data)["eligibility"], "blocked")
+
+    def test_null_repository_is_blocked_without_exception(self):
+        data = fixture()
+        data["source"]["repository"] = None
+        self.assertEqual(self.evaluate(data)["eligibility"], "blocked")
+
+    def test_non_string_evidence_reference_is_rejected(self):
+        data = fixture()
+        data["pipeline_cycle"]["stage_evidence"][0]["evidence_refs"] = [None]
+        self.assertEqual(self.evaluate(data)["eligibility"], "blocked")
+
+    def test_future_stage_completion_is_blocked(self):
+        data = fixture()
+        data["pipeline_cycle"]["stage_evidence"][0]["completed_at"] = "2026-12-01T18:10:00Z"
+        self.assertEqual(self.evaluate(data)["eligibility"], "blocked")
+
+    def test_invalid_source_sha_type_is_blocked(self):
+        data = fixture()
+        data["source"]["commit_sha"] = 123
+        self.assertEqual(self.evaluate(data)["eligibility"], "blocked")
+
+
 if __name__ == "__main__":
     unittest.main()
