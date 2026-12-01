@@ -105,6 +105,11 @@ def apply_plan(consumer_root: Path, upstream_root: Path, plan: dict) -> None:
     for relative in plan["changed"]:
         source = consumer_root / relative
         target = upstream_root / relative
+        cursor = upstream_root
+        for part in Path(relative).parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ProposalError(f"refusing symlink in upstream destination path: {relative}")
         if source.exists():
             if source.is_symlink() or not source.is_file():
                 raise ProposalError(f"refusing non-regular consumer file: {relative}")
