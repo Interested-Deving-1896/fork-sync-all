@@ -56,6 +56,11 @@ jobs:
           git clone https://github.com/Interested-Deving-1896/unified-agnostic-api.git "$upstream"
           git -C "$upstream" fetch --no-tags origin "$UAAPI_PIN"
           git -C "$upstream" fetch --no-tags origin "$UPSTREAM_BASE:refs/remotes/origin/$UPSTREAM_BASE"
+          if [[ "$DRY_RUN" != "true" ]]; then
+            branch="automation/fsa-upstream-${GITHUB_RUN_ID}"
+            git -C "$upstream" checkout -b "$branch" "origin/$UPSTREAM_BASE"
+            echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          fi
           report="$RUNNER_TEMP/uaapi-upstream-proposal.json"
           args=(
             --consumer-root fsa-api/uaa
@@ -82,7 +87,6 @@ jobs:
           set -euo pipefail
           cd "$UPSTREAM_DIR"
           branch="automation/fsa-upstream-${GITHUB_RUN_ID}"
-          git checkout -b "$branch"
           git diff --check
           git add -A
           git commit -m "feat(api): propose reusable FSA changes upstream"
