@@ -18,8 +18,8 @@ def adapt_github_run(run: dict[str, Any] | None, jobs: list[dict[str, Any]] | No
         records.append({
             "provider":"github","project":project,
             "pipeline_id":run.get("id"),"job_id":job.get("id"),
-            "commit_sha":run.get("head_sha") or run.get("head_commit",{}).get("id",""),
-            "ref":run.get("head_branch") or run.get("head_repository",{}).get("default_branch",""),
+            "commit_sha":run.get("head_sha") or (run.get("head_commit") or {}).get("id",""),
+            "ref":run.get("head_branch") or (run.get("head_repository") or {}).get("default_branch",""),
             "status":job.get("status") or run.get("status"),
             "conclusion":job.get("conclusion") or run.get("conclusion"),
             "job_name":job.get("name",""),"source_url":job.get("html_url") or run.get("html_url",""),
