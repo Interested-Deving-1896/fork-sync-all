@@ -32,6 +32,12 @@ class QuietWindow:
     end: time
     weekdays: frozenset[int] = frozenset(range(7))
 
+    def __post_init__(self) -> None:
+        if self.start == self.end:
+            raise ValueError("quiet window start and end must differ")
+        if not self.weekdays or any(day < 0 or day > 6 for day in self.weekdays):
+            raise ValueError("weekdays must contain one or more values from 0 (Monday) to 6 (Sunday)")
+
     def zone(self) -> ZoneInfo:
         try:
             return ZoneInfo(self.timezone)
@@ -47,12 +53,17 @@ class ScheduleDecision:
 
 
 def _inside_window(local: datetime, window: QuietWindow) -> bool:
-    if local.weekday() not in window.weekdays:
-        return False
     current = local.timetz().replace(tzinfo=None)
     if window.start < window.end:
-        return window.start <= current < window.end
-    return current >= window.start or current < window.end
+        return local.weekday() in window.weekdays and window.start <= current < window.end
+    # For the after-midnight portion, eligibility belongs to the previous
+    # day's window (e.g. Monday 22:00–Tuesday 02:00).
+    if current >= window.start:
+        return local.weekday() in window.weekdays
+    if current < window.end:
+        previous_weekday = (local.weekday() - 1) % 7
+        return previous_weekday in window.weekdays
+    return False
 
 
 def next_window_start(now: datetime, window: QuietWindow) -> datetime:
@@ -149,6 +160,8 @@ def entitlement_usable(record: ProviderEntitlement, now: datetime) -> tuple[bool
         return False, f"integration state is {record.integration.value}"
     if record.evidence_at is None or record.evidence_at.tzinfo is None:
         return False, "fresh entitlement evidence is missing"
+    if record.max_evidence_age < timedelta(0):
+        return False, "maximum entitlement evidence age cannot be negative"
     age = now - record.evidence_at
     if age < timedelta(0) or age > record.max_evidence_age:
         return False, "entitlement evidence is stale or future-dated"
