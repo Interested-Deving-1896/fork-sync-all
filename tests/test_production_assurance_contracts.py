@@ -59,6 +59,8 @@ class ProductionAssuranceContractTests(unittest.TestCase):
     def test_malformed_references_fail_closed(self):
         self.assertEqual(assess_action_reference("actions/checkout")["status"], "invalid")
         self.assertEqual(assess_action_reference(" actions/checkout@v4")["status"], "invalid")
+        self.assertEqual(assess_action_reference("actions/checkout@0123456789ABCDEF0123456789ABCDEF01234567")["status"], "unpinned")
+        self.assertEqual(assess_action_reference("owner/repo@v1@v2")["status"], "invalid")
         self.assertEqual(assess_action_reference(None)["status"], "invalid")
 
 
