@@ -20,11 +20,13 @@ SCAN_ROOTS = (".github/workflows", ".gitlab", "scripts", "fsa-api", "config", "t
 
 def inventory(root: Path) -> dict:
     entries = []
+    candidates = {root / name for name in ("AGENTS.md", ".gitlab-ci.yml")}
     for relative in SCAN_ROOTS:
         base = root / relative
         if not base.exists():
             continue
-        for path in sorted(p for p in base.rglob("*") if p.is_file()):
+        candidates.update(p for p in base.rglob("*") if p.is_file())
+    for path in sorted(p for p in candidates if p.is_file()):
             try:
                 content = path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
