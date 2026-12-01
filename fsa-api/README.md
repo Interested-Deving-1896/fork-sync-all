@@ -78,6 +78,13 @@ The composer is plan-only. The production server continues to use the
 existing route/toggle/authentication path until a separately reviewed runtime
 integration proves equivalent toggle filtering and authorization enforcement.
 
+
+For reusable changes discovered in FSA, a separate manual, dry-run-by-default
+workflow proposes allowlisted changes upstream to UAAPI. It compares against
+the immutable consumer pin and refuses overlapping edits; it opens a reviewable
+UAAPI PR and never auto-merges. See the
+[upstream proposal workflow](../.github/workflows/propose-uaapi-upstream.yml).
+
 ### Ownership and synchronization
 
 See [config/uaapi-sync-ownership.json](../config/uaapi-sync-ownership.json).
