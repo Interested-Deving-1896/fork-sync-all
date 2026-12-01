@@ -33,7 +33,9 @@ This engine coordinates evidence and assessment. It does not create a second aut
 |---|---|---|
 | `POST /api/fsa/codebase/sync` → `fsa-api/core/adapters/codebase/sync.sh` | Authenticated route dispatches a source-repository GitHub Actions workflow. `force=true` selects `critical-deploy-gitlab.yml` (direct GitLab push path). | Guard coverage is not established by this inspection. The adapter's `dry_run=true` condition is bypassed when `force=true`; this is a concrete fail-closed gap requiring a separate guard and negative tests. No dispatch was performed. |
 
-This is a partial inventory, not a claim that all FSA writer paths have been found. The full inventory must include the API router/auth middleware, every adapter and fallback path, workflow-side credential/write steps, GitLab CI writers, and downstream propagation paths. Until coverage is complete, enforcement state must remain unverified/blocked for the affected action.
+| UAA route enforcement boundary | `fsa-api/uaa/config/routes.yml` declares `auth: true` and HTTP methods, but `routes_to_shell2http_args` emits only path/script pairs and drops those fields. `auth_check` returns success when `UAA_AUTH` is unset, and only some adapters call it. `server/start.sh` therefore restricts binding to loopback while consistent route authentication is unverified. | Per-route authorization is not established by manifest metadata alone. Keep non-loopback exposure blocked; audit shell2http, CGI, and webhook paths separately. |
+
+This is a partial inventory, not a claim that all FSA writer paths have been found. The full inventory must include the API router/auth middleware, every adapter and fallback path, workflow-side credential/write steps, GitLab CI writers, downstream propagation paths, and UAA's shell2http/CGI/webhook backend-specific authentication behavior. Until coverage is complete, enforcement state must remain unverified/blocked for the affected action.
 
 ## Independent verification protocol
 
