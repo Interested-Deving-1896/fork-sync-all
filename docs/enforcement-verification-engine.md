@@ -27,24 +27,32 @@ This engine coordinates evidence and assessment. It does not create a second aut
 5. Fail closed if the guard or provider protection is absent, unavailable, stale, or mismatched.
 6. Record coverage and evidence references; report gaps rather than silently repairing them.
 
+## Initial protected-writer inventory (read-only)
+
+| Writer/path | Observed behavior | Assessment |
+|---|---|---|
+| `POST /api/fsa/codebase/sync` → `fsa-api/core/adapters/codebase/sync.sh` | Authenticated route dispatches a source-repository GitHub Actions workflow. `force=true` selects `critical-deploy-gitlab.yml` (direct GitLab push path). | Guard coverage is not established by this inspection. The adapter's `dry_run=true` condition is bypassed when `force=true`; this is a concrete fail-closed gap requiring a separate guard and negative tests. No dispatch was performed. |
+
+This is a partial inventory, not a claim that all FSA writer paths have been found. The full inventory must include the API router/auth middleware, every adapter and fallback path, workflow-side credential/write steps, GitLab CI writers, and downstream propagation paths. Until coverage is complete, enforcement state must remain unverified/blocked for the affected action.
+
 ## Independent verification protocol
 
 1. Read back postconditions through a separate read-only observation path wherever possible.
-2. Bind every observation to operation ID, plan digest, provider/instance, target, expected state, source revision, collector, timestamp, and freshness window.
+2. Bind every observation to operation ID, plan digest, provider/instance, target, expected and observed state, source revision, collector, evidence reference, timestamp, and freshness window.
 3. Distinguish independent readback from writer-reported status, provider status, and test evidence.
 4. Treat stale, missing, contradictory, wrong-target, partial, unavailable, malformed, and unredacted evidence as unverified.
-5. A verified report is an assessment only. It always records protected_action_permitted=false.
+5. A verified report is an assessment only. It always records `protected_action_permitted=false`.
 
 If an independent path is unavailable, report writer-reported evidence and an unverified result. Do not promote a success response into independent verification.
 
 ## Contracts and initial implementation
 
-- schemas/enforcement-assessment-v1.schema.json defines scope-bound enforcement state and per-writer coverage. It fixes authorization authority to #1011 and protected_action_permitted=false.
-- schemas/verification-report-v1.schema.json defines operation-bound observations and separates the verification result from permission to perform protected actions.
-- fsa_assurance/verification.py implements a pure offline evaluator. It performs no provider I/O, filesystem I/O, authorization, or mutation.
-- tests/test_enforcement_verification.py covers fresh independent readback, writer-acknowledgement rejection, skipped status, target mismatch, expiry, duplicate observations, and redaction.
+- `schemas/enforcement-assessment-v1.schema.json` defines scope-bound enforcement state and per-writer coverage. It fixes authorization authority to #1011 and `protected_action_permitted=false`.
+- `schemas/verification-report-v1.schema.json` requires evidence reference, collector, source revision, and expected/observed state for every observation.
+- `fsa_assurance/verification.py` implements a pure offline evaluator. It performs no provider I/O, filesystem I/O, authorization, or mutation.
+- `tests/test_enforcement_verification.py` covers fresh independent readback, writer-acknowledgement rejection, skipped status, target mismatch, expiry, duplicate observations, redaction, unknown source kinds, and missing provenance.
 
-The initial evaluator requires at least one fresh independent successful readback and exact operation/plan/provider/instance/target binding. It fails closed on all non-success observations and always returns protected_action_permitted=false. It consumes evidence; it does not fetch or authenticate evidence sources and is not a substitute for schema validation.
+The evaluator requires at least one fresh independent successful readback, exact operation/plan/provider/instance/target binding, recognized source kinds, and complete observation provenance. It fails closed on non-success observations and always returns `protected_action_permitted=false`. It consumes evidence; it does not fetch or authenticate evidence sources and is not a substitute for schema validation.
 
 ## Production boundary
 
