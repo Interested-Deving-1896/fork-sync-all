@@ -1,4 +1,4 @@
-"""Tests for the non-executing architecture/hardware PR/MR planner."""
+""""Tests for the non-executing architecture/hardware PR/MR planner."""
 import json
 from pathlib import Path
 import subprocess
@@ -125,7 +125,7 @@ def test_invalid_source_sha_fails_closed(tmp_path):
     data["source"]["head_sha"] = "main"
     result = run_plan(tmp_path, data)
     assert result.returncode == 1
-    assert "full 40-64 character hexadecimal" in result.stderr
+    assert "$.source.head_sha: string does not match required pattern" in result.stderr
 
 
 def test_duplicate_target_ids_fail_closed(tmp_path):
