@@ -73,7 +73,7 @@ def test_rejects_path_traversal(tmp_path):
     entry = api()
     entry["routes_file"] = "../outside.yml"
     registry = setup_registry(tmp_path, [entry])
-    with pytest.raises(MODULE.RegistryError, match="escapes repository root"):
+    with pytest.raises(MODULE.RegistryError, match="unsafe path|escapes repository root"):
         MODULE.compose(registry, tmp_path)
 
 
@@ -126,6 +126,10 @@ def test_vendored_uaa_runtime_copies_are_complete_and_mergeable(tmp_path):
         "config/routes.yml",
         "server/deploy-cgi.sh",
         "scripts/uaa-merge-routes.py",
+        "scripts/compose_apis.py",
+        "config/api-registry.schema.json",
+        "docs/api-composition.md",
+        "tests/test_compose_apis.py",
     ]
 
     for relative in required:
