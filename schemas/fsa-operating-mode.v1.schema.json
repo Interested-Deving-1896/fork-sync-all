@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schemas/fsa-operating-mode.v1.schema.json",
+  "title": "FSA Operating Mode Contract v1",
+  "description": "Provider-neutral, evidence-carrying operating context and advisory decision. This contract does not grant authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "operation", "repository", "context", "decision"],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "operation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "capability"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "capability": { "type": "string", "minLength": 1 },
+        "target_ref": { "type": ["string", "null"] }
+      }
+    },
+    "repository": {
+      "type": "object", "additionalProperties": false,
+      "required": ["canonical_name", "provider"],
+      "properties": {
+        "canonical_name": { "type": "string", "pattern": "^[^/]+/[^/]+$" },
+        "provider": { "type": "string", "minLength": 1 },
+        "default_branch": { "type": ["string", "null"] }
+      }
+    },
+    "context": {
+      "type": "object", "additionalProperties": false,
+      "required": ["execution_mode", "node_role", "classification", "evidence"],
+      "properties": {
+        "execution_mode": { "enum": ["audit", "plan", "offline_rehearsal", "live_operation", "unknown"] },
+        "node_role": { "enum": ["source", "managed_consumer", "mirror", "downstream_fork", "autonomous_repository", "unknown"] },
+        "classification": { "enum": ["verified", "unknown", "conflicting", "stale", "unavailable"] },
+        "evidence": {
+          "type": "array", "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["kind", "source", "observed_at", "trust", "result"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "minLength": 1 },
+              "observed_at": { "type": ["string", "null"], "format": "date-time" },
+              "trust": { "enum": ["verified", "unverified", "unknown"] },
+              "result": {},
+              "expires_at": { "type": ["string", "null"], "format": "date-time" }
+            }
+          }
+        }
+      }
+    },
+    "decision": {
+      "type": "object", "additionalProperties": false,
+      "required": ["outcome", "reason_codes", "authority"],
+      "properties": {
+        "outcome": { "enum": ["allow", "deny", "hold"] },
+        "reason_codes": { "type": "array", "items": { "type": "string" } },
+        "authority": { "const": "advisory-policy-evaluation" },
+        "authorization_reference": { "type": ["string", "null"], "description": "Opaque reference to an authorization decision owned exclusively by the global authorization gate; never authorization material." }
+      }
+    },
+    "route": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["recommendation_only", "outcome", "selected_route", "reason_codes"],
+      "properties": {
+        "recommendation_only": { "const": true },
+        "outcome": { "enum": ["recommend", "hold"] },
+        "selected_route": { "type": ["string", "null"] },
+        "reason_codes": { "type": "array", "items": { "type": "string" } },
+        "alternatives": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
