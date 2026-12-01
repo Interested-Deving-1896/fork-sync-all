@@ -49,13 +49,14 @@ def detect(request: dict[str, Any]) -> dict[str, Any]:
             continue
         observed = _time(item.get("observed_at"))
         expires = _time(item.get("expires_at"))
-        if observed is None or expires is None or observed > evaluated_at or expires < evaluated_at:
+        if (observed is None or expires is None or observed > evaluated_at
+                or expires < evaluated_at or expires < observed):
             stale = True
             continue
         kind, value = item.get("kind"), item.get("value")
-        if kind == "managed_state" and value in VALID_MODES:
+        if kind == "managed_state" and isinstance(value, str) and value in VALID_MODES:
             valid["mode"].add(value)
-        elif kind == "node_role" and value in VALID_ROLES:
+        elif kind == "node_role" and isinstance(value, str) and value in VALID_ROLES:
             valid["role"].add(value)
         else:
             rejected = True
@@ -63,7 +64,7 @@ def detect(request: dict[str, Any]) -> dict[str, Any]:
     conflicts = [name for name, values in valid.items() if len(values) > 1]
     if conflicts:
         classification = "conflicting"
-    elif any(valid.values()):
+    elif len(valid["mode"]) == 1 and len(valid["role"]) == 1:
         classification = "verified"
     elif stale:
         classification = "stale"
