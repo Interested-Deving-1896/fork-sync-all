@@ -73,7 +73,7 @@ def test_rejects_path_traversal(tmp_path):
     entry = api()
     entry["routes_file"] = "../outside.yml"
     registry = setup_registry(tmp_path, [entry])
-    with pytest.raises(MODULE.RegistryError, match="escapes repository root"):
+    with pytest.raises(MODULE.RegistryError, match="unsafe path|escapes repository root"):
         MODULE.compose(registry, tmp_path)
 
 
@@ -126,6 +126,10 @@ def test_vendored_uaa_runtime_copies_are_complete_and_mergeable(tmp_path):
         "config/routes.yml",
         "server/deploy-cgi.sh",
         "scripts/uaa-merge-routes.py",
+        "scripts/compose_apis.py",
+        "config/api-registry.schema.json",
+        "docs/api-composition.md",
+        "tests/test_compose_apis.py",
     ]
 
     for relative in required:
@@ -183,3 +187,25 @@ def test_vendored_uaa_runtime_copies_are_complete_and_mergeable(tmp_path):
         assert result.returncode == 0, result.stderr
         merged = MODULE.yaml.safe_load(output_file.read_text(encoding="utf-8"))
         assert merged["routes"] == routes
+
+
+def test_all_shared_uaapi_runtime_paths_are_identical_between_consumers():
+    roots = [
+        Path(__file__).parents[1] / "vendor" / "unified-agnostic-api",
+        Path(__file__).parents[1] / "fsa-api" / "uaa",
+    ]
+    for relative in ("adapters", "cli", "lib", "server"):
+        left = {p.relative_to(roots[0]).as_posix() for p in (roots[0] / relative).rglob("*") if p.is_file()}
+        right = {p.relative_to(roots[1]).as_posix() for p in (roots[1] / relative).rglob("*") if p.is_file()}
+        assert left == right, f"UAAPI runtime file sets differ under {relative}"
+        for name in sorted(left):
+            assert (roots[0] / name).read_bytes() == (roots[1] / name).read_bytes(), f"UAAPI copies differ: {name}"
+
+    shared_files = [
+        "config/api-registry.schema.json", "config/hooks.json", "config/routes.yml",
+        "config/toggles.yml", "docs/adapter-authoring.md", "docs/api-composition.md",
+        "scripts/compose_apis.py", "scripts/scaffold-consumer.sh",
+        "scripts/uaa-merge-routes.py", "tests/test_compose_apis.py",
+    ]
+    for relative in shared_files:
+        assert (roots[0] / relative).read_bytes() == (roots[1] / relative).read_bytes(), relative

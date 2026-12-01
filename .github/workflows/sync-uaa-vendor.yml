@@ -1,134 +1,89 @@
-name: Sync UAA Vendor
+name: Sync UAAPI consumer copies
 
-# Keeps vendor/unified-agnostic-api and fsa-api/uaa/ in sync with the upstream
-# Interested-Deving-1896/unified-agnostic-api repo.
-#
-# fsa-api/uaa/ is the FSA API's embedded copy of UAA — it is kept in sync
-# alongside vendor/ so the FSA server always runs against the latest UAA base.
-#
-# On push: triggered when vendor/unified-agnostic-api/** or fsa-api/uaa/** changes.
-# On schedule: weekly pull of upstream changes into both destinations.
-# On dispatch: manual sync with optional ref override.
-
+# Manual and review-based only. The workflow creates a branch and PR;
+# it never commits directly to main or merges automatically.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'vendor/unified-agnostic-api/**'
-      - 'fsa-api/uaa/**'
-      - 'scripts/push-with-rebase-retry.sh'
-      - '.github/workflows/sync-uaa-vendor.yml'
-  schedule:
-    - cron: '0 5 * * 2' # Tuesday 05:00 UTC
   workflow_dispatch:
     inputs:
       upstream_ref:
-        description: 'Upstream ref to sync from (branch/tag/SHA, default: main)'
+        description: 'UAAPI branch, tag, or immutable commit SHA to stage'
         required: false
         default: 'main'
         type: string
       dry_run:
-        description: 'Dry run — show diff without committing'
-        required: false
-        default: false
+        description: 'Preview only; do not create a branch or PR'
+        required: true
+        default: true
         type: boolean
-
-concurrency:
-  # A successful writer updates watched vendor paths and therefore starts a
-  # push-triggered verification run. Keep that observer in a separate group so
-  # it cannot cancel the workflow_dispatch/scheduled writer that created it.
-  group: ${{ github.event_name == 'push' && 'sync-uaa-vendor-push' || 'sync-uaa-vendor-writer' }}
-  cancel-in-progress: true
 
 permissions:
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: uaapi-consumer-sync
+  cancel-in-progress: false
 
 jobs:
   sync:
-    if: "!contains(github.event.head_commit.message, '[skip ci]')"
-    name: Sync vendor/unified-agnostic-api + fsa-api/uaa
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # actions/checkout
         with:
           token: ${{ secrets.SYNC_TOKEN }}
           fetch-depth: 0
-
-      - name: Quota pre-flight
-        id: quota
+      - name: Fetch requested UAAPI revision
+        id: upstream
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          MIN_QUOTA: "100"
-        run: |
-          source scripts/includes/quota-snapshot.sh
-          quota_snapshot
-
-      - name: Sync from upstream
-        if: steps.quota.outputs.skip == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           UPSTREAM_REF: ${{ inputs.upstream_ref || 'main' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
-          source scripts/includes/quota-instrument.sh
-          qi_begin
-          UPSTREAM="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository_owner }}/unified-agnostic-api.git"
-          VENDOR_DIR="vendor/unified-agnostic-api"
-
-          # Clone the full upstream tree at the explicitly requested ref.
-          TMP_CLONE="$(mktemp -d)"
-          git clone \
-            --filter=blob:none \
-            --no-checkout \
-            "$UPSTREAM" "$TMP_CLONE" 2>/dev/null
-          git -C "$TMP_CLONE" fetch --depth=1 origin "$UPSTREAM_REF"
-          git -C "$TMP_CLONE" checkout --detach FETCH_HEAD
-
-          UPSTREAM_SHA="$(git -C "$TMP_CLONE" rev-parse HEAD)"
-          echo "Upstream SHA: $UPSTREAM_SHA"
-
-          # Mirror upstream files into both destinations. Preserve the local
-          # generated DESCRIPTIONS.md inventory in each destination: it is
-          # FSA-owned metadata, not an upstream UAA file. The exclude also
-          # protects it from rsync --delete.
-          FSA_UAA_DIR="fsa-api/uaa"
-          for DEST in "$VENDOR_DIR" "$FSA_UAA_DIR"; do
-            rsync -a --delete \
-              --exclude='.git' \
-              --exclude='.github' \
-              --exclude='DESCRIPTIONS.md' \
-              "$TMP_CLONE/" "$DEST/"
-          done
-
-          rm -rf "$TMP_CLONE"
-
-          # Check for changes across both destinations
-          if git diff --quiet HEAD -- "$VENDOR_DIR/" "$FSA_UAA_DIR/"; then
-            echo "No changes — both destinations already up to date."
-            exit 0
-          fi
-
-          git diff --stat HEAD -- "$VENDOR_DIR/" "$FSA_UAA_DIR/"
-
-          if [[ "$DRY_RUN" == "true" ]]; then
-            echo "Dry run — not committing."
-            exit 0
-          fi
-
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "$VENDOR_DIR/" "$FSA_UAA_DIR/"
-          SHORT="${UPSTREAM_SHA:0:7}"
-          git commit \
-            -m "chore(vendor): sync unified-agnostic-api from upstream ${SHORT}" \
-            -m "Synced from Interested-Deving-1896/unified-agnostic-api@${SHORT} into vendor/ and fsa-api/uaa/" \
-            -m "Co-authored-by: Ona <no-reply@ona.com>"
-          bash scripts/push-with-rebase-retry.sh
-          qi_end
-
-      - name: Write summary
-        if: always()
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          git clone --filter=blob:none --no-checkout https://github.com/Interested-Deving-1896/unified-agnostic-api.git "$tmp"
+          git -C "$tmp" fetch --depth=1 origin "$UPSTREAM_REF"
+          git -C "$tmp" checkout --detach FETCH_HEAD
+          sha="$(git -C "$tmp" rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "source=$tmp" >> "$GITHUB_OUTPUT"
+      - name: Stage allowlisted UAAPI runtime files
         env:
-          JOB_STATUS: ${{ job.status }}
-          INPUTS_JSON: ${{ toJSON(inputs) }}
-        run: bash scripts/write-summary.sh
+          UPSTREAM_SHA: ${{ steps.upstream.outputs.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          mode=apply
+          if [[ "$DRY_RUN" == "true" ]]; then mode=--dry-run; fi
+          bash scripts/sync-uaapi-vendor.sh "${{ steps.upstream.outputs.source }}" "$UPSTREAM_SHA" "$mode"
+          if [[ "$DRY_RUN" == "true" ]]; then
+            git status --short
+            exit 0
+          fi
+          git diff --check
+          git add vendor/unified-agnostic-api fsa-api/uaa fsa-api/config/uaapi-pin.yml
+          if git diff --cached --quiet; then
+            echo "No UAAPI consumer drift; no PR required."
+            exit 0
+          fi
+          branch="automation/uaapi-sync-${UPSTREAM_SHA:0:12}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            echo "A branch for this exact UAAPI revision already exists: $branch"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(uaapi): stage pinned upstream revision ${UPSTREAM_SHA:0:12}"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "branch=$branch" >> "$GITHUB_ENV"
+      - name: Open reviewable downstream PR
+        if: ${{ inputs.dry_run != true && env.branch != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          UPSTREAM_SHA: ${{ steps.upstream.outputs.sha }}
+        run: |
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$branch" \
+            --base main \
+            --title "chore(uaapi): sync pinned upstream ${UPSTREAM_SHA:0:12}" \
+            --body "Stages allowlisted UAAPI runtime paths from upstream revision ${UPSTREAM_SHA}. Review-only downstream update: FSA-owned and local-only paths are excluded by the ownership manifest. No secrets, workflows, BDFS-owned files, deployment policy, or automatic merges are included."

@@ -56,6 +56,44 @@ generic quota guard, JSON helpers, multi-file route merge, capability registry.
 FSA-API overrides `quota_fetch()` with the GitHub-specific implementation;
 UAA defaults to unlimited.
 
+## UAAPI relationship and Multi-API composition
+
+[FSA-API](README.md) consumes [UAAPI](https://github.com/Interested-Deving-1896/unified-agnostic-api)
+as its provider-neutral API foundation. UAAPI owns reusable adapter/runtime
+capabilities and the generic Multi-API composition engine; FSA owns its
+control-plane routes, adapters, policy, workflow integrations and deployment
+configuration.
+
+The FSA composition registry combines the pinned UAAPI route manifest with
+FSA-owned routes and only explicitly enabled extensions. The logical
+`FSA_UAAPI-API` bundle is a composition result, not a third implementation.
+BDFS remains a separately owned extension; its API routes and policy are not
+copied into UAAPI or FSA.
+
+The FSA compatibility command
+`python3 fsa-api/multi-api/compose_routes.py` delegates to the pinned
+UAAPI composer under `fsa-api/uaa/scripts/compose_apis.py`. The canonical
+consumer pin is recorded in [config/uaapi-pin.yml](config/uaapi-pin.yml).
+The composer is plan-only. The production server continues to use the
+existing route/toggle/authentication path until a separately reviewed runtime
+integration proves equivalent toggle filtering and authorization enforcement.
+
+
+For reusable changes discovered in FSA, a separate manual, dry-run-by-default
+workflow proposes allowlisted changes upstream to UAAPI. It compares against
+the immutable consumer pin and refuses overlapping edits; it opens a reviewable
+UAAPI PR and never auto-merges. See the
+[upstream proposal workflow](../.github/workflows/propose-uaapi-upstream.yml).
+
+### Ownership and synchronization
+
+See [config/uaapi-sync-ownership.json](../config/uaapi-sync-ownership.json).
+Only explicitly shared UAAPI runtime paths are synchronized. FSA-only,
+generated, and local-only paths are not treated as upstream files. Changes
+flow in either direction through reviewable pull requests; conflicting edits
+stop for reconciliation. No secrets, workflows, FSA policy or BDFS-owned
+material are mirrored by the UAAPI sync process.
+
 ## Quick start
 
 ```bash

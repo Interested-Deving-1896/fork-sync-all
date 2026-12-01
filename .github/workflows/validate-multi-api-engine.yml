@@ -5,6 +5,14 @@ on:
     paths:
       - 'fsa-api/multi-api/**'
       - 'tests/test_multi_api_compose.py'
+      - 'tests/test_push_with_rebase_retry.py'
+      - 'tests/test_uaapi_upstream_proposal.py'
+      - 'scripts/propose-uaapi-upstream.py'
+      - '.github/workflows/propose-uaapi-upstream.yml'
+      - 'config/uaapi-sync-ownership.json'
+      - 'fsa-api/config/uaapi-pin.yml'
+      - 'scripts/sync-uaapi-vendor.sh'
+      - '.github/workflows/sync-uaa-vendor.yml'
       - '.github/workflows/validate-multi-api-engine.yml'
   workflow_dispatch:
 
@@ -23,8 +31,69 @@ jobs:
         run: python -m pip install pyyaml pytest
       - name: Run Multi-API composition tests
         run: python -m pytest -q tests/test_multi_api_compose.py
-      - name: Validate FSA base API composition (offline)
+      - name: Run canonical UAAPI composer conformance tests in both consumer copies
+        run: |
+          python -m pytest -q fsa-api/uaa/tests/test_compose_apis.py
+          python -m pytest -q vendor/unified-agnostic-api/tests/test_compose_apis.py
+      - name: Verify composer, schema, docs and conformance fixtures are byte-identical
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          pairs = [
+              ("scripts/compose_apis.py",),
+              ("config/api-registry.schema.json",),
+              ("docs/api-composition.md",),
+              ("tests/test_compose_apis.py",),
+          ]
+          roots = [Path("vendor/unified-agnostic-api"), Path("fsa-api/uaa")]
+          for (relative,) in pairs:
+              left, right = [(root / relative).read_bytes() for root in roots]
+              assert left == right, f"UAAPI consumer copies diverged: {relative}"
+          print("UAAPI composer contract files are byte-identical in both consumers")
+          PY
+      - name: Validate FSA composition against the pinned UAAPI runtime
         run: |
           python fsa-api/multi-api/compose_routes.py \
             --registry fsa-api/multi-api/apis.example.yml \
             --repo-root . --dry-run
+      - name: Test conflict-checked upstream proposal planner
+        run: |
+          python -m py_compile scripts/propose-uaapi-upstream.py
+          python -m pytest -q tests/test_uaapi_upstream_proposal.py
+      - name: Validate UAAPI ownership and safe downstream sync contract
+        run: |
+          bash -n scripts/sync-uaapi-vendor.sh
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+          import yaml
+
+          ownership = json.loads(Path("config/uaapi-sync-ownership.json").read_text())
+          assert ownership["schema_version"] == "1.0"
+          assert ownership["upstream"] == "Interested-Deving-1896/unified-agnostic-api"
+          assert set(ownership["destinations"]) == {"vendor/unified-agnostic-api", "fsa-api/uaa"}
+          assert {"adapters", "cli", "lib", "server"} <= set(ownership["shared_upstream_directories"])
+          assert "fsa-api/config/uaapi-pin.yml" in ownership["local_only"]
+          assert ownership["conflict_policy"] == "fail-and-open-review-pr"
+
+          pin = yaml.safe_load(Path("fsa-api/config/uaapi-pin.yml").read_text())["version"]
+          assert re.fullmatch(r"[0-9a-f]{40}", pin["ref"])
+          assert pin["contract_version"] == "1.0"
+          assert pin["auto_merge"] is False
+
+          workflow = Path(".github/workflows/sync-uaa-vendor.yml").read_text()
+          assert "workflow_dispatch:" in workflow
+          assert "schedule:" not in workflow
+          assert "default: true" in workflow
+          assert "gh pr create" in workflow
+          assert "git push origin main" not in workflow
+          assert "bash scripts/push-with-rebase-retry.sh" not in workflow
+          upstream_workflow = Path(".github/workflows/propose-uaapi-upstream.yml").read_text()
+          assert "workflow_dispatch:" in upstream_workflow
+          assert "default: true" in upstream_workflow
+          assert "gh pr create" in upstream_workflow
+          assert "schedule:" not in upstream_workflow
+          assert "git push origin main" not in upstream_workflow
+          print("UAAPI ownership, immutable pin and bidirectional review-only sync policy validated")
+          PY

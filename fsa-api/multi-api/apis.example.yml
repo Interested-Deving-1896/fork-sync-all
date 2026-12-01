@@ -1,4 +1,5 @@
-# Example composition. Replace the UAAPI fixture with the pinned consumer copy.
+# FSA composition uses the actual pinned UAAPI runtime, not a fixture.
+# UAAPI source revision: 4b0e57e3cf1ebeb7028cb84925cfa890ebba116c
 schema_version: "1.0"
 collision_policy: reject
 apis:
@@ -8,9 +9,9 @@ apis:
     contract_version: "1"
     enabled: true
     order: 10
-    routes_file: fsa-api/multi-api/fixtures/uaapi-routes.yml
-    adapter_root: fsa-api/multi-api/fixtures/uaapi
-    capabilities: [health, filesystem, os, ai, github]
+    routes_file: fsa-api/uaa/config/routes.yml
+    adapter_root: fsa-api/uaa
+    capabilities: [health, filesystem, os, ai, github, browser]
 
   - id: fsa-api
     owner: Interested-Deving-1896/fork-sync-all
@@ -22,8 +23,8 @@ apis:
     adapter_root: fsa-api
     capabilities: [fork-sync, repository-lifecycle, workflow-orchestration]
 
-  # Downstream BDFS consumer entry. Enable only after BDFS supplies the routes
-  # and adapter tree; the FSA template must not overwrite either.
+  # BDFS owns this extension. Keep disabled until its route manifest and
+  # adapter tree are supplied and independently reviewed.
   - id: bdfs-api
     owner: Interested-Deving-1896/btrfs-dwarfs-framework
     role: extension

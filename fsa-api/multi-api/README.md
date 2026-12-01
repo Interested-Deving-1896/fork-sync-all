@@ -1,55 +1,63 @@
 # FSA Multi-API Engine
 
-The Multi-API Engine generalizes the existing UAA + FSA + optional consumer route merge into a declarative, ordered API composition contract.
+The Multi-API Engine composes independently owned API surfaces through the
+provider-neutral composer maintained by UAAPI.
 
 ## Model
 
-- **UAAPI** is the provider-neutral foundation.
-- **FSA-API** is the FSA-owned domain/control-plane API.
-- **FSA_UAAPI-API** is the logical base bundle formed by composing UAAPI and FSA-API. It is a composition, not a third copy of either implementation.
-- **BDFS-API** is a downstream domain extension. A BDFS consumer composes the FSA_UAAPI-API bundle with its own BDFS routes and adapters.
+- **UAAPI** owns generic API composition: the versioned registry contract,
+  deterministic route composer, validation rules and generic conformance tests.
+- **FSA-API** owns FSA-specific routes, adapters, authorization policy,
+  workflow integrations and deployment configuration.
+- **FSA_UAAPI-API** is the logical composition of UAAPI + FSA-API, not a third
+  duplicated implementation.
+- **BDFS-API** is a separately owned, opt-in extension. BDFS owns its routes,
+  adapters, namespace materialization and verification.
+- **AAE** orchestrates FSA API workflows, authorization and evidence. The
+  generic UAAPI composer does not grant execution authority.
 
-This allows other consumers to add their own API domains without changing FSA's base APIs.
+## Registry and composer
 
-## Registry contract
+The FSA registry is [apis.example.yml](apis.example.yml). Its schema and
+composer implementation are consumed from the immutable UAAPI revision
+recorded in [fsa-api/config/uaapi-pin.yml](../config/uaapi-pin.yml).
 
-Each consumer owns an `apis.yml` registry with:
-- schema version and explicit collision policy;
-- stable API ID, owner, role, contract version and route manifest;
-- enabled state, order, optional route prefix and declared capabilities.
-
-The registry is declarative metadata. It does not grant permission to execute arbitrary scripts, access secrets, write to another repository, or perform host operations.
-
-Example composition order:
-
-1. `uaapi` — generic routes;
-2. `fsa-api` — FSA-specific routes;
-3. `bdfs-api` — BDFS-specific routes under `/api/bdfs`.
-
-The engine rejects duplicate API IDs, duplicate order values, invalid paths, missing route manifests, unsafe script paths, unsupported methods and route collisions. Collision policy is fail-closed; there is no implicit override or last-writer-wins behavior.
-
-## Validate and preview
-
-From the repository root:
+The compatibility entry point remains:
 
 ```bash
 python3 fsa-api/multi-api/compose_routes.py \
   --registry fsa-api/multi-api/apis.example.yml \
-  --repo-root . \
-  --dry-run
+  --repo-root . --dry-run
 ```
 
-To emit a merged route manifest:
+This validates the actual pinned UAAPI runtime route manifest plus FSA routes.
+It rejects duplicate API IDs/orders, unsafe paths, missing route manifests or
+adapters, invalid methods/auth metadata and route collisions. Disabled
+extensions are not loaded.
 
-```bash
-python3 fsa-api/multi-api/compose_routes.py \
-  --registry fsa-api/multi-api/apis.example.yml \
-  --repo-root . \
-  --output /tmp/composed-api-routes.yml
-```
+## Ownership and synchronization
 
-The command only reads manifests and writes the requested local output file. It does not start a server or invoke adapter scripts.
+FSA consumes generic UAAPI runtime paths into both
+`vendor/unified-agnostic-api/` and `fsa-api/uaa/`. The allowlist is
+[config/uaapi-sync-ownership.json](../../config/uaapi-sync-ownership.json).
+The sync workflow opens a reviewable PR; it does not commit to protected
+branches, merge automatically, copy secrets/workflows or overwrite
+FSA-owned files. Divergence outside the declared shared paths is preserved.
 
-## Rollout boundary
 
-This is the initial engine contract and offline composer. The existing `fsa-start.sh` runtime continues to use its current UAA + FSA + optional consumer merge until a separate integration change wires the validated registry into startup and its tests. Template propagation must remain opt-in and profile-scoped until that runtime integration is reviewed. Do not automatically propagate or activate downstream APIs as part of this contract PR.
+### Upstream contributions
+
+When an FSA change is genuinely reusable and belongs in UAAPI, the manual
+[upstream proposal workflow](../../.github/workflows/propose-uaapi-upstream.yml)
+compares the FSA consumer copy with its immutable pin, checks for overlapping
+upstream edits, and proposes only allowlisted shared paths in a UAAPI PR.
+It is dry-run by default, rejects same-path conflicts, and never pushes to
+protected branches or merges automatically. FSA-specific changes stay in FSA.
+
+## Runtime boundary
+
+The current FSA server continues to use its established UAA + FSA + optional
+consumer route merge. The Multi-API composer is validated offline and is not
+wired into production startup yet. Do not switch runtime routing until
+feature-toggle filtering, route-level authorization and consumer behavior
+are proven equivalent in dedicated integration tests.
