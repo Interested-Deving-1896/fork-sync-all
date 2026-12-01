@@ -55,6 +55,11 @@ class ModeDetectionTests(unittest.TestCase):
         self.assertEqual(result["classification"], "conflicting")
         self.assertEqual(result["mode"], "unknown")
 
+    def test_unhashable_evidence_value_is_rejected_safely(self):
+        result = detector.detect({"evaluation_time": "2026-12-01T13:00:00Z",
+            "evidence": [self.evidence("managed_state", ["managed"])]})
+        self.assertEqual(result["mode"], "unknown")
+
     def test_stale_or_untrusted_evidence_does_not_classify(self):
         result = detector.detect({"evaluation_time": "2026-12-01T15:00:00Z",
             "evidence": [self.evidence("managed_state", "autonomous", trust="unverified")]})
@@ -86,6 +91,9 @@ class SafestRouteTests(unittest.TestCase):
     def test_invalid_metrics_hold(self):
         result = route.select_route({"routes": [candidate("bad", blast_radius=1000)]})
         self.assertEqual(result["outcome"], "hold")
+
+    def test_malformed_request_holds(self):
+        self.assertEqual(route.select_route([])["outcome"], "hold")
 
     def test_empty_candidates_hold(self):
         self.assertEqual(route.select_route({"routes": []})["outcome"], "hold")
