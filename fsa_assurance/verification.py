@@ -72,13 +72,13 @@ def assess_verification(document, *, expected_operation_id, expected_plan_digest
         seen.add(check_id)
 
         status = item.get("status")
-        if status not in _ALLOWED_STATUSES:
+        if not isinstance(status, str) or status not in _ALLOWED_STATUSES:
             blockers.append("unknown_status:" + check_id)
         elif status != "success":
             blockers.append("non_success_status:" + check_id)
 
         source_kind = item.get("source_kind")
-        if source_kind not in _ALLOWED_SOURCE_KINDS:
+        if not isinstance(source_kind, str) or source_kind not in _ALLOWED_SOURCE_KINDS:
             blockers.append("unknown_source_kind:" + check_id)
         if not isinstance(item.get("evidence_ref"), str) or not item["evidence_ref"]:
             blockers.append("missing_evidence_ref:" + check_id)
