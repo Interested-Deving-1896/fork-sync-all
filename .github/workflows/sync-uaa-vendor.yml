@@ -86,6 +86,4 @@ jobs:
             --head "$branch" \
             --base main \
             --title "chore(uaapi): sync pinned upstream ${UPSTREAM_SHA:0:12}" \
-            --body "Stages the explicitly allowlisted UAAPI runtime paths from `$UPSTREAM_SHA`.
-
-          This is a review-only downstream update. FSA-owned and local-only paths are excluded by `config/uaapi-sync-ownership.json`. No secrets, workflows, BDFS-owned files or deployment policy are copied. No automatic merge is enabled."
+            --body "Stages allowlisted UAAPI runtime paths from upstream revision ${UPSTREAM_SHA}. Review-only downstream update: FSA-owned and local-only paths are excluded by the ownership manifest. No secrets, workflows, BDFS-owned files, deployment policy, or automatic merges are included."
