@@ -1,0 +1,18 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fork-sync-all.invalid/schema/ci-failure-audit-record.schema.json",
+  "title":"CI Failure Audit Record",
+  "description":"Provider-neutral evidence envelope. Transport failures must remain explicit and never become empty successful scans.",
+  "type":"object","required":["provider","project"],
+  "properties":{
+    "provider":{"enum":["github","gitlab","unknown"]},
+    "project":{"type":"string","minLength":1},
+    "pipeline_id":{"type":["string","integer"]},"job_id":{"type":["string","integer"]},
+    "commit_sha":{"type":"string"},"ref":{"type":"string"},
+    "status":{"type":"string"},"conclusion":{"type":"string"},
+    "job_name":{"type":"string"},"step_name":{"type":"string"},
+    "failure_message":{"type":"string"},"logs_excerpt":{"type":"string"},
+    "transport_status":{"enum":["available","partial","unavailable"]},
+    "evidence_complete":{"type":"boolean"},"source_url":{"type":"string"},"observed_at":{"type":"string"}
+  },"additionalProperties":true
+}
