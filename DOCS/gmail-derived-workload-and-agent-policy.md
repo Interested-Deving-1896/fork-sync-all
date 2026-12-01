@@ -15,9 +15,9 @@ This is a provider-neutral policy contract and offline reference implementation,
 
 ## Adaptive workload scheduling contract
 
-1. Classify work as critical, high, normal, or deferrable using existing priority policy and explicit caller metadata.
+1. Map the canonical FSA priority tiers without duplicating the registry: tier 1 → critical, tier 2 → high, tier 3 → normal, and tier 4 → normal unless the caller separately marks the work explicitly deferrable.
 2. Critical and high-priority work—including security, incident response, required CI, release blockers, and mandatory checks—must run immediately and must never be delayed by quiet-hours policy.
-3. Normal work is not implicitly deferrable. Only explicitly marked deferrable work may move to a configured quiet window.
+3. Low priority is not equivalent to deferrable. Only explicitly marked deferrable work may move to a configured quiet window. The policy helper does not replace the existing capacity governor or admission decision.
 4. Quiet windows use an IANA timezone (including daylight-saving transitions), configurable local start/end, and eligible weekdays. The Chromium 7–11 PM America/Los_Angeles window is an example profile, not a global FSA default.
 5. Before deferral, enforce a maximum deferral and deadline. If the next eligible window misses the deadline or exceeds the deferral bound, reject the deferral rather than silently queueing late work.
 6. At execution time, the caller must revalidate capacity, queue admission, dependencies, source revision, policy/authorization, and idempotency. A scheduling decision is not permission to execute.
@@ -35,7 +35,7 @@ Keep provider, product, model, harness, agent, runner, and entitlement owner dis
 - credential **reference** only (never secret value), allowed data classification, auth method, region/network/retention constraints, and native spend unit in the owning registry;
 - evidence timestamp, provenance, and freshness policy.
 
-A provider is usable only with explicit available entitlement, supported integration, complete identity, fresh evidence, and a secret reference. Credential presence or a provider appearing in a model list does not prove license entitlement. Never silently fall back to another provider/model when access is missing; surface a blocked state and require an explicit authorized choice.
+A provider is usable only with explicit available entitlement, supported integration, complete identity, fresh evidence, and a credential reference (never a secret value). Credential presence or a provider appearing in a model list does not prove license entitlement. The existing agent-budget registry governs spend/capacity observations in native units; it is not proof of product licensing or account entitlement. The policy's simple secret-value pattern check is only a guardrail, not a general-purpose secret scanner. Never silently fall back to another provider/model when access is missing; surface a blocked state and require an explicit authorized choice.
 
 The Chromium Gemini email is evidence of a reported access failure for one user/project, not evidence that FSA should provision Gemini Enterprise or that every Google account is unlicensed. FSA does not provision licenses or change provider credentials under this implementation.
 
