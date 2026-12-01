@@ -31,6 +31,14 @@ def parse_time(value: Any, field: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+def valid_evidence_refs(value: Any) -> bool:
+    return (
+        isinstance(value, list)
+        and bool(value)
+        and all(isinstance(ref, str) and ref.strip() for ref in value)
+    )
+
+
 def evaluate(document: dict[str, Any], now: datetime | None = None,
              max_age: timedelta = timedelta(hours=24)) -> dict[str, Any]:
     reasons: list[str] = []
@@ -55,26 +63,35 @@ def evaluate(document: dict[str, Any], now: datetime | None = None,
         reasons.append("Full Pipeline cycle is not successful")
     if cycle.get("coverage_complete") is not True:
         reasons.append("pipeline evidence coverage is incomplete")
-    if not isinstance(cycle.get("workflow_run_id"), int) or cycle.get("workflow_run_id", 0) <= 0:
+    run_id = cycle.get("workflow_run_id")
+    if type(run_id) is not int or run_id <= 0:
         reasons.append("pipeline workflow_run_id is missing")
-    if not isinstance(cycle.get("cycle_id"), str) or not cycle.get("cycle_id"):
+    if not isinstance(cycle.get("cycle_id"), str) or not cycle.get("cycle_id", "").strip():
         reasons.append("pipeline cycle_id is missing")
-    if not SHA40.fullmatch(str(cycle.get("manifest_revision", ""))):
+    manifest_revision = cycle.get("manifest_revision")
+    if not isinstance(manifest_revision, str) or not SHA40.fullmatch(manifest_revision):
         reasons.append("pipeline manifest_revision must be an immutable 40-character SHA")
 
+    observed: datetime | None = None
     try:
         observed = parse_time(cycle.get("observed_at"), "pipeline_cycle.observed_at")
         current = now or datetime.now(timezone.utc)
-        if observed > current + timedelta(minutes=5):
-            reasons.append("pipeline evidence timestamp is in the future")
-        if current - observed > max_age:
-            reasons.append("pipeline evidence is stale")
+        if current.tzinfo is None:
+            reasons.append("evaluation time must include a timezone")
+        else:
+            current = current.astimezone(timezone.utc)
+            if observed > current + timedelta(minutes=5):
+                reasons.append("pipeline evidence timestamp is in the future")
+            if current - observed > max_age:
+                reasons.append("pipeline evidence is stale")
     except ValueError as exc:
         reasons.append(str(exc))
 
     required = cycle.get("required_stage_ids")
     evidence = cycle.get("stage_evidence")
-    if not isinstance(required, list) or not required or any(not isinstance(x, str) or not x for x in required):
+    if not isinstance(required, list) or not required or any(
+        not isinstance(stage, str) or not stage.strip() for stage in required
+    ):
         required = []
         reasons.append("required_stage_ids must be a non-empty string list")
     if len(set(required)) != len(required):
@@ -89,7 +106,7 @@ def evaluate(document: dict[str, Any], now: datetime | None = None,
             reasons.append("stage_evidence contains a non-object entry")
             continue
         stage_id = item.get("stage_id")
-        if not isinstance(stage_id, str) or not stage_id:
+        if not isinstance(stage_id, str) or not stage_id.strip():
             reasons.append("stage evidence has a missing stage_id")
             continue
         if stage_id in by_id:
@@ -100,43 +117,61 @@ def evaluate(document: dict[str, Any], now: datetime | None = None,
     cycle_id = cycle.get("cycle_id")
     commit = source.get("commit_sha")
     tree = source.get("tree_sha")
-    if not SHA40.fullmatch(str(commit or "")):
+    if not isinstance(commit, str) or not SHA40.fullmatch(commit):
         reasons.append("source.commit_sha must be an immutable 40-character SHA")
-    if not SHA40.fullmatch(str(tree or "")):
+    if not isinstance(tree, str) or not SHA40.fullmatch(tree):
         reasons.append("source.tree_sha must be an immutable 40-character SHA")
+
+    verified_stage_count = 0
     for stage_id in required:
         item = by_id.get(stage_id)
         if item is None:
             reasons.append(f"required stage evidence is missing: {stage_id}")
             continue
+        stage_valid = True
         if item.get("cycle_id") != cycle_id:
             reasons.append(f"{stage_id}: cycle_id mismatch")
+            stage_valid = False
         if item.get("conclusion") != "success":
             reasons.append(f"{stage_id}: conclusion is not success")
+            stage_valid = False
         if item.get("evidence_status") != "verified":
             reasons.append(f"{stage_id}: evidence is not independently verified")
-        if not isinstance(item.get("evidence_refs"), list) or not item.get("evidence_refs"):
-            reasons.append(f"{stage_id}: evidence references are missing")
+            stage_valid = False
+        refs = item.get("evidence_refs")
+        if not valid_evidence_refs(refs):
+            reasons.append(f"{stage_id}: evidence references are missing or invalid")
+            stage_valid = False
         if item.get("commit_sha") != commit:
             reasons.append(f"{stage_id}: commit SHA does not match promoted source")
+            stage_valid = False
         if item.get("tree_sha") != tree:
             reasons.append(f"{stage_id}: tree SHA does not match promoted source")
+            stage_valid = False
         try:
             completed = parse_time(item.get("completed_at"), f"{stage_id}.completed_at")
-            if 'observed' in locals() and completed > observed + timedelta(minutes=5):
+            if observed is not None and completed > observed + timedelta(minutes=5):
                 reasons.append(f"{stage_id}: completion is later than cycle observation")
+                stage_valid = False
         except ValueError as exc:
             reasons.append(str(exc))
+            stage_valid = False
+        if stage_valid:
+            verified_stage_count += 1
 
-    if not isinstance(source.get("provider"), str) or not source.get("provider"):
+    provider = source.get("provider")
+    if not isinstance(provider, str) or not provider.strip():
         reasons.append("source.provider is missing")
-    if not isinstance(source.get("repository"), str) or not re.fullmatch(r"[^/]+/[^/]+", source.get("repository", "")):
+    repository = source.get("repository")
+    if not isinstance(repository, str) or not re.fullmatch(r"[^/]+/[^/]+", repository):
         reasons.append("source.repository must be owner/repository")
-    if not isinstance(source.get("repository_id"), int) or source.get("repository_id", 0) <= 0:
+    repository_id = source.get("repository_id")
+    if type(repository_id) is not int or repository_id <= 0:
         reasons.append("source.repository_id is missing")
-    if not isinstance(source.get("ref_observed"), str) or not source.get("ref_observed"):
+    if not isinstance(source.get("ref_observed"), str) or not source.get("ref_observed", "").strip():
         reasons.append("source.ref_observed is missing")
-    if not SHA64.fullmatch(str(source.get("archive_sha256", ""))):
+    archive_digest = source.get("archive_sha256")
+    if not isinstance(archive_digest, str) or not SHA64.fullmatch(archive_digest):
         reasons.append("source.archive_sha256 must be a SHA-256 digest")
     if source.get("submodules_complete") is not True:
         reasons.append("submodule closure is incomplete or unknown")
@@ -152,26 +187,16 @@ def evaluate(document: dict[str, Any], now: datetime | None = None,
         "promotion_id": document.get("promotion_id"),
         "pipeline_cycle_id": cycle.get("cycle_id"),
         "source": {
-            "repository": source.get("repository"),
+            "repository": repository,
             "commit_sha": commit,
             "tree_sha": tree,
-            "archive_sha256": source.get("archive_sha256"),
+            "archive_sha256": archive_digest,
         },
         "required_stage_count": len(required),
-        "verified_stage_count": sum(
-            1 for stage_id in required
-            if isinstance(by_id.get(stage_id), dict)
-            and by_id[stage_id].get("conclusion") == "success"
-            and by_id[stage_id].get("evidence_status") == "verified"
-            and by_id[stage_id].get("commit_sha") == commit
-            and by_id[stage_id].get("tree_sha") == tree
-            and by_id[stage_id].get("cycle_id") == cycle_id
-            and isinstance(by_id[stage_id].get("evidence_refs"), list)
-            and bool(by_id[stage_id].get("evidence_refs"))
-        ),
+        "verified_stage_count": verified_stage_count,
         "reasons": reasons,
         "provider_mutations": False,
-        "source_promotion_performed": False
+        "source_promotion_performed": False,
     }
 
 
@@ -180,8 +205,8 @@ def main() -> int:
     parser.add_argument("--input", required=True, help="JSON source-promotion envelope")
     parser.add_argument("--max-age-hours", type=float, default=24.0)
     args = parser.parse_args()
-    if args.max_age_hours <= 0:
-        parser.error("--max-age-hours must be positive")
+    if not (0 < args.max_age_hours < float("inf")):
+        parser.error("--max-age-hours must be finite and positive")
     try:
         document = json.loads(Path(args.input).read_text(encoding="utf-8"))
         result = evaluate(document, max_age=timedelta(hours=args.max_age_hours))
