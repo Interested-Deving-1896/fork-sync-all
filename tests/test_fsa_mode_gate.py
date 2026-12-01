@@ -30,6 +30,9 @@ def request(capability="read_only", mode="audit"):
                 "offline_rehearsal": {"read_only": "allow", "local_execution": "allow"},
                 "live_operation": {"read_only": "allow", "ref_mutation": "allow"},
             },
+            "role_rules": {
+                "source": {"read_only": "allow", "provider_read": "allow", "ref_mutation": "allow"},
+            },
         },
     }
 
@@ -45,6 +48,13 @@ class FsaModeGateTests(unittest.TestCase):
         result = evaluate(request("repository_write", "audit"))
         self.assertEqual(result["decision"], "deny")
         self.assertIn("mode_policy_denied", result["reason_codes"])
+
+    def test_node_role_policy_can_deny_mode_allowed_capability(self):
+        data = request()
+        data["policy"]["role_rules"]["source"].pop("read_only")
+        result = evaluate(data)
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("node_role_policy_denied", result["reason_codes"])
 
     def test_unknown_mode_holds(self):
         data = request()
