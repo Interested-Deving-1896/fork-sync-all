@@ -16,9 +16,13 @@ This is an offline-first implementation foundation. It is not registered as a pr
 
 The contract deliberately does not carry credentials, tokens, authorization payloads, or provider-specific mutable state. `authorization_reference` is an opaque reference only; it is not a grant. Version changes must be additive within v1; incompatible semantics require a new major contract version and explicit migration.
 
+## Mode-detection evaluator
+
+`scripts/fsa_mode_detect.py` classifies only from caller-supplied, verified, time-bounded evidence. Missing evidence stays unknown; contradictory evidence remains conflicting; absent credentials and failed lookups are never treated as proof of autonomy. Evidence must have an observation time and expiry and must be valid at the caller-supplied evaluation time. The evaluator makes no provider calls and does not modify the existing shell detector or its consumers.
+
 ## Safest-route selector
 
-`scripts/fsa_mode_detect.py`classifies only from caller-supplied, verified, time-bounded evidence. Missing evidence stays unknown; contradictory evidence remains conflicting; absent credentials and failed lookups are never treated as proof of autonomy.\n\n` scripts/fsa_safest_route.py` accepts caller-supplied candidate routes and deterministically ranks only candidates with positive evidence for trust, freshness, scope, minimal credentials, reversibility and policy compatibility. It then prefers lower blast radius, fewer external dependencies, and stronger locality, with route ID as a deterministic tie-breaker.
+`scripts/fsa_safest_route.py` accepts caller-supplied candidate routes and deterministically ranks only candidates with positive evidence for trust, freshness, scope, minimal credentials, reversibility and policy compatibility. It then prefers lower blast radius, fewer external dependencies, and stronger locality, with route ID as a deterministic tie-breaker.
 
 Missing, false, malformed or out-of-range safety facts exclude a candidate. If no candidate is demonstrably safe, the result is `hold`. The selector performs no provider access, dispatch, mutation, or authorization. A route recommendation never bypasses the global authorization gate.
 
@@ -51,7 +55,9 @@ This list is an initial confirmed inventory, not a claim that all consumers have
 Run:
 
 ```sh
-python3 -m unittest discover -s tests -p 'test_fsa_operating_mode_offline.py' -v\npython3 -m json.tool schemas/fsa-operating-mode.v1.schema.json >/dev/null\npython3 -m json.tool tests/fixtures/fsa-operating-mode.v1.json >/dev/null
+python3 -m unittest discover -s tests -p 'test_fsa_operating_mode_offline.py' -v
+python3 -m json.tool schemas/fsa-operating-mode.v1.schema.json >/dev/null
+python3 -m json.tool tests/fixtures/fsa-operating-mode.v1.json >/dev/null
 python3 scripts/fsa_mode_consumer_inventory.py --root .
 printf '%s\n' '{"routes":[]}' | python3 scripts/fsa_safest_route.py
 ```
