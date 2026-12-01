@@ -19,7 +19,7 @@ Define the overarching **Engineering Assurance Engine**: a reviewable, provider-
 | Implementation Reviewable Engine | Bounded change packages: proposal link, base/head, diff inventory, tests, review and rollback metadata | Self-approval, branch-protection bypass, merge/release/deploy |
 | Required Checks & Integration Evidence Support Engine | Required-check applicability, status normalization, immutable evidence binding, readiness report | Fabricated status, skipping required checks, performing protected actions |
 
-The first two capabilities are implemented as the offline foundation in #1254 / PR #1263. The remaining three are specified here as artifact contracts and are intended to be implemented incrementally.
+The first two capabilities are implemented as the offline foundation in #1254 / PR #1263. This PR adds versioned proposal, implementation-review, integration-evidence, and umbrella lifecycle contracts, plus an initial pure-Python evidence-readiness evaluator. Provider evidence ingestion, lifecycle orchestration, review automation, and production enforcement remain separate integration work.
 
 ## Lifecycle
 
@@ -83,9 +83,9 @@ The implementation author cannot count their own approval as independent review.
 
 ## Initial implementation sequence
 
-1. Adopt and validate the three artifact schemas.
-2. Add pure offline validators and fixtures for proposals, review packets, and evidence.
-3. Add negative tests for stale/mismatched commits, missing required checks, skipped required jobs, self-approval, and unapproved not-applicable decisions.
+1. Adopt and validate the four artifact schemas.
+2. Add and test pure offline evaluators for evidence readiness; expand proposal and review-packet validators.
+3. Add adversarial tests for stale/mismatched commits, missing required checks, skipped required jobs, self-approval, malformed evidence, and unapproved not-applicable decisions.
 4. Add provider-neutral evidence adapters that normalize provider observations without changing their meaning.
 5. Integrate with existing PR and CI lifecycle only after the repository-wide consumer and writer inventory.
 6. Expose read-only summaries through existing FSA-API/UAAPI interfaces.
