@@ -53,7 +53,7 @@ Do not label a policy or workflow as enforced merely because a schema, unit test
 
 ## Pinned-action policy
 
-- Reuse the existing Ratchet/pinned-workflow validation path; this capability adds normalized findings, revision-pinned evidence, and explicit exception handling rather than a duplicate pinning tool.
+- Reuse the existing Ratchet/pinned-workflow validation path; this capability adds normalized findings, revision-pinned evidence, and explicit exception handling rather than a duplicate pinning tool. The inspected Validate Config workflow currently runs Ratchet in warning-only mode, so it is not yet a blocking production control. First establish a complete baseline and remediate/approve exceptions; only then propose a separate reviewed change to make pin failures blocking.
 - Require immutable full-length commit SHA references for GitHub Actions unless an explicit reviewed exception applies.
 - For container actions, require immutable image digests; a tag alone is mutable.
 - Preserve action identity, repository, path, ref, resolved commit/digest, source workflow commit, verification time, provenance/signature evidence, and exception metadata.
