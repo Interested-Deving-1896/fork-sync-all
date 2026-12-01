@@ -121,3 +121,21 @@ def test_denied_authorization_overrides_high_priority_and_capacity():
     assert result["decision"] == "reject"
     assert result["reason_code"] == "authorization-denied"
     assert result["authorization"]["priority_grants_authority"] is False
+
+def test_runner_capacity_must_be_in_declared_coverage():
+    incomplete = observation(coverage=[])
+    with pytest.raises(contracts.ContractError, match="coverage"):
+        contracts.simulate_admission(request(), incomplete)
+
+
+def test_contract_schemas_are_valid_json_and_versioned():
+    import json
+    for path in (
+        "priority-tier-contract.schema.json",
+        "resource-request.schema.json",
+        "capacity-observation.schema.json",
+        "admission-decision.schema.json",
+    ):
+        schema = json.loads((ROOT / "schema" / path).read_text(encoding="utf-8"))
+        assert schema["$schema"].endswith("2020-12/schema")
+        assert schema["properties"]["contract_version"]["const"] == 1
