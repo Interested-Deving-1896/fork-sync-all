@@ -20,7 +20,7 @@ def candidate(identifier, **overrides):
     value = {
         "id": identifier, "trusted": True, "evidence_fresh": True,
         "scope_verified": True, "credential_minimal": True,
-        "reversible": True, "authorization_present": True,
+        "reversible": True, "policy_compatible": True,
         "blast_radius": 10, "external_dependencies": 1, "locality_rank": 0,
     }
     value.update(overrides)
@@ -43,9 +43,10 @@ class SafestRouteTests(unittest.TestCase):
         self.assertIsNone(result["selected_route"])
         self.assertIn("NO_ROUTE_PROVEN_SAFE", result["reason_codes"])
 
-    def test_missing_authorization_reference_blocks_recommendation(self):
-        result = route.select_route({"routes": [candidate("write", authorization_present=False)]})
-        self.assertEqual(result["outcome"], "hold")
+    def test_route_recommendation_is_not_authorization(self):
+        result = route.select_route({"routes": [candidate("write")]})
+        self.assertTrue(result["recommendation_only"])
+        self.assertIn("ADVISORY_ONLY", result["reason_codes"])
 
     def test_invalid_metrics_hold(self):
         result = route.select_route({"routes": [candidate("bad", blast_radius=1000)]})
