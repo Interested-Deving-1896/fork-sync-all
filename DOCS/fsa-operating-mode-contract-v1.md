@@ -18,7 +18,7 @@ The contract deliberately does not carry credentials, tokens, authorization payl
 
 ## Safest-route selector
 
-`scripts/fsa_safest_route.py` accepts caller-supplied candidate routes and deterministically ranks only candidates with positive evidence for trust, freshness, scope, minimal credentials, reversibility and policy compatibility. It then prefers lower blast radius, fewer external dependencies, and stronger locality, with route ID as a deterministic tie-breaker.
+`scripts/fsa_mode_detect.py`classifies only from caller-supplied, verified, time-bounded evidence. Missing evidence stays unknown; contradictory evidence remains conflicting; absent credentials and failed lookups are never treated as proof of autonomy.\n\n` scripts/fsa_safest_route.py` accepts caller-supplied candidate routes and deterministically ranks only candidates with positive evidence for trust, freshness, scope, minimal credentials, reversibility and policy compatibility. It then prefers lower blast radius, fewer external dependencies, and stronger locality, with route ID as a deterministic tie-breaker.
 
 Missing, false, malformed or out-of-range safety facts exclude a candidate. If no candidate is demonstrably safe, the result is `hold`. The selector performs no provider access, dispatch, mutation, or authorization. A route recommendation never bypasses the global authorization gate.
 
@@ -33,7 +33,7 @@ Initial code-search findings include:
 | Managed-mode workflow consumers | `.github/workflows/create-readmes.yml`, `cleanup-branches.yml`, `lts-readmes.yml`, `update-infra-deps.yml`, `rebase-prs.yml`, `verify-fork-integrity.yml`, `resolve-failures.yml`, `update-readmes.yml`, `check-accessibility.yml`, `sync-registry-sources.yml`, `translate-readmes.yml`, `validate-config.yml`, `sync-forks.yml`, `queue-manager.yml`, `quota-reserve.yml`, `quota-monitor.yml`, `rate-limit-rerun.yml`, `runner-status.yml`, `notify-poller.yml` |
 | Node-role / mirror workflow consumers | `.github/workflows/mirror-to-osp.yml`, `mirror-osp-to-gitlab.yml`, `mirror-chain-dispatch.yml`, `notify-poller.yml` |
 | Direct shell / adapter consumers | `scripts/includes/fsa-mode.sh`, `scripts/includes/fsa-node-identity.sh`, `fsa-api/core/adapters/codebase/sync.sh`, `scripts/reconcile-identity-assets.sh` |
-| Configuration, tests and docs | `config/template-manifest.yml`, `config/bootstrap-profile.yml`, `config/support-bundle.yml`, `tests/test_sync_forks_managed_mode.py`, `tests/test_flush_lifecycle.py`, `tests/test_sync_template_runtime_controls.py`, `tests/test_notifications.py`, `AGENTS.md`, `DOCS/generated/glossary.md`, `scripts/generate-book-pages.py` |
+| Configuration, tests and docs | `config/template-manifest.yml`, `config/bootstrap-profile.yml`, `config/support-bundle.yml`, `tests/test_sync_forks_managed_mode.py`, `tests/test_flush_lifecycle.py`, `tests/test_sync_template_runtime_controls.py`, `tests/test_notifications.py`, `.gitlab-ci.yml`, `AGENTS.md`, `DOCS/generated/glossary.md`, `scripts/generate-book-pages.py` |
 
 This list is an initial confirmed inventory, not a claim that all consumers have been found. The generated scanner output should be reviewed and reconciled against this hand-identified list before any migration.
 
@@ -51,7 +51,7 @@ This list is an initial confirmed inventory, not a claim that all consumers have
 Run:
 
 ```sh
-python3 -m unittest discover -s tests -p 'test_fsa_operating_mode_offline.py' -v
+python3 -m unittest discover -s tests -p 'test_fsa_operating_mode_offline.py' -v\npython3 -m json.tool schemas/fsa-operating-mode.v1.schema.json >/dev/null\npython3 -m json.tool tests/fixtures/fsa-operating-mode.v1.json >/dev/null
 python3 scripts/fsa_mode_consumer_inventory.py --root .
 printf '%s\n' '{"routes":[]}' | python3 scripts/fsa_safest_route.py
 ```
