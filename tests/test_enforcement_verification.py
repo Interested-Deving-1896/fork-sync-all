@@ -83,6 +83,20 @@ class VerificationAssessmentTests(unittest.TestCase):
                                     source_kind="invented_source")]
         self.assertIn("unknown_source_kind:readback-1", self.assess(doc)["blockers"])
 
+    def test_non_string_status_fails_closed(self):
+        doc = dict(self.document)
+        doc["observations"] = [dict(self.document["observations"][0], status=["success"])]
+        result = self.assess(doc)
+        self.assertFalse(result["verified"])
+        self.assertIn("unknown_status:readback-1", result["blockers"])
+
+    def test_non_string_source_kind_fails_closed(self):
+        doc = dict(self.document)
+        doc["observations"] = [dict(self.document["observations"][0], source_kind=["independent_readback"])]
+        result = self.assess(doc)
+        self.assertFalse(result["verified"])
+        self.assertIn("unknown_source_kind:readback-1", result["blockers"])
+
     def test_missing_provenance_blocks(self):
         doc = dict(self.document)
         observation = dict(self.document["observations"][0])
