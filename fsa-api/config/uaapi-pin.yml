@@ -5,7 +5,7 @@ version:
     platform: github
     org: Interested-Deving-1896
     repo: unified-agnostic-api
-  ref: b8f697151786d940897b3b0352f2b26e01bb7797
+  ref: 4b0e57e3cf1ebeb7028cb84925cfa890ebba116c
   contract_version: "1.0"
   auto_update: true
   auto_merge: false
