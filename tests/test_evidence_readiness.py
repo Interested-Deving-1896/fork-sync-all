@@ -100,6 +100,24 @@ class EvidenceReadinessTests(unittest.TestCase):
         result = self.assess(document)
         self.assertIn("observation_target_mismatch:unit", result["blockers"])
 
+    def test_missing_observation_blocks(self):
+        document = fixture()
+        document["observations"] = []
+        result = self.assess(document)
+        self.assertIn("missing_observation:unit", result["blockers"])
+
+    def test_inverted_freshness_window_blocks(self):
+        document = fixture()
+        document["observations"][0]["fresh_until"] = "2026-12-01T10:00:00Z"
+        result = self.assess(document)
+        self.assertIn("invalid_freshness_window:unit", result["blockers"])
+
+    def test_malformed_status_fails_closed_without_exception(self):
+        document = fixture()
+        document["observations"][0]["status"] = ["success"]
+        result = self.assess(document)
+        self.assertIn("check_invalid_status:unit", result["blockers"])
+
 
 if __name__ == "__main__":
     unittest.main()
