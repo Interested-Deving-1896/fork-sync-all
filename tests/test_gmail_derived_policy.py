@@ -51,7 +51,7 @@ class SchedulingTests(unittest.TestCase):
     def test_overnight_window_does_not_extend_into_ineligible_previous_day(self):
         monday_only = QuietWindow("UTC", time(22), time(2), frozenset({0}))
         wednesday_0100 = datetime(2026, 12, 2, 1, tzinfo=timezone.utc)
-        result = schedule_work(WorkClass.DEFERRABLE, wednesday_0100, monday_only)
+        result = schedule_work(WorkClass.DEFERRABLE, wednesday_0100, monday_only, max_deferral=timedelta(days=7))
         self.assertEqual(result.action, SchedulingAction.DEFER)
         self.assertEqual(result.run_at.weekday(), 0)
 
