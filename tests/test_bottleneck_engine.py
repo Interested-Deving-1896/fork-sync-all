@@ -1,6 +1,9 @@
+import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.bottleneck_engine import analyze
 
@@ -74,3 +77,11 @@ def test_missing_observations_yields_insufficient_evidence():
     report = analyze(BASE | {"observations": []}, now=NOW)
     assert report["status"] == "insufficient_evidence"
     assert report["candidates"] == []
+
+
+def test_generated_report_validates_against_draft_2020_12_schema():
+    schema_path = Path(__file__).parents[1] / "schema" / "bottleneck-report.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    report = analyze(BASE | {"observations": [observation()]}, now=NOW)
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(report)
