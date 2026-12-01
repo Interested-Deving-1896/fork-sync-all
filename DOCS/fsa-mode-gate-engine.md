@@ -24,9 +24,9 @@ The JSON request has `schema_version: 1` and three sections:
 
 - `operation`: immutable operation ID, exact repository, capability, and optional target ref.
 - `context`: repository identity, node role and execution mode, each with `value`, `trust` and `source`; mutating operations additionally require an authorization object from #1011.
-- `policy`: versioned, provenance-bearing rules mapping execution mode and capability to `allow` or `deny`.
+- `policy`: versioned, provenance-bearing `rules` mapping execution mode to capability decisions and `role_rules` mapping node role to capability decisions. Both the execution-mode rule and node-role rule must explicitly allow a capability; a missing rule denies.
 
-All context dimensions and the policy must be marked `verified`. Unknown, missing, conflicting, stale or unverified values hold. A missing policy rule denies. Policy can constrain a request but cannot override #1011.
+All context dimensions and the policy must be marked `verified`. Unknown, missing, conflicting, stale or unverified values hold. A missing mode or role rule denies. Policy can constrain a request but cannot override #1011.
 
 For mutation authorization, the authorization object must identify authority `global-authorization-gate`, be verified, state `allow`, and match operation ID, repository, capability and target ref exactly. A denial from #1011 is never overridden.
 
