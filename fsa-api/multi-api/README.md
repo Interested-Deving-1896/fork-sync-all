@@ -44,6 +44,16 @@ The sync workflow opens a reviewable PR; it does not commit to protected
 branches, merge automatically, copy secrets/workflows or overwrite
 FSA-owned files. Divergence outside the declared shared paths is preserved.
 
+
+### Upstream contributions
+
+When an FSA change is genuinely reusable and belongs in UAAPI, the manual
+[upstream proposal workflow](../../.github/workflows/propose-uaapi-upstream.yml)
+compares the FSA consumer copy with its immutable pin, checks for overlapping
+upstream edits, and proposes only allowlisted shared paths in a UAAPI PR.
+It is dry-run by default, rejects same-path conflicts, and never pushes to
+protected branches or merges automatically. FSA-specific changes stay in FSA.
+
 ## Runtime boundary
 
 The current FSA server continues to use its established UAA + FSA + optional
