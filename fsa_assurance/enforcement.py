@@ -163,7 +163,11 @@ def assess_enforcement(document, *, expected_provider, expected_instance,
             blockers.append(state + "_writer:" + writer_id)
             blocked = True
 
-    for writer_id in expected_ids:
+    valid_expected_ids = [
+        writer_id for writer_id in expected_ids
+        if isinstance(writer_id, str) and writer_id
+    ]
+    for writer_id in valid_expected_ids:
         if writer_id not in by_id:
             blockers.append("missing_writer_coverage:" + writer_id)
             malformed = True
