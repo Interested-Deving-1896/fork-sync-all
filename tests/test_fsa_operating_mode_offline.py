@@ -31,7 +31,7 @@ def candidate(identifier, **overrides):
 
 class ModeDetectionTests(unittest.TestCase):
     def evidence(self, kind, value, **overrides):
-        item = {"kind": kind, "value": value, "trust": "verified",
+        item = {"kind": kind, "result": value, "trust": "verified",
                 "observed_at": "2026-12-01T12:00:00Z",
                 "expires_at": "2026-12-01T14:00:00Z"}
         item.update(overrides)
