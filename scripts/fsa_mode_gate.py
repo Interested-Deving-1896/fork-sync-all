@@ -140,19 +140,36 @@ def evaluate(request: dict[str, Any]) -> dict[str, Any]:
         }
 
     mode_rules = rules.get(mode)
+    role_rules = policy.get("role_rules")
+    role_capabilities = role_rules.get(role) if isinstance(role_rules, dict) else None
+
     if not isinstance(mode_rules, dict):
-        policy_decision = "deny"
+        mode_decision = "deny"
         reasons.append("execution_mode_not_in_policy")
     else:
-        policy_decision = mode_rules.get(capability, "deny")
-        if policy_decision not in {"allow", "deny"}:
-            policy_decision = "deny"
-            reasons.append("invalid_policy_rule")
+        mode_decision = mode_rules.get(capability, "deny")
+        if mode_decision not in {"allow", "deny"}:
+            mode_decision = "deny"
+            reasons.append("invalid_mode_policy_rule")
         elif capability not in mode_rules:
-            reasons.append("capability_not_allowed_by_policy")
+            reasons.append("capability_not_allowed_by_mode_policy")
 
-    if policy_decision == "deny":
+    if not isinstance(role_capabilities, dict):
+        role_decision = "deny"
+        reasons.append("node_role_not_in_policy")
+    else:
+        role_decision = role_capabilities.get(capability, "deny")
+        if role_decision not in {"allow", "deny"}:
+            role_decision = "deny"
+            reasons.append("invalid_node_role_policy_rule")
+        elif capability not in role_capabilities:
+            reasons.append("capability_not_allowed_for_node_role")
+
+    if mode_decision == "deny":
         reasons.append("mode_policy_denied")
+    if role_decision == "deny":
+        reasons.append("node_role_policy_denied")
+    policy_decision = "allow" if mode_decision == "allow" and role_decision == "allow" else "deny"
 
     decision = "deny" if policy_decision == "deny" else "allow"
     if decision == "allow" and capability in MUTATING_CAPABILITIES:
