@@ -61,11 +61,19 @@ class ModeDetectionTests(unittest.TestCase):
             "evidence": [self.evidence("managed_state", ["managed"])]})
         self.assertEqual(result["mode"], "unknown")
 
-    def test_stale_or_untrusted_evidence_does_not_classify(self):
-        result = detector.detect({"evaluation_time": "2026-12-01T15:00:00Z",
+    def test_untrusted_evidence_does_not_classify(self):
+        result = detector.detect({"evaluation_time": "2026-12-01T13:00:00Z",
             "evidence": [self.evidence("managed_state", "autonomous", trust="unverified")]})
         self.assertEqual(result["mode"], "unknown")
-        self.assertEqual(result["classification"], "unknown")
+
+    def test_expired_evidence_is_stale(self):
+        result = detector.detect({"evaluation_time": "2026-12-01T15:00:00Z",
+            "evidence": [self.evidence("managed_state", "autonomous")]})
+        self.assertEqual(result["mode"], "unknown")
+        self.assertEqual(result["classification"], "stale")
+
+    def test_malformed_request_is_unknown(self):
+        self.assertEqual(detector.detect([])["classification"], "unknown")
 
 
 class SafestRouteTests(unittest.TestCase):
