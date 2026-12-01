@@ -123,6 +123,12 @@ class EnforcementAssessmentTests(unittest.TestCase):
         self.assertEqual(result["enforcement_state"], "unknown")
         self.assertIn("unredacted_assessment", result["blockers"])
 
+    def test_input_assessment_cannot_grant_permission(self):
+        doc = dict(self.document, protected_action_permitted=True)
+        result = self.assess(doc)
+        self.assertEqual(result["enforcement_state"], "unknown")
+        self.assertIn("assessment_must_not_grant_permission", result["blockers"])
+
     def test_expected_inventory_must_be_complete(self):
         result = self.assess(expected_writer_ids=[
             "github-actions-dispatch", "gitlab-pipeline-trigger"
