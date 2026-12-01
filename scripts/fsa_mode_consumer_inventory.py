@@ -15,33 +15,35 @@ PATTERNS = {
     "upstream_identity": re.compile(r"FSA_UPSTREAM_OWNER"),
     "capability_predicate": re.compile(r"fsa_can_[a-zA-Z0-9_]+"),
 }
-SCAN_ROOTS = (".github/workflows", ".gitlab", "scripts", "fsa-api", "config", "tests")
+SCAN_ROOTS = (".github/workflows", ".gitlab", "scripts", "fsa-api", "config", "tests", "DOCS")
+ROOT_FILES = ("AGENTS.md", ".gitlab-ci.yml")
 
 
 def inventory(root: Path) -> dict:
     entries = []
-    candidates = {root / name for name in ("AGENTS.md", ".gitlab-ci.yml")}
+    candidates = {root / name for name in ROOT_FILES}
     for relative in SCAN_ROOTS:
         base = root / relative
-        if not base.exists():
+        if base.exists():
+            candidates.update(path for path in base.rglob("*") if path.is_file())
+
+    for path in sorted(path for path in candidates if path.is_file()):
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
             continue
-        candidates.update(p for p in base.rglob("*") if p.is_file())
-    for path in sorted(p for p in candidates if p.is_file()):
-            try:
-                content = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
-                continue
-            hits = []
-            for number, line in enumerate(content.splitlines(), 1):
-                for category, pattern in PATTERNS.items():
-                    if pattern.search(line):
-                        hits.append({"line": number, "category": category})
-            if hits:
-                entries.append({"path": path.relative_to(root).as_posix(), "matches": hits})
+        hits = []
+        for number, line in enumerate(content.splitlines(), 1):
+            for category, pattern in PATTERNS.items():
+                if pattern.search(line):
+                    hits.append({"line": number, "category": category})
+        if hits:
+            entries.append({"path": path.relative_to(root).as_posix(), "matches": hits})
+
     return {
         "inventory_version": "1.0.0",
         "status": "scoped_scan_not_proof_of_completeness",
-        "scan_roots": list(SCAN_ROOTS),
+        "scan_roots": [*SCAN_ROOTS, *ROOT_FILES],
         "patterns": sorted(PATTERNS),
         "files_with_matches": len(entries),
         "matches": entries,
