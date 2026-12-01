@@ -139,6 +139,11 @@ class EnforcementAssessmentTests(unittest.TestCase):
             result["blockers"],
         )
 
+    def test_malformed_expected_writer_inventory_fails_closed(self):
+        result = self.assess(expected_writer_ids=[["not", "hashable"]])
+        self.assertEqual(result["enforcement_state"], "unknown")
+        self.assertIn("invalid_expected_writer_id", result["blockers"])
+
 
 if __name__ == "__main__":
     unittest.main()
