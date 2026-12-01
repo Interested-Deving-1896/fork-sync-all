@@ -51,10 +51,12 @@ If an independent path is unavailable, report writer-reported evidence and an un
 
 - `schemas/enforcement-assessment-v1.schema.json` defines scope-bound enforcement state and per-writer coverage. It fixes authorization authority to #1011 and `protected_action_permitted=false`.
 - `schemas/verification-report-v1.schema.json` requires evidence reference, collector, source revision, and expected/observed state for every observation.
-- `fsa_assurance/verification.py` implements a pure offline evaluator. It performs no provider I/O, filesystem I/O, authorization, or mutation.
-- `tests/test_enforcement_verification.py` covers fresh independent readback, writer-acknowledgement rejection, skipped status, target mismatch, expiry, duplicate observations, redaction, unknown source kinds, and missing provenance.
+- `fsa_assurance/enforcement.py` implements a pure offline writer-coverage assessor. It requires exact scope/revision binding, a complete expected-writer inventory, fresh guard evidence, and returns only readiness for separately authorized activation; it never grants permission.
+- `fsa_assurance/verification.py` implements a pure offline postcondition evaluator. It requires exact operation/plan/provider/instance/target binding, recognized evidence source kinds, and complete fresh/redacted evidence provenance. Both evaluators perform no provider I/O, filesystem I/O, authorization, or mutation.
+- `tests/test_enforcement_verification.py` covers fresh independent readback, writer-acknowledgement rejection, skipped status, target mismatch, expiry, duplicate observations, redaction, malformed source/status values, and missing provenance.
+- `tests/test_enforcement_assessment.py` covers complete/missing writer inventory, unguarded and unverified writers, stale evidence, revision/scope mismatch, duplicate writers, and not-applicable justification.
 
-The evaluator requires at least one fresh independent successful readback, exact operation/plan/provider/instance/target binding, recognized source kinds, and complete observation provenance. It fails closed on non-success observations and always returns `protected_action_permitted=false`. It consumes evidence; it does not fetch or authenticate evidence sources and is not a substitute for schema validation.
+The enforcement assessor can report `ready_for_separately_authorized_activation` only when every expected writer has fresh, revision-bound guard evidence; missing or malformed inventory is unknown, while unguarded/unverified/unavailable writers block readiness. This is not production activation. The verification evaluator requires at least one fresh independent successful readback, exact operation/plan/provider/instance/target binding, recognized source kinds, and complete observation provenance. It fails closed on non-success observations and always returns `protected_action_permitted=false`. It consumes evidence; it does not fetch or authenticate evidence sources and is not a substitute for schema validation.
 
 ## Production boundary
 
