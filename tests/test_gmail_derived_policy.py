@@ -4,13 +4,22 @@ from datetime import datetime, time, timedelta, timezone
 from scripts.gmail_derived_policy import (
     EntitlementState, IntegrationState, ProviderEntitlement, QuietWindow,
     ReviewerEvidence, SchedulingAction, WorkClass, entitlement_usable,
-    reviewer_readiness, schedule_work,
+    reviewer_readiness, schedule_work, work_class_for_priority_tier,
 )
 
 
 class SchedulingTests(unittest.TestCase):
     def setUp(self):
         self.window = QuietWindow("America/Los_Angeles", time(19), time(23))
+
+    def test_canonical_priority_tiers_require_explicit_deferral_opt_in(self):
+        self.assertEqual(work_class_for_priority_tier(1), WorkClass.CRITICAL)
+        self.assertEqual(work_class_for_priority_tier(2), WorkClass.HIGH)
+        self.assertEqual(work_class_for_priority_tier(3), WorkClass.NORMAL)
+        self.assertEqual(work_class_for_priority_tier(4), WorkClass.NORMAL)
+        self.assertEqual(work_class_for_priority_tier(4, explicitly_deferrable=True), WorkClass.DEFERRABLE)
+        with self.assertRaises(ValueError):
+            work_class_for_priority_tier(5)
 
     def test_critical_work_is_never_deferred(self):
         now = datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
