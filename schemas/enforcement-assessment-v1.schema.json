@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.dev/schemas/enforcement-assessment-v1.schema.json",
+  "title": "FSA Enforcement Assessment v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "assessment_id",
+    "subject",
+    "source_revision",
+    "policy_revision",
+    "enforcement_state",
+    "writer_coverage",
+    "authorization_authority",
+    "protected_action_permitted",
+    "assessed_at",
+    "redacted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "assessment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "instance",
+        "resource",
+        "action"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "source_revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "policy_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "enforcement_state": {
+      "enum": [
+        "not_assessed",
+        "considering",
+        "blocked",
+        "ready_for_separately_authorized_activation",
+        "active_unverified",
+        "active_verified",
+        "drifted",
+        "disabled",
+        "unsupported",
+        "unknown"
+      ]
+    },
+    "writer_coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "writer_id",
+          "owner",
+          "coverage_state"
+        ],
+        "properties": {
+          "writer_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "coverage_state": {
+            "enum": [
+              "verified_guard",
+              "unverified_guard",
+              "unguarded",
+              "unavailable",
+              "not_applicable"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "authorization_authority": {
+      "const": "global-authorization-gate-1011"
+    },
+    "protected_action_permitted": {
+      "const": false
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assessed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "redacted": {
+      "const": true
+    }
+  }
+}
