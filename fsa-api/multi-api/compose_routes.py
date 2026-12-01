@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""FSA compatibility entry point for the canonical UAAPI composer.
-
-The implementation is owned by UAAPI and consumed from the pinned runtime
-copy under fsa-api/uaa. This module preserves the historical FSA CLI path.
-"""
+"""FSA compatibility entry point for the canonical UAAPI composer."""
 from __future__ import annotations
 
 import importlib.util
@@ -20,6 +16,7 @@ CompositionError = ENGINE.CompositionError
 RegistryError = ENGINE.CompositionError
 compose = ENGINE.compose
 main = ENGINE.main
+yaml = ENGINE.yaml
 
 if __name__ == "__main__":
     raise SystemExit(main())
