@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Mapping
 
-NON_SUCCESS = {"failure", "skipped", "pending", "cancelled", "timed_out", "neutral", "unavailable"}
+NON_SUCCESS = ("failure", "skipped", "pending", "cancelled", "timed_out", "neutral", "unavailable")
 
 
 def _parse_time(value: Any) -> datetime | None:
@@ -30,6 +30,9 @@ def assess_readiness(
 ) -> dict[str, Any]:
     """Assess revision-pinned evidence; this function never authorizes actions."""
     blockers: list[str] = []
+    if not isinstance(evidence, Mapping):
+        evidence = {}
+        blockers.append("invalid_evidence_document")
     subject = evidence.get("subject")
     if not isinstance(subject, Mapping):
         subject = {}
@@ -67,7 +70,7 @@ def assess_readiness(
             blockers.append(f"duplicate_required_check:{check_id}")
             continue
         applicability = item.get("applicability")
-        if applicability not in {"required", "not_applicable"}:
+        if applicability not in ("required", "not_applicable"):
             blockers.append(f"invalid_applicability:{check_id}")
         elif applicability == "not_applicable" and not (
             isinstance(item.get("applicability_rule"), str)
@@ -108,7 +111,7 @@ def assess_readiness(
             blockers.append(f"observation_commit_mismatch:{check_id}")
         status = observation.get("status")
         if status != "success":
-            if status in NON_SUCCESS:
+            if isinstance(status, str) and status in NON_SUCCESS:
                 blockers.append(f"check_{status}:{check_id}")
             else:
                 blockers.append(f"check_invalid_status:{check_id}")
