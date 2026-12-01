@@ -13,6 +13,7 @@ def load_module(name, path):
 
 
 route = load_module("fsa_safest_route", ROOT / "scripts/fsa_safest_route.py")
+detector = load_module("fsa_mode_detect", ROOT / "scripts/fsa_mode_detect.py")
 inventory = load_module("fsa_mode_consumer_inventory", ROOT / "scripts/fsa_mode_consumer_inventory.py")
 
 
@@ -25,6 +26,40 @@ def candidate(identifier, **overrides):
     }
     value.update(overrides)
     return value
+
+
+class ModeDetectionTests(unittest.TestCase):
+    def evidence(self, kind, value, **overrides):
+        item = {"kind": kind, "value": value, "trust": "verified",
+                "observed_at": "2026-12-01T12:00:00Z",
+                "expires_at": "2026-12-01T14:00:00Z"}
+        item.update(overrides)
+        return item
+
+    def test_verified_evidence_establishes_independent_dimensions(self):
+        result = detector.detect({"evaluation_time": "2026-12-01T13:00:00Z",
+            "evidence": [self.evidence("managed_state", "managed"),
+                         self.evidence("node_role", "mirror")]})
+        self.assertEqual((result["mode"], result["node_role"], result["classification"]),
+                         ("managed", "mirror", "verified"))
+
+    def test_missing_evidence_is_unknown_not_autonomous(self):
+        result = detector.detect({"evaluation_time": "2026-12-01T13:00:00Z", "evidence": []})
+        self.assertEqual(result["mode"], "unknown")
+        self.assertEqual(result["node_role"], "unknown")
+
+    def test_conflicting_evidence_is_not_silently_resolved(self):
+        result = detector.detect({"evaluation_time": "2026-12-01T13:00:00Z",
+            "evidence": [self.evidence("managed_state", "managed"),
+                         self.evidence("managed_state", "autonomous")]})
+        self.assertEqual(result["classification"], "conflicting")
+        self.assertEqual(result["mode"], "unknown")
+
+    def test_stale_or_untrusted_evidence_does_not_classify(self):
+        result = detector.detect({"evaluation_time": "2026-12-01T15:00:00Z",
+            "evidence": [self.evidence("managed_state", "autonomous", trust="unverified")]})
+        self.assertEqual(result["mode"], "unknown")
+        self.assertEqual(result["classification"], "unknown")
 
 
 class SafestRouteTests(unittest.TestCase):
