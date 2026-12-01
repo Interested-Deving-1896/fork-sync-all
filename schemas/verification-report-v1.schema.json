@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.dev/schemas/verification-report-v1.schema.json",
+  "title": "FSA Verification Report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verification_id",
+    "operation_id",
+    "plan_digest",
+    "provider",
+    "instance",
+    "target",
+    "verification_state",
+    "observations",
+    "verified",
+    "verification_authority",
+    "verified_at",
+    "redacted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "verification_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "instance": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verification_state": {
+      "enum": [
+        "not_started",
+        "pending",
+        "verified",
+        "partially_verified",
+        "failed",
+        "stale",
+        "contradictory",
+        "unavailable",
+        "not_applicable"
+      ]
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_id",
+          "status",
+          "source_kind",
+          "observed_at",
+          "fresh_until",
+          "redacted"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "success",
+              "failure",
+              "pending",
+              "skipped",
+              "cancelled",
+              "neutral",
+              "unavailable",
+              "not_applicable"
+            ]
+          },
+          "source_kind": {
+            "enum": [
+              "independent_readback",
+              "writer_reported",
+              "provider_status",
+              "test_evidence"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fresh_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "redacted": {
+            "const": true
+          }
+        }
+      }
+    },
+    "verified": {
+      "const": false
+    },
+    "verification_authority": {
+      "const": "independent-verification-assessor"
+    },
+    "verified_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "redacted": {
+      "const": true
+    }
+  }
+}
