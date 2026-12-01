@@ -108,6 +108,26 @@
             "items": {
               "type": "string"
             }
+          },
+          "guard_revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "evidence_observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence_fresh_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applicability_rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applicability_reason": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }
