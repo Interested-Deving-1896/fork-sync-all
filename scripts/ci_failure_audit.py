@@ -36,8 +36,10 @@ def redact(value: Any) -> Any:
     return result
 
 def classify(record: dict[str, Any]) -> tuple[str, float, str]:
-    if record.get("conclusion") in {"skipped", "cancelled", "cancelled_by_user", "neutral", "action_required", "timed_out"} or record.get("status") in {"queued", "in_progress", "pending", "manual"}:
+    if record.get("conclusion") in {"skipped", "neutral", "action_required"} or record.get("status") in {"queued", "in_progress", "pending", "manual"}:
         return "not_verified", 1.0, "provider_state_not_success"
+    if record.get("conclusion") in {"cancelled", "cancelled_by_user", "timed_out"}:
+        return "timeout_or_cancellation", 0.95, "provider_state_cancellation"
     text = " ".join(str(record.get(k) or "") for k in ("failure_message", "logs_excerpt", "job_name", "step_name"))
     for category, expression in CLASSIFIERS:
         if re.search(expression, text): return category, 0.85, "deterministic_signature"
