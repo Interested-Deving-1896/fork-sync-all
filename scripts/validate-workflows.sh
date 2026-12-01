@@ -235,6 +235,8 @@ ALLOWED_WORKFLOWS=(
   "sync-to-bugzilla.yml"
   "sync-to-gitlab-variant.yml"
   "sync-uaa-vendor.yml"
+  # Local-only FSA↔UAAPI review workflow; excluded from template propagation.
+  "propose-uaapi-upstream.yml"
   "sync-upstream-mirrors.yml"
   "test-time-format.yml"
   "track-agent-costs.yml"
