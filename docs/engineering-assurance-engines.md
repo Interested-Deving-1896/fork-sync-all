@@ -91,6 +91,27 @@ The implementation author cannot count their own approval as independent review.
 6. Expose read-only summaries through existing FSA-API/UAAPI interfaces.
 7. Keep merge/release/deploy operations behind #1011 and provider-native protection.
 
+## Offline evidence evaluator
+
+The pure-Python `fsa_assurance.evidence.assess_readiness` function assesses an already-collected evidence document against an expected commit and optional target, environment, and policy revision. It returns a sorted blocker list and a derived `ready` or `blocked` result. It requires one observation per required check, exact commit binding, successful status, redaction, valid observation timestamps, an unexpired freshness window, and a usable evidence source. A `not_applicable` check requires both a named applicability rule and a reason. Duplicate observations, stale evidence, mismatched scope, skipped jobs, and malformed states fail closed.
+
+Example (offline; no provider calls):
+
+```python
+from fsa_assurance.evidence import assess_readiness
+
+report = assess_readiness(
+    evidence_document,
+    expected_commit="0123456789abcdef0123456789abcdef01234567",
+    expected_target="staging",
+    expected_environment="ci",
+    expected_policy_revision="policy-1",
+)
+assert report["protected_action_permitted"] is False
+```
+
+This evaluator is a readiness aid only. It does not fetch evidence, validate JSON Schema, update the source document, call #1011, or authorize any protected action. Provider adapters and lifecycle orchestration remain future integration work.
+
 ## Status
 
 This document and schemas are a design/contract foundation, not a claim that runtime orchestration, provider adapters, or production enforcement are complete. The umbrella record is deliberately non-authoritative: it can report evidence and readiness but cannot grant permission. Implementation and enforcement require separate reviewable changes and exact-head validation.
