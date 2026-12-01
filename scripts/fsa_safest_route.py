@@ -14,7 +14,7 @@ from typing import Any
 
 BLOCKING_FLAGS = (
     "trusted", "evidence_fresh", "scope_verified", "credential_minimal",
-    "reversible", "authorization_present",
+    "reversible", "policy_compatible",
 )
 
 
