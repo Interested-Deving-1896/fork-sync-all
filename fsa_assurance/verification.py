@@ -6,8 +6,13 @@ authorization, or mutation. Writer acknowledgements are never independent proof.
 from datetime import datetime, timezone
 
 
-_ALLOWED_STATUSES = {"success", "failure", "pending", "skipped", "cancelled",
-                     "neutral", "unavailable", "not_applicable"}
+_ALLOWED_STATUSES = {
+    "success", "failure", "pending", "skipped", "cancelled",
+    "neutral", "unavailable", "not_applicable",
+}
+_ALLOWED_SOURCE_KINDS = {
+    "independent_readback", "writer_reported", "provider_status", "test_evidence",
+}
 
 
 def _timestamp(value):
@@ -72,6 +77,19 @@ def assess_verification(document, *, expected_operation_id, expected_plan_digest
         elif status != "success":
             blockers.append("non_success_status:" + check_id)
 
+        source_kind = item.get("source_kind")
+        if source_kind not in _ALLOWED_SOURCE_KINDS:
+            blockers.append("unknown_source_kind:" + check_id)
+        if not isinstance(item.get("evidence_ref"), str) or not item["evidence_ref"]:
+            blockers.append("missing_evidence_ref:" + check_id)
+        if not isinstance(item.get("collector"), str) or not item["collector"]:
+            blockers.append("missing_collector:" + check_id)
+        if not isinstance(item.get("source_revision"), str) or not item["source_revision"]:
+            blockers.append("missing_source_revision:" + check_id)
+        for field in ("expected_state", "observed_state"):
+            if not isinstance(item.get(field), str) or not item[field]:
+                blockers.append("missing_" + field + ":" + check_id)
+
         if item.get("redacted") is not True:
             blockers.append("unredacted_observation:" + check_id)
 
@@ -84,9 +102,9 @@ def assess_verification(document, *, expected_operation_id, expected_plan_digest
             if observed_at > current or fresh_until < current or fresh_until < observed_at:
                 blockers.append("stale_or_invalid_freshness:" + check_id)
 
-        if item.get("source_kind") == "independent_readback" and status == "success":
+        if source_kind == "independent_readback" and status == "success":
             independent_success = True
-        elif item.get("source_kind") == "writer_reported" and status == "success":
+        elif source_kind == "writer_reported" and status == "success":
             blockers.append("writer_report_is_not_independent:" + check_id)
 
         if status == "not_applicable" and not (
