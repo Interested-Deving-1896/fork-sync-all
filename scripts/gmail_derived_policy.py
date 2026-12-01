@@ -25,6 +25,19 @@ class SchedulingAction(str, Enum):
     REJECT = "reject"
 
 
+def work_class_for_priority_tier(tier: int, *, explicitly_deferrable: bool = False) -> WorkClass:
+    """Map FSA's canonical 1–4 tiers without treating every tier-4 job as deferrable."""
+    if tier == 1:
+        return WorkClass.CRITICAL
+    if tier == 2:
+        return WorkClass.HIGH
+    if tier == 3:
+        return WorkClass.NORMAL
+    if tier == 4:
+        return WorkClass.DEFERRABLE if explicitly_deferrable else WorkClass.NORMAL
+    raise ValueError("priority tier must be an integer from 1 through 4")
+
+
 @dataclass(frozen=True)
 class QuietWindow:
     timezone: str
