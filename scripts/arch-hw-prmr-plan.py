@@ -32,61 +32,113 @@ def load_json(path: str) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def validate_manifest(data: Any) -> list[str]:
+def validate_json_schema(data: Any, schema: dict[str, Any], path: str = "$") -> list[str]:
+    """Validate the schema keyword subset used by the checked-in Draft 2020-12 schema.
+
+    This keeps the planner dependency-free while enforcing every keyword currently
+    present in the manifest schema. Unsupported schema keywords fail closed.
+    """
     errors: list[str] = []
+    supported = {
+        "$schema", "$id", "title", "description", "type", "additionalProperties",
+        "required", "properties", "items", "const", "enum", "pattern",
+        "minLength", "maxLength", "minItems", "uniqueItems",
+    }
+    unknown = set(schema) - supported
+    if unknown:
+        return [f"{path}: unsupported schema keyword(s): {', '.join(sorted(unknown))}"]
+
+    expected_type = schema.get("type")
+    if expected_type is not None:
+        choices = expected_type if isinstance(expected_type, list) else [expected_type]
+        def matches(kind: str) -> bool:
+            if kind == "object":
+                return isinstance(data, dict)
+            if kind == "array":
+                return isinstance(data, list)
+            if kind == "string":
+                return isinstance(data, str)
+            if kind == "integer":
+                return isinstance(data, int) and not isinstance(data, bool)
+            if kind == "number":
+                return isinstance(data, (int, float)) and not isinstance(data, bool)
+            if kind == "boolean":
+                return isinstance(data, bool)
+            if kind == "null":
+                return data is None
+            return False
+        if not any(matches(kind) for kind in choices):
+            return [f"{path}: expected type {' or '.join(choices)}"]
+
+    if "const" in schema and data != schema["const"]:
+        errors.append(f"{path}: must equal {schema['const']!r}")
+    if "enum" in schema and data not in schema["enum"]:
+        errors.append(f"{path}: must be one of {schema['enum']!r}")
+
+    if isinstance(data, str):
+        if len(data) < schema.get("minLength", 0):
+            errors.append(f"{path}: string is shorter than minLength")
+        if len(data) > schema.get("maxLength", float("inf")):
+            errors.append(f"{path}: string exceeds maxLength")
+        if "pattern" in schema and re.search(schema["pattern"], data) is None:
+            errors.append(f"{path}: string does not match required pattern")
+
+    if isinstance(data, list):
+        if len(data) < schema.get("minItems", 0):
+            errors.append(f"{path}: array has fewer than minItems")
+        if schema.get("uniqueItems"):
+            seen_items: set[str] = set()
+            for item in data:
+                marker = json.dumps(item, sort_keys=True, separators=(",", ":"))
+                if marker in seen_items:
+                    errors.append(f"{path}: array items must be unique")
+                    break
+                seen_items.add(marker)
+        item_schema = schema.get("items")
+        if item_schema:
+            for index, item in enumerate(data):
+                errors.extend(validate_json_schema(item, item_schema, f"{path}[{index}]"))
+
+    if isinstance(data, dict):
+        for required in schema.get("required", []):
+            if required not in data:
+                errors.append(f"{path}.{required}: required property is missing")
+        properties = schema.get("properties", {})
+        if schema.get("additionalProperties") is False:
+            for key in sorted(set(data) - set(properties)):
+                errors.append(f"{path}.{key}: additional property is not allowed")
+        for key, value in data.items():
+            if key in properties:
+                errors.extend(validate_json_schema(value, properties[key], f"{path}.{key}"))
+            elif schema.get("additionalProperties") is not False:
+                additional = schema.get("additionalProperties")
+                if isinstance(additional, dict):
+                    errors.extend(validate_json_schema(value, additional, f"{path}.{key}"))
+    return errors
+
+
+def validate_manifest(data: Any) -> list[str]:
+    schema_path = Path(__file__).resolve().parents[1] / "schema" / "architecture-hardware-target-manifest.schema.json"
+    try:
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"cannot load manifest schema: {exc}"]
+    errors = validate_json_schema(data, schema)
     if not isinstance(data, dict):
-        return ["manifest root must be a JSON object"]
-    if data.get("schema_version") != "1.0":
-        errors.append("schema_version must be '1.0'")
-    project = data.get("project")
-    if not isinstance(project, dict) or not isinstance(project.get("id"), str) or not project["id"].strip():
-        errors.append("project.id must be a non-empty string")
-    source = data.get("source")
-    if not isinstance(source, dict):
-        errors.append("source must be an object")
-    else:
-        if not isinstance(source.get("repository"), str) or not source["repository"].strip():
-            errors.append("source.repository must be a non-empty string")
-        if not isinstance(source.get("head_sha"), str) or not SHA_RE.fullmatch(source["head_sha"]):
-            errors.append("source.head_sha must be a full 40-64 character hexadecimal commit SHA")
-    targets = data.get("targets")
-    if not isinstance(targets, list) or not targets:
-        errors.append("targets must be a non-empty array")
         return errors
-    seen: set[str] = set()
-    for index, target in enumerate(targets):
-        prefix = f"targets[{index}]"
-        if not isinstance(target, dict):
-            errors.append(f"{prefix} must be an object")
-            continue
-        target_id = target.get("id")
-        if not isinstance(target_id, str) or not target_id.strip():
-            errors.append(f"{prefix}.id must be a non-empty string")
-        elif target_id in seen:
-            errors.append(f"duplicate target id: {target_id}")
-        else:
-            seen.add(target_id)
-        for field in ("architecture", "os"):
-            if not isinstance(target.get(field), str) or not target[field].strip():
-                errors.append(f"{prefix}.{field} must be a non-empty string")
-        if not isinstance(target.get("required"), bool):
-            errors.append(f"{prefix}.required must be boolean")
-        build = target.get("build")
-        if not isinstance(build, dict):
-            errors.append(f"{prefix}.build must be an object")
-        else:
-            if not isinstance(build.get("target"), str) or not build["target"].strip():
-                errors.append(f"{prefix}.build.target must be a non-empty string")
-            if build.get("strategy") not in {"native", "cross", "static"}:
-                errors.append(f"{prefix}.build.strategy must be native, cross, or static")
-        runtime = target.get("runtime")
-        if not isinstance(runtime, dict):
-            errors.append(f"{prefix}.runtime must be an object")
-        else:
-            if not isinstance(runtime.get("required"), bool):
-                errors.append(f"{prefix}.runtime.required must be boolean")
-            if runtime.get("strategy") not in {"native", "emulated", "virtualized", "device_lab", "none"}:
-                errors.append(f"{prefix}.runtime.strategy is invalid")
+
+    # Semantic invariant not expressible by the current schema: target IDs are unique.
+    targets = data.get("targets")
+    if isinstance(targets, list):
+        seen: set[str] = set()
+        for index, target in enumerate(targets):
+            if not isinstance(target, dict):
+                continue
+            target_id = target.get("id")
+            if isinstance(target_id, str):
+                if target_id in seen:
+                    errors.append(f"targets[{index}].id: duplicate target id {target_id!r}")
+                seen.add(target_id)
     return errors
 
 
@@ -144,7 +196,8 @@ def build_plan(manifest: dict[str, Any], capabilities: list[dict[str, Any]] | No
                 if not requested_hw.issubset(set(runner.get("hardware", []))):
                     continue
                 matched_runner = runner.get("runner_id", "unidentified-runner")
-                status, reason = "planned", None
+                status, reason = "unverified", "matching local capability snapshot is untrusted and has no verified issuer, signature, or freshness proof"
+                matched_runner = None
                 break
             if matched_runner is None and reason is None:
                 status, reason = "unavailable", "no capability-attested runner matches architecture, OS, ABI, build/runtime strategy, and hardware requirements"
@@ -182,6 +235,7 @@ def build_plan(manifest: dict[str, Any], capabilities: list[dict[str, Any]] | No
             "target_count": len(planned),
             "required_count": sum(1 for item in planned if item["required"]),
             "planned_count": sum(1 for item in planned if item["status"] == "planned"),
+            "unverified_count": sum(1 for item in planned if item["status"] == "unverified"),
             "unresolved_count": sum(1 for item in planned if item["status"] == "unresolved"),
             "unavailable_count": sum(1 for item in planned if item["status"] == "unavailable"),
             "unsupported_count": sum(1 for item in planned if item["status"] == "unsupported"),
