@@ -51,8 +51,8 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
     scope = payload.get("scope")
     window = payload.get("evidence_window")
     observations = payload.get("observations")
-    if not isinstance(scope, dict) or not isinstance(scope.get("kind"), str) or not isinstance(scope.get("id"), str):
-        raise ValueError("scope.kind and scope.id are required")
+    if (not isinstance(scope, dict) or scope.get("kind") not in {"organization", "group", "project", "repository", "workflow", "milestone", "fleet"} or not isinstance(scope.get("id"), str) or not scope["id"].strip()):
+        raise ValueError("scope.kind must be supported and scope.id must be non-empty")
     if not isinstance(window, dict) or not _timestamp(window.get("start")) or not _timestamp(window.get("end")):
         raise ValueError("evidence_window.start and end must be ISO-8601 timestamps")
     if not isinstance(observations, list):
@@ -72,13 +72,13 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
         freshness = item.get("freshness", "unknown")
         completeness = item.get("completeness", "unknown")
         score = item.get("impact_score")
-        if kind not in ALLOWED_TYPES or not all(isinstance(v, str) and v.strip() for v in (source, reference)):
+        if not isinstance(kind, str) or kind not in ALLOWED_TYPES or not all(isinstance(v, str) and v.strip() for v in (source, reference)):
             limitations.append(f"observation[{index}] lacks a supported type or evidence reference")
             continue
         if not _timestamp(observed_at):
             limitations.append(f"observation[{index}] has an invalid timestamp")
             continue
-        if freshness not in FRESHNESS or completeness not in {"complete", "partial", "unknown"}:
+        if (not isinstance(freshness, str) or freshness not in FRESHNESS or not isinstance(completeness, str) or completeness not in {"complete", "partial", "unknown"}):
             limitations.append(f"observation[{index}] has invalid freshness/completeness metadata")
             continue
         if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 100:
@@ -95,7 +95,7 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
             limitations.append(f"observation[{index}] excluded from ranking because evidence is stale, incomplete, or future-dated")
             continue
         confidence = item.get("confidence", "low")
-        if confidence not in CONFIDENCE:
+        if not isinstance(confidence, str) or confidence not in CONFIDENCE:
             confidence = "low"
             limitations.append(f"observation[{index}] confidence was invalid; downgraded to low")
         # Confidence tempers impact; no hidden model or inferred evidence is used.
