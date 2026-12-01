@@ -175,6 +175,8 @@ def simulate_admission(
         value = runner.get(key)
         if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 0):
             raise ContractError(f"runner_slots.{key} must be a non-negative integer or null")
+    if "runner_slots" not in coverage:
+        raise ContractError("capacity observation coverage must explicitly include runner_slots")
     normalized_input = {
         "total": runner.get("total"),
         "running": runner.get("running", 0),
@@ -266,13 +268,21 @@ def main(argv: list[str] | None = None) -> int:
     classify.add_argument("workflow_name")
     dispatch = sub.add_parser("dispatch-priority")
     dispatch.add_argument("--priority", type=int)
+    simulate = sub.add_parser("simulate")
+    simulate.add_argument("--request", required=True, help="JSON resource-request fixture")
+    simulate.add_argument("--observation", required=True, help="JSON capacity-observation fixture")
+    simulate.add_argument("--authorization", choices=tuple(VALID_AUTH), default="not-evaluated")
     args = parser.parse_args(argv)
     try:
         contract_cfg = read_yaml(CONTRACT_CONFIG)
         if args.command == "classify-workflow":
             result = resolve_workflow_tier(args.workflow_name, read_yaml(TIER_CONFIG))
-        else:
+        elif args.command == "dispatch-priority":
             result = resolve_dispatch_priority(args.priority, contract_cfg)
+        else:
+            request = json.loads(Path(args.request).read_text(encoding="utf-8"))
+            observation = json.loads(Path(args.observation).read_text(encoding="utf-8"))
+            result = simulate_admission(request, observation, args.authorization)
         json.dump(result, sys.stdout, sort_keys=True)
         sys.stdout.write("\n")
         return 0
