@@ -62,6 +62,7 @@ memory, disk, or other dimensions are not inferred from runner slots.
 python3 scripts/priority-capacity-contracts.py classify-workflow "PR Gate"
 python3 scripts/priority-capacity-contracts.py classify-workflow "unlisted workflow"
 python3 scripts/priority-capacity-contracts.py dispatch-priority
+python3 scripts/priority-capacity-contracts.py simulate --request request.json --observation capacity.json --authorization not-evaluated
 python3 -m pytest -q tests/test_priority_capacity_contracts.py tests/test_forge_capacity_manager.py
 ```
 
