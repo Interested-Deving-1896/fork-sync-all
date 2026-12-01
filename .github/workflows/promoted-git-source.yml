@@ -1,0 +1,40 @@
+name: Promoted Git-Source Contract
+
+on:
+  pull_request:
+    paths:
+      - 'schema/promoted-git-source.schema.json'
+      - 'scripts/promoted-git-source.py'
+      - 'tests/test_promoted_git_source.py'
+      - 'DOCS/promoted-git-source.md'
+      - '.github/workflows/promoted-git-source.yml'
+  push:
+    branches: [main, "feat/**", "fix/**"]
+    paths:
+      - 'schema/promoted-git-source.schema.json'
+      - 'scripts/promoted-git-source.py'
+      - 'tests/test_promoted_git_source.py'
+      - 'DOCS/promoted-git-source.md'
+      - '.github/workflows/promoted-git-source.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promoted-git-source-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Validate source promotion contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate Python syntax
+        run: python3 -m py_compile scripts/promoted-git-source.py tests/test_promoted_git_source.py
+      - name: Run offline contract tests
+        run: python3 -m unittest discover -s tests -p 'test_promoted_git_source.py' -v
+      - name: Validate JSON Schema syntax
+        run: python3 -m json.tool schema/promoted-git-source.schema.json >/dev/null
