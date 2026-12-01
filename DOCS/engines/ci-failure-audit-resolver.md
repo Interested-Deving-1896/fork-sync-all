@@ -11,9 +11,11 @@ and preserve evidence provenance and completeness.
 
 ## Current implementation boundary
 
-The first implementation is deliberately read-only. It accepts normalized JSON
-records from provider adapters, redacts common credential formats, classifies
-failure signatures deterministically, and emits a machine-readable report.
+The first implementation is deliberately read-only. Pure GitHub Actions and
+GitLab pipeline payload adapters map already-fetched run/job objects into the
+canonical record contract; the normalizer redacts common credential formats,
+classifies failure signatures deterministically, and emits a machine-readable
+report. Network clients, pagination, and credential handling are not yet wired.
 It does not call provider APIs, rerun pipelines, create or close issues, edit
 files, commit patches, or invoke an AI model.
 
