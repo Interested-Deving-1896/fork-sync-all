@@ -13,7 +13,7 @@ if [[ ! "$UPSTREAM_SHA" =~ ^[0-9a-f]{40}$ ]]; then
 fi
 SOURCE_ROOT="$(cd "$SOURCE_ROOT" && pwd)"
 for required in adapters cli lib server config/api-registry.schema.json config/hooks.json config/routes.yml config/toggles.yml docs/adapter-authoring.md docs/api-composition.md scripts/compose_apis.py scripts/scaffold-consumer.sh scripts/uaa-merge-routes.py tests/test_compose_apis.py; do
-  [[ -e "$SOURCE_ROOT/$required" ]] || { echo "ERROR: upstream source missing $required" >&2; exit 2; }
+  [[ -e "$SOURCE_ROOT/$required" && ! -L "$SOURCE_ROOT/$required" ]] || { echo "ERROR: upstream source missing or symlinked: $required" >&2; exit 2; }
 done
 DESTINATIONS=("vendor/unified-agnostic-api" "fsa-api/uaa")
 DIRECTORIES=(adapters cli lib server)
@@ -30,7 +30,7 @@ for destination in "${DESTINATIONS[@]}"; do
   mkdir -p "$target"
   for relative in "${DIRECTORIES[@]}"; do
     if [[ "$MODE" == "--dry-run" ]]; then
-      echo "Would replace $relative -> $destination/$relative"
+      echo "Would replace shared directory $relative -> $destination/$relative"
     else
       rm -rf "$target/$relative"
       cp -a "$SOURCE_ROOT/$relative" "$target/$relative"
@@ -38,10 +38,10 @@ for destination in "${DESTINATIONS[@]}"; do
   done
   for relative in "${FILES[@]}"; do
     if [[ "$MODE" == "--dry-run" ]]; then
-      echo "Would copy $relative -> $destination/$relative"
+      echo "Would copy shared file $relative -> $destination/$relative"
     else
       mkdir -p "$target/$(dirname "$relative")"
-      install -m 0644 "$SOURCE_ROOT/$relative" "$target/$relative"
+      cp -p "$SOURCE_ROOT/$relative" "$target/$relative"
     fi
   done
 done
