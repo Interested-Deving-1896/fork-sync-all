@@ -1,0 +1,14 @@
+# FSA consumer pin for the generic UAAPI runtime and composition contract.
+# Keep this immutable. Update only through a reviewed downstream synchronization PR.
+version:
+  upstream:
+    platform: github
+    org: Interested-Deving-1896
+    repo: unified-agnostic-api
+  ref: b8f697151786d940897b3b0352f2b26e01bb7797
+  contract_version: "1.0"
+  auto_update: true
+  auto_merge: false
+  composer:
+    schema: config/api-registry.schema.json
+    script: scripts/compose_apis.py
