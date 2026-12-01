@@ -1,0 +1,76 @@
+from datetime import datetime, timezone
+
+import pytest
+
+from scripts.bottleneck_engine import analyze
+
+
+NOW = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+BASE = {
+    "scope": {"kind": "group", "id": "openos-project"},
+    "evidence_window": {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-01T12:00:00Z",
+    },
+}
+
+
+def observation(**overrides):
+    item = {
+        "type": "compute_quota",
+        "summary": "Shared compute quota exhausted",
+        "source": "gitlab",
+        "observed_at": "2026-12-01T11:30:00Z",
+        "reference": "group-quota-snapshot:2026-12-01T11:30Z",
+        "freshness": "fresh",
+        "completeness": "complete",
+        "impact_score": 90,
+        "confidence": "high",
+        "telemetry_gaps": ["Per-project attribution unavailable"],
+    }
+    item.update(overrides)
+    return item
+
+
+def test_ranks_explicit_fresh_complete_evidence_without_mutation():
+    report = analyze(BASE | {"observations": [observation()]}, now=NOW)
+    assert report["status"] == "analyzed"
+    assert report["candidates"][0]["type"] == "compute_quota"
+    assert report["candidates"][0]["severity"] == "critical"
+    assert report["mutations_performed"] is False
+    assert report["candidates"][0]["recommendation"]["approval_required"] is True
+
+
+def test_stale_or_partial_evidence_is_not_ranked():
+    report = analyze(BASE | {"observations": [
+        observation(freshness="stale"),
+        observation(reference="partial-record", completeness="partial"),
+    ]}, now=NOW)
+    assert report["status"] == "insufficient_evidence"
+    assert report["candidates"] == []
+    assert len(report["limitations"]) == 2
+
+
+def test_confidence_reduces_ranked_impact():
+    high = analyze(BASE | {"observations": [observation(confidence="high")]}, now=NOW)
+    low = analyze(BASE | {"observations": [observation(confidence="low")]}, now=NOW)
+    assert high["candidates"][0]["severity"] == "critical"
+    assert low["candidates"][0]["severity"] == "moderate"
+
+
+def test_invalid_observation_is_reported_not_inferred():
+    report = analyze(BASE | {"observations": [observation(impact_score=101)]}, now=NOW)
+    assert report["status"] == "insufficient_evidence"
+    assert report["candidates"] == []
+    assert "impact_score" in report["limitations"][0]
+
+
+def test_missing_scope_fails_closed():
+    with pytest.raises(ValueError, match="scope.kind"):
+        analyze({"evidence_window": BASE["evidence_window"], "observations": []}, now=NOW)
+
+
+def test_missing_observations_yields_insufficient_evidence():
+    report = analyze(BASE | {"observations": []}, now=NOW)
+    assert report["status"] == "insufficient_evidence"
+    assert report["candidates"] == []
