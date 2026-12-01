@@ -59,7 +59,7 @@ Run from the repository root:
 
     python3 -m unittest tests.test_gmail_derived_policy -v
 
-Tests cover priority non-deferral, timezone-aware quiet-window calculation, normal-vs-deferrable behavior, deadline and capacity outcomes, invalid naive timestamps, explicit/stale/missing entitlement, unsupported integration, secret-value rejection, and reviewer evidence completeness.
+Tests cover canonical tier mapping and explicit deferral opt-in, priority non-deferral, weekday-aware overnight and local quiet windows, invalid window boundaries and naive timestamps, normal-vs-deferrable behavior, deadline and capacity outcomes, explicit/stale/missing entitlement, unsupported integration, secret-value guardrails, invalid evidence-age policy, and reviewer evidence completeness.
 
 ## Rollout boundary
 
