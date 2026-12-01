@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fork-sync-all.example/schema/architecture-hardware-target-manifest.schema.json",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/architecture-hardware-target-manifest.schema.json",
   "title": "FSA Architecture and Hardware Target Manifest",
   "description": "Versioned, provider-neutral declaration of build and runtime targets for PR/MR qualification.",
   "type": "object",
