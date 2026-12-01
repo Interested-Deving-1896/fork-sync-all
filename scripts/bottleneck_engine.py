@@ -51,7 +51,7 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
     scope = payload.get("scope")
     window = payload.get("evidence_window")
     observations = payload.get("observations")
-    if (not isinstance(scope, dict) or scope.get("kind") not in {"organization", "group", "project", "repository", "workflow", "milestone", "fleet"} or not isinstance(scope.get("id"), str) or not scope["id"].strip()):
+    if (not isinstance(scope, dict) or not isinstance(scope.get("kind"), str) or scope.get("kind") not in {"organization", "group", "project", "repository", "workflow", "milestone", "fleet"} or not isinstance(scope.get("id"), str) or not scope["id"].strip()):
         raise ValueError("scope.kind must be supported and scope.id must be non-empty")
     if not isinstance(window, dict) or not _timestamp(window.get("start")) or not _timestamp(window.get("end")):
         raise ValueError("evidence_window.start and end must be ISO-8601 timestamps")
