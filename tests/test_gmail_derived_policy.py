@@ -42,6 +42,23 @@ class SchedulingTests(unittest.TestCase):
         self.assertEqual(result.action, SchedulingAction.DEFER)
         self.assertEqual(result.run_at, now + timedelta(minutes=5))
 
+    def test_overnight_window_uses_previous_weekday_after_midnight(self):
+        monday_only = QuietWindow("UTC", time(22), time(2), frozenset({0}))
+        tuesday_0100 = datetime(2026, 12, 1, 1, tzinfo=timezone.utc)
+        result = schedule_work(WorkClass.DEFERRABLE, tuesday_0100, monday_only)
+        self.assertEqual(result.action, SchedulingAction.RUN_NOW)
+
+    def test_overnight_window_does_not_extend_into_ineligible_previous_day(self):
+        monday_only = QuietWindow("UTC", time(22), time(2), frozenset({0}))
+        wednesday_0100 = datetime(2026, 12, 2, 1, tzinfo=timezone.utc)
+        result = schedule_work(WorkClass.DEFERRABLE, wednesday_0100, monday_only)
+        self.assertEqual(result.action, SchedulingAction.DEFER)
+        self.assertEqual(result.run_at.weekday(), 0)
+
+    def test_equal_window_boundaries_are_rejected(self):
+        with self.assertRaises(ValueError):
+            QuietWindow("UTC", time(19), time(19))
+
     def test_naive_datetime_is_rejected(self):
         with self.assertRaises(ValueError):
             schedule_work(WorkClass.DEFERRABLE, datetime(2026, 12, 1), self.window)
@@ -78,6 +95,13 @@ class EntitlementTests(unittest.TestCase):
     def test_secret_value_is_rejected(self):
         ok, _ = entitlement_usable(self.record(secret_reference="Bearer abc123"), datetime(2026, 12, 1, 1, tzinfo=timezone.utc))
         self.assertFalse(ok)
+
+    def test_negative_evidence_age_policy_is_rejected(self):
+        ok, reason = entitlement_usable(
+            self.record(max_evidence_age=timedelta(days=-1)),
+            datetime(2026, 12, 1, 1, tzinfo=timezone.utc))
+        self.assertFalse(ok)
+        self.assertIn("cannot be negative", reason)
 
 
 class ReviewerReadinessTests(unittest.TestCase):
