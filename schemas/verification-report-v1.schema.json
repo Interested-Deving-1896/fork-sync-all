@@ -15,6 +15,7 @@
     "verification_state",
     "observations",
     "verified",
+    "protected_action_permitted",
     "verification_authority",
     "verified_at",
     "redacted"
@@ -52,6 +53,7 @@
         "not_started",
         "pending",
         "verified",
+        "unverified",
         "partially_verified",
         "failed",
         "stale",
@@ -110,6 +112,14 @@
             "type": "string",
             "minLength": 1
           },
+          "applicability_rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applicability_reason": {
+            "type": "string",
+            "minLength": 1
+          },
           "redacted": {
             "const": true
           }
@@ -117,6 +127,9 @@
       }
     },
     "verified": {
+      "type": "boolean"
+    },
+    "protected_action_permitted": {
       "const": false
     },
     "verification_authority": {
