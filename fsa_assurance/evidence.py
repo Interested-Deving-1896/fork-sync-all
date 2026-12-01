@@ -127,8 +127,10 @@ def assess_readiness(
             blockers.append(f"missing_or_invalid_fresh_until:{check_id}")
         elif fresh_until <= instant:
             blockers.append(f"stale_evidence:{check_id}")
+        if observed_at is not None and fresh_until is not None and fresh_until <= observed_at:
+            blockers.append(f"invalid_freshness_window:{check_id}")
         source = observation.get("source")
-        if not isinstance(source, str) or not source.startswith(("https://", "http://")):
+        if not isinstance(source, str) or not source.startswith("https://"):
             blockers.append(f"invalid_evidence_source:{check_id}")
         for field, expected in (
             ("target", expected_target),
