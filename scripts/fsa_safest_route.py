@@ -20,6 +20,9 @@ BLOCKING_FLAGS = (
 
 def select_route(request: dict[str, Any]) -> dict[str, Any]:
     """Select the lowest-risk eligible route, or HOLD if none is demonstrably safe."""
+    if not isinstance(request, dict):
+        return {"recommendation_only": True, "outcome": "hold", "selected_route": None,
+                "reason_codes": ["INVALID_REQUEST"], "alternatives": []}
     routes = request.get("routes")
     if not isinstance(routes, list) or not routes:
         return {"recommendation_only": True, "outcome": "hold", "selected_route": None,
