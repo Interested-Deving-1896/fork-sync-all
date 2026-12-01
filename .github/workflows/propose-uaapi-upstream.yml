@@ -88,6 +88,8 @@ jobs:
           cd "$UPSTREAM_DIR"
           branch="automation/fsa-upstream-${GITHUB_RUN_ID}"
           git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "feat(api): propose reusable FSA changes upstream"
           gh auth setup-git
