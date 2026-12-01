@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 
@@ -97,6 +98,16 @@ class SafestRouteTests(unittest.TestCase):
 
     def test_empty_candidates_hold(self):
         self.assertEqual(route.select_route({"routes": []})["outcome"], "hold")
+
+
+class ContractFixtureTests(unittest.TestCase):
+    def test_shared_v1_schema_and_fixture_are_present_and_versioned(self):
+        schema = json.loads((ROOT / "schemas/fsa-operating-mode.v1.schema.json").read_text())
+        fixture = json.loads((ROOT / "tests/fixtures/fsa-operating-mode.v1.json").read_text())
+        self.assertEqual(schema["properties"]["contract_version"]["const"], "1.0.0")
+        self.assertEqual(fixture["contract_version"], "1.0.0")
+        self.assertEqual(fixture["decision"]["authority"], "advisory-policy-evaluation")
+        self.assertIsNone(fixture["route"])
 
 
 class InventoryTests(unittest.TestCase):
