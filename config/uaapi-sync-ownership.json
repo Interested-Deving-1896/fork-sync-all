@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "upstream": "Interested-Deving-1896/unified-agnostic-api",
+  "destinations": ["vendor/unified-agnostic-api", "fsa-api/uaa"],
+  "shared_upstream_directories": ["adapters", "cli", "lib", "server"],
+  "shared_upstream_files": [
+    "config/api-registry.schema.json", "config/hooks.json", "config/routes.yml",
+    "config/toggles.yml", "docs/adapter-authoring.md", "docs/api-composition.md",
+    "scripts/compose_apis.py", "scripts/scaffold-consumer.sh",
+    "scripts/uaa-merge-routes.py", "tests/test_compose_apis.py"
+  ],
+  "fsa_owned": [
+    "fsa-api/config/**", "fsa-api/core/**", "fsa-api/multi-api/apis.example.yml",
+    "fsa-api/multi-api/README.md", "fsa-api/multi-api/compose_routes.py",
+    "fsa-api/server/**", "fsa-api/uaa/DESCRIPTIONS.md",
+    "fsa-api/uaa/tests/test-server-containment.sh"
+  ],
+  "local_only": [
+    ".github/**", "config/uaapi-sync-ownership.json",
+    "fsa-api/config/uaapi-pin.yml", "fsa-api/uaa/.github/**",
+    "fsa-api/uaa/config/uaa-pin.yml", "fsa-api/uaa/README.md",
+    "fsa-api/uaa/DESCRIPTIONS.md", "vendor/unified-agnostic-api/.github/**"
+  ],
+  "generated": [
+    "vendor/unified-agnostic-api/**", "fsa-api/uaa/adapters/**",
+    "fsa-api/uaa/cli/**", "fsa-api/uaa/lib/**", "fsa-api/uaa/server/**"
+  ],
+  "conflict_policy": "fail-and-open-review-pr"
+}
