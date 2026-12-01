@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/admission-decision.schema.json",
+  "title": "FSA Admission Decision Evidence",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "decision",
+    "reason_code",
+    "work_id",
+    "priority",
+    "capacity",
+    "runner_placement_proposal",
+    "authorization",
+    "advisory_only",
+    "provider_mutations"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": 1
+    },
+    "decision": {
+      "enum": [
+        "admit",
+        "defer",
+        "throttle",
+        "reject",
+        "require-review"
+      ]
+    },
+    "reason_code": {
+      "type": "string",
+      "minLength": 1
+    },
+    "work_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "capacity": {
+      "type": "object"
+    },
+    "runner_placement_proposal": {
+      "type": "object",
+      "required": [
+        "status",
+        "mutation_performed"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "proposal-only",
+            "not-produced"
+          ]
+        },
+        "mutation_performed": {
+          "const": false
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "required": [
+        "authority",
+        "status",
+        "priority_grants_authority"
+      ],
+      "properties": {
+        "authority": {
+          "const": "global-authorization-gate"
+        },
+        "status": {
+          "enum": [
+            "not-evaluated",
+            "authorized",
+            "denied"
+          ]
+        },
+        "priority_grants_authority": {
+          "const": false
+        }
+      }
+    },
+    "advisory_only": {
+      "const": true
+    },
+    "provider_mutations": {
+      "const": false
+    }
+  },
+  "additionalProperties": true
+}
