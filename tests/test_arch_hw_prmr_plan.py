@@ -104,8 +104,9 @@ def test_capability_snapshot_only_plans_attested_matching_target(tmp_path):
     assert result.returncode == 0
     plan = json.loads(result.stdout)
     by_id = {item["id"]: item for item in plan["targets"]}
-    assert by_id["linux-amd64"]["status"] == "planned"
-    assert by_id["linux-amd64"]["runner_id"] == "hosted-x64"
+    assert by_id["linux-amd64"]["status"] == "unverified"
+    assert by_id["linux-amd64"]["runner_id"] is None
+    assert "untrusted" in by_id["linux-amd64"]["reason"]
     assert by_id["linux-arm64"]["status"] == "unavailable"
 
 
@@ -133,3 +134,38 @@ def test_duplicate_target_ids_fail_closed(tmp_path):
     result = run_plan(tmp_path, data)
     assert result.returncode == 1
     assert "duplicate target id" in result.stderr
+
+
+
+def test_manifest_rejects_unknown_root_property(tmp_path):
+    data = manifest()
+    data["unexpected"] = True
+    result = run_plan(tmp_path, data)
+    assert result.returncode == 1
+    assert "$.unexpected: additional property is not allowed" in result.stderr
+
+
+def test_manifest_rejects_unknown_nested_property(tmp_path):
+    data = manifest()
+    data["targets"][0]["build"]["shell_command"] = "unsafe"
+    result = run_plan(tmp_path, data)
+    assert result.returncode == 1
+    assert "$.targets[0].build.shell_command: additional property is not allowed" in result.stderr
+
+
+def test_manifest_enforces_schema_enum_and_type_constraints(tmp_path):
+    data = manifest()
+    data["targets"][0]["endianness"] = "middle"
+    data["targets"][1]["runtime"]["required"] = "yes"
+    result = run_plan(tmp_path, data)
+    assert result.returncode == 1
+    assert "$.targets[0].endianness: must be one of" in result.stderr
+    assert "$.targets[1].runtime.required: expected type boolean" in result.stderr
+
+
+def test_manifest_enforces_string_length_constraints(tmp_path):
+    data = manifest()
+    data["project"]["id"] = "x" * 257
+    result = run_plan(tmp_path, data)
+    assert result.returncode == 1
+    assert "$.project.id: string exceeds maxLength" in result.stderr
