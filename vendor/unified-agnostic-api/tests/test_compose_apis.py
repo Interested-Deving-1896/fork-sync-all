@@ -27,7 +27,7 @@ def api(api_id="uaapi", order=10, prefix=""):
 
 
 def setup(tmp_path, apis, path="/health", auth=None):
-    (tmp_path / "adapters").mkdir()
+    (tmp_path / "adapters").mkdir(exist_ok=True)
     (tmp_path / "adapters" / "ok.sh").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     route = {"path": path, "script": "adapters/ok.sh", "method": "get"}
     if auth is not None:
@@ -39,9 +39,10 @@ def setup(tmp_path, apis, path="/health", auth=None):
 
 
 def test_deterministic_order_and_metadata(tmp_path):
-    registry = setup(tmp_path, [api("fsa-api", 20), api("uaapi", 10)])
+    registry = setup(tmp_path, [api("fsa-api", 20, "/api/fsa"), api("uaapi", 10)])
     result = MODULE.compose(registry, tmp_path)
     assert [r["api_id"] for r in result["routes"]] == ["uaapi", "fsa-api"]
+    assert result["routes"][1]["path"] == "/api/fsa/health"
     assert result["routes"][0]["method"] == "GET"
     assert result["routes"][0]["api_contract_version"] == "1"
 
@@ -94,6 +95,7 @@ def test_disabled_api_is_skipped_without_loading_files(tmp_path):
 
 
 def test_plan_does_not_execute_adapter(tmp_path):
+    setup(tmp_path, [api()])
     marker = tmp_path / "executed"
     script = tmp_path / "adapters" / "ok.sh"
     script.write_text(f"#!/bin/sh\ntouch {marker}\n", encoding="utf-8")
