@@ -39,7 +39,7 @@ def _state(record: dict[str, Any]) -> str:
             return "passed"
         if conclusion in TERMINAL_FAILURES:
             return TERMINAL_FAILURES[conclusion]
-        if conclusion in {"skipped", "neutral"}:
+        if conclusion == "skipped":
             return "skipped"
         return "inconclusive"
 
