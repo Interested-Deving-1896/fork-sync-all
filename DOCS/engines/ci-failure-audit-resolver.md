@@ -20,7 +20,7 @@ files, commit patches, or invoke an AI model.
 Run with:
 - python3 scripts/ci_failure_audit.py input.json --output audit.json
 - printf '{"records":[]}' | python3 scripts/ci_failure_audit.py
-- python3 -m unittest tests.test_ci_failure_audit -v
+- python3 -m unittest discover -s tests -p test_ci_failure_audit.py -v
 
 ## Input contract
 
