@@ -1,6 +1,6 @@
 # Bottleneck Engine
 
-**Status:** proposed contract and implementation baseline; read-only by default.
+**Status:** draft contract plus offline read-only MVP; provider collection and cross-engine telemetry integration are not implemented.
 
 ## Purpose
 
@@ -38,6 +38,9 @@ A bottleneck is not necessarily a hard blocker. A blocker prevents a task from p
 | Work Initiated / Pending / Completed engines | Supply work-state counts and transitions. Bottleneck Engine measures flow and aging across those states without becoming another task tracker. |
 
 ## Input contract
+
+The initial executable MVP is `scripts/bottleneck_engine.py`. It consumes a captured JSON envelope with `scope`, `evidence_window`, and `observations`. Each observation must declare a supported `type`, `source`, `reference`, timezone-aware `observed_at`, `freshness`, `completeness`, numeric `impact_score` (0–100), and explicit `confidence`. Only fresh, complete, non-future observations are eligible for ranking. Confidence weights are transparent and conservative: low=0.50, medium=0.75, high=1.00. The tool reads a local input file and writes a report to stdout or an optional output file. It does not call GitHub/GitLab APIs, collect telemetry, load credentials, or mutate provider state. Its CLI is a fixture/replay interface, not yet a production collector.
+
 
 Every observation should carry, where available:
 
@@ -95,11 +98,12 @@ The JSON Schema at `schema/bottleneck-report.schema.json` validates the report e
 ## Phased implementation
 
 1. **Contract:** schema, stable candidate taxonomy, fixture data, and deterministic validation.
-2. **Read-only MVP:** ingest existing workflow, queue, quota, runner, and issue/PR evidence; produce an explainable report without mutations.
-3. **Cross-engine correlation:** add dependency critical path, recurring CI failures, work-state aging, and mirror-lag evidence.
-4. **Evaluation:** replay historical incidents and compare rankings against known limiting constraints; measure false positives, missed bottlenecks, and confidence calibration.
-5. **Recommendation layer:** propose bounded interventions with expected benefit, risk, owner, and approval requirement.
-6. **Controlled execution:** only delegate approved actions to existing engines with their own authorization, dry-run, exact-head/expected-state, and verification safeguards.
+2. **Offline read-only MVP (started):** analyze explicitly captured provider-neutral observations; no live collection.
+3. **Provider collectors:** add least-privilege, read-only GitHub/GitLab collectors with pagination, freshness, and redaction evidence.
+4. **Cross-engine correlation:** add dependency critical path, recurring CI failures, work-state aging, and mirror-lag evidence.
+5. **Evaluation: replay historical incidents and compare rankings against known limiting constraints; measure false positives, missed bottlenecks, and confidence calibration.
+6. **Recommendation layer:** propose bounded interventions with expected benefit, risk, owner, and approval requirement.
+7. **Controlled execution:** only delegate approved actions to existing engines with their own authorization, dry-run, exact-head/expected-state, and verification safeguards.
 
 ## Acceptance criteria
 
