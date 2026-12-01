@@ -1,0 +1,43 @@
+{
+  "contract_version": "1.0.0",
+  "operation": {
+    "id": "offline-fixture-audit-001",
+    "capability": "read_only",
+    "target_ref": null
+  },
+  "repository": {
+    "canonical_name": "example/fsa-consumer",
+    "provider": "github",
+    "default_branch": "main"
+  },
+  "context": {
+    "execution_mode": "offline_rehearsal",
+    "node_role": "mirror",
+    "classification": "verified",
+    "evidence": [
+      {
+        "kind": "managed_state",
+        "source": "offline-fixture",
+        "observed_at": "2026-12-01T12:00:00Z",
+        "expires_at": "2026-12-01T13:00:00Z",
+        "trust": "verified",
+        "result": "managed"
+      },
+      {
+        "kind": "node_role",
+        "source": "offline-fixture",
+        "observed_at": "2026-12-01T12:00:00Z",
+        "expires_at": "2026-12-01T13:00:00Z",
+        "trust": "verified",
+        "result": "mirror"
+      }
+    ]
+  },
+  "decision": {
+    "outcome": "hold",
+    "reason_codes": ["OFFLINE_FIXTURE_NOT_AUTHORIZATION"],
+    "authority": "advisory-policy-evaluation",
+    "authorization_reference": null
+  },
+  "route": null
+}
