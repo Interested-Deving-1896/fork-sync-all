@@ -43,6 +43,18 @@ python3 -m unittest discover -s tests -p 'test_promoted_git_source.py' -v
 
 The evaluator is deliberately offline and read-only. It emits an eligibility decision and explicit reasons. It does **not** fetch or authenticate provider evidence, dispatch workflows, promote a Git ref, copy source to KPort, compile, assemble BDFS, package, sign, publish, or deliver OTA. A trusted cycle/evidence collector must authenticate the supplied evidence before a future production integration can rely on it. Structural validity alone is not proof of source authenticity.
 
+## Shared provider-evidence integration (required before live eligibility)
+
+The promotion path must reuse FSA's shared vendor-evidence and adapter work rather than define a parallel provider collector or evidence store:
+
+- #1237 defines the read-only Operation ID, Warning Signal, Conclusive Proof, Distinction and Adapter engines; PR #1238 introduced the versioned `schema/vendor-evidence.schema.json` contract.
+- `schema/vendor-evidence.schema.json` describes a captured, non-secret evidence record. Its execution metadata is explicitly offline (`network_accessed: false`, `mutation_enabled: false`); it is not itself a live GitHub/GitLab collector or a cryptographic trust root.
+- The current `scripts/vendor_evidence.py` runtime normalizes and evaluates captured envelopes offline. It does not query provider APIs or authenticate a remote workflow run/artifact.
+- Therefore a promotion candidate's `evidence_status: verified` string and evidence references are not sufficient on their own. A future read-only provider adapter must resolve each reference to provider-native run/job/artifact identities, prove pagination completeness and freshness, bind the exact repository/commit/tree and artifact digest, apply redaction, and preserve raw-evidence digests plus verifier identity/version.
+- The promotion proof policy must return `proven` only for the narrowly scoped claim supported by those verified observations; missing, stale, partial, unsupported, conflicting or unauthenticated evidence remains `inconclusive`/blocked. A successful run conclusion alone does not prove all required Full Pipeline stages or source provenance.
+
+The next implementation dependency is the provider-specific read-only collector and adapter conformance work tracked by #1237. Do not create a second collector in this promotion feature, and do not mark live promotion operational until that dependency can independently verify the required workflow-group coverage and source lineage.
+
 ## Safety and integration boundaries
 
 - #1179 owns FSA self-build/self-operation lifecycle integration; #1143 owns Self-Building specialist composition.
