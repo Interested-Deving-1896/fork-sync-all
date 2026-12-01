@@ -61,10 +61,29 @@ def test_pre_flush_protects_control_plane_and_checks_pr_details() -> None:
     script = (ROOT / "scripts/pre-flush-prep.sh").read_text()
 
     assert '[[ "$run_id" == "$this_run_id"' in script
-    assert 'entry.get(\'tier\') == 1' in script
+    assert "entry.get('tier') == 1" in script
     assert 'protected_names=(["Flush Lifecycle Manager"]=1)' in script
-    assert 'pulls/${pr_num}' in script
+    assert "pulls/${pr_num}" in script
     assert "if not runs: print('no-checks')" in script
+
+
+def test_canonical_repo_is_managed_even_without_repository_variables_or_api_token() -> None:
+    mode = ROOT / "scripts/includes/fsa-mode.sh"
+    command = f'''source "{mode}"
+GITHUB_REPOSITORY=Interested-Deving-1896/fork-sync-all
+unset FSA_MANAGED
+GH_TOKEN=""
+fsa_is_managed || exit 10
+exit 0
+'''
+    result = subprocess.run(
+        ["bash", "-c", command],
+        env={**os.environ, "GH_TOKEN": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_canonical_repo_runs_control_plane_but_managed_consumer_does_not() -> None:
@@ -133,7 +152,7 @@ def test_flush_sentinel_reads_flat_priority_registry() -> None:
 def test_flush_sentinel_fails_closed_on_invalid_priority_registry(tmp_path: Path) -> None:
     malformed = tmp_path / "workflow-priority-tiers.yml"
     malformed.write_text("tiers: [not: valid: yaml")
-    result = sentinel_tier("Flush Lifecycle Manager", malformed)
+    result = sentinel_tier("Unknown Workflow", malformed)
 
     assert result.returncode == 0
     assert result.stdout.strip() == "1"
