@@ -6,6 +6,9 @@ on:
       - 'fsa-api/multi-api/**'
       - 'tests/test_multi_api_compose.py'
       - 'tests/test_push_with_rebase_retry.py'
+      - 'tests/test_uaapi_upstream_proposal.py'
+      - 'scripts/propose-uaapi-upstream.py'
+      - '.github/workflows/propose-uaapi-upstream.yml'
       - 'config/uaapi-sync-ownership.json'
       - 'fsa-api/config/uaapi-pin.yml'
       - 'scripts/sync-uaapi-vendor.sh'
@@ -53,6 +56,10 @@ jobs:
           python fsa-api/multi-api/compose_routes.py \
             --registry fsa-api/multi-api/apis.example.yml \
             --repo-root . --dry-run
+      - name: Test conflict-checked upstream proposal planner
+        run: |
+          python -m py_compile scripts/propose-uaapi-upstream.py
+          python -m pytest -q tests/test_uaapi_upstream_proposal.py
       - name: Validate UAAPI ownership and safe downstream sync contract
         run: |
           bash -n scripts/sync-uaapi-vendor.sh
@@ -82,5 +89,11 @@ jobs:
           assert "gh pr create" in workflow
           assert "git push origin main" not in workflow
           assert "bash scripts/push-with-rebase-retry.sh" not in workflow
-          print("UAAPI ownership, immutable pin and manual review-only sync policy validated")
+          upstream_workflow = Path(".github/workflows/propose-uaapi-upstream.yml").read_text()
+          assert "workflow_dispatch:" in upstream_workflow
+          assert "default: true" in upstream_workflow
+          assert "gh pr create" in upstream_workflow
+          assert "schedule:" not in upstream_workflow
+          assert "git push origin main" not in upstream_workflow
+          print("UAAPI ownership, immutable pin and bidirectional review-only sync policy validated")
           PY
