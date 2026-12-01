@@ -53,7 +53,7 @@ def detect(request: dict[str, Any]) -> dict[str, Any]:
                 or expires < evaluated_at or expires < observed):
             stale = True
             continue
-        kind, value = item.get("kind"), item.get("value")
+        kind, value = item.get("kind"), item.get("result")
         if kind == "managed_state" and isinstance(value, str) and value in VALID_MODES:
             valid["mode"].add(value)
         elif kind == "node_role" and isinstance(value, str) and value in VALID_ROLES:
