@@ -125,15 +125,19 @@ def test_non_concurrency_push_rejection_is_not_retried(tmp_path: Path) -> None:
     assert hook_log.read_text().splitlines() == ["rejected"]
 
 
-def test_sync_uaa_workflow_uses_race_safe_push_helper() -> None:
+def test_sync_uaa_workflow_opens_reviewable_branch_pr() -> None:
     workflow = WORKFLOW.read_text()
 
-    assert "bash scripts/push-with-rebase-retry.sh" in workflow
+    # This workflow pushes a new, SHA-qualified automation branch, never main.
+    # The race-safe main-branch helper is intentionally not used here.
+    assert 'git push origin "HEAD:refs/heads/$branch"' in workflow
+    assert "gh pr create" in workflow
+    assert "pull-requests: write" in workflow
+    assert "default: true" in workflow
+    assert "workflow_dispatch:" in workflow
     assert "git push origin main" not in workflow
-    assert "- 'scripts/push-with-rebase-retry.sh'" in workflow
-    assert "github.event_name == 'push'" in workflow
-    assert "sync-uaa-vendor-push" in workflow
-    assert "sync-uaa-vendor-writer" in workflow
+    assert "bash scripts/push-with-rebase-retry.sh" not in workflow
+    assert "schedule:" not in workflow
 
 
 def test_book_index_and_eco_audit_use_race_safe_push_helper() -> None:
