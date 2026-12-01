@@ -23,6 +23,31 @@ jobs:
         run: python -m pip install pyyaml pytest
       - name: Run Multi-API composition tests
         run: python -m pytest -q tests/test_multi_api_compose.py
+      - name: Run canonical UAAPI composer conformance tests in both consumer copies
+        run: |
+          python -m pytest -q fsa-api/uaa/tests/test_compose_apis.py
+          python -m pytest -q vendor/unified-agnostic-api/tests/test_compose_apis.py
+      - name: Verify composer, schema, docs and conformance fixtures are byte-identical
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          pairs = [
+              ("scripts/compose_apis.py",),
+              ("config/api-registry.schema.json",),
+              ("docs/api-composition.md",),
+              ("tests/test_compose_apis.py",),
+          ]
+          roots = [Path("vendor/unified-agnostic-api"), Path("fsa-api/uaa")]
+          for (relative,) in pairs:
+              left, right = [(root / relative).read_bytes() for root in roots]
+              assert left == right, f"UAAPI consumer copies diverged: {relative}"
+          print("UAAPI composer contract files are byte-identical in both consumers")
+          PY
+      - name: Validate FSA composition against the pinned UAAPI runtime
+        run: |
+          python fsa-api/multi-api/compose_routes.py \
+            --registry fsa-api/multi-api/apis.example.yml \
+            --repo-root . --dry-run
       - name: Validate FSA base API composition (offline)
         run: |
           python fsa-api/multi-api/compose_routes.py \
