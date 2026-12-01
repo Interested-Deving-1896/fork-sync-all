@@ -19,6 +19,11 @@ class VerificationAssessmentTests(unittest.TestCase):
                 "source_kind": "independent_readback",
                 "observed_at": "2026-12-01T19:59:00Z",
                 "fresh_until": "2026-12-01T20:05:00Z",
+                "evidence_ref": "evidence://readback/1",
+                "collector": "github-readonly-observer",
+                "source_revision": "b" * 40,
+                "expected_state": "present",
+                "observed_state": "present",
                 "redacted": True,
             }],
         }
@@ -41,7 +46,7 @@ class VerificationAssessmentTests(unittest.TestCase):
         self.assertFalse(result["protected_action_permitted"])
 
     def test_writer_acknowledgement_is_not_independent_verification(self):
-        doc = self.document.copy()
+        doc = dict(self.document)
         doc["observations"] = [dict(self.document["observations"][0],
                                     source_kind="writer_reported")]
         result = self.assess(doc)
@@ -49,7 +54,7 @@ class VerificationAssessmentTests(unittest.TestCase):
         self.assertIn("writer_report_is_not_independent:readback-1", result["blockers"])
 
     def test_skipped_check_blocks(self):
-        doc = self.document.copy()
+        doc = dict(self.document)
         doc["observations"] = [dict(self.document["observations"][0], status="skipped")]
         self.assertFalse(self.assess(doc)["verified"])
 
@@ -58,7 +63,7 @@ class VerificationAssessmentTests(unittest.TestCase):
         self.assertIn("scope_mismatch_target", self.assess(doc)["blockers"])
 
     def test_expired_evidence_blocks(self):
-        doc = self.document.copy()
+        doc = dict(self.document)
         doc["observations"] = [dict(self.document["observations"][0],
                                     fresh_until="2026-12-01T19:59:30Z")]
         self.assertIn("stale_or_invalid_freshness:readback-1", self.assess(doc)["blockers"])
@@ -68,9 +73,25 @@ class VerificationAssessmentTests(unittest.TestCase):
         self.assertIn("duplicate_check_id:readback-1", self.assess(doc)["blockers"])
 
     def test_unredacted_evidence_blocks(self):
-        doc = self.document.copy()
+        doc = dict(self.document)
         doc["observations"] = [dict(self.document["observations"][0], redacted=False)]
         self.assertIn("unredacted_observation:readback-1", self.assess(doc)["blockers"])
+
+    def test_unknown_source_kind_blocks(self):
+        doc = dict(self.document)
+        doc["observations"] = [dict(self.document["observations"][0],
+                                    source_kind="invented_source")]
+        self.assertIn("unknown_source_kind:readback-1", self.assess(doc)["blockers"])
+
+    def test_missing_provenance_blocks(self):
+        doc = dict(self.document)
+        observation = dict(self.document["observations"][0])
+        observation.pop("evidence_ref")
+        observation.pop("collector")
+        doc["observations"] = [observation]
+        result = self.assess(doc)
+        self.assertIn("missing_evidence_ref:readback-1", result["blockers"])
+        self.assertIn("missing_collector:readback-1", result["blockers"])
 
 
 if __name__ == "__main__":
