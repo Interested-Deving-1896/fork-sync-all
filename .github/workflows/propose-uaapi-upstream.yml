@@ -1,0 +1,96 @@
+name: Propose FSA changes upstream to UAAPI
+
+# Reverse contribution path: manual, dry-run by default, conflict checked.
+# This creates a PR in UAAPI only; it never merges or changes FSA protected branches.
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_base:
+        description: 'UAAPI target branch'
+        required: true
+        default: 'main'
+        type: string
+      dry_run:
+        description: 'Preview changes and conflicts only'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fsa-to-uaapi-upstream-proposal
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # actions/checkout
+        with:
+          token: ${{ secrets.SYNC_TOKEN }}
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # actions/setup-python
+        with:
+          python-version: '3.12'
+      - name: Read immutable UAAPI consumer pin
+        id: pin
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import yaml
+          from pathlib import Path
+          pin = yaml.safe_load(Path("fsa-api/config/uaapi-pin.yml").read_text())["version"]["ref"]
+          print(f"sha={pin}")
+          PY
+      - name: Fetch UAAPI and check for conflicts
+        id: proposal
+        env:
+          UPSTREAM_BASE: ${{ inputs.upstream_base }}
+          UAAPI_PIN: ${{ steps.pin.outputs.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          upstream="$RUNNER_TEMP/uaapi-upstream"
+          git clone https://github.com/Interested-Deving-1896/unified-agnostic-api.git "$upstream"
+          git -C "$upstream" fetch --no-tags origin "$UAAPI_PIN"
+          git -C "$upstream" fetch --no-tags origin "$UPSTREAM_BASE:refs/remotes/origin/$UPSTREAM_BASE"
+          report="$RUNNER_TEMP/uaapi-upstream-proposal.json"
+          args=(
+            --consumer-root fsa-api/uaa
+            --upstream-root "$upstream"
+            --pin "$UAAPI_PIN"
+            --base-ref "origin/$UPSTREAM_BASE"
+            --report-file "$report"
+          )
+          if [[ "$DRY_RUN" != "true" ]]; then args+=(--apply); fi
+          python scripts/propose-uaapi-upstream.py "${args[@]}"
+          cat "$report"
+          count="$(python -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["changed"]))' "$report")"
+          echo "changed=$count" >> "$GITHUB_OUTPUT"
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+      - name: Create UAAPI contribution branch and PR
+        if: ${{ inputs.dry_run != true && steps.proposal.outputs.changed != '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          UPSTREAM_DIR: ${{ steps.proposal.outputs.upstream }}
+          UAAPI_PIN: ${{ steps.pin.outputs.sha }}
+          UPSTREAM_BASE: ${{ inputs.upstream_base }}
+        run: |
+          set -euo pipefail
+          cd "$UPSTREAM_DIR"
+          branch="automation/fsa-upstream-${GITHUB_RUN_ID}"
+          git checkout -b "$branch"
+          git diff --check
+          git add -A
+          git commit -m "feat(api): propose reusable FSA changes upstream"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create \
+            --repo Interested-Deving-1896/unified-agnostic-api \
+            --head "$branch" \
+            --base "$UPSTREAM_BASE" \
+            --title "feat(api): upstream reusable FSA API changes" \
+            --body "Review-only contribution from FSA consumer pin $UAAPI_PIN. Only ownership-manifest paths are proposed. The workflow rejected any overlap with upstream changes since the pin. No automatic merge is enabled."
