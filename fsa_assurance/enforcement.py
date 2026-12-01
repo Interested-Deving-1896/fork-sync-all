@@ -66,6 +66,9 @@ def assess_enforcement(document, *, expected_provider, expected_instance,
     if document.get("redacted") is not True:
         blockers.append("unredacted_assessment")
         malformed = True
+    if document.get("protected_action_permitted") is not False:
+        blockers.append("assessment_must_not_grant_permission")
+        malformed = True
 
     if not isinstance(expected_source_revision, str) or not expected_source_revision:
         blockers.append("invalid_expected_source_revision")
