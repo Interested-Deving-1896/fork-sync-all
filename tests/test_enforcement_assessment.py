@@ -16,6 +16,9 @@ class EnforcementAssessmentTests(unittest.TestCase):
             },
             "source_revision": "a" * 40,
             "policy_revision": "policy-v3",
+            "authorization_authority": "global-authorization-gate-1011",
+            "protected_action_permitted": False,
+            "redacted": True,
             "writer_coverage": [{
                 "writer_id": "github-actions-dispatch",
                 "owner": "fsa-workflow-adapter",
@@ -107,6 +110,18 @@ class EnforcementAssessmentTests(unittest.TestCase):
             coverage_state="not_applicable",
         )]
         self.assertEqual(self.assess(doc)["enforcement_state"], "unknown")
+
+    def test_wrong_authorization_authority_is_rejected(self):
+        doc = dict(self.document, authorization_authority="another-gate")
+        result = self.assess(doc)
+        self.assertEqual(result["enforcement_state"], "unknown")
+        self.assertIn("invalid_authorization_authority", result["blockers"])
+
+    def test_unredacted_assessment_is_rejected(self):
+        doc = dict(self.document, redacted=False)
+        result = self.assess(doc)
+        self.assertEqual(result["enforcement_state"], "unknown")
+        self.assertIn("unredacted_assessment", result["blockers"])
 
     def test_expected_inventory_must_be_complete(self):
         result = self.assess(expected_writer_ids=[
