@@ -9,6 +9,8 @@ Authorization owner: [#1011](https://github.com/Interested-Deving-1896/fork-sync
 
 Define the overarching **Engineering Assurance Engine**: a reviewable, provider-neutral chain from requirement to architecture, implementation, required checks, and independently verifiable integration evidence. The five capabilities below are coordinated sub-capabilities with versioned artifacts; they are not five independent control planes. A new umbrella assurance-record schema ties the artifacts to one lifecycle stage, immutable source revisions, readiness state, and the existing authorization decision reference.
 
+The expanded production-assurance capabilities (pinned-action checks, protected-operation boundary contracts, production-enforcement assessment, lifecycle correlation, evidence readiness, structured assessment, and provider capability observations) are specified in [docs/production-assurance-lifecycle.md](production-assurance-lifecycle.md). These extend #962 and #1011 rather than creating parallel authorities.
+
 ## Engine ownership
 
 | Engine | Owns | Must not own |
@@ -35,7 +37,8 @@ The first two capabilities are implemented as the offline foundation in #1254 / 
 
 - schemas/architectural-proposal-v1.schema.json defines a proposal with source revision, requirements, assumptions, decisions, component ownership, dependencies, risks, acceptance criteria, migration/rollback plans, unresolved questions, and provenance.
 - schemas/implementation-review-packet-v1.schema.json binds a review packet to an approved proposal revision, base/head commits, PR, changed paths, requirement links, tests, risk, rollback, and independent review state.
-- schemas/integration-evidence-v1.schema.json normalizes check/evidence states and binds each observation to an exact commit and source run. skipped, pending, cancelled, timed_out, neutral, and unavailable are not success.\n- schemas/engineering-assurance-record-v1.schema.json is the umbrella lifecycle record. It joins proposal, policy evaluation, implementation packet, and evidence references to an exact source baseline, lifecycle stage, readiness state, and #1011 decision reference. `protected_action_permitted` is fixed to `false`: this record can never authorize a mutation.
+- schemas/integration-evidence-v1.schema.json normalizes check/evidence states and binds each observation to an exact commit and source run. skipped, pending, cancelled, timed_out, neutral, and unavailable are not success.
+- schemas/engineering-assurance-record-v1.schema.json is the umbrella lifecycle record. It joins proposal, policy evaluation, implementation packet, and evidence references to an exact source baseline, lifecycle stage, readiness state, and #1011 decision reference. `protected_action_permitted` is fixed to `false`: this record can never authorize a mutation.
 - not_applicable requires an explicit applicability rule, owner, and reason. It cannot be inferred from a skipped job.
 - Readiness is a derived report, not a mutation permission. Green evidence never authorizes merge, release, signing, deployment, publication, or installation by itself.
 
