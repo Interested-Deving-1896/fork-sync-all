@@ -24,9 +24,12 @@ class CIFailureAuditTests(unittest.TestCase):
         report = engine.audit({"records":[{"provider":"gitlab","project":"a/b","status":"failed","transport_status":"partial"}]})
         self.assertEqual(report["records"][0]["evidence_state"],"incomplete")
         self.assertEqual(report["records"][0]["failure_class"],"unknown_or_mixed")
-    def test_cancelled_is_not_success(self):
-        report = engine.audit({"records":[{"provider":"github","project":"a/b","conclusion":"cancelled","failure_message":"cancelled by user"}]})
-        self.assertEqual(report["records"][0]["failure_class"],"timeout_or_cancellation")
+    def test_skipped_and_cancelled_are_not_verified_as_success(self):
+        report = engine.audit({"records":[
+            {"provider":"github","project":"a/b","conclusion":"skipped"},
+            {"provider":"github","project":"a/b","conclusion":"cancelled","failure_message":"cancelled by user"}]})
+        self.assertEqual(report["records"][0]["failure_class"],"not_verified")
+        self.assertEqual(report["records"][1]["failure_class"],"timeout_or_cancellation")
     def test_repeated_failures_correlate_without_dropping_occurrences(self):
         base={"provider":"github","project":"org/repo","commit_sha":"abc","job_name":"unit","conclusion":"failure","failure_message":"AssertionError expected 2"}
         report=engine.audit({"records":[base,dict(base,pipeline_id=2)]})
