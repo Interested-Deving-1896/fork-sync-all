@@ -60,6 +60,13 @@ def assess_enforcement(document, *, expected_provider, expected_instance,
             blockers.append("scope_mismatch_" + key)
             malformed = True
 
+    if document.get("authorization_authority") != "global-authorization-gate-1011":
+        blockers.append("invalid_authorization_authority")
+        malformed = True
+    if document.get("redacted") is not True:
+        blockers.append("unredacted_assessment")
+        malformed = True
+
     if not isinstance(expected_source_revision, str) or not expected_source_revision:
         blockers.append("invalid_expected_source_revision")
         malformed = True
