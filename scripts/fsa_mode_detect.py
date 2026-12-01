@@ -30,6 +30,9 @@ def _time(value: Any) -> datetime | None:
 
 def detect(request: dict[str, Any]) -> dict[str, Any]:
     """Classify only from verified, currently valid evidence."""
+    if not isinstance(request, dict):
+        return {"mode": "unknown", "node_role": "unknown", "classification": "unknown",
+                "reason_codes": ["INVALID_REQUEST"]}
     evaluated_at = _time(request.get("evaluation_time"))
     if evaluated_at is None:
         return {"mode": "unknown", "node_role": "unknown", "classification": "unknown",
