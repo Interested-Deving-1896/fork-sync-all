@@ -9,7 +9,8 @@ Policy foundation: [#1254](https://github.com/Interested-Deving-1896/fork-sync-a
 
 The requested pinned-action checks, protected-operation controls, production enforcement, production-enforcement consideration, complete lifecycle orchestration, evidence readiness, assessment, and provider integrations are coordinated capabilities of the existing Engineering Assurance / Self-Operation architecture. They are not eight independent authorities.
 
-- #962 remains the lifecycle orchestrator for discover, plan, authorize, execute, verify, reconcile, and report. Extend its contracts and integration points; do not add a competing scheduler or lifecycle journal.
+- #962 remains the top-level self-operation lifecycle orchestrator for discover, plan, authorize, execute, verify, reconcile, and report. Extend its contracts and integration points; do not add a competing scheduler or lifecycle journal.
+- #1240 owns the provider-neutral mutation lifecycle, immutable mutation plans, execution correlation, and partial-failure/compensation handling. It composes with #962 rather than replacing it.
 - #1011 remains the sole Global Authorization Gate and owns protected-operation authorization and control-plane enforcement. Specialist writers must enforce the returned decision at their actual write boundary.
 - #1254 remains the policy evaluator consumed by #1011. Policy matches and readiness reports are inputs, never independent authorization.
 - Engineering Assurance (#1272/#1274) owns assessment artifacts, evidence contracts, readiness reports, reviewability, and coordination.
@@ -52,6 +53,7 @@ Do not label a policy or workflow as enforced merely because a schema, unit test
 
 ## Pinned-action policy
 
+- Reuse the existing Ratchet/pinned-workflow validation path; this capability adds normalized findings, revision-pinned evidence, and explicit exception handling rather than a duplicate pinning tool.
 - Require immutable full-length commit SHA references for GitHub Actions unless an explicit reviewed exception applies.
 - For container actions, require immutable image digests; a tag alone is mutable.
 - Preserve action identity, repository, path, ref, resolved commit/digest, source workflow commit, verification time, provenance/signature evidence, and exception metadata.
