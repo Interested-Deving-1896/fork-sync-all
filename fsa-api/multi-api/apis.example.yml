@@ -1,4 +1,5 @@
 # FSA composition uses the actual pinned UAAPI runtime, not a fixture.
+# UAAPI source revision: 4b0e57e3cf1ebeb7028cb84925cfa890ebba116c
 schema_version: "1.0"
 collision_policy: reject
 apis:
