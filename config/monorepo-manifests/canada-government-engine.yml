@@ -116,6 +116,29 @@ individual_sources:
     destination: shared-engines/ageless-government-engine/references/store-agelesslinux-org
     category: ageless-engine-reference
     status: candidate
+  - repository: Interested-Deving-1896/caf-ranks
+    destination: federal/reference/caf-ranks
+    category: canadian-armed-forces-rank-reference
+    jurisdiction: federal
+    status: candidate
+    license: Open Government Licence - Canada 2.0 (verify attribution, source-data terms, and upstream provenance)
+    evidence:
+      - https://github.com/Interested-Deving-1896/caf-ranks
+      - https://github.com/Interested-Deving-1896/caf-ranks/blob/master/README.md
+      - https://github.com/Interested-Deving-1896/caf-ranks/blob/master/LICENSE.md
+      - https://github.com/Interested-Deving-1896/caf-ranks/blob/master/package.json
+      - https://github.com/benhovinga/caf-ranks
+      - https://open.canada.ca/en/open-government-licence-canada
+  - repository: dnd-mdn/canada-api
+    destination: federal/integrations/canada-api
+    category: canada-ca-public-content-api
+    jurisdiction: federal
+    status: candidate
+    license: MIT (software); retrieved Canada.ca content retains applicable source terms
+    evidence:
+      - https://github.com/dnd-mdn/canada-api
+      - https://github.com/dnd-mdn/canada-api/blob/main/README.md
+      - https://github.com/dnd-mdn/canada-api/blob/main/LICENSE
   - repository: cannabis-freedom-commons/cannabis-freedom-index
     destination: civic/cannabis-freedom-commons/cannabis-freedom-index
     category: cannabis-policy-and-legal-research
@@ -219,12 +242,22 @@ organization_sources:
     url: https://github.com/cngo
     jurisdiction: national-civic-technology
     status: inventory-required
+  - owner: dnd-mdn
+    url: https://github.com/dnd-mdn
+    jurisdiction: federal
+    status: inventory-required
   - owner: cannabis-freedom-commons
     url: https://github.com/cannabis-freedom-commons
     jurisdiction: international-civic-policy-reference
     status: inventory-required
 
 inventory_gaps:
+  - source: https://forces-assets.canada.ca/github/
+    status: website-reference-access-and-terms-review-required
+    note: Supplied page could not be retrieved during the 2026-12-02 review. Treat as an external reference only; verify ownership, content scope, terms, asset rights, and sensitivity before relying on or reproducing material.
+  - source: dnd-mdn/canforgen-formatter
+    status: repository-content-and-sensitivity-review-required
+    note: Organization inventory surfaced this formatter; its name and purpose suggest Canadian Forces General Message content handling. Inspect source, provenance, license, and security implications before any integration.
   - jurisdiction: new_brunswick
     status: source-discovery-required
     note: No New Brunswick source URL was supplied; discover and verify candidates before adding them.
