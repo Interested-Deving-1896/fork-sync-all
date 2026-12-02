@@ -8,7 +8,9 @@
     "repository": "Interested-Deving-1896/unified-agnostic-api",
     "engine_id": "auditable-open-public-transparency",
     "contract_version": "1.0.0",
-    "integration": "review-based pinned UAAPI consumer sync; no runtime activation implied"
+    "integration": "review-based pinned UAAPI consumer sync; no runtime activation implied",
+    "revision": "b4ca3851c4ece59b23431db7b637bbe90e981b4e",
+    "revision_status": "proposed-PR-head; refresh to UAAPI merge commit before release"
   },
   "operations": [
     {
