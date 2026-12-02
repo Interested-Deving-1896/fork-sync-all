@@ -15,9 +15,12 @@ The implementation is deliberately read-only. Pure GitHub Actions and GitLab
 pipeline payload adapters map already-fetched run/job objects into the record
 contract; the normalizer redacts common credential formats, classifies failure
 signatures deterministically, and emits a machine-readable report. Network
-clients, pagination, and credential handling are not yet wired. It does not
-call provider APIs, rerun pipelines, create or close issues, edit files, commit
-patches, or invoke an AI model.
+clients, pagination, and credential handling were not part of the initial
+normalizer. A bounded read-only collector is now present in
+`scripts/ci_failure_collectors.py`; it queries GitHub Actions runs/jobs and
+GitLab pipelines/jobs/test reports using environment-provided credentials.
+It does not rerun pipelines, create or close issues, edit files, commit patches,
+download raw job logs, follow redirects, retry requests, or invoke an AI model.
 
 ## Input contract
 
@@ -66,6 +69,19 @@ preserved. Correlation does not delete evidence.
 Run:
 `python3 -m unittest discover -s tests -p 'test_ci_failure_*.py' -v`
 
+Read-only collection examples (tokens are supplied through the environment;
+never place them in command-line arguments or reports):
+
+- GitHub: `GITHUB_TOKEN=... python3 scripts/ci_failure_collectors.py --provider github --project owner/repository`
+- GitLab: `GITLAB_TOKEN=... python3 scripts/ci_failure_collectors.py --provider gitlab --project group/project`
+
+The collector caps response bodies at 2 MiB, pagination at three pages, run
+count at 30, requests at 100, and request timeout at 15 seconds. It refuses
+cross-host URLs and redirects, does not retry, and records unavailable or
+truncated evidence explicitly. GitHub raw logs are intentionally not fetched;
+GitLab test-report failures are collected where the API exposes them. Missing
+logs/reports keep the overall evidence incomplete.
+
 Offline tests cover classification, explicit-success semantics, unknown/missing
 terminal states, unavailable and partial evidence, cancellation, repeated
 incidents, common token redaction, invalid input, provider payload mapping,
@@ -73,10 +89,10 @@ and CLI output.
 
 ## Remaining implementation
 
-1. Add read-only GitHub Actions and GitLab pipeline/job/test-report collectors
-   with bounded pagination, bounded log excerpts, and explicit transport states.
-2. Add provider fixture packs for missing logs, outages, partial pagination,
-   retries, flaky tests, and stale SHAs.
+1. Add bounded log/annotation evidence retrieval and provider-native GitHub test
+   report/artifact ingestion without weakening redirect or size controls.
+2. Expand provider fixtures for rate limits, oversized payloads, missing logs,
+   partial pagination, flaky tests, stale SHAs, and retry/attempt history.
 3. Route normalized defects into issue #1280 without duplicating ownership.
 4. Register the engine and workflow binding through canonical owners #1168/#1175
    only after resolving their exact manifest and binding contracts.
