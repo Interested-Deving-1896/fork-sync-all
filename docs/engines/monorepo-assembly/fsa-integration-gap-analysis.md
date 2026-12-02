@@ -54,6 +54,9 @@ python -m pip install PyYAML jsonschema
 python scripts/validate-monorepo-manifest.py \
   --manifest config/monorepo-manifests/canada-government-engine.yml \
   --schema schemas/monorepo-manifest.schema.json
+python scripts/plan_monorepo_assembly.py \
+  --manifest config/monorepo-manifests/canada-government-engine.yml \
+  --schema schemas/monorepo-manifest.schema.json
 PYTHONPATH=scripts python -m unittest discover -s tests \
   -p 'test_validate_monorepo_manifest.py' -v
 ```
