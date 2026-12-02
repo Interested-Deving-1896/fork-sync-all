@@ -40,8 +40,6 @@ All 16 repositories were reported public and not archived in the metadata snapsh
 - Do not bulk-copy datasets or reports yet. The enforcement tracker may contain personal information or sensitive case details; verify lawful basis, data minimization, accuracy, source terms, image licenses, and harm risks before republishing. Preserve attribution and dataset-level terms.
 - No source commit SHA has been pinned, and neither repository is approved for import.
 
-All 16 repositories were reported public and not archived in the metadata snapshot. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
-
 ## Organization discovery
 
 The organization searches returned the following visible result counts. These are search-result counts, not verified complete organization inventories; several results reached the 100-result query cap. Repository names, descriptions, default branches, archive status, and license metadata still need a dedicated paginated inventory export and relevance review.
