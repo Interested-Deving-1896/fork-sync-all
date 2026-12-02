@@ -94,6 +94,9 @@ def collect_manifest(
         raise EvidenceError("BDFS profile source revision does not match the exact xnulinux commit")
     if profile_document.get("schema_version") != "1.0.0":
         raise EvidenceError("unsupported BDFS capability schema version")
+    qualification = profile_document.get("qualification", {})
+    if not isinstance(qualification, dict) or qualification.get("state") not in {"buildable", "boot-tested", "runtime-qualified"}:
+        raise EvidenceError("BDFS profile is not independently build-qualified")
 
     records = {}
     for name in LOGICAL_REPOS:
@@ -130,6 +133,8 @@ def collect_manifest(
     run = api_get(f"/repos/{kport_repository}/actions/runs/{kport_run_id}", token)
     if run.get("head_sha") != kport_commit:
         raise EvidenceError("KPort workflow run head_sha does not match the requested KPort commit")
+    if run.get("path") != ".github/workflows/xnulinux-profile-gated-bundle.yml":
+        raise EvidenceError("KPort run is not from the profile-gated xnulinux source-bundle workflow")
     if run.get("status") != "completed" or run.get("conclusion") != "success":
         raise EvidenceError("KPort source-bundle workflow run is not completed successfully")
 
