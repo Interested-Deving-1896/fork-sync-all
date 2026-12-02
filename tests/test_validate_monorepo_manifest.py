@@ -69,6 +69,11 @@ class ManifestValidationTests(unittest.TestCase):
         manifest["individual_sources"][1]["destination"] = manifest["individual_sources"][0]["destination"].upper()
         self.assertTrue(any("duplicate destination" in error for error in self.errors_for(manifest)))
 
+    def test_overlapping_destination_paths_are_rejected(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["individual_sources"][1]["destination"] = manifest["individual_sources"][0]["destination"] + "/nested"
+        self.assertTrue(any("overlaps another source path" in error for error in self.errors_for(manifest)))
+
     def test_duplicate_sources_are_rejected_case_insensitively(self):
         manifest = copy.deepcopy(self.manifest)
         manifest["individual_sources"][1]["repository"] = manifest["individual_sources"][0]["repository"].upper()
