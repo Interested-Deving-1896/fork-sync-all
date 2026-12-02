@@ -79,3 +79,15 @@ This is structural validation only. It does not fetch repositories, verify fork 
 ## Promotion path
 
 Keep the engine pending until source revisions and fork lineage are pinned, license/build/test contracts are audited, catalog signature verification is implemented and tested against trusted-key fixtures, offline evidence tests pass, and real #1168/#1175 registry/workflow bindings are verified. Promotion remains subject to #1237 evidence rules, #1310/#1311 promotion rules, and the sole authorization gate #1011.
+
+## Registry and workflow-binding handoff
+
+The canonical registry contract is being developed separately under #1168; PR #1250 supplies a versioned engine/capability schema and validator but does not populate the canonical inventory. Do not create a second registry in this engine PR. Once that contract is accepted into the canonical path, register this engine as:
+
+- ID: `ageless-source`; owner: Ageless Source / FSA Source Integration; lifecycle: `partial`; contract version: `1.0.0`; safety class: `read_only`.
+- Implementation entrypoint: `scripts/ageless-source.py` (offline evaluator only).
+- Capabilities: source-family snapshot validation and structural evidence reporting. Cryptographic verification, authenticated lineage collection, builds, distro qualification, hardware qualification and Store publication are not implemented by this slice.
+- Workflow binding: `partial` to the shared `.github/workflows/validate-config.yml` workflow through its `pytest` job, which invokes `python3 -m pytest tests/ -v --tb=short`. This validates the engine's offline contract tests on PRs; it does **not** invoke the evaluator against a live snapshot or make the engine operator-manageable.
+- Verification: exact-head PR CI run #46790638773 completed successfully, including the `Validator unit tests` job; PR Gate #46790638914 and PR Automation #46790638740 also succeeded. Build x86-64 and ARM64 jobs were skipped, not passed.
+
+Keep lifecycle `partial` and workflow binding `partial` until the canonical registry is populated, a real typed evidence-input path exists, and the required operator controls/postconditions are implemented and verified under #1175. No Full Pipeline membership is proposed. Dispatch remains owned by #1136 and authorization by #1011.
