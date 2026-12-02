@@ -3,6 +3,7 @@ import importlib.util, json, subprocess, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "ci_failure_audit.py"
+SCHEMA = ROOT / "schema" / "ci-failure-audit-record.schema.json"
 spec = importlib.util.spec_from_file_location("ci_failure_audit", SCRIPT)
 engine = importlib.util.module_from_spec(spec)
 assert spec and spec.loader
@@ -37,6 +38,12 @@ class CIFailureAuditTests(unittest.TestCase):
             {"provider":"github","project":"a/b","status":"mystery","conclusion":"mystery"}]})
         self.assertTrue(all(r["failure_class"] == "not_verified" for r in report["records"]))
         self.assertEqual(report["summary"]["failures_or_collection_errors"],0)
+    def test_nonpassing_state_overrides_conflicting_success(self):
+        report = engine.audit({"records":[
+            {"provider":"github","project":"a/b","status":"skipped","conclusion":"success"},
+            {"provider":"gitlab","project":"a/b","status":"cancelled","conclusion":"success"}]})
+        self.assertEqual(report["records"][0]["failure_class"],"not_verified")
+        self.assertEqual(report["records"][1]["failure_class"],"timeout_or_cancellation")
     def test_explicit_success_is_the_only_non_failure_terminal_class(self):
         report = engine.audit({"records":[
             {"provider":"github","project":"a/b","status":"completed","conclusion":"success"},
@@ -62,6 +69,12 @@ class CIFailureAuditTests(unittest.TestCase):
             cleaned=engine.redact(secret)
             self.assertNotIn(secret, cleaned)
             self.assertIn("[REDACTED]", cleaned)
+        nested=engine.redact({"log":["TOKEN=ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890"]})
+        self.assertIn("[REDACTED]", nested["log"][0])
+    def test_schema_requires_explicit_transport_and_completeness(self):
+        schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
+        self.assertTrue({"provider","project","transport_status","evidence_complete"}.issubset(set(schema["required"])))
+        self.assertEqual(set(schema["properties"]["transport_status"]["enum"]),{"available","partial","unavailable"})
     def test_invalid_input_fails_closed(self):
         with self.assertRaises(ValueError): engine.audit({"records":{}})
     def test_cli_outputs_json(self):
