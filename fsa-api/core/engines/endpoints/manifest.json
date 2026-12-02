@@ -1,0 +1,6 @@
+{
+  "engine_id":"endpoint-registry","domain":"endpoints","version":"1.0.0","lifecycle":"preview","authority":"consumer-owned",
+  "upstream":{"repository":"Interested-Deving-1896/unified-agnostic-api","engine_id":"endpoint-registry","contract_version":"1.0.0","integration":"review-based pinned UAAPI consumer sync; no route registration implied","revision":"2f58ced92efad46e01a1351600ac3c4618239448","revision_status":"proposed-PR-head; refresh after UAAPI merge"},
+  "operations":[{"operation_id":"validate-catalog","access":"read-only","side_effects":false,"approval_required":false,"entrypoint":"fsa-api/core/engines/endpoints/normalize.py","dispatch_enabled":false}],
+  "policy":{"route_registration":false,"route_dispatch":false,"active_routes_require_authentication":true,"active_routes_require_policy_ref":true}
+}
