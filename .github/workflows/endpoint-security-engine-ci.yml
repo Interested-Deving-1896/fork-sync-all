@@ -1,0 +1,26 @@
+name: Endpoint and Authorization Engine
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'fsa-api/core/engines/endpoints/**'
+      - 'fsa-api/core/engines/authorization/**'
+      - 'tests/test_endpoint_authorization_engines.py'
+      - '.github/workflows/endpoint-security-engine-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'fsa-api/core/engines/endpoints/**'
+      - 'fsa-api/core/engines/authorization/**'
+      - 'tests/test_endpoint_authorization_engines.py'
+      - '.github/workflows/endpoint-security-engine-ci.yml'
+permissions:
+  contents: read
+jobs:
+  offline-contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Test endpoint and authorization engines
+        run: python3 -m unittest discover -s tests -p 'test_endpoint_authorization_engines.py' -v
