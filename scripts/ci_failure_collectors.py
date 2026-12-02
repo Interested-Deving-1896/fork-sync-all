@@ -139,7 +139,7 @@ def collect_github(repository: str, client: ReadOnlyClient, *, max_pages: int = 
                 jobs_complete = False
         except CollectionError:
             jobs_complete = False
-        if not jobs_complete:
+        if not jobs_complete or not jobs:
             state = "partial"
         row_state = "partial" if state == "partial" else "available"
         mapped = adapt_github_run(run, jobs, project=repository, transport_status=row_state)
@@ -232,7 +232,7 @@ def collect_gitlab(project: str, client: ReadOnlyClient, *, max_pages: int = MAX
             jobs_complete = False
             failures = []
             report_complete = False
-        if not jobs_complete or not report_complete:
+        if not jobs_complete or not jobs or not report_complete:
             state = "partial"
         row_state = "available" if state == "available" else "partial"
         mapped = adapt_gitlab_pipeline(pipeline, jobs, project=project, transport_status=row_state)
