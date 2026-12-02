@@ -163,8 +163,7 @@ def collect_manifest(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--operation-id", required=True)
-    parser.add_argument("--repositories", type=Path, required=True, help="JSON mapping for xnulinux, bdfs and kport")
-    parser.add_argument("--required-checks", type=Path, required=True, help="JSON mapping of required check names")
+    parser.add_argument("--config", type=Path, required=True, help="JSON repository and required-check policy")
     parser.add_argument("--xnulinux-commit", required=True)
     parser.add_argument("--bdfs-commit", required=True)
     parser.add_argument("--kport-commit", required=True)
@@ -177,8 +176,9 @@ def main() -> int:
     try:
         manifest = collect_manifest(
             operation_id=args.operation_id,
-            repositories=json.loads(args.repositories.read_text(encoding="utf-8")),
-            required_checks=json.loads(args.required_checks.read_text(encoding="utf-8")),
+            config = json.loads(args.config.read_text(encoding="utf-8"))
+            repositories=config["repositories"],
+            required_checks=config["required_checks"],
             xnulinux_commit=args.xnulinux_commit,
             bdfs_commit=args.bdfs_commit,
             kport_commit=args.kport_commit,
