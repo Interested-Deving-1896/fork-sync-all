@@ -16,8 +16,8 @@ def sample(disclosure="public"):
         "event_id": "workflow:123",
         "occurred_at": "2026-12-02T16:00:00Z",
         "event_type": "workflow.completed",
-        "actor": {"type": "automation", "ref": "internal-actor-42", "public_ref": "automation-bot"},
-        "scope": {"type": "repository", "ref": "owner/project"},
+        "actor": {"type": "automation", "ref": "internal-actor-42", "public_ref": "automation-bot", "email": "private@example.invalid"},
+        "scope": {"type": "repository", "ref": "owner/project", "private_note": "do-not-disclose"},
         "outcome": "success",
         "disclosure": disclosure,
         "private_blob": "never publish this",
@@ -29,6 +29,10 @@ class TransparencyTests(unittest.TestCase):
         result = ENGINE.normalize(sample())
         self.assertTrue(result["publicly_disclosable"])
         self.assertNotIn("private_blob", str(result["public_projection"]))
+        self.assertNotIn("private@example.invalid", str(result["public_projection"]))
+        self.assertNotIn("do-not-disclose", str(result["public_projection"]))
+        self.assertIn("actor.email", result["withheld_input_fields"])
+        self.assertIn("scope.private_note", result["withheld_input_fields"])
         self.assertNotIn("internal-actor-42", str(result["public_projection"]))
         self.assertEqual(result["public_projection"]["actor_public_ref"], "automation-bot")
         self.assertTrue(ENGINE.verify(result))
