@@ -80,6 +80,18 @@ def normalize(event):
     return record
 
 
+def expected_public_projection(record):
+    if record.get("disclosure") != "public":
+        return None
+    projection = {key: record[key] for key in (
+        "event_id", "occurred_at", "event_type", "actor_type", "actor_public_ref",
+        "scope", "outcome", "source_ref"
+    ) if record.get(key) is not None}
+    projection["record_digest"] = record["record_digest"]
+    projection["digest_algorithm"] = "sha256"
+    return projection
+
+
 def verify(record):
     if not isinstance(record, dict) or record.get("digest_algorithm") != "sha256":
         return False
@@ -90,7 +102,13 @@ def verify(record):
         "record_digest", "digest_algorithm", "publicly_disclosable",
         "public_projection", "withheld_input_fields"
     }}
-    return digest(payload) == expected
+    digest_valid = digest(payload) == expected
+    disclosure = record.get("disclosure")
+    projection_valid = (
+        record.get("publicly_disclosable") == (disclosure == "public")
+        and record.get("public_projection") == expected_public_projection(record)
+    )
+    return digest_valid and projection_valid
 
 
 def main():
