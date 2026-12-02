@@ -21,6 +21,7 @@ from ci_failure_audit import audit, redact
 
 DEFAULT_TIMEOUT = 15
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_TOTAL_RESPONSE_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 3
 MAX_RUNS = 30
 MAX_ATTEMPTS = 5
@@ -38,11 +39,15 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class ReadOnlyClient:
     def __init__(self, provider: str, token: str, *, timeout: int = DEFAULT_TIMEOUT,
-                 max_requests: int = MAX_REQUESTS, opener=None):
+                 max_requests: int = MAX_REQUESTS, max_total_bytes: int = MAX_TOTAL_RESPONSE_BYTES, opener=None):
+        if not token or "\\r" in token or "\\n" in token:
+            raise ValueError("provider token is missing or contains invalid header characters")
         self.provider = provider
         self.token = token
         self.timeout = timeout
         self.max_requests = max_requests
+        self.max_total_bytes = max_total_bytes
+        self.bytes_read = 0
         self.requests = 0
         self.opener = opener or urllib.request.build_opener(NoRedirect())
 
@@ -66,7 +71,10 @@ class ReadOnlyClient:
                 status = getattr(response, "status", 200)
                 if status != 200:
                     raise CollectionError(f"provider returned HTTP {status}")
-                raw = response.read(MAX_RESPONSE_BYTES + 1)
+                remaining = self.max_total_bytes - self.bytes_read
+                if remaining <= 0:
+                    raise CollectionError("total response-byte budget exhausted")
+                raw = response.read(min(MAX_RESPONSE_BYTES, remaining) + 1)
                 response_headers = {k.lower(): v for k, v in response.headers.items()}
         except urllib.error.HTTPError as exc:
             raise CollectionError(f"provider returned HTTP {exc.code}") from None
@@ -74,6 +82,9 @@ class ReadOnlyClient:
             raise CollectionError(f"provider transport failed: {type(exc).__name__}") from None
         if len(raw) > MAX_RESPONSE_BYTES:
             raise CollectionError("provider response exceeded byte limit")
+        if self.bytes_read + len(raw) > self.max_total_bytes:
+            raise CollectionError("total response-byte budget exceeded")
+        self.bytes_read += len(raw)
         try:
             return json.loads(raw.decode("utf-8")), response_headers
         except (UnicodeDecodeError, json.JSONDecodeError):
