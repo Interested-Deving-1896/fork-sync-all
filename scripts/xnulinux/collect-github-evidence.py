@@ -77,6 +77,8 @@ def collect_manifest(
     }
     if not operation_id.strip():
         raise EvidenceError("operation_id is required")
+    if not isinstance(repositories, dict) or not isinstance(required_checks, dict):
+        raise EvidenceError("repository and required-check policy must be JSON objects")
     if not token:
         raise EvidenceError("a GitHub token is required")
     for name, sha in commits.items():
@@ -89,12 +91,18 @@ def collect_manifest(
 
     profile_raw = profile_path.read_text(encoding="utf-8")
     profile_document = json.loads(profile_raw)
+    if not isinstance(profile_document, dict):
+        raise EvidenceError("BDFS profile JSON must be an object")
     profile_digest = hashlib.sha256(profile_raw.encode("utf-8")).hexdigest()
-    if profile_document.get("xnulinux", {}).get("source_revision") != xnulinux_commit:
+    xnu_profile = profile_document.get("xnulinux")
+    host_profile = profile_document.get("host")
+    qualification = profile_document.get("qualification")
+    if not isinstance(xnu_profile, dict) or xnu_profile.get("source_revision") != xnulinux_commit:
         raise EvidenceError("BDFS profile source revision does not match the exact xnulinux commit")
     if profile_document.get("schema_version") != "1.0.0":
         raise EvidenceError("unsupported BDFS capability schema version")
-    qualification = profile_document.get("qualification", {})
+    if not isinstance(host_profile, dict) or not isinstance(host_profile.get("kernel_release"), str):
+        raise EvidenceError("BDFS profile host.kernel_release is required")
     if not isinstance(qualification, dict) or qualification.get("state") not in {"buildable", "boot-tested", "runtime-qualified"}:
         raise EvidenceError("BDFS profile is not independently build-qualified")
 
@@ -139,7 +147,7 @@ def collect_manifest(
         raise EvidenceError("KPort source-bundle workflow run is not completed successfully")
 
     provenance, artifact_digest = load_artifact_provenance(artifact_path)
-    expected_kernel = profile_document.get("host", {}).get("kernel_release")
+    expected_kernel = host_profile["kernel_release"]
     if provenance.get("source_revision") != xnulinux_commit:
         raise EvidenceError("KPort artifact source revision does not match xnulinux commit")
     if provenance.get("profile_sha256") != profile_digest:
