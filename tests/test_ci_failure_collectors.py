@@ -150,6 +150,17 @@ class CollectorTests(unittest.TestCase):
         with self.assertRaises(collectors.CollectionError):
             client.get_json("https://api.github.com/repos/o/r/actions/runs")
 
+    def test_total_response_byte_budget_is_enforced(self):
+        opener=FakeOpener([({"a":1},{}),({"b":2},{})])
+        client=collectors.ReadOnlyClient("github","x",max_total_bytes=12,opener=opener)
+        client.get_json("https://api.github.com/first")
+        with self.assertRaises(collectors.CollectionError):
+            client.get_json("https://api.github.com/second")
+
+    def test_token_header_injection_is_rejected(self):
+        with self.assertRaises(ValueError):
+            collectors.ReadOnlyClient("github","bad\\r\\nheader",opener=FakeOpener([]))
+
     def test_request_budget_is_enforced(self):
         client=collectors.ReadOnlyClient("github","x",max_requests=0,opener=FakeOpener([]))
         with self.assertRaises(collectors.CollectionError):
