@@ -10,6 +10,8 @@
     "project": {"type": "string", "minLength": 1},
     "pipeline_id": {"type": ["string", "integer"]},
     "job_id": {"type": ["string", "integer"]},
+    "attempt": {"type": ["string", "integer"]},
+    "retried": {"type": "boolean"},
     "commit_sha": {"type": "string"},
     "ref": {"type": "string"},
     "status": {"type": "string"},
