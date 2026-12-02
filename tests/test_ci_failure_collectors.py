@@ -48,6 +48,16 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(len(opener.urls),2)
         self.assertNotIn("test-token",str(result))
 
+    def test_github_collects_each_bounded_run_attempt(self):
+        opener=FakeOpener([
+            ({"workflow_runs":[{"id":4,"run_attempt":2,"head_sha":"deadbeef","conclusion":"failure"}]},{}),
+            ({"jobs":[{"id":8,"name":"unit-attempt-1","conclusion":"failure"}]},{}),
+            ({"jobs":[{"id":9,"name":"unit-attempt-2","conclusion":"failure"}]},{}),
+        ])
+        result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener))
+        self.assertEqual([r["attempt"] for r in result["records"]],[1,2])
+        self.assertEqual([r["job_id"] for r in result["records"]],["8","9"])
+
     def test_github_api_outage_is_unavailable_not_empty_success(self):
         opener=FakeOpener([collectors.urllib.error.HTTPError("https://api.github.com",503,"down",{},None)])
         result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener))
