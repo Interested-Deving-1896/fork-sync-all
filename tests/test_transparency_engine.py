@@ -44,6 +44,11 @@ class TransparencyTests(unittest.TestCase):
         result["outcome"] = "failure"
         self.assertFalse(ENGINE.verify(result))
 
+    def test_public_projection_tampering_is_detected(self):
+        result = ENGINE.normalize(sample())
+        result["public_projection"]["outcome"] = "forged"
+        self.assertFalse(ENGINE.verify(result))
+
     def test_unknown_disclosure_fails_closed(self):
         with self.assertRaises(ValueError):
             ENGINE.normalize(sample("automatic"))
