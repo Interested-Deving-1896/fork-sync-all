@@ -121,3 +121,9 @@ python3 scripts/xnulinux/reconcile-evidence.py --manifest /path/to/evidence-mani
 ```
 
 The collector fails closed if any required check is missing, stale, pending or failed; if the BDFS profile is only a candidate; if the KPort run is not from the expected workflow; or if the artifact provenance does not match the profile/source. It does not dispatch workflows or perform protected mutations. A token must be supplied through the GitHub Actions secret/environment configuration, never embedded in the manifest or repository.
+
+## Manual FSA collection workflow
+
+After a supported ARM64 host has produced an independently build-qualified BDFS profile and KPort has completed its profile-gated source-bundle workflow, the FSA `xnulinux Evidence Gate` workflow can be started with the exact three repository commits, the KPort workflow run ID, an operation ID, and the profile JSON. It downloads the named artifact from that run, verifies its SHA-256 sidecar, collects authenticated check-run evidence, reconciles the manifest, and uploads the resulting evidence manifest.
+
+Configure `SYNC_TOKEN` or `GH_TOKEN` as a GitHub Actions secret with read access to the three repositories and KPort Actions artifacts. The workflow falls back to `github.token`, but cross-repository artifact download may require the configured secret. No token is accepted as a workflow input or written to artifacts. The manual workflow fails closed when the profile is candidate-only or any exact-head check/run/artifact evidence is missing.
