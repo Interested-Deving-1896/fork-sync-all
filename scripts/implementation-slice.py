@@ -41,12 +41,18 @@ def validate_input(data: Any) -> list[str]:
     if not isinstance(data, dict):
         return ["input root must be a JSON object"]
     errors = _secret_errors(data)
+    allowed_root = {"schema_version", "objective", "slices"}
+    for field in sorted(set(data) - allowed_root):
+        errors.append(f"$.{field}: unknown field")
     if data.get("schema_version") != "1.0":
         errors.append("schema_version must be '1.0'")
     objective = data.get("objective")
     if not isinstance(objective, dict):
         errors.append("objective must be an object")
         objective = {}
+    allowed_objective = {"id", "statement", "source_ref", "constraints", "source_revision"}
+    for field in sorted(set(objective) - allowed_objective):
+        errors.append(f"objective.{field}: unknown field")
     for field in ("id", "statement", "source_ref"):
         if not _text(objective.get(field)):
             errors.append(f"objective.{field} must be a non-empty string")
@@ -67,6 +73,9 @@ def validate_input(data: Any) -> list[str]:
         if not isinstance(item, dict):
             errors.append(f"{prefix} must be an object")
             continue
+        allowed_slice = {"key", "title", "scope", "non_goals", "owner", "depends_on", "outputs", "acceptance", "tests", "evidence", "side_effect"}
+        for field in sorted(set(item) - allowed_slice):
+            errors.append(f"{prefix}.{field}: unknown field")
         key = item.get("key")
         if not _text(key) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{1,63}", key or ""):
             errors.append(f"{prefix}.key must be a stable lowercase key (2-64 characters)")
@@ -84,9 +93,13 @@ def validate_input(data: Any) -> list[str]:
         owner = item.get("owner")
         if not isinstance(owner, dict) or not _text(owner.get("domain")) or not _text(owner.get("repository")):
             errors.append(f"{prefix}.owner requires non-empty domain and repository")
+        elif set(owner) - {"domain", "repository"}:
+            errors.append(f"{prefix}.owner contains unknown fields")
         deps = item.get("depends_on")
         if not isinstance(deps, list) or not all(_text(x) for x in deps):
             errors.append(f"{prefix}.depends_on must be an array of slice keys")
+        elif len(deps) != len(set(deps)):
+            errors.append(f"{prefix}.depends_on entries must be unique")
         side_effect = item.get("side_effect", "read_only")
         if side_effect not in {"read_only", "local_write", "provider_write", "protected_mutation"}:
             errors.append(f"{prefix}.side_effect is invalid")
