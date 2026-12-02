@@ -69,6 +69,26 @@ A classification, policy result, advisory recommendation or successful API
 read never constitutes authorization. Unknown, stale, conflicting, incomplete
 or unavailable evidence remains unknown/hold. Skipped work is not success.
 
+## Static reference-resolution evidence
+
+The companion `scripts/fsa_consumer_reference_resolver.py` now provides a
+second, offline evidence layer for statically visible local references:
+
+- GitHub local reusable-workflow paths.
+- GitLab local/file include paths.
+- Literal shell `source` and `.` paths.
+- Repository-local Python imports.
+
+Its output distinguishes resolved edges from dynamic, missing, external-or-
+unresolved and unreadable references. It is not a runtime call graph and does
+not prove workflow/job reachability, authorization, or side effects. See
+`DOCS/fsa-consumer-reference-resolution-v1.md` and the deterministic tests.
+
+This narrows the manual search space but does not close the reconciliation
+gates. Remote/project/component includes, dynamic expressions, YAML semantics,
+shell control flow, import hooks, generated content and provider runtime
+behavior remain unresolved and must stay explicitly unknown/hold.
+
 ## Next reconciliation work
 
 - Run the v2 scanner against a checkout of the exact PR head and preserve its JSON
