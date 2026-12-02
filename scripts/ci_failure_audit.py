@@ -7,15 +7,15 @@ from pathlib import Path
 from typing import Any
 
 SECRET_PATTERNS = [
-    re.compile(r"(?i)(authorization\\s*:\\s*bearer\\s+)[^\\s,;]+"),
-    re.compile(r"(?i)(token|password|passwd|secret|api[_-]?key)(\\s*[=:]\\s*)['\\"]?[^\\s'\\"]+"),
+    re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s,;]+"),
+    re.compile(r"(?i)(token|password|passwd|secret|api[_-]?key)(\s*[=:]\s*)['\"]?[^\s'\"]+"),
     re.compile(r"(?i)gh[pousr]_[A-Za-z0-9]{20,}"),
     re.compile(r"(?i)github_pat_[A-Za-z0-9_]{20,}"),
     re.compile(r"(?i)glpat-[A-Za-z0-9_-]{16,}"),
     re.compile(r"(?i)xox[baprs]-[A-Za-z0-9-]{10,}"),
     re.compile(r"(?i)AKIA[0-9A-Z]{16}"),
-    re.compile(r"(?i)(aws_secret_access_key\\s*[=:]\\s*)[A-Za-z0-9/+=]{32,}"),
-    re.compile(r"(?i)eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}"),
+    re.compile(r"(?i)(aws_secret_access_key\s*[=:]\s*)[A-Za-z0-9/+=]{32,}"),
+    re.compile(r"(?i)eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
     re.compile(r"(?is)-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----.*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
 ]
 CLASSIFIERS = [
@@ -49,22 +49,20 @@ def classify(record: dict[str, Any]) -> tuple[str, float, str]:
     known_success = {"success", "successful"}
     known_failure = {"failure", "failed"}
     not_final = {"queued", "in_progress", "pending", "manual", "waiting", "requested"}
-    not_verified = {"skipped", "neutral", "action_required", "stale", "unknown", ""}
+    nonpassing = {"skipped", "neutral", "action_required", "stale"}
     cancelled = {"cancelled", "canceled", "cancelled_by_user", "timed_out"}
     if status in not_final or conclusion in not_final:
         return "not_verified", 1.0, "provider_state_not_final"
     if status in cancelled or conclusion in cancelled:
         return "timeout_or_cancellation", 0.95, "provider_state_cancellation"
-    if status in not_verified or conclusion in not_verified:
-        # An explicit failure still remains a failure even if one field is absent.
-        if status not in known_failure and conclusion not in known_failure:
-            return "not_verified", 1.0, "provider_state_missing_or_unrecognized"
+    if status in nonpassing or conclusion in nonpassing:
+        return "not_verified", 1.0, "provider_state_nonpassing"
     text = " ".join(str(record.get(k) or "") for k in ("failure_message", "logs_excerpt", "job_name", "step_name"))
-    for category, expression in CLASSIFIERS:
-        if re.search(expression, text): return category, 0.85, "deterministic_signature"
-    if conclusion in known_failure or status in known_failure:
+    if status in known_failure or conclusion in known_failure:
+        for category, expression in CLASSIFIERS:
+            if re.search(expression, text): return category, 0.85, "deterministic_signature"
         return "unknown_or_mixed", 0.35, "failure_without_recognized_signature"
-    if conclusion in known_success or status in known_success:
+    if status in known_success or conclusion in known_success:
         return "not_a_failure", 1.0, "provider_state_success"
     return "not_verified", 1.0, "no_explicit_terminal_result"
 
@@ -99,7 +97,7 @@ def normalize_record(raw: dict[str, Any]) -> dict[str, Any]:
 def incident_key(record: dict[str, Any]) -> str:
     identity = "|".join((record["provider"], record["project"], record["commit_sha"],
         record["job_name"], record["failure_class"],
-        re.sub(r"\\s+", " ", record["failure_message"].strip().lower())[:240]))
+        re.sub(r"\s+", " ", record["failure_message"].strip().lower())[:240]))
     return hashlib.sha256(identity.encode()).hexdigest()[:20]
 
 def audit(payload: dict[str, Any]) -> dict[str, Any]:
@@ -131,7 +129,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         raw = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8")
-        rendered = json.dumps(audit(json.loads(raw)), indent=2, sort_keys=True) + "\\n"
+        rendered = json.dumps(audit(json.loads(raw)), indent=2, sort_keys=True) + "\n"
         if args.output: Path(args.output).write_text(rendered, encoding="utf-8")
         else: sys.stdout.write(rendered)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
