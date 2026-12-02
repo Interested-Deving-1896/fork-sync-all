@@ -157,7 +157,8 @@ setup_monorepo() {
       fi
       gh_api POST "$create_endpoint" -d "{\"name\":\"${MONOREPO_NAME}\",\"private\":${MONOREPO_PRIVATE},\"auto_init\":true}" > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
       sleep 3
-    fi    MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
+    fi
+    MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
     local auth_url="https://${GH_TOKEN}@github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
   fi
