@@ -76,7 +76,9 @@ never place them in command-line arguments or reports):
 - GitLab: `GITLAB_TOKEN=... python3 scripts/ci_failure_collectors.py --provider gitlab --project group/project`
 
 The collector caps response bodies at 2 MiB, pagination at three pages, run
-count at 30, requests at 100, and request timeout at 15 seconds. It refuses
+count at 30, GitHub attempts per run at five (most recent attempts), requests
+at 100, and request timeout at 15 seconds. Earlier attempt history beyond that
+cap is explicitly reported as partial. It refuses
 cross-host URLs and redirects, does not retry, and records unavailable or
 truncated evidence explicitly. GitHub raw logs are intentionally not fetched;
 GitLab test-report failures are collected where the API exposes them. Missing
