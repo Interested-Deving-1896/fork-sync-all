@@ -212,6 +212,15 @@ prepare_source_repo() {
     git -C "$work_dir" lfs fsck || { warn "  LFS integrity check failed for ${url}"; return 1; }
   fi
 
+  # Capture the actual default branch before git-filter-repo removes origin metadata.
+  local source_default_branch
+  source_default_branch=$(git -C "$work_dir" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || true)
+  if [[ -z "$source_default_branch" ]]; then
+    source_default_branch=$(git -C "$work_dir" branch --show-current 2>/dev/null || true)
+  fi
+  [[ -n "$source_default_branch" ]] || { warn "  Could not determine default branch for ${url}"; return 1; }
+  printf '%s\\n' "$source_default_branch" > "${work_dir}.default-branch" || { warn "  Could not persist source branch metadata for ${url}"; return 1; }
+
   # Prefix tags to avoid collisions
   if [[ "$PREFIX_TAGS" == "true" ]]; then
     local safe_subdir="${subdir//\//-}"
@@ -224,10 +233,13 @@ prepare_source_repo() {
 
   # Rewrite history: move all files under subdir/
   info "  Rewriting history into ${subdir}/ ..."
-  git -C "$work_dir" filter-repo \
+  if ! git -C "$work_dir" filter-repo \
     --to-subdirectory-filter "$subdir" \
     --force \
-    2>&1 | tail -3
+    2>&1 | tail -3; then
+    warn "  History rewrite failed for ${url}; refusing to use an unfiltered source tree"
+    return 1
+  fi
 
   return 0
 }
@@ -264,6 +276,8 @@ nparent_merge() {
     warn "No valid source commits found for N-parent merge"
     return 1
   fi
+
+  [[ "$remote_idx" -eq "${#source_dirs[@]}" ]] || { warn "N-parent preflight did not fetch every source; refusing incomplete composition"; return 1; }
 
   local mono_head
   mono_head=$(git -C "$mono_dir" rev-parse HEAD 2>/dev/null || echo "")
@@ -353,7 +367,7 @@ nparent_merge() {
 # ── Sequential merge ──────────────────────────────────────────────────────────
 
 sequential_merge() {
-  local mono_dir="$1" src_dir="$2" subdir="$3" url="$4"
+  local mono_dir="$1" src_dir="$2" subdir="$3" url="$4" src_branch="$5"
 
   local remote_name
   remote_name="src-$(echo "$subdir" | tr '/' '-')"
@@ -362,8 +376,7 @@ sequential_merge() {
     || git -C "$mono_dir" remote set-url "$remote_name" "$src_dir"
   git -C "$mono_dir" fetch "$remote_name" --tags || { warn "  Fetch failed for ${url}"; return 1; }
 
-  local src_branch
-  src_branch=$(detect_default_branch "$src_dir")
+  [[ -n "$src_branch" ]] || { warn "  Missing captured source default branch for ${url}"; return 1; }
   local dest_branch
   dest_branch=$(map_branch "$src_branch")
 
@@ -399,8 +412,6 @@ trap 'rm -rf "${workspace}"' EXIT
 mono_dir="${workspace}/monorepo"
 mkdir -p "$mono_dir"
 
-setup_monorepo "$mono_dir"
-
 # Parse REPOS input: each entry is "url subdir" (one per line or space-separated)
 declare -a repo_entries=()
 while IFS= read -r line; do
@@ -425,6 +436,11 @@ while IFS= read -r line; do
 done < <(echo "$REPOS")
 
 total=${#urls[@]}
+(( total > 0 )) || error "No valid source repository entries were supplied; refusing destination creation"
+
+# Validate and prepare the destination only after source input is known to be non-empty.
+setup_monorepo "$mono_dir"
+
 info "Merging ${total} repos into monorepo ..."
 echo ""
 
@@ -448,7 +464,7 @@ for (( idx=0; idx<total; idx++ )); do
   src_dirs+=("$src_dir")
 
   if [[ "$NPARENT" != "true" ]]; then
-    if sequential_merge "$mono_dir" "$src_dir" "$subdir" "$url"; then
+    if sequential_merge "$mono_dir" "$src_dir" "$subdir" "$url" "$(cat "${src_dir}.default-branch" 2>/dev/null)"; then
       (( merged++ ))
     else
       (( failed++ ))
