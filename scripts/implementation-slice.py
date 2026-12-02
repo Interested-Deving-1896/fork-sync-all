@@ -41,7 +41,7 @@ def validate_input(data: Any) -> list[str]:
     if not isinstance(data, dict):
         return ["input root must be a JSON object"]
     errors = _secret_errors(data)
-    allowed_root = {"schema_version", "objective", "slices"}
+    allowed_root = {"schema_version", "objective", "slices", "extensions"}
     for field in sorted(set(data) - allowed_root):
         errors.append(f"$.{field}: unknown field")
     if data.get("schema_version") != "1.0":
@@ -50,7 +50,7 @@ def validate_input(data: Any) -> list[str]:
     if not isinstance(objective, dict):
         errors.append("objective must be an object")
         objective = {}
-    allowed_objective = {"id", "statement", "source_ref", "constraints", "source_revision"}
+    allowed_objective = {"id", "statement", "source_ref", "constraints", "source_revision", "extensions"}
     for field in sorted(set(objective) - allowed_objective):
         errors.append(f"objective.{field}: unknown field")
     for field in ("id", "statement", "source_ref"):
@@ -73,7 +73,7 @@ def validate_input(data: Any) -> list[str]:
         if not isinstance(item, dict):
             errors.append(f"{prefix} must be an object")
             continue
-        allowed_slice = {"key", "title", "scope", "non_goals", "owner", "depends_on", "outputs", "acceptance", "tests", "evidence", "side_effect"}
+        allowed_slice = {"key", "title", "scope", "non_goals", "owner", "depends_on", "outputs", "acceptance", "tests", "evidence", "side_effect", "extensions"}
         for field in sorted(set(item) - allowed_slice):
             errors.append(f"{prefix}.{field}: unknown field")
         key = item.get("key")
@@ -93,7 +93,7 @@ def validate_input(data: Any) -> list[str]:
         owner = item.get("owner")
         if not isinstance(owner, dict) or not _text(owner.get("domain")) or not _text(owner.get("repository")):
             errors.append(f"{prefix}.owner requires non-empty domain and repository")
-        elif set(owner) - {"domain", "repository"}:
+        elif set(owner) - {"domain", "repository", "extensions"}:
             errors.append(f"{prefix}.owner contains unknown fields")
         deps = item.get("depends_on")
         if not isinstance(deps, list) or not all(_text(x) for x in deps):
@@ -162,7 +162,7 @@ def build_plan(data: dict[str, Any]) -> dict[str, Any]:
             "evidence": item["evidence"],
             "side_effect": item.get("side_effect", "read_only"),
             "lifecycle": "proposed",
-            "implementation_ready": True
+            "contract_validated": True
         })
     canonical = json.dumps(items, sort_keys=True, separators=(",", ":"))
     return {
