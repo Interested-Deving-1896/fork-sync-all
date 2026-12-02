@@ -51,6 +51,7 @@ def normalize(event):
         "event_type": text(event.get("event_type"), "event_type", True),
         "actor_type": text(actor.get("type"), "actor.type", True),
         "actor_ref": text(actor.get("ref"), "actor.ref"),
+        "actor_public_ref": text(actor.get("public_ref"), "actor.public_ref"),
         "scope": {
             "type": text(scope.get("type"), "scope.type", True),
             "ref": text(scope.get("ref"), "scope.ref", True),
@@ -65,7 +66,7 @@ def normalize(event):
     record["publicly_disclosable"] = disclosure == "public"
     if disclosure == "public":
         projection = {key: record[key] for key in (
-            "event_id", "occurred_at", "event_type", "actor_type", "actor_ref",
+            "event_id", "occurred_at", "event_type", "actor_type", "actor_public_ref",
             "scope", "outcome", "source_ref"
         ) if record.get(key) is not None}
         projection["record_digest"] = record["record_digest"]
