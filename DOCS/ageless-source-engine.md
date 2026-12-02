@@ -16,6 +16,31 @@ The Ageless Source Engine provides a governed FSA integration for:
 
 It is a specialist capability, not a new orchestrator, package authority, legal authority, source-of-truth authority, or release system. It must eventually consume the canonical engine manifest under #1168 and workflow-binding contract under #1175. This implementation slice creates neither a parallel registry nor an operational workflow binding.
 
+## Source-family reconnaissance (observed 2026-12-02)
+
+The following are the default-branch heads observed during this review. They are useful audit pins, not a guarantee that the branches will remain at these revisions:
+
+| Repository | Default branch | Observed commit | GitHub fork parent |
+|---|---|---|---|
+| `agelesslinux.org` | `main` | `89ccc18b841e6880a8383054ce52fac33d789d73` | `agelesslinux/agelesslinux.org` |
+| `agelesslinux.github.io` | `main` | `7cef6dc5fb71a1015bdd3becd268fe8074ce7f15` | `agelesslinux/agelesslinux.github.io` |
+| `agelesslinux` | `main` | `1e1b00f45d494a41412403e9e909b0cc737bc2ae` | `agelesslinux/agelesslinux` |
+| `store.agelesslinux.org` | `master` | `ab16d1793a91f9e916ea564bcf61e9eb0eea35a6` | `agelesslinux/store.agelesslinux.org` |
+
+GitHub repository metadata reports all four user-owned repositories as forks of the listed organization repositories. This is provider metadata observed at review time; the engine still needs an authenticated, revision-bound lineage evidence adapter before treating it as a durable proof record.
+
+No root `LICENSE`, `LICENCE`, or `COPYING` file was found in the four inspected repository trees, and GitHub's repository metadata did not identify a license. The implementation's `become-ageless.sh` header declares `SPDX-License-Identifier: Unlicense`, but that file header does not establish licensing for the entire multi-repository family. Treat the family license state as unresolved pending explicit per-repository review; do not infer a license from the fork relationship.
+
+Observed source/build details:
+
+- `agelesslinux` contains `build.sh`, `lib/`, `data/`, and `test/`. Its `build.sh` concatenates `lib/*.sh` into `become-ageless.sh` and marks the generated file executable. The tree includes `test/test-distros.sh`, `test/run-in-container.sh`, `test/stubs.sh`, and `data/test_lookup.py`. These are candidate test/build entrypoints, not executed or validated by this review.
+- The current `become-ageless.sh` contains operations that rewrite `/etc/os-release` and `/etc/lsb-release`, manage backups, inspect user-database state and install/configure system components. It is privileged, potentially destructive OS-conversion code and must never be executed by the read-only source adapter or generic CI.
+- `store.agelesslinux.org` has `ageless_publish.py`, `store.json`, `packages/`, and `ROADMAP.md`. The roadmap describes a signed catalog and package SHA-256 verification with minisign/Ed25519. The publisher exposes build, sign, verify, add and revoke commands and reads the signing-key path from `AGELESS_STORE_KEY`. Signing, package mutation and publication must remain outside this engine's current execution scope.
+- The observed Store `store.json` is signer/configuration metadata; the roadmap describes a catalog document separately. The adapter must not confuse the two formats.
+- The two website repositories expose static HTML/CSS and content directories; no root license file or obvious automated build/test manifest was found in the inspected trees.
+
+These findings strengthen the need for separate safe source inspection and isolated test contracts. They do not authorize running any of the scripts or interpreting the site's legal statements as independently established law.
+
 ## Current implementation slice
 
 `scripts/ageless-source.py` validates and analyzes a caller-captured JSON snapshot offline. The versioned input contract is `schema/ageless-source.schema.json`; focused tests are in `tests/test_ageless_source.py`.
