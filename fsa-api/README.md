@@ -322,3 +322,15 @@ To use UAA in your own repo:
 
 `fsa-api/scripts/scaffold-consumer.sh` generates the boilerplate automatically.
 `fsa-api/core/` is the reference implementation for how to extend UAA.
+
+
+### Auditable Open Public Transparency Engine
+
+The preview engine is available as an offline CLI operation; it is intentionally not exposed as an HTTP route while route-level authentication and authorization remain unverified.
+
+```bash
+printf '%s\\n' '{"event_id":"run:123","occurred_at":"2026-12-02T16:00:00Z","event_type":"workflow.completed","actor":{"type":"automation"},"scope":{"type":"repository","ref":"owner/project"},"outcome":"success","disclosure":"restricted"}' \\
+  | bash fsa-api/core/adapters/transparency/normalize.sh
+```
+
+It produces a normalized record with a SHA-256 digest and an allowlisted public projection only when `disclosure` is explicitly `public`. Restricted, confidential, and secret records have no public projection. Digest verification is available with `--verify`. The digest detects changes; it is not a signature, trusted timestamp, proof of identity, or immutable storage. Event collection, persistence, retention, approvals, publication, and public HTTP routes are not implemented. See [engine design and limitations](../DOCS/auditable-open-public-transparency-engine.md).
