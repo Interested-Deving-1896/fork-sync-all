@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Collect authenticated exact-head GitHub checks and a KPort source artifact into an FSA manifest."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import tarfile
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+API_ROOT = "https://api.github.com"
+LOGICAL_REPOS = ("xnulinux", "bdfs", "kport")
+SHA40 = re.compile(r"^[0-9a-f]{40}$")
+
+
+class EvidenceError(RuntimeError):
+    """Raised when provider evidence is missing, stale or inconsistent."""
+
+
+def github_api_get(path: str, token: str) -> dict:
+    request = urllib.request.Request(
+        API_ROOT + path,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "FSA-xnulinux-evidence-collector",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise EvidenceError(f"GitHub API request failed for {path}: {exc}") from exc
+
+
+def load_artifact_provenance(artifact_path: Path) -> tuple[dict, str]:
+    raw = artifact_path.read_bytes()
+    try:
+        with tarfile.open(artifact_path, mode="r:gz") as archive:
+            member = archive.getmember("xnulinux-build-provenance.json")
+            stream = archive.extractfile(member)
+            if stream is None:
+                raise EvidenceError("source bundle provenance entry is not a regular file")
+            provenance = json.loads(stream.read().decode("utf-8"))
+    except (OSError, KeyError, tarfile.TarError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise EvidenceError(f"cannot read KPort source bundle provenance: {exc}") from exc
+    if provenance.get("artifact_type") != "xnulinux-source-bundle":
+        raise EvidenceError("KPort artifact is not an xnulinux source bundle")
+    return provenance, hashlib.sha256(raw).hexdigest()
+
+
+def collect_manifest(
+    *,
+    operation_id: str,
+    repositories: dict,
+    required_checks: dict,
+    xnulinux_commit: str,
+    bdfs_commit: str,
+    kport_commit: str,
+    kport_run_id: int,
+    profile_path: Path,
+    artifact_path: Path,
+    token: str,
+    api_get=github_api_get,
+) -> dict:
+    commits = {
+        "xnulinux": xnulinux_commit,
+        "bdfs": bdfs_commit,
+        "kport": kport_commit,
+    }
+    if not operation_id.strip():
+        raise EvidenceError("operation_id is required")
+    if not token:
+        raise EvidenceError("a GitHub token is required")
+    for name, sha in commits.items():
+        if not SHA40.fullmatch(sha):
+            raise EvidenceError(f"{name}: commit must be a full lowercase 40-character Git SHA")
+        if not isinstance(repositories.get(name), str) or "/" not in repositories[name]:
+            raise EvidenceError(f"{name}: repository must be owner/name")
+        if not isinstance(required_checks.get(name), list) or not required_checks[name]:
+            raise EvidenceError(f"{name}: at least one required check name must be configured")
+
+    profile_raw = profile_path.read_text(encoding="utf-8")
+    profile_document = json.loads(profile_raw)
+    profile_digest = hashlib.sha256(profile_raw.encode("utf-8")).hexdigest()
+    if profile_document.get("xnulinux", {}).get("source_revision") != xnulinux_commit:
+        raise EvidenceError("BDFS profile source revision does not match the exact xnulinux commit")
+    if profile_document.get("schema_version") != "1.0.0":
+        raise EvidenceError("unsupported BDFS capability schema version")
+
+    records = {}
+    for name in LOGICAL_REPOS:
+        repository = repositories[name]
+        sha = commits[name]
+        response = api_get(
+            f"/repos/{repository}/commits/{sha}/check-runs?per_page=100",
+            token,
+        )
+        available = response.get("check_runs", [])
+        selected = []
+        for required_name in required_checks[name]:
+            matches = [
+                check for check in available
+                if check.get("name") == required_name and check.get("head_sha") == sha
+            ]
+            successful = next((
+                check for check in matches
+                if check.get("status") == "completed" and check.get("conclusion") == "success"
+            ), None)
+            if successful is None:
+                raise EvidenceError(
+                    f"{name}: required check {required_name!r} is missing, pending, failed or bound to another SHA"
+                )
+            selected.append({
+                "name": required_name,
+                "status": successful["status"],
+                "conclusion": successful["conclusion"],
+                "head_sha": successful["head_sha"],
+            })
+        records[name] = {"commit": sha, "checks": selected}
+
+    kport_repository = repositories["kport"]
+    run = api_get(f"/repos/{kport_repository}/actions/runs/{kport_run_id}", token)
+    if run.get("head_sha") != kport_commit:
+        raise EvidenceError("KPort workflow run head_sha does not match the requested KPort commit")
+    if run.get("status") != "completed" or run.get("conclusion") != "success":
+        raise EvidenceError("KPort source-bundle workflow run is not completed successfully")
+
+    provenance, artifact_digest = load_artifact_provenance(artifact_path)
+    expected_kernel = profile_document.get("host", {}).get("kernel_release")
+    if provenance.get("source_revision") != xnulinux_commit:
+        raise EvidenceError("KPort artifact source revision does not match xnulinux commit")
+    if provenance.get("profile_sha256") != profile_digest:
+        raise EvidenceError("KPort artifact was built against a different BDFS profile digest")
+    if provenance.get("kernel_release") != expected_kernel:
+        raise EvidenceError("KPort artifact kernel release does not match the BDFS profile")
+
+    records["bdfs"]["profile"] = {
+        "profile_json": profile_raw,
+        "profile_digest": profile_digest,
+    }
+    records["kport"]["artifact"] = {
+        "source_revision": provenance["source_revision"],
+        "profile_digest": provenance["profile_sha256"],
+        "kernel_release": provenance["kernel_release"],
+        "artifact_digest": artifact_digest,
+    }
+    return {"operation_id": operation_id, "repositories": records}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--operation-id", required=True)
+    parser.add_argument("--repositories", type=Path, required=True, help="JSON mapping for xnulinux, bdfs and kport")
+    parser.add_argument("--required-checks", type=Path, required=True, help="JSON mapping of required check names")
+    parser.add_argument("--xnulinux-commit", required=True)
+    parser.add_argument("--bdfs-commit", required=True)
+    parser.add_argument("--kport-commit", required=True)
+    parser.add_argument("--kport-run-id", type=int, required=True)
+    parser.add_argument("--profile-json", type=Path, required=True)
+    parser.add_argument("--artifact-bundle", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    try:
+        manifest = collect_manifest(
+            operation_id=args.operation_id,
+            repositories=json.loads(args.repositories.read_text(encoding="utf-8")),
+            required_checks=json.loads(args.required_checks.read_text(encoding="utf-8")),
+            xnulinux_commit=args.xnulinux_commit,
+            bdfs_commit=args.bdfs_commit,
+            kport_commit=args.kport_commit,
+            kport_run_id=args.kport_run_id,
+            profile_path=args.profile_json,
+            artifact_path=args.artifact_bundle,
+            token=token,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except (OSError, ValueError, KeyError, json.JSONDecodeError, EvidenceError) as exc:
+        print(f"[fsa-xnulinux][blocked] {exc}", file=sys.stderr)
+        return 1
+    print(f"[fsa-xnulinux] authenticated exact-head evidence written to {args.output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
