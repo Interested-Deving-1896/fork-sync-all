@@ -219,7 +219,7 @@ prepare_source_repo() {
     source_default_branch=$(git -C "$work_dir" branch --show-current 2>/dev/null || true)
   fi
   [[ -n "$source_default_branch" ]] || { warn "  Could not determine default branch for ${url}"; return 1; }
-  printf '%s\\n' "$source_default_branch" > "${work_dir}.default-branch" || { warn "  Could not persist source branch metadata for ${url}"; return 1; }
+  printf '%s\n' "$source_default_branch" > "${work_dir}.default-branch" || { warn "  Could not persist source branch metadata for ${url}"; return 1; }
 
   # Prefix tags to avoid collisions
   if [[ "$PREFIX_TAGS" == "true" ]]; then
