@@ -9,7 +9,7 @@
     "engine_id": "auditable-open-public-transparency",
     "contract_version": "1.0.0",
     "integration": "review-based pinned UAAPI consumer sync; no runtime activation implied",
-    "revision": "b4ca3851c4ece59b23431db7b637bbe90e981b4e",
+    "revision": "1cc1e0d7a5bdb7d5e49c7aedf79830b1c1657af2",
     "revision_status": "proposed-PR-head; refresh to UAAPI merge commit before release"
   },
   "operations": [
