@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests for FSA endpoint and authorization engine slices."""
-import importlib.util, pathlib, unittest
+import importlib.util, json, pathlib, unittest
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def load(name,path):
  spec=importlib.util.spec_from_file_location(name,ROOT/path); mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); return mod
@@ -20,6 +20,13 @@ class EndpointTests(unittest.TestCase):
   with self.assertRaises(ValueError): END.validate_endpoint({**EP,"handler":"exec"})
  def test_duplicate_descriptors_rejected(self):
   with self.assertRaises(ValueError): END.normalize_endpoint_catalog([EP,EP])
+ def test_contract_schemas_parse_and_are_strict(self):
+  for name in ("endpoint-catalog.schema.json","authorization-request.schema.json","authorization-decision.schema.json"):
+   schema=json.loads((ROOT/"fsa-api/core/contracts"/name).read_text())
+   self.assertFalse(schema.get("additionalProperties",True))
+  endpoint_schema=json.loads((ROOT/"fsa-api/core/contracts/endpoint-catalog.schema.json").read_text())
+  self.assertIn("allOf",endpoint_schema["$defs"]["endpoint"])
+
 class AuthorizationTests(unittest.TestCase):
  def test_verified_explicit_allow(self): self.assertEqual(AUTH.evaluate_authorization(POL,REQ)["reason"],"explicit_allow")
  def test_default_deny(self): self.assertEqual(AUTH.evaluate_authorization({**POL,"rules":[]},REQ)["reason"],"default_deny")
