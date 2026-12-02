@@ -1,0 +1,25 @@
+{
+  "repositories": {
+    "xnulinux": "Interested-Deving-1896/xnulinux",
+    "bdfs": "Interested-Deving-1896/btrfs-dwarfs-framework",
+    "kport": "Interested-Deving-1896/KPort"
+  },
+  "required_checks": {
+    "xnulinux": [
+      "Read-only host profile tests",
+      "build",
+      "spdx"
+    ],
+    "bdfs": [
+      "Unit Tests",
+      "Profile Validation",
+      "ShellCheck",
+      "FHE-DTE Contracts"
+    ],
+    "kport": [
+      "Capability gate regression tests",
+      "Profile gate and source bundle tests",
+      "CI Required"
+    ]
+  }
+}
