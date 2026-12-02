@@ -16,7 +16,7 @@ def sample(disclosure="public"):
         "event_id": "workflow:123",
         "occurred_at": "2026-12-02T16:00:00Z",
         "event_type": "workflow.completed",
-        "actor": {"type": "automation", "ref": "github-actions"},
+        "actor": {"type": "automation", "ref": "internal-actor-42", "public_ref": "automation-bot"},
         "scope": {"type": "repository", "ref": "owner/project"},
         "outcome": "success",
         "disclosure": disclosure,
@@ -29,6 +29,8 @@ class TransparencyTests(unittest.TestCase):
         result = ENGINE.normalize(sample())
         self.assertTrue(result["publicly_disclosable"])
         self.assertNotIn("private_blob", str(result["public_projection"]))
+        self.assertNotIn("internal-actor-42", str(result["public_projection"]))
+        self.assertEqual(result["public_projection"]["actor_public_ref"], "automation-bot")
         self.assertTrue(ENGINE.verify(result))
 
     def test_non_public_record_has_no_projection(self):
