@@ -74,6 +74,25 @@ class CollectorTests(unittest.TestCase):
         result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener),max_pages=2)
         self.assertEqual(result["transport_status"],"partial")
 
+    def test_no_github_jobs_keeps_evidence_partial(self):
+        opener=FakeOpener([
+            ({"workflow_runs":[{"id":4,"head_sha":"deadbeef","conclusion":"failure"}]},{}),
+            ({"jobs":[]},{}),
+        ])
+        result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener))
+        self.assertEqual(result["transport_status"],"partial")
+        self.assertFalse(result["records"][0]["evidence_complete"])
+
+    def test_no_gitlab_jobs_keeps_evidence_partial(self):
+        opener=FakeOpener([
+            ([{"id":12,"sha":"cafebabe","ref":"main","status":"failed"}],{}),
+            ([],{}),
+            ({"test_suites":[]},{}),
+        ])
+        result=collectors.collect_gitlab("g/p",collectors.ReadOnlyClient("gitlab","x",opener=opener))
+        self.assertEqual(result["transport_status"],"partial")
+        self.assertTrue(all(not r["evidence_complete"] for r in result["records"]))
+
     def test_partial_job_collection_propagates_to_collection_state(self):
         opener=FakeOpener([
             ({"workflow_runs":[{"id":4,"head_sha":"deadbeef","conclusion":"failure"}]},{}),
