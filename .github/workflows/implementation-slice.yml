@@ -24,3 +24,5 @@ jobs:
         run: python3 -m json.tool schema/implementation-slice.schema.json > /dev/null
       - name: Run focused offline tests
         run: python3 -m unittest discover -s tests -p 'test_implementation_slices.py' -v
+
+# Keep the focused contract suite dependency-free and runnable on a clean Python runner.
