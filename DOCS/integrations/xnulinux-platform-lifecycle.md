@@ -63,3 +63,14 @@ A repeated workflow dispatch is not proof of progress. Compare the operation ID,
 ## Completion criteria
 
 The integration is complete only when schema validation, consumer reconciliation, reproducible build metadata, protected dispatch authorization, evidence readback, failure/recovery behavior, and profile promotion tests are wired and passing. Documentation or a successful workflow dispatch alone does not establish hardware support.
+
+## Initial executable integration delivered
+
+The current implementation PR set now includes:
+
+- BDFS-owned JSON Schema validation for xnulinux capability profiles, with regression tests and CI profile validation.
+- xnulinux's read-only `scripts/xnulinux-host-profile.py`, which emits a source-revision-bound candidate profile without privileged operations.
+- KPort's `scripts/xnulinux-profile-gate.py`, which rejects candidate-only profiles, stale source revisions, kernel-release mismatches, missing CPU features, unavailable headers, and page-size mismatches before a profile-specific build attempt.
+- Dedicated regression workflows for the xnulinux inventory helper and KPort build gate.
+
+FSA remains the coordinating layer. It must consume the immutable commit/profile/evidence references produced by those repositories and must not upgrade a profile state based only on a successful inventory or build-gate invocation. The next FSA automation increment is a bounded consumer-reconciliation workflow that reads the exact PR head SHAs and required-check conclusions from all three repositories, records a single operation ID, and stops on missing, stale, failed, or mismatched evidence. It must not dispatch privileged or live host operations as part of ordinary PR validation.
