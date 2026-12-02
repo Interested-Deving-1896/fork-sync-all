@@ -31,7 +31,7 @@ def adapt_github_run(run: dict[str, Any] | None, jobs: list[dict[str, Any]] | No
         })
     if not records:
         records.append({
-            "provider":"github","project":project,"pipeline_id":run.get("id"),
+            "provider":"github","project":project,"pipeline_id":run.get("id"),"attempt":run.get("run_attempt") or 1,
             "commit_sha":run.get("head_sha",""),"ref":run.get("head_branch",""),
             "status":run.get("status","unknown"),"conclusion":run.get("conclusion",""),
             "source_url":run.get("html_url",""),"transport_status":transport_status,
