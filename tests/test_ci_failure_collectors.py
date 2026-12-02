@@ -74,11 +74,30 @@ class CollectorTests(unittest.TestCase):
         result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener),max_pages=2)
         self.assertEqual(result["transport_status"],"partial")
 
+    def test_partial_job_collection_propagates_to_collection_state(self):
+        opener=FakeOpener([
+            ({"workflow_runs":[{"id":4,"head_sha":"deadbeef","conclusion":"failure"}]},{}),
+            collectors.urllib.error.HTTPError("https://api.github.com",503,"down",{},None),
+        ])
+        result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener))
+        self.assertEqual(result["transport_status"],"partial")
+        self.assertEqual(result["records"][0]["transport_status"],"partial")
+
     def test_redirect_is_not_followed(self):
         opener=FakeOpener([collectors.urllib.error.HTTPError("https://api.github.com",302,"redirect",{"Location":"https://evil.example"},None)])
         result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener))
         self.assertEqual(result["transport_status"],"unavailable")
         self.assertEqual(len(opener.urls),1)
+
+    def test_gitlab_test_report_failure_marks_collection_partial(self):
+        opener=FakeOpener([
+            ([{"id":12,"sha":"cafebabe","ref":"main","status":"failed"}],{}),
+            ([{"id":3,"name":"tests","status":"failed"}],{}),
+            collectors.urllib.error.HTTPError("https://gitlab.com",404,"missing",{},None),
+        ])
+        result=collectors.collect_gitlab("g/p",collectors.ReadOnlyClient("gitlab","x",opener=opener))
+        self.assertEqual(result["transport_status"],"partial")
+        self.assertTrue(all(r["transport_status"]=="partial" for r in result["records"]))
 
     def test_collector_redacts_test_report_failure_text_before_return(self):
         secret="TOKEN=ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890"
