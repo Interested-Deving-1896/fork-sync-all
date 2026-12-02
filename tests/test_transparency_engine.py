@@ -44,6 +44,11 @@ class TransparencyTests(unittest.TestCase):
         result["outcome"] = "failure"
         self.assertFalse(ENGINE.verify(result))
 
+    def test_withheld_field_manifest_tampering_is_detected(self):
+        result = ENGINE.normalize(sample())
+        result["withheld_input_fields"] = []
+        self.assertFalse(ENGINE.verify(result))
+
     def test_public_projection_tampering_is_detected(self):
         result = ENGINE.normalize(sample())
         result["public_projection"]["outcome"] = "forged"
