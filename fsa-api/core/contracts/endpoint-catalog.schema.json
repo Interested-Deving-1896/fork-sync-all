@@ -1,0 +1,9 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema","title":"FSA Endpoint Catalog","type":"object","additionalProperties":false,"required":["endpoints"],
+ "properties":{"schema_version":{"const":"1.0.0"},"endpoints":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["endpoint_id","version","method","path","state","exposure","auth"],"properties":{
+ "endpoint_id":{"type":"string","pattern":"^[a-z][a-z0-9-]{1,62}$"},"version":{"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},"method":{"enum":["GET","HEAD","POST","PUT","PATCH","DELETE","OPTIONS"]},
+ "path":{"type":"string","pattern":"^/(?:[A-Za-z0-9._~-]+|\\{[a-z][a-z0-9_]*\\})(?:/(?:[A-Za-z0-9._~-]+|\\{[a-z][a-z0-9_]*\\}))*$"},
+ "state":{"enum":["draft","active","deprecated","disabled"]},"exposure":{"enum":["internal","partner","public"]},
+ "auth":{"type":"object","additionalProperties":false,"required":["required","policy_ref"],"properties":{"required":{"type":"boolean"},"policy_ref":{"type":["string","null"]}}}
+ }}}}
+}
