@@ -106,6 +106,122 @@ def validate(data: object) -> list[str]:
     scan(data)
     return errors
 
+
+RESPONSE_STATUSES = {"supported", "partial", "adapter-required", "unsupported", "blocked"}
+RESPONSE_FIELDS = {"schema_version", "request_id", "correlation_id", "overall_status", "targets", "execution"}
+RESPONSE_TARGET_FIELDS = {"target_id", "status", "limitations", "evidence_refs", "plan_ref", "build_ref", "verification_ref", "artifact_ref"}
+RESPONSE_EXECUTION = {
+    "mode": "dry_run", "checkout_performed": False, "build_performed": False,
+    "sign_performed": False, "publish_performed": False,
+    "namespace_promotion_performed": False, "device_activation_performed": False,
+}
+
+def validate_response(data: object, request: object | None = None) -> list[str]:
+    """Validate a BDFS response and, when supplied, bind it to its exact request.
+
+    This is an offline contract check, not proof that evidence references are genuine.
+    """
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["response must be a JSON object"]
+    unknown = set(data) - RESPONSE_FIELDS
+    missing = RESPONSE_FIELDS - set(data)
+    if unknown:
+        errors.append("unknown response fields: " + ", ".join(sorted(unknown)))
+    if missing:
+        errors.append("missing response fields: " + ", ".join(sorted(missing)))
+    if data.get("schema_version") != "1.0":
+        errors.append("response.schema_version must be 1.0")
+    for key in ("request_id", "correlation_id"):
+        value = data.get(key)
+        if not isinstance(value, str) or not 8 <= len(value) <= 128:
+            errors.append(f"response.{key} must be a string of 8-128 characters")
+    if data.get("overall_status") not in RESPONSE_STATUSES:
+        errors.append("response.overall_status is invalid")
+    targets = data.get("targets")
+    target_ids: list[str] = []
+    target_statuses: list[str] = []
+    if not isinstance(targets, list) or not targets:
+        errors.append("response.targets must be a non-empty array")
+    else:
+        for index, target in enumerate(targets):
+            prefix = f"response.targets[{index}]"
+            if not isinstance(target, dict):
+                errors.append(f"{prefix} must be an object")
+                continue
+            unknown_target = set(target) - RESPONSE_TARGET_FIELDS
+            if unknown_target:
+                errors.append(f"{prefix} has unknown fields: " + ", ".join(sorted(unknown_target)))
+            for key in ("target_id", "status", "limitations", "evidence_refs"):
+                if key not in target:
+                    errors.append(f"{prefix}.{key} is required")
+            target_id = target.get("target_id")
+            if not isinstance(target_id, str) or not target_id.strip():
+                errors.append(f"{prefix}.target_id must be a non-empty string")
+            else:
+                target_ids.append(target_id)
+            status = target.get("status")
+            if status not in RESPONSE_STATUSES:
+                errors.append(f"{prefix}.status is invalid")
+            else:
+                target_statuses.append(status)
+            limitations = target.get("limitations")
+            if not isinstance(limitations, list) or not all(isinstance(item, str) for item in limitations):
+                errors.append(f"{prefix}.limitations must be an array of strings")
+            evidence_refs = target.get("evidence_refs")
+            if not isinstance(evidence_refs, list) or not evidence_refs or not all(isinstance(item, str) and item.strip() for item in evidence_refs):
+                errors.append(f"{prefix}.evidence_refs must be a non-empty array of non-empty strings")
+            elif len(set(evidence_refs)) != len(evidence_refs):
+                errors.append(f"{prefix}.evidence_refs must be unique")
+            for key in ("plan_ref", "build_ref", "verification_ref", "artifact_ref"):
+                if key in target and (not isinstance(target[key], str) or not target[key].strip()):
+                    errors.append(f"{prefix}.{key} must be a non-empty string when present")
+            # A dry-run response cannot claim outputs produced by a build it explicitly says did not run.
+            if target.get("build_ref") or target.get("artifact_ref"):
+                errors.append(f"{prefix} cannot claim build_ref or artifact_ref in a dry-run response")
+        if len(target_ids) != len(set(target_ids)):
+            errors.append("response.targets contains duplicate target_id values")
+    execution = data.get("execution")
+    if not isinstance(execution, dict):
+        errors.append("response.execution must be an object")
+    else:
+        unknown_execution = set(execution) - set(RESPONSE_EXECUTION)
+        if unknown_execution:
+            errors.append("response.execution has unknown fields: " + ", ".join(sorted(unknown_execution)))
+        for key, expected in RESPONSE_EXECUTION.items():
+            if execution.get(key) is not expected and execution.get(key) != expected:
+                errors.append(f"response.execution.{key} must be {expected!r}")
+    # Overall status must not overstate the least-qualified target.
+    if target_statuses and data.get("overall_status") in RESPONSE_STATUSES:
+        if data["overall_status"] == "supported" and any(s != "supported" for s in target_statuses):
+            errors.append("response.overall_status cannot be supported when any target is not supported")
+        if data["overall_status"] == "blocked" and any(s != "blocked" for s in target_statuses):
+            errors.append("response.overall_status blocked requires every target to be blocked")
+    if request is not None:
+        if not isinstance(request, dict):
+            errors.append("request context must be a JSON object")
+        else:
+            for key in ("request_id", "correlation_id"):
+                if data.get(key) != request.get(key):
+                    errors.append(f"response.{key} does not match request")
+            expected_ids = []
+            request_targets = request.get("target_matrix")
+            if isinstance(request_targets, list):
+                expected_ids = [t.get("target_id") for t in request_targets if isinstance(t, dict) and isinstance(t.get("target_id"), str)]
+            if set(target_ids) != set(expected_ids) or len(target_ids) != len(expected_ids):
+                errors.append("response target_id set must exactly match request target_matrix")
+    def scan(value: object, path: str = "$") -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if SECRET_KEY.search(str(key)):
+                    errors.append(f"secret-like field is forbidden at {path}.{key}")
+                scan(child, f"{path}.{key}")
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                scan(child, f"{path}[{index}]")
+    scan(data)
+    return errors
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("request", type=Path)
