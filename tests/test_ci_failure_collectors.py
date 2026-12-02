@@ -80,6 +80,8 @@ class CollectorTests(unittest.TestCase):
         opener=FakeOpener([
             ({"workflow_runs":[{"id":1,"head_sha":"a"}]},{"link":'<https://api.github.com/next>; rel="next"'}),
             ({"workflow_runs":[{"id":2,"head_sha":"b"}]},{"link":'<https://api.github.com/next2>; rel="next"'}),
+            ({"jobs":[]},{}),
+            ({"jobs":[]},{}),
         ])
         result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener),max_pages=2)
         self.assertEqual(result["transport_status"],"partial")
