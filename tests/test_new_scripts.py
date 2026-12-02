@@ -131,16 +131,18 @@ class TestMissingEnv:
 class TestQuotaSkip:
     """Scripts should exit 0 (skip gracefully) when MIN_QUOTA is set very high."""
 
-    def test_pre_mirror_ci_gate_skips_on_low_quota(self):
-        # MIN_QUOTA=9999999 forces the quota check to skip
+    def test_pre_mirror_ci_gate_blocks_on_low_or_unavailable_quota(self):
+        # A fake token and deliberately high threshold must fail closed: an
+        # unavailable quota response cannot be treated as a successful scan.
         env = {
             "GH_TOKEN": "fake_token_for_test",
             "REPO": "owner/repo",
             "MIN_QUOTA": "9999999",
         }
         rc, _, stderr = run_script("scripts/pre-mirror-ci-gate.sh", env=env)
-        assert rc == 0
-        assert "too low" in stderr.lower() or "skipping" in stderr.lower()
+        assert rc != 0
+        assert "quota too low or unavailable" in stderr.lower()
+        assert "blocking mirror" in stderr.lower()
 
     def test_verify_mirror_integrity_skips_on_low_quota(self):
         env = {
