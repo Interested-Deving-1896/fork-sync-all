@@ -15,6 +15,7 @@ on:
       - "config/monorepo-manifests/**"
       - "schemas/monorepo-manifest.schema.json"
       - "scripts/validate-monorepo-manifest.py"
+      - "scripts/plan_monorepo_assembly.py"
       - "tests/test_validate_monorepo_manifest.py"
       - ".github/workflows/validate-monorepo-manifest.yml"
 
