@@ -74,3 +74,20 @@ The current implementation PR set now includes:
 - Dedicated regression workflows for the xnulinux inventory helper and KPort build gate.
 
 FSA remains the coordinating layer. It must consume the immutable commit/profile/evidence references produced by those repositories and must not upgrade a profile state based only on a successful inventory or build-gate invocation. The next FSA automation increment is a bounded consumer-reconciliation workflow that reads the exact PR head SHAs and required-check conclusions from all three repositories, records a single operation ID, and stops on missing, stale, failed, or mismatched evidence. It must not dispatch privileged or live host operations as part of ordinary PR validation.
+
+## Reconciliation manifest contract
+
+The FSA offline evaluator uses the BDFS profile's actual nested schema rather than a flattened approximation. Each repository record must contain a full 40-character `commit` and a non-empty `checks` array. Every required check record must contain `status: "completed"`, `conclusion: "success"`, and `head_sha` equal to that repository record's exact commit.
+
+The BDFS profile envelope is:
+
+```json
+{
+  "profile_json": "<exact UTF-8 JSON text returned by BDFS>",
+  "profile_digest": "<SHA-256 of the exact profile_json UTF-8 bytes>"
+}
+```
+
+FSA parses the profile text and reads `schema_version`, `xnulinux.source_revision`, `qualification.state`, and `host.kernel_release` from their BDFS-defined locations. The digest is recomputed before reconciliation. KPort artifact evidence must carry the same source revision and profile digest, the matching kernel release, and a SHA-256 artifact digest. The KPort source-bundle builder records the exact profile-byte digest in its provenance manifest.
+
+This is still an offline evidence gate: a future provider adapter must retrieve and authenticate these fields from GitHub Actions/check-run/artifact APIs before creating the manifest. A hand-authored manifest is useful for local validation but is not trusted provider evidence by itself.
