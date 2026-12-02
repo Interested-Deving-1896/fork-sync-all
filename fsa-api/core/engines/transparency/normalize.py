@@ -61,6 +61,9 @@ def normalize(event):
         "disclosure": disclosure,
         "previous_digest": previous,
     }
+    allowed = {"event_id", "occurred_at", "event_type", "actor", "scope", "outcome",
+               "source_ref", "disclosure", "previous_digest"}
+    record["withheld_input_fields"] = sorted(set(event) - allowed)
     record["record_digest"] = digest(record)
     record["digest_algorithm"] = "sha256"
     record["publicly_disclosable"] = disclosure == "public"
@@ -74,9 +77,6 @@ def normalize(event):
         record["public_projection"] = projection
     else:
         record["public_projection"] = None
-    allowed = {"event_id", "occurred_at", "event_type", "actor", "scope", "outcome",
-               "source_ref", "disclosure", "previous_digest"}
-    record["withheld_input_fields"] = sorted(set(event) - allowed)
     return record
 
 
@@ -100,14 +100,17 @@ def verify(record):
         return False
     payload = {k: v for k, v in record.items() if k not in {
         "record_digest", "digest_algorithm", "publicly_disclosable",
-        "public_projection", "withheld_input_fields"
+        "public_projection"
     }}
     digest_valid = digest(payload) == expected
     disclosure = record.get("disclosure")
-    projection_valid = (
-        record.get("publicly_disclosable") == (disclosure == "public")
-        and record.get("public_projection") == expected_public_projection(record)
-    )
+    try:
+        projection_valid = (
+            record.get("publicly_disclosable") == (disclosure == "public")
+            and record.get("public_projection") == expected_public_projection(record)
+        )
+    except (KeyError, TypeError):
+        return False
     return digest_valid and projection_valid
 
 
