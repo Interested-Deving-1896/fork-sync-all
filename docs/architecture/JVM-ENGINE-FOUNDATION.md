@@ -9,7 +9,7 @@ FSA owns source admission, immutable revision pinning, authorization, build orch
 The 17 supplied repositories are a portfolio, not one JVM implementation:
 
 - jvm.go: Go-based toy JVM implementation; experimental VM candidate.
-- jvm: Rust JVM implementation; experimental candidate. Its VM crate README describes a Java SE 8-based implementation; this is a project claim, not verified compatibility. The checked revision is `3c97b00d0c1afa8f544b4364161b75bbddbfaeeb` (tree `3c97b00d0c1afa8f544b4364161b75bbddbfaeeb`). Cargo workspace includes class-file parsing, VM, tooling and a test harness; Cargo.toml selects LLVM 22 through inkwell, so build prerequisites and platform support must be verified before CI adoption.
+- jvm: Rust JVM implementation; experimental candidate. Its VM crate README describes a Java SE 8-based implementation; this is a project claim, not verified compatibility. The checked revision is `3c97b00d0c1afa8f544b4364161b75bbddbfaeeb` (tree `b4f2ffa19944c538a8c53c52a01a154c8e01dc93`). Cargo workspace includes class-file parsing, VM, tooling and a test harness; Cargo.toml selects LLVM 22 through inkwell, so build prerequisites and platform support must be verified before CI adoption.
 - miniJVM: C-based minimal/cross-platform JVM candidate. Checked-in LICENSE text identifies `/minijvm/java/` as GPL-2.0 and other portions as MIT; file-by-file boundaries and third-party bundled code still require audit before selecting what can be reused. Do not classify the entire repository under one permissive license.
 - portable-files: Scala filesystem library for JVM and Scala.js; library, not a VM.
 - awesome-jvm: curated catalogue (CC0); discovery metadata only, not an executable dependency.
