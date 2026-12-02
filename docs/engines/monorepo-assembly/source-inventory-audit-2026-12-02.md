@@ -25,10 +25,21 @@ The following metadata was read from GitHub repository records. A blank SPDX lic
 | `Interested-Deving-1896/agelesslinux.github.io` | `main` | None reported | AGE reference candidate; license review required |
 | `Interested-Deving-1896/agelesslinux` | `main` | None reported | AGE reference candidate; license review required |
 | `Interested-Deving-1896/store.agelesslinux.org` | `master` | None reported | AGE reference candidate; license review required |
+| `Interested-Deving-1896/caf-ranks` | `master` | Open Government Licence – Canada 2.0 (README, LICENSE.md, and package.json inspected) | Candidate bilingual CAF rank reference; package metadata points to upstream `benhovinga/caf-ranks`; compare fork/upstream contents and preserve OGL attribution; rank tables cite Canada.ca and Open Government Portal data |
+| `dnd-mdn/canada-api` | `main` | MIT (LICENSE inspected; copyright attributed to His Majesty the King as represented by the Minister of National Defence) | Candidate API wrapper for public Canada.ca content; MIT covers software, not automatically the underlying retrieved Canada.ca content |
 | `cannabis-freedom-commons/cannabis-freedom-index` | `main` | MIT code; README states CC BY 4.0 for specified data; third-party data retains its own terms | Candidate for Canadian/international cannabis-law policy research; review data provenance, source terms, methodology, currency, and jurisdiction coverage |
 | `cannabis-freedom-commons/cet` | `main` | MIT code; README/LICENSE state CC BY 4.0 for report text/data; images retain individual licenses | Security/privacy and data-sensitivity review required before copying reports; inspect personal information, source evidence, accuracy, location precision, and image rights |
 
-All 16 repositories were reported public and not archived in the metadata snapshot. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
+All 18 individually reviewed repositories in this snapshot were reported public and not archived in the metadata snapshot, based on the available metadata. This is not a content-level security or privacy finding. No source has been marked approved for import by this report. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
+
+### CAF ranks, DND/MDN, and Forces Assets scope notes
+
+- `Interested-Deving-1896/caf-ranks` documents bilingual English/French rank names and abbreviations for the Canadian Army, Royal Canadian Air Force, and Royal Canadian Navy. Its README cites the official Canada.ca rank pages and Open Government Portal dataset `a503f0de-b081-4b8f-ae69-651f8c95d676`.
+- The repository's README and `LICENSE.md` identify Open Government Licence – Canada 2.0; `package.json` repeats `OGL-Canada-2.0`. Attribute the Information Provider and link the licence. The licence excludes personal information, third-party rights not held by the provider, official symbols, and any suggestion of official endorsement. The package metadata points to `benhovinga/caf-ranks`; compare the user-owned copy with that upstream before pinning/importing.
+- `dnd-mdn/canada-api` describes a Node/browser API wrapper for public Canada.ca content. Its LICENSE is MIT and attributes copyright to His Majesty the King as represented by the Minister of National Defence. The MIT software licence does not by itself relicense pages or assets fetched through the API; assess each content source separately.
+- The `dnd-mdn` organization search surfaced 14 public repositories. `canforgen-formatter` was identified by name/README as a CANFORGEN formatter; keep it behind content, provenance, license, and sensitivity review. Do not assume the organization root is a blanket import instruction.
+- The supplied `https://forces-assets.canada.ca/github/` page could not be retrieved by the review tooling on 2026-12-02. It is recorded as an unverified external reference only. Verify current ownership, scope, terms, asset rights, and sensitivity before using or reproducing any material.
+- No CAF ranks, DND API, CANFORGEN content, or Forces Assets material has been imported; no source commit has been pinned and no new source has been approved for import.
 
 ### Cannabis Freedom Commons scope notes
 
@@ -58,7 +69,7 @@ The organization searches returned the following visible result counts. These ar
 | `veteransaffairscanada` | 3 | Benefits directory, public site, and Drupal tooling |
 | `ServiceCanada` | 32 | Includes service delivery, analytics, design-system, and content tooling |
 | `justicecanada` | 14 | Includes legal XML, DTD, architecture, and departmental tooling |
-| `CybercentreCanada` | 100 | Reached 100-result cap; includes Assemblyline ecosystem; paginate and review security-sensitive operational context |
+| `CybercentreCanada` | 139 | Two pages returned 100 + 39; includes Assemblyline ecosystem; continue paginated inventory and review security-sensitive operational context |
 | `OpenDemocracyManitoba` | 24 | Civic election, council-document, parser, and geospatial projects |
 | `nl-gov` | Search rejected | Search API returned validation error; organization/repository discovery remains unresolved |
 | `PEI-Education` | 8 | Education-related repositories; confirm jurisdiction fit and data sensitivity |
@@ -66,6 +77,8 @@ The organization searches returned the following visible result counts. These ar
 | `ytgov` | 61 | Mix of Yukon digital services, geospatial, CKAN, and other projects |
 | `ytgov-env` | 3 | Environmental/GIS-related repositories; inspect dataset terms |
 | `cngo` | 1 | Search returned `geochem-dataset`; likely requires dataset provenance and licensing review |
+| `CybercentreCanada` | 139 | Two connected GitHub search pages returned 100 + 39 repositories; inventory remains subject to pagination/API completeness. Official organization profile is verified against cyber.gc.ca. Security tooling and threat-related repositories require heightened screening; no blanket import |
+| `dnd-mdn` | 14 | Search returned 14 public repositories; includes `canada-api` and `canforgen-formatter`; inspect individually and do not assume every repository is suitable |
 | `cannabis-freedom-commons` | 2 | Search surfaced `cannabis-freedom-index` and `cet`; individual review required, not a blanket import |
 
 ## Important interpretation rules
@@ -87,4 +100,4 @@ The organization searches returned the following visible result counts. These ar
 4. Record source commit SHA, canonical URL, default branch, license evidence, archive status, content category, data sensitivity decision, and destination path.
 5. Keep every source in candidate or review-required state until an authorized reviewer approves it.
 6. Run the future FSA manifest validator and zero-write dry-run before any destination mutation.
-7. For Cannabis Freedom Commons, review the CFI's country/province datasets and external data-source terms separately from its code; review CET report content and media item-by-item before any data import.
+7. For Cannabis Freedom Commons, review the CFI's country/province datasets and external data-source terms separately from its code; review CET report content and media item-by-item before any data import.\n8. For CAF ranks, compare the fork with its named upstream and verify source-data currency and attribution. For DND/MDN, assess each repository separately; review CANFORGEN content handling and the Forces Assets page before use.
