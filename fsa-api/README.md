@@ -322,3 +322,8 @@ To use UAA in your own repo:
 
 `fsa-api/scripts/scaffold-consumer.sh` generates the boilerplate automatically.
 `fsa-api/core/` is the reference implementation for how to extend UAA.
+
+
+### Endpoint Registry and Explicit Authorization Engines
+
+The preview Endpoint Registry Engine validates versioned endpoint descriptors; the separate Explicit Authorization Engine evaluates deny-by-default policies against identity assertions already verified by a trusted boundary. Active endpoints require authentication and a policy reference. Endpoint discovery/exposure metadata never grants invocation permission. These engines are offline-only and are not wired into HTTP middleware, route registration, dispatch, token issuance, or credential storage. The evaluator is not an authentication provider or production enforcement boundary. See [endpoint and authorization engine boundaries](../DOCS/endpoint-and-authorization-engines.md).
