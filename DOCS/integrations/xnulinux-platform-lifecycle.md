@@ -91,3 +91,33 @@ The BDFS profile envelope is:
 FSA parses the profile text and reads `schema_version`, `xnulinux.source_revision`, `qualification.state`, and `host.kernel_release` from their BDFS-defined locations. The digest is recomputed before reconciliation. KPort artifact evidence must carry the same source revision and profile digest, the matching kernel release, and a SHA-256 artifact digest. The KPort source-bundle builder records the exact profile-byte digest in its provenance manifest.
 
 This is still an offline evidence gate: a future provider adapter must retrieve and authenticate these fields from GitHub Actions/check-run/artifact APIs before creating the manifest. A hand-authored manifest is useful for local validation but is not trusted provider evidence by itself.
+
+## Authenticated provider evidence collector
+
+`scripts/xnulinux/collect-github-evidence.py` is the provider-side adapter for the offline evaluator. It uses the GitHub REST API with `GH_TOKEN` or `GITHUB_TOKEN` to:
+
+1. Read required check-runs for each exact xnulinux, BDFS and KPort commit.
+2. Require every configured check name to be completed successfully and bound to the same `head_sha`.
+3. Verify that the KPort workflow run is successful, belongs to the exact KPort commit, and comes from `xnulinux-profile-gated-bundle.yml`.
+4. Read the BDFS profile JSON and its exact-byte SHA-256 digest.
+5. Inspect the downloaded KPort source bundle's embedded provenance and verify its source revision, profile digest and kernel release.
+6. Emit the manifest consumed by `reconcile-evidence.py`.
+
+The required check names and repository identities are held in `config/xnulinux-required-checks.json`. To collect evidence after a real profile-gated KPort workflow run, download the artifact from that exact run and invoke:
+
+```sh
+python3 scripts/xnulinux/collect-github-evidence.py \
+  --operation-id "$OPERATION_ID" \
+  --config config/xnulinux-required-checks.json \
+  --xnulinux-commit "$XNULINUX_SHA" \
+  --bdfs-commit "$BDFS_SHA" \
+  --kport-commit "$KPORT_SHA" \
+  --kport-run-id "$KPORT_RUN_ID" \
+  --profile-json /path/to/bdfs-profile.json \
+  --artifact-bundle /path/to/xnulinux-source-bundle.tar.gz \
+  --output /path/to/evidence-manifest.json
+
+python3 scripts/xnulinux/reconcile-evidence.py --manifest /path/to/evidence-manifest.json
+```
+
+The collector fails closed if any required check is missing, stale, pending or failed; if the BDFS profile is only a candidate; if the KPort run is not from the expected workflow; or if the artifact provenance does not match the profile/source. It does not dispatch workflows or perform protected mutations. A token must be supplied through the GitHub Actions secret/environment configuration, never embedded in the manifest or repository.
