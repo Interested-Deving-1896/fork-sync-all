@@ -18,7 +18,7 @@ runtime call graph and must not be used alone to approve migration or enforcemen
 ```sh
 python3 scripts/fsa_mode_consumer_audit.py --root .
 python3 scripts/fsa_mode_consumer_audit.py --root . --output /tmp/fsa-consumer-audit.json
-python3 -m unittest tests.test_fsa_mode_consumer_audit -v
+python3 -m unittest discover -s tests -p 'test_fsa_mode_consumer_audit.py' -v
 ```
 
 ## Interpretation
