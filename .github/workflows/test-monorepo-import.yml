@@ -1,6 +1,7 @@
 name: Monorepo Import Safety Tests
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -8,7 +9,7 @@ on:
       - "tests/test_merge_to_monorepo.py"
       - ".github/workflows/test-monorepo-import.yml"
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - "scripts/merge-to-monorepo.sh"
       - "tests/test_merge_to_monorepo.py"
