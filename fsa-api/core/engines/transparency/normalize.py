@@ -63,7 +63,10 @@ def normalize(event):
     }
     allowed = {"event_id", "occurred_at", "event_type", "actor", "scope", "outcome",
                "source_ref", "disclosure", "previous_digest"}
-    record["withheld_input_fields"] = sorted(set(event) - allowed)
+    withheld = set(event) - allowed
+    withheld.update(f"actor.{key}" for key in set(actor) - {"type", "ref", "public_ref"})
+    withheld.update(f"scope.{key}" for key in set(scope) - {"type", "ref"})
+    record["withheld_input_fields"] = sorted(withheld)
     record["record_digest"] = digest(record)
     record["digest_algorithm"] = "sha256"
     record["publicly_disclosable"] = disclosure == "public"
