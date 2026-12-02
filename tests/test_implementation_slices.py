@@ -120,6 +120,20 @@ class ImplementationSliceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("raw credentials are forbidden", result.stderr)
 
+    def test_rejects_unknown_fields(self):
+        data = valid_input()
+        data["slices"][0]["surprise"] = True
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unknown field", result.stderr)
+
+    def test_rejects_duplicate_dependencies(self):
+        data = valid_input()
+        data["slices"][1]["depends_on"] = ["contract", "contract"]
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("must be unique", result.stderr)
+
     def test_rejects_invalid_source_revision(self):
         data = valid_input()
         data["objective"]["source_revision"] = "main"
