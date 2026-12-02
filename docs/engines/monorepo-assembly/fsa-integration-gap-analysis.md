@@ -43,7 +43,8 @@ A production-capable adapter should:
 The CGE feature branch now includes:
 
 - `scripts/validate-monorepo-manifest.py`: validates the versioned YAML manifest against the Draft 2020-12 JSON Schema and applies additional fail-closed checks for approved-source evidence, immutable commit pins, duplicate repositories, duplicate/overlapping destinations, path traversal, and inventory-only organization roots.
-- `tests/test_validate_monorepo_manifest.py`: regression tests for the current candidate inventory and negative cases covering missing approval evidence, traversal, duplicate source/destination entries, and organization-root misuse.
+- `scripts/plan_monorepo_assembly.py`: emits a deterministic JSON dry-run plan containing only sources explicitly marked approved and pinned to immutable commits. It always reports `writes_performed: false` and `execution_blocked: true`; it never clones, creates branches, or writes to GitHub.
+- `tests/test_validate_monorepo_manifest.py`: regression tests for the current candidate inventory and negative cases covering missing approval evidence, traversal, duplicate source/destination entries, organization-root misuse, and read-only planner behavior.
 - `.github/workflows/validate-monorepo-manifest.yml`: read-only pull-request CI that installs the validator dependencies, validates the CGE manifest, and runs the regression tests.
 
 Run locally from the FSA repository root:
@@ -57,7 +58,7 @@ PYTHONPATH=scripts python -m unittest discover -s tests \
   -p 'test_validate_monorepo_manifest.py' -v
 ```
 
-This validation slice is not an import engine and does not approve any candidate source. The actual manifest-driven no-write planner, reviewed write adapter, conflict-safe subtree assembly, credential isolation, rollback, and independent destination readback remain outstanding. Do not dispatch the existing merge workflow for CGE.
+This validation slice is not an import engine and does not approve any candidate source. The planner now emits a deterministic no-write JSON plan. The reviewed write adapter, conflict-safe subtree assembly, credential isolation, rollback, and independent destination readback remain outstanding. Do not dispatch the existing merge workflow for CGE.
 
 ## Rollout decision
 
