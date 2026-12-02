@@ -30,7 +30,8 @@
   ],
   "policy": {
     "canonical_authority": "FSA",
-    "default_disclosure": "restricted",
+    "recommended_default_disclosure": "restricted",
+    "missing_disclosure": "reject",
     "public_projection_requires_explicit_public_classification": true,
     "credentials_or_private_payloads_in_public_output": false,
     "automatic_publication": false,
