@@ -1,0 +1,4 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema","title":"FSA Authorization Decision","type":"object","additionalProperties":false,"required":["allowed","reason","policy_id"],
+ "properties":{"allowed":{"type":"boolean"},"reason":{"enum":["identity_not_verified","principal_missing","explicit_deny","explicit_allow","default_deny"]},"policy_id":{"type":"string"}}
+}
