@@ -16,7 +16,7 @@
         "statement": {"type": "string", "minLength": 1, "maxLength": 12000},
         "source_ref": {"type": "string", "minLength": 1, "maxLength": 2048},
         "constraints": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
-        "source_revision": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"}
+        "source_revision": {"type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"}
       }
     },
     "slices": {
