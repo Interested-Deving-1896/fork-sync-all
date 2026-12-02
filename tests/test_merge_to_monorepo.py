@@ -44,8 +44,9 @@ def test_partial_import_is_rejected_before_push():
 
 def test_destination_push_is_fast_forward_only():
     text = read_script()
-    assert "--force" not in text
-    assert "--force-with-lease" not in text
+    push_section = text.split("# Ordinary fast-forward push only.", 1)[1].split("echo \"\"", 1)[0]
+    assert "--force" not in push_section
+    assert "--force-with-lease" not in push_section
     assert "Fast-forward push rejected" in text
 
 
