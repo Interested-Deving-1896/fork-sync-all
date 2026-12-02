@@ -120,6 +120,19 @@ class ImplementationSliceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("raw credentials are forbidden", result.stderr)
 
+    def test_preserves_namespaced_extensions(self):
+        data = valid_input()
+        data["extensions"] = {"vendor.example": {"mode": "review-only"}}
+        data["objective"]["extensions"] = {"source": {"ticket": "ABC-123"}}
+        data["slices"][0]["extensions"] = {"quality": {"review_required": True}}
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = json.loads(result.stdout)
+        self.assertEqual(plan["extensions"]["vendor.example"]["mode"], "review-only")
+        self.assertEqual(plan["objective"]["extensions"]["source"]["ticket"], "ABC-123")
+        contract = next(item for item in plan["slices"] if item["key"] == "contract")
+        self.assertTrue(contract["extensions"]["quality"]["review_required"])
+
     def test_rejects_unknown_fields(self):
         data = valid_input()
         data["slices"][0]["surprise"] = True
