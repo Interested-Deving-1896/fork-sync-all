@@ -2,9 +2,11 @@
 import importlib.util
 import json
 import unittest
+import sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 spec=importlib.util.spec_from_file_location("ci_failure_collectors",ROOT/"scripts"/"ci_failure_collectors.py")
 collectors=importlib.util.module_from_spec(spec)
 assert spec and spec.loader
