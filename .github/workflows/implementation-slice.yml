@@ -23,4 +23,4 @@ jobs:
       - name: Validate JSON schema syntax
         run: python3 -m json.tool schema/implementation-slice.schema.json > /dev/null
       - name: Run focused offline tests
-        run: python3 -m pytest -q tests/test_implementation_slices.py
+        run: python3 -m unittest discover -s tests -p 'test_implementation_slices.py' -v
