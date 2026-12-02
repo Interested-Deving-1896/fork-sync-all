@@ -40,7 +40,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 class ReadOnlyClient:
     def __init__(self, provider: str, token: str, *, timeout: int = DEFAULT_TIMEOUT,
                  max_requests: int = MAX_REQUESTS, max_total_bytes: int = MAX_TOTAL_RESPONSE_BYTES, opener=None):
-        if not token or "\\r" in token or "\\n" in token:
+        if not token or "\r" in token or "\n" in token:
             raise ValueError("provider token is missing or contains invalid header characters")
         self.provider = provider
         self.token = token
