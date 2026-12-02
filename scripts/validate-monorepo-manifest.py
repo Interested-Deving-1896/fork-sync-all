@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Validate an FSA monorepo assembly manifest before planning any writes.
+
+This validator is deliberately fail-closed. It validates the JSON Schema and
+adds semantic checks that are important for safe source composition. It does
+not clone repositories, approve sources, or perform imports.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import PurePosixPath
+from urllib.parse import urlparse
+
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
+
+ROOT = __file__
+SCHEMA_DEFAULT = "schemas/monorepo-manifest.schema.json"
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _fail(errors: list[str], message: str) -> None:
+    errors.append(message)
+
+
+def validate_manifest(manifest: object, schema: object) -> list[str]:
+    errors: list[str] = []
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    for error in sorted(validator.iter_errors(manifest), key=lambda e: list(map(str, e.path))):
+        location = ".".join(str(part) for part in error.absolute_path) or "<root>"
+        _fail(errors, f"schema: {location}: {error.message}")
+
+    if not isinstance(manifest, dict):
+        return errors
+
+    project = manifest.get("project", {})
+    if isinstance(project, dict):
+        destination = project.get("destination")
+        if destination and destination.count("/") != 1:
+            _fail(errors, "project.destination must be owner/repository")
+
+    sources = manifest.get("individual_sources", [])
+    if not isinstance(sources, list):
+        return errors
+
+    seen_repositories: set[str] = set()
+    seen_destinations: set[str] = set()
+    for index, source in enumerate(sources):
+        if not isinstance(source, dict):
+            continue
+        prefix = f"individual_sources[{index}]"
+        repository = source.get("repository")
+        if isinstance(repository, str):
+            key = repository.casefold()
+            if key in seen_repositories:
+                _fail(errors, f"{prefix}: duplicate repository {repository!r}")
+            seen_repositories.add(key)
+
+        status = source.get("status")
+        destination = source.get("destination")
+        if status == "approved":
+            if not isinstance(destination, str) or not destination.strip():
+                _fail(errors, f"{prefix}: approved source requires a non-empty destination")
+            if not isinstance(source.get("license"), str) or not source["license"].strip():
+                _fail(errors, f"{prefix}: approved source requires license evidence")
+            if not isinstance(source.get("source_commit"), str) or not SHA_RE.fullmatch(source["source_commit"]):
+                _fail(errors, f"{prefix}: approved source requires a pinned 40-character lowercase commit SHA")
+            evidence = source.get("evidence")
+            if not isinstance(evidence, list) or not evidence or not all(isinstance(item, str) and item.strip() for item in evidence):
+                _fail(errors, f"{prefix}: approved source requires non-empty evidence references")
+
+        if destination is not None:
+            if not isinstance(destination, str) or not destination.strip():
+                _fail(errors, f"{prefix}: destination must be a non-empty relative path or null")
+                continue
+            path = PurePosixPath(destination)
+            if path.is_absolute() or any(part in ("", ".", "..") for part in destination.split("/")):
+                _fail(errors, f"{prefix}: unsafe destination path {destination!r}")
+            normalized = str(path).casefold()
+            if normalized in seen_destinations:
+                _fail(errors, f"{prefix}: duplicate destination path {destination!r}")
+            seen_destinations.add(normalized)
+
+    # Organization roots are inventory-only and must remain GitHub organization URLs.
+    for index, source in enumerate(manifest.get("organization_sources", [])):
+        if not isinstance(source, dict):
+            continue
+        url = source.get("url", "")
+        parsed = urlparse(url) if isinstance(url, str) else None
+        if parsed and (parsed.scheme != "https" or parsed.netloc.lower() != "github.com" or parsed.path.count("/") != 1):
+            _fail(errors, f"organization_sources[{index}]: expected https://github.com/<owner> inventory URL")
+        if source.get("status") not in ("inventory-required", "inventory-complete"):
+            _fail(errors, f"organization_sources[{index}]: organization roots cannot be import approvals")
+
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--schema", default=SCHEMA_DEFAULT)
+    args = parser.parse_args()
+    try:
+        with open(args.manifest, encoding="utf-8") as stream:
+            manifest = yaml.safe_load(stream)
+        with open(args.schema, encoding="utf-8") as stream:
+            schema = json.load(stream)
+    except (OSError, UnicodeError, json.JSONDecodeError, yaml.YAMLError) as exc:
+        print(f"manifest validation could not read inputs: {exc}", file=sys.stderr)
+        return 2
+
+    errors = validate_manifest(manifest, schema)
+    if errors:
+        for error in errors:
+            print(f"ERROR: {error}", file=sys.stderr)
+        print(f"Manifest rejected ({len(errors)} error(s)).", file=sys.stderr)
+        return 1
+    print(f"Manifest valid: {args.manifest}")
+    print("No source approval, repository writes, or imports were performed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
