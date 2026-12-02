@@ -24,7 +24,7 @@ REPOSITORIES = {
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
 SECRET_KEY = re.compile(r"(?:token|password|secret|private.?key|access.?key|api.?key|cookie)", re.I)
-PERSONAL_KEY = re.compile(r"^(?:age|birth.?date|dob|identity|user.?id|account.?id|email|phone)$", re.I)
+PERSONAL_KEY = re.compile(r"^(?:age|birth.?date|date.?of.?birth|dob|identity|user.?id|account.?id|email|phone)$", re.I)
 SIGNATURE_STATES = {"missing", "not_checked", "verified", "invalid", "unknown"}
 
 
