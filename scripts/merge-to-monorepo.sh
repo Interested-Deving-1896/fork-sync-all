@@ -162,16 +162,16 @@ setup_monorepo() {
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
   fi
 
-  # Ensure target branch exists
+  # Ensure the requested target branch is selected; do not continue on a fallback branch.
   if ! git -C "$mono_dir" rev-parse --verify "$MONOREPO_BRANCH" >/dev/null 2>&1; then
-    git -C "$mono_dir" checkout -b "$MONOREPO_BRANCH" 2>/dev/null || true
+    git -C "$mono_dir" checkout -b "$MONOREPO_BRANCH" || error "Could not create target branch ${MONOREPO_BRANCH}"
   else
-    git -C "$mono_dir" checkout "$MONOREPO_BRANCH" 2>/dev/null || true
+    git -C "$mono_dir" checkout "$MONOREPO_BRANCH" || error "Could not checkout target branch ${MONOREPO_BRANCH}"
   fi
 
-  # Ensure at least one commit exists (needed for merges)
+  # Ensure a commit exists only for a genuinely empty destination.
   if ! git -C "$mono_dir" rev-parse HEAD >/dev/null 2>&1; then
-    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" 2>/dev/null || true
+    git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" || error "Could not initialise empty destination"
   fi
 }
 
@@ -291,7 +291,7 @@ nparent_merge() {
 
     local src_tree
     src_tree=$(git -C "$src_dir" rev-parse 'HEAD^{tree}' 2>/dev/null || echo "")
-    [[ -z "$src_tree" ]] && continue
+    [[ -n "$src_tree" ]] || { warn "Could not resolve source tree for ${subdir}"; return 1; }
 
     # Check for path collisions before writing: list files in the source tree
     # and see if any already exist in the temp index under the same path.
@@ -324,7 +324,7 @@ nparent_merge() {
 
   # Write the merged tree from the temp index
   local new_tree
-  new_tree=$(GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" write-tree)
+  new_tree=$(GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" write-tree) || { warn "Could not write composed tree"; return 1; }
 
   # Build parent list: current monorepo HEAD + all valid source HEADs
   local parent_args=()
@@ -337,11 +337,13 @@ nparent_merge() {
   local commit_sha
   commit_sha=$(git -C "$mono_dir" commit-tree "$new_tree" \
     "${parent_args[@]}" \
-    -m "chore: merge ${#valid_parents[@]} repos into monorepo (N-parent)")
+    -m "chore: merge ${#valid_parents[@]} repos into monorepo (N-parent)") \
+    || { warn "Could not create N-parent merge commit"; return 1; }
 
-  git -C "$mono_dir" update-ref "refs/heads/${MONOREPO_BRANCH}" "$commit_sha"
-  # Update the working tree to match
-  git -C "$mono_dir" checkout "$MONOREPO_BRANCH" -- 2>/dev/null || true
+  git -C "$mono_dir" update-ref "refs/heads/${MONOREPO_BRANCH}" "$commit_sha" \
+    || { warn "Could not update target branch ref"; return 1; }
+  git -C "$mono_dir" checkout "$MONOREPO_BRANCH" -- 2>/dev/null \
+    || { warn "Could not checkout composed target branch"; return 1; }
 
   info "N-parent merge commit: ${commit_sha} (${#valid_parents[@]} parents)"
 
