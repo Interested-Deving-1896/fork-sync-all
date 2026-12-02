@@ -75,6 +75,7 @@ def normalize_record(raw: dict[str, Any]) -> dict[str, Any]:
     result = {
         "provider": provider, "project": str(raw.get("project") or "unknown"),
         "pipeline_id": str(raw.get("pipeline_id") or ""), "job_id": str(raw.get("job_id") or ""),
+        "attempt": raw.get("attempt") or "", "retried": bool(raw.get("retried", False)),
         "commit_sha": str(raw.get("commit_sha") or ""), "ref": str(raw.get("ref") or ""),
         "status": str(raw.get("status") or "unknown").lower(),
         "conclusion": str(raw.get("conclusion") or "").lower(),
