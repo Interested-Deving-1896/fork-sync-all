@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "schema/microg-source-admission-request.schema.json"
+      - "schema/microg-source-admission-response.schema.json"
       - "tools/validate_microg_source_admission.py"
       - "tests/test_microg_source_admission.py"
       - ".github/workflows/microg-source-admission-contract.yml"
