@@ -88,7 +88,10 @@ def validate_manifest(manifest: object, schema: object) -> list[str]:
             seen_destinations.add(normalized)
 
     # Organization roots are inventory-only and must remain GitHub organization URLs.
-    for index, source in enumerate(manifest.get("organization_sources", [])):
+    organization_sources = manifest.get("organization_sources", [])
+    if not isinstance(organization_sources, list):
+        return errors
+    for index, source in enumerate(organization_sources):
         if not isinstance(source, dict):
             continue
         url = source.get("url", "")
