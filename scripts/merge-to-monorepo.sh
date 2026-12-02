@@ -285,7 +285,6 @@ nparent_merge() {
   # Seed the temp index from the monorepo's current tree
   GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" read-tree HEAD 2>/dev/null || { warn "Could not read target tree"; return 1; }
 
-  local collision_found=false
   for (( i=0; i<${#source_dirs[@]}; i++ )); do
     local src_dir="${source_dirs[$i]}"
     local subdir="${subdirs[$i]}"  # from the global subdirs[] array in main
@@ -323,11 +322,6 @@ nparent_merge() {
     valid_parents+=("$sha")
   done
 
-  if [[ ${#valid_parents[@]} -eq 0 && "$collision_found" == "true" ]]; then
-    warn "All sources had collisions — falling back entirely to sequential merge"
-    return 1
-  fi
-
   # Write the merged tree from the temp index
   local new_tree
   new_tree=$(GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" write-tree)
@@ -351,21 +345,6 @@ nparent_merge() {
 
   info "N-parent merge commit: ${commit_sha} (${#valid_parents[@]} parents)"
 
-  # If any sources had collisions, merge them sequentially now
-  if [[ "$collision_found" == "true" ]]; then
-    info "Merging collision sources sequentially ..."
-    for (( i=0; i<${#source_dirs[@]}; i++ )); do
-      # Only process sources that were skipped (not in valid_parents)
-      local src_sha
-      src_sha=$(git -C "${source_dirs[$i]}" rev-parse HEAD 2>/dev/null || echo "")
-      local found=false
-      for p in "${valid_parents[@]}"; do
-        [[ "$p" == "$src_sha" ]] && found=true && break
-      done
-      $found && continue
-      sequential_merge "$mono_dir" "${source_dirs[$i]}" "${subdirs[$i]}" "${urls[$i]}"
-    done
-  fi
 }
 
 # ── Sequential merge ──────────────────────────────────────────────────────────
