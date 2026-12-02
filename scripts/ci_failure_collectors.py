@@ -23,6 +23,7 @@ DEFAULT_TIMEOUT = 15
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_PAGES = 3
 MAX_RUNS = 30
+MAX_ATTEMPTS = 5
 MAX_REQUESTS = 100
 
 
@@ -118,37 +119,47 @@ def collect_github(repository: str, client: ReadOnlyClient, *, max_pages: int = 
 
     for run in runs:
         run_id = run.get("id")
-        attempt = run.get("run_attempt") or 1
-        jobs: list[dict[str, Any]] = []
-        jobs_complete = True
-        next_jobs = True
         try:
-            if not isinstance(run_id, int):
-                raise CollectionError("workflow run lacked numeric id")
-            for page in range(1, max_pages + 1):
-                data, headers = client.get_json(
-                    f"{base}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100&page={page}")
-                batch = data.get("jobs") if isinstance(data, dict) else None
-                if not isinstance(batch, list):
-                    raise CollectionError("GitHub jobs response lacked jobs")
-                jobs.extend(batch)
-                next_jobs = _github_next(headers)
-                if not next_jobs:
-                    break
-            if next_jobs:
-                jobs_complete = False
-        except CollectionError:
-            jobs_complete = False
-        if not jobs_complete or not jobs:
+            total_attempts = max(1, int(run.get("run_attempt") or 1))
+        except (TypeError, ValueError):
+            total_attempts = 1
             state = "partial"
-        row_state = "partial" if state == "partial" else "available"
-        mapped = adapt_github_run(run, jobs, project=repository, transport_status=row_state)
-        # Logs are intentionally not downloaded in this first collector. Their
-        # absence is explicit, so evidence_complete remains false.
-        for row in mapped:
-            row["evidence_complete"] = False
-            row["logs_excerpt"] = ""
-        records.extend(mapped)
+        first_attempt = max(1, total_attempts - MAX_ATTEMPTS + 1)
+        if first_attempt > 1:
+            state = "partial"
+        for attempt in range(first_attempt, total_attempts + 1):
+            jobs: list[dict[str, Any]] = []
+            jobs_complete = True
+            next_jobs = True
+            try:
+                if not isinstance(run_id, int):
+                    raise CollectionError("workflow run lacked numeric id")
+                for page in range(1, max_pages + 1):
+                    data, headers = client.get_json(
+                        f"{base}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100&page={page}")
+                    batch = data.get("jobs") if isinstance(data, dict) else None
+                    if not isinstance(batch, list):
+                        raise CollectionError("GitHub jobs response lacked jobs")
+                    jobs.extend(batch)
+                    next_jobs = _github_next(headers)
+                    if not next_jobs:
+                        break
+                if next_jobs:
+                    jobs_complete = False
+            except CollectionError:
+                jobs_complete = False
+            if not jobs_complete or not jobs:
+                state = "partial"
+            row_state = "partial" if state == "partial" else "available"
+            attempt_run = dict(run)
+            attempt_run["run_attempt"] = attempt
+            mapped = adapt_github_run(attempt_run, jobs, project=repository, transport_status=row_state)
+            # Logs are intentionally not downloaded in this first collector.
+            # Their absence is explicit, so evidence_complete remains false.
+            for row in mapped:
+                row["evidence_complete"] = False
+                row["logs_excerpt"] = ""
+            records.extend(mapped)
     if not records:
         records.append({"provider":"github","project":repository,"status":"unknown",
                         "transport_status":"partial","evidence_complete":False,
