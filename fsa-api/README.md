@@ -334,3 +334,8 @@ printf '%s\\n' '{"event_id":"run:123","occurred_at":"2026-12-02T16:00:00Z","even
 ```
 
 It produces a normalized record with a SHA-256 digest and an allowlisted public projection only when `disclosure` is explicitly `public`. Restricted, confidential, and secret records have no public projection. Digest verification is available with `--verify`. The digest detects changes; it is not a signature, trusted timestamp, proof of identity, or immutable storage. Event collection, persistence, retention, approvals, publication, and public HTTP routes are not implemented. See [engine design and limitations](../DOCS/auditable-open-public-transparency-engine.md).
+
+
+### Endpoint Registry and Explicit Authorization Engines
+
+The preview Endpoint Registry Engine validates versioned endpoint descriptors; the separate Explicit Authorization Engine evaluates deny-by-default policies against identity assertions already verified by a trusted boundary. Active endpoints require authentication and a policy reference. Endpoint discovery/exposure metadata never grants invocation permission. These engines are offline-only and are not wired into HTTP middleware, route registration, dispatch, token issuance, or credential storage. The evaluator is not an authentication provider or production enforcement boundary. See [endpoint and authorization engine boundaries](../DOCS/endpoint-and-authorization-engines.md).
