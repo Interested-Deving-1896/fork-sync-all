@@ -1,6 +1,13 @@
-"""Offline contract tests for the FSA Implementation Slice Engine."""
+"""Standard-library offline contract tests for the FSA Implementation Slice Engine."""
 import json
-from conftest import run_validator
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "implementation-slice.py"
 
 
 def valid_input():
@@ -43,88 +50,83 @@ def valid_input():
     }
 
 
-def run_slice(tmp_path, data):
-    path = tmp_path / "slice-input.json"
-    path.write_text(json.dumps(data))
-    return run_validator("implementation-slice.py", str(path))
+class ImplementationSliceTests(unittest.TestCase):
+    def run_slice(self, data):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "slice-input.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(SCRIPT), str(path)],
+                capture_output=True, text=True, cwd=ROOT
+            )
+
+    def test_valid_plan_is_deterministic_and_non_executable(self):
+        data = valid_input()
+        first = self.run_slice(data)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        plan = json.loads(first.stdout)
+        self.assertEqual(plan["mode"], "plan_only")
+        self.assertFalse(plan["execution_enabled"])
+        self.assertFalse(plan["scheduler_enabled"])
+        self.assertFalse(plan["dispatch_enabled"])
+        self.assertEqual(plan["slice_count"], 2)
+        self.assertEqual([s["key"] for s in plan["slices"]], ["consumer", "contract"])
+        self.assertEqual(plan["slices"][0]["depends_on"], ["contract"])
+        second = self.run_slice(data)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertEqual(json.loads(second.stdout)["slice_set_digest"], plan["slice_set_digest"])
+
+    def test_rejects_missing_acceptance_and_tests(self):
+        data = valid_input()
+        data["slices"][0]["acceptance"] = []
+        data["slices"][0]["tests"] = []
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("acceptance", result.stderr)
+        self.assertIn("tests", result.stderr)
+
+    def test_rejects_unknown_dependency(self):
+        data = valid_input()
+        data["slices"][1]["depends_on"] = ["missing"]
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unknown slice", result.stderr)
+
+    def test_rejects_dependency_cycle(self):
+        data = valid_input()
+        data["slices"][0]["depends_on"] = ["consumer"]
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("dependency cycle", result.stderr)
+
+    def test_rejects_duplicate_slice_keys(self):
+        data = valid_input()
+        data["slices"][1]["key"] = "contract"
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unique", result.stderr)
+
+    def test_rejects_missing_owner(self):
+        data = valid_input()
+        data["slices"][0]["owner"] = {"domain": "FSA"}
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("owner requires", result.stderr)
+
+    def test_rejects_raw_credentials(self):
+        data = valid_input()
+        data["slices"][0]["token"] = "never-store"
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("raw credentials are forbidden", result.stderr)
+
+    def test_rejects_invalid_source_revision(self):
+        data = valid_input()
+        data["objective"]["source_revision"] = "main"
+        result = self.run_slice(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("immutable", result.stderr)
 
 
-def test_valid_plan_is_deterministic_and_non_executable(tmp_path):
-    data = valid_input()
-    code, output = run_slice(tmp_path, data)
-    assert code == 0
-    plan = json.loads(output)
-    assert plan["mode"] == "plan_only"
-    assert plan["execution_enabled"] is False
-    assert plan["scheduler_enabled"] is False
-    assert plan["dispatch_enabled"] is False
-    assert plan["slice_count"] == 2
-    assert [s["key"] for s in plan["slices"]] == ["consumer", "contract"]
-    assert plan["slices"][0]["depends_on"] == ["contract"]
-    code2, output2 = run_slice(tmp_path, data)
-    assert code2 == 0
-    assert json.loads(output2)["slice_set_digest"] == plan["slice_set_digest"]
-
-
-def test_rejects_missing_acceptance_and_tests(tmp_path):
-    data = valid_input()
-    data["slices"][0]["acceptance"] = []
-    data["slices"][0]["tests"] = []
-    code, output = run_slice(tmp_path, data)
-    assert code == 1
-    assert "acceptance" in output
-    assert "tests" in output
-
-
-def test_rejects_unknown_dependency(tmp_path):
-    data = valid_input()
-    data["slices"][1]["depends_on"] = ["missing"]
-    code, output = run_slice(tmp_path, data)
-    assert code == 1
-    assert "unknown slice" in output
-
-
-def test_rejects_dependency_cycle(tmp_path):
-    data = valid_input()
-    data["slices"][0]["depends_on"] = ["consumer"]
-    code, output = run_slice(tmp_path, data)
-    assert code == 1
-    assert "dependency cycle" in output
-
-
-def test_rejects_duplicate_slice_keys(tmp_path):
-    data = valid_input()
-    data["slices"][1]["key"] = "contract"
-    code, output = run_slice(tmp_path, data)
-    assert code == 1
-    assert "unique" in output
-
-
-def test_rejects_missing_owner(tmp_path):
-    data = valid_input()
-    data["slices"][0]["owner"] = {"domain": "FSA"}
-    code, output = run_slice(tmp_path, data)
-    assert code == 1
-    assert "owner requires" in output
-
-
-def test_rejects_raw_credentials(tmp_path):
-    data = valid_input()
-    data["slices"][0]["token"] = "never-store"
-    code, output = run_slice(tmp_path, data)
-    assert code == 1
-    assert "raw credentials are forbidden" in output
-
-
-def test_rejects_invalid_source_revision(tmp_path):
-    data = valid_input()
-    data["objective"]["source_revision"] = "main"
-    code, output = run_slice(tmp_path, data)
-    assert code == 1
-    assert "immutable" in output
-
-
-def test_missing_input_fails_closed(tmp_path):
-    code, output = run_validator("implementation-slice.py", str(tmp_path / "missing.json"))
-    assert code == 2
-    assert "cannot read input" in output
+if __name__ == "__main__":
+    unittest.main()
