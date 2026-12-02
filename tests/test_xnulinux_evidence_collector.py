@@ -64,7 +64,7 @@ class CollectorTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def api(self, wrong_check_head=False, wrong_run_head=False):
+    def api(self, wrong_check_head=False, wrong_run_head=False, latest_check_failed=False):
         def fake(path, token):
             if "/actions/runs/" in path:
                 return {
@@ -81,7 +81,16 @@ class CollectorTests(unittest.TestCase):
                         "status": "completed",
                         "conclusion": "success",
                         "head_sha": ("9" * 40 if wrong_check_head else sha),
+                        "created_at": "2026-12-01T00:00:00Z",
                     } for check_name in REQUIRED[name]]
+                    if latest_check_failed:
+                        checks.append({
+                            "name": REQUIRED[name][0],
+                            "status": "completed",
+                            "conclusion": "failure",
+                            "head_sha": sha,
+                            "created_at": "2026-12-02T00:00:00Z",
+                        })
                     return {"check_runs": checks}
             raise AssertionError(f"unexpected API path: {path}")
         return fake
@@ -112,6 +121,10 @@ class CollectorTests(unittest.TestCase):
     def test_rejects_check_from_another_commit(self):
         with self.assertRaisesRegex(MODULE.EvidenceError, "another SHA"):
             self.collect(self.api(wrong_check_head=True))
+
+    def test_rejects_newer_failed_check_attempt(self):
+        with self.assertRaisesRegex(MODULE.EvidenceError, "failed"):
+            self.collect(self.api(latest_check_failed=True))
 
     def test_rejects_kport_run_from_another_commit(self):
         with self.assertRaisesRegex(MODULE.EvidenceError, "run head_sha"):
