@@ -16,7 +16,7 @@ class CodebaseSyncDryRunForceTests(unittest.TestCase):
     def test_dry_run_guard_is_unconditional_and_precedes_provider_dispatch(self):
         source = ADAPTER.read_text(encoding="utf-8")
         python_block = source.split("python3 - << PYEOF", 1)[1].split(
-            "\\nPYEOF", 1
+            "\nPYEOF", 1
         )[0]
 
         self.assertIn("if dry_run:", python_block)
