@@ -17,7 +17,7 @@ import urllib.request
 from typing import Any
 
 from ci_failure_adapters import adapt_github_run, adapt_gitlab_pipeline
-from ci_failure_audit import audit
+from ci_failure_audit import audit, redact
 
 DEFAULT_TIMEOUT = 15
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -152,6 +152,7 @@ def collect_github(repository: str, client: ReadOnlyClient, *, max_pages: int = 
                         "transport_status":"partial","evidence_complete":False,
                         "failure_message":"no workflow runs were returned; absence is not proof of health"})
         state = "partial"
+    records = [redact(record) for record in records]
     return {"provider":"github","project":repository,"transport_status":state,
             "evidence_complete":False,"requests_used":client.requests,"records":records}
 
@@ -246,6 +247,7 @@ def collect_gitlab(project: str, client: ReadOnlyClient, *, max_pages: int = MAX
                         "transport_status":"partial","evidence_complete":False,
                         "failure_message":"no pipelines were returned; absence is not proof of health"})
         state = "partial"
+    records = [redact(record) for record in records]
     return {"provider":"gitlab","project":project,"transport_status":state,
             "evidence_complete":False,"requests_used":client.requests,"records":records}
 
