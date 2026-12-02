@@ -289,8 +289,10 @@ def main() -> int:
     if not token:
         print(f"ci-failure-collect: missing {env_name}; no request made", file=sys.stderr)
         return 2
-    client = ReadOnlyClient(args.provider, token)
     try:
+        # Validate the credential before any network operation, but keep malformed
+        # header input on the same clean CLI error path as other configuration errors.
+        client = ReadOnlyClient(args.provider, token)
         result = (collect_github(args.project, client) if args.provider == "github"
                   else collect_gitlab(args.project, client))
         report = audit({"records":result["records"]})
