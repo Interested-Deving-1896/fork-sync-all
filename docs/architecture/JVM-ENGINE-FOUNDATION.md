@@ -9,8 +9,8 @@ FSA owns source admission, immutable revision pinning, authorization, build orch
 The 17 supplied repositories are a portfolio, not one JVM implementation:
 
 - jvm.go: Go-based toy JVM implementation; experimental VM candidate.
-- jvm: Rust JVM implementation; separate experimental VM candidate.
-- miniJVM: C-based minimal/cross-platform JVM candidate; repository license metadata is NOASSERTION, so redistribution is blocked pending authoritative license review.
+- jvm: Rust JVM implementation; experimental candidate. Its VM crate README describes a Java SE 8-based implementation; this is a project claim, not verified compatibility. The checked revision is `3c97b00d0c1afa8f544b4364161b75bbddbfaeeb` (tree `3c97b00d0c1afa8f544b4364161b75bbddbfaeeb`). Cargo workspace includes class-file parsing, VM, tooling and a test harness; Cargo.toml selects LLVM 22 through inkwell, so build prerequisites and platform support must be verified before CI adoption.
+- miniJVM: C-based minimal/cross-platform JVM candidate. Checked-in LICENSE text identifies `/minijvm/java/` as GPL-2.0 and other portions as MIT; file-by-file boundaries and third-party bundled code still require audit before selecting what can be reused. Do not classify the entire repository under one permissive license.
 - portable-files: Scala filesystem library for JVM and Scala.js; library, not a VM.
 - awesome-jvm: curated catalogue (CC0); discovery metadata only, not an executable dependency.
 - jdwpfs: Go/FUSE/JDWP debugging filesystem (LGPL-3.0); optional host-specific diagnostic tool.
@@ -23,10 +23,10 @@ The 17 supplied repositories are a portfolio, not one JVM implementation:
 - okhttp: Kotlin HTTP client for JVM/Android/GraalVM (Apache-2.0); library.
 - Nucleus: Gradle plugin for packaging JVM desktop applications (MIT); packaging frontend, not a runtime.
 - reactor-core: Java reactive foundation for JVM (Apache-2.0); library.
-- jvm-profiler: Java profiling agent; license metadata is NOASSERTION, distribution blocked pending license review.
+- jvm-profiler: Java profiling agent. Its LICENSE contains Apache-2.0 text plus an embedded Etsy MIT notice; the repository also contains `epl-v10.txt` and NOTICE. Treat licensing as multi-component and complete dependency/file attribution review before redistribution; metadata alone is insufficient.
 - rules_jvm_external: Bazel rules for Maven artifacts (Apache-2.0); build/dependency tooling, not a runtime.
 
-The supplied set does not establish that a mainstream OpenJDK/HotSpot distribution is included. Do not silently assume one. Build frontends (Gradle, Maven, Bazel, Cargo, Go, C toolchains) and compilers are separate from runtime providers.
+The supplied set does not establish that a mainstream OpenJDK/HotSpot distribution is included. The Rust `jvm` project states that its VM is based on Java SE 8, but that claim is not a compatibility certification; the Go `jvm.go` README explicitly describes it as a toy JVM far from complete. Treat both as experimental research candidates until conformance tests establish otherwise. Do not silently assume one. Build frontends (Gradle, Maven, Bazel, Cargo, Go, C toolchains) and compilers are separate from runtime providers.
 
 Required contracts and gates
 
@@ -41,12 +41,12 @@ Use statuses: supported, partial, adapter-required, unsupported, blocked. A succ
 
 Security and licensing
 
-JDWP, JMX, attach APIs and profiling agents are privileged interfaces; remote exposure must be disabled by default and access explicitly controlled. A JVM instrumentation or security-manager feature is not a substitute for kernel namespaces, seccomp, cgroups or MAC policy. Review LGPL/EPL obligations before redistribution. jvm-profiler and miniJVM remain blocked from redistribution until license evidence is resolved.
+JDWP, JMX, attach APIs and profiling agents are privileged interfaces; remote exposure must be disabled by default and access explicitly controlled. A JVM instrumentation or security-manager feature is not a substitute for kernel namespaces, seccomp, cgroups or MAC policy. Review LGPL/EPL obligations before redistribution. miniJVM reuse is restricted by component-specific GPL-2.0/MIT licensing pending file-level mapping; jvm-profiler requires Apache-2.0/EPL-1.0/third-party MIT attribution review before redistribution. Do not import either wholesale before that review.
 
 MicroG boundary
 
 A JVM Engine may provide an intermediate host for extracted platform-neutral MicroG logic only after GmsCore has a verified source-level module boundary, neutral API contracts and tests. It does not make Android framework APIs, Binder, PackageManager, Android manifests, APKs or Android services portable. Android remains a first-class adapter; container/VM/Android-compatible runtime remains an optional compatibility path. No MicroG support is claimed here.
 
-Initial status: partial / design only. No candidate has been admitted, built, signed, packaged, deployed or runtime-qualified by this document. Do not include SafetyNet or Play Integrity bypass components.
+Candidate review update: Rust `jvm` is the first candidate for a controlled build-and-test evaluation, pinned to commit `3c97b00d0c1afa8f544b4364161b75bbddbfaeeb`. Its declared Java SE 8 basis is not yet independently validated; no runtime build or conformance suite has been run in this work. `jvm.go` remains a toy/reference implementation, not a production fallback. `miniJVM` and `jvm-profiler` remain excluded from bulk import pending licensing and provenance review.\n\nInitial status: partial / design only. No candidate has been admitted, built, signed, packaged, deployed or runtime-qualified by this document. Do not include SafetyNet or Play Integrity bypass components.
 
 Repository-specific ownership: FSA must implement admission/build/evidence/release workflows and consume BDFS/KPort decisions; it must not own target runtime qualification or package installation.
