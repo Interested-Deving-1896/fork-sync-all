@@ -125,6 +125,7 @@ individual_sources:
       - https://github.com/cannabis-freedom-commons/cannabis-freedom-index
       - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/README.md
       - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/LICENSE
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/LICENSE-DATA
   - repository: cannabis-freedom-commons/cet
     destination: civic/cannabis-freedom-commons/cannabis-enforcement-tracker
     category: cannabis-enforcement-and-criminal-justice-research
