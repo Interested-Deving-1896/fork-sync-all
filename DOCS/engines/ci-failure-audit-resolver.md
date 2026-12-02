@@ -7,7 +7,7 @@ Tracking issue: https://github.com/Interested-Deving-1896/fork-sync-all/issues/1
 
 Normalize GitHub Actions and GitLab CI failure evidence into a provider-neutral
 record model, classify likely failure domains, correlate repeated incidents,
-and preserve evidence provenance and completeness.
+and preserve evidence provenance, attempt/retry identity, and completeness.
 
 ## Current implementation boundary
 
