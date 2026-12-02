@@ -56,7 +56,7 @@ class CollectorTests(unittest.TestCase):
         ])
         result=collectors.collect_github("o/r",collectors.ReadOnlyClient("github","x",opener=opener))
         self.assertEqual([r["attempt"] for r in result["records"]],[1,2])
-        self.assertEqual([r["job_id"] for r in result["records"]],["8","9"])
+        self.assertEqual([r["job_id"] for r in result["records"]],[8,9])
 
     def test_github_api_outage_is_unavailable_not_empty_success(self):
         opener=FakeOpener([collectors.urllib.error.HTTPError("https://api.github.com",503,"down",{},None)])
