@@ -86,14 +86,19 @@ jobs:
       - name: Collect exact-head check and artifact evidence
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
+          OPERATION_ID: ${{ inputs.operation_id }}
+          XNULINUX_COMMIT: ${{ inputs.xnulinux_commit }}
+          BDFS_COMMIT: ${{ inputs.bdfs_commit }}
+          KPORT_COMMIT: ${{ inputs.kport_commit }}
+          KPORT_RUN_ID: ${{ inputs.kport_run_id }}
         run: |
           python3 scripts/xnulinux/collect-github-evidence.py \
-            --operation-id "${{ inputs.operation_id }}" \
+            --operation-id "$OPERATION_ID" \
             --config config/xnulinux-required-checks.json \
-            --xnulinux-commit "${{ inputs.xnulinux_commit }}" \
-            --bdfs-commit "${{ inputs.bdfs_commit }}" \
-            --kport-commit "${{ inputs.kport_commit }}" \
-            --kport-run-id "${{ inputs.kport_run_id }}" \
+            --xnulinux-commit "$XNULINUX_COMMIT" \
+            --bdfs-commit "$BDFS_COMMIT" \
+            --kport-commit "$KPORT_COMMIT" \
+            --kport-run-id "$KPORT_RUN_ID" \
             --profile-json "${{ runner.temp }}/bdfs-profile.json" \
             --artifact-bundle "${{ runner.temp }}/kport-artifact/xnulinux-source-bundle.tar.gz" \
             --output "${{ runner.temp }}/xnulinux-evidence-manifest.json"
