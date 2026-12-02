@@ -139,7 +139,9 @@ def collect_github(repository: str, client: ReadOnlyClient, *, max_pages: int = 
                 jobs_complete = False
         except CollectionError:
             jobs_complete = False
-        row_state = "partial" if state == "partial" or not jobs_complete else "available"
+        if not jobs_complete:
+            state = "partial"
+        row_state = "partial" if state == "partial" else "available"
         mapped = adapt_github_run(run, jobs, project=repository, transport_status=row_state)
         # Logs are intentionally not downloaded in this first collector. Their
         # absence is explicit, so evidence_complete remains false.
@@ -230,7 +232,9 @@ def collect_gitlab(project: str, client: ReadOnlyClient, *, max_pages: int = MAX
             jobs_complete = False
             failures = []
             report_complete = False
-        row_state = "available" if state == "available" and jobs_complete and report_complete else "partial"
+        if not jobs_complete or not report_complete:
+            state = "partial"
+        row_state = "available" if state == "available" else "partial"
         mapped = adapt_gitlab_pipeline(pipeline, jobs, project=project, transport_status=row_state)
         for row in mapped:
             row["evidence_complete"] = False
