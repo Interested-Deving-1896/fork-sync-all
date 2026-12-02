@@ -174,9 +174,9 @@ def main() -> int:
     args = parser.parse_args()
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
     try:
+        config = json.loads(args.config.read_text(encoding="utf-8"))
         manifest = collect_manifest(
             operation_id=args.operation_id,
-            config = json.loads(args.config.read_text(encoding="utf-8"))
             repositories=config["repositories"],
             required_checks=config["required_checks"],
             xnulinux_commit=args.xnulinux_commit,
