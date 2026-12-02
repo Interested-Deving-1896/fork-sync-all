@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from validate_monorepo_manifest import validate_manifest
+from plan_monorepo_assembly import build_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,6 +25,29 @@ class ManifestValidationTests(unittest.TestCase):
 
     def test_candidate_inventory_is_valid(self):
         self.assertEqual([], self.errors_for(copy.deepcopy(self.manifest)))
+
+    def test_read_only_plan_does_not_promote_candidates(self):
+        plan = build_plan(copy.deepcopy(self.manifest))
+        self.assertEqual(0, plan["sources_approved"])
+        self.assertEqual([], plan["sources"])
+        self.assertTrue(plan["dry_run"])
+        self.assertFalse(plan["writes_performed"])
+        self.assertTrue(plan["execution_blocked"])
+
+    def test_read_only_plan_includes_only_pinned_approved_sources(self):
+        manifest = copy.deepcopy(self.manifest)
+        source = manifest["individual_sources"][0]
+        source.update({
+            "status": "approved",
+            "license": "Apache-2.0",
+            "source_commit": "a" * 40,
+            "evidence": ["https://github.com/example/repo/blob/main/LICENSE"],
+        })
+        plan = build_plan(manifest)
+        self.assertEqual(1, plan["sources_approved"])
+        self.assertEqual("a" * 40, plan["sources"][0]["source_commit"])
+        self.assertEqual("civic/government-github-com", plan["sources"][0]["destination"])
+        self.assertFalse(plan["writes_performed"])
 
     def test_approved_source_without_evidence_is_rejected(self):
         manifest = copy.deepcopy(self.manifest)
