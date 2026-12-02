@@ -38,6 +38,27 @@ A production-capable adapter should:
 - Emit a redacted run manifest with source URL, source commit, destination path, license evidence reference, decision state, and verification results.
 - Independently read back the destination and compare expected paths, commit ancestry, notices, and checksums.
 
+## Implemented validation slice
+
+The CGE feature branch now includes:
+
+- `scripts/validate-monorepo-manifest.py`: validates the versioned YAML manifest against the Draft 2020-12 JSON Schema and applies additional fail-closed checks for approved-source evidence, immutable commit pins, duplicate repositories, duplicate/overlapping destinations, path traversal, and inventory-only organization roots.
+- `tests/test_validate_monorepo_manifest.py`: regression tests for the current candidate inventory and negative cases covering missing approval evidence, traversal, duplicate source/destination entries, and organization-root misuse.
+- `.github/workflows/validate-monorepo-manifest.yml`: read-only pull-request CI that installs the validator dependencies, validates the CGE manifest, and runs the regression tests.
+
+Run locally from the FSA repository root:
+
+```sh
+python -m pip install PyYAML jsonschema
+python scripts/validate-monorepo-manifest.py \
+  --manifest config/monorepo-manifests/canada-government-engine.yml \
+  --schema schemas/monorepo-manifest.schema.json
+PYTHONPATH=scripts python -m unittest discover -s tests \
+  -p 'test_validate_monorepo_manifest.py' -v
+```
+
+This validation slice is not an import engine and does not approve any candidate source. The actual manifest-driven no-write planner, reviewed write adapter, conflict-safe subtree assembly, credential isolation, rollback, and independent destination readback remain outstanding. Do not dispatch the existing merge workflow for CGE.
+
 ## Rollout decision
 
 The existing merge script may be reused only after these controls are implemented and tested. Until then, this project remains in inventory/specification mode. Do not dispatch `merge-to-monorepo.yml` for the Canada Government Engine, do not auto-create the destination through that workflow, and do not import candidate repositories.
