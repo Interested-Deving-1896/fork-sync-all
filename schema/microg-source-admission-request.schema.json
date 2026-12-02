@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/microg-source-admission-request.schema.json",
+  "title": "FSA to BDFS MicroG Source Admission Request",
+  "description": "Versioned, secret-free, dry-run-only request. It records authorization evidence but never grants or performs authorization itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_id", "correlation_id", "source", "intent", "authorization", "target_matrix", "evidence", "execution"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "request_id": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]+$" },
+    "correlation_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "canonical_repository", "immutable_commit"],
+      "properties": {
+        "provider": { "enum": ["github", "gitlab"] },
+        "canonical_repository": { "type": "string", "minLength": 3, "maxLength": 512, "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "immutable_commit": { "type": "string", "pattern": "^[a-fA-F0-9]{40,64}$" },
+        "tag": { "type": "string", "maxLength": 256 },
+        "release_id": { "type": "string", "maxLength": 256 }
+      }
+    },
+    "intent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["release_requested", "capability", "components", "output_formats"],
+      "properties": {
+        "release_requested": { "type": "boolean" },
+        "capability": { "const": "microg" },
+        "components": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 128 } },
+        "output_formats": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["apk", "aab", "deb", "rpm", "oci", "tar", "btrfs-send", "dwarfs"] } }
+      }
+    },
+    "authorization": {
+      "type": "object", "additionalProperties": false,
+      "required": ["decision", "policy_version", "actor", "workflow_identity", "evidence_ref"],
+      "properties": {
+        "decision": { "enum": ["approved", "denied", "not_evaluated"] },
+        "policy_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actor": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "workflow_identity": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "evidence_ref": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    },
+    "target_matrix": {
+      "type": "array", "minItems": 1, "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["target_id", "os", "architecture", "runtime_profile"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "os": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "architecture": { "enum": ["amd64", "i386", "arm64", "riscv64", "arm", "other"] },
+          "runtime_profile": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "required_apis": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provenance_ref", "license_ref", "security_review_ref"],
+      "properties": {
+        "provenance_ref": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "license_ref": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "security_review_ref": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    },
+    "execution": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "checkout", "build", "sign", "publish", "promote_namespace", "activate_device"],
+      "properties": {
+        "mode": { "const": "dry_run" },
+        "checkout": { "const": false },
+        "build": { "const": false },
+        "sign": { "const": false },
+        "publish": { "const": false },
+        "promote_namespace": { "const": false },
+        "activate_device": { "const": false }
+      }
+    }
+  }
+}
