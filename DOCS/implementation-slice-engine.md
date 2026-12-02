@@ -1,0 +1,37 @@
+# FSA Implementation Slice Engine
+
+**Status:** initial plan-only implementation; proposed capability, not registered as operational.
+
+The Implementation Slice Engine decomposes an approved objective into bounded work units. It preserves the original objective and constraints, then validates that each proposed slice has scope, non-goals, an owner, dependencies, outputs, acceptance criteria, tests and evidence requirements.
+
+## Ownership
+
+- This engine decomposes work; FSA #1324 sequences slices.
+- FSA #1029 remains the canonical dependency/stack graph.
+- FSA #1237/#1208 remain the evidence and operation-record owners.
+- FSA #1248 remains the feature/blocker/partial-contract lifecycle read model.
+- FSA #1168 remains the sole engine registry.
+- FSA #1011 remains the sole authorization authority.
+
+## Initial interface
+
+```sh
+python3 scripts/implementation-slice.py objective-slices.json
+```
+
+The input format is defined in `schema/implementation-slice.schema.json`. The CLI validates the supplied decomposition and emits deterministic JSON with stable slice IDs and a digest of the normalized slice set.
+
+This first implementation validates caller-supplied slice proposals; it does **not** use an LLM to invent or rewrite work items. This keeps semantic decomposition reviewable and avoids treating model output as trusted instructions.
+
+## Safety
+
+The output is always `plan_only`. Execution, scheduling and dispatch are disabled. The tool performs no network access, credential lookup, repository mutation or workflow dispatch. It rejects raw credential fields, unknown dependencies, self-dependencies and dependency cycles.
+
+A slice is marked `proposed`, not started, implemented, integrated or verified. A passing schema/test does not register the engine or prove downstream workflow integration.
+
+## Remaining integration
+
+- Consume authenticated canonical request/workstream records instead of copied inputs.
+- Export dependency references to #1029 and hand the DAG to #1324.
+- Link implementation PRs, CI runs and evidence through #1208/#1237/#1248.
+- Register in #1168 only after the real CLI/API entrypoint, integration tests and exact-revision evidence satisfy its registration contract.
