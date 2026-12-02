@@ -129,7 +129,7 @@ class TestMissingEnv:
 # ── Quota skip behaviour ──────────────────────────────────────────────────────
 
 class TestQuotaSkip:
-    """Scripts should exit 0 (skip gracefully) when MIN_QUOTA is set very high."""
+    """Verify each script applies its documented low-quota safety policy."""
 
     def test_pre_mirror_ci_gate_blocks_on_low_or_unavailable_quota(self):
         # A fake token and deliberately high threshold must fail closed: an
