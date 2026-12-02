@@ -82,6 +82,9 @@ def validate_manifest(manifest: object, schema: object) -> list[str]:
             normalized = str(path).casefold()
             if normalized in seen_destinations:
                 _fail(errors, f"{prefix}: duplicate destination path {destination!r}")
+            for existing in seen_destinations:
+                if normalized.startswith(existing + "/") or existing.startswith(normalized + "/"):
+                    _fail(errors, f"{prefix}: destination overlaps another source path {destination!r}")
             seen_destinations.add(normalized)
 
     # Organization roots are inventory-only and must remain GitHub organization URLs.
