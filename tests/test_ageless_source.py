@@ -98,9 +98,13 @@ def test_policy_claim_requires_review_state_and_source():
 
 
 def test_rejects_age_or_identity_data():
-    data = snapshot()
-    data["personal"] = {"date_of_birth": "2000-01-01"}
-    assert any("personal age/identity data is out of scope" in e for e in ageless.validate(data))
+    for forbidden_key in ("date_of_birth", "birth_date", "dob", "age", "identity"):
+        data = snapshot()
+        data["personal"] = {forbidden_key: "sensitive"}
+        assert any(
+            "personal age/identity data is out of scope" in error
+            for error in ageless.validate(data)
+        ), f"expected {forbidden_key!r} to be rejected"
 
 
 def test_rejects_credentials():
