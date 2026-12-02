@@ -3,6 +3,9 @@ import importlib.util
 import json
 import unittest
 import sys
+import io
+from contextlib import redirect_stderr
+from unittest import mock
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -162,6 +165,16 @@ class CollectorTests(unittest.TestCase):
     def test_token_header_injection_is_rejected(self):
         with self.assertRaises(ValueError):
             collectors.ReadOnlyClient("github","bad\r\nheader",opener=FakeOpener([]))
+
+    def test_cli_reports_invalid_token_header_without_traceback(self):
+        stderr = io.StringIO()
+        with mock.patch.object(sys, "argv", ["ci_failure_collectors.py", "--provider", "github", "--project", "o/r"]), \
+             mock.patch.dict(collectors.os.environ, {"GITHUB_TOKEN": "bad\r\nheader"}), \
+             redirect_stderr(stderr):
+            result = collectors.main()
+        self.assertEqual(result, 2)
+        self.assertIn("invalid header characters", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
 
     def test_request_budget_is_enforced(self):
         client=collectors.ReadOnlyClient("github","x",max_requests=0,opener=FakeOpener([]))
