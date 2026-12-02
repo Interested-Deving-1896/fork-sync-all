@@ -71,9 +71,19 @@ class CIFailureAuditTests(unittest.TestCase):
             self.assertIn("[REDACTED]", cleaned)
         nested=engine.redact({"log":["TOKEN=ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890"]})
         self.assertIn("[REDACTED]", nested["log"][0])
+    def test_attempt_and_retry_provenance_is_preserved(self):
+        report=engine.audit({"records":[
+            {"provider":"github","project":"o/r","pipeline_id":4,"job_id":9,"attempt":2,"status":"failure"},
+            {"provider":"gitlab","project":"g/p","pipeline_id":8,"job_id":3,"retried":True,"status":"failed"}
+        ]})
+        self.assertEqual(report["records"][0]["attempt"],2)
+        self.assertTrue(report["records"][1]["retried"])
+
     def test_schema_requires_explicit_transport_and_completeness(self):
         schema=json.loads(SCHEMA.read_text(encoding="utf-8"))
         self.assertTrue({"provider","project","transport_status","evidence_complete"}.issubset(set(schema["required"])))
+        self.assertIn("attempt",schema["properties"])
+        self.assertIn("retried",schema["properties"])
         self.assertEqual(set(schema["properties"]["transport_status"]["enum"]),{"available","partial","unavailable"})
     def test_invalid_input_fails_closed(self):
         with self.assertRaises(ValueError): engine.audit({"records":{}})
