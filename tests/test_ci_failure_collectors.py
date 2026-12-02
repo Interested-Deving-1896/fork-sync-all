@@ -159,7 +159,7 @@ class CollectorTests(unittest.TestCase):
 
     def test_token_header_injection_is_rejected(self):
         with self.assertRaises(ValueError):
-            collectors.ReadOnlyClient("github","bad\\r\\nheader",opener=FakeOpener([]))
+            collectors.ReadOnlyClient("github","bad\r\nheader",opener=FakeOpener([]))
 
     def test_request_budget_is_enforced(self):
         client=collectors.ReadOnlyClient("github","x",max_requests=0,opener=FakeOpener([]))
