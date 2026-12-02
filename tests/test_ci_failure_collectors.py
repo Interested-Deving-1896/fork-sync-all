@@ -80,6 +80,33 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(result["transport_status"],"unavailable")
         self.assertEqual(len(opener.urls),1)
 
+    def test_collector_redacts_test_report_failure_text_before_return(self):
+        secret="TOKEN=ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890"
+        opener=FakeOpener([
+            ([{"id":12,"sha":"cafebabe","ref":"main","status":"failed"}],{}),
+            ([{"id":3,"name":"tests","status":"failed"}],{}),
+            ({"test_suites":[{"name":"unit","test_cases":[{"name":"bad","status":"failed","failure_message":secret}]}]},{}),
+        ])
+        result=collectors.collect_gitlab("g/p",collectors.ReadOnlyClient("gitlab","x",opener=opener))
+        joined=str(result)
+        self.assertNotIn(secret,joined)
+        self.assertIn("[REDACTED]",joined)
+
+    def test_response_size_limit_is_enforced(self):
+        class LargeResponse(FakeResponse):
+            def read(self, size=-1):
+                return b"x" * (collectors.MAX_RESPONSE_BYTES + 1)
+        class LargeOpener:
+            def open(self, request, timeout=0): return LargeResponse({})
+        client=collectors.ReadOnlyClient("github","x",opener=LargeOpener())
+        with self.assertRaises(collectors.CollectionError):
+            client.get_json("https://api.github.com/repos/o/r/actions/runs")
+
+    def test_request_budget_is_enforced(self):
+        client=collectors.ReadOnlyClient("github","x",max_requests=0,opener=FakeOpener([]))
+        with self.assertRaises(collectors.CollectionError):
+            client.get_json("https://api.github.com/repos/o/r/actions/runs")
+
     def test_invalid_host_is_rejected_before_request(self):
         client=collectors.ReadOnlyClient("github","x",opener=FakeOpener([]))
         with self.assertRaises(collectors.CollectionError):
