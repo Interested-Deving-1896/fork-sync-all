@@ -19,7 +19,7 @@ The Implementation Slice Engine decomposes an approved objective into bounded wo
 python3 scripts/implementation-slice.py objective-slices.json
 ```
 
-The input format is defined in `schema/implementation-slice.schema.json`. The CLI validates the supplied decomposition and emits deterministic JSON with stable slice IDs and a digest of the normalized slice set.
+The input format is defined in `schema/implementation-slice.schema.json`. The CLI validates the supplied decomposition and emits deterministic JSON with stable slice IDs and a digest of the normalized slice set. Namespaced `extensions` objects are preserved at the input, objective, slice and owner levels; unknown top-level fields remain rejected so extension data is explicit rather than silently accepted.
 
 This first implementation validates caller-supplied slice proposals; it does **not** use an LLM to invent or rewrite work items. This keeps semantic decomposition reviewable and avoids treating model output as trusted instructions.
 
@@ -27,7 +27,7 @@ This first implementation validates caller-supplied slice proposals; it does **n
 
 The output is always `plan_only`. Execution, scheduling and dispatch are disabled. The tool performs no network access, credential lookup, repository mutation or workflow dispatch. It rejects raw credential fields, unknown dependencies, self-dependencies and dependency cycles.
 
-A slice is marked `proposed`, not started, implemented, integrated or verified. A passing schema/test does not register the engine or prove downstream workflow integration.
+A slice is marked `proposed`, not started, implemented, integrated or verified. The output's `contract_validated` flag means only that the slice record passed this input validator; it does not mean the slice is implementation-ready. A passing schema/test does not register the engine or prove downstream workflow integration.
 
 ## Remaining integration
 
