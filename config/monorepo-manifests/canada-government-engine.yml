@@ -1,0 +1,210 @@
+# Candidate manifest for Canada Government Engine.
+# This is an inventory seed, NOT authorization to import every listed source.
+# Every repository must pass metadata, license, provenance, privacy, and security review.
+schema_version: 1
+project:
+  name: Canada Government Engine
+  destination: Interested-Deving-1896/Canada-Government-Engine
+  visibility: public
+  status: inventory
+  independent_project: true
+  official_government_affiliation: false
+  assembly_engine: fsa-monorepo-assembly
+  default_sync_mode: reviewed-subtree
+  require_dry_run: true
+  require_independent_readback: true
+
+policy:
+  public_development: true
+  preserve_upstream_license: true
+  preserve_copyright_notices: true
+  preserve_provenance: true
+  import_private_sources: false
+  import_restricted_or_confidential_data: false
+  import_personal_data_without_explicit_legal_basis: false
+  import_requires_license_review: true
+  import_requires_security_and_privacy_review: true
+  organization_inventory_is_not_blanket_import: true
+
+jurisdictions:
+  federal:
+    destination: federal
+  provinces_territories:
+    alberta: provinces-territories/alberta
+    british_columbia: provinces-territories/british-columbia
+    manitoba: provinces-territories/manitoba
+    new_brunswick: provinces-territories/new-brunswick
+    newfoundland_and_labrador: provinces-territories/newfoundland-and-labrador
+    northwest_territories: provinces-territories/northwest-territories
+    nova_scotia: provinces-territories/nova-scotia
+    nunavut: provinces-territories/nunavut
+    ontario: provinces-territories/ontario
+    prince_edward_island: provinces-territories/prince-edward-island
+    quebec: provinces-territories/quebec
+    saskatchewan: provinces-territories/saskatchewan
+    yukon: provinces-territories/yukon
+
+shared_engines:
+  ageless_government_engine:
+    destination: shared-engines/ageless-government-engine
+    status: candidate
+    references:
+      - https://github.com/Interested-Deving-1896/agelesslinux.org
+      - https://github.com/Interested-Deving-1896/agelesslinux.github.io
+      - https://github.com/Interested-Deving-1896/agelesslinux
+      - https://github.com/Interested-Deving-1896/store.agelesslinux.org
+
+# Individual source repositories supplied by the project owner.
+# Classification and license evidence intentionally remain pending until audited.
+individual_sources:
+  - repository: Interested-Deving-1896/government.github.com
+    destination: civic/government-github-com
+    category: government-open-source-reference
+    status: candidate
+  - repository: Interested-Deving-1896/gov
+    destination: civic/gov
+    category: civic-government-software
+    status: candidate
+  - repository: Interested-Deving-1896/open-sourcing-government
+    destination: civic/open-sourcing-government
+    category: open-government
+    status: candidate
+  - repository: Interested-Deving-1896/consuldemocracy
+    destination: civic/consuldemocracy
+    category: participatory-democracy
+    status: candidate
+  - repository: Interested-Deving-1896/cia
+    destination: civic/cia
+    category: civic-software-unclassified
+    status: requires-content-classification
+  - repository: Interested-Deving-1896/Riksdag-Regering-MCP
+    destination: integrations/riksdag-regering-mcp
+    category: government-data-integration-reference
+    status: candidate
+  - repository: Interested-Deving-1896/Sask-Open-Data-Sources
+    destination: provinces-territories/saskatchewan/open-data-sources
+    category: open-data
+    jurisdiction: saskatchewan
+    status: candidate
+  - repository: Interested-Deving-1896/canada-newfoundland-and-labrador-law
+    destination: provinces-territories/newfoundland-and-labrador/law
+    category: legal-information
+    jurisdiction: newfoundland_and_labrador
+    status: candidate
+  - repository: Interested-Deving-1896/pei-gis-grabber
+    destination: provinces-territories/prince-edward-island/gis
+    category: geospatial-data-tooling
+    jurisdiction: prince_edward_island
+    status: candidate
+  - repository: Interested-Deving-1896/canadaHCD
+    destination: null
+    category: unclassified
+    status: requires-content-classification
+  - repository: Interested-Deving-1896/agelesslinux.org
+    destination: shared-engines/ageless-government-engine/references/agelesslinux-org
+    category: ageless-engine-reference
+    status: candidate
+  - repository: Interested-Deving-1896/agelesslinux.github.io
+    destination: shared-engines/ageless-government-engine/references/agelesslinux-github-io
+    category: ageless-engine-reference
+    status: candidate
+  - repository: Interested-Deving-1896/agelesslinux
+    destination: shared-engines/ageless-government-engine/references/agelesslinux
+    category: ageless-engine-reference
+    status: candidate
+  - repository: Interested-Deving-1896/store.agelesslinux.org
+    destination: shared-engines/ageless-government-engine/references/store-agelesslinux-org
+    category: ageless-engine-reference
+    status: candidate
+
+# Organization inventories. The engine must enumerate public repos and create
+# per-repository decisions; do not import organizations as monolithic sources.
+organization_sources:
+  - owner: government
+    url: https://github.com/government
+    jurisdiction: international-reference
+    status: inventory-required
+  - owner: canada-ca
+    url: https://github.com/canada-ca
+    jurisdiction: federal
+    status: inventory-required
+  - owner: bcgov
+    url: https://github.com/bcgov
+    jurisdiction: british_columbia
+    status: inventory-required
+  - owner: ongov
+    url: https://github.com/ongov
+    jurisdiction: ontario
+    status: inventory-required
+  - owner: Quebecca
+    url: https://github.com/Quebecca
+    jurisdiction: quebec
+    status: inventory-required
+  - owner: quebec
+    url: https://github.com/quebec
+    jurisdiction: quebec
+    status: inventory-required
+  - owner: nsgov
+    url: https://github.com/nsgov
+    jurisdiction: nova_scotia
+    status: inventory-required
+  - owner: GovAlta
+    url: https://github.com/GovAlta
+    jurisdiction: alberta
+    status: inventory-required
+  - owner: codeforcanada
+    url: https://github.com/codeforcanada
+    jurisdiction: national-civic-technology
+    status: inventory-required
+  - owner: veteransaffairscanada
+    url: https://github.com/veteransaffairscanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: ServiceCanada
+    url: https://github.com/ServiceCanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: justicecanada
+    url: https://github.com/justicecanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: CybercentreCanada
+    url: https://github.com/CybercentreCanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: OpenDemocracyManitoba
+    url: https://github.com/OpenDemocracyManitoba
+    jurisdiction: manitoba
+    status: inventory-required
+  - owner: nl-gov
+    url: https://github.com/nl-gov
+    jurisdiction: newfoundland_and_labrador
+    status: inventory-required
+  - owner: PEI-Education
+    url: https://github.com/PEI-Education
+    jurisdiction: prince_edward_island
+    status: inventory-required
+  - owner: GNWT
+    url: https://github.com/GNWT
+    jurisdiction: northwest_territories
+    status: inventory-required
+  - owner: ytgov
+    url: https://github.com/ytgov
+    jurisdiction: yukon
+    status: inventory-required
+  - owner: ytgov-env
+    url: https://github.com/ytgov-env
+    jurisdiction: yukon
+    status: inventory-required
+  - owner: cngo
+    url: https://github.com/cngo
+    jurisdiction: national-civic-technology
+    status: inventory-required
+
+inventory_gaps:
+  - jurisdiction: new_brunswick
+    status: source-discovery-required
+    note: No New Brunswick source URL was supplied; discover and verify candidates before adding them.
+  - source: Interested-Deving-1896/canadaHCD
+    status: content-classification-required
+    note: Do not assign a destination or import until repository contents and purpose are understood.
