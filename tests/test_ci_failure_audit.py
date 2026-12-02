@@ -30,16 +30,38 @@ class CIFailureAuditTests(unittest.TestCase):
             {"provider":"github","project":"a/b","conclusion":"cancelled","failure_message":"cancelled by user"}]})
         self.assertEqual(report["records"][0]["failure_class"],"not_verified")
         self.assertEqual(report["records"][1]["failure_class"],"timeout_or_cancellation")
+    def test_unknown_and_missing_terminal_states_are_not_a_pass(self):
+        report = engine.audit({"records":[
+            {"provider":"github","project":"a/b","status":"completed"},
+            {"provider":"gitlab","project":"a/b"},
+            {"provider":"github","project":"a/b","status":"mystery","conclusion":"mystery"}]})
+        self.assertTrue(all(r["failure_class"] == "not_verified" for r in report["records"]))
+        self.assertEqual(report["summary"]["failures_or_collection_errors"],0)
+    def test_explicit_success_is_the_only_non_failure_terminal_class(self):
+        report = engine.audit({"records":[
+            {"provider":"github","project":"a/b","status":"completed","conclusion":"success"},
+            {"provider":"gitlab","project":"a/b","status":"success"}]})
+        self.assertTrue(all(r["failure_class"] == "not_a_failure" for r in report["records"]))
     def test_repeated_failures_correlate_without_dropping_occurrences(self):
         base={"provider":"github","project":"org/repo","commit_sha":"abc","job_name":"unit","conclusion":"failure","failure_message":"AssertionError expected 2"}
         report=engine.audit({"records":[base,dict(base,pipeline_id=2)]})
         self.assertEqual(report["summary"]["distinct_incidents"],1)
         self.assertEqual(report["incidents"][0]["occurrences"],2)
         self.assertEqual(len(report["records"]),2)
-    def test_secret_redaction(self):
-        report=engine.audit({"records":[{"provider":"github","project":"a/b","status":"failed","failure_message":"TOKEN=ghp_abcdefghijklmnopqrstuvwxyz1234567890"}]})
-        message=report["records"][0]["failure_message"]
-        self.assertNotIn("ghp_",message); self.assertIn("[REDACTED]",message)
+    def test_secret_redaction_covers_common_token_formats(self):
+        secrets = [
+            "TOKEN=ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890",
+            "Authorization: Bearer " + "abcdefghijklmnopqrstuvwxyz012345",
+            "github_pat_" + "abcdefghijklmnopqrstuvwxyz0123456789",
+            "glpat-" + "abcdefghijklmnopqr",
+            "xo" + "xb-" + "1234567890-abcdefghijklmnop",
+            "aws_secret_access_key=" + "abcdefghijklmnopqrstuvwxyz0123456789ABCD",
+            "eyJabcdefgh.abcdefgh.abcdefgh",
+        ]
+        for secret in secrets:
+            cleaned=engine.redact(secret)
+            self.assertNotIn(secret, cleaned)
+            self.assertIn("[REDACTED]", cleaned)
     def test_invalid_input_fails_closed(self):
         with self.assertRaises(ValueError): engine.audit({"records":{}})
     def test_cli_outputs_json(self):
