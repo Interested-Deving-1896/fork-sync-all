@@ -1,0 +1,59 @@
+# FSA monorepo assembly: integration gap analysis
+
+## Verified baseline
+
+FSA already contains a general-purpose monorepo merge implementation:
+
+- `scripts/merge-to-monorepo.sh`
+- `.github/workflows/merge-to-monorepo.yml`
+
+It uses `git-filter-repo` to relocate source history beneath a destination subdirectory, then performs sequential or N-parent merges. This is a useful implementation baseline; the Canada Government Engine must integrate with it rather than introduce a duplicate importer.
+
+## Safety and correctness gaps to close before a production import
+
+The current implementation is not yet a safe execution path for this project:
+
+1. **No manifest-driven execution.** The workflow accepts free-form `url subdir` pairs; it does not consume the reviewed CGE YAML manifest or enforce per-source audit states.
+2. **No true dry-run mode.** The workflow can create a repository and write commits. The current input surface does not provide a no-write planning mode.
+3. **Conflict fallback is unsafe for an audited import.** The sequential merge path attempts a second merge using `-s ours` after a conflict. That can record a merge while discarding incoming tree content. CGE must fail closed on conflicts and require a reviewed resolution.
+4. **Automatic repository creation is not sufficient as a governance gate.** The script can create a destination when a URL is omitted. CGE requires an explicitly verified public destination and a preflight check before any import.
+5. **No per-source evidence gate.** License evidence, provenance, archive state, privacy/security review, source commit pinning, and approved destination mapping are not enforced by the workflow inputs.
+6. **No independent readback contract.** A successful merge command alone is insufficient. The resulting tree, source history, notices, and source commit identities must be independently verified.
+7. **Credential handling needs review.** The script constructs authenticated clone URLs from environment tokens. Any integration must ensure credentials never enter logs, remote configuration, reports, or committed files.
+
+These findings are specific to the inspected implementation and are not a claim that every FSA workflow has the same gaps.
+
+## Required CGE execution contract
+
+A production-capable adapter should:
+
+- Accept only a versioned, schema-validated manifest.
+- Select sources only when `status: approved` and all required evidence fields are present.
+- Require public source visibility and reject private, archived, unlicensed, or unreviewed candidates by default.
+- Pin every source to an immutable commit SHA for the planned run.
+- Validate destination paths, reject traversal and colliding paths, and never use an overwrite strategy implicitly.
+- Support a no-write dry-run that reports planned operations without creating a destination, branch, tag, or commit.
+- Fail closed on merge conflicts; never use `-s ours` as an automatic recovery.
+- Require explicit approval before the first write and before each reviewed import batch.
+- Emit a redacted run manifest with source URL, source commit, destination path, license evidence reference, decision state, and verification results.
+- Independently read back the destination and compare expected paths, commit ancestry, notices, and checksums.
+
+## Rollout decision
+
+The existing merge script may be reused only after these controls are implemented and tested. Until then, this project remains in inventory/specification mode. Do not dispatch `merge-to-monorepo.yml` for the Canada Government Engine, do not auto-create the destination through that workflow, and do not import candidate repositories.
+
+## Test requirements
+
+At minimum, automated tests must cover:
+
+- unapproved or missing-license source rejected;
+- private or archived source rejected;
+- malformed manifest and unsupported schema version rejected;
+- duplicate source URL and destination path rejected;
+- path traversal and overlapping destination paths rejected;
+- source commit SHA missing or mutable ref supplied rejected for a write plan;
+- dry-run produces a plan and performs no writes;
+- merge conflict stops the run without an `ours` fallback;
+- failed independent readback marks the run failed;
+- logs and reports redact credentials and sensitive values;
+- rerunning an identical approved manifest is idempotent.
