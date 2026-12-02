@@ -136,17 +136,28 @@ setup_monorepo() {
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
   else
     info "Auto-creating monorepo ${MONOREPO_OWNER}/${MONOREPO_NAME} ..."
-    # Create on GitHub if it doesn't exist
-    local exists
-    exists=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null \
-      | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
-    if [[ -z "$exists" ]]; then
-      gh_api POST "${GH_API}/orgs/${MONOREPO_OWNER}/repos" \
-        -d "{\"name\":\"${MONOREPO_NAME}\",\"private\":${MONOREPO_PRIVATE},\"auto_init\":true,\"default_branch\":\"${MONOREPO_BRANCH}\"}" \
-        > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
-      sleep 3  # let GitHub initialise the repo
-    fi
-    MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
+    # Resolve the exact target before any creation; fail closed on owner ambiguity.
+    local repo_json existing_full_name auth_json auth_login owner_json owner_type create_endpoint
+    repo_json=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null || true)
+    existing_full_name=$(printf "%s" "$repo_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("full_name",""))' 2>/dev/null || true)
+    if [[ -n "$existing_full_name" ]]; then
+      [[ "$existing_full_name" == "${MONOREPO_OWNER}/${MONOREPO_NAME}" ]] || error "Existing destination identity mismatch: ${existing_full_name}"
+    else
+      auth_json=$(gh_api GET "${GH_API}/user" 2>/dev/null) || error "Cannot verify authenticated GitHub identity; refusing repository creation"
+      auth_login=$(printf "%s" "$auth_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
+      [[ -n "$auth_login" ]] || error "Authenticated GitHub identity unavailable; refusing repository creation"
+      if [[ "$auth_login" == "$MONOREPO_OWNER" ]]; then
+        create_endpoint="${GH_API}/user/repos"
+      else
+        owner_json=$(gh_api GET "${GH_API}/orgs/${MONOREPO_OWNER}" 2>/dev/null) || error "Target owner is neither the authenticated user nor a verified organization"
+        owner_type=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("type",""))' 2>/dev/null || true)
+        owner_login=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
+        [[ "$owner_type" == "Organization" && "$owner_login" == "$MONOREPO_OWNER" ]] || error "Target owner is not a verified organization"
+        create_endpoint="${GH_API}/orgs/${MONOREPO_OWNER}/repos"
+      fi
+      gh_api POST "$create_endpoint" -d "{\"name\":\"${MONOREPO_NAME}\",\"private\":${MONOREPO_PRIVATE},\"auto_init\":true}" > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
+      sleep 3
+    fi    MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
     local auth_url="https://${GH_TOKEN}@github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
   fi
@@ -196,7 +207,8 @@ prepare_source_repo() {
 
   if [[ "$USE_GIT_LFS" == "true" ]]; then
     info "  Fetching LFS objects ..."
-    git -C "$work_dir" lfs fetch --all 2>/dev/null || true
+    git -C "$work_dir" lfs fetch --all 2>/dev/null || { warn "  LFS transfer failed for ${url}"; return 1; }
+    git -C "$work_dir" lfs fsck || { warn "  LFS integrity check failed for ${url}"; return 1; }
   fi
 
   # Prefix tags to avoid collisions
@@ -204,8 +216,8 @@ prepare_source_repo() {
     local safe_subdir="${subdir//\//-}"
     while IFS= read -r tag; do
       [[ -z "$tag" ]] && continue
-      git -C "$work_dir" tag "${safe_subdir}-${tag}" "$tag" 2>/dev/null || true
-      git -C "$work_dir" tag -d "$tag" 2>/dev/null || true
+      git -C "$work_dir" tag "${safe_subdir}-${tag}" "$tag" || { warn "  Could not prefix tag ${tag}"; return 1; }
+      git -C "$work_dir" tag -d "$tag" || { warn "  Could not remove local source tag ${tag}"; return 1; }
     done < <(git -C "$work_dir" tag -l)
   fi
 
@@ -239,8 +251,8 @@ nparent_merge() {
   for src_dir in "${source_dirs[@]}"; do
     budget_check "$src_dir" || break
     local remote_name="source-${remote_idx}"
-    git -C "$mono_dir" remote add "$remote_name" "$src_dir" 2>/dev/null || true
-    git -C "$mono_dir" fetch "$remote_name" --tags 2>/dev/null || true
+    git -C "$mono_dir" remote add "$remote_name" "$src_dir" 2>/dev/null || git -C "$mono_dir" remote set-url "$remote_name" "$src_dir" || return 1
+    git -C "$mono_dir" fetch "$remote_name" --tags || { warn "Could not fetch source history for ${src_dir}"; return 1; }
     local src_head
     src_head=$(git -C "$src_dir" rev-parse HEAD 2>/dev/null || echo "")
     [[ -n "$src_head" ]] && parent_shas+=("$src_head")
@@ -271,7 +283,7 @@ nparent_merge() {
   trap 'rm -f "${tmp_index}"' RETURN
 
   # Seed the temp index from the monorepo's current tree
-  GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" read-tree HEAD 2>/dev/null || true
+  GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" read-tree HEAD 2>/dev/null || { warn "Could not read target tree"; return 1; }
 
   local collision_found=false
   for (( i=0; i<${#source_dirs[@]}; i++ )); do
@@ -291,13 +303,8 @@ nparent_merge() {
       ls-files --cached -- "${subdir}/" 2>/dev/null | head -1)
 
     if [[ -n "$existing_at_subdir" ]]; then
-      warn "  Path collision: ${subdir}/ already exists in monorepo index."
-      warn "  Falling back to sequential merge for this repo."
-      collision_found=true
-      # Remove this source from parent_shas so it doesn't appear as a parent
-      # of the N-parent commit — it will be merged sequentially after.
-      unset "parent_shas[$i]"
-      continue
+      warn "  Path collision: ${subdir}/ already exists in monorepo index; stopping for review."
+      return 1
     fi
 
     # No collision — read the source tree into the temp index.
@@ -305,7 +312,7 @@ nparent_merge() {
     # under <subdir>/, so the tree's root IS the monorepo root for this source.
     GIT_INDEX_FILE="$tmp_index" git -C "$mono_dir" \
       read-tree --prefix="" -i "$src_tree" 2>/dev/null \
-      || { warn "  read-tree failed for ${subdir} — skipping"; continue; }
+      || { warn "  read-tree failed for ${subdir}"; return 1; }
 
     info "  Added ${subdir}/ to N-parent tree."
   done
@@ -371,7 +378,7 @@ sequential_merge() {
 
   git -C "$mono_dir" remote add "$remote_name" "$src_dir" 2>/dev/null \
     || git -C "$mono_dir" remote set-url "$remote_name" "$src_dir"
-  git -C "$mono_dir" fetch "$remote_name" --tags 2>/dev/null || true
+  git -C "$mono_dir" fetch "$remote_name" --tags || { warn "  Fetch failed for ${url}"; return 1; }
 
   local src_branch
   src_branch=$(detect_default_branch "$src_dir")
@@ -380,26 +387,22 @@ sequential_merge() {
 
   # Ensure dest branch exists
   if ! git -C "$mono_dir" rev-parse --verify "$dest_branch" >/dev/null 2>&1; then
-    git -C "$mono_dir" checkout -b "$dest_branch" 2>/dev/null || true
+    git -C "$mono_dir" checkout -b "$dest_branch" || { warn "  Could not create destination branch ${dest_branch}"; return 1; }
   else
-    git -C "$mono_dir" checkout "$dest_branch" 2>/dev/null || true
+    git -C "$mono_dir" checkout "$dest_branch" || { warn "  Could not checkout destination branch ${dest_branch}"; return 1; }
   fi
 
   info "  Merging ${subdir} (${src_branch} → ${dest_branch}) ..."
-  git -C "$mono_dir" merge \
+  if ! git -C "$mono_dir" merge \
     --allow-unrelated-histories \
     --no-edit \
     -m "chore: merge ${url} into ${subdir}/" \
-    "${remote_name}/${src_branch}" \
-    2>&1 | tail -5 \
-    || { warn "  Merge conflict in ${subdir} — attempting strategy=ours"; \
-         git -C "$mono_dir" merge --abort 2>/dev/null || true; \
-         git -C "$mono_dir" merge \
-           --allow-unrelated-histories \
-           --no-edit \
-           -s ours \
-           -m "chore: merge ${url} into ${subdir}/ (ours strategy)" \
-           "${remote_name}/${src_branch}" 2>&1 | tail -3; }
+    "${remote_name}/${src_branch}" 2>&1 | tail -5; then
+    warn "  Merge conflict in ${subdir}; refusing an implicit ours-strategy merge"
+    git -C "$mono_dir" merge --abort 2>/dev/null || true
+    git -C "$mono_dir" remote remove "$remote_name" 2>/dev/null || true
+    return 1
+  fi
 
   git -C "$mono_dir" remote remove "$remote_name" 2>/dev/null || true
 }
@@ -480,29 +483,26 @@ if [[ "$NPARENT" == "true" && ${#src_dirs[@]} -gt 0 ]]; then
   if nparent_merge "$mono_dir" "${src_dirs[@]}"; then
     info "N-parent merge complete."
   else
-    warn "N-parent merge failed — falling back to sequential"
-    for (( idx=0; idx<${#src_dirs[@]}; idx++ )); do
-      sequential_merge "$mono_dir" "${src_dirs[$idx]}" "${subdirs[$idx]}" "${urls[$idx]}" || true
-    done
+    warn "N-parent merge failed; no alternate merge strategy will be attempted"
+    (( failed++ ))
   fi
 fi
 
-# Push monorepo to GitHub
+# Never publish a partial or ambiguously composed target.
+if (( failed > 0 || merged != total )); then
+  error "Import incomplete — merged: ${merged} | failed: ${failed} | expected: ${total}; destination was not pushed"
+fi
+
+# Ordinary fast-forward push only. No force-push fallback is permitted.
 info "Pushing monorepo to GitHub ..."
 local_mono_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
 git -C "$mono_dir" push "$local_mono_url" \
   "refs/heads/${MONOREPO_BRANCH}:refs/heads/${MONOREPO_BRANCH}" \
-  --tags \
-  --force-with-lease \
-  2>&1 | sanitize \
-  || git -C "$mono_dir" push "$local_mono_url" \
-       "refs/heads/${MONOREPO_BRANCH}:refs/heads/${MONOREPO_BRANCH}" \
-       --tags --force \
-       2>&1 | sanitize
+  --tags 2>&1 | sanitize \
+  || error "Fast-forward push rejected; destination changed or diverged. Re-plan against the new target head."
 
 echo ""
 info "Complete — merged: ${merged} | failed: ${failed}"
-
 # ── Optionally register monorepo in OSP mirror chain ─────────────────────────
 if [[ "$MIRROR_MONOREPO" == "true" && "$failed" -eq 0 ]]; then
   info "Dispatching add-mirror-repo for ${MONOREPO_NAME}..."
