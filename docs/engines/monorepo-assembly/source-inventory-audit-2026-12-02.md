@@ -9,7 +9,7 @@
 
 The following metadata was read from GitHub repository records. A blank SPDX license means GitHub did not report a recognized repository license; it does not establish permission to reuse the code or data.
 
-| Repository | Default branch | GitHub license metadata | Initial disposition |
+| Repository | Default branch | GitHub license metadata / inspected license | Initial disposition |
 |---|---|---|---|
 | `Interested-Deving-1896/government.github.com` | `gh-pages` | None reported | License review required; government/open-source reference |
 | `Interested-Deving-1896/gov` | `main` | None reported | License review required; Canadian government-services guide |
@@ -25,8 +25,22 @@ The following metadata was read from GitHub repository records. A blank SPDX lic
 | `Interested-Deving-1896/agelesslinux.github.io` | `main` | None reported | AGE reference candidate; license review required |
 | `Interested-Deving-1896/agelesslinux` | `main` | None reported | AGE reference candidate; license review required |
 | `Interested-Deving-1896/store.agelesslinux.org` | `master` | None reported | AGE reference candidate; license review required |
+| `cannabis-freedom-commons/cannabis-freedom-index` | `main` | MIT code; README states CC BY 4.0 for specified data; third-party data retains its own terms | Candidate for Canadian/international cannabis-law policy research; review data provenance, source terms, methodology, currency, and jurisdiction coverage |
+| `cannabis-freedom-commons/cet` | `main` | MIT code; README/LICENSE state CC BY 4.0 for report text/data; images retain individual licenses | Security/privacy and data-sensitivity review required before copying reports; inspect personal information, source evidence, accuracy, location precision, and image rights |
 
-All 14 repositories were reported public and not archived in the metadata snapshot. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
+All 16 repositories were reported public and not archived in the metadata snapshot. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
+
+### Cannabis Freedom Commons scope notes
+
+- Organization: https://github.com/cannabis-freedom-commons
+- The organization currently surfaced two public repositories in the connected GitHub search: `cannabis-freedom-index` and `cet`. This is a search result, not a permanent or exhaustive inventory.
+- Cannabis Freedom Index describes itself as a comparative index of personal cannabis laws, penalties, history, culture, and related research for countries and subnational jurisdictions. Its README states MIT for code and CC BY 4.0 for specified first-party data; data from other parties retains its own terms.
+- Cannabis Enforcement Tracker describes a global, sourced record of cannabis enforcement events and exposes structured reports and country-level JSON data. Its README/LICENSE state MIT for code and CC BY 4.0 for report text/data, while images retain their own licenses.
+- Potential CGE value: comparative policy research, Canadian federal/provincial law context, legal-history references, civic research, and documentation of enforcement impacts. Treat it as independent research, not an official Canadian government source or authoritative legal advice.
+- Do not bulk-copy datasets or reports yet. The enforcement tracker may contain personal information or sensitive case details; verify lawful basis, data minimization, accuracy, source terms, image licenses, and harm risks before republishing. Preserve attribution and dataset-level terms.
+- No source commit SHA has been pinned, and neither repository is approved for import.
+
+All 16 repositories were reported public and not archived in the metadata snapshot. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
 
 ## Organization discovery
 
@@ -54,6 +68,7 @@ The organization searches returned the following visible result counts. These ar
 | `ytgov` | 61 | Mix of Yukon digital services, geospatial, CKAN, and other projects |
 | `ytgov-env` | 3 | Environmental/GIS-related repositories; inspect dataset terms |
 | `cngo` | 1 | Search returned `geochem-dataset`; likely requires dataset provenance and licensing review |
+| `cannabis-freedom-commons` | 2 | Search surfaced `cannabis-freedom-index` and `cet`; individual review required, not a blanket import |
 
 ## Important interpretation rules
 
@@ -64,6 +79,7 @@ The organization searches returned the following visible result counts. These ar
 - Government/cybersecurity repositories may include operational configurations, threat intelligence, vulnerability details, or other sensitive material. Public visibility alone is not enough to approve them for aggregation.
 - Code licenses do not automatically license associated datasets, documentation, trademarks, or third-party assets.
 - A repository-level SPDX identifier is only initial evidence. Inspect the actual LICENSE/NOTICE files, dependencies, data files, and provenance before import.
+- Cannabis policy and enforcement data are not official government records merely because they describe laws or enforcement events. Preserve the publisher's methodology and attribution; independently verify Canadian legal claims and any personal or sensitive details before reuse.
 
 ## Next audit sequence
 
@@ -73,3 +89,4 @@ The organization searches returned the following visible result counts. These ar
 4. Record source commit SHA, canonical URL, default branch, license evidence, archive status, content category, data sensitivity decision, and destination path.
 5. Keep every source in candidate or review-required state until an authorized reviewer approves it.
 6. Run the future FSA manifest validator and zero-write dry-run before any destination mutation.
+7. For Cannabis Freedom Commons, review the CFI's country/province datasets and external data-source terms separately from its code; review CET report content and media item-by-item before any data import.
