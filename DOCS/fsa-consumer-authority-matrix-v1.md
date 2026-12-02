@@ -1,0 +1,83 @@
+# FSA Consumer / Authority Reconciliation Matrix v1
+
+## Status
+
+This is a preliminary, source-backed reconciliation worksheet. It is not a complete
+repository inventory and does not certify runtime reachability. The repository-wide
+scanner in `scripts/fsa_mode_consumer_audit.py` provides discovery evidence; every
+row still requires manual caller tracing before migration.
+
+## Confirmed entrypoints and initial ownership
+
+| Consumer / entrypoint | Current responsibility or evidence | Authority owner | Side-effect / risk | Migration status |
+|---|---|---|---|---|
+| `scripts/includes/fsa-mode.sh` | Managed/autonomous classification via repo variable and GitHub API heuristics | #1306 for future classification contract; #1011 for protected authorization | Classification controls whether local fallback workflows run; unsafe unknown-to-autonomous fallback observed | **Hold**; inventory callers and design tri-state compatibility first |
+| `scripts/includes/fsa-node-identity.sh` | Source/mirror/downstream-fork role and capability predicates | #1306 for role evidence; #1168 for engine identity; #1011 for protected operations | Role predicates influence mirror and repository-write behavior | **Hold**; trace every predicate caller and operation scope |
+| `fsa-api/core/adapters/codebase/sync.sh` | Direct mode-helper integration identified by initial inventory | #1149 provider adapter boundary; #1237 operation identity/proof; #1011 authorization | Potential provider writes; exact targets and guard path need caller audit | **Unverified**; trace call graph and gate |
+| `scripts/reconcile-identity-assets.sh` | Direct mode/identity consumer identified by initial inventory | #1306 / #1237 / #1011 according to operation | Repository identity asset changes may be writes | **Unverified**; classify side effects and target scope |
+| `.github/workflows/*` mode consumers | Initial inventory identifies managed-mode consumers including create-readmes, cleanup-branches, lts-readmes, update-infra-deps, rebase-prs, verify-fork-integrity, resolve-failures, update-readmes, check-accessibility, sync-registry-sources, translate-readmes, sync-forks, queue-manager, quota-reserve, quota-monitor, rate-limit-rerun, runner-status and notify-poller | #1175 bindings; #1136 dispatch; #1011 authorization; #1306 classification | Varies by job; workflow conditions are not authorization | **Unverified per workflow/job**; map exact steps and targets |
+| `.github/workflows/mirror-to-osp.yml`, `mirror-osp-to-gitlab.yml`, `mirror-chain-dispatch.yml` | Node-role / mirror workflow consumers | #1175, #1136, #1237, #1011 | Cross-repository/provider propagation | **Hold** pending source/mirror identity and exact-target proof |
+| `.gitlab-ci.yml` and `.gitlab/*` | GitLab CI and include consumers | #1149, #1175, #1237, #1011, #1306 | Provider-side jobs may dispatch or mutate | **Unverified**; resolve local/remote/project/component includes |
+| `AGENTS.md`, `config/*`, `tests/*`, generated docs | Documentation, configuration and test references; not automatically runtime consumers | Owning contract/engine plus #1306 | Usually no direct production side effect; may shape generated consumer behavior | **Classify separately**; do not count documentation hits as executable consumers |
+
+## Required fields before any consumer migration
+
+For each concrete workflow job, script function, adapter entrypoint or reusable
+workflow, record:
+
+1. Stable consumer ID and exact repository path / entrypoint / caller chain.
+2. Contract name and version; source of mode, role and provider evidence.
+3. Operation and capability, exact repository/ref/resource target and scope.
+4. Policy owner and the applicable #1168 engine / #1175 binding.
+5. Dispatch path through #1136, if any.
+6. Authorization check through #1011, including the exact mutation boundary.
+7. Side-effect class: read-only, local-only, provider-read, provider-write,
+   cross-repository write, dispatch, release or deployment.
+8. Current unknown/error fallback, expected tri-state behavior, and reason codes.
+9. Evidence freshness/provenance, test fixture, migration status and rollback.
+10. Whether the reference is static, expression-derived, generated, remote or
+    otherwise unresolved.
+
+## Critical finding: do not migrate the shell helper in isolation
+
+The current `fsa-mode.sh` returns the autonomous result when `GH_TOKEN` is
+missing. Its API helper returns an empty body for non-2xx responses and transport
+errors, and the caller treats an empty lookup result as no managed FSA found.
+Thus missing credentials, denied access, rate limits, network failures and a
+genuine not-found result can collapse into the same autonomous branch.
+
+The current `fsa-node-identity.sh` then has a downstream-fork default when
+managed-mode evidence is not established. Since node-role predicates influence
+mirror and write workflows, this is a potentially high-impact ambiguity.
+
+No runtime changes are included here. The safe next step is to add explicit
+unknown/hold semantics in the shared contract and offline compatibility tests,
+then migrate each consumer only after its caller chain and rollback behavior
+are known.
+
+## Non-negotiable ownership
+
+- #1011: sole authorization gate.
+- #1168: sole canonical engine/domain registry.
+- #1175: sole engine-to-workflow binding mechanism.
+- #1136: sole workflow dispatch authority.
+- #1237: operation identity, proof and adapter boundary.
+- #1149: provider integration boundary.
+- #1306: operating-mode, evidence, policy composition and classification.
+
+A classification, policy result, advisory recommendation or successful API
+read never constitutes authorization. Unknown, stale, conflicting, incomplete
+or unavailable evidence remains unknown/hold. Skipped work is not success.
+
+## Next reconciliation work
+
+- Run the v2 scanner against a checkout of the exact PR head and preserve its JSON
+  output as a review artifact.
+- Resolve every local reusable workflow and GitLab include recursively.
+- Trace shell sources, Python imports, environment-derived paths and dynamic
+  workflow expressions.
+- Expand the matrix to every concrete job and function; split multi-purpose
+  workflows into job-level rows.
+- Add offline parity fixtures for Bash, Python, GitHub Actions and GitLab CI.
+- Keep protected dispatch and live enforcement disabled until separate scoped
+  authorization and exact-head evidence exist.
