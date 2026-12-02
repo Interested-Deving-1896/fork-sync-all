@@ -271,6 +271,7 @@
             },
             "then": {
               "required": [
+                "destination",
                 "license",
                 "source_commit",
                 "evidence"
