@@ -166,6 +166,7 @@ ALLOWED_WORKFLOWS=(
   "fsa-api.yml"
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
   "transparency-engine-ci.yml" # local offline transparency contract tests; not exported to consumers
+  "endpoint-security-engine-ci.yml" # local offline endpoint and authorization contract tests; not exported to consumers
   "full-audit.yml"
   "full-chain-flush.yml"
   "gen-arch-config.yml"
