@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fork-sync-all.example/schema/ageless-source.schema.json",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/ageless-source.schema.json",
   "title": "FSA Ageless Source Evidence Snapshot",
   "description": "Offline, caller-captured evidence for the Ageless Linux source family. This schema does not establish authenticity or operational readiness.",
   "type": "object",
