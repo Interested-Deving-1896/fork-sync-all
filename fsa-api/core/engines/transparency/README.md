@@ -21,7 +21,7 @@ cat record.json | bash fsa-api/core/adapters/transparency/normalize.sh --verify
 
 ## Safety and limitations
 
-- Default disclosure is restricted by FSA policy; callers must explicitly supply
+- FSA policy recommends restricted disclosure by default; the normalizer rejects a missing classification, and callers must explicitly supply
   `disclosure: public` before a public projection is produced.
 - Only allowlisted metadata enters the public projection. Internal actor references are excluded; supply a separately approved `actor.public_ref` alias if public attribution is appropriate. Unrecognized top-level
   input fields are withheld.
