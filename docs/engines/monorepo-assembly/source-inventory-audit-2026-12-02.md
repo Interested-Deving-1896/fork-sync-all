@@ -30,7 +30,7 @@ The following metadata was read from GitHub repository records. A blank SPDX lic
 | `cannabis-freedom-commons/cannabis-freedom-index` | `main` | MIT code; README states CC BY 4.0 for specified data; third-party data retains its own terms | Candidate for Canadian/international cannabis-law policy research; review data provenance, source terms, methodology, currency, and jurisdiction coverage |
 | `cannabis-freedom-commons/cet` | `main` | MIT code; README/LICENSE state CC BY 4.0 for report text/data; images retain individual licenses | Security/privacy and data-sensitivity review required before copying reports; inspect personal information, source evidence, accuracy, location precision, and image rights |
 
-All 18 individually reviewed repositories in this snapshot were reported public and not archived in the metadata snapshot, based on the available metadata. This is not a content-level security or privacy finding. No source has been marked approved for import by this report. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
+The 16 repositories in the original inventory were reported public and not archived. The two additional repositories were confirmed public; the compact metadata response did not provide an explicit archive-state value for them. This is not a content-level security or privacy finding. No source has been marked approved for import by this report. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
 
 ### CAF ranks, DND/MDN, and Forces Assets scope notes
 
