@@ -19,4 +19,4 @@ jobs:
         with:
           python-version: "3.x"
       - name: Run reconciliation regression tests
-        run: python3 -m unittest discover -s tests -p 'test_xnulinux_reconcile.py' -v
+        run: python3 -m unittest discover -s tests -p 'test_xnulinux_*.py' -v
