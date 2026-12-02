@@ -65,8 +65,9 @@ jobs:
           XNULINUX_COMMIT: ${{ inputs.xnulinux_commit }}
         run: |
           set -euo pipefail
+          KPORT_REPOSITORY="$(python3 -c 'import json; print(json.load(open("config/xnulinux-required-checks.json"))["repositories"]["kport"])')"
           gh run download "$KPORT_RUN_ID" \
-            --repo Interested-Deving-1896/KPort \
+            --repo "$KPORT_REPOSITORY" \
             --name "xnulinux-source-bundle-$XNULINUX_COMMIT" \
             --dir "$RUNNER_TEMP/kport-artifact"
           test -s "$RUNNER_TEMP/kport-artifact/xnulinux-source-bundle.tar.gz"
