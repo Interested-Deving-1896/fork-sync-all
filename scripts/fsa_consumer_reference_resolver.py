@@ -16,10 +16,10 @@ from typing import Iterable
 
 EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules"}
 MAX_FILE_BYTES = 2_000_000
-GH_USES = re.compile(r"""\\buses:\\s*['"]?(\\./\\.github/workflows/[^\\s'"#]+\\.ya?ml)""")
-GITLAB_LOCAL = re.compile(r"""(?m)^\\s*(?:local|file):\\s*['"]?([^\\s'"#]+\\.ya?ml)""")
-SHELL_SOURCE = re.compile(r"""(?m)(?:^|[;&|]\\s*)(?:source|\\.)\\s+([^\\n;|&]+)""")
-DYNAMIC = re.compile(r"""\\$\\{|\\$\\(|\\$[A-Za-z_][A-Za-z0-9_]*|\\*|\\x60|\\beval\\b""")
+GH_USES = re.compile(r"""\buses:\s*['"]?(\./\.github/workflows/[^\s'"#]+\.ya?ml)""")
+GITLAB_LOCAL = re.compile(r"""(?m)^\s*(?:local|file):\s*['"]?([^\s'"#]+\.ya?ml)""")
+SHELL_SOURCE = re.compile(r"""(?m)(?:^|[;&|]\s*)(?:source|\.)\s+([^\n;|&]+)""")
+DYNAMIC = re.compile(r"""\$\{|\$\(|\$[A-Za-z_][A-Za-z0-9_]*|\*|\x60|\beval\b""")
 PYTHON_SUFFIXES = {".py"}
 
 
@@ -160,7 +160,7 @@ def main() -> int:
     parser.add_argument("--output", default="-")
     args = parser.parse_args()
     result = resolve(Path(args.root))
-    rendered = json.dumps(result, indent=2, sort_keys=True) + "\\n"
+    rendered = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.output == "-":
         print(rendered, end="")
     else:
