@@ -78,7 +78,8 @@ elif node_position in ('mirror', 'downstream-fork'):
         wf_file = 'sync-fsa-forks.yml'
         wf_inputs = {'dry_run': str(dry_run).lower()}
 
-    if dry_run and not force:
+    # Dry-run is an unconditional no-write boundary; force selects a path, not permission to bypass it.
+    if dry_run:
         result['action'] = 'dry_run'
         result['message'] = f'Would dispatch {wf_file} on {owner}/{repo}'
         result['would_dispatch'] = wf_file
