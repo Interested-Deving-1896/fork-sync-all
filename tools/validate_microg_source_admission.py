@@ -44,8 +44,11 @@ def validate(data: object) -> list[str]:
             errors.append("intent.capability must be microg")
         if not isinstance(intent.get("release_requested"), bool):
             errors.append("intent.release_requested must be boolean")
-        if not isinstance(intent.get("components"), list) or len(set(intent.get("components", []))) != len(intent.get("components", [])):
-            errors.append("intent.components must be a unique array")
+        components = intent.get("components")
+        if not isinstance(components, list) or not all(isinstance(item, str) and item.strip() for item in components):
+            errors.append("intent.components must be an array of non-empty strings")
+        elif len(set(components)) != len(components):
+            errors.append("intent.components must contain unique values")
         formats = intent.get("output_formats")
         if not isinstance(formats, list) or not formats or not set(formats) <= {"apk", "aab", "deb", "rpm", "oci", "tar", "btrfs-send", "dwarfs"}:
             errors.append("intent.output_formats must be a non-empty array of supported format identifiers")
@@ -70,9 +73,11 @@ def validate(data: object) -> list[str]:
             for key in ("target_id", "os", "architecture", "runtime_profile"):
                 if not isinstance(target.get(key), str) or not target[key].strip():
                     errors.append(f"target_matrix[{index}].{key} is required")
-            if target.get("target_id") in seen:
-                errors.append(f"duplicate target_id: {target.get('target_id')}")
-            seen.add(target.get("target_id"))
+            target_id = target.get("target_id")
+            if isinstance(target_id, str) and target_id:
+                if target_id in seen:
+                    errors.append(f"duplicate target_id: {target_id}")
+                seen.add(target_id)
     evidence = data.get("evidence")
     if not isinstance(evidence, dict):
         errors.append("evidence must be an object")
