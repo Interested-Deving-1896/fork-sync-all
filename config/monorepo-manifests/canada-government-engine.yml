@@ -116,6 +116,24 @@ individual_sources:
     destination: shared-engines/ageless-government-engine/references/store-agelesslinux-org
     category: ageless-engine-reference
     status: candidate
+  - repository: cannabis-freedom-commons/cannabis-freedom-index
+    destination: civic/cannabis-freedom-commons/cannabis-freedom-index
+    category: cannabis-policy-and-legal-research
+    status: candidate
+    license: MIT (code); CC BY 4.0 (specified data); third-party data retains its own terms
+    evidence:
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/README.md
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/LICENSE
+  - repository: cannabis-freedom-commons/cet
+    destination: civic/cannabis-freedom-commons/cannabis-enforcement-tracker
+    category: cannabis-enforcement-and-criminal-justice-research
+    status: requires-security-review
+    license: MIT (code); CC BY 4.0 (report texts and data); images retain individual licenses
+    evidence:
+      - https://github.com/cannabis-freedom-commons/cet
+      - https://github.com/cannabis-freedom-commons/cet/blob/main/README.md
+      - https://github.com/cannabis-freedom-commons/cet/blob/main/LICENSE
 
 # Organization inventories. The engine must enumerate public repos and create
 # per-repository decisions; do not import organizations as monolithic sources.
@@ -200,6 +218,10 @@ organization_sources:
     url: https://github.com/cngo
     jurisdiction: national-civic-technology
     status: inventory-required
+  - owner: cannabis-freedom-commons
+    url: https://github.com/cannabis-freedom-commons
+    jurisdiction: international-civic-policy-reference
+    status: inventory-required
 
 inventory_gaps:
   - jurisdiction: new_brunswick
@@ -208,3 +230,6 @@ inventory_gaps:
   - source: Interested-Deving-1896/canadaHCD
     status: content-classification-required
     note: Do not assign a destination or import until repository contents and purpose are understood.
+  - source: cannabis-freedom-commons/cet
+    status: data-sensitivity-review-required
+    note: Review reports for personal information, accuracy, source provenance, image rights, location precision, and potential harm before any report data is copied or republished.
