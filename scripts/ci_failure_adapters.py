@@ -17,7 +17,7 @@ def adapt_github_run(run: dict[str, Any] | None, jobs: list[dict[str, Any]] | No
     for job in jobs:
         records.append({
             "provider":"github","project":project,
-            "pipeline_id":run.get("id"),"job_id":job.get("id"),
+            "pipeline_id":run.get("id"),"job_id":job.get("id"),"attempt":run.get("run_attempt") or 1,
             "commit_sha":run.get("head_sha") or (run.get("head_commit") or {}).get("id",""),
             "ref":run.get("head_branch") or (run.get("head_repository") or {}).get("default_branch",""),
             "status":job.get("status") or run.get("status"),
@@ -49,7 +49,7 @@ def adapt_gitlab_pipeline(pipeline: dict[str, Any] | None, jobs: list[dict[str, 
     for job in jobs:
         records.append({
             "provider":"gitlab","project":project,
-            "pipeline_id":pipeline.get("id"),"job_id":job.get("id"),
+            "pipeline_id":pipeline.get("id"),"job_id":job.get("id"),"retried":bool(job.get("retried", False)),
             "commit_sha":pipeline.get("sha",""),"ref":pipeline.get("ref",""),
             "status":job.get("status") or pipeline.get("status"),
             "conclusion":job.get("status") or pipeline.get("status"),
