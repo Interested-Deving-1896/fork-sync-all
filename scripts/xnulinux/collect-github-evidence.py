@@ -75,8 +75,8 @@ def collect_manifest(
         "bdfs": bdfs_commit,
         "kport": kport_commit,
     }
-    if not operation_id.strip():
-        raise EvidenceError("operation_id is required")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", operation_id):
+        raise EvidenceError("operation_id must be 1-128 safe identifier characters")
     if not isinstance(repositories, dict) or not isinstance(required_checks, dict):
         raise EvidenceError("repository and required-check policy must be JSON objects")
     if not token:
