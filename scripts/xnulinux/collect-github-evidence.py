@@ -121,10 +121,15 @@ def collect_manifest(
                 check for check in available
                 if check.get("name") == required_name and check.get("head_sha") == sha
             ]
-            successful = next((
-                check for check in matches
-                if check.get("status") == "completed" and check.get("conclusion") == "success"
-            ), None)
+            matches.sort(key=lambda check: check.get("created_at", ""), reverse=True)
+            latest = matches[0] if matches else None
+            successful = (
+                latest
+                if latest is not None
+                and latest.get("status") == "completed"
+                and latest.get("conclusion") == "success"
+                else None
+            )
             if successful is None:
                 raise EvidenceError(
                     f"{name}: required check {required_name!r} is missing, pending, failed or bound to another SHA"
