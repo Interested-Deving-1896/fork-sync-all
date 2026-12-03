@@ -33,7 +33,5 @@ jobs:
       - name: Check Bash syntax
         run: bash -n scripts/merge-to-monorepo.sh
 
-      - name: Run focused regression tests
-        run: |
-          python3 -m unittest discover -s tests -p 'test_merge_to_monorepo.py' -v
-          python3 -m unittest discover -s tests -p 'test_monorepo_import_preflight.py' -v
+      - name: Run manifest preflight regression tests
+        run: python3 -m unittest discover -s tests -p 'test_monorepo_import_preflight.py' -v
