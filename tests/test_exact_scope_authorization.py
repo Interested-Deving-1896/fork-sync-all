@@ -45,7 +45,7 @@ def valid_document():
             "credential_class": "github-app-installation",
             "allowed_side_effects": ["dispatch:workflow-x"],
             "issued_at": "2026-12-01T00:00:00Z",
-            "expires_at": "2026-12-01T00:05:00Z",
+            "expires_at": "2026-12-10T00:05:00Z",
             "nonce": "one-time-nonce-12345",
             "redacted": True,
         },
