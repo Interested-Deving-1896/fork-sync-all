@@ -29,22 +29,24 @@ def recommend(document: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(blockers, list) or not isinstance(prerequisites, list):
             raise ValueError(f"{action_id}: blockers and prerequisites must be arrays")
         state = item.get("state", "unknown")
-        auth = item.get("authorization", "not_applicable")
         evidence = item.get("evidence_state", "unknown")
+        protected = item.get("protected") is True
         if state in {"completed", "cancelled"}:
             category, reason = "not_recommended", f"Action state is {state}."
         elif blockers:
             category, reason = "blocked", "One or more explicit blockers remain."
         elif prerequisites:
-            category, reason = "blocked", "Prerequisites are not declared satisfied."
+            category, reason = "blocked", "Prerequisite entries are present; this offline evaluator cannot verify they are satisfied."
+        elif protected:
+            # Never trust authorization fields in this caller-controlled snapshot.
+            # #1011 must be consulted by the actual protected writer boundary.
+            category, reason = "human_authorization_required", "Protected actions always require the canonical #1011 decision; snapshot authorization claims are ignored."
         elif evidence in {"missing", "stale", "partial", "conflicting", "unknown"}:
             category, reason = "evidence_first", "Evidence is missing, stale, partial, conflicting, or unknown."
-        elif item.get("protected") is True and auth != "authorized":
-            category, reason = "human_authorization_required", "Protected action lacks an explicit authorization decision."
         elif state not in {"ready", "planned"}:
             category, reason = "review_required", "Lifecycle state is not explicitly ready or planned."
         else:
-            category, reason = "candidate_next_step", "Declared prerequisites and evidence are satisfied."
+            category, reason = "candidate_next_step", "Declared state and evidence are suitable for advisory prioritization only."
         priority = item.get("priority", 100)
         if not isinstance(priority, int) or priority < 0:
             priority = 100
@@ -56,7 +58,7 @@ def recommend(document: Mapping[str, Any]) -> dict[str, Any]:
             "reason": reason,
             "source_revision": item.get("source_revision"),
             "evidence_refs": item.get("evidence_refs", []),
-            "protected": item.get("protected") is True,
+            "protected": protected,
             "authorization_decision": "not_evaluated",
             "execution_performed": False,
         })
@@ -74,8 +76,8 @@ def recommend(document: Mapping[str, Any]) -> dict[str, Any]:
         "dispatcher_invoked": False,
         "limitations": [
             "Recommendations are based only on the supplied snapshot.",
-            "This evaluator does not verify evidence freshness or prerequisite truth.",
-            "Protected actions require the canonical #1011 authorization decision at execution time.",
+            "This evaluator does not verify evidence freshness, prerequisite truth, blockers, or lifecycle state.",
+            "Caller-supplied authorization claims are ignored; protected actions require the canonical #1011 decision at the actual writer boundary.",
             "This output is advisory and does not replace #1324 sequencing or #1153 workstream records."
         ],
     }
