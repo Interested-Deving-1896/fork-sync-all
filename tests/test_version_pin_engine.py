@@ -104,6 +104,20 @@ class VersionPinEngineTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("duplicate pin id", result.stderr)
 
+    def test_rejects_non_string_policy_mode_without_crashing(self):
+        self.write_config(mode=["strict"])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("policy", result.stderr)
+
+    def test_rejects_non_string_pin_status_without_crashing(self):
+        pin = self.pin()
+        pin["status"] = ["approved"]
+        self.write_config([pin])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".status", result.stderr)
+
     def test_rejects_unknown_schema_fields(self):
         pin = self.pin()
         pin["unreviewed_override"] = True
