@@ -51,5 +51,38 @@ class CredentialAuditTests(unittest.TestCase):
         self.assertEqual(report["credentials"][0]["state"], "invalid")
         self.assertFalse(report["mutation_performed"])
 
+    def test_secret_fields_and_common_token_values_are_rejected(self):
+        cases = (
+            {"access_token": "not-a-real-token"},
+            {"client_secret": "not-a-real-secret"},
+            {"api_key": "not-a-real-key"},
+            {"description": "Bearer " + "A" * 32},
+            {"reference": "ghp_" + "A" * 32},
+            {"reference": "github_pat_" + "A" * 32},
+            {"reference": "glpat-" + "A" * 32},
+            {"reference": "eyJ" + "A" * 16 + "." + "B" * 16 + "." + "C" * 16},
+        )
+        for item in cases:
+            with self.subTest(item=list(item)):
+                with self.assertRaises(ENGINE.InventoryError):
+                    ENGINE.audit_inventory(inventory(record(**item)), date(2026, 11, 29))
+
+    def test_host_must_be_an_https_origin(self):
+        for host in ("http://github.com", "https://user@github.com", "https://github.com/api", "github.com/path"):
+            with self.subTest(host=host):
+                with self.assertRaises(ENGINE.InventoryError):
+                    ENGINE.audit_inventory(inventory(record(host=host)), date(2026, 11, 29))
+
+    def test_boolean_freshness_and_warning_windows_are_rejected(self):
+        ev = {**record()["evidence"], "freshness_days": True}
+        with self.assertRaises(ENGINE.InventoryError):
+            ENGINE.audit_inventory(inventory(record(evidence=ev)), date(2026, 11, 29))
+        with self.assertRaises(ENGINE.InventoryError):
+            ENGINE.audit_inventory({**inventory(record()), "warn_days": True}, date(2026, 11, 29))
+
+    def test_expiry_date_must_be_exact_iso_date(self):
+        with self.assertRaises(ENGINE.InventoryError):
+            ENGINE.audit_inventory(inventory(record(expires_at="2027-06-01T00:00:00Z")), date(2026, 11, 29))
+
 if __name__ == "__main__":
     unittest.main()
