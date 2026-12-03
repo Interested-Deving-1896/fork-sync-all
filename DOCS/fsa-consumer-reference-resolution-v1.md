@@ -1,4 +1,4 @@
-# FSA Static Consumer Reference Resolution v1
+# FSA Static Consumer Reference Resolution v1.1
 
 ## Purpose
 
@@ -21,7 +21,9 @@ python3 -m unittest discover -s tests -p 'test_fsa_consumer_reference_resolver.p
   and `resolved` status.
 - `unresolved_references` retains dynamic shell references, missing local
   targets, Python imports not proven repository-local, and parse failures.
-- `unreadable_files` records paths that could not be decoded.
+- `oversized_files_excluded` explicitly lists files omitted by the configured
+  size limit; these are not silently treated as scanned.
+- `unreadable_files` records paths that could not be statted or decoded.
 - The top-level status is deliberately
   `static_reference_resolution_not_runtime_call_graph`.
 
