@@ -29,6 +29,12 @@ The output is always `plan_only`. Execution, scheduling and dispatch are disable
 
 A slice is marked `proposed`, not started, implemented, integrated or verified. The output's `contract_validated` flag means only that the slice record passed this input validator; it does not mean the slice is implementation-ready. A passing schema/test does not register the engine or prove downstream workflow integration.
 
+## Fixture-only end-to-end composition
+
+The CLI also accepts `--fixture-evidence fixture.json`. This mode composes a plan with explicit synthetic handoff fixtures for the #1029 dependency graph and #1324 sequence owner, then evaluates criterion-level evidence records. The fixture must bind to the exact plan digest and immutable objective source revision; sequence order must respect the proposed dependencies; evidence must uniquely cover declared acceptance criteria.
+
+The report uses only `fixture_verified`, `fixture_disproven`, or `fixture_inconclusive` and labels itself `fixture_only`. Missing evidence remains inconclusive; failed evidence is disproven. A fixture report is not an authoritative graph/sequence read, a #1237 conclusive proof record, or evidence of real implementation, integration, activation, or operational support. No upstream APIs or writes are performed.
+
 ## Remaining integration
 
 - Consume authenticated canonical request/workstream records instead of copied inputs.
