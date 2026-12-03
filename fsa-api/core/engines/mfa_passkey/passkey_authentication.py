@@ -172,7 +172,7 @@ def finish_registration(*, config: PasskeyConfig, ceremony_store: CeremonyStore,
     if credential["id"] != cid or not verified.credential_public_key: raise ValueError("verified credential ID or key is invalid")
     transports = credential["response"].get("transports", [])
     if not isinstance(transports, list) or any(not isinstance(x, str) for x in transports): transports = []
-    allowed = {"usb", "nfc", "ble", "internal", "hybrid", "smart-card"}
+    allowed = {"usb", "nfc", "ble", "internal", "hybrid", "smart-card", "cable"}
     record = {"principal_id": p["principal_id"], "user_handle": p["user_handle"], "credential_id": cid,
         "credential_public_key": _b64e(verified.credential_public_key), "sign_count": int(verified.sign_count),
         "credential_device_type": getattr(verified.credential_device_type, "value", str(verified.credential_device_type)),
