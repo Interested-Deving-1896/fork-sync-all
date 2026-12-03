@@ -42,6 +42,7 @@ PRECEDES = {
     "activated": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed"},
 }
 STATUS_STATES = {"blocked", "failed", "stale", "inaccessible", "unsupported", "unknown", "mergeable"}
+KNOWN_STATES = set(CLAIM_SUPPORT) | STATUS_STATES
 NEGATIVE_KINDS = {"no_work", "not_started", "not_completed", "not_verified", "not_integrated", "not_merged", "not_deployed"}
 
 def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) -> dict[str, Any]:
@@ -100,7 +101,7 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
                 limitations.append("No recognized lifecycle state is established by the evidence.")
     elif kind in STATUS_STATES - {"mergeable"}:
         matching = [item for item in verified if item.get("state") == kind]
-        if matching and all(item.get("coverage") == "complete" for item in matching):
+        if matching and len(matching) == len(verified) and all(item.get("coverage") == "complete" for item in matching):
             outcome = "supported"
             rationale = "Fresh, verified evidence explicitly records the asserted non-success state."
         else:
@@ -118,7 +119,10 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
                 "not_merged": {"merged", "released", "deployed", "activated"},
                 "not_deployed": {"deployed", "activated"},
             }[kind]
-            if any(item.get("state") in progress_states for item in verified):
+            observed_states = [item.get("state") for item in verified]
+            if any(state not in KNOWN_STATES for state in observed_states):
+                limitations.append("Unknown evidence states cannot establish a negative or absence claim.")
+            elif any(state in progress_states for state in observed_states):
                 outcome = "understated"
                 rationale = "The negative claim omits verified positive progress in the same scope."
             elif all(item.get("coverage") == "complete" for item in verified):
