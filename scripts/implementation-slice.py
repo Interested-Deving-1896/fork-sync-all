@@ -161,6 +161,7 @@ def build_plan(data: dict[str, Any]) -> dict[str, Any]:
             "tests": item["tests"],
             "evidence": item["evidence"],
             "side_effect": item.get("side_effect", "read_only"),
+            "extensions": item.get("extensions", {}),
             "lifecycle": "proposed",
             "contract_validated": True
         })
@@ -172,8 +173,10 @@ def build_plan(data: dict[str, Any]) -> dict[str, Any]:
             "statement": objective["statement"],
             "source_ref": objective["source_ref"],
             "source_revision": objective.get("source_revision"),
-            "constraints": objective["constraints"]
+            "constraints": objective["constraints"],
+            "extensions": objective.get("extensions", {})
         },
+        "extensions": data.get("extensions", {}),
         "mode": "plan_only",
         "execution_enabled": False,
         "scheduler_enabled": False,
