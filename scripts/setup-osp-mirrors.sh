@@ -22,7 +22,10 @@ REPO_FILTER="${REPO_FILTER:-}"
 # Keep setup administration separate from the recurring downstream mirror identity.
 # MIRROR_TOKEN should have only Contents: write on the required OOC destinations.
 if [[ "$DRY_RUN" != "true" && "$DRY_RUN" != "1" ]]; then
-  : "${MIRROR_TOKEN:?MIRROR_TOKEN must be a separate least-privilege credential}"
+  if [[ -z "${MIRROR_TOKEN:-}" ]]; then
+    echo "error: MIRROR_TOKEN must be a separate least-privilege credential" >&2
+    exit 1
+  fi
   if [[ "$MIRROR_TOKEN" == "$GH_TOKEN" ]]; then
     echo "error: SYNC_TOKEN and MIRROR_TOKEN must be different credentials" >&2
     exit 1
