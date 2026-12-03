@@ -64,16 +64,38 @@ _emit_response() {
   esac
 }
 
-# auth_check — validate bearer token if UAA_AUTH is set
-# Returns 0 if auth passes, exits 401 if it fails.
+# auth_check — fail-closed bearer/API-key check for direct adapter entry points.
+# HTTP routes marked auth: true are withheld by uaa-merge-routes.py until every
+# server backend has a verified pre-handler authentication middleware.
 auth_check() {
-  [[ -z "${UAA_AUTH:-}" ]] && return 0
+  local configured="${UAA_AUTH:-}"
+  if [[ ${#configured} -lt 32 || ${#configured} -gt 4096 ]]; then
+    respond_error 503 "protected operation unavailable: authentication is not securely configured"
+    exit 0
+  fi
+
   local provided="${HTTP_AUTHORIZATION:-${HTTP_X_API_KEY:-}}"
-  provided="${provided#Bearer }"
-  if [[ "$provided" != "$UAA_AUTH" ]]; then
+  if [[ "$provided" == "Bearer "* ]]; then
+    provided="${provided#Bearer }"
+  fi
+  if [[ -z "$provided" || ${#provided} -gt 4096 ]]; then
     respond_error 401 "unauthorized"
     exit 0
   fi
+
+  if UAA_EXPECTED="$configured" UAA_PROVIDED="$provided" python3 - <<'PYEOF'
+import hmac, os, sys
+sys.exit(0 if hmac.compare_digest(
+    os.environ.get("UAA_EXPECTED", ""),
+    os.environ.get("UAA_PROVIDED", ""),
+) else 1)
+PYEOF
+  then
+    return 0
+  fi
+
+  respond_error 401 "unauthorized"
+  exit 0
 }
 
 # json_field KEY JSON — extract a field from a JSON string
