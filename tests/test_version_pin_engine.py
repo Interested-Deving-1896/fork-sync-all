@@ -71,7 +71,7 @@ class VersionPinEngineTests(unittest.TestCase):
 
     def test_strict_blocks_mutable_reference(self):
         self.write_config(mode="strict")
-        (self.workflows / "ci.yml").write_text("steps:\n  - uses: actions/checkout@v4\n")
+        (self.workflows / "ci.yml").write_text("steps:\n  uses: actions/checkout@v4\n")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -80,7 +80,7 @@ class VersionPinEngineTests(unittest.TestCase):
     def test_exact_approved_commit_passes(self):
         self.write_config([self.pin()], mode="strict")
         (self.workflows / "ci.yml").write_text(
-            f"steps:\n  - uses: actions/checkout@{SHA}\n")
+            f"steps:\n  uses: actions/checkout@{SHA}\n")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
