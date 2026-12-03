@@ -63,7 +63,7 @@ class VersionPinEngineTests(unittest.TestCase):
 
     def test_audit_reports_mutable_reference_without_blocking(self):
         self.write_config()
-        (self.workflows / "ci.yml").write_text("steps:\n  - uses: actions/checkout@v4\n")
+        (self.workflows / "ci.yml").write_text("steps:\n  uses: actions/checkout@v4\n")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows, "--mode", "audit")
         self.assertEqual(result.returncode, 0, result.stderr)
