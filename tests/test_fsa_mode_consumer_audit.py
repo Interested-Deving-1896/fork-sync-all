@@ -12,9 +12,9 @@ class ConsumerAuditTests(unittest.TestCase):
             root = Path(directory)
             (root / ".github/workflows").mkdir(parents=True)
             (root / ".github/workflows/caller.yml").write_text(
-                "jobs:\\n  reusable:\\n    uses: ./.github/workflows/guard.yml\\n"
-                "    env:\\n      FSA_MANAGED: true\\n"
-                "on:\\n  workflow_dispatch:\\n",
+                "jobs:\n  reusable:\n    uses: ./.github/workflows/guard.yml\n"
+                "    env:\n      FSA_MANAGED: true\n"
+                "on:\n  workflow_dispatch:\n",
                 encoding="utf-8",
             )
             result = inventory(root)
@@ -40,8 +40,8 @@ class ConsumerAuditTests(unittest.TestCase):
             root = Path(directory)
             (root / "scripts").mkdir()
             (root / "scripts/run.sh").write_text(
-                'source "${FSA_LIB_DIR}/mode.sh"\\n'
-                "gh workflow run protected.yml\\n",
+                'source "${FSA_LIB_DIR}/mode.sh"\n'
+                "gh workflow run protected.yml\n",
                 encoding="utf-8",
             )
             result = inventory(root)
@@ -62,7 +62,7 @@ class ConsumerAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
             root = Path(directory)
             target = Path(outside) / "external.py"
-            target.write_text("FSA_MANAGED = True\\n", encoding="utf-8")
+            target.write_text("FSA_MANAGED = True\n", encoding="utf-8")
             try:
                 (root / "external-link.py").symlink_to(target)
                 (root / "broken-link.py").symlink_to(root / "missing.py")
