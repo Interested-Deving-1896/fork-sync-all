@@ -166,6 +166,7 @@ ALLOWED_WORKFLOWS=(
   "forge-readme-parity.yml"
   "fsa-api.yml"
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
+  "uaa-http-auth-boundary.yml" # local UAA fail-closed authentication boundary gate
   "full-audit.yml"
   "full-chain-flush.yml"
   "gen-arch-config.yml"
