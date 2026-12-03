@@ -244,7 +244,7 @@ def evaluate_fixture(plan: dict[str, Any], fixture: Any) -> dict[str, Any]:
         if record.get("result") not in {"passed", "failed"}:
             raise ValueError("evidence result must be passed or failed")
         observed[pair] = record
-    missing = sorted([{"slice_key": key, "criterion": criterion} for key, criterion in expected - set(observed)])
+    missing = sorted([{"slice_key": key, "criterion": criterion} for key, criterion in expected - set(observed)], key=lambda item: (item["slice_key"], item["criterion"]))
     failed = sorted([{"slice_key": key, "criterion": criterion} for (key, criterion), record in observed.items() if record["result"] == "failed"], key=lambda x: (x["slice_key"], x["criterion"]))
     status = "fixture_verified" if not missing and not failed else ("fixture_disproven" if failed else "fixture_inconclusive")
     return {
