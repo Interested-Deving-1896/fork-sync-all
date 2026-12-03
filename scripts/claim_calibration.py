@@ -7,23 +7,41 @@ import sys
 from typing import Any, Mapping
 
 VERSION = "1.0.0"
-STATE_SUPPORT = {
-    "requested": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "planned": {"planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "authorized": {"authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "dispatched": {"dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "accepted": {"accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "queued": {"queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "started": {"started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "running": {"running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "completed": {"completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
-    "verified": {"verified", "integrated", "merged", "released", "deployed", "activated"},
-    "integrated": {"integrated", "merged", "released", "deployed", "activated"},
-    "merged": {"merged", "released", "deployed", "activated"},
-    "released": {"released", "deployed", "activated"},
-    "deployed": {"deployed", "activated"},
+CLAIM_SUPPORT = {
+    "requested": {"requested"},
+    "planned": {"planned"},
+    "authorized": {"authorized"},
+    "dispatched": {"dispatched", "accepted", "queued", "started", "running", "completed", "verified"},
+    "accepted": {"accepted", "queued", "started", "running", "completed", "verified"},
+    "queued": {"queued", "started", "running", "completed", "verified"},
+    "started": {"started", "running", "completed", "verified"},
+    "running": {"running", "completed", "verified"},
+    "completed": {"completed", "verified"},
+    "verified": {"verified"},
+    "integrated": {"integrated"},
+    "merged": {"merged"},
+    "released": {"released"},
+    "deployed": {"deployed"},
     "activated": {"activated"},
 }
+PRECEDES = {
+    "requested": set(),
+    "planned": {"requested"},
+    "authorized": {"requested", "planned"},
+    "dispatched": {"requested", "planned", "authorized"},
+    "accepted": {"requested", "planned", "authorized", "dispatched"},
+    "queued": {"requested", "planned", "authorized", "dispatched", "accepted"},
+    "started": {"requested", "planned", "authorized", "dispatched", "accepted", "queued"},
+    "running": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started"},
+    "completed": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running"},
+    "verified": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed"},
+    "integrated": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified"},
+    "merged": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "mergeable"},
+    "released": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged"},
+    "deployed": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released"},
+    "activated": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed"},
+}
+STATUS_STATES = {"blocked", "failed", "stale", "inaccessible", "unsupported", "unknown", "mergeable"}
 NEGATIVE_KINDS = {"no_work", "not_started", "not_completed", "not_verified", "not_integrated", "not_merged", "not_deployed"}
 
 def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) -> dict[str, Any]:
@@ -57,16 +75,16 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
     outcome = "inconclusive"
     rationale = "Evidence is missing, stale, inaccessible, unverified, or outside the claim scope."
 
-    if kind in STATE_SUPPORT:
+    if kind in CLAIM_SUPPORT:
         asserted = claim.get("asserted_state")
-        if asserted not in STATE_SUPPORT:
+        if asserted not in CLAIM_SUPPORT:
             raise ValueError("asserted_state is not a supported lifecycle state")
-        states = [item.get("state") for item in verified if item.get("state") in STATE_SUPPORT]
+        states = [item.get("state") for item in verified if item.get("state") in CLAIM_SUPPORT or item.get("state") in STATUS_STATES]
         if not verified:
             limitations.append("No fresh, verified evidence matches the claim scope.")
         else:
-            supporting = [state for state in states if asserted in STATE_SUPPORT[state]]
-            contradicting = [state for state in states if asserted not in STATE_SUPPORT[state]]
+            supporting = [state for state in states if state in CLAIM_SUPPORT[asserted]]
+            contradicting = [state for state in states if state not in CLAIM_SUPPORT[asserted]]
             if supporting and contradicting:
                 outcome = "inconclusive"
                 rationale = "Fresh verified evidence conflicts within the same claim scope."
@@ -74,13 +92,13 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
             elif supporting:
                 outcome = "supported"
                 rationale = "Fresh, verified, same-scope evidence supports the asserted lifecycle state."
-            elif states:
+            elif states and all(state in PRECEDES[asserted] for state in states):
                 outcome = "overstated"
                 rationale = "The asserted lifecycle state is later or stronger than every verified state in scope."
                 limitations.append("Later lifecycle states require their own evidence; earlier states do not imply them.")
             else:
                 limitations.append("No recognized lifecycle state is established by the evidence.")
-    elif kind in {"blocked", "failed", "stale", "inaccessible", "unsupported", "unknown"}:
+    elif kind in STATUS_STATES - {"mergeable"}:
         matching = [item for item in verified if item.get("state") == kind]
         if matching and all(item.get("coverage") == "complete" for item in matching):
             outcome = "supported"
