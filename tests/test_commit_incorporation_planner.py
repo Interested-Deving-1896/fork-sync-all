@@ -67,3 +67,14 @@ def test_unknown_direction_is_rejected():
         assert "direction" in str(exc)
     else:
         raise AssertionError("unsupported direction accepted")
+
+def test_blocked_dependency_propagates_to_dependent_change():
+    data = payload([
+        change("a", "p1", verified=False),
+        change("b", "p2", dependencies=["a"]),
+    ])
+    result = planner.plan(data)
+    by_id = {item["change_id"]: item for item in result["changes"]}
+    assert by_id["a"]["status"] == "blocked"
+    assert by_id["b"]["status"] == "blocked"
+    assert by_id["b"]["reason"] == "dependency_not_incorporable"
