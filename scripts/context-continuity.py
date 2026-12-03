@@ -129,23 +129,36 @@ def compact_bundle(bundle: dict[str, Any], max_chars: int) -> dict[str, Any]:
     protected = [r for r in original if r["critical"]]
     optional = [r for r in original if not r["critical"]]
     optional.sort(key=lambda r: (-r["priority"], r["id"]))
+    omitted_ids = {r["id"] for r in original if not r["critical"]}
     kept: list[dict[str, Any]] = list(protected)
-    omitted: list[str] = []
 
-    def measure(records: list[dict[str, Any]]) -> int:
+    def candidate_size(records: list[dict[str, Any]], omitted: set[str]) -> int:
         candidate = dict(result)
         candidate["records"] = records
         candidate.pop("content_digest", None)
+        candidate["compaction"] = {
+            "algorithm": "priority-critical-v1",
+            "max_chars": max_chars,
+            "input_record_count": len(original),
+            "retained_record_count": len(records),
+            "omitted_record_ids": sorted(omitted),
+            "lossy": bool(omitted),
+            "omission_reason": "budget_limit" if omitted else None,
+            # Use the source bundle timestamp to keep compaction reproducible.
+            "created_at": result["created_at"],
+        }
+        # Reserve the exact digest field length during budget calculations.
+        candidate["content_digest"] = "sha256:" + ("0" * 64)
         return len(canonical_bytes(candidate))
 
-    if measure(protected) > max_chars:
+    if candidate_size(protected, omitted_ids) > max_chars:
         raise ValueError("critical context exceeds max_chars; refusing lossy compaction")
     for record in optional:
         trial = kept + [record]
-        if measure(trial) <= max_chars:
+        remaining = omitted_ids - {record["id"]}
+        if candidate_size(trial, remaining) <= max_chars:
             kept.append(record)
-        else:
-            omitted.append(record["id"])
+            omitted_ids = remaining
     kept.sort(key=lambda r: r["id"])
     result["records"] = kept
     result["compaction"] = {
@@ -153,10 +166,10 @@ def compact_bundle(bundle: dict[str, Any], max_chars: int) -> dict[str, Any]:
         "max_chars": max_chars,
         "input_record_count": len(original),
         "retained_record_count": len(kept),
-        "omitted_record_ids": sorted(omitted),
-        "lossy": bool(omitted),
-        "omission_reason": "budget_limit" if omitted else None,
-        "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "omitted_record_ids": sorted(omitted_ids),
+        "lossy": bool(omitted_ids),
+        "omission_reason": "budget_limit" if omitted_ids else None,
+        "created_at": result["created_at"],
     }
     result.pop("content_digest", None)
     result["content_digest"] = digest_bundle(result)
@@ -164,7 +177,6 @@ def compact_bundle(bundle: dict[str, Any], max_chars: int) -> dict[str, Any]:
     if len(canonical_bytes(result)) > max_chars:
         raise ValueError("compaction metadata exceeds max_chars; no output emitted")
     return result
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
