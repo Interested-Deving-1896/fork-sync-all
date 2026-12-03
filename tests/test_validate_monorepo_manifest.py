@@ -43,6 +43,11 @@ class ManifestValidationTests(unittest.TestCase):
             "license": "Apache-2.0",
             "source_commit": "a" * 40,
             "evidence": ["https://github.com/example/repo/blob/main/LICENSE"],
+            "approval": {
+                "approved_by": "reviewer",
+                "approved_at": "2026-12-03T12:00:00Z",
+                "evidence_url": "https://example.com/approval"
+            },
         })
         plan = build_plan(manifest)
         self.assertEqual(1, plan["sources_approved"])
@@ -90,8 +95,26 @@ class ManifestValidationTests(unittest.TestCase):
             "license": "Apache-2.0",
             "source_commit": "a" * 40,
             "evidence": ["https://github.com/example/repo/blob/main/LICENSE"],
+            "approval": {
+                "approved_by": "reviewer",
+                "approved_at": "2026-12-03T12:00:00Z",
+                "evidence_url": "https://example.com/approval"
+            },
         })
         self.assertTrue(any("project.status must be 'approved'" in error for error in self.errors_for(manifest)))
+
+
+    def test_approved_source_requires_source_level_approval_record(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["project"]["status"] = "approved"
+        source = manifest["individual_sources"][0]
+        source.update({
+            "status": "approved",
+            "license": "Apache-2.0",
+            "source_commit": "a" * 40,
+            "evidence": ["https://github.com/example/repo/blob/main/LICENSE"],
+        })
+        self.assertTrue(any("source-level approval record" in error for error in self.errors_for(manifest)))
 
     def test_approved_source_requires_https_evidence(self):
         manifest = copy.deepcopy(self.manifest)
@@ -102,6 +125,11 @@ class ManifestValidationTests(unittest.TestCase):
             "license": "Apache-2.0",
             "source_commit": "a" * 40,
             "evidence": ["http://example.com/license"],
+            "approval": {
+                "approved_by": "reviewer",
+                "approved_at": "2026-12-03T12:00:00Z",
+                "evidence_url": "https://example.com/approval"
+            },
         })
         self.assertTrue(any("evidence must use absolute HTTPS" in error for error in self.errors_for(manifest)))
 
