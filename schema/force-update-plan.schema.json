@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/force-update-plan.schema.json",
+  "title": "FSA Guarded Force-Update Plan",
+  "description": "Read-only exact-ref update classification. It never authorizes or executes a ref write.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "repository", "source_ref", "target_ref", "source_sha", "target_sha", "expected_target_sha", "mode", "inventory_complete", "provider_supported", "target_protected"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "provider": {"type": "string", "minLength": 1, "maxLength": 80},
+    "repository": {"type": "string", "minLength": 1, "maxLength": 300},
+    "source_ref": {"type": "string", "minLength": 1, "maxLength": 300},
+    "target_ref": {"type": "string", "minLength": 1, "maxLength": 300},
+    "source_sha": {"$ref": "#/$defs/sha"},
+    "target_sha": {"$ref": "#/$defs/sha"},
+    "expected_target_sha": {"$ref": "#/$defs/sha"},
+    "merge_base_sha": {"anyOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
+    "mode": {"enum": ["fast_forward_only", "history_rewrite"]},
+    "inventory_complete": {"type": "boolean"},
+    "provider_supported": {"type": "boolean"},
+    "target_protected": {"type": "boolean"},
+    "checkpoint_ref": {"type": "string", "minLength": 1, "maxLength": 300},
+    "authorization_ref": {"type": "string", "minLength": 1, "maxLength": 300}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-fA-F0-9]{40,64}$"}
+  }
+}
