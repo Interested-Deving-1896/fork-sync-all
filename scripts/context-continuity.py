@@ -33,8 +33,9 @@ SECRET_PATTERNS = (
     re.compile(r"(?i)\b(?:authorization|proxy-authorization|set-cookie)\s*:\s*\S+"),
 )
 SENSITIVE_KEY = re.compile(
-    r"(?i)(?:^|_)(?:access_?token|api_?key|password|passwd|secret|private_?key|"
-    r"client_?secret|authorization|cookie|credential(?:_value)?)(?:$|_)"
+    r"(?i)(?:^|_)(?:access_?token|refresh_?token|id_?token|bearer_?token|token|"
+    r"api_?key|password|passwd|secret|private_?key|client_?secret|"
+    r"authorization|cookie|credential(?:_value)?)(?:$|_)"
 )
 
 
