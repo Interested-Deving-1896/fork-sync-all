@@ -153,8 +153,52 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
         "read_only": True,
     }
 
+def adapt_vendor_evidence(record: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Adapt the existing vendor_evidence envelope without inventing proof."""
+    operation = record.get("operation", {})
+    observation = record.get("observation", {})
+    evidence_items = record.get("evidence", [])
+    if not isinstance(operation, dict) or not isinstance(observation, dict) or not isinstance(evidence_items, list):
+        raise ValueError("vendor evidence record has an invalid operation/observation/evidence shape")
+    provider = observation.get("provider")
+    adapter_id = observation.get("adapter_id")
+    provider_object_id = observation.get("provider_object_id")
+    source_id = observation.get("source_id")
+    if not source_id and isinstance(provider, str) and isinstance(adapter_id, str):
+        source_id = ":".join(str(x) for x in (provider, adapter_id, provider_object_id) if x)
+    source_revision = observation.get("source_revision") or observation.get("raw_evidence_digest")
+    observed_at = observation.get("observed_at")
+    coverage = ("complete" if observation.get("completeness") == "complete"
+                and observation.get("pagination_complete") is True else
+                "partial" if observation.get("completeness") == "partial"
+                or observation.get("pagination_complete") is False else "unknown")
+    stale_signal = any(isinstance(item, dict) and item.get("code") == "OBSERVATION_STALE"
+                       for item in record.get("signals", []))
+    fresh = observation.get("fresh") is True and not stale_signal
+    state = operation.get("state")
+    adapted = []
+    for item in evidence_items:
+        if not isinstance(item, dict):
+            continue
+        adapted.append({
+            "evidence_id": item.get("evidence_id"),
+            "scope": item.get("claim_scope") or operation.get("operation_id"),
+            "state": item.get("state") or state,
+            "verification": item.get("verification"),
+            "fresh": fresh,
+            "coverage": coverage,
+            "source_id": item.get("source_id") or source_id,
+            "source_revision": item.get("source_revision") or item.get("digest") or source_revision,
+            "observed_at": item.get("observed_at") or observed_at,
+            "verifier": item.get("verifier"),
+            "policy_version": item.get("policy_version"),
+        })
+    return adapted
+
 def evaluate(payload: Mapping[str, Any]) -> dict[str, Any]:
-    claims, evidence = payload.get("claims"), payload.get("evidence")
+    claims = payload.get("claims")
+    evidence = (adapt_vendor_evidence(payload["record"])
+                if isinstance(payload.get("record"), dict) else payload.get("evidence"))
     if not isinstance(claims, list) or not isinstance(evidence, list):
         raise ValueError("claims and evidence must be arrays")
     if any(not isinstance(x, dict) for x in claims + evidence):
