@@ -1,6 +1,6 @@
 # Appwrite Engine — initial offline contract
 
-**Status:** initial implementation slice; not a live Appwrite adapter.
+**Status:** initial implementation slice; offline contract plus a narrow, opt-in read-only REST adapter. No live endpoint has been exercised by CI.
 
 The first Appwrite Engine increment validates a redacted provider configuration and
 declared capability profile. It intentionally does not contact Appwrite, load
