@@ -1,7 +1,7 @@
 # Canada Government Engine source inventory snapshot
 
 - Snapshot date: 2026-12-02
-- Scope: public GitHub repository metadata and first-page organization search results
+- Scope: public GitHub repository metadata and partial paginated organization search results
 - Purpose: discovery and triage only; not legal, privacy, security, or data-licensing approval
 - Destination: `Interested-Deving-1896/Canada-Government-Engine` (not yet created)
 
@@ -60,13 +60,13 @@ The 16 repositories in the original inventory were reported public and not archi
 
 ## Organization discovery
 
-The organization searches returned the following visible result counts. These are search-result counts, not verified complete organization inventories; several results reached the 100-result query cap. Repository names, descriptions, default branches, archive status, and license metadata still need a dedicated paginated inventory export and relevance review.
+The organization searches returned the following visible result counts. These are search-result counts, not verified complete organization inventories; several results reached the 100-result query cap. Repository names, descriptions, default branches, archive status, and license metadata still need a complete paginated inventory export and relevance review. The latest BC Gov search retrieved at least 400 results across four pages; this remains a partial discovery snapshot, not an exhaustive count.
 
 | Owner | Results returned | Discovery note |
 |---|---:|---|
 | `government` | 1 | Search returned `welcome`; organization root is an inventory source only |
 | `canada-ca` | 70 | Mix of active and archived federal digital-government repositories |
-| `bcgov` | 100 | Reached 100-result cap; paginate before treating inventory as complete |
+| `bcgov` | 400+ | Four pages of 100 results each retrieved in the latest search pass; continue pagination and do not treat as complete |
 | `ongov` | 32 | Includes digital standards, design systems, open data, and service tooling |
 | `Quebecca` | 13 | Quebec civic/digital projects; relevance and organizational relationship require review |
 | `quebec` | 2 | Search returned `req` (archived) and `data` |
