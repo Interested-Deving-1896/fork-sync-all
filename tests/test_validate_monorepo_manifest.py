@@ -36,6 +36,7 @@ class ManifestValidationTests(unittest.TestCase):
 
     def test_read_only_plan_includes_only_pinned_approved_sources(self):
         manifest = copy.deepcopy(self.manifest)
+        manifest["project"]["status"] = "approved"
         source = manifest["individual_sources"][0]
         source.update({
             "status": "approved",
@@ -51,6 +52,7 @@ class ManifestValidationTests(unittest.TestCase):
 
     def test_approved_source_without_evidence_is_rejected(self):
         manifest = copy.deepcopy(self.manifest)
+        manifest["project"]["status"] = "approved"
         source = manifest["individual_sources"][0]
         source["status"] = "approved"
         source["destination"] = "civic/example"
@@ -78,6 +80,37 @@ class ManifestValidationTests(unittest.TestCase):
         manifest = copy.deepcopy(self.manifest)
         manifest["individual_sources"][1]["repository"] = manifest["individual_sources"][0]["repository"].upper()
         self.assertTrue(any("duplicate repository" in error for error in self.errors_for(manifest)))
+
+
+    def test_source_cannot_be_approved_while_project_is_inventory(self):
+        manifest = copy.deepcopy(self.manifest)
+        source = manifest["individual_sources"][0]
+        source.update({
+            "status": "approved",
+            "license": "Apache-2.0",
+            "source_commit": "a" * 40,
+            "evidence": ["https://github.com/example/repo/blob/main/LICENSE"],
+        })
+        self.assertTrue(any("project.status must be 'approved'" in error for error in self.errors_for(manifest)))
+
+    def test_approved_source_requires_https_evidence(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["project"]["status"] = "approved"
+        source = manifest["individual_sources"][0]
+        source.update({
+            "status": "approved",
+            "license": "Apache-2.0",
+            "source_commit": "a" * 40,
+            "evidence": ["http://example.com/license"],
+        })
+        self.assertTrue(any("evidence must use absolute HTTPS" in error for error in self.errors_for(manifest)))
+
+    def test_git_metadata_and_windows_paths_are_rejected(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["individual_sources"][0]["destination"] = "civic/.git/config"
+        self.assertTrue(any("unsafe destination" in error for error in self.errors_for(manifest)))
+        manifest["individual_sources"][0]["destination"] = "civic/..\\outside"
+        self.assertTrue(any("unsafe destination" in error for error in self.errors_for(manifest)))
 
     def test_organization_inventory_cannot_be_approved_as_an_import(self):
         manifest = copy.deepcopy(self.manifest)
