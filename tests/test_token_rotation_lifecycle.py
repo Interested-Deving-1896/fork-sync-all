@@ -74,14 +74,16 @@ def test_standalone_rotation_script_is_a_fail_closed_guard():
     assert "git -C" not in ROTATE_SCRIPT
 
 
-def test_secret_values_are_read_from_stdin_instead_of_storing_a_hyphen():
+def test_remaining_helper_secret_values_use_stdin_and_rotation_guard_is_inert():
     notebooklm_script = (ROOT / "scripts/refresh-notebooklm-auth.sh").read_text()
     runbook = (ROOT / "DOCS/runbooks.md").read_text()
     agents = (ROOT / "AGENTS.md").read_text()
 
-    assert '| gh secret set "${SECRET_NAME}" --repo "${REPO}"; then' in ROTATE_SCRIPT
+    assert "gh secret set" not in ROTATE_SCRIPT
+    assert "curl " not in ROTATE_SCRIPT
+    assert "TOKEN_VALUE" not in ROTATE_SCRIPT
     assert "| gh secret set NOTEBOOKLM_AUTH_JSON --repo \"$REPO\"" in notebooklm_script
-    for content in (ROTATE_SCRIPT, notebooklm_script, MONITOR_SCRIPT, runbook, agents):
+    for content in (notebooklm_script, MONITOR_SCRIPT, runbook, agents):
         assert "gh secret set --body -" not in content
         assert "--repo %s --body -" not in content
 
