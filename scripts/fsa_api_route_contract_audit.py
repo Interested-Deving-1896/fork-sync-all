@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Audit declared API route requirements against inspected backend capabilities.
+
+Offline/static only: this tool parses route manifests and compares their auth
+and method requirements with a conservative capability profile. It never
+starts a server, validates credentials, or proves deployed enforcement.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+# These profiles intentionally describe the inspected current wiring, not
+# hypothetical capabilities of the underlying third-party servers.
+BACKENDS = {
+    "shell2http": {"bearer_auth": False, "method_enforcement": False, "secret_header": False},
+    "cgi": {"bearer_auth": False, "method_enforcement": False, "secret_header": False},
+    "webhook": {"bearer_auth": False, "method_enforcement": False, "secret_header": True},
+}
+
+
+def load_routes(paths: list[Path]) -> list[dict[str, Any]]:
+    routes: list[dict[str, Any]] = []
+    for path in paths:
+        with path.open(encoding="utf-8") as stream:
+            document = yaml.safe_load(stream) or {}
+        if not isinstance(document, dict) or not isinstance(document.get("routes", []), list):
+            raise ValueError(f"{path}: expected a routes list")
+        for index, route in enumerate(document.get("routes", [])):
+            if not isinstance(route, dict):
+                raise ValueError(f"{path}: routes[{index}] must be a mapping")
+            item = dict(route)
+            item["_manifest"] = path.as_posix()
+            item["_index"] = index
+            routes.append(item)
+    return routes
+
+
+def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
+    profile = BACKENDS.get(backend)
+    if profile is None:
+        return {
+            "schema_version": "1.0.0",
+            "backend": backend,
+            "status": "unknown_backend_hold",
+            "startup_allowed_for_declared_contract": False,
+            "routes": [],
+            "errors": [f"unsupported backend: {backend}"],
+        }
+
+    results = []
+    errors: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for route in routes:
+        path = route.get("path")
+        script = route.get("script")
+        method = str(route.get("method", "")).upper()
+        auth_required = route.get("auth", False) is True
+        secret = route.get("secret")
+        route_errors = []
+        if not isinstance(path, str) or not path.startswith("/"):
+            route_errors.append("invalid_or_missing_path")
+        if not isinstance(script, str) or not script:
+            route_errors.append("missing_script")
+        if method and method not in {"GET", "POST", "PUT", "DELETE", "ANY"}:
+            route_errors.append("unsupported_method_declaration")
+        key = (str(path), method)
+        if key in seen:
+            route_errors.append("duplicate_path_method")
+        seen.add(key)
+
+        auth_status = "not_required"
+        if auth_required:
+            auth_status = "not_enforced"
+            route_errors.append("bearer_auth_requirement_not_enforced")
+        method_status = "not_declared"
+        if method:
+            method_status = "not_enforced"
+            route_errors.append("http_method_requirement_not_enforced")
+        secret_status = "not_applicable"
+        if backend == "webhook" and secret is not None:
+            secret_status = "configured_header_secret" if isinstance(secret, str) and secret else "invalid_or_empty_secret"
+            if secret_status != "configured_header_secret":
+                route_errors.append("webhook_secret_empty_or_invalid")
+        elif backend == "webhook":
+            secret_status = "missing"
+        result = {
+            "manifest": route.get("_manifest", ""),
+            "index": route.get("_index", -1),
+            "path": path,
+            "script": script,
+            "method": method or None,
+            "auth_required": auth_required,
+            "auth_status": auth_status,
+            "method_status": method_status,
+            "webhook_secret_status": secret_status,
+            "status": "hold" if route_errors else "requirements_not_declared",
+            "errors": route_errors,
+        }
+        results.append(result)
+        errors.extend(f"{path or '<missing>'}: {error}" for error in route_errors)
+
+    return {
+        "schema_version": "1.0.0",
+        "backend": backend,
+        "status": "hold" if errors else "no_declared_requirements",
+        "startup_allowed_for_declared_contract": not errors,
+        "route_count": len(results),
+        "hold_count": sum(item["status"] == "hold" for item in results),
+        "routes": results,
+        "errors": errors,
+        "limitations": [
+            "Static manifest audit only; it does not inspect a deployed process or reverse proxy.",
+            "Backend capability profiles describe the inspected FSA adapter wiring, not third-party product capabilities.",
+            "A webhook secret header is not equivalent to the declared FSA_AUTH bearer-token contract.",
+            "No credentials are read, tested, emitted, or stored; no server or provider API is contacted.",
+            "A no-error result means only that no auth/method requirements were declared for these routes.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--backend", required=True, choices=sorted(BACKENDS))
+    parser.add_argument(
+        "--routes",
+        nargs="+",
+        type=Path,
+        default=[
+            Path("fsa-api/uaa/config/routes.yml"),
+            Path("fsa-api/config/fsa-routes.yml"),
+        ],
+    )
+    parser.add_argument("--output", default="-")
+    args = parser.parse_args()
+    try:
+        report = audit(load_routes(args.routes), args.backend)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        report = {
+            "schema_version": "1.0.0",
+            "backend": args.backend,
+            "status": "invalid_input_hold",
+            "startup_allowed_for_declared_contract": False,
+            "routes": [],
+            "errors": [str(exc)],
+        }
+    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    if args.output == "-":
+        print(rendered, end="")
+    else:
+        Path(args.output).write_text(rendered, encoding="utf-8")
+    return 0 if report["startup_allowed_for_declared_contract"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
