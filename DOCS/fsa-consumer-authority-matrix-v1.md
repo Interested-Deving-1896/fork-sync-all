@@ -122,6 +122,66 @@ No helper or capability behavior is changed by this audit. The existing
 fallbacks remain **hold for migration** until every caller is reconciled and a
 compatibility/rollback plan is tested.
 
+## Additional direct consumers found during caller tracing
+
+### `fsa-api/core/adapters/codebase/sync.sh`
+
+This adapter does not call `fsa_node_detect`. It implements a second role
+classifier directly from `FSA_CHAIN_POSITION`, `GITHUB_REPOSITORY` and
+`FSA_UPSTREAM_OWNER`, with an unconditional `downstream-fork` fallback.
+For mirror/downstream roles it constructs a direct GitHub
+`workflow_dispatch` HTTP POST using Python `urllib.request`; the force path
+selects `critical-deploy-gitlab.yml`. The source role is a no-op.
+
+The adapter sources `fsa-api/core/lib/fsa-adapter.sh`, which supplies platform,
+quota and HTTP helpers, but the inspected `sync.sh` dispatch path itself does
+not route the dispatch request through #1136. The surrounding API server's
+authentication/authorization middleware and the complete route registration
+were not proven by this source inspection; therefore this is a confirmed
+**dispatch-authority integration gap candidate**, not a claim that the endpoint
+is unauthenticated.
+
+Required action before migration: trace route registration and middleware,
+establish exact operation/target binding, replace duplicated role inference
+with the canonical #1306 evidence result, and route any protected dispatch
+through #1136 with #1011 authorization at the mutation boundary. Do not
+activate this path or alter its runtime behavior as part of this audit.
+
+### `scripts/reconcile-identity-assets.sh`
+
+This script independently derives a deployment identity from canonical
+repository slug, owner/group names, GitLab namespace and a partial
+`FSA_CHAIN_POSITION` check. If none matches, it warns and defaults to
+`source`. It then writes generated identity assets, environment metadata,
+theme CSS and a book configuration patch unless `--dry-run` is supplied.
+
+This is a separate identity classifier with a permissive unknown-to-source
+fallback. It is not the same as the #1306 mode/role contract and must not be
+treated as authoritative for protected operations. Its write effects are
+local workspace changes, but generated outputs can influence subsequent
+documentation builds/deployments.
+
+Required action before migration: define the identity evidence/contract
+mapping, require explicit verified deployment identity or return unknown/hold,
+and test dry-run, no-match, ambiguous-owner and GitLab namespace cases. Do
+not change runtime behavior until consumers and build/deployment callers are
+reconciled.
+
+### Confirmed node-identity workflow consumers
+
+Static source search identifies the following direct workflow consumers of
+`fsa-node-identity.sh`:
+- `.github/workflows/mirror-to-osp.yml` — detects position before GitHub mirror work.
+- `.github/workflows/mirror-osp-to-gitlab.yml` — detects position before GitLab mirror work.
+- `.github/workflows/mirror-chain-dispatch.yml` — exports position/owner/upstream/depth and gates mirror/source-operation jobs.
+- `.github/workflows/notify-poller.yml` — suppresses notification polling for mirror nodes.
+
+Static source search also identifies `fsa-api/core/adapters/codebase/sync.sh`
+and `scripts/reconcile-identity-assets.sh` as independent role/identity
+implementations rather than consumers of the shared helper. This is evidence
+of multiple classification paths, not proof that no additional dynamic or
+generated consumers exist.
+
 ## Non-negotiable ownership
 
 - #1011: sole authorization gate.
