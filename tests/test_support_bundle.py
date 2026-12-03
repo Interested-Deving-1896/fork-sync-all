@@ -172,4 +172,23 @@ def test_api_local_send_is_confined_to_workspace() -> None:
     assert 'case "$destination_real" in "$workspace_real"/*)' in adapter
     assert "FSA_SUPPORT_UPLOAD_URL" in adapter
     assert "destination does not match the configured support endpoint" in adapter
-\n\ndef test_cli_exception_output_redacts_environment_secret(tmp_path: Path) -> None:\n    secret = "pytest-secret-value-should-not-escape"\n    missing_config = tmp_path / f"missing-{secret}.yml"\n\n    result = run_bundle(\n        "--config",\n        str(missing_config),\n        "create",\n        "--profile",\n        "minimal",\n        env={"PYTEST_API_TOKEN": secret},\n    )\n\n    assert result.returncode == 1\n    assert secret not in result.stdout\n    assert secret not in result.stderr\n    assert "[REDACTED]" in result.stdout\n
+
+
+def test_cli_exception_output_redacts_environment_secret(tmp_path: Path) -> None:
+    secret = "pytest-secret-value-should-not-escape"
+    missing_config = tmp_path / f"missing-{secret}.yml"
+
+    result = run_bundle(
+        "--config",
+        str(missing_config),
+        "create",
+        "--profile",
+        "minimal",
+        env={"PYTEST_API_TOKEN": secret},
+    )
+
+    assert result.returncode == 1
+    assert secret not in result.stdout
+    assert secret not in result.stderr
+    assert "[REDACTED]" in result.stdout
+
