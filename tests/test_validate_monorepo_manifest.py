@@ -53,6 +53,7 @@ class ManifestValidationTests(unittest.TestCase):
         self.assertEqual(1, plan["sources_approved"])
         self.assertEqual("a" * 40, plan["sources"][0]["source_commit"])
         self.assertEqual("civic/government-github-com", plan["sources"][0]["destination"])
+        self.assertEqual("reviewer", plan["sources"][0]["approval"]["approved_by"])
         self.assertFalse(plan["writes_performed"])
 
     def test_approved_source_without_evidence_is_rejected(self):
