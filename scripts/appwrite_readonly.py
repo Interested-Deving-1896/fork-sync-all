@@ -17,6 +17,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 _MAX_RESPONSE_BYTES = 1_048_576
 _DEFAULT_TIMEOUT = 10
 _SECRET_KEY = re.compile(r"(key|token|secret|password|authorization|credential)", re.I)
+_SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_CONTROL = re.compile(r"[\\x00-\\x1f\\x7f]")
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -36,6 +38,10 @@ def _validate_endpoint(endpoint: str, allowed_hosts: Sequence[str]) -> str:
         raise ValueError("endpoint userinfo is forbidden")
     if parsed.query or parsed.fragment:
         raise ValueError("endpoint query and fragment are forbidden")
+    try:
+        parsed.port
+    except ValueError:
+        raise ValueError("endpoint port is invalid") from None
     host = parsed.hostname.lower().rstrip(".")
     cloud_host = host == "cloud.appwrite.io" or host.endswith(".cloud.appwrite.io")
     loopback = host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost")
@@ -73,10 +79,10 @@ def inspect_project(
     handling path. It is sent only in X-Appwrite-Key and is never returned.
     """
     base = _validate_endpoint(endpoint, allowed_hosts)
-    if not isinstance(project_id, str) or not project_id.strip() or len(project_id) > 128:
-        raise ValueError("project_id must be a non-empty identifier of at most 128 characters")
-    if not isinstance(api_key, str) or not api_key or len(api_key) > 4096:
-        raise ValueError("api_key must be supplied by the approved caller")
+    if not isinstance(project_id, str) or not _SAFE_ID.fullmatch(project_id):
+        raise ValueError("project_id must contain only letters, digits, dot, underscore or hyphen")
+    if not isinstance(api_key, str) or not api_key or len(api_key) > 4096 or _CONTROL.search(api_key):
+        raise ValueError("api_key must be a valid header-safe value supplied by the approved caller")
     if not isinstance(timeout, int) or isinstance(timeout, bool) or not 1 <= timeout <= 30:
         raise ValueError("timeout must be an integer between 1 and 30 seconds")
 
