@@ -55,6 +55,73 @@ unknown/hold semantics in the shared contract and offline compatibility tests,
 then migrate each consumer only after its caller chain and rollback behavior
 are known.
 
+## Manual helper review: confirmed fallback and capability semantics
+
+The helper sources were inspected directly. These observations are source-level
+facts; they are not a runtime trace of every workflow caller.
+
+### Managed-mode helper
+
+- An explicit `FSA_MANAGED=true` returns managed immediately.
+- If `GH_TOKEN` is absent, the helper returns false and logs that it is
+  assuming autonomous mode.
+- `_fsa_get` emits a response body only for HTTP 2xx; non-2xx responses and
+  transport failures both collapse to an empty result.
+- The repository lookup treats any non-empty 2xx body as proof that the
+  repository exists, without validating the response shape or repository
+  identity.
+- An empty result from the repository lookup proceeds to the token-owner
+  lookup; if that also produces no owner/repository, the helper returns
+  autonomous. A genuine 404 is therefore indistinguishable from several
+  unavailable/denied/error cases at the decision boundary.
+- The token-owner JSON parsing failure is suppressed and converted to an
+  empty owner, also feeding the autonomous result.
+
+**Risk:** autonomous is inferred from absence of positive managed evidence,
+rather than established by affirmative, fresh evidence. This is not safe for
+operations whose scope differs between managed and autonomous consumers.
+
+### Node identity and capability predicates
+
+The current helper's decision order is: explicit `FSA_CHAIN_POSITION`,
+canonical repository slug, explicit `FSA_UPSTREAM_OWNER`, managed-mode
+evidence plus non-canonical owner, then default `downstream-fork`.
+
+The capability functions currently return true for both `source` and
+`mirror` and `downstream-fork` for:
+- `fsa_can_mirror_to_github`
+- `fsa_can_mirror_to_gitlab`
+
+They return true for `source` and `downstream-fork`, but false for
+`mirror`, for:
+- `fsa_can_update_readmes`
+- `fsa_can_inject_badges`
+- `fsa_can_sync_forks`
+- `fsa_can_translate`
+- `fsa_can_manage_templates`
+
+The explicit role override accepts the supplied value without validating it
+against the documented role set. Unknown role values fall through capability
+switches to false, but are still exported as the detected position. The
+function's successful return from `fsa_node_detect` must not be interpreted
+as proof that the role is recognized or that any operation is authorized.
+
+### Required per-caller reconciliation
+
+For every workflow/function invoking these helpers or predicates, record:
+- exact function/predicate and invocation path;
+- workflow trigger, job-level `if`, environment and supplied variables;
+- exact target owner/group/repository/ref/resource and computed scope;
+- credentials and provider adapter used by the operation;
+- whether the downstream operation is read-only, dispatching or mutating;
+- whether #1136 owns dispatch and #1011 authorizes the actual mutation;
+- safe behavior for missing token, 401/403/404/429/5xx, transport failure,
+  malformed JSON, unknown role, stale evidence and conflicting evidence.
+
+No helper or capability behavior is changed by this audit. The existing
+fallbacks remain **hold for migration** until every caller is reconciled and a
+compatibility/rollback plan is tested.
+
 ## Non-negotiable ownership
 
 - #1011: sole authorization gate.
