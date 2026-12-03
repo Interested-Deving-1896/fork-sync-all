@@ -63,4 +63,5 @@ def test_cli_emits_valid_json(tmp_path, capsys, monkeypatch):
     output = capsys.readouterr().out
     parsed = json.loads(output)
     assert parsed["source_revision"] == "d" * 40
-    assert parsed["execution_enabled"] if "execution_enabled" in parsed else True
+    assert parsed["inventory_complete"] is False
+    assert parsed["coverage_status"] == "candidate_discovery_only"
