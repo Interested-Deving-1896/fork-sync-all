@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 import ssl
-from typing import Any
+from typing import Any, Sequence
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -28,7 +28,7 @@ class AppwriteReadOnlyError(RuntimeError):
     """Sanitized provider or transport failure."""
 
 
-def _validate_endpoint(endpoint: str) -> str:
+def _validate_endpoint(endpoint: str, allowed_hosts: Sequence[str]) -> str:
     parsed = urlsplit(endpoint)
     if parsed.scheme not in {"https", "http"} or not parsed.hostname:
         raise ValueError("endpoint must be an absolute HTTP(S) URL")
@@ -36,10 +36,14 @@ def _validate_endpoint(endpoint: str) -> str:
         raise ValueError("endpoint userinfo is forbidden")
     if parsed.query or parsed.fragment:
         raise ValueError("endpoint query and fragment are forbidden")
-    if parsed.scheme == "http":
-        host = parsed.hostname.lower()
-        if host not in {"localhost", "127.0.0.1", "::1"} and not host.endswith(".localhost"):
-            raise ValueError("HTTP is permitted only for loopback development endpoints")
+    host = parsed.hostname.lower().rstrip(".")
+    cloud_host = host == "cloud.appwrite.io" or host.endswith(".cloud.appwrite.io")
+    loopback = host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost")
+    explicit = host in {item.lower().rstrip(".") for item in allowed_hosts}
+    if not (cloud_host or loopback or explicit):
+        raise ValueError("endpoint host must be Appwrite Cloud, loopback, or explicitly allowlisted")
+    if parsed.scheme == "http" and not loopback:
+        raise ValueError("HTTP is permitted only for loopback development endpoints")
     return endpoint.rstrip("/")
 
 
@@ -60,6 +64,7 @@ def inspect_project(
     project_id: str,
     api_key: str,
     timeout: int = _DEFAULT_TIMEOUT,
+    allowed_hosts: Sequence[str] = (),
     opener: Any = None,
 ) -> dict[str, Any]:
     """GET /v1/project only; never performs a write or follows redirects.
@@ -67,7 +72,7 @@ def inspect_project(
     The API key must be supplied by the caller from FSA's approved secret
     handling path. It is sent only in X-Appwrite-Key and is never returned.
     """
-    base = _validate_endpoint(endpoint)
+    base = _validate_endpoint(endpoint, allowed_hosts)
     if not isinstance(project_id, str) or not project_id.strip() or len(project_id) > 128:
         raise ValueError("project_id must be a non-empty identifier of at most 128 characters")
     if not isinstance(api_key, str) or not api_key or len(api_key) > 4096:
