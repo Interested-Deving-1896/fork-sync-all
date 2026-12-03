@@ -85,3 +85,32 @@ def test_generated_report_validates_against_draft_2020_12_schema():
     Draft202012Validator.check_schema(schema)
     report = analyze(BASE | {"observations": [observation()]}, now=NOW)
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(report)
+
+
+def test_observations_outside_evidence_window_are_not_ranked():
+    report = analyze(BASE | {"observations": [
+        observation(observed_at="2026-11-30T23:59:59Z"),
+        observation(reference="after-window", observed_at="2026-12-01T12:00:01Z"),
+    ]}, now=NOW)
+    assert report["status"] == "insufficient_evidence"
+    assert report["candidates"] == []
+    assert len(report["limitations"]) == 2
+    assert all("outside the evidence window" in item for item in report["limitations"])
+
+
+def test_reversed_or_timezone_naive_evidence_window_fails_closed():
+    with pytest.raises(ValueError, match="start <= end"):
+        analyze(BASE | {"evidence_window": {
+            "start": "2026-12-01T12:00:00Z",
+            "end": "2026-12-01T00:00:00Z",
+        }, "observations": []}, now=NOW)
+    with pytest.raises(ValueError, match="start <= end"):
+        analyze(BASE | {"evidence_window": {
+            "start": "2026-12-01T00:00:00",
+            "end": "2026-12-01T12:00:00Z",
+        }, "observations": []}, now=NOW)
+
+
+def test_naive_analysis_clock_fails_closed():
+    with pytest.raises(ValueError, match="start <= end"):
+        analyze(BASE | {"observations": []}, now=datetime(2026, 12, 1, 12, 0))
