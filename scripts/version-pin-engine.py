@@ -13,11 +13,16 @@ import re
 import sys
 from pathlib import Path
 
+try:
+    import yaml
+    from yaml.nodes import MappingNode, ScalarNode, SequenceNode
+except ImportError as exc:  # pragma: no cover - exercised by the CLI in CI
+    raise SystemExit("PyYAML is required for parser-backed workflow analysis; install the pinned CI dependency") from exc
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config" / "version-pins.json"
 SHA_RE = re.compile(r"^[a-fA-F0-9]{40}$")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
-USES_RE = re.compile(r"""^\s*uses:\s*["']?([^"'#\s]+)""")
 ACTION_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[^@\s]+)?$")
 PIN_FIELDS = {"id", "kind", "uses", "version", "commit", "status", "reason",
               "requested_by", "approval"}
@@ -91,7 +96,54 @@ def load_config(path: Path) -> dict:
     return data
 
 
+def _walk_yaml(node: object, path: Path, found: list[dict], active: set[int]) -> None:
+    """Walk composed YAML nodes without constructing arbitrary Python objects."""
+    identity = id(node)
+    if identity in active:
+        raise ValueError(f"recursive YAML alias is not supported in {path}")
+    if isinstance(node, MappingNode):
+        active.add(identity)
+        seen_keys = set()
+        try:
+            for key_node, value_node in node.value:
+                if not isinstance(key_node, ScalarNode):
+                    raise ValueError(f"non-scalar mapping key in {path} at line {key_node.start_mark.line + 1}")
+                key = key_node.value
+                if key in seen_keys:
+                    raise ValueError(f"duplicate YAML mapping key {key!r} in {path} at line {key_node.start_mark.line + 1}")
+                seen_keys.add(key)
+                if key == "uses":
+                    if not isinstance(value_node, ScalarNode):
+                        raise ValueError(f"non-scalar uses value in {path} at line {value_node.start_mark.line + 1}")
+                    value = value_node.value.strip()
+                    if not value:
+                        raise ValueError(f"empty uses value in {path} at line {value_node.start_mark.line + 1}")
+                    if "@" in value:
+                        target, ref = value.rsplit("@", 1)
+                    else:
+                        target, ref = value, ""
+                    found.append({
+                        "file": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+                        "line": value_node.start_mark.line + 1,
+                        "column": value_node.start_mark.column + 1,
+                        "uses": value,
+                        "ref": ref,
+                        "target": target,
+                    })
+                _walk_yaml(value_node, path, found, active)
+        finally:
+            active.remove(identity)
+    elif isinstance(node, SequenceNode):
+        active.add(identity)
+        try:
+            for child in node.value:
+                _walk_yaml(child, path, found, active)
+        finally:
+            active.remove(identity)
+
+
 def collect_workflow_uses(workflow_dir: Path) -> list[dict]:
+    """Parse workflows as YAML; comments and quoted/nested/aliased values are handled."""
     found = []
     if not workflow_dir.exists():
         raise ValueError(f"workflow directory not found: {workflow_dir}")
@@ -99,27 +151,14 @@ def collect_workflow_uses(workflow_dir: Path) -> list[dict]:
         if not path.is_file() or path.suffix.lower() not in {".yml", ".yaml"}:
             continue
         try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError) as exc:
-            raise ValueError(f"cannot read workflow {path}: {exc}") from exc
-        for number, line in enumerate(lines, 1):
-            match = USES_RE.match(line)
-            if not match:
-                continue
-            value = match.group(1).rstrip(",")
-            try:
-                display_path = str(path.relative_to(ROOT))
-            except ValueError:
-                display_path = str(path)
-            if "@" not in value:
-                found.append({"file": display_path, "line": number,
-                              "uses": value, "ref": "", "target": value})
-                continue
-            target, ref = value.rsplit("@", 1)
-            found.append({"file": display_path, "line": number,
-                          "uses": value, "ref": ref, "target": target})
+            source = path.read_text(encoding="utf-8")
+            root = yaml.compose(source, Loader=yaml.SafeLoader)
+        except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+            raise ValueError(f"cannot parse workflow YAML {path}: {exc}") from exc
+        if root is None:
+            continue
+        _walk_yaml(root, path, found, set())
     return found
-
 
 def audit(config: dict, workflow_dir: Path) -> tuple[list[dict], int]:
     pins = {pin["uses"]: pin for pin in config["pins"] if pin["status"] == "approved"}
