@@ -35,4 +35,4 @@ jobs:
       - name: Generate candidate report
         run: |
           python3 scripts/writer-boundary-audit.py --revision "$GITHUB_SHA" --output "$RUNNER_TEMP/writer-boundary-report.json"
-          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["inventory_complete"] is False; assert r["coverage_status"] == "candidate_discovery_only"; print("candidate_count=" + str(r["candidate_count"]))' "$RUNNER_TEMP/writer-boundary-report.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["inventory_complete"] is False; assert r["coverage_status"] == "candidate_discovery_only"; print("writer_candidate_count=" + str(r["candidate_count"])); print("trigger_hint_count=" + str(r["trigger_hint_count"])); print("candidate_classes=" + json.dumps(r["candidate_class_counts"], sort_keys=True))' "$RUNNER_TEMP/writer-boundary-report.json"
