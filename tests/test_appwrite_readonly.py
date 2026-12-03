@@ -50,13 +50,13 @@ def test_project_inspection_uses_only_get_and_redacts_secret_fields():
         "nested": {"access_token": "also-secret", "enabled": True},
     }).encode()))
     result = adapter.inspect_project(
-        endpoint="https://appwrite.example/v1",
+        endpoint="https://us-east-1.cloud.appwrite.io/v1",
         project_id="fixture-project",
         api_key="injected-test-key",
         opener=opener,
     )
     assert opener.request.method == "GET"
-    assert opener.request.full_url == "https://appwrite.example/v1/project"
+    assert opener.request.full_url == "https://us-east-1.cloud.appwrite.io/v1/project"
     assert opener.request.get_header("X-appwrite-key") == "injected-test-key"
     assert opener.timeout == 10
     assert result["project"]["apiKey"] == "[REDACTED]"
@@ -90,8 +90,8 @@ def test_http_is_loopback_only():
 def test_endpoint_userinfo_query_and_fragment_are_rejected():
     for endpoint in (
         "https://user:pass@appwrite.example/v1",
-        "https://appwrite.example/v1?key=hidden",
-        "https://appwrite.example/v1#fragment",
+        "https://us-east-1.cloud.appwrite.io/v1?key=hidden",
+        "https://us-east-1.cloud.appwrite.io/v1#fragment",
     ):
         try:
             adapter.inspect_project(endpoint=endpoint, project_id="p", api_key="fixture", opener=FakeOpener())
@@ -109,7 +109,7 @@ def test_invalid_inputs_and_timeout_are_rejected():
         {"project_id": "p", "api_key": "fixture", "timeout": 31},
     ):
         try:
-            adapter.inspect_project(endpoint="https://appwrite.example/v1", opener=FakeOpener(), **kwargs)
+            adapter.inspect_project(endpoint="https://us-east-1.cloud.appwrite.io/v1", opener=FakeOpener(), **kwargs)
         except ValueError:
             pass
         else:
@@ -120,7 +120,7 @@ def test_oversized_and_non_json_responses_fail_closed():
     for payload in (b"x" * (adapter._MAX_RESPONSE_BYTES + 1), b"not-json"):
         try:
             adapter.inspect_project(
-                endpoint="https://appwrite.example/v1",
+                endpoint="https://us-east-1.cloud.appwrite.io/v1",
                 project_id="p",
                 api_key="fixture",
                 opener=FakeOpener(FakeResponse(payload)),
@@ -134,10 +134,10 @@ def test_oversized_and_non_json_responses_fail_closed():
 def test_redirect_or_provider_error_is_not_followed_or_echoed():
     from urllib.error import HTTPError
 
-    error = HTTPError("https://appwrite.example/v1/project", 302, "redirect", {}, io.BytesIO(b"secret body"))
+    error = HTTPError("https://us-east-1.cloud.appwrite.io/v1/project", 302, "redirect", {}, io.BytesIO(b"secret body"))
     try:
         adapter.inspect_project(
-            endpoint="https://appwrite.example/v1",
+            endpoint="https://us-east-1.cloud.appwrite.io/v1",
             project_id="p",
             api_key="fixture",
             opener=FakeOpener(error=error),
