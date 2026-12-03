@@ -41,22 +41,28 @@ def assess_demonstration(record: Mapping[str, Any]) -> dict[str, Any]:
         outcome = "observations_match"
     else:
         outcome = "inconclusive"
-    verification = record.get("verification", "unverified")
-    if verification != "verified":
-        warnings.append("DEMONSTRATION_IS_NOT_INDEPENDENTLY_VERIFIED")
+
+    # A record is untrusted input: a caller-supplied "verified" string or
+    # verifier object cannot authenticate itself. Independent verification is
+    # deliberately left to a separately trusted verifier integration.
+    claimed_verification = record.get("verification", "unverified")
+    if claimed_verification == "verified":
+        warnings.append("UNTRUSTED_VERIFICATION_CLAIM_IGNORED")
+    warnings.append("DEMONSTRATION_IS_NOT_INDEPENDENTLY_VERIFIED")
     return {
         "schema_version": "1.0",
         "demo_id": record.get("demo_id"),
         "claim": record.get("claim"),
         "outcome": outcome,
-        "verification": verification if verification in {"verified", "unverified"} else "unverified",
+        "verification": "unverified",
+        "claimed_verification": claimed_verification,
         "errors": errors,
         "warnings": warnings,
         "distinctions": {
             "declared_intent": "present" if record.get("claim") else "missing",
             "implementation": record.get("implementation_state", "unknown"),
             "observed_behavior": "present" if isinstance(observed, dict) else "missing",
-            "verified_outcome": "present" if verification == "verified" else "not_established",
+            "verified_outcome": "not_established",
         },
         "execution": {"demonstration_executed": False, "network_accessed": False,
                       "mutation_enabled": False},
