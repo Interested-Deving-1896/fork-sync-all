@@ -7,6 +7,9 @@ on:
       - "schema/version-pins.schema.json"
       - "scripts/version-pin-engine.py"
       - "tests/test_version_pin_engine.py"
+      - "scripts/validate-workflows.sh"
+      - "config/workflow-priority-tiers.yml"
+      - "config/workflow-quota-costs.yml"
       - ".github/workflows/**"
   push:
     branches: [main]
@@ -15,6 +18,9 @@ on:
       - "schema/version-pins.schema.json"
       - "scripts/version-pin-engine.py"
       - "tests/test_version_pin_engine.py"
+      - "scripts/validate-workflows.sh"
+      - "config/workflow-priority-tiers.yml"
+      - "config/workflow-quota-costs.yml"
       - ".github/workflows/**"
 
 permissions:
