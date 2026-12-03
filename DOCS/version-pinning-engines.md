@@ -17,7 +17,7 @@ No package-manager ecosystem, transitive package dependency graph, OCI image, ar
 - `schema/version-pins.schema.json` — JSON Schema Draft 2020-12 contract.
 - `scripts/version-pin-engine.py` — proposal authoring and verification CLI.
 
-An approved pin includes approval metadata. A proposed pin is never used as an enforcement baseline. The current validator performs dependency-free structural checks; CI additionally audits workflow references. The schema is provided for external JSON Schema tooling and contract consumers.
+An approved pin includes approval metadata. A proposed pin is never used as an enforcement baseline. The dependency-free validator enforces the contract's required fields, supported field sets, value types, identifier/version/reason bounds, full commit SHA format, unique IDs/targets, and approval metadata for approved pins. CI additionally audits workflow references. The schema is provided for external JSON Schema tooling and contract consumers.
 
 ## Propose a pin
 
