@@ -18,7 +18,7 @@ def make_repo(tmp_path):
         encoding="utf-8",
     )
     (tmp_path / ".github/workflows" / "writer.yml").write_text(
-        "steps:\n  - run: curl -X POST https://example.invalid/api\n",
+        "on:\n  workflow_dispatch:\nsteps:\n  - run: curl -X POST https://example.invalid/api\n",
         encoding="utf-8",
     )
     (tmp_path / "fsa-api" / "adapter.py").write_text(
