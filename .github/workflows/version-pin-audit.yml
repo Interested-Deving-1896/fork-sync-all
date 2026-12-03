@@ -32,6 +32,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Validate JSON Schema syntax
+        run: python3 -m json.tool schema/version-pins.schema.json > /dev/null
       - name: Validate canonical pin set
         run: python3 scripts/version-pin-engine.py validate
       - name: Run Version Pinned Engine in audit mode
