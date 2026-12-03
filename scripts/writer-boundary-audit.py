@@ -35,8 +35,6 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"\b(?:create|update|delete|merge|approve|dispatch|cancel|retry|protect|unprotect)"
         r"_[a-z0-9_]*(?:repo|repository|branch|ref|file|variable|secret|setting|pipeline|workflow|project|release|deployment)"
         r"[a-z0-9_]*\s*\(", re.IGNORECASE)),
-    ("workflow_event_or_dispatch", re.compile(
-        r"\b(?:workflow_dispatch|repository_dispatch|workflow_run|pipeline_trigger)\b")),
 )
 
 def _revision(root: Path, supplied: str | None) -> str:
@@ -69,7 +67,7 @@ def _files(root: Path, roots: tuple[str, ...]) -> tuple[list[Path], list[str]]:
                 found.append(path)
     return sorted(set(found)), missing
 
-TRIGGER_PATTERN = re.compile(r"^\\s{0,8}(workflow_dispatch|repository_dispatch|workflow_run|schedule|push|release|workflow_call)\\s*:", re.IGNORECASE)
+TRIGGER_PATTERN = re.compile(r"^\s{0,8}(workflow_dispatch|repository_dispatch|workflow_run|schedule|push|release|workflow_call)\s*:", re.IGNORECASE)
 
 def build_report(root: Path, revision: str | None = None) -> dict[str, Any]:
     root = root.resolve()
