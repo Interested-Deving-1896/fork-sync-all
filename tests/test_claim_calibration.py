@@ -54,3 +54,15 @@ def test_evaluator_is_read_only_and_deterministic():
     first = calibration.evaluate(payload)
     assert first == calibration.evaluate(payload)
     assert first["read_only"] is True
+
+def test_not_completed_claim_is_not_understated_by_started_evidence():
+    result = calibration.evaluate_claim(
+        claim(kind="not_completed"), [evidence(state="started")]
+    )
+    assert result["finding"] == "supported"
+
+def test_not_completed_claim_is_understated_by_completed_evidence():
+    result = calibration.evaluate_claim(
+        claim(kind="not_completed"), [evidence(state="completed")]
+    )
+    assert result["finding"] == "understated"
