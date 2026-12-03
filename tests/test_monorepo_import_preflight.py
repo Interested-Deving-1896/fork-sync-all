@@ -77,6 +77,23 @@ class TestMonorepoImportPreflight(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("unsafe path component", result.stderr)
 
+    def test_parent_child_destination_path_collisions_are_rejected(self):
+        manifest = json.loads(json.dumps(VALID))
+        second = json.loads(json.dumps(VALID["sources"][0]))
+        second["id"] = "kernel-subtree"
+        second["path"] = "kernel/subtree"
+        manifest["sources"].append(second)
+        result = self.run_manifest(manifest)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("destination path collision", result.stderr)
+
+    def test_malformed_license_status_type_is_rejected(self):
+        manifest = json.loads(json.dumps(VALID))
+        manifest["sources"][0]["license_evidence"]["review_status"] = []
+        result = self.run_manifest(manifest)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("review_status is invalid", result.stderr)
+
     def test_duplicate_destination_paths_are_rejected(self):
         manifest = json.loads(json.dumps(VALID))
         second = json.loads(json.dumps(VALID["sources"][0]))
