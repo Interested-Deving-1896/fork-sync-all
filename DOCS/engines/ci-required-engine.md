@@ -1,30 +1,35 @@
 # CI Required Engine contract
 
-Status: initial evaluator implementation; provider adapters and production wiring remain pending.
+Status: provider-neutral evaluator hardened for explicit policy/evidence completeness; live GitHub/GitLab adapters and production wiring remain pending.
 
 ## Authority and inputs
 
-The engine is a read-only evaluator. Its caller supplies:
+The engine is a read-only evaluator. Its caller supplies the exact target repository and expected commit SHA, the versioned required-check policy, provider records tied to a commit SHA, and retrieval metadata. It does not discover policy or call provider APIs itself.
 
-- the exact target repository and expected commit SHA;
-- the versioned required-check policy discovered from branch protection, rulesets, or an explicitly configured policy;
-- check-run and legacy-status records, each tied to a commit SHA;
-- evidence provenance and retrieval errors.
+An empty or unavailable policy is inconclusive, not a pass. Missing, skipped, cancelled, stale, duplicate, or untrusted evidence is never silently promoted to success.
 
-The evaluator must not infer a passing policy from whichever checks happen to be present. An empty or unavailable policy is inconclusive, not a pass. A missing, skipped, cancelled, stale, duplicate, or untrusted required check is never silently promoted to success.
+## Completeness contract
 
-## Initial implementation
+Callers must explicitly report:
 
-`scripts/ci-required-engine.py` provides a pure function that normalizes check-run and legacy-status records and evaluates required names against one expected SHA. It performs no network access and has no credentials or mutation capabilities.
+- policy_available: true only when required-check policy was successfully read and authenticated;
+- evidence_complete: false if any required endpoint/page could not be retrieved or parsed;
+- pagination_complete: true only when the provider adapter has established that all pages were consumed;
+- retrieval_errors: sanitized diagnostic strings, with tokens and sensitive headers excluded.
 
-`tests/test_ci_required_engine.py` covers exact-head success, stale evidence, missing/skipped/unknown checks, failure versus pending, duplicate evidence, and empty-policy handling.
+Any unavailable policy, incomplete evidence, or unproven pagination blocks a green result. A directly observed required-check failure remains a failure even when other retrieval is incomplete. A green result is impossible unless the policy and all evidence are explicitly complete.
+
+## Current implementation
+
+scripts/ci-required-engine.py is a pure provider-neutral evaluator. It performs no network access and has no credentials or mutation capabilities. tests/test_ci_required_engine.py covers exact-SHA success, stale/missing/skipped/unknown checks, failure versus pending, duplicate evidence, empty/unavailable policy, partial retrieval, pagination uncertainty, and observed failures during partial retrieval.
 
 ## Remaining integration work
 
-1. Add GitHub and GitLab policy/evidence adapters with explicit unavailable/incomplete states.
-2. Preserve provider request metadata, retrieval timestamps, exact refs, and pagination completeness.
-3. Connect the evaluator to the existing CI target registry and read-only Dashboard/CLI surfaces.
-4. Add contract tests using sanitized provider fixtures and run the repository's full validators.
-5. Register the engine as pending in the canonical engine manifest only after its actual location and ownership contract are agreed and validated.
+1. Extend the existing shared scripts/includes/platform-adapter.sh transport with structured HTTP metadata and failure-aware pagination; do not add another credential store or HTTP client.
+2. Add read-only GitHub and GitLab policy/evidence collectors on that shared transport.
+3. Normalize check runs, legacy statuses, GitLab pipelines/jobs and statuses while preserving exact repository/ref/SHA and provider-native context.
+4. Feed explicit completeness and retrieval errors into this evaluator; unavailable branch protection/ruleset policy must remain inconclusive.
+5. Connect the evaluator to the existing CI target registry and read-only Dashboard/CLI surfaces.
+6. Add sanitized provider fixtures, run focused tests and repository validators, and register only through the canonical engine manifest owner.
 
-This engine does not replace `check-ci.sh`, `resolve-ci.sh`, the PR quota gate, or any test runner. It does not dispatch, rerun, merge, deploy, or authorize a merge. A passing result is not proof of code quality, security, regression coverage, or milestone completion.
+This engine does not replace check-ci.sh, resolve-ci.sh, the PR quota gate, or any test runner. It does not dispatch, rerun, merge, deploy, or authorize a merge. A passing result is not proof of code quality, security, regression coverage, or milestone completion.
