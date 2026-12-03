@@ -39,7 +39,7 @@ def load_config(path: Path) -> dict:
         raise ValueError("pin set schema_version must be '1.0'")
     policy = data.get("policy")
     if (not isinstance(policy, dict) or set(policy) != {"mode"}
-            or policy.get("mode") not in {"audit", "warn", "strict"}):
+            or not isinstance(policy.get("mode"), str)\n            or policy.get("mode") not in {"audit", "warn", "strict"}):
         raise ValueError("policy must contain only mode: audit, warn, or strict")
     pins = data.get("pins")
     if not isinstance(pins, list):
@@ -67,7 +67,7 @@ def load_config(path: Path) -> dict:
             raise ValueError(f"{prefix}.version must be a non-empty string (max 128 characters)")
         if not isinstance(pin["commit"], str) or not SHA_RE.fullmatch(pin["commit"]):
             raise ValueError(f"{prefix}.commit must be a full 40-character Git commit SHA")
-        if pin["status"] not in {"proposed", "approved"}:
+        if not isinstance(pin["status"], str) or pin["status"] not in {"proposed", "approved"}:
             raise ValueError(f"{prefix}.status must be proposed or approved")
         if not nonempty_string(pin["reason"], 1000) or len(pin["reason"].strip()) < 8:
             raise ValueError(f"{prefix}.reason must contain 8-1000 non-whitespace characters")
