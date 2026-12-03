@@ -251,6 +251,7 @@ ALLOWED_WORKFLOWS=(
   "vouch-onboard.yml"
   "vouch-sync-codeowners.yml"
   "workflow-completion-router.yml"
+  "version-pin-audit.yml" # FSA-local audit and regression tests for canonical version pins
 )
 
 # ── Check ─────────────────────────────────────────────────────────────────────
