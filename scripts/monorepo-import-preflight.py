@@ -19,7 +19,7 @@ def validate_manifest(data: object) -> dict:
     if not isinstance(data, dict):
         fail("manifest root must be an object")
     if set(data) != {"schema_version", "destination", "sources"}:
-        fail("manifest must contain only schema_version, destination, and sources")
+        fail("manifest contains unknown or missing top-level fields; expected schema_version, destination, and sources")
     if data["schema_version"] != "1.0":
         fail("unsupported schema_version; expected 1.0")
 
