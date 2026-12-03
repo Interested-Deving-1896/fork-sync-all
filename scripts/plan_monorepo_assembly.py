@@ -30,6 +30,7 @@ def build_plan(manifest: dict) -> dict:
             "destination": source["destination"],
             "license": source["license"],
             "evidence": sorted(source["evidence"]),
+            "approval": source["approval"],
             "operation": "history-preserving-subtree-import",
         })
     approved.sort(key=lambda item: (item["destination"].casefold(), item["repository"].casefold()))
