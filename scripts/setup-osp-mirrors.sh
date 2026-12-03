@@ -130,14 +130,18 @@ on:
     - cron: "15 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   mirror:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Only run when executing in the OSP repo — no-op if mirrored elsewhere
     if: github.repository == '${OSP_ORG}/${repo}'
     steps:
       - name: Checkout full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
