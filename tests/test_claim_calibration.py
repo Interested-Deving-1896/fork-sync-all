@@ -101,3 +101,16 @@ def test_mergeable_does_not_support_a_merged_claim():
         claim(asserted_state="merged"), [evidence(state="mergeable")]
     )
     assert result["finding"] == "overstated"
+
+def test_unknown_evidence_state_cannot_support_absence_claim():
+    result = calibration.evaluate_claim(
+        claim(kind="not_completed"), [evidence(state="unclassified")]
+    )
+    assert result["finding"] == "inconclusive"
+
+def test_conflicting_non_success_states_are_inconclusive():
+    first = evidence(state="blocked")
+    second = evidence(state="failed")
+    second["evidence_id"] = "evidence:2"
+    result = calibration.evaluate_claim(claim(kind="blocked"), [first, second])
+    assert result["finding"] == "inconclusive"
