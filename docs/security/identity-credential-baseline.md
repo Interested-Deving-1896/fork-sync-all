@@ -52,3 +52,11 @@ Security checks should cover secret scanning, dependency and action pinning, wor
 ## Current limitations
 
 This baseline is a design and audit contract, not evidence that all FSA workflows have been inspected or remediated. Existing PATs, GitLab tokens, organization secrets and GitHub App installations are not visible through ordinary repository contents and must not be inferred from workflow names. Credential values must never be requested in chat or committed to an issue.
+
+## Initial workflow audit finding — credential rotation
+
+A first-pass read of `.github/workflows/rotate-token.yml` found that the workflow accepts the replacement credential as a required `workflow_dispatch` input (`token_value`). The workflow masks the value in runner logs and removes it from the runner's local copy of `GITHUB_EVENT_PATH`, but that local edit cannot erase the original workflow-dispatch event/input from GitHub's service-side run record. A manually supplied credential is therefore not equivalent to an Actions secret or a dedicated secret-manager write channel.
+
+**Risk treatment:** do not use this workflow to submit high-value production credentials until the input channel and retention exposure have been reviewed and replaced with a secure out-of-band mechanism. The masking step is useful defense in depth but must not be treated as proof that the input is absent from run metadata. This review did not inspect any actual secret values or secret-store contents and did not trigger the workflow.
+
+The workflow also grants `contents: write` to the rotation job for tracked expiry updates. That permission should be separated from the secret-update capability where practical, so the job performing a secret write does not receive unrelated repository write authority. The exact minimum permissions and cutover design require tests before changing the workflow.
