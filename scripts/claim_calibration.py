@@ -36,8 +36,23 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
         raise ValueError("claim_id, text, kind, and scope must be non-empty strings")
     relevant = [item for item in evidence if item.get("scope") == scope]
     verified = [item for item in relevant if item.get("verification") == "verified"
-                and item.get("fresh") is True and isinstance(item.get("evidence_id"), str)]
+                and item.get("fresh") is True
+                and isinstance(item.get("evidence_id"), str)
+                and isinstance(item.get("source_id"), str) and item.get("source_id")
+                and isinstance(item.get("source_revision"), str) and item.get("source_revision")
+                and isinstance(item.get("observed_at"), str) and item.get("observed_at")
+                and isinstance(item.get("verifier"), str) and item.get("verifier")
+                and isinstance(item.get("policy_version"), str) and item.get("policy_version")]
     refs = sorted({item["evidence_id"] for item in verified})
+    provenance = [{
+        "evidence_id": item["evidence_id"],
+        "source_id": item["source_id"],
+        "source_revision": item["source_revision"],
+        "observed_at": item["observed_at"],
+        "verifier": item["verifier"],
+        "policy_version": item["policy_version"],
+        "coverage": item.get("coverage", "unknown"),
+    } for item in sorted(verified, key=lambda x: x["evidence_id"])]
     limitations: list[str] = []
     outcome = "inconclusive"
     rationale = "Evidence is missing, stale, inaccessible, unverified, or outside the claim scope."
@@ -65,6 +80,13 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
                 limitations.append("Later lifecycle states require their own evidence; earlier states do not imply them.")
         else:
             limitations.append("No recognized lifecycle state is established by the evidence.")
+    elif kind in {"blocked", "failed", "stale", "inaccessible", "unsupported", "unknown"}:
+        matching = [item for item in verified if item.get("state") == kind]
+        if matching and all(item.get("coverage") == "complete" for item in matching):
+            outcome = "supported"
+            rationale = "Fresh, verified evidence explicitly records the asserted non-success state."
+        else:
+            limitations.append("This state requires an exact, fresh, verified evidence match; no state transition is inferred.")
     elif kind in NEGATIVE_KINDS:
         if not verified:
             limitations.append("Absence claims require complete, fresh, verified evidence for the same scope.")
@@ -102,6 +124,7 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
         "kind": kind,
         "finding": outcome,
         "evidence_refs": refs,
+        "evidence_provenance": provenance,
         "limitations": limitations,
         "rationale": rationale,
         "evaluator_version": VERSION,
