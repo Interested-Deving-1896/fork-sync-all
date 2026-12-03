@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config" / "version-pins.json"
 SHA_RE = re.compile(r"^[a-fA-F0-9]{40}$")
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 USES_RE = re.compile(r"""^\s*uses:\s*["']?([^"'#\s]+)""")
 ACTION_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[^@\s]+)?$")
 
@@ -133,7 +134,17 @@ def command_propose(args: argparse.Namespace) -> int:
         "reason": args.reason.strip(),
         "requested_by": args.actor.strip()
     }
+    if not pin["version"].strip() or not ID_RE.fullmatch(pin["id"]):
+        print("ERROR: --version must be non-empty and --id must use the canonical pin ID format", file=sys.stderr)
+        return 2
     output = Path(args.output)
+    if output.resolve() == DEFAULT_CONFIG.resolve():
+        print("ERROR: proposals may not overwrite the canonical pin set", file=sys.stderr)
+        return 2
+    if output.exists():
+        print(f"ERROR: refusing to overwrite existing proposal: {output}", file=sys.stderr)
+        return 2
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
     print(f"Proposal written to {output}; it is NOT an approved canonical pin.")
     return 0
