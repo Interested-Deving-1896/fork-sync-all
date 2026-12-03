@@ -10,8 +10,9 @@ outputs, evidence references/digests, and explicit limitations. It reports
 observation matches, mismatches, or inconclusive records.
 
 It keeps four dimensions separate: declared intent, implementation state,
-observed behavior, and independently verified outcome. A matching expected and
-observed object is not promoted to independent verification.
+observed behavior, and independently verified outcome. Matching observations
+never establish independent verification. A caller-supplied `verification:
+"verified"` value is retained only as an untrusted claim and is ignored.
 
 ## Boundaries
 
@@ -22,6 +23,8 @@ observed object is not promoted to independent verification.
 - Evidence references are checked for presence only; digest authenticity,
   artifact retrieval, provenance, freshness, and verifier trust require
   downstream conformance integration.
+- No input field can establish trusted verification; a separately trusted
+  verifier integration is required.
 - No mutation, dispatch, merge, deployment, credentials, or authorization.
 - #1168 remains the canonical engine registration authority.
 
