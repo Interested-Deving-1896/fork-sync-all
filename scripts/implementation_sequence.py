@@ -54,6 +54,9 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
             errors.append(f"item {item_id}.depends_on must be an array of non-empty IDs")
         elif len(deps) != len(set(deps)):
             errors.append(f"item {item_id}.depends_on contains duplicates")
+        refs = item.get("source_refs", [])
+        if not isinstance(refs, list) or any(not isinstance(x, str) or not x.strip() for x in refs):
+            errors.append(f"item {item_id}.source_refs must be an array of non-empty source references")
     if errors:
         return {"schema_version": SCHEMA_VERSION, "status": "invalid", "errors": sorted(set(errors)), "waves": [], "items": []}
 
@@ -95,10 +98,18 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
         for key in ready:
             unresolved.pop(key)
 
-    source_revisions = snapshot.get("source_revisions", {})
-    if not isinstance(source_revisions, dict):
+    source_revisions = snapshot.get("source_revisions")
+    if (
+        not isinstance(source_revisions, dict)
+        or not source_revisions
+        or any(
+            not isinstance(source_id, str) or not source_id.strip()
+            or not isinstance(revision, str) or not revision.strip()
+            for source_id, revision in source_revisions.items()
+        )
+    ):
         source_revisions = {}
-        errors.append("source_revisions must be an object mapping source IDs to exact revisions")
+        errors.append("source_revisions must be a non-empty object mapping source IDs to exact, non-empty revisions")
     stale = snapshot.get("stale_sources", [])
     if not isinstance(stale, list) or any(not isinstance(x, str) for x in stale):
         errors.append("stale_sources must be an array of source IDs")
