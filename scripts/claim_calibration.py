@@ -78,8 +78,8 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
                 outcome = "overstated"
                 rationale = "The asserted lifecycle state is later or stronger than every verified state in scope."
                 limitations.append("Later lifecycle states require their own evidence; earlier states do not imply them.")
-        else:
-            limitations.append("No recognized lifecycle state is established by the evidence.")
+            else:
+                limitations.append("No recognized lifecycle state is established by the evidence.")
     elif kind in {"blocked", "failed", "stale", "inaccessible", "unsupported", "unknown"}:
         matching = [item for item in verified if item.get("state") == kind]
         if matching and all(item.get("coverage") == "complete" for item in matching):
