@@ -50,3 +50,7 @@ def test_redaction_is_idempotent():
     once, _ = redaction.redact("api_key=secret-value")
     twice, _ = redaction.redact(once)
     assert once == twice
+
+def test_secret_like_material_in_object_keys_is_redacted():
+    safe, _ = redaction.redact({"github_pat_ABCDEFGHIJKLMNOPQRSTUVWXYZ": "value"})
+    assert "github_pat_" not in str(safe)
