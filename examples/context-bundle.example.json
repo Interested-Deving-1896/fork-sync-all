@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "context_id": "ctx-example-001",
+  "task_id": "task-example-001",
+  "scope": "repository:owner/repo",
+  "owner": "operator",
+  "created_at": "2026-12-03T12:00:00Z",
+  "goal": "Resume a repository implementation safely after a context-window boundary.",
+  "constraints": [
+    "Do not merge without separate approval.",
+    "Never store credentials in context."
+  ],
+  "approvals": [
+    {
+      "decision": "not_approved",
+      "scope": "merge",
+      "source_ref": "operator-instruction"
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Use portable offline JSON bundles.",
+      "rationale": "Avoid vendor-specific memory dependencies.",
+      "source_refs": [
+        "issue:#1330"
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "question": "Which encrypted persistence adapter will be approved?",
+      "status": "open"
+    }
+  ],
+  "records": [
+    {
+      "id": "goal-001",
+      "kind": "user_goal",
+      "text": "Implement a portable context continuity capability.",
+      "state": "accepted",
+      "priority": 100,
+      "critical": true,
+      "source_refs": [
+        "issue:#1330"
+      ],
+      "provenance": {
+        "class": "user_instruction"
+      }
+    },
+    {
+      "id": "boundary-001",
+      "kind": "safety_constraint",
+      "text": "Do not store tokens, passwords, private keys, cookies or credential-bearing URLs.",
+      "state": "accepted",
+      "priority": 100,
+      "critical": true,
+      "source_refs": [
+        "issue:#1330"
+      ],
+      "provenance": {
+        "class": "user_instruction"
+      }
+    },
+    {
+      "id": "implementation-001",
+      "kind": "implementation",
+      "text": "Add deterministic offline validation and loss-aware compaction.",
+      "state": "implemented",
+      "priority": 80,
+      "critical": false,
+      "source_refs": [
+        "pull_request:pending"
+      ],
+      "provenance": {
+        "class": "tool_observation"
+      }
+    }
+  ]
+}
