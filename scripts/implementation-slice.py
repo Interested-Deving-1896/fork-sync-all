@@ -193,10 +193,80 @@ def build_plan(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def evaluate_fixture(plan: dict[str, Any], fixture: Any) -> dict[str, Any]:
+    """Evaluate explicitly synthetic handoff/evidence fixtures; never claim live proof."""
+    if not isinstance(fixture, dict):
+        raise ValueError("fixture must be a JSON object")
+    if fixture.get("mode") != "fixture_only":
+        raise ValueError("fixture mode must be fixture_only")
+    if fixture.get("plan_digest") != plan["slice_set_digest"]:
+        raise ValueError("fixture plan_digest does not match the exact plan")
+    by_key = {item["key"]: item for item in plan["slices"]}
+    sequence = fixture.get("sequence")
+    if not isinstance(sequence, dict) or sequence.get("owner") != "FSA-1324":
+        raise ValueError("sequence fixture must identify FSA-1324 as owner")
+    ordered = sequence.get("ordered_slice_keys")
+    if not isinstance(ordered, list) or len(ordered) != len(by_key) or set(ordered) != set(by_key):
+        raise ValueError("sequence fixture must order every slice exactly once")
+    positions = {key: index for index, key in enumerate(ordered)}
+    for key, item in by_key.items():
+        for dependency in item["depends_on"]:
+            if positions[dependency] >= positions[key]:
+                raise ValueError(f"sequence violates dependency order: {dependency} before {key}")
+    graph = fixture.get("dependency_graph")
+    if not isinstance(graph, dict) or graph.get("owner") != "FSA-1029":
+        raise ValueError("dependency fixture must identify FSA-1029 as owner")
+    expected_edges = sorted(
+        [{"slice_key": key, "depends_on": item["depends_on"]} for key, item in by_key.items()],
+        key=lambda edge: edge["slice_key"]
+    )
+    actual_edges = graph.get("edges")
+    if not isinstance(actual_edges, list) or sorted(actual_edges, key=lambda edge: edge.get("slice_key", "")) != expected_edges:
+        raise ValueError("dependency fixture does not match the proposed slice dependencies")
+    records = fixture.get("evidence")
+    if not isinstance(records, list):
+        raise ValueError("evidence must be an array")
+    expected = {(item["key"], criterion) for item in plan["slices"] for criterion in item["acceptance"]}
+    observed: dict[tuple[str, str], dict[str, Any]] = {}
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError("each evidence record must be an object")
+        key, criterion = record.get("slice_key"), record.get("criterion")
+        pair = (key, criterion)
+        if pair not in expected or pair in observed:
+            raise ValueError("evidence contains an unknown or duplicate acceptance criterion")
+        if record.get("source_revision") != plan["objective"].get("source_revision"):
+            raise ValueError(f"evidence for {key} is not bound to the objective source revision")
+        if not _text(record.get("source_ref")) or not _text(record.get("verifier")):
+            raise ValueError("evidence requires source_ref and verifier")
+        if record.get("result") not in {"passed", "failed"}:
+            raise ValueError("evidence result must be passed or failed")
+        observed[pair] = record
+    missing = sorted([{"slice_key": key, "criterion": criterion} for key, criterion in expected - set(observed)])
+    failed = sorted([{"slice_key": key, "criterion": criterion} for (key, criterion), record in observed.items() if record["result"] == "failed"], key=lambda x: (x["slice_key"], x["criterion"]))
+    status = "fixture_verified" if not missing and not failed else ("fixture_disproven" if failed else "fixture_inconclusive")
+    return {
+        "report_version": "1.0",
+        "mode": "fixture_only",
+        "status": status,
+        "plan_digest": plan["slice_set_digest"],
+        "sequence_owner": "FSA-1324",
+        "dependency_graph_owner": "FSA-1029",
+        "evidence_count": len(observed),
+        "missing_criteria": missing,
+        "failed_criteria": failed,
+        "limitations": [
+            "Sequence, dependency graph, and evidence are synthetic fixtures, not authoritative upstream records.",
+            "fixture_verified is not a live implementation, integration, activation, or operational verification claim."
+        ]
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="Path to an Implementation Slice input JSON file")
     parser.add_argument("--output", help="Optional output path; defaults to stdout")
+    parser.add_argument("--fixture-evidence", help="Optional synthetic handoff/evidence fixture JSON; emits a fixture-only verification report")
     args = parser.parse_args()
     try:
         data = json.loads(Path(args.input).read_text(encoding="utf-8"))
