@@ -20,8 +20,12 @@ DRY_RUN="${DRY_RUN:-false}"
 REPO_FILTER="${REPO_FILTER:-}"
 
 API="https://api.github.com"
-AUTH_HEADER="Authorization: token ${GH_TOKEN}"
+AUTH_FILE="$(mktemp "${TMPDIR:-/tmp}/fsa-gh-auth.XXXXXX")"
+chmod 600 "$AUTH_FILE"
+printf 'Authorization: token %s' "$GH_TOKEN" > "$AUTH_FILE"
+AUTH_HEADER="@${AUTH_FILE}"
 ACCEPT_HEADER="Accept: application/vnd.github+json"
+trap 'rm -f -- "$AUTH_FILE"' EXIT
 
 # ── Budget guard ─────────────────────────────────────────────────────────────
 source "$(dirname "${BASH_SOURCE[0]}")/includes/budget.sh"
@@ -62,18 +66,22 @@ api_put() {
 set_secret() {
   local repo="$1" secret_name="$2" secret_value="$3"
 
-  # Use Python end-to-end: fetch key, encrypt, PUT — avoids shell base64/jq issues
-  python3 - "$GH_TOKEN" "$repo" "$secret_name" "$secret_value" <<'PYEOF'
-import sys, base64, json, urllib.request, urllib.error
+  # Token and secret value travel over private inherited descriptors, never argv.
+  python3 - "$repo" "$secret_name" 3<<<"$GH_TOKEN" 4<<<"$secret_value" <<'PYEOF'
+import os, sys, base64, json, urllib.request, urllib.error
 from nacl.public import PublicKey, SealedBox
 
-token, repo, secret_name, secret_value = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+repo, secret_name = sys.argv[1], sys.argv[2]
+token = os.fdopen(3, "r").read()
+secret_value = os.fdopen(4, "r").read()
+if token.endswith("\n"): token = token[:-1]
+if secret_value.endswith("\n"): secret_value = secret_value[:-1]
 headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github+json"}
 api = "https://api.github.com"
 
 # Fetch public key
 req = urllib.request.Request(f"{api}/repos/{repo}/actions/secrets/public-key", headers=headers)
-with urllib.request.urlopen(req) as r:
+with urllib.request.urlopen(req, timeout=20) as r:
     pk = json.loads(r.read())
 
 key_id = pk["key_id"]
@@ -87,10 +95,10 @@ req2 = urllib.request.Request(
     data=payload, method="PUT",
     headers={**headers, "Content-Type": "application/json"})
 try:
-    with urllib.request.urlopen(req2) as r:
+    with urllib.request.urlopen(req2, timeout=20) as r:
         print(f"    secret {secret_name}: set (HTTP {r.status})")
 except urllib.error.HTTPError as e:
-    print(f"    secret {secret_name}: FAILED (HTTP {e.code}): {e.read().decode()[:100]}")
+    print(f"    secret {secret_name}: FAILED (HTTP {e.code})")
     sys.exit(1)
 PYEOF
 }
@@ -133,17 +141,25 @@ jobs:
         env:
           MIRROR_TOKEN: \${{ secrets.MIRROR_TOKEN }}
         run: |
-          git config --global credential.helper store
-          printf 'https://x-access-token:%s@github.com\\n' "\$MIRROR_TOKEN" \\
-            > ~/.git-credentials
+          askpass="$(mktemp)"
+          chmod 700 "$askpass"
+          cat > "$askpass" <<'ASKPASS'
+          #!/usr/bin/env sh
+          case "$1" in
+            *Username*) printf '%s\\n' "x-access-token" ;;
+            *Password*) printf '%s\\n' "$MIRROR_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS
+          export GIT_ASKPASS="$askpass"
+          export GIT_TERMINAL_PROMPT=0
+          trap 'rm -f -- "$askpass"' EXIT
 
           git remote add mirror \\
             "https://github.com/${OOC_ORG}/${repo}.git"
 
           git push mirror --all --force
           git push mirror --tags --force
-
-          rm -f ~/.git-credentials
 YAML
 }
 
