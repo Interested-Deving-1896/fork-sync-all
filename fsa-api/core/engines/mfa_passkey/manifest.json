@@ -9,7 +9,7 @@
     "engine_id": "agnostic-mfa-passkey-authentication",
     "contract_version": "1.0.0",
     "integration": "review-based pinned UAAPI consumer sync; host-owned identity/session/storage and lifecycle adapters",
-    "revision": "7347f13c277a9816fddf79c2ffb31569e208b2f2",
+    "revision": "da1871cf67bbe63dbb3c99232f0e46f1d33aba8b",
     "revision_status": "proposed-PR-head; refresh after UAAPI merge"
   },
   "implementation": {
@@ -23,28 +23,36 @@
       "access": "authenticated-mutate",
       "side_effects": true,
       "approval_required": false,
-      "entrypoint": "begin_registration"
+      "entrypoint": "begin_registration",
+      "input_schema": "contracts/passkey-ceremony.schema.json",
+      "output_schema": "contracts/passkey-ceremony.schema.json"
     },
     {
       "operation_id": "finish-registration",
       "access": "authenticated-mutate",
       "side_effects": true,
       "approval_required": false,
-      "entrypoint": "finish_registration"
+      "entrypoint": "finish_registration",
+      "input_schema": "contracts/passkey-registration-response.schema.json",
+      "output_schema": "contracts/passkey-registration-result.schema.json"
     },
     {
       "operation_id": "begin-authentication",
       "access": "authenticated-mutate",
       "side_effects": true,
       "approval_required": false,
-      "entrypoint": "begin_authentication"
+      "entrypoint": "begin_authentication",
+      "input_schema": "contracts/passkey-ceremony.schema.json",
+      "output_schema": "contracts/passkey-ceremony.schema.json"
     },
     {
       "operation_id": "finish-authentication",
       "access": "authenticated-mutate",
       "side_effects": true,
       "approval_required": false,
-      "entrypoint": "finish_authentication"
+      "entrypoint": "finish_authentication",
+      "input_schema": "contracts/passkey-authentication-response.schema.json",
+      "output_schema": "contracts/passkey-authentication-evidence.schema.json"
     }
   ],
   "security": {
