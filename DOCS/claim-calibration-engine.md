@@ -6,7 +6,7 @@ The deterministic, read-only evaluator is implemented in \`scripts/claim_calibra
 
 Each claim supplies \`claim_id\`, exact \`text\`, \`scope\`, \`kind\`, and (for lifecycle claims) \`asserted_state\`. Evidence supplies \`evidence_id\`, matching \`scope\`, \`state\`, \`verification=verified\`, \`fresh=true\`, and \`coverage\`.
 
-Supported findings are \`supported\`, \`overstated\`, \`understated\`, and \`inconclusive\`. Missing, stale, unverified, cross-scope, or partial evidence cannot establish a complete claim. Negative/absence claims require complete coverage. Unsupported claim kinds remain inconclusive rather than triggering generic natural-language guesses.
+Supported findings are \`supported\`, \`overstated\`, \`understated\`, and \`inconclusive\`. Missing, stale, unverified, cross-scope, or partial evidence cannot establish a complete claim. Negative/absence claims require complete coverage. Non-success states such as `blocked`, `failed`, `stale`, `inaccessible`, `unsupported`, and `unknown` require exact evidence matches; the evaluator does not infer one state from another. Unsupported claim kinds remain inconclusive rather than triggering generic natural-language guesses.
 
 The initial implementation deliberately uses structured claim kinds and lifecycle vocabulary rather than trying to infer every assertion from arbitrary prose. It preserves the exact supplied claim text and evidence IDs and emits suggested review findings only.
 
