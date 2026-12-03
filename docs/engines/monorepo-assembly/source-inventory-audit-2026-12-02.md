@@ -69,7 +69,6 @@ The organization searches returned the following visible result counts. These ar
 | `veteransaffairscanada` | 3 | Benefits directory, public site, and Drupal tooling |
 | `ServiceCanada` | 32 | Includes service delivery, analytics, design-system, and content tooling |
 | `justicecanada` | 14 | Includes legal XML, DTD, architecture, and departmental tooling |
-| `CybercentreCanada` | 139 | Two pages returned 100 + 39; includes Assemblyline ecosystem; continue paginated inventory and review security-sensitive operational context |
 | `OpenDemocracyManitoba` | 24 | Civic election, council-document, parser, and geospatial projects |
 | `nl-gov` | Search rejected | Search API returned validation error; organization/repository discovery remains unresolved |
 | `PEI-Education` | 8 | Education-related repositories; confirm jurisdiction fit and data sensitivity |
