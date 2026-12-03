@@ -32,7 +32,9 @@ permissions:
 
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
-#   SYNC_TOKEN is used only for setup administration. MIRROR_TOKEN is a distinct
+#   SYNC_TOKEN is used only for setup administration.
+#   MIRROR_TOKEN is a distinct credential restricted to Contents:write on OOC destinations.
+#   It is never copied from SYNC_TOKEN.
 #   X-RateLimit-Reset (reads header from each response).
 # Secret encryption uses PyNaCl locally — the only extra API call is the
 #   PUT /actions/secrets endpoint, which counts against the primary quota.
