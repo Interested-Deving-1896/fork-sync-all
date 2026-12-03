@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "fsa-api/uaa/lib/http.sh"
+      - "fsa-api/uaa/adapters/**"
       - "fsa-api/uaa/scripts/uaa-merge-routes.py"
       - "fsa-api/uaa/config/routes.yml"
       - "fsa-api/uaa/server/**"
@@ -38,7 +39,8 @@ jobs:
       - name: Check shell syntax and lint
         run: |
           bash -n fsa-api/uaa/lib/http.sh
+          find fsa-api/uaa -name "*.sh" -print0 | xargs -0 -r bash -n
           bash -n fsa-api/uaa/tests/test-server-containment.sh
-          shellcheck -S warning fsa-api/uaa/lib/http.sh fsa-api/uaa/tests/test-server-containment.sh
+          find fsa-api/uaa -name "*.sh" -print0 | xargs -0 -r shellcheck -S warning
       - name: Run UAA HTTP containment and authentication tests
         run: bash fsa-api/uaa/tests/test-server-containment.sh
