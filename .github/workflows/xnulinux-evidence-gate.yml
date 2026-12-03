@@ -1,0 +1,115 @@
+name: xnulinux Evidence Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation_id:
+        description: Stable unique identifier for this evidence reconciliation operation
+        required: true
+        type: string
+      xnulinux_commit:
+        description: Full 40-character xnulinux source commit
+        required: true
+        type: string
+      bdfs_commit:
+        description: Full 40-character BDFS contract commit
+        required: true
+        type: string
+      kport_commit:
+        description: Full 40-character KPort workflow commit
+        required: true
+        type: string
+      kport_run_id:
+        description: Successful KPort profile-gated source-bundle workflow run ID
+        required: true
+        type: string
+      profile_json:
+        description: Exact BDFS profile JSON text; must already be independently build-qualified
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  evidence-gate-tests:
+    name: Cross-repository evidence reconciliation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - name: Run collector and reconciliation regression tests
+        run: python3 -m unittest discover -s tests -p 'test_xnulinux_*.py' -v
+
+  collect-and-reconcile:
+    name: Collect authenticated GitHub evidence and reconcile
+    if: github.event_name == 'workflow_dispatch'
+    needs: evidence-gate-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - name: Download the exact KPort source-bundle artifact
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
+          KPORT_RUN_ID: ${{ inputs.kport_run_id }}
+          XNULINUX_COMMIT: ${{ inputs.xnulinux_commit }}
+        run: |
+          set -euo pipefail
+          KPORT_REPOSITORY="$(python3 -c 'import json; print(json.load(open("config/xnulinux-required-checks.json"))["repositories"]["kport"])')"
+          gh run download "$KPORT_RUN_ID" \
+            --repo "$KPORT_REPOSITORY" \
+            --name "xnulinux-source-bundle-$XNULINUX_COMMIT" \
+            --dir "$RUNNER_TEMP/kport-artifact"
+          test -s "$RUNNER_TEMP/kport-artifact/xnulinux-source-bundle.tar.gz"
+          test -s "$RUNNER_TEMP/kport-artifact/xnulinux-source-bundle.tar.gz.sha256"
+          (cd "$RUNNER_TEMP/kport-artifact" && sha256sum --check xnulinux-source-bundle.tar.gz.sha256)
+      - name: Write the supplied BDFS profile without altering its bytes
+        env:
+          PROFILE_JSON: ${{ inputs.profile_json }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          Path("${{ runner.temp }}/bdfs-profile.json").write_text(
+              os.environ["PROFILE_JSON"], encoding="utf-8"
+          )
+          PY
+      - name: Collect exact-head check and artifact evidence
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
+          OPERATION_ID: ${{ inputs.operation_id }}
+          XNULINUX_COMMIT: ${{ inputs.xnulinux_commit }}
+          BDFS_COMMIT: ${{ inputs.bdfs_commit }}
+          KPORT_COMMIT: ${{ inputs.kport_commit }}
+          KPORT_RUN_ID: ${{ inputs.kport_run_id }}
+        run: |
+          python3 scripts/xnulinux/collect-github-evidence.py \
+            --operation-id "$OPERATION_ID" \
+            --config config/xnulinux-required-checks.json \
+            --xnulinux-commit "$XNULINUX_COMMIT" \
+            --bdfs-commit "$BDFS_COMMIT" \
+            --kport-commit "$KPORT_COMMIT" \
+            --kport-run-id "$KPORT_RUN_ID" \
+            --profile-json "${{ runner.temp }}/bdfs-profile.json" \
+            --artifact-bundle "${{ runner.temp }}/kport-artifact/xnulinux-source-bundle.tar.gz" \
+            --output "${{ runner.temp }}/xnulinux-evidence-manifest.json"
+      - name: Run independent evidence reconciliation
+        run: |
+          python3 scripts/xnulinux/reconcile-evidence.py \
+            --manifest "${{ runner.temp }}/xnulinux-evidence-manifest.json"
+      - name: Upload reconciled evidence manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: xnulinux-evidence-manifest-${{ inputs.operation_id }}
+          path: ${{ runner.temp }}/xnulinux-evidence-manifest.json
+          if-no-files-found: error
