@@ -327,3 +327,10 @@ To use UAA in your own repo:
 ### Endpoint Registry and Explicit Authorization Engines
 
 The preview Endpoint Registry Engine validates versioned endpoint descriptors; the separate Explicit Authorization Engine evaluates deny-by-default policies against identity assertions already verified by a trusted boundary. Active endpoints require authentication and a policy reference. Endpoint discovery/exposure metadata never grants invocation permission. These engines are offline-only and are not wired into HTTP middleware, route registration, dispatch, token issuance, or credential storage. The evaluator is not an authentication provider or production enforcement boundary. See [endpoint and authorization engine boundaries](../DOCS/endpoint-and-authorization-engines.md).
+
+ 
+### Agnostic Multi-factor Passkey Authentication Engine
+
+FSA consumes UAAPI's provider-neutral WebAuthn/FIDO2 passkey engine through a version-pinned, consumer-owned implementation at core/engines/mfa_passkey. The preview supports passkey enrollment and assertion verification with required authenticator user verification, recent trusted reauthentication before enrollment, short-lived single-use session-bound challenges, strict RP ID/origin validation, tenant-scoped public-key records, and atomic sign-counter updates. The pinned verifier is installed only by the dedicated engine CI.
+
+The engine is not wired into FSA HTTP routes or middleware. FSA must provide production session binding, a durable tenant-scoped credential store, an atomic challenge store, trusted identity/role/scope mapping, recovery/revocation, audit evidence, rate limiting, and CSRF/origin safeguards before activation. Existing loopback-only server containment remains unchanged. See [passkey engine implementation and activation requirements](../DOCS/passkey-authentication-engine.md).
