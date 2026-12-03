@@ -29,7 +29,7 @@ for name in screenshot.sh scrape.sh automate.sh; do
   fi
 done
 
-python3 - <<'PY'
+python3 - "$tmp/filtered-routes.yml" <<'PY'
 import yaml, sys
 with open("config/routes.yml", encoding="utf-8") as stream:
     routes = yaml.safe_load(stream)["routes"]
