@@ -39,7 +39,8 @@ def load_config(path: Path) -> dict:
         raise ValueError("pin set schema_version must be '1.0'")
     policy = data.get("policy")
     if (not isinstance(policy, dict) or set(policy) != {"mode"}
-            or not isinstance(policy.get("mode"), str)\n            or policy.get("mode") not in {"audit", "warn", "strict"}):
+            or not isinstance(policy.get("mode"), str)
+            or policy.get("mode") not in {"audit", "warn", "strict"}):
         raise ValueError("policy must contain only mode: audit, warn, or strict")
     pins = data.get("pins")
     if not isinstance(pins, list):
