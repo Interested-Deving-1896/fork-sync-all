@@ -28,7 +28,8 @@ These findings are specific to the inspected implementation and are not a claim 
 A production-capable adapter should:
 
 - Accept only a versioned, schema-validated manifest.
-- Select sources only when `status: approved` and all required evidence fields are present.
+- Select sources only when `status: approved`, the project is explicitly in `approved` state, and the source carries a source-level approval record (`approved_by`, timezone-qualified ISO-8601 `approved_at`, and HTTPS `evidence_url`).
+- Require all source evidence references to use absolute HTTPS URLs; preserve approval provenance in the deterministic dry-run plan.
 - Require public source visibility and reject private, archived, unlicensed, or unreviewed candidates by default.
 - Pin every source to an immutable commit SHA for the planned run.
 - Validate destination paths, reject traversal and colliding paths, and never use an overwrite strategy implicitly.
@@ -42,9 +43,9 @@ A production-capable adapter should:
 
 The CGE feature branch now includes:
 
-- `scripts/validate-monorepo-manifest.py`: validates the versioned YAML manifest against the Draft 2020-12 JSON Schema and applies additional fail-closed checks for approved-source evidence, immutable commit pins, duplicate repositories, duplicate/overlapping destinations, path traversal, and inventory-only organization roots.
+- `scripts/validate-monorepo-manifest.py`: validates the versioned YAML manifest against the Draft 2020-12 JSON Schema and applies additional fail-closed checks for approved-source evidence, immutable commit pins, duplicate repositories, duplicate/overlapping destinations, path traversal, Windows-style paths, Git metadata destinations, project-level approval gating, HTTPS-only evidence, source-level approval records, and inventory-only organization roots.
 - `scripts/plan_monorepo_assembly.py`: emits a deterministic JSON dry-run plan containing only sources explicitly marked approved and pinned to immutable commits. It always reports `writes_performed: false` and `execution_blocked: true`; it never clones, creates branches, or writes to GitHub.
-- `tests/test_validate_monorepo_manifest.py`: regression tests for the current candidate inventory and negative cases covering missing approval evidence, traversal, duplicate source/destination entries, organization-root misuse, and read-only planner behavior.
+- `tests/test_validate_monorepo_manifest.py`: regression tests for the current candidate inventory and negative cases covering missing source approval records, missing license/commit/evidence, non-HTTPS evidence, project-level approval state, traversal, Windows-style paths, Git metadata destinations, duplicate source/destination entries, organization-root misuse, and read-only planner behavior. The plan preserves the approval record for auditability.
 - `.github/workflows/validate-monorepo-manifest.yml`: read-only pull-request CI that installs the validator dependencies, validates the CGE manifest, and runs the regression tests.
 
 Run locally from the FSA repository root:
