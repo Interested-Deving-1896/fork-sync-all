@@ -10,7 +10,7 @@ class CredentialTransportTests(unittest.TestCase):
         source = (ROOT / "scripts/setup-osp-mirrors.sh").read_text(encoding="utf-8")
         self.assertIn('AUTH_HEADER="@\${AUTH_FILE}"', source)
         self.assertIn('chmod 600 "$AUTH_FILE"', source)
-        self.assertIn('3<<<"$GH_TOKEN" 4<<<"$secret_value"', source)
+        self.assertIn("3< <(printf '%s' \"$GH_TOKEN\") 4< <(printf '%s' \"$secret_value\")", source)
         self.assertNotIn('python3 - "$GH_TOKEN"', source)
         self.assertNotIn('"$secret_value" <<', source)
         self.assertNotIn("credential.helper store", source)
