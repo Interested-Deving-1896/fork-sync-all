@@ -89,7 +89,7 @@ bash fsa-api/cli/fsa.sh chain status
 bash fsa-api/cli/fsa.sh toggle list
 ```
 
-## HTTP API — 63 routes total (38 FSA + 25 UAA)
+## HTTP API — 64 routes total (39 FSA + 25 UAA)
 
 ### Workflows (platform-aware)
 
