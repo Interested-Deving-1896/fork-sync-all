@@ -135,7 +135,7 @@ def main() -> int:
         print(f"candidate findings: {report['finding_count']}")
         print("inventory complete: no (static lexical scan only)")
         for item in report["findings"]:
-            print(f"{item['path']}:{item['line']} [{item['rule']}] {item['excerpt']}")
+            print(f"{item['path']}:{item['line']} [{item['rule']}]")
         for limitation in report["limitations"]:
             print(f"limitation: {limitation}")
     # A discovery report is not a gate and never claims completeness.
