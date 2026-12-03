@@ -24,8 +24,11 @@ PYTHON_SUFFIXES = {".py"}
 
 
 def _files(root: Path) -> Iterable[Path]:
-    """Yield eligible paths; size exclusions are reported by resolve()."""
+    """Yield eligible paths, including symlinks so exclusions are reportable."""
     for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            yield path
+            continue
         if not path.is_file():
             continue
         rel = path.relative_to(root)
@@ -84,8 +87,12 @@ def resolve(root: Path) -> dict:
     known: dict[str, Path] = {}
     oversized: list[str] = []
     unreadable: list[str] = []
+    symlinks: list[str] = []
     for path in _files(root):
         rel = path.relative_to(root).as_posix()
+        if path.is_symlink():
+            symlinks.append(rel)
+            continue
         try:
             size = path.stat().st_size
         except OSError:
@@ -146,11 +153,12 @@ def resolve(root: Path) -> dict:
             (edges if status == "resolved" else unresolved).append(record)
 
     return {
-        "resolver_version": "1.1.0",
+        "resolver_version": "1.2.0",
         "status": "static_reference_resolution_not_runtime_call_graph",
         "root": ".",
         "files_considered": len(known),
         "oversized_files_excluded": oversized,
+        "symlink_paths_excluded": symlinks,
         "resolved_edges": edges,
         "unresolved_references": unresolved,
         "unreadable_files": sorted(set(unreadable)),
@@ -159,6 +167,7 @@ def resolve(root: Path) -> dict:
             "GitLab include:project/ref semantics and YAML anchors/aliases are not fully interpreted.",
             "Shell variables, command substitution, eval, sourced files selected at runtime and control flow remain unresolved.",
             "Python package-relative semantics, namespace packages, import hooks and computed imports are only partially modeled.",
+            "Symlink targets are not followed; symlinked files and directories may contain additional references.",
             "This graph records static references, not execution reachability, job conditions, authorization or side effects.",
             "Excluded, oversized, binary, unreadable, generated, submodule and provider-side files may contain additional references.",
         ],
