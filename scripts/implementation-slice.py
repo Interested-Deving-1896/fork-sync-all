@@ -279,7 +279,17 @@ def main() -> int:
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         return 1
-    rendered = json.dumps(build_plan(data), indent=2, sort_keys=True) + "\n"
+    plan = build_plan(data)
+    if args.fixture_evidence:
+        try:
+            fixture = json.loads(Path(args.fixture_evidence).read_text(encoding="utf-8"))
+            rendered_data = evaluate_fixture(plan, fixture)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"implementation-slice: fixture rejected: {exc}", file=sys.stderr)
+            return 1
+    else:
+        rendered_data = plan
+    rendered = json.dumps(rendered_data, indent=2, sort_keys=True) + "\\n"
     if args.output:
         Path(args.output).write_text(rendered, encoding="utf-8")
     else:
