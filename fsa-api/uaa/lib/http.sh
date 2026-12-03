@@ -33,7 +33,9 @@ curl() {
       _lower="${_name,,}"
       case "$_lower" in
         authorization|proxy-authorization|x-api-key|x-auth-token|x-access-token|private-token)
-          if [[ "$_header" == *$'\\x0a'* || "$_header" == *$'\\x0d'* || ${#_header} -gt 8192 ]]; then
+          local _clean_header
+          _clean_header="$(printf '%s' "$_header" | tr -d '\r\n')"
+          if [[ "$_header" != "$_clean_header" || ${#_header} -gt 8192 ]]; then
             printf '%s\n' "uaa: refusing malformed authentication header" >&2
             return 2
           fi
