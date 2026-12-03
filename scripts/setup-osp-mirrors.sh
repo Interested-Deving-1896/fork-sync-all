@@ -67,15 +67,13 @@ set_secret() {
   local repo="$1" secret_name="$2" secret_value="$3"
 
   # Token and secret value travel over private inherited descriptors, never argv.
-  python3 - "$repo" "$secret_name" 3<<<"$GH_TOKEN" 4<<<"$secret_value" <<'PYEOF'
+  python3 - "$repo" "$secret_name" 3< <(printf '%s' "$GH_TOKEN") 4< <(printf '%s' "$secret_value") <<'PYEOF'
 import os, sys, base64, json, urllib.request, urllib.error
 from nacl.public import PublicKey, SealedBox
 
 repo, secret_name = sys.argv[1], sys.argv[2]
 token = os.fdopen(3, "r").read()
 secret_value = os.fdopen(4, "r").read()
-if token.endswith("\n"): token = token[:-1]
-if secret_value.endswith("\n"): secret_value = secret_value[:-1]
 headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github+json"}
 api = "https://api.github.com"
 
