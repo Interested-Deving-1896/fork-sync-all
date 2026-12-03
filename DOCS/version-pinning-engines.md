@@ -17,7 +17,7 @@ No package-manager ecosystem, transitive package dependency graph, OCI image, ar
 - `schema/version-pins.schema.json` — JSON Schema Draft 2020-12 contract.
 - `scripts/version-pin-engine.py` — proposal authoring and verification CLI.
 
-An approved pin includes approval metadata. A proposed pin is never used as an enforcement baseline. The dependency-free validator enforces the contract's required fields, supported field sets, value types, identifier/version/reason bounds, full commit SHA format, unique IDs/targets, and approval metadata for approved pins. CI additionally audits workflow references. The schema is provided for external JSON Schema tooling and contract consumers.
+An approved pin includes approval metadata. A proposed pin is never used as an enforcement baseline. The validator enforces the contract's required fields, supported field sets, value types, identifier/version/reason bounds, full commit SHA format, unique IDs/targets, and approval metadata for approved pins. Workflow analysis uses PyYAML's safe node composer (pinned in the audit workflow) rather than constructing arbitrary YAML objects. CI additionally audits workflow references. The schema is provided for external JSON Schema tooling and contract consumers.
 
 ## Propose a pin
 
@@ -48,11 +48,11 @@ python3 -m unittest discover -s tests -p 'test_version_pin_engine.py' -v
 - `warn`: emits findings and returns success.
 - `strict`: exits non-zero for missing, mutable, or drifting action references.
 
-Strict mode is opt-in until approved pins cover the workflows intended to be protected. The CI workflow currently runs audit mode; it does not claim enforcement. The initial scanner is a deliberately small line-oriented YAML `uses:` detector, not a general YAML parser. Complex YAML constructs, generated workflow sources, and indirect action references require future adapter coverage.
+Strict mode is opt-in until approved pins cover the workflows intended to be protected. The CI workflow currently runs audit mode; it does not claim enforcement. The workflow scanner parses YAML structure, including nested mappings/sequences, quoted scalar values, comments, and aliases. It rejects malformed YAML, duplicate mapping keys, recursive aliases, and non-scalar `uses` values. It reports source line/column for each discovered reference. It does not evaluate GitHub expressions, resolve dynamically generated workflow sources, or follow indirect references; those require explicit future adapter coverage.
 
 ## Safety properties and limitations
 
-- No network resolution, package installation, code execution, or credential access occurs.
+- The verifier performs no network resolution, workflow execution, or credential access. CI installs the pinned PyYAML parser dependency; the verifier itself does not install packages.
 - No canonical pin is changed by the proposal command or verifier.
 - Full commit SHAs are required for approved action pins.
 - A proposal is not approval evidence; the PR review is the authorization boundary.
