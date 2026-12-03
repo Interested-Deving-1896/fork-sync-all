@@ -64,11 +64,14 @@ def test_rotation_workflow_has_no_secret_input_or_rotation_side_effects():
     assert "exit 1" in ROTATE_WORKFLOW
 
 
-def test_rotation_failures_are_visible_and_expiry_commit_is_pushed():
-    assert "Failed to update ${SECRET_NAME} in ${REPO}" in ROTATE_SCRIPT
-    assert 'git -C "$REPO_ROOT" push origin' in ROTATE_SCRIPT
-    assert 'warn() { echo "[rotate-token]' in ROTATE_SCRIPT
-    assert 'ok()   { echo "[rotate-token] ✓ $*" >&2; }' in ROTATE_SCRIPT
+def test_standalone_rotation_script_is_a_fail_closed_guard():
+    assert "Credential rotation is disabled" in ROTATE_SCRIPT
+    assert "exit 1" in ROTATE_SCRIPT
+    assert "TOKEN_VALUE" not in ROTATE_SCRIPT
+    assert "GH_TOKEN" not in ROTATE_SCRIPT
+    assert "curl " not in ROTATE_SCRIPT
+    assert "gh secret set" not in ROTATE_SCRIPT
+    assert "git -C" not in ROTATE_SCRIPT
 
 
 def test_secret_values_are_read_from_stdin_instead_of_storing_a_hyphen():
