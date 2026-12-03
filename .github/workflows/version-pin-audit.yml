@@ -10,6 +10,8 @@ on:
       - "scripts/validate-workflows.sh"
       - "config/workflow-priority-tiers.yml"
       - "config/workflow-quota-costs.yml"
+      - "docs/architecture/VERSION-PINNING-ENGINES.md"
+      - "DOCS/version-pinning-engines.md"
       - ".github/workflows/**"
   push:
     branches: [main]
@@ -21,6 +23,8 @@ on:
       - "scripts/validate-workflows.sh"
       - "config/workflow-priority-tiers.yml"
       - "config/workflow-quota-costs.yml"
+      - "docs/architecture/VERSION-PINNING-ENGINES.md"
+      - "DOCS/version-pinning-engines.md"
       - ".github/workflows/**"
 
 permissions:
