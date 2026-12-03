@@ -58,3 +58,16 @@ def test_stale_source_invalidates_plan():
 def test_duplicate_ids_are_rejected():
     result = MODULE.evaluate(snapshot(item("a"), item("a")))
     assert result["status"] == "invalid"
+
+
+def test_exact_source_revisions_are_required():
+    data = snapshot(item("a"))
+    data["source_revisions"] = {}
+    result = MODULE.evaluate(data)
+    assert result["status"] == "inconclusive"
+    assert "source_revisions" in result["errors"][0]
+
+
+def test_source_references_must_be_non_empty_strings():
+    result = MODULE.evaluate(snapshot(item("a", source_refs=[""])))
+    assert result["status"] == "invalid"
