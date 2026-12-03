@@ -37,7 +37,7 @@ The 16 repositories in the original inventory were reported public and not archi
 
 - `bcgov/bc-laws-api` is public, not archived, and uses the `master` default branch in the current GitHub metadata response.
 - Its README describes a production API providing machine-consumable XML access to British Columbia provincial legislation. It explicitly separates repository code, documentation, and API content licensing.
-- The README identifies Apache License 2.0 for code under `/code`, Queen's Printer Licence – British Columbia 1.0 for documents under `/docs`, and separate content terms for the BC Laws API. The repository root has no single LICENSE file; preserve the per-directory licences and review the API-content licence before data reuse.
+- The README identifies Apache License 2.0 for code under `/code` and Queen's Printer Licence – British Columbia 1.0 for documents under `/docs`. Separately, the current official BC Laws site publishes the King's Printer Licence – British Columbia, version 1.1, for licensed legislative information; this is distinct from the repository's older `/docs` licence file and from the code licence. The current licence requires accuracy/currentness diligence and preservation of notices and a specified attribution statement. The repository root has no single LICENSE file; preserve per-directory licences and apply the content licence appropriate to each collection before data reuse.
 - Candidate destination: `provinces-territories/british-columbia/integrations/bc-laws-api`. Status remains candidate; no source commit is pinned and no code or legislation data has been imported.
 
 ### CAF ranks, DND/MDN, and Forces Assets scope notes
@@ -65,6 +65,14 @@ The 16 repositories in the original inventory were reported public and not archi
 - Official Open Government Licence – New Brunswick: https://www.gnb.ca/en/campaign/geonb/open-government-license.html. It permits reuse subject to attribution and excludes personal information, third-party rights the provider cannot license, official symbols, and records not accessible under New Brunswick access/privacy law. It also contains non-endorsement and no-warranty terms.
 - The Government of Canada's Open Resource Exchange public-administration repository catalogue lists Alberta, British Columbia, Nova Scotia, and Ontario among provincial GitHub groups, but does not list New Brunswick in its displayed provincial section. This is a non-exhaustive catalogue, not proof that no GNB GitHub repositories exist.
 - No official GNB GitHub organization or repository was verified in this pass. Record the Direct Access portal as a candidate data-source reference only; review dataset-level terms, attribution, personal-information exclusions, third-party rights, accuracy, and update cadence before any data use. Do not treat the portal as approval to bulk-download or republish its datasets.
+
+## New Brunswick digital service design system discovery
+
+- Official GNB page: https://www.gnb.ca/en/topic/your-gov/digital/digital-first/gnb-design-system.html identifies the GNB Design System as the government's official reusable components, standards, guidelines, and best practices for accessible public-facing websites and digital services.
+- The published GNB directive 7115-004 says business units must use the design system for new public-facing websites, web pages, and digital services. The directive is published by the Office of the Chief Information Officer and was published/updated in May 2026.
+- The GNB Digital Service Standard toolkit says users must request access to obtain the design-system documentation and code. The current public page therefore establishes an official design-system reference, not an openly licensed source repository. Do not scrape, reproduce, or redistribute its code/design assets without confirming access conditions and reuse rights.
+- Public toolkit reference: https://www3.gnb.ca/digitalstandard/toolkit-design-system.html. It also documents accessibility expectations, including WCAG 2.2 AA, and service-design practices.
+- No public GNB-owned GitHub source repository was verified in this pass. Record this as an official architectural/design-system reference with access-controlled implementation assets, not as an import candidate.
 
 ## Organization discovery
 
