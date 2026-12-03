@@ -77,7 +77,12 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
 
         registry_kind = kind if kind in {"engine", "capability"} else None
         record = index.get((registry_kind, target_id)) if registry_kind else None
-        if record is None:
+        if registry_kind is None:
+            coverage = "not_applicable"
+            lifecycle = "not_registry_managed"
+            owner = None
+            entry_ref = None
+        elif record is None:
             coverage = "missing"
             lifecycle = "unknown"
             owner = None
@@ -105,7 +110,11 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
             "registry_lifecycle": lifecycle,
             "registry_owner": owner,
             "registry_source_ref": entry_ref,
-            "assessment": "exact_id_match" if record else "no_exact_registry_match",
+            "assessment": (
+                "registry_not_applicable" if registry_kind is None
+                else "exact_id_match" if record
+                else "no_exact_registry_match"
+            ),
             "provenance": "canonical_registry_snapshot" if record else "request_snapshot_only",
             "implementation_verified": False,
             "workflow_binding_verified": False,
@@ -118,7 +127,7 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
         "requests": sorted(output, key=lambda x: x["request_id"]),
         "summary": {
             state: sum(1 for item in output if item["coverage"] == state)
-            for state in ("available", "partial", "not_yet_available", "missing", "deprecated", "unverified")
+            for state in ("available", "partial", "not_yet_available", "missing", "deprecated", "unverified", "not_applicable")
         },
         "limitations": [
             "Exact identifier matching only; no fuzzy inference or silent request rewriting.",
