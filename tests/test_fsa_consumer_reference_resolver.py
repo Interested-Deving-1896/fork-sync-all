@@ -36,9 +36,7 @@ class ConsumerReferenceResolverTests(unittest.TestCase):
             self.assertIn(("gitlab_local_include", ".gitlab/child.yml"), edges)
             self.assertIn(("shell_source", "scripts/common.sh"), edges)
             self.assertIn(("python_import", "pkg/helper.py"), edges)
-            self.assertEqual(
-                result["status"], "static_reference_resolution_not_runtime_call_graph"
-            )
+            self.assertEqual(result["status"], "static_reference_resolution_not_runtime_call_graph")
             self.assertEqual(result["oversized_files_excluded"], [])
 
     def test_keeps_dynamic_and_missing_references_unresolved(self):
@@ -62,6 +60,23 @@ class ConsumerReferenceResolverTests(unittest.TestCase):
                 result = resolve(root)
             self.assertEqual(result["oversized_files_excluded"], ["large.txt"])
             self.assertEqual(result["files_considered"], 0)
+
+    def test_reports_symlinks_without_following_targets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root = base / "repo"
+            root.mkdir()
+            outside = base / "outside.txt"
+            outside.write_text("import secret_module\n", encoding="utf-8")
+            (root / "external-link.py").symlink_to(outside)
+            (root / "broken-link.py").symlink_to(base / "missing.py")
+            result = resolve(root)
+            self.assertEqual(
+                result["symlink_paths_excluded"],
+                ["broken-link.py", "external-link.py"],
+            )
+            self.assertEqual(result["files_considered"], 0)
+            self.assertEqual(result["resolved_edges"], [])
 
 
 if __name__ == "__main__":
