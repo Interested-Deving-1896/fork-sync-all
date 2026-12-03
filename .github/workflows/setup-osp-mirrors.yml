@@ -32,7 +32,7 @@ permissions:
 
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
-#   setup-osp-mirrors.sh retries HTTP 403/429 up to 3 times, sleeping until
+#   SYNC_TOKEN is used only for setup administration. MIRROR_TOKEN is a distinct
 #   X-RateLimit-Reset (reads header from each response).
 # Secret encryption uses PyNaCl locally — the only extra API call is the
 #   PUT /actions/secrets endpoint, which counts against the primary quota.
@@ -62,6 +62,7 @@ jobs:
         if: steps.quota.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
           BUDGET_MINUTES: "25"
           OSP_REPOS_CONFIG: config/gitlab-subgroups.yml
           UPSTREAM_OWNER: Interested-Deving-1896
