@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/appwrite-engine-config.schema.json",
+  "title": "FSA Appwrite Engine Offline Configuration",
+  "description": "Redacted Appwrite endpoint, identity reference, and declared capability profile. This schema does not establish provider-verified support.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "provider",
+    "instance",
+    "auth",
+    "capabilities",
+    "execution"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "provider": {
+      "const": "appwrite"
+    },
+    "instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "endpoint"
+      ],
+      "properties": {
+        "target": {
+          "enum": [
+            "cloud",
+            "self_hosted"
+          ]
+        },
+        "endpoint": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 8,
+          "maxLength": 2048
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "server_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "api_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "api_key",
+            "oauth"
+          ],
+          "default": "none"
+        },
+        "credential_ref": {
+          "type": "string",
+          "pattern": "^(env|secret)[:/][A-Za-z0-9_.:/-]{1,180}$",
+          "maxLength": 200
+        },
+        "scopes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "api_key",
+                  "oauth"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "credential_ref"
+            ]
+          }
+        }
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "auth": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "databases": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "storage": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "functions": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "sites": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "messaging": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "realtime": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "firewall": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "mcp": {
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_accessed",
+        "mutation_enabled"
+      ],
+      "properties": {
+        "network_accessed": {
+          "const": false
+        },
+        "mutation_enabled": {
+          "const": false
+        }
+      }
+    }
+  }
+}
