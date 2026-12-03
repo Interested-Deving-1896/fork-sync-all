@@ -35,9 +35,17 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
             errors.append(f"registry_entries[{i}] must be an object")
             continue
         kind, entry_id = entry.get("kind"), entry.get("id")
-        if kind not in {"engine", "capability"} or not isinstance(entry_id, str):
-            errors.append(f"registry_entries[{i}] requires kind engine/capability and string id")
+        if not isinstance(kind, str) or kind not in {"engine", "capability"} or not isinstance(entry_id, str) or not entry_id.strip():
+            errors.append(f"registry_entries[{i}] requires kind engine/capability and non-empty string id")
             continue
+        lifecycle = entry.get("lifecycle", "unknown")
+        if not isinstance(lifecycle, str) or not lifecycle.strip():
+            errors.append(f"registry entry {kind}:{entry_id} has an invalid lifecycle value")
+            continue
+        for field in ("owner", "source_ref"):
+            value = entry.get(field)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                errors.append(f"registry entry {kind}:{entry_id} has an invalid {field}")
         key = (kind, entry_id)
         if key in index:
             errors.append(f"duplicate canonical registry entry: {kind}:{entry_id}")
@@ -62,7 +70,7 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
             errors.append(f"duplicate request_id: {request_id}")
             continue
         seen.add(request_id)
-        if kind not in VALID_KINDS:
+        if not isinstance(kind, str) or kind not in VALID_KINDS:
             errors.append(f"request {request_id} has invalid requested_kind")
             continue
         if not isinstance(request.get("original_text"), str) or not request["original_text"].strip():
@@ -73,6 +81,10 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
             continue
         if not isinstance(target_id, str) or not target_id.strip():
             errors.append(f"request {request_id} must include an explicit target_id")
+            continue
+        requested_at = request.get("requested_at")
+        if requested_at is not None and not isinstance(requested_at, str):
+            errors.append(f"request {request_id} has an invalid requested_at value")
             continue
 
         registry_kind = kind if kind in {"engine", "capability"} else None
@@ -103,7 +115,7 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
             "request_id": request_id,
             "original_text": request["original_text"],
             "source_ref": request["source_ref"],
-            "requested_at": request.get("requested_at"),
+            "requested_at": requested_at,
             "requested_kind": kind,
             "target_id": target_id,
             "coverage": coverage,
