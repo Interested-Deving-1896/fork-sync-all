@@ -185,8 +185,8 @@ class VersionPinEngineTests(unittest.TestCase):
 
     def test_parser_finds_nested_quoted_uses_and_ignores_comments(self):
         (self.workflows / "ci.yml").write_text(
-            "# uses: actions/ignored@v1\\njobs:\\n  build:\\n    steps:\\n"
-            "      - name: checkout\\n        uses: \"actions/checkout@v4\" # comment\\n",
+            "# uses: actions/ignored@v1\njobs:\n  build:\n    steps:\n"
+            "      - name: checkout\n        uses: \"actions/checkout@v4\" # comment\n",
             encoding="utf-8")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows, "--mode", "audit")
@@ -196,9 +196,9 @@ class VersionPinEngineTests(unittest.TestCase):
 
     def test_parser_expands_yaml_aliases(self):
         (self.workflows / "ci.yml").write_text(
-            "jobs:\\n  build:\\n    steps:\\n      - &checkout\\n"
-            "        uses: actions/checkout@v4\\n"
-            "  test:\\n    steps:\\n      - *checkout\\n",
+            "jobs:\n  build:\n    steps:\n      - &checkout\n"
+            "        uses: actions/checkout@v4\n"
+            "  test:\n    steps:\n      - *checkout\n",
             encoding="utf-8")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows, "--mode", "audit")
@@ -207,8 +207,8 @@ class VersionPinEngineTests(unittest.TestCase):
 
     def test_parser_rejects_duplicate_yaml_keys(self):
         (self.workflows / "ci.yml").write_text(
-            "jobs:\\n  build:\\n    steps:\\n      - uses: actions/checkout@v4\\n"
-            "        uses: actions/setup-python@v5\\n",
+            "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n"
+            "        uses: actions/setup-python@v5\n",
             encoding="utf-8")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows, "--mode", "audit")
@@ -216,7 +216,7 @@ class VersionPinEngineTests(unittest.TestCase):
         self.assertIn("duplicate YAML mapping key", result.stderr)
 
     def test_parser_rejects_malformed_yaml(self):
-        (self.workflows / "ci.yml").write_text("jobs: [unterminated\\n", encoding="utf-8")
+        (self.workflows / "ci.yml").write_text("jobs: [unterminated\n", encoding="utf-8")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows, "--mode", "audit")
         self.assertEqual(result.returncode, 2)
@@ -224,7 +224,7 @@ class VersionPinEngineTests(unittest.TestCase):
 
     def test_parser_rejects_non_scalar_uses(self):
         (self.workflows / "ci.yml").write_text(
-            "jobs:\\n  build:\\n    steps:\\n      - uses:\\n          - actions/checkout@v4\\n",
+            "jobs:\n  build:\n    steps:\n      - uses:\n          - actions/checkout@v4\n",
             encoding="utf-8")
         result = self.run_cli("verify", "--config", self.config,
                               "--workflow-dir", self.workflows, "--mode", "audit")
