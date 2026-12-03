@@ -60,6 +60,8 @@ tiers:
     tier: 1
   - name: "Dependency Risk Audit"
     tier: 1
+  - name: "Version Pin Audit"
+    tier: 3
   - name: "Agent Compute Budget Governor"
     tier: 1
   # ── Tier 2: HIGH ────────────────────────────────────────────────────────────
