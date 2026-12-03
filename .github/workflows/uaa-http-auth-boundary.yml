@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "fsa-api/uaa/lib/http.sh"
+      - "fsa-api/uaa/adapters/**"
       - "fsa-api/uaa/scripts/uaa-merge-routes.py"
       - "fsa-api/uaa/config/routes.yml"
       - "fsa-api/uaa/server/**"
@@ -25,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uaa-http-auth-boundary-\${{ github.ref }}
+  group: uaa-http-auth-boundary-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
