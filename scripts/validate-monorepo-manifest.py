@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime
 import re
 import sys
 from pathlib import PurePosixPath
@@ -93,6 +94,23 @@ def validate_manifest(manifest: object, schema: object) -> list[str]:
                     if not parsed or parsed.scheme != "https" or not parsed.netloc:
                         _fail(errors, f"{prefix}: approved-source evidence must use absolute HTTPS URLs")
                         break
+            approval = source.get("approval")
+            if not isinstance(approval, dict):
+                _fail(errors, f"{prefix}: approved source requires a source-level approval record")
+            else:
+                if not isinstance(approval.get("approved_by"), str) or not approval["approved_by"].strip():
+                    _fail(errors, f"{prefix}: approval record requires approved_by")
+                timestamp = approval.get("approved_at")
+                try:
+                    parsed_time = datetime.fromisoformat(timestamp.replace("Z", "+00:00")) if isinstance(timestamp, str) else None
+                    if parsed_time is None or parsed_time.tzinfo is None:
+                        raise ValueError("timezone required")
+                except ValueError:
+                    _fail(errors, f"{prefix}: approval record requires an ISO-8601 approved_at timestamp with timezone")
+                approval_url = approval.get("evidence_url")
+                parsed_url = urlparse(approval_url) if isinstance(approval_url, str) else None
+                if not parsed_url or parsed_url.scheme != "https" or not parsed_url.netloc:
+                    _fail(errors, f"{prefix}: approval record requires an absolute HTTPS evidence_url")
 
         if destination is not None:
             if not isinstance(destination, str) or not _safe_destination(destination):
