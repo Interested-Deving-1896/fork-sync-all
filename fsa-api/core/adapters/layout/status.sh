@@ -3,8 +3,8 @@
 # Read-only inspection of this repository against the canonical FSA layout.
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
 
-role="${QUERY_role:-source}"
-format="${QUERY_format:-json}"
+role="$(query_param role "source")"
+format="$(query_param format "json")"
 case "$role" in source|mirror|consumer) ;; *) fsa_error "invalid layout role" 400; exit 0 ;; esac
 case "$format" in text|json) ;; *) fsa_error "invalid output format" 400; exit 0 ;; esac
 
