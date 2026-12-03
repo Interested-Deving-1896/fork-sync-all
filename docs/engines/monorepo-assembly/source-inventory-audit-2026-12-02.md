@@ -27,10 +27,18 @@ The following metadata was read from GitHub repository records. A blank SPDX lic
 | `Interested-Deving-1896/store.agelesslinux.org` | `master` | None reported | AGE reference candidate; license review required |
 | `Interested-Deving-1896/caf-ranks` | `master` | Open Government Licence – Canada 2.0 (README, LICENSE.md, and package.json inspected) | Candidate bilingual CAF rank reference; package metadata points to upstream `benhovinga/caf-ranks`; compare fork/upstream contents and preserve OGL attribution; rank tables cite Canada.ca and Open Government Portal data |
 | `dnd-mdn/canada-api` | `main` | MIT (LICENSE inspected; copyright attributed to His Majesty the King as represented by the Minister of National Defence) | Candidate API wrapper for public Canada.ca content; MIT covers software, not automatically the underlying retrieved Canada.ca content |
+| `bcgov/bc-laws-api` | `master` | Apache-2.0 for `/code`; Queen's Printer Licence – British Columbia 1.0 for `/docs`; API content has separate terms | Public, active BC legislation API candidate; inspect and preserve code/document/content licence boundaries before any import |
 | `cannabis-freedom-commons/cannabis-freedom-index` | `main` | MIT code; README states CC BY 4.0 for specified data; third-party data retains its own terms | Candidate for Canadian/international cannabis-law policy research; review data provenance, source terms, methodology, currency, and jurisdiction coverage |
 | `cannabis-freedom-commons/cet` | `main` | MIT code; README/LICENSE state CC BY 4.0 for report text/data; images retain individual licenses | Security/privacy and data-sensitivity review required before copying reports; inspect personal information, source evidence, accuracy, location precision, and image rights |
 
 The 16 repositories in the original inventory were reported public and not archived. The two additional repositories were confirmed public; the compact metadata response did not provide an explicit archive-state value for them. This is not a content-level security or privacy finding. No source has been marked approved for import by this report. This is not a content-level security or privacy finding. No source has been marked approved for import by this report.
+
+### British Columbia legislation API review
+
+- `bcgov/bc-laws-api` is public, not archived, and uses the `master` default branch in the current GitHub metadata response.
+- Its README describes a production API providing machine-consumable XML access to British Columbia provincial legislation. It explicitly separates repository code, documentation, and API content licensing.
+- The README identifies Apache License 2.0 for code under `/code`, Queen's Printer Licence – British Columbia 1.0 for documents under `/docs`, and separate content terms for the BC Laws API. The repository root has no single LICENSE file; preserve the per-directory licences and review the API-content licence before data reuse.
+- Candidate destination: `provinces-territories/british-columbia/integrations/bc-laws-api`. Status remains candidate; no source commit is pinned and no code or legislation data has been imported.
 
 ### CAF ranks, DND/MDN, and Forces Assets scope notes
 
