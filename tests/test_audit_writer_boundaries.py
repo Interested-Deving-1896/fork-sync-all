@@ -23,13 +23,13 @@ def test_detects_provider_writer_candidates_with_line_and_blob_provenance(tmp_pa
         "git push origin HEAD\n"
     )
     report = run_scan(tmp_path)
-    assert report["finding_count"] == 2
+    assert report["finding_count"] == 3
     assert report["repository_revision"] is None
     assert report["inventory_complete"] is False
     assert report["authorization_conclusion"] == "none"
-    assert [item["line"] for item in report["findings"]] == [2, 3]
+    assert [item["line"] for item in report["findings"]] == [2, 2, 3]
     assert {item["rule"] for item in report["findings"]} == {
-        "github-cli-write", "git-push"
+        "github-cli-write", "git-push", "provider-endpoint-write"
     }
     for item in report["findings"]:
         assert item["path"] == "scripts/writer.sh"
