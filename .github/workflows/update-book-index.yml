@@ -28,6 +28,9 @@ concurrency:
   group: update-book-index
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   update:
     name: Regenerate book pages + index
@@ -36,7 +39,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
-          token: ${{ secrets.SYNC_TOKEN }}
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # ratchet:actions/setup-python@v7.0.0
