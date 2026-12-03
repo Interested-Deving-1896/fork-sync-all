@@ -1,0 +1,44 @@
+name: UAA HTTP Authentication Boundary
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "fsa-api/uaa/lib/http.sh"
+      - "fsa-api/uaa/scripts/uaa-merge-routes.py"
+      - "fsa-api/uaa/config/routes.yml"
+      - "fsa-api/uaa/server/**"
+      - "fsa-api/uaa/tests/test-server-containment.sh"
+      - ".github/workflows/uaa-http-auth-boundary.yml"
+  push:
+    branches: [main]
+    paths:
+      - "fsa-api/uaa/lib/http.sh"
+      - "fsa-api/uaa/scripts/uaa-merge-routes.py"
+      - "fsa-api/uaa/config/routes.yml"
+      - "fsa-api/uaa/server/**"
+      - "fsa-api/uaa/tests/test-server-containment.sh"
+      - ".github/workflows/uaa-http-auth-boundary.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uaa-http-auth-boundary-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-auth-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Install offline test dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml shellcheck
+      - name: Check shell syntax and lint
+        run: |
+          bash -n fsa-api/uaa/lib/http.sh
+          bash -n fsa-api/uaa/tests/test-server-containment.sh
+          shellcheck -S warning fsa-api/uaa/lib/http.sh fsa-api/uaa/tests/test-server-containment.sh
+      - name: Run UAA HTTP containment and authentication tests
+        run: bash fsa-api/uaa/tests/test-server-containment.sh
