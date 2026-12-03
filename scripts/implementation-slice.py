@@ -199,6 +199,8 @@ def evaluate_fixture(plan: dict[str, Any], fixture: Any) -> dict[str, Any]:
         raise ValueError("fixture must be a JSON object")
     if fixture.get("mode") != "fixture_only":
         raise ValueError("fixture mode must be fixture_only")
+    if not plan["objective"].get("source_revision"):
+        raise ValueError("fixture verification requires an immutable objective source_revision")
     if fixture.get("plan_digest") != plan["slice_set_digest"]:
         raise ValueError("fixture plan_digest does not match the exact plan")
     by_key = {item["key"]: item for item in plan["slices"]}
