@@ -97,6 +97,16 @@ class VersionPinEngineTests(unittest.TestCase):
         self.assertEqual(proposal["status"], "proposed")
         self.assertNotIn("approval", proposal)
 
+    def test_propose_refuses_canonical_baseline_path(self):
+        canonical = SCRIPT.parents[1] / "config" / "version-pins.json"
+        before = canonical.read_text(encoding="utf-8")
+        result = self.run_cli("propose", "--uses", "actions/checkout",
+                              "--version", "v4", "--commit", SHA,
+                              "--reason", "Pin to a reviewed upstream revision",
+                              "--actor", "maintainer", "--output", canonical)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(canonical.read_text(encoding="utf-8"), before)
+
 
 if __name__ == "__main__":
     unittest.main()
