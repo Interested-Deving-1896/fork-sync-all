@@ -118,8 +118,8 @@ def test_invalid_inputs_and_timeout_are_rejected():
 
 def test_header_injection_and_invalid_endpoint_port_are_rejected():
     for kwargs in (
-        {"project_id": "project\\nX-Evil: yes", "api_key": "fixture"},
-        {"project_id": "p", "api_key": "fixture\\r\\nX-Evil: yes"},
+        {"project_id": "project" + chr(10) + "X-Evil: yes", "api_key": "fixture"},
+        {"project_id": "p", "api_key": "fixture" + chr(13) + chr(10) + "X-Evil: yes"},
     ):
         try:
             adapter.inspect_project(
