@@ -9,7 +9,7 @@
 #   path     — URL path (shell2http supports :param placeholders)
 #   script   — path to adapter script, relative to repo root
 #   method   — HTTP method (GET|POST|PUT|DELETE|ANY); backend enforcement pending
-#   auth     — true to require UAA_AUTH bearer token; backend enforcement pending
+#   auth     — true marks a protected route; it is withheld from HTTP backends until middleware is verified
 #   cgi_name — filename to use when deploying as CGI (default: basename of script)
 #   secret   — webhook secret header value (webhook backend only)
 
