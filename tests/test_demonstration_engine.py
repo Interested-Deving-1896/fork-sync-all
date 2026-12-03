@@ -31,6 +31,16 @@ def test_matching_observation_is_not_independent_verification():
     assert report["distinctions"]["verified_outcome"] == "not_established"
 
 
+def test_self_asserted_verified_string_is_ignored():
+    data = sample()
+    data["verification"] = "verified"
+    report = de.assess_demonstration(data)
+    assert report["verification"] == "unverified"
+    assert report["claimed_verification"] == "verified"
+    assert report["distinctions"]["verified_outcome"] == "not_established"
+    assert "UNTRUSTED_VERIFICATION_CLAIM_IGNORED" in report["warnings"]
+
+
 def test_mismatched_observation_is_reported():
     data = sample()
     data["observed"] = {"exit_code": 1}
