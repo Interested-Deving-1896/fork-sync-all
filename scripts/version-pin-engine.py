@@ -19,6 +19,13 @@ SHA_RE = re.compile(r"^[a-fA-F0-9]{40}$")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 USES_RE = re.compile(r"""^\s*uses:\s*["']?([^"'#\s]+)""")
 ACTION_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[^@\s]+)?$")
+PIN_FIELDS = {"id", "kind", "uses", "version", "commit", "status", "reason",
+              "requested_by", "approval"}
+APPROVAL_FIELDS = {"approved_by", "reference"}
+
+
+def nonempty_string(value: object, maximum: int) -> bool:
+    return isinstance(value, str) and bool(value.strip()) and len(value) <= maximum
 
 
 def load_config(path: Path) -> dict:
@@ -26,11 +33,14 @@ def load_config(path: Path) -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot read valid JSON from {path}: {exc}") from exc
-    if not isinstance(data, dict) or data.get("schema_version") != "1.0":
-        raise ValueError("pin set must be an object with schema_version '1.0'")
+    if not isinstance(data, dict) or set(data) != {"schema_version", "policy", "pins"}:
+        raise ValueError("pin set must contain only schema_version, policy, and pins")
+    if data.get("schema_version") != "1.0":
+        raise ValueError("pin set schema_version must be '1.0'")
     policy = data.get("policy")
-    if not isinstance(policy, dict) or policy.get("mode") not in {"audit", "warn", "strict"}:
-        raise ValueError("policy.mode must be audit, warn, or strict")
+    if (not isinstance(policy, dict) or set(policy) != {"mode"}
+            or policy.get("mode") not in {"audit", "warn", "strict"}):
+        raise ValueError("policy must contain only mode: audit, warn, or strict")
     pins = data.get("pins")
     if not isinstance(pins, list):
         raise ValueError("pins must be an array")
@@ -39,22 +49,38 @@ def load_config(path: Path) -> dict:
         prefix = f"pins[{index}]"
         if not isinstance(pin, dict):
             raise ValueError(f"{prefix} must be an object")
+        unknown = set(pin) - PIN_FIELDS
+        if unknown:
+            raise ValueError(f"{prefix} contains unsupported fields: {', '.join(sorted(unknown))}")
         required = ("id", "kind", "uses", "version", "commit", "status", "reason")
-        missing = [key for key in required if not pin.get(key)]
+        missing = [key for key in required if key not in pin]
         if missing:
             raise ValueError(f"{prefix} missing required fields: {', '.join(missing)}")
+        if not nonempty_string(pin["id"], 160) or not ID_RE.fullmatch(pin["id"]):
+            raise ValueError(f"{prefix}.id must match the canonical pin ID format (max 160 characters)")
         if pin["kind"] != "github_action":
             raise ValueError(f"{prefix}.kind is unsupported: {pin['kind']}")
-        if not ACTION_RE.fullmatch(pin["uses"]):
+        if (not nonempty_string(pin["uses"], 300) or len(pin["uses"]) < 3
+                or not ACTION_RE.fullmatch(pin["uses"])):
             raise ValueError(f"{prefix}.uses must identify an action/reusable workflow without @ref")
-        if not SHA_RE.fullmatch(pin["commit"]):
+        if not nonempty_string(pin["version"], 128):
+            raise ValueError(f"{prefix}.version must be a non-empty string (max 128 characters)")
+        if not isinstance(pin["commit"], str) or not SHA_RE.fullmatch(pin["commit"]):
             raise ValueError(f"{prefix}.commit must be a full 40-character Git commit SHA")
         if pin["status"] not in {"proposed", "approved"}:
             raise ValueError(f"{prefix}.status must be proposed or approved")
-        if pin["status"] == "approved":
-            approval = pin.get("approval")
-            if not isinstance(approval, dict) or not approval.get("approved_by") or not approval.get("reference"):
-                raise ValueError(f"{prefix}: approved pins require approval.approved_by and approval.reference")
+        if not nonempty_string(pin["reason"], 1000) or len(pin["reason"].strip()) < 8:
+            raise ValueError(f"{prefix}.reason must contain 8-1000 non-whitespace characters")
+        if "requested_by" in pin and not nonempty_string(pin["requested_by"], 128):
+            raise ValueError(f"{prefix}.requested_by must be a non-empty string (max 128 characters)")
+        if "approval" in pin:
+            approval = pin["approval"]
+            if (not isinstance(approval, dict) or set(approval) != APPROVAL_FIELDS
+                    or not nonempty_string(approval.get("approved_by"), 128)
+                    or not nonempty_string(approval.get("reference"), 300)):
+                raise ValueError(f"{prefix}.approval must contain non-empty approved_by and reference strings")
+        if pin["status"] == "approved" and "approval" not in pin:
+            raise ValueError(f"{prefix}: approved pins require approval.approved_by and approval.reference")
         if pin["id"] in seen_ids:
             raise ValueError(f"duplicate pin id: {pin['id']}")
         if pin["uses"] in seen_uses:
@@ -115,14 +141,14 @@ def audit(config: dict, workflow_dir: Path) -> tuple[list[dict], int]:
 
 
 def command_propose(args: argparse.Namespace) -> int:
-    if not ACTION_RE.fullmatch(args.uses):
-        print("ERROR: --uses must be owner/repository[/path] without an @ref", file=sys.stderr)
+    if not ACTION_RE.fullmatch(args.uses) or len(args.uses) > 300:
+        print("ERROR: --uses must be owner/repository[/path] without an @ref (max 300 characters)", file=sys.stderr)
         return 2
     if not SHA_RE.fullmatch(args.commit):
         print("ERROR: --commit must be a full 40-character Git commit SHA", file=sys.stderr)
         return 2
-    if len(args.reason.strip()) < 8 or not args.actor.strip():
-        print("ERROR: --reason (at least 8 characters) and --actor are required", file=sys.stderr)
+    if len(args.reason.strip()) < 8 or len(args.reason) > 1000 or not args.actor.strip() or len(args.actor) > 128:
+        print("ERROR: --reason must be 8-1000 characters and --actor must be 1-128 characters", file=sys.stderr)
         return 2
     pin = {
         "id": args.id or args.uses.replace("/", "."),
@@ -134,8 +160,9 @@ def command_propose(args: argparse.Namespace) -> int:
         "reason": args.reason.strip(),
         "requested_by": args.actor.strip()
     }
-    if not pin["version"].strip() or not ID_RE.fullmatch(pin["id"]):
-        print("ERROR: --version must be non-empty and --id must use the canonical pin ID format", file=sys.stderr)
+    if (not nonempty_string(pin["version"], 128) or not ID_RE.fullmatch(pin["id"])
+            or len(pin["id"]) > 160):
+        print("ERROR: --version must be non-empty (max 128) and --id must use the canonical pin ID format (max 160)", file=sys.stderr)
         return 2
     output = Path(args.output)
     if output.resolve() == DEFAULT_CONFIG.resolve():
