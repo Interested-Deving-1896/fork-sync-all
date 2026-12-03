@@ -197,3 +197,34 @@ def test_pre_mirror_gate_never_dispatches_resolver_without_global_gate() -> None
     assert "total_count" in script
     assert "Repository inventory is empty; blocking mirror." in script
     assert "not isinstance(total, int)" in script
+
+
+def test_all_notification_acknowledgement_writers_remain_forced_to_dry_run() -> None:
+    """Static guard for every currently identified direct notification writer."""
+    resolver = (REPO_ROOT / "scripts" / "resolve-failures.sh").read_text()
+    manager = (REPO_ROOT / ".github" / "workflows" / "notify-manager.yml").read_text()
+    clearer = (REPO_ROOT / ".github" / "workflows" / "clear-notifications.yml").read_text()
+    cli = NOTIFICATIONS_SCRIPT.read_text()
+    adapter = (REPO_ROOT / "fsa-api" / "core" / "adapters" / "notifications" / "triage.sh").read_text()
+
+    # Resolver script and workflow must not inherit a caller's live-mode request.
+    assert 'DRY_RUN="true"' in resolver
+    assert 'if [[ "$DRY_RUN" == "true" ]]' in resolver
+    # Manager's direct PATCH path is retained for future gated work, but its
+    # current workflow environment hard-codes dry-run.
+    assert "DRY_RUN: 'true'" in manager
+    assert 'if [[ "$DRY_RUN" == "true" ]]' in manager
+    # Clear workflow likewise ignores the caller's dry_run input.
+    assert 'DRY_RUN: "true"' in clearer
+    assert 'DRY_RUN: ${{ inputs.dry_run }}' not in clearer
+    # CLI mutation entry points and the API adapter fail closed.
+    assert "Notification state changes are disabled until canonical #1011 authorization is integrated." in cli
+    assert "notification acknowledgement is disabled until canonical #1011 authorization is integrated" in adapter
+
+
+def test_notification_pollers_are_report_only_until_authorized() -> None:
+    github_poller = (REPO_ROOT / ".github" / "workflows" / "notify-poller.yml").read_text()
+    gitlab_ci = (REPO_ROOT / ".gitlab-ci.yml").read_text()
+    assert "No remediation workflow was dispatched." in github_poller
+    assert "Resolver dispatch is blocked until canonical #1011 authorization" in github_poller
+    assert "Report-only mode: automatic resolver dispatch is blocked pending canonical #1011 authorization." in gitlab_ci
