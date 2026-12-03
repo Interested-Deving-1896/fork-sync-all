@@ -1,10 +1,10 @@
-# FSA Repository-Wide Consumer Audit v2
+# FSA Repository-Wide Consumer Audit v2.1
 
 ## Purpose and status
 
 `scripts/fsa_mode_consumer_audit.py` supplements the initial scoped inventory in
-`scripts/fsa_mode_consumer_inventory.py`. It recursively scans readable text
-files in the repository, without network access or execution, for operating
+`scripts/fsa_mode_consumer_inventory.py`. It recursively scans eligible readable
+text files in the repository, without network access or execution, for operating
 mode, node role, dispatch, API-contract and authorization/enforcement signals.
 It also records local/external reusable workflow references, GitLab include
 files, shell source expressions and likely generated files.
@@ -21,18 +21,23 @@ python3 scripts/fsa_mode_consumer_audit.py --root . --output /tmp/fsa-consumer-a
 python3 -m unittest discover -s tests -p 'test_fsa_mode_consumer_audit.py' -v
 ```
 
-## Interpretation
+## Interpretation and exclusion accounting
 
 Each matching line records its path, line number, signal categories, a bounded
 excerpt and whether a dynamic expression appears. Workflow and shell reference
-lists are separate to support manual graph construction. The report records
-unreadable files, excluded directories, generated-file candidates and known
-blind spots.
+lists are separate to support manual graph construction.
 
-A hit is evidence of a possible consumer, not proof that the code executes.
-A missing hit is not proof that no consumer exists. In particular, resolve
-computed references, external workflows, GitLab remote/project/component
-includes, generated files, dynamic imports and provider-side behavior manually.
+The report explicitly lists:
+- `unreadable_or_non_utf8_files` — paths that could not be read or decoded.
+- `oversized_files_excluded` — files above the configured byte limit.
+- `symlink_paths_excluded` — symlinked files/directories; targets are never followed.
+- `excluded_directories` and `maximum_file_bytes` — the scanner's configured bounds.
+
+These lists make known omissions visible; they do not make the inventory complete.
+A hit is evidence of a possible consumer, not proof that the code executes. A
+missing hit is not proof that no consumer exists. Resolve computed references,
+external workflows, GitLab remote/project/component includes, generated files,
+dynamic imports and provider-side behavior manually.
 
 ## Initial safety finding requiring reconciliation
 
@@ -72,5 +77,6 @@ unavailable or incomplete evidence must remain unknown/hold.
 The scan does not fetch remote workflows or includes, inspect other repositories,
 interpret provider expressions fully, execute shell/Python code, resolve runtime
 environment values, or inspect runner images and provider-side generated content.
-The report's limitations and manual reconciliation checklist are part of the
-contract, not optional warnings.
+Symlink targets are not followed. Oversized and unreadable files are listed but
+not scanned. The report's limitations and manual reconciliation checklist are
+part of the contract, not optional warnings.
