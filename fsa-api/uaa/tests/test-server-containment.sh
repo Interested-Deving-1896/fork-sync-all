@@ -43,6 +43,7 @@ with open(sys.argv[1], encoding="utf-8") as stream:
     merged = yaml.safe_load(stream)["routes"]
 assert any(r["path"] == "/health" for r in merged)
 assert not any(r.get("auth") is True for r in merged), "protected routes must not be registered on any backend"
+assert all(r.get("auth") is True for r in routes if r["path"] not in {"/health", "/api/adapters"}), "every non-discovery route must require authentication"
 assert not any(r["path"] == "/api/filesystem/write" for r in merged), "write route must remain withheld"
 print("server containment, protected-route withholding, and CGI filtering: ok")
 PY
@@ -60,3 +61,23 @@ grep -q 'Status: 401' <<<"$wrong"
 
 correct="$(UAA_AUTH="$wrong_token" HTTP_AUTHORIZATION="Bearer $wrong_token" UAA_BACKEND=cgi AUTH_LIB="$AUTH_LIB" bash -c 'source "$AUTH_LIB"; auth_check; echo AUTHORIZED' 2>&1)"
 grep -q 'AUTHORIZED' <<<"$correct"
+
+# Shared curl wrapper must keep bearer values out of curl's argv and clean up.
+mkdir -p "$tmp/fake-bin"
+cat > "$tmp/fake-bin/curl" <<'CURL'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$CAPTURE_ARGS"
+for arg in "$@"; do
+  if [[ "$arg" == @* ]]; then
+    cat "${arg#@}" > "$CAPTURE_HEADER"
+  fi
+done
+CURL
+chmod 700 "$tmp/fake-bin/curl"
+marker="DUMMY_UAA_CREDENTIAL_NOT_IN_ARGV_123456"
+CAPTURE_ARGS="$tmp/curl-args" CAPTURE_HEADER="$tmp/curl-header" PATH="$tmp/fake-bin:$PATH" \
+  ROOT="$ROOT" MARKER="$marker" bash -c 'source "$ROOT/lib/http.sh"; curl -H "Authorization: Bearer $MARKER" https://example.invalid'
+grep -q "Authorization: Bearer $marker" "$tmp/curl-header"
+! grep -q "$marker" "$tmp/curl-args"
+header_file="$(awk '/^@/ {sub(/^@/, ""); print; exit}' "$tmp/curl-args")"
+[[ -n "$header_file" && ! -e "$header_file" ]]
