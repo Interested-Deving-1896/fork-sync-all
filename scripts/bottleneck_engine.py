@@ -55,6 +55,17 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
         raise ValueError("scope.kind must be supported and scope.id must be non-empty")
     if not isinstance(window, dict) or not _timestamp(window.get("start")) or not _timestamp(window.get("end")):
         raise ValueError("evidence_window.start and end must be ISO-8601 timestamps")
+    try:
+        window_start = datetime.fromisoformat(window["start"].replace("Z", "+00:00"))
+        window_end = datetime.fromisoformat(window["end"].replace("Z", "+00:00"))
+        if window_start.tzinfo is None or window_end.tzinfo is None:
+            raise ValueError
+        if window_start > window_end:
+            raise ValueError
+        if now.tzinfo is None:
+            raise ValueError
+    except ValueError:
+        raise ValueError("evidence window and analysis time must be timezone-aware, with start <= end") from None
     if not isinstance(observations, list):
         raise ValueError("observations must be an array")
 
@@ -93,6 +104,9 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
             continue
         if freshness != "fresh" or completeness != "complete" or (now - stamp).total_seconds() < -300:
             limitations.append(f"observation[{index}] excluded from ranking because evidence is stale, incomplete, or future-dated")
+            continue
+        if stamp < window_start or stamp > window_end:
+            limitations.append(f"observation[{index}] excluded from ranking because it falls outside the evidence window")
             continue
         confidence = item.get("confidence", "low")
         if not isinstance(confidence, str) or confidence not in CONFIDENCE:
