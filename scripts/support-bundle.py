@@ -614,7 +614,13 @@ def main() -> int:
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0 if result.get("ok") else 1
     except Exception as exc:
-        print(json.dumps({"ok": False, "error": str(exc)}, sort_keys=True))
+        # Exception messages can contain echoed URLs, paths, response bodies, or
+        # credential values. Sanitize before they cross the CLI/report boundary.
+        try:
+            safe_error = SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(str(exc))
+        except Exception:
+            safe_error = "operation failed; diagnostic details withheld"
+        print(json.dumps({"ok": False, "error": safe_error}, sort_keys=True))
         return 1
 
 
