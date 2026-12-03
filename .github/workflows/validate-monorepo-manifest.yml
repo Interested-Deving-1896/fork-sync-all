@@ -1,0 +1,45 @@
+name: Validate Monorepo Assembly Manifest
+
+on:
+  pull_request:
+    paths:
+      - "config/monorepo-manifests/**"
+      - "schemas/monorepo-manifest.schema.json"
+      - "scripts/validate-monorepo-manifest.py"
+      - "scripts/validate_monorepo_manifest.py"
+      - "scripts/plan_monorepo_assembly.py"
+      - "tests/test_validate_monorepo_manifest.py"
+      - ".github/workflows/validate-monorepo-manifest.yml"
+  push:
+    branches: [main]
+    paths:
+      - "config/monorepo-manifests/**"
+      - "schemas/monorepo-manifest.schema.json"
+      - "scripts/validate-monorepo-manifest.py"
+      - "scripts/plan_monorepo_assembly.py"
+      - "tests/test_validate_monorepo_manifest.py"
+      - ".github/workflows/validate-monorepo-manifest.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-cge-manifest:
+    name: Validate CGE manifest and safety tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install validation dependencies
+        run: python -m pip install --disable-pip-version-check PyYAML jsonschema
+      - name: Validate candidate manifest
+        run: python scripts/validate-monorepo-manifest.py --manifest config/monorepo-manifests/canada-government-engine.yml --schema schemas/monorepo-manifest.schema.json
+      - name: Build read-only assembly plan
+        run: python scripts/plan_monorepo_assembly.py --manifest config/monorepo-manifests/canada-government-engine.yml --schema schemas/monorepo-manifest.schema.json
+      - name: Run negative and regression tests
+        run: |
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_validate_monorepo_manifest.py' -v

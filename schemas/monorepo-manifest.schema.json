@@ -1,0 +1,407 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/monorepo-manifest.schema.json",
+  "title": "FSA Monorepo Assembly Manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project",
+    "policy",
+    "jurisdictions",
+    "shared_engines",
+    "individual_sources",
+    "organization_sources",
+    "inventory_gaps",
+    "policy_references"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "name",
+        "destination",
+        "visibility",
+        "status",
+        "independent_project",
+        "official_government_affiliation",
+        "assembly_engine",
+        "default_sync_mode",
+        "require_dry_run",
+        "require_independent_readback"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "destination": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "visibility": {
+          "const": "public"
+        },
+        "status": {
+          "enum": [
+            "inventory",
+            "auditing",
+            "approved",
+            "assembling"
+          ]
+        },
+        "independent_project": {
+          "const": true
+        },
+        "official_government_affiliation": {
+          "const": false
+        },
+        "assembly_engine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default_sync_mode": {
+          "const": "reviewed-subtree"
+        },
+        "require_dry_run": {
+          "const": true
+        },
+        "require_independent_readback": {
+          "const": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "public_development",
+        "preserve_upstream_license",
+        "preserve_copyright_notices",
+        "preserve_provenance",
+        "import_private_sources",
+        "import_restricted_or_confidential_data",
+        "import_personal_data_without_explicit_legal_basis",
+        "import_requires_license_review",
+        "import_requires_security_and_privacy_review",
+        "organization_inventory_is_not_blanket_import"
+      ],
+      "properties": {
+        "public_development": {
+          "const": true
+        },
+        "preserve_upstream_license": {
+          "const": true
+        },
+        "preserve_copyright_notices": {
+          "const": true
+        },
+        "preserve_provenance": {
+          "const": true
+        },
+        "import_private_sources": {
+          "const": false
+        },
+        "import_restricted_or_confidential_data": {
+          "const": false
+        },
+        "import_personal_data_without_explicit_legal_basis": {
+          "const": false
+        },
+        "import_requires_license_review": {
+          "const": true
+        },
+        "import_requires_security_and_privacy_review": {
+          "const": true
+        },
+        "organization_inventory_is_not_blanket_import": {
+          "const": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "jurisdictions": {
+      "type": "object",
+      "required": [
+        "federal",
+        "provinces_territories"
+      ],
+      "properties": {
+        "federal": {
+          "type": "object",
+          "required": [
+            "destination"
+          ],
+          "properties": {
+            "destination": {
+              "const": "federal"
+            }
+          }
+        },
+        "provinces_territories": {
+          "type": "object",
+          "required": [
+            "alberta",
+            "british_columbia",
+            "manitoba",
+            "new_brunswick",
+            "newfoundland_and_labrador",
+            "northwest_territories",
+            "nova_scotia",
+            "nunavut",
+            "ontario",
+            "prince_edward_island",
+            "quebec",
+            "saskatchewan",
+            "yukon"
+          ],
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "shared_engines": {
+      "type": "object",
+      "required": [
+        "ageless_government_engine"
+      ],
+      "properties": {
+        "ageless_government_engine": {
+          "type": "object",
+          "required": [
+            "destination",
+            "status",
+            "references"
+          ],
+          "properties": {
+            "destination": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "enum": [
+                "candidate",
+                "approved"
+              ]
+            },
+            "references": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "individual_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "repository",
+          "destination",
+          "category",
+          "status"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "candidate",
+              "requires-content-classification",
+              "requires-license-review",
+              "requires-security-review",
+              "approved",
+              "excluded"
+            ]
+          },
+          "license": {
+            "type": "string"
+          },
+          "source_commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "approved"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "required": [
+                "destination",
+                "license",
+                "source_commit",
+                "evidence"
+              ],
+              "properties": {
+                "destination": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "license": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source_commit": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "organization_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "owner",
+          "url",
+          "jurisdiction",
+          "status"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "inventory-required",
+              "inventory-complete"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "inventory_gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "jurisdiction": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "policy_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "publisher",
+          "jurisdiction",
+          "category",
+          "url",
+          "status",
+          "note"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jurisdiction": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "status": {
+            "const": "official-policy-reference"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

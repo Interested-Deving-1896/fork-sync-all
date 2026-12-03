@@ -1,0 +1,322 @@
+# Candidate manifest for Canada Government Engine.
+# This is an inventory seed, NOT authorization to import every listed source.
+# Every repository must pass metadata, license, provenance, privacy, and security review.
+schema_version: 1
+project:
+  name: Canada Government Engine
+  destination: Interested-Deving-1896/Canada-Government-Engine
+  visibility: public
+  status: inventory
+  independent_project: true
+  official_government_affiliation: false
+  assembly_engine: fsa-monorepo-assembly
+  default_sync_mode: reviewed-subtree
+  require_dry_run: true
+  require_independent_readback: true
+
+policy:
+  public_development: true
+  preserve_upstream_license: true
+  preserve_copyright_notices: true
+  preserve_provenance: true
+  import_private_sources: false
+  import_restricted_or_confidential_data: false
+  import_personal_data_without_explicit_legal_basis: false
+  import_requires_license_review: true
+  import_requires_security_and_privacy_review: true
+  organization_inventory_is_not_blanket_import: true
+
+jurisdictions:
+  federal:
+    destination: federal
+  provinces_territories:
+    alberta: provinces-territories/alberta
+    british_columbia: provinces-territories/british-columbia
+    manitoba: provinces-territories/manitoba
+    new_brunswick: provinces-territories/new-brunswick
+    newfoundland_and_labrador: provinces-territories/newfoundland-and-labrador
+    northwest_territories: provinces-territories/northwest-territories
+    nova_scotia: provinces-territories/nova-scotia
+    nunavut: provinces-territories/nunavut
+    ontario: provinces-territories/ontario
+    prince_edward_island: provinces-territories/prince-edward-island
+    quebec: provinces-territories/quebec
+    saskatchewan: provinces-territories/saskatchewan
+    yukon: provinces-territories/yukon
+
+shared_engines:
+  ageless_government_engine:
+    destination: shared-engines/ageless-government-engine
+    status: candidate
+    references:
+      - https://github.com/Interested-Deving-1896/agelesslinux.org
+      - https://github.com/Interested-Deving-1896/agelesslinux.github.io
+      - https://github.com/Interested-Deving-1896/agelesslinux
+      - https://github.com/Interested-Deving-1896/store.agelesslinux.org
+
+# Official federal policy/program references (documentation only; not software imports).
+policy_references:
+  - title: Canadian Sovereign AI Compute Strategy
+    publisher: Innovation, Science and Economic Development Canada
+    jurisdiction: federal
+    category: sovereign-ai-compute-policy
+    url: https://ised-isde.canada.ca/site/ised/en/canadian-sovereign-ai-compute-strategy
+    status: official-policy-reference
+    note: >-
+      Describes federal strategy pillars for domestic AI compute capacity, including the AI Compute Challenge,
+      public sovereign compute infrastructure and the AI Compute Access Fund. Use as a dated policy reference;
+      verify current program terms, eligibility, application status and announcements at the official source.
+  - title: Canada Strong Fund announcement
+    publisher: Department of Finance Canada
+    jurisdiction: federal
+    category: sovereign-wealth-fund-policy-announcement
+    url: https://www.canada.ca/en/department-finance/news/2026/04/canada-strong-fund.html
+    status: official-policy-reference
+    note: >-
+      April 2026 announcement/backgrounder describing the Canada Strong Fund, its initial capitalisation,
+      commercial investment mandate and intended retail participation product. Preserve announcement date
+      and distinguish announced plans from legislation, implementation and current product availability.
+  - title: "Canada Strong Fund: Technical Backgrounder"
+    publisher: Department of Finance Canada
+    jurisdiction: federal
+    category: sovereign-wealth-fund-technical-backgrounder
+    url: https://www.canada.ca/en/department-finance/services/publications/canada-strong-fund-technical-backgrounder.html
+    status: official-policy-reference
+    note: >-
+      Technical description of the Fund's mandate, investment streams and instruments, capitalisation,
+      governance, reporting and proposed retail product. Treat as a policy document, not investment advice
+      or a substitute for enacted legislation, formal offering documents or current Fund disclosures.
+
+# Individual source repositories supplied by the project owner.
+# Classification and license evidence intentionally remain pending until audited.
+individual_sources:
+  - repository: Interested-Deving-1896/government.github.com
+    destination: civic/government-github-com
+    category: government-open-source-reference
+    status: candidate
+  - repository: Interested-Deving-1896/gov
+    destination: civic/gov
+    category: civic-government-software
+    status: candidate
+  - repository: Interested-Deving-1896/open-sourcing-government
+    destination: civic/open-sourcing-government
+    category: open-government
+    status: candidate
+  - repository: Interested-Deving-1896/consuldemocracy
+    destination: civic/consuldemocracy
+    category: participatory-democracy
+    status: candidate
+  - repository: Interested-Deving-1896/cia
+    destination: civic/cia
+    category: civic-software-unclassified
+    status: requires-content-classification
+  - repository: Interested-Deving-1896/Riksdag-Regering-MCP
+    destination: integrations/riksdag-regering-mcp
+    category: government-data-integration-reference
+    status: candidate
+  - repository: Interested-Deving-1896/Sask-Open-Data-Sources
+    destination: provinces-territories/saskatchewan/open-data-sources
+    category: open-data
+    jurisdiction: saskatchewan
+    status: candidate
+  - repository: Interested-Deving-1896/canada-newfoundland-and-labrador-law
+    destination: provinces-territories/newfoundland-and-labrador/law
+    category: legal-information
+    jurisdiction: newfoundland_and_labrador
+    status: candidate
+  - repository: Interested-Deving-1896/pei-gis-grabber
+    destination: provinces-territories/prince-edward-island/gis
+    category: geospatial-data-tooling
+    jurisdiction: prince_edward_island
+    status: candidate
+  - repository: Interested-Deving-1896/canadaHCD
+    destination: null
+    category: unclassified
+    status: requires-content-classification
+  - repository: Interested-Deving-1896/agelesslinux.org
+    destination: shared-engines/ageless-government-engine/references/agelesslinux-org
+    category: ageless-engine-reference
+    status: candidate
+  - repository: Interested-Deving-1896/agelesslinux.github.io
+    destination: shared-engines/ageless-government-engine/references/agelesslinux-github-io
+    category: ageless-engine-reference
+    status: candidate
+  - repository: Interested-Deving-1896/agelesslinux
+    destination: shared-engines/ageless-government-engine/references/agelesslinux
+    category: ageless-engine-reference
+    status: candidate
+  - repository: Interested-Deving-1896/store.agelesslinux.org
+    destination: shared-engines/ageless-government-engine/references/store-agelesslinux-org
+    category: ageless-engine-reference
+    status: candidate
+  - repository: Interested-Deving-1896/caf-ranks
+    destination: federal/reference/caf-ranks
+    category: canadian-armed-forces-rank-reference
+    jurisdiction: federal
+    status: candidate
+    license: Open Government Licence - Canada 2.0 (verify attribution, source-data terms, and upstream provenance)
+    evidence:
+      - https://github.com/Interested-Deving-1896/caf-ranks
+      - https://github.com/Interested-Deving-1896/caf-ranks/blob/master/README.md
+      - https://github.com/Interested-Deving-1896/caf-ranks/blob/master/LICENSE.md
+      - https://github.com/Interested-Deving-1896/caf-ranks/blob/master/package.json
+      - https://github.com/benhovinga/caf-ranks
+      - https://open.canada.ca/en/open-government-licence-canada
+  - repository: bcgov/bc-laws-api
+    destination: provinces-territories/british-columbia/integrations/bc-laws-api
+    category: provincial-legislation-api
+    jurisdiction: british_columbia
+    status: candidate
+    license: Apache-2.0 for code under /code; repository /docs carries Queen's Printer Licence - British Columbia 1.0; current BC Laws API content uses the King's Printer Licence - British Columbia (current published version 1.1); verify the exact terms for each content collection
+    evidence:
+      - https://github.com/bcgov/bc-laws-api
+      - https://github.com/bcgov/bc-laws-api/blob/master/README.md
+      - https://github.com/bcgov/bc-laws-api/blob/master/code/LICENSE.Apache.2.0
+      - https://github.com/bcgov/bc-laws-api/blob/master/docs/LICENSE.QP-BC-1.0.pdf
+      - http://www.bclaws.ca/standards/2014/QP-License_1.0.html
+      - https://www.bclaws.gov.bc.ca/standards/Licence.html
+  - repository: dnd-mdn/canada-api
+    destination: federal/integrations/canada-api
+    category: canada-ca-public-content-api
+    jurisdiction: federal
+    status: candidate
+    license: MIT (software); retrieved Canada.ca content retains applicable source terms
+    evidence:
+      - https://github.com/dnd-mdn/canada-api
+      - https://github.com/dnd-mdn/canada-api/blob/main/README.md
+      - https://github.com/dnd-mdn/canada-api/blob/main/LICENSE
+  - repository: cannabis-freedom-commons/cannabis-freedom-index
+    destination: civic/cannabis-freedom-commons/cannabis-freedom-index
+    category: cannabis-policy-and-legal-research
+    status: candidate
+    license: MIT (code); CC BY 4.0 (specified data); third-party data retains its own terms
+    evidence:
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/README.md
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/LICENSE
+      - https://github.com/cannabis-freedom-commons/cannabis-freedom-index/blob/main/LICENSE-DATA
+  - repository: cannabis-freedom-commons/cet
+    destination: civic/cannabis-freedom-commons/cannabis-enforcement-tracker
+    category: cannabis-enforcement-and-criminal-justice-research
+    status: requires-security-review
+    license: MIT (code); CC BY 4.0 (report texts and data); images retain individual licenses
+    evidence:
+      - https://github.com/cannabis-freedom-commons/cet
+      - https://github.com/cannabis-freedom-commons/cet/blob/main/README.md
+      - https://github.com/cannabis-freedom-commons/cet/blob/main/LICENSE
+
+# Organization inventories. The engine must enumerate public repos and create
+# per-repository decisions; do not import organizations as monolithic sources.
+organization_sources:
+  - owner: government
+    url: https://github.com/government
+    jurisdiction: international-reference
+    status: inventory-required
+  - owner: canada-ca
+    url: https://github.com/canada-ca
+    jurisdiction: federal
+    status: inventory-required
+  - owner: bcgov
+    url: https://github.com/bcgov
+    jurisdiction: british_columbia
+    status: inventory-required
+  - owner: ongov
+    url: https://github.com/ongov
+    jurisdiction: ontario
+    status: inventory-required
+  - owner: Quebecca
+    url: https://github.com/Quebecca
+    jurisdiction: quebec
+    status: inventory-required
+  - owner: quebec
+    url: https://github.com/quebec
+    jurisdiction: quebec
+    status: inventory-required
+  - owner: nsgov
+    url: https://github.com/nsgov
+    jurisdiction: nova_scotia
+    status: inventory-required
+  - owner: GovAlta
+    url: https://github.com/GovAlta
+    jurisdiction: alberta
+    status: inventory-required
+  - owner: codeforcanada
+    url: https://github.com/codeforcanada
+    jurisdiction: national-civic-technology
+    status: inventory-required
+  - owner: veteransaffairscanada
+    url: https://github.com/veteransaffairscanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: ServiceCanada
+    url: https://github.com/ServiceCanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: justicecanada
+    url: https://github.com/justicecanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: CybercentreCanada
+    url: https://github.com/CybercentreCanada
+    jurisdiction: federal
+    status: inventory-required
+  - owner: OpenDemocracyManitoba
+    url: https://github.com/OpenDemocracyManitoba
+    jurisdiction: manitoba
+    status: inventory-required
+  - owner: nl-gov
+    url: https://github.com/nl-gov
+    jurisdiction: newfoundland_and_labrador
+    status: inventory-required
+  - owner: PEI-Education
+    url: https://github.com/PEI-Education
+    jurisdiction: prince_edward_island
+    status: inventory-required
+  - owner: GNWT
+    url: https://github.com/GNWT
+    jurisdiction: northwest_territories
+    status: inventory-required
+  - owner: ytgov
+    url: https://github.com/ytgov
+    jurisdiction: yukon
+    status: inventory-required
+  - owner: ytgov-env
+    url: https://github.com/ytgov-env
+    jurisdiction: yukon
+    status: inventory-required
+  - owner: cngo
+    url: https://github.com/cngo
+    jurisdiction: national-civic-technology
+    status: inventory-required
+  - owner: dnd-mdn
+    url: https://github.com/dnd-mdn
+    jurisdiction: federal
+    status: inventory-required
+  - owner: cannabis-freedom-commons
+    url: https://github.com/cannabis-freedom-commons
+    jurisdiction: international-civic-policy-reference
+    status: inventory-required
+
+inventory_gaps:
+  - source: https://forces-assets.canada.ca/github/
+    status: website-reference-access-and-terms-review-required
+    note: Supplied page could not be retrieved during the 2026-12-02 review. Treat as an external reference only; verify ownership, content scope, terms, asset rights, and sensitivity before relying on or reproducing material.
+  - source: dnd-mdn/canforgen-formatter
+    status: repository-content-and-sensitivity-review-required
+    note: Organization inventory surfaced this formatter; its name and purpose suggest Canadian Forces General Message content handling. Inspect source, provenance, license, and security implications before any integration.
+  - jurisdiction: new_brunswick
+    source: https://www2.gnb.ca/content/gnb/en/departments/10/open-data/direct_access.html
+    status: official-open-data-source-candidate-github-source-discovery-open
+    note: >-
+      Official GNB Direct Access page exposes geospatial data services and identifies an Open Government Licence – New Brunswick. This is a data-portal reference, not a GitHub repository or blanket dataset approval. Review each dataset's attribution, personal-information exclusions, third-party rights, accuracy limitations, and licence version before use. No official GNB GitHub organization/repository has yet been verified. Licence: https://www.gnb.ca/en/campaign/geonb/open-government-license.html
+  - jurisdiction: new_brunswick
+    source: https://www.gnb.ca/en/topic/your-gov/digital/digital-first/gnb-design-system.html
+    status: official-design-system-reference-access-controlled
+    note: >-
+      Official GNB Design System and Digital Service Standard are published by the Government of New Brunswick. The toolkit says access to design-system documentation and code must be requested; the public-facing reference is not an openly downloadable GitHub source. Treat as an architectural/accessibility reference only unless access, reuse terms, and source-code licensing are confirmed. The GNB directive 7115-004 requires its use for new public-facing digital services.
+  - source: Interested-Deving-1896/canadaHCD
+    status: content-classification-required
+    note: Do not assign a destination or import until repository contents and purpose are understood.
+  - source: cannabis-freedom-commons/cet
+    status: data-sensitivity-review-required
+    note: Review reports for personal information, accuracy, source provenance, image rights, location precision, and potential harm before any report data is copied or republished.
