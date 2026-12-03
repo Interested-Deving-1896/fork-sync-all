@@ -1,0 +1,60 @@
+import unittest
+
+from scripts.fsa_api_route_contract_audit import audit
+
+
+class ApiRouteContractAuditTests(unittest.TestCase):
+    def test_auth_and_method_requirements_hold_for_shell2http(self):
+        report = audit(
+            [{"path": "/mutate", "script": "adapter.sh", "method": "POST", "auth": True}],
+            "shell2http",
+        )
+        self.assertEqual(report["status"], "hold")
+        self.assertFalse(report["startup_allowed_for_declared_contract"])
+        self.assertIn("bearer_auth_requirement_not_enforced", report["routes"][0]["errors"])
+        self.assertIn("http_method_requirement_not_enforced", report["routes"][0]["errors"])
+
+    def test_webhook_secret_does_not_satisfy_bearer_auth_contract(self):
+        report = audit(
+            [{
+                "path": "/mutate",
+                "script": "adapter.sh",
+                "method": "POST",
+                "auth": True,
+                "secret": "fixture-secret",
+            }],
+            "webhook",
+        )
+        route = report["routes"][0]
+        self.assertEqual(route["webhook_secret_status"], "configured_header_secret")
+        self.assertEqual(route["auth_status"], "not_enforced")
+        self.assertIn("bearer_auth_requirement_not_enforced", route["errors"])
+
+    def test_webhook_missing_secret_is_reported(self):
+        report = audit(
+            [{"path": "/hook", "script": "hook.sh", "secret": ""}],
+            "webhook",
+        )
+        self.assertEqual(report["routes"][0]["webhook_secret_status"], "invalid_or_empty_secret")
+        self.assertIn("webhook_secret_empty_or_invalid", report["routes"][0]["errors"])
+
+    def test_duplicate_path_method_is_held(self):
+        route = {"path": "/same", "script": "a.sh", "method": "POST"}
+        report = audit([route, dict(route)], "cgi")
+        self.assertIn("duplicate_path_method", report["routes"][1]["errors"])
+
+    def test_unknown_backend_fails_closed(self):
+        report = audit([], "unknown")
+        self.assertEqual(report["status"], "unknown_backend_hold")
+        self.assertFalse(report["startup_allowed_for_declared_contract"])
+
+    def test_undeclared_requirements_are_not_reported_as_enforced(self):
+        report = audit([{"path": "/health", "script": "health.sh"}], "cgi")
+        self.assertEqual(report["status"], "no_declared_requirements")
+        self.assertTrue(report["startup_allowed_for_declared_contract"])
+        self.assertEqual(report["routes"][0]["auth_status"], "not_required")
+        self.assertEqual(report["routes"][0]["method_status"], "not_declared")
+
+
+if __name__ == "__main__":
+    unittest.main()
