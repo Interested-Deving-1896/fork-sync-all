@@ -114,3 +114,58 @@ def test_conflicting_non_success_states_are_inconclusive():
     second["evidence_id"] = "evidence:2"
     result = calibration.evaluate_claim(claim(kind="blocked"), [first, second])
     assert result["finding"] == "inconclusive"
+
+def test_existing_vendor_evidence_envelope_is_consumed_without_inventing_provenance():
+    record = {
+        "operation": {"operation_id": "fsa-op-test-0001", "state": "completed"},
+        "observation": {
+            "provider": "github", "adapter_id": "snapshot-json/v1",
+            "provider_object_id": "42", "observed_at": "2026-12-03T16:00:00Z",
+            "completeness": "complete", "pagination_complete": True,
+            "fresh": True, "source_revision": "b" * 64,
+        },
+        "evidence": [{
+            "evidence_id": "evidence:vendor:1", "claim_scope": "operation completion",
+            "digest": "c" * 64, "verification": "verified",
+            "verifier": "fsa-vendor-evidence/1", "policy_version": "evidence-contract/1",
+        }],
+        "signals": [],
+    }
+    payload = {
+        "record": record,
+        "claims": [{
+            "claim_id": "claim:vendor:1", "text": "Operation completed.",
+            "scope": "operation completion", "kind": "completed",
+            "asserted_state": "completed",
+        }],
+    }
+    result = calibration.evaluate(payload)
+    finding = result["findings"][0]
+    assert finding["finding"] == "supported"
+    assert finding["evidence_provenance"][0]["source_id"] == "github:snapshot-json/v1:42"
+    assert finding["evidence_provenance"][0]["source_revision"] == "c" * 64
+
+def test_vendor_evidence_partial_or_stale_observation_is_inconclusive():
+    record = {
+        "operation": {"operation_id": "fsa-op-test-0001", "state": "completed"},
+        "observation": {
+            "provider": "github", "adapter_id": "snapshot-json/v1",
+            "observed_at": "2026-12-03T16:00:00Z",
+            "completeness": "complete", "pagination_complete": False, "fresh": True,
+        },
+        "evidence": [{
+            "evidence_id": "evidence:vendor:2", "claim_scope": "operation completion",
+            "digest": "d" * 64, "verification": "verified",
+            "verifier": "fsa-vendor-evidence/1", "policy_version": "evidence-contract/1",
+        }],
+        "signals": [],
+    }
+    payload = {
+        "record": record,
+        "claims": [{
+            "claim_id": "claim:vendor:2", "text": "Operation completed.",
+            "scope": "operation completion", "kind": "completed",
+            "asserted_state": "completed",
+        }],
+    }
+    assert calibration.evaluate(payload)["findings"][0]["finding"] == "inconclusive"
