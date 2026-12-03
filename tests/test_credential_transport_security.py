@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class CredentialTransportTests(unittest.TestCase):
     def test_osp_secret_setup_does_not_put_values_in_process_arguments(self):
         source = (ROOT / "scripts/setup-osp-mirrors.sh").read_text(encoding="utf-8")
-        self.assertIn('AUTH_HEADER="@\${AUTH_FILE}"', source)
+        self.assertIn(r'AUTH_HEADER="@${AUTH_FILE}"', source)
         self.assertIn('chmod 600 "$AUTH_FILE"', source)
         self.assertIn("3< <(printf '%s' \"$GH_TOKEN\") 4< <(printf '%s' \"$secret_value\")", source)
         self.assertNotIn('python3 - "$GH_TOKEN"', source)
