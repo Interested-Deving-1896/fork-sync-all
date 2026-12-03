@@ -129,6 +129,18 @@ individual_sources:
       - https://github.com/Interested-Deving-1896/caf-ranks/blob/master/package.json
       - https://github.com/benhovinga/caf-ranks
       - https://open.canada.ca/en/open-government-licence-canada
+  - repository: bcgov/bc-laws-api
+    destination: provinces-territories/british-columbia/integrations/bc-laws-api
+    category: provincial-legislation-api
+    jurisdiction: british_columbia
+    status: candidate
+    license: Apache-2.0 for code under /code; Queen's Printer Licence - British Columbia 1.0 for /docs; API data/content has separate terms requiring review
+    evidence:
+      - https://github.com/bcgov/bc-laws-api
+      - https://github.com/bcgov/bc-laws-api/blob/master/README.md
+      - https://github.com/bcgov/bc-laws-api/blob/master/code/LICENSE.Apache.2.0
+      - https://github.com/bcgov/bc-laws-api/blob/master/docs/LICENSE.QP-BC-1.0.pdf
+      - http://www.bclaws.ca/standards/2014/QP-License_1.0.html
   - repository: dnd-mdn/canada-api
     destination: federal/integrations/canada-api
     category: canada-ca-public-content-api
