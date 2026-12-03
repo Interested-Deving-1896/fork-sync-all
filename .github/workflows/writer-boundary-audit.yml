@@ -1,0 +1,38 @@
+name: Writer-Boundary Audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/writer-boundary-audit.py'
+      - 'schema/writer-boundary-audit.schema.json'
+      - 'tests/test_writer_boundary_audit.py'
+      - 'DOCS/writer-boundary-coverage.md'
+      - '.github/workflows/writer-boundary-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/writer-boundary-audit.py'
+      - 'schema/writer-boundary-audit.schema.json'
+      - 'tests/test_writer_boundary_audit.py'
+      - 'DOCS/writer-boundary-coverage.md'
+      - '.github/workflows/writer-boundary-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    name: Offline writer-boundary audit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Install pytest
+        run: python3 -m pip install --disable-pip-version-check pytest
+      - name: Run offline tests
+        run: python3 -m pytest -q tests/test_writer_boundary_audit.py
+      - name: Generate candidate report
+        run: |
+          python3 scripts/writer-boundary-audit.py --revision "$GITHUB_SHA" --output "$RUNNER_TEMP/writer-boundary-report.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["inventory_complete"] is False; assert r["coverage_status"] == "candidate_discovery_only"; print("candidate_count=" + str(r["candidate_count"]))' "$RUNNER_TEMP/writer-boundary-report.json"
