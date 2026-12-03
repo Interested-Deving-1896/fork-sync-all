@@ -61,6 +61,57 @@ class VersionPinEngineTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("approval", result.stderr)
 
+    def test_rejects_invalid_pin_id(self):
+        pin = self.pin()
+        pin["id"] = "../checkout"
+        self.write_config([pin])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".id", result.stderr)
+
+    def test_rejects_non_string_or_blank_version(self):
+        for version in ("   ", 4, None):
+            with self.subTest(version=version):
+                pin = self.pin()
+                pin["version"] = version
+                self.write_config([pin])
+                result = self.run_cli("validate", "--config", self.config)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(".version", result.stderr)
+
+    def test_rejects_short_reason(self):
+        pin = self.pin()
+        pin["reason"] = "short"
+        self.write_config([pin])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".reason", result.stderr)
+
+    def test_rejects_malformed_approval_metadata(self):
+        pin = self.pin()
+        pin["approval"] = {"approved_by": ["maintainer"], "reference": ""}
+        self.write_config([pin])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".approval", result.stderr)
+
+    def test_rejects_duplicate_pin_ids(self):
+        first = self.pin()
+        second = self.pin()
+        second["uses"] = "actions/setup-python"
+        self.write_config([first, second])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("duplicate pin id", result.stderr)
+
+    def test_rejects_unknown_schema_fields(self):
+        pin = self.pin()
+        pin["unreviewed_override"] = True
+        self.write_config([pin])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("unsupported fields", result.stderr)
+
     def test_audit_reports_mutable_reference_without_blocking(self):
         self.write_config()
         (self.workflows / "ci.yml").write_text("steps:\n  uses: actions/checkout@v4\n")
@@ -106,6 +157,16 @@ class VersionPinEngineTests(unittest.TestCase):
                               "--actor", "maintainer", "--output", canonical)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(canonical.read_text(encoding="utf-8"), before)
+
+    def test_propose_refuses_to_overwrite_existing_proposal(self):
+        output = self.root / "proposal.json"
+        output.write_text("keep this proposal", encoding="utf-8")
+        result = self.run_cli("propose", "--uses", "actions/checkout",
+                              "--version", "v4", "--commit", SHA,
+                              "--reason", "Pin to a reviewed upstream revision",
+                              "--actor", "maintainer", "--output", output)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(output.read_text(encoding="utf-8"), "keep this proposal")
 
 
 if __name__ == "__main__":
