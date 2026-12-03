@@ -648,10 +648,11 @@ print(d.strftime('%Y-%m-%dT%H:%M:%SZ'))
 ")
 
 # Fetch recent completed runs (up to 200, paginated)
-RECENT_RUNS=$(python3 - "$REPO" "$API" "$GH_TOKEN" "$WINDOW_START" <<'PYEOF'
-import sys, json, urllib.request, urllib.parse
+RECENT_RUNS=$(GH_TOKEN="$GH_TOKEN" python3 - "$REPO" "$API" "$WINDOW_START" <<'PYEOF'
+import os, sys, json, urllib.request, urllib.parse
 
-repo, api, token, since = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+repo, api, since = sys.argv[1], sys.argv[2], sys.argv[3]
+token = os.environ.get("GH_TOKEN", "")
 runs = []
 page = 1
 while True:
