@@ -1,0 +1,61 @@
+{
+  "engine_id": "agnostic-mfa-passkey-authentication",
+  "domain": "security",
+  "version": "1.0.0",
+  "lifecycle": "preview",
+  "authority": "consumer-owned",
+  "upstream": {
+    "repository": "Interested-Deving-1896/unified-agnostic-api",
+    "engine_id": "agnostic-mfa-passkey-authentication",
+    "contract_version": "1.0.0",
+    "integration": "review-based pinned UAAPI consumer sync; host-owned identity/session/storage and lifecycle adapters",
+    "revision": "7347f13c277a9816fddf79c2ffb31569e208b2f2",
+    "revision_status": "proposed-PR-head; refresh after UAAPI merge"
+  },
+  "implementation": {
+    "entrypoint": "fsa-api/core/engines/mfa_passkey/passkey_authentication.py",
+    "browser_helper": "fsa-api/core/engines/mfa_passkey/passkeys.js",
+    "verifier": "webauthn==3.0.1"
+  },
+  "operations": [
+    {
+      "operation_id": "begin-registration",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "begin_registration"
+    },
+    {
+      "operation_id": "finish-registration",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "finish_registration"
+    },
+    {
+      "operation_id": "begin-authentication",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "begin_authentication"
+    },
+    {
+      "operation_id": "finish-authentication",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "finish_authentication"
+    }
+  ],
+  "security": {
+    "require_user_verification": true,
+    "attestation": "none",
+    "challenge_single_use": true,
+    "challenge_session_bound": true,
+    "tenant_scoped_credentials": true,
+    "credential_private_keys_stored": false,
+    "token_issuance": false,
+    "route_middleware_wired": false,
+    "runtime_enforcement_enabled": false
+  }
+}
