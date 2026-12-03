@@ -35,7 +35,7 @@ A minimal local fixture:
   "auth": {
     "mode": "api_key",
     "credential_ref": "env:APPWRITE_API_KEY",
-    "scopes": ["projects.read", "databases.read"]
+    "scopes": ["project.read", "databases.read"]
   },
   "capabilities": {
     "auth": "unknown",
