@@ -124,6 +124,7 @@ class ImplementationSliceTests(unittest.TestCase):
         data = valid_input()
         data["extensions"] = {"vendor.example": {"mode": "review-only"}}
         data["objective"]["extensions"] = {"source": {"ticket": "ABC-123"}}
+        data["slices"][0]["owner"]["extensions"] = {"ownership": {"source": "canonical"}}
         data["slices"][0]["extensions"] = {"quality": {"review_required": True}}
         result = self.run_slice(data)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -132,6 +133,7 @@ class ImplementationSliceTests(unittest.TestCase):
         self.assertEqual(plan["objective"]["extensions"]["source"]["ticket"], "ABC-123")
         contract = next(item for item in plan["slices"] if item["key"] == "contract")
         self.assertTrue(contract["extensions"]["quality"]["review_required"])
+        self.assertEqual(contract["owner"]["extensions"]["ownership"]["source"], "canonical")
 
     def test_rejects_unknown_fields(self):
         data = valid_input()
