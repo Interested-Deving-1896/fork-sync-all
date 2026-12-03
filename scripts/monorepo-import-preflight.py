@@ -40,7 +40,8 @@ def validate_manifest(data: object) -> dict:
         fail("destination.branch is not a safe Git ref")
     if not isinstance(destination["private"], bool):
         fail("destination.private must be boolean")
-    if destination.get("expected_state", "unknown") not in {"unknown", "absent", "existing"}:
+    expected_state = destination.get("expected_state", "unknown")
+    if not isinstance(expected_state, str) or expected_state not in {"unknown", "absent", "existing"}:
         fail("destination.expected_state must be unknown, absent, or existing")
 
     sources = data["sources"]
@@ -77,10 +78,11 @@ def validate_manifest(data: object) -> dict:
         path = source["path"]
         if not isinstance(path, str) or not path or path.startswith("/") or "\\" in path:
             fail(f"{prefix}.path must be a relative POSIX path")
-        parts = PurePosixPath(path).parts
-        if any(part in {"", ".", ".."} for part in parts) or path.endswith("/"):
+        normalized_path = PurePosixPath(path).as_posix()
+        parts = normalized_path.split("/")
+        if normalized_path != path or any(part in {"", ".", ".."} for part in parts):
             fail(f"{prefix}.path contains an unsafe path component")
-        if path in seen_paths:
+        if any(path == previous or path.startswith(previous + "/") or previous.startswith(path + "/") for previous in seen_paths):
             fail(f"destination path collision: {path}")
         seen_paths.add(path)
 
@@ -96,7 +98,7 @@ def validate_manifest(data: object) -> dict:
         if not evidence_parsed or evidence_parsed.scheme not in {"https", "http"} or not evidence_parsed.netloc:
             fail(f"{prefix}.license_evidence.evidence_url must be an absolute HTTP(S) URL")
         status = evidence["review_status"]
-        if status not in {"pending", "approved", "blocked"}:
+        if not isinstance(status, str) or status not in {"pending", "approved", "blocked"}:
             fail(f"{prefix}.license_evidence.review_status is invalid")
         normalized.append({
             "id": source_id,
@@ -114,7 +116,7 @@ def validate_manifest(data: object) -> dict:
             "name": name,
             "branch": branch,
             "private": destination["private"],
-            "expected_state": destination.get("expected_state", "unknown"),
+            "expected_state": expected_state,
         },
         "sources": normalized,
     }
