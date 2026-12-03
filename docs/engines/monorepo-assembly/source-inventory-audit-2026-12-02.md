@@ -51,6 +51,13 @@ The 16 repositories in the original inventory were reported public and not archi
 - Do not bulk-copy datasets or reports yet. The enforcement tracker may contain personal information or sensitive case details; verify lawful basis, data minimization, accuracy, source terms, image licenses, and harm risks before republishing. Preserve attribution and dataset-level terms.
 - No source commit SHA has been pinned, and neither repository is approved for import.
 
+## New Brunswick source discovery
+
+- Official Government of New Brunswick Direct Access page: https://www2.gnb.ca/content/gnb/en/departments/10/open-data/direct_access.html. The page describes live geospatial services and datasets and points users to an Open Government Licence.
+- Official Open Government Licence – New Brunswick: https://www.gnb.ca/en/campaign/geonb/open-government-license.html. It permits reuse subject to attribution and excludes personal information, third-party rights the provider cannot license, official symbols, and records not accessible under New Brunswick access/privacy law. It also contains non-endorsement and no-warranty terms.
+- The Government of Canada's Open Resource Exchange public-administration repository catalogue lists Alberta, British Columbia, Nova Scotia, and Ontario among provincial GitHub groups, but does not list New Brunswick in its displayed provincial section. This is a non-exhaustive catalogue, not proof that no GNB GitHub repositories exist.
+- No official GNB GitHub organization or repository was verified in this pass. Record the Direct Access portal as a candidate data-source reference only; review dataset-level terms, attribution, personal-information exclusions, third-party rights, accuracy, and update cadence before any data use. Do not treat the portal as approval to bulk-download or republish its datasets.
+
 ## Organization discovery
 
 The organization searches returned the following visible result counts. These are search-result counts, not verified complete organization inventories; several results reached the 100-result query cap. Repository names, descriptions, default branches, archive status, and license metadata still need a dedicated paginated inventory export and relevance review.
