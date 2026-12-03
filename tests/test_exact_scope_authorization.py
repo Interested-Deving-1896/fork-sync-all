@@ -96,6 +96,7 @@ def test_expired_or_not_yet_valid_decision_rejected():
 def test_decision_cannot_outlive_plan():
     document = valid_document()
     document["decision"]["expires_at"] = "2026-12-01T00:20:00Z"
+    document["plan"]["expires_at"] = "2026-12-01T00:10:00Z"
     errors = MODULE.validate_binding(document, now=datetime(2026, 12, 1, 0, 1, tzinfo=timezone.utc))
     assert "decision_outlives_plan" in errors
 
