@@ -1,0 +1,40 @@
+name: Version Pin Audit
+
+on:
+  pull_request:
+    paths:
+      - "config/version-pins.json"
+      - "schema/version-pins.schema.json"
+      - "scripts/version-pin-engine.py"
+      - "tests/test_version_pin_engine.py"
+      - ".github/workflows/**"
+  push:
+    branches: [main]
+    paths:
+      - "config/version-pins.json"
+      - "schema/version-pins.schema.json"
+      - "scripts/version-pin-engine.py"
+      - "tests/test_version_pin_engine.py"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+
+jobs:
+  version-pin-audit:
+    name: Validate and audit version pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate canonical pin set
+        run: python3 scripts/version-pin-engine.py validate
+      - name: Run Version Pinned Engine in audit mode
+        run: python3 scripts/version-pin-engine.py verify --mode audit
+      - name: Run version pin regression tests
+        run: python3 -m unittest tests/test_version_pin_engine.py -v
