@@ -228,3 +228,29 @@ def test_notification_pollers_are_report_only_until_authorized() -> None:
     assert "No remediation workflow was dispatched." in github_poller
     assert "Resolver dispatch is blocked until canonical #1011 authorization" in github_poller
     assert "Report-only mode: automatic resolver dispatch is blocked pending canonical #1011 authorization." in gitlab_ci
+
+def test_cli_mutation_and_write_ui_modes_fail_closed_before_api_access() -> None:
+    """Exercise the CLI guards without making any provider API requests."""
+    env = {**os.environ, "GH_TOKEN": "test-token"}
+    blocked_invocations = (
+        ("--mark-read", "123"),
+        ("--snooze", "123", "2"),
+        ("--auto-triage",),
+        ("--tui",),
+        ("--serve",),
+    )
+
+    for arguments in blocked_invocations:
+        result = subprocess.run(
+            ["bash", str(NOTIFICATIONS_SCRIPT), *arguments],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode != 0, arguments
+        assert (
+            "disabled until canonical #1011 authorization" in result.stderr
+            or "write routes" in result.stderr
+        ), (arguments, result.stderr)
+
