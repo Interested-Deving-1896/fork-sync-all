@@ -11,7 +11,8 @@
     "shared_engines",
     "individual_sources",
     "organization_sources",
-    "inventory_gaps"
+    "inventory_gaps",
+    "policy_references"
   ],
   "properties": {
     "schema_version": {
@@ -354,6 +355,51 @@
           }
         },
         "additionalProperties": true
+      }
+    },
+    "policy_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "publisher",
+          "jurisdiction",
+          "category",
+          "url",
+          "status",
+          "note"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jurisdiction": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "status": {
+            "const": "official-policy-reference"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
       }
     }
   },
