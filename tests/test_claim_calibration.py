@@ -66,3 +66,10 @@ def test_not_completed_claim_is_understated_by_completed_evidence():
         claim(kind="not_completed"), [evidence(state="completed")]
     )
     assert result["finding"] == "understated"
+
+def test_conflicting_verified_lifecycle_states_are_inconclusive():
+    later = evidence(state="completed")
+    earlier = evidence(state="dispatched")
+    earlier["evidence_id"] = "evidence:2"
+    result = calibration.evaluate_claim(claim(), [later, earlier])
+    assert result["finding"] == "inconclusive"
