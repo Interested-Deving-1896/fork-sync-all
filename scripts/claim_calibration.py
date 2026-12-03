@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Read-only, deterministic calibration of lifecycle claims against evidence."""
+from __future__ import annotations
+
+import json
+import sys
+from typing import Any, Mapping
+
+VERSION = "1.0.0"
+STATE_SUPPORT = {
+    "requested": {"requested", "planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "planned": {"planned", "authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "authorized": {"authorized", "dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "dispatched": {"dispatched", "accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "accepted": {"accepted", "queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "queued": {"queued", "started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "started": {"started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "running": {"running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "completed": {"completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+    "verified": {"verified", "integrated", "merged", "released", "deployed", "activated"},
+    "integrated": {"integrated", "merged", "released", "deployed", "activated"},
+    "merged": {"merged", "released", "deployed", "activated"},
+    "released": {"released", "deployed", "activated"},
+    "deployed": {"deployed", "activated"},
+    "activated": {"activated"},
+}
+NEGATIVE_KINDS = {"no_work", "not_started", "not_completed", "not_verified", "not_integrated", "not_merged", "not_deployed"}
+
+def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) -> dict[str, Any]:
+    """Evaluate a structured claim; unsupported language remains inconclusive."""
+    claim_id = claim.get("claim_id")
+    text = claim.get("text")
+    kind = claim.get("kind")
+    scope = claim.get("scope")
+    if not all(isinstance(x, str) and x.strip() for x in (claim_id, text, kind, scope)):
+        raise ValueError("claim_id, text, kind, and scope must be non-empty strings")
+    relevant = [item for item in evidence if item.get("scope") == scope]
+    verified = [item for item in relevant if item.get("verification") == "verified"
+                and item.get("fresh") is True and isinstance(item.get("evidence_id"), str)]
+    refs = sorted({item["evidence_id"] for item in verified})
+    limitations: list[str] = []
+    outcome = "inconclusive"
+    rationale = "Evidence is missing, stale, inaccessible, unverified, or outside the claim scope."
+
+    if kind in STATE_SUPPORT:
+        asserted = claim.get("asserted_state")
+        if asserted not in STATE_SUPPORT:
+            raise ValueError("asserted_state is not a supported lifecycle state")
+        states = [item.get("state") for item in verified if item.get("state") in STATE_SUPPORT]
+        if not verified:
+            limitations.append("No fresh, verified evidence matches the claim scope.")
+        elif any(asserted in STATE_SUPPORT[state] for state in states):
+            outcome = "supported"
+            rationale = "At least one fresh, verified, same-scope evidence item supports the asserted lifecycle state."
+        elif states:
+            outcome = "overstated"
+            rationale = "The asserted lifecycle state is later or stronger than every verified state in scope."
+            limitations.append("Later lifecycle states require their own evidence; earlier states do not imply them.")
+        else:
+            limitations.append("No recognized lifecycle state is established by the evidence.")
+    elif kind in NEGATIVE_KINDS:
+        if not verified:
+            limitations.append("Absence claims require complete, fresh, verified evidence for the same scope.")
+        elif any(item.get("state") in {"started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"} for item in verified):
+            outcome = "understated"
+            rationale = "The negative claim omits verified positive progress in the same scope."
+        elif all(item.get("coverage") == "complete" for item in verified):
+            outcome = "supported"
+            rationale = "Complete, fresh, verified evidence supports the negative claim for this scope."
+        else:
+            limitations.append("Partial evidence cannot establish absence.")
+    else:
+        limitations.append("Unsupported claim kind; no generic language inference is permitted.")
+
+    if any(item.get("coverage") != "complete" for item in verified):
+        if outcome == "supported":
+            outcome = "inconclusive"
+            rationale = "Evidence coverage is partial; a complete-scope conclusion is not justified."
+        limitations.append("One or more evidence items report partial or unknown coverage.")
+
+    return {
+        "claim_id": claim_id,
+        "claim_text": text,
+        "scope": scope,
+        "kind": kind,
+        "finding": outcome,
+        "evidence_refs": refs,
+        "limitations": limitations,
+        "rationale": rationale,
+        "evaluator_version": VERSION,
+        "read_only": True,
+    }
+
+def evaluate(payload: Mapping[str, Any]) -> dict[str, Any]:
+    claims, evidence = payload.get("claims"), payload.get("evidence")
+    if not isinstance(claims, list) or not isinstance(evidence, list):
+        raise ValueError("claims and evidence must be arrays")
+    if any(not isinstance(x, dict) for x in claims + evidence):
+        raise ValueError("claims and evidence entries must be objects")
+    findings = [evaluate_claim(claim, evidence) for claim in claims]
+    return {
+        "schema_version": "1.0",
+        "evaluator_version": VERSION,
+        "read_only": True,
+        "summary": {name: sum(x["finding"] == name for x in findings)
+                    for name in ("supported", "overstated", "understated", "inconclusive")},
+        "findings": findings,
+    }
+
+def main() -> int:
+    try:
+        payload = json.load(sys.stdin)
+        print(json.dumps(evaluate(payload), indent=2, sort_keys=True))
+    except (json.JSONDecodeError, ValueError, TypeError):
+        print('{"error":"claim calibration input rejected","read_only":true}', file=sys.stderr)
+        return 2
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
