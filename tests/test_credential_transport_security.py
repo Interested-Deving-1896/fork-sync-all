@@ -22,6 +22,27 @@ class CredentialTransportTests(unittest.TestCase):
         self.assertIn("GIT_TERMINAL_PROMPT=0", source)
         self.assertIn("trap 'rm -f -- \"$askpass\"' EXIT", source)
 
+    def test_setup_workflow_supplies_a_separate_mirror_credential(self):
+        workflow = (ROOT / ".github/workflows/setup-osp-mirrors.yml").read_text(encoding="utf-8")
+        self.assertIn("GH_TOKEN: ${{ secrets.SYNC_TOKEN }}", workflow)
+        self.assertIn("MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}", workflow)
+
+    def test_script_rejects_missing_or_reused_mirror_credential_before_api_work(self):
+        import os
+        import subprocess
+        script = ROOT / "scripts/setup-osp-mirrors.sh"
+        base = dict(os.environ)
+        base.update({"GH_TOKEN": "DUMMY_ADMIN_TOKEN", "UPSTREAM_OWNER": "example", "OSP_ORG": "example-osp", "OOC_ORG": "example-ooc", "DRY_RUN": "false"})
+        missing = dict(base)
+        missing.pop("MIRROR_TOKEN", None)
+        result = subprocess.run(["bash", str(script)], env=missing, text=True, capture_output=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MIRROR_TOKEN", result.stderr)
+        reused = dict(base)
+        reused["MIRROR_TOKEN"] = reused["GH_TOKEN"]
+        result = subprocess.run(["bash", str(script)], env=reused, text=True, capture_output=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("must be different", result.stderr)
     def test_telemetry_token_is_not_a_python_argument(self):
         source = (ROOT / "scripts/pipeline-telemetry.sh").read_text(encoding="utf-8")
         self.assertIn('RECENT_RUNS=$(GH_TOKEN="$GH_TOKEN" python3 - "$REPO" "$API" "$WINDOW_START"', source)
