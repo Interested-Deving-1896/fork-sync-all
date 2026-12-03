@@ -7,6 +7,9 @@ on:
     paths:
       - "scripts/merge-to-monorepo.sh"
       - "tests/test_merge_to_monorepo.py"
+      - "scripts/monorepo-import-preflight.py"
+      - "tests/test_monorepo_import_preflight.py"
+      - "schema/monorepo-import-manifest.schema.json"
       - ".github/workflows/test-monorepo-import.yml"
   push:
     branches: ['**']
@@ -31,4 +34,6 @@ jobs:
         run: bash -n scripts/merge-to-monorepo.sh
 
       - name: Run focused regression tests
-        run: python3 -m unittest discover -s tests -p 'test_merge_to_monorepo.py' -v
+        run: |
+          python3 -m unittest discover -s tests -p 'test_merge_to_monorepo.py' -v
+          python3 -m unittest discover -s tests -p 'test_monorepo_import_preflight.py' -v
