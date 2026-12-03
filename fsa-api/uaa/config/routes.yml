@@ -28,11 +28,13 @@ routes:
   - path: /api/filesystem/ls
     script: adapters/filesystem/ls.sh
     method: GET
+    auth: true
     # ?path=<dir>
 
   - path: /api/filesystem/read
     script: adapters/filesystem/read.sh
     method: GET
+    auth: true
     # ?path=<file>
 
   - path: /api/filesystem/write
@@ -44,6 +46,7 @@ routes:
   - path: /api/filesystem/stat
     script: adapters/filesystem/stat.sh
     method: GET
+    auth: true
     # ?path=<path>
 
   - path: /api/filesystem/mount
@@ -56,6 +59,7 @@ routes:
   - path: /api/github/repos
     script: adapters/github/list-repos.sh
     method: GET
+    auth: true
     # ?org=<org>&type=all|public|private
 
   - path: /api/github/releases/create
@@ -67,6 +71,7 @@ routes:
   - path: /api/github/releases/list
     script: adapters/github/list-releases.sh
     method: GET
+    auth: true
     # ?repo=owner/name
 
   - path: /api/github/org/permissions
@@ -78,6 +83,7 @@ routes:
   - path: /api/github/org/report
     script: adapters/github/issue-report.sh
     method: GET
+    auth: true
     # ?org=<org>&month=YYYY-MM
 
   # ── Browser adapter: disabled until upstream security gate passes ───────────
@@ -106,14 +112,17 @@ routes:
   - path: /api/os/info
     script: adapters/os-compat/system-info.sh
     method: GET
+    auth: true
 
   - path: /api/os/process/list
     script: adapters/os-compat/process-list.sh
     method: GET
+    auth: true
 
   - path: /api/os/clipboard/get
     script: adapters/os-compat/clipboard-get.sh
     method: GET
+    auth: true
 
   - path: /api/os/clipboard/set
     script: adapters/os-compat/clipboard-set.sh
@@ -124,6 +133,7 @@ routes:
   - path: /api/ai/complete
     script: adapters/ai/complete.sh
     method: POST
+    auth: true
 
   - path: /api/ai/shell
     script: adapters/ai/agentic-shell.sh
