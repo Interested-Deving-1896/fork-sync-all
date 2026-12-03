@@ -8,7 +8,7 @@ from typing import Any, Mapping
 
 VERSION = "1.0.0"
 DIRECTIONS = {"branch_stack", "repositories_to_monorepo", "monorepo_to_repositories"}
-TERMINAL = {"already_incorporated", "duplicate", "blocked", "conflict"}
+TERMINAL = {"duplicate", "blocked", "conflict"}
 
 def _validate(payload: Mapping[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     target, changes = payload.get("target"), payload.get("changes")
@@ -63,7 +63,9 @@ def plan(payload: Mapping[str, Any]) -> dict[str, Any]:
         first_by_patch: dict[str, str] = {}
         for item in sorted(changes, key=lambda x: x["change_id"]):
             cid, patch_id = item["change_id"], item["patch_id"]
-            if patch_id in existing:
+            if item.get("verified") is not True:
+                results[cid] = {"change_id": cid, "status": "blocked", "reason": "source_change_not_verified"}
+            elif patch_id in existing:
                 results[cid] = {"change_id": cid, "status": "already_incorporated", "reason": "patch_id_present_on_target"}
             elif patch_id in first_by_patch:
                 results[cid] = {"change_id": cid, "status": "duplicate", "reason": "patch_equivalent_change", "duplicate_of": first_by_patch[patch_id]}
@@ -85,6 +87,22 @@ def plan(payload: Mapping[str, Any]) -> dict[str, Any]:
                             if results.get(dep, {}).get("status") in TERMINAL)
             if failed:
                 results[cid] = {"change_id": cid, "status": "blocked", "reason": "dependency_not_incorporable", "dependencies": failed}
+
+        # Propagate blocked/duplicate dependencies before sorting. A change already
+        # present on the target satisfies a dependency; a duplicate or blocked
+        # source does not establish the dependency's identity or postcondition.
+        changed = True
+        while changed:
+            changed = False
+            for cid, item in by_id.items():
+                if results[cid]["status"] != "candidate":
+                    continue
+                failed = sorted(dep for dep in item.get("dependencies", [])
+                                if results.get(dep, {}).get("status") in TERMINAL)
+                if failed:
+                    results[cid] = {"change_id": cid, "status": "blocked",
+                                    "reason": "dependency_not_incorporable", "dependencies": failed}
+                    changed = True
 
         # Kahn topological sort; deterministic tie-breaking by change ID.
         indegree = {cid: 0 for cid in by_id if results[cid]["status"] == "candidate"}
