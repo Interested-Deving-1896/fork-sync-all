@@ -56,4 +56,5 @@ def test_original_request_and_provenance_are_required():
 
 def test_non_engine_deliverable_is_not_guessed_as_registry_entry():
     result = MODULE.evaluate(snapshot([request("r1", kind="workflow")], []))
-    assert result["requests"][0]["coverage"] == "missing"
+    assert result["requests"][0]["coverage"] == "not_applicable"
+    assert result["requests"][0]["assessment"] == "registry_not_applicable"
