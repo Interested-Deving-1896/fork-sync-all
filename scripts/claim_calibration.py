@@ -49,13 +49,20 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
         states = [item.get("state") for item in verified if item.get("state") in STATE_SUPPORT]
         if not verified:
             limitations.append("No fresh, verified evidence matches the claim scope.")
-        elif any(asserted in STATE_SUPPORT[state] for state in states):
-            outcome = "supported"
-            rationale = "At least one fresh, verified, same-scope evidence item supports the asserted lifecycle state."
-        elif states:
-            outcome = "overstated"
-            rationale = "The asserted lifecycle state is later or stronger than every verified state in scope."
-            limitations.append("Later lifecycle states require their own evidence; earlier states do not imply them.")
+        else:
+            supporting = [state for state in states if asserted in STATE_SUPPORT[state]]
+            contradicting = [state for state in states if asserted not in STATE_SUPPORT[state]]
+            if supporting and contradicting:
+                outcome = "inconclusive"
+                rationale = "Fresh verified evidence conflicts within the same claim scope."
+                limitations.append("Conflicting lifecycle observations require reconciliation by the domain owner.")
+            elif supporting:
+                outcome = "supported"
+                rationale = "Fresh, verified, same-scope evidence supports the asserted lifecycle state."
+            elif states:
+                outcome = "overstated"
+                rationale = "The asserted lifecycle state is later or stronger than every verified state in scope."
+                limitations.append("Later lifecycle states require their own evidence; earlier states do not imply them.")
         else:
             limitations.append("No recognized lifecycle state is established by the evidence.")
     elif kind in NEGATIVE_KINDS:
@@ -83,7 +90,7 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
         limitations.append("Unsupported claim kind; no generic language inference is permitted.")
 
     if any(item.get("coverage") != "complete" for item in verified):
-        if outcome == "supported":
+        if outcome in {"supported", "overstated"}:
             outcome = "inconclusive"
             rationale = "Evidence coverage is partial; a complete-scope conclusion is not justified."
         limitations.append("One or more evidence items report partial or unknown coverage.")
