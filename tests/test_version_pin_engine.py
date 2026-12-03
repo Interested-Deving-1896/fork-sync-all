@@ -1,0 +1,102 @@
+"""Regression tests for FSA Pinned Version / Version Pinned engines."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "version-pin-engine.py"
+SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+class VersionPinEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.config = self.root / "pins.json"
+        self.workflows = self.root / "workflows"
+        self.workflows.mkdir()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_config(self, pins=None, mode="audit"):
+        self.config.write_text(json.dumps({
+            "schema_version": "1.0",
+            "policy": {"mode": mode},
+            "pins": pins or []
+        }), encoding="utf-8")
+
+    def run_cli(self, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)],
+                              capture_output=True, text=True, check=False)
+
+    def pin(self, status="approved"):
+        pin = {"id": "checkout", "kind": "github_action", "uses": "actions/checkout",
+               "version": "v4", "commit": SHA, "status": status,
+               "reason": "Pin action to reviewed immutable source"}
+        if status == "approved":
+            pin["approval"] = {"approved_by": "maintainer", "reference": "PR-123"}
+        return pin
+
+    def test_valid_empty_pin_set(self):
+        self.write_config()
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_short_commit(self):
+        pin = self.pin()
+        pin["commit"] = "abc123"
+        self.write_config([pin])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("40-character", result.stderr)
+
+    def test_approved_pin_requires_approval_evidence(self):
+        pin = self.pin()
+        del pin["approval"]
+        self.write_config([pin])
+        result = self.run_cli("validate", "--config", self.config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("approval", result.stderr)
+
+    def test_audit_reports_mutable_reference_without_blocking(self):
+        self.write_config()
+        (self.workflows / "ci.yml").write_text("steps:\n  - uses: actions/checkout@v4\n")
+        result = self.run_cli("verify", "--config", self.config,
+                              "--workflow-dir", self.workflows, "--mode", "audit")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("mutable_or_unpinned_reference", result.stdout)
+
+    def test_strict_blocks_mutable_reference(self):
+        self.write_config(mode="strict")
+        (self.workflows / "ci.yml").write_text("steps:\n  - uses: actions/checkout@v4\n")
+        result = self.run_cli("verify", "--config", self.config,
+                              "--workflow-dir", self.workflows)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('"blocked": true', result.stdout)
+
+    def test_exact_approved_commit_passes(self):
+        self.write_config([self.pin()], mode="strict")
+        (self.workflows / "ci.yml").write_text(
+            f"steps:\n  - uses: actions/checkout@{SHA}\n")
+        result = self.run_cli("verify", "--config", self.config,
+                              "--workflow-dir", self.workflows)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('"finding_count": 0', result.stdout)
+
+    def test_propose_writes_unapproved_reviewable_pin(self):
+        output = self.root / "proposal.json"
+        result = self.run_cli("propose", "--uses", "actions/checkout",
+                              "--version", "v4", "--commit", SHA,
+                              "--reason", "Pin to a reviewed upstream revision",
+                              "--actor", "maintainer", "--output", output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        proposal = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(proposal["status"], "proposed")
+        self.assertNotIn("approval", proposal)
+
+
+if __name__ == "__main__":
+    unittest.main()
