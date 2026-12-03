@@ -58,3 +58,33 @@ def test_non_engine_deliverable_is_not_guessed_as_registry_entry():
     result = MODULE.evaluate(snapshot([request("r1", kind="workflow")], []))
     assert result["requests"][0]["coverage"] == "not_applicable"
     assert result["requests"][0]["assessment"] == "registry_not_applicable"
+
+
+def test_unhashable_request_kind_fails_closed_instead_of_raising():
+    result = MODULE.evaluate(snapshot([request("r1", kind=["capability"])], []))
+    assert result["status"] == "invalid"
+    assert "requested_kind" in result["errors"][0]
+
+
+def test_unhashable_registry_kind_fails_closed_instead_of_raising():
+    result = MODULE.evaluate(snapshot([], [entry(kind=["capability"])]))
+    assert result["status"] == "invalid"
+    assert "kind engine/capability" in result["errors"][0]
+
+
+def test_non_string_registry_lifecycle_fails_closed():
+    result = MODULE.evaluate(snapshot([request("r1")], [entry(lifecycle={"state": "operational"})]))
+    assert result["status"] == "invalid"
+    assert "lifecycle" in result["errors"][0]
+
+
+def test_invalid_registry_metadata_and_requested_at_fail_closed():
+    bad_entry = entry()
+    bad_entry["owner"] = ["Audit Engine"]
+    result = MODULE.evaluate(snapshot([request("r1")], [bad_entry]))
+    assert result["status"] == "invalid"
+    assert "owner" in result["errors"][0]
+
+    result = MODULE.evaluate(snapshot([request("r1", requested_at={"time": "now"})], []))
+    assert result["status"] == "invalid"
+    assert "requested_at" in result["errors"][0]
