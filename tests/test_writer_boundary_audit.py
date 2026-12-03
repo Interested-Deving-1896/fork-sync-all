@@ -35,6 +35,8 @@ def test_finds_candidate_classes_without_exposing_source_lines(tmp_path):
     assert "git_push_or_ref_write" in classes
     assert "github_workflow_dispatch" in classes
     assert "provider_http_mutation" in classes
+    assert all(item["candidate_class"] != "workflow_event_or_dispatch" for item in report["candidates"])
+    assert any(item["trigger"] == "workflow_dispatch" for item in report["trigger_hints"])
     assert all("content" not in item and "line_text" not in item for item in report["candidates"])
     assert report["source_revision"] == "a" * 40
 
@@ -47,6 +49,8 @@ def test_report_is_explicitly_incomplete_and_deterministic(tmp_path):
     assert first["inventory_complete"] is False
     assert first["coverage_status"] == "candidate_discovery_only"
     assert first["limitations"]
+    assert first["candidate_class_counts"] == second["candidate_class_counts"]
+    assert first["trigger_hint_count"] == len(first["trigger_hints"])
 
 
 def test_missing_scan_roots_are_reported(tmp_path):
