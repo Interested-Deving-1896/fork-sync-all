@@ -33,8 +33,7 @@ jobs:
         run: pip install pyyaml --quiet
 
       - name: Regenerate docs
-        run: |
-          python3 scripts/generate-workflow-triggers-doc.py .
+        run: python3 scripts/generate-workflow-triggers-doc.py .
 
       - name: Commit if changed
         run: |
@@ -60,9 +59,15 @@ jobs:
               exit 1
             fi
           fi
+
       - name: Write summary
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
           INPUTS_JSON: ${{ toJSON(inputs) }}
-        run: bash scripts/write-summary.sh
+        run: |
+          {
+            echo "## Workflow trigger documentation"
+            echo "- Job status: $JOB_STATUS"
+            echo "- Inputs: `$INPUTS_JSON`"
+          } >> "$GITHUB_STEP_SUMMARY"
