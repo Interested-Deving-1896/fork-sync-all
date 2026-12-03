@@ -83,14 +83,6 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
         limitations.append("Unsupported claim kind; no generic language inference is permitted.")
 
     if any(item.get("coverage") != "complete" for item in verified):
-            outcome = "supported"
-            rationale = "Complete, fresh, verified evidence supports the negative claim for this scope."
-        else:
-            limitations.append("Partial evidence cannot establish absence.")
-    else:
-        limitations.append("Unsupported claim kind; no generic language inference is permitted.")
-
-    if any(item.get("coverage") != "complete" for item in verified):
         if outcome == "supported":
             outcome = "inconclusive"
             rationale = "Evidence coverage is partial; a complete-scope conclusion is not justified."
