@@ -1,6 +1,6 @@
 # Version Pinning Engines — architecture and implementation contract
 
-Status: proposal / implementation contract. This document defines the responsibilities and interfaces for two complementary FSA engines. It does not claim that enforcement is implemented or that any repository has been pinned by this proposal.
+Status: initial GitHub Actions adapter implemented in PR #1351; this document remains the broader implementation contract. It does not claim cross-ecosystem enforcement is complete or that any repository-wide pins have been approved.
 
 ## Purpose
 
