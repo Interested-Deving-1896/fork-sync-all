@@ -97,7 +97,6 @@ def scan(root: Path) -> dict:
                             "provider_hint": provider,
                             "source_blob_sha": blob_sha,
                             "content_sha256": content_sha256,
-                            "excerpt": line.strip()[:240],
                             "reachability": "unresolved",
                             "authorization_coverage": "unverified",
                             "readback_verification": "unverified",
