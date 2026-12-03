@@ -69,11 +69,13 @@ def _files(root: Path, roots: tuple[str, ...]) -> tuple[list[Path], list[str]]:
                 found.append(path)
     return sorted(set(found)), missing
 
+TRIGGER_PATTERN = re.compile(r"^\\s{0,8}(workflow_dispatch|repository_dispatch|workflow_run|schedule|push|release|workflow_call)\\s*:", re.IGNORECASE)
+
 def build_report(root: Path, revision: str | None = None) -> dict[str, Any]:
     root = root.resolve()
     paths, missing_roots = _files(root, SCAN_ROOTS)
     candidates: list[dict[str, Any]] = []
-    skipped_extensions: dict[str, int] = {}
+    trigger_hints: list[dict[str, Any]] = []
     for path in paths:
         relative = path.relative_to(root).as_posix()
         try:
@@ -81,6 +83,14 @@ def build_report(root: Path, revision: str | None = None) -> dict[str, Any]:
         except OSError:
             continue
         for number, line in enumerate(lines, 1):
+            if relative.startswith(".github/workflows/"):
+                trigger_match = TRIGGER_PATTERN.search(line)
+                if trigger_match:
+                    trigger_hints.append({
+                        "path": relative,
+                        "line": number,
+                        "trigger": trigger_match.group(1).lower(),
+                    })
             for label, pattern in PATTERNS:
                 if pattern.search(line):
                     candidates.append({
@@ -90,6 +100,9 @@ def build_report(root: Path, revision: str | None = None) -> dict[str, Any]:
                         "review_status": "unreviewed",
                     })
     candidates.sort(key=lambda item: (item["path"], item["line"], item["candidate_class"]))
+    trigger_hints.sort(key=lambda item: (item["path"], item["line"], item["trigger"]))
+    candidate_class_counts = {label: sum(1 for item in candidates if item["candidate_class"] == label)
+                              for label, _ in PATTERNS}
     return {
         "schema_version": SCHEMA_VERSION,
         "source_revision": _revision(root, revision),
@@ -97,6 +110,9 @@ def build_report(root: Path, revision: str | None = None) -> dict[str, Any]:
         "missing_scan_roots": missing_roots,
         "files_examined": len(paths),
         "candidate_count": len(candidates),
+        "candidate_class_counts": candidate_class_counts,
+        "trigger_hints": trigger_hints,
+        "trigger_hint_count": len(trigger_hints),
         "inventory_complete": False,
         "coverage_status": "candidate_discovery_only",
         "candidates": candidates,
