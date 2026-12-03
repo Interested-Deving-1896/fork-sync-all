@@ -16,6 +16,9 @@ on:
     paths:
       - "scripts/merge-to-monorepo.sh"
       - "tests/test_merge_to_monorepo.py"
+      - "scripts/monorepo-import-preflight.py"
+      - "tests/test_monorepo_import_preflight.py"
+      - "schema/monorepo-import-manifest.schema.json"
       - ".github/workflows/test-monorepo-import.yml"
 
 permissions:
