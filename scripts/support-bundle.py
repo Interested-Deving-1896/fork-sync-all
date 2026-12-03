@@ -73,6 +73,7 @@ class Redactor:
             custom_patterns=policy.get("patterns", []) or [],
             secret_name_regex=policy.get("secret_name_regex"),
         )
+        self.secret_name = self.engine.secret_name
 
     def text(self, value: str) -> str:
         return self.engine.text(value)
