@@ -90,7 +90,6 @@ def inspect_project(
         with response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
             status = getattr(response, "status", 200)
-            headers = getattr(response, "headers", {})
     except HTTPError as exc:
         # Do not include provider body/headers: they may contain sensitive data.
         raise AppwriteReadOnlyError(f"Appwrite returned HTTP {exc.code}") from None
@@ -108,15 +107,11 @@ def inspect_project(
     if not isinstance(payload, dict):
         raise AppwriteReadOnlyError("Appwrite returned an unexpected response shape")
 
-    version = None
-    if headers:
-        version = headers.get("X-Appwrite-Response-Format") or headers.get("x-appwrite-response-format")
     return {
         "provider": "appwrite",
         "operation": "project.read",
         "http_method": "GET",
         "http_status": status,
-        "provider_api_version": version,
         "project": _redact(payload),
         "read_only": True,
         "mutation_performed": False,
