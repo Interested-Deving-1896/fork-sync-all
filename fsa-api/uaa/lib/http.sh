@@ -33,7 +33,27 @@ curl() {
       _lower="${_name,,}"
       case "$_lower" in
         authorization|proxy-authorization|x-api-key|x-auth-token|x-access-token|private-token)
-          if [[ "$_header" == *
+          if [[ "$_header" == *$'\\x0a'* || "$_header" == *$'\\x0d'* || ${#_header} -gt 8192 ]]; then
+            printf '%s\n' "uaa: refusing malformed authentication header" >&2
+            return 2
+          fi
+          _file="$(mktemp "${TMPDIR:-/tmp}/uaa-auth-header.XXXXXX")" || return 2
+          chmod 600 "$_file" || { rm -f -- "$_file"; return 2; }
+          if ! printf '%s\n' "$_header" > "$_file"; then rm -f -- "$_file"; return 2; fi
+          _uaa_files+=("$_file")
+          _uaa_args+=("$_arg" "@$_file")
+          ;;
+        *) _uaa_args+=("$_arg" "$_header") ;;
+      esac
+    else
+      _uaa_args+=("$_arg")
+    fi
+  done
+  command curl "${_uaa_args[@]}" || _status=$?
+  if ((${#_uaa_files[@]})); then rm -f -- "${_uaa_files[@]}"; fi
+  return "$_status"
+}
+
 # respond_json STATUS BODY
 respond_json() {
   local status="${1:-200}" body="${2:-}"
