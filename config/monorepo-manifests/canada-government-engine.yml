@@ -261,7 +261,8 @@ inventory_gaps:
   - jurisdiction: new_brunswick
     source: https://www2.gnb.ca/content/gnb/en/departments/10/open-data/direct_access.html
     status: official-open-data-source-candidate-github-source-discovery-open
-    note: Official GNB Direct Access page exposes geospatial data services and identifies an Open Government Licence – New Brunswick. This is a data-portal reference, not a GitHub repository or blanket dataset approval. Review each dataset's attribution, personal-information exclusions, third-party rights, accuracy limitations, and licence version before use. No official GNB GitHub organization/repository has yet been verified. Licence: https://www.gnb.ca/en/campaign/geonb/open-government-license.html
+    note: >-
+      Official GNB Direct Access page exposes geospatial data services and identifies an Open Government Licence – New Brunswick. This is a data-portal reference, not a GitHub repository or blanket dataset approval. Review each dataset's attribution, personal-information exclusions, third-party rights, accuracy limitations, and licence version before use. No official GNB GitHub organization/repository has yet been verified. Licence: https://www.gnb.ca/en/campaign/geonb/open-government-license.html
   - source: Interested-Deving-1896/canadaHCD
     status: content-classification-required
     note: Do not assign a destination or import until repository contents and purpose are understood.
