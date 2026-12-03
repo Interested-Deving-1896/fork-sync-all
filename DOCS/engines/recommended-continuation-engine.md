@@ -13,11 +13,14 @@ completed/cancelled work. Ordering is deterministic.
 
 - The evaluator does not verify the truth or freshness of supplied evidence,
   prerequisites, blockers, or lifecycle state.
+- Any non-empty prerequisite list is conservatively blocked; the evaluator
+  cannot authenticate prerequisite satisfaction from a caller-controlled snapshot.
+- Every protected action is categorized as human-authorization-required,
+  regardless of any authorization or approval field in the input. The canonical
+  #1011 decision must be checked at the actual protected writer boundary.
 - It does not replace #1324 Implementation Sequence, #1153 workstream records,
   or existing project/task registries.
 - It does not schedule, dispatch, execute, mutate, merge, deploy, or authorize.
-- Protected actions remain subject to the canonical #1011 decision at the
-  actual execution boundary; this recommendation engine never self-authorizes.
 - #1168 remains the sole engine registration authority.
 
 ## Run
