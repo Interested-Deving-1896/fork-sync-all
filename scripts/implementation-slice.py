@@ -291,7 +291,7 @@ def main() -> int:
             return 1
     else:
         rendered_data = plan
-    rendered = json.dumps(rendered_data, indent=2, sort_keys=True) + "\\n"
+    rendered = json.dumps(rendered_data, indent=2, sort_keys=True) + "\n"
     if args.output:
         Path(args.output).write_text(rendered, encoding="utf-8")
     else:
