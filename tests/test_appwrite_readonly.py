@@ -116,6 +116,34 @@ def test_invalid_inputs_and_timeout_are_rejected():
             raise AssertionError("invalid input was accepted")
 
 
+def test_header_injection_and_invalid_endpoint_port_are_rejected():
+    for kwargs in (
+        {"project_id": "project\\nX-Evil: yes", "api_key": "fixture"},
+        {"project_id": "p", "api_key": "fixture\\r\\nX-Evil: yes"},
+    ):
+        try:
+            adapter.inspect_project(
+                endpoint="https://us-east-1.cloud.appwrite.io/v1",
+                opener=FakeOpener(),
+                **kwargs,
+            )
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("header-injection input was accepted")
+    try:
+        adapter.inspect_project(
+            endpoint="https://us-east-1.cloud.appwrite.io:invalid/v1",
+            project_id="p",
+            api_key="fixture",
+            opener=FakeOpener(),
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid endpoint port was accepted")
+
+
 def test_oversized_and_non_json_responses_fail_closed():
     for payload in (b"x" * (adapter._MAX_RESPONSE_BYTES + 1), b"not-json"):
         try:
