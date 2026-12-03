@@ -17,12 +17,12 @@ FORBIDDEN_KEYS = {
     "setcookie", "credentialvalue", "bearertoken",
 }
 SECRET_VALUE_PATTERNS = (
-    re.compile(r"(?i)\\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\\b"),
-    re.compile(r"(?i)\\b(?:glpat|glrt|gldt|glcbt|glsoat)-[A-Za-z0-9_-]{20,}\\b"),
-    re.compile(r"(?i)\\b(?:xox[baprs])-[A-Za-z0-9-]{20,}\\b"),
-    re.compile(r"(?i)\\bAKIA[0-9A-Z]{16}\\b"),
-    re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]{20,}"),
-    re.compile(r"\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"),
+    re.compile(r"(?i)\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\b"),
+    re.compile(r"(?i)\b(?:glpat|glrt|gldt|glcbt|glsoat)-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"(?i)\b(?:xox[baprs])-[A-Za-z0-9-]{20,}\b"),
+    re.compile(r"(?i)\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]{20,}"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
 )
 REQUIRED = {"id", "platform", "host", "credential_type", "owner", "purpose", "consumers", "evidence"}
 
