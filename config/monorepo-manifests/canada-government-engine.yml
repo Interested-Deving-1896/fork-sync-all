@@ -54,6 +54,39 @@ shared_engines:
       - https://github.com/Interested-Deving-1896/agelesslinux
       - https://github.com/Interested-Deving-1896/store.agelesslinux.org
 
+# Official federal policy/program references (documentation only; not software imports).
+policy_references:
+  - title: Canadian Sovereign AI Compute Strategy
+    publisher: Innovation, Science and Economic Development Canada
+    jurisdiction: federal
+    category: sovereign-ai-compute-policy
+    url: https://ised-isde.canada.ca/site/ised/en/canadian-sovereign-ai-compute-strategy
+    status: official-policy-reference
+    note: >-
+      Describes federal strategy pillars for domestic AI compute capacity, including the AI Compute Challenge,
+      public sovereign compute infrastructure and the AI Compute Access Fund. Use as a dated policy reference;
+      verify current program terms, eligibility, application status and announcements at the official source.
+  - title: Canada Strong Fund announcement
+    publisher: Department of Finance Canada
+    jurisdiction: federal
+    category: sovereign-wealth-fund-policy-announcement
+    url: https://www.canada.ca/en/department-finance/news/2026/04/canada-strong-fund.html
+    status: official-policy-reference
+    note: >-
+      April 2026 announcement/backgrounder describing the Canada Strong Fund, its initial capitalisation,
+      commercial investment mandate and intended retail participation product. Preserve announcement date
+      and distinguish announced plans from legislation, implementation and current product availability.
+  - title: Canada Strong Fund: Technical Backgrounder
+    publisher: Department of Finance Canada
+    jurisdiction: federal
+    category: sovereign-wealth-fund-technical-backgrounder
+    url: https://www.canada.ca/en/department-finance/services/publications/canada-strong-fund-technical-backgrounder.html
+    status: official-policy-reference
+    note: >-
+      Technical description of the Fund's mandate, investment streams and instruments, capitalisation,
+      governance, reporting and proposed retail product. Treat as a policy document, not investment advice
+      or a substitute for enacted legislation, formal offering documents or current Fund disclosures.
+
 # Individual source repositories supplied by the project owner.
 # Classification and license evidence intentionally remain pending until audited.
 individual_sources:
