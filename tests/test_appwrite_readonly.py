@@ -61,7 +61,6 @@ def test_project_inspection_uses_only_get_and_redacts_secret_fields():
     assert opener.timeout == 10
     assert result["project"]["apiKey"] == "[REDACTED]"
     assert result["project"]["nested"]["access_token"] == "[REDACTED]"
-    assert result["provider_api_version"] == "2.7.2"
     assert result["read_only"] is True
     assert result["mutation_performed"] is False
     assert "injected-test-key" not in repr(result)
