@@ -182,9 +182,15 @@ class PasskeyEngineTests(unittest.TestCase):
         self.assertEqual(manifest["engine_id"], "agnostic-mfa-passkey-authentication")
         self.assertEqual(manifest["lifecycle"], "preview")
         for name in ("passkey-ceremony.schema.json","passkey-registration-result.schema.json",
-            "passkey-authentication-evidence.schema.json","passkey-credential-record.schema.json"):
+            "passkey-authentication-evidence.schema.json","passkey-credential-record.schema.json",
+            "passkey-registration-response.schema.json","passkey-authentication-response.schema.json"):
             schema = json.loads((ROOT/"fsa-api/core/contracts"/name).read_text())
             self.assertFalse(schema.get("additionalProperties", True))
+        domain = json.loads((ROOT/"fsa-api/core/contracts/domain-engine.schema.json").read_text())
+        self.assertIn("authenticated-mutate", domain["properties"]["operations"]["items"]["properties"]["access"]["enum"])
+        ops = {x["operation_id"]: x for x in manifest["operations"]}
+        self.assertEqual(ops["finish-registration"]["input_schema"], "contracts/passkey-registration-response.schema.json")
+        self.assertEqual(ops["finish-authentication"]["input_schema"], "contracts/passkey-authentication-response.schema.json")
 
 @unittest.skipUnless(importlib.util.find_spec("webauthn"), "pinned dependency installed by CI")
 class DependencySmokeTests(unittest.TestCase):
