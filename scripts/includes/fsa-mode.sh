@@ -79,6 +79,13 @@ _fsa_get() {
 
 # fsa_is_managed: returns 0 (true) if this repo is in managed mode.
 fsa_is_managed() {
+  local canonical_owner="${FSA_CANONICAL_OWNER:-Interested-Deving-1896}"
+  local repository="${GITHUB_REPOSITORY:-}"
+  if [[ "$repository" == "${canonical_owner}/fork-sync-all" ]]; then
+    echo "[fsa-mode] Canonical control plane — managed mode" >&2
+    return 0
+  fi
+
   local owner="${REPO_OWNER:-${GITHUB_REPOSITORY_OWNER:-}}"
 
   # ── Check B: repo variable FSA_MANAGED ──────────────────────────────────
