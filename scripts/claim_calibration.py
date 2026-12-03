@@ -61,10 +61,28 @@ def evaluate_claim(claim: Mapping[str, Any], evidence: list[Mapping[str, Any]]) 
     elif kind in NEGATIVE_KINDS:
         if not verified:
             limitations.append("Absence claims require complete, fresh, verified evidence for the same scope.")
-        elif any(item.get("state") in {"started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"} for item in verified):
-            outcome = "understated"
-            rationale = "The negative claim omits verified positive progress in the same scope."
-        elif all(item.get("coverage") == "complete" for item in verified):
+        else:
+            progress_states = {
+                "no_work": {"started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+                "not_started": {"started", "running", "completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+                "not_completed": {"completed", "verified", "integrated", "merged", "released", "deployed", "activated"},
+                "not_verified": {"verified", "integrated", "merged", "released", "deployed", "activated"},
+                "not_integrated": {"integrated", "merged", "released", "deployed", "activated"},
+                "not_merged": {"merged", "released", "deployed", "activated"},
+                "not_deployed": {"deployed", "activated"},
+            }[kind]
+            if any(item.get("state") in progress_states for item in verified):
+                outcome = "understated"
+                rationale = "The negative claim omits verified positive progress in the same scope."
+            elif all(item.get("coverage") == "complete" for item in verified):
+                outcome = "supported"
+                rationale = "Complete, fresh, verified evidence supports the negative claim for this scope."
+            else:
+                limitations.append("Partial evidence cannot establish absence.")
+    else:
+        limitations.append("Unsupported claim kind; no generic language inference is permitted.")
+
+    if any(item.get("coverage") != "complete" for item in verified):
             outcome = "supported"
             rationale = "Complete, fresh, verified evidence supports the negative claim for this scope."
         else:
