@@ -24,12 +24,14 @@ def test_missing_evidence_is_evidence_first():
 
 
 def test_protected_action_never_self_authorizes():
-    data = {"candidate_actions": [
-        {"id": "a", "state": "ready", "evidence_state": "verified", "protected": True}
-    ]}
-    item = rc.recommend(data)["recommendations"][0]
-    assert item["category"] == "human_authorization_required"
-    assert item["authorization_decision"] == "not_evaluated"
+    for claimed_authorization in ("authorized", "approved", None):
+        data = {"candidate_actions": [{
+            "id": "a", "state": "ready", "evidence_state": "verified",
+            "protected": True, "authorization": claimed_authorization
+        }]}
+        item = rc.recommend(data)["recommendations"][0]
+        assert item["category"] == "human_authorization_required"
+        assert item["authorization_decision"] == "not_evaluated"
 
 
 def test_blockers_precede_readiness():
@@ -37,6 +39,16 @@ def test_blockers_precede_readiness():
         {"id": "a", "state": "ready", "evidence_state": "verified", "blockers": ["b"]}
     ]}
     assert rc.recommend(data)["recommendations"][0]["category"] == "blocked"
+
+
+def test_prerequisites_are_not_assumed_satisfied():
+    data = {"candidate_actions": [{
+        "id": "a", "state": "ready", "evidence_state": "verified",
+        "prerequisites": [{"id": "p", "status": "satisfied"}]
+    }]}
+    item = rc.recommend(data)["recommendations"][0]
+    assert item["category"] == "blocked"
+    assert "cannot verify" in item["reason"]
 
 
 def test_engine_never_schedules_or_dispatches():
