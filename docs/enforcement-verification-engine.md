@@ -51,6 +51,17 @@ This is a partial inventory, not a claim that all FSA writer paths have been fou
 4. Add negative tests for direct GitHub/GitLab/Gitea/Forgejo dispatch, force flags, arbitrary refs/inputs, malformed JSON, alternate API backends, workflow-side raw provider calls, and downstream propagation.
 5. Keep all uncovered paths blocked and preserve loopback-only API exposure until route-level authentication and method enforcement are implemented and tested for every enabled backend.
 
+## Coordination with writer-boundary coverage (#1352) and dispatch inventory (#1340)
+
+The repository's newer ownership decisions make the boundary explicit:
+
+- #1352 owns the canonical implementation/assurance work for writer inventory, call-graph coverage, final-boundary gate integration evidence, negative bypass coverage, and coverage reporting. It remains subordinate to #1011 and does not decide authorization.
+- #1340 owns dispatch-route inventory and provider-writer/capability distinctions. Its route map is an input to #1352's writer coverage; neither issue creates a second dispatcher or authorization authority.
+- #1326/#1327 owns the Enforcement & Verification assessment and evidence-consumption foundation. Its evaluators should consume revision-pinned writer descriptors and coverage evidence from #1352, and independent readback observations through #962/#1059/#1060. The partial source inventory in this document is a contribution to those canonical inventories, not a competing registry or claim of completeness.
+- #1240 remains the immutable plan/idempotency/execution coordinator; #1011 alone decides authorization; #962 owns lifecycle and final verification/reconciliation.
+
+The current source-level observations above must be reconciled into #1352/#1340's complete revision-pinned graph before any writer-boundary integration is attempted. Do not add a local gate API, authorization token, writer registry, execution journal, or postflight state machine to this PR.
+
 ## Independent verification protocol
 
 1. Read back postconditions through a separate read-only observation path wherever possible.
