@@ -17,13 +17,24 @@ from urllib.parse import urlparse
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
-ROOT = __file__
 SCHEMA_DEFAULT = "schemas/monorepo-manifest.schema.json"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 
 def _fail(errors: list[str], message: str) -> None:
     errors.append(message)
+
+
+def _safe_destination(value: str) -> bool:
+    if not value or value.startswith("/") or "\\" in value:
+        return False
+    parts = value.split("/")
+    if any(part in ("", ".", "..", ".git") for part in parts):
+        return False
+    if any(":" in part or any(ord(char) < 32 for char in part) for part in parts):
+        return False
+    return True
 
 
 def validate_manifest(manifest: object, schema: object) -> list[str]:
@@ -37,6 +48,7 @@ def validate_manifest(manifest: object, schema: object) -> list[str]:
         return errors
 
     project = manifest.get("project", {})
+    project_status = project.get("status") if isinstance(project, dict) else None
     if isinstance(project, dict):
         destination = project.get("destination")
         if destination and destination.count("/") != 1:
@@ -48,12 +60,15 @@ def validate_manifest(manifest: object, schema: object) -> list[str]:
 
     seen_repositories: set[str] = set()
     seen_destinations: set[str] = set()
+    approved_count = 0
     for index, source in enumerate(sources):
         if not isinstance(source, dict):
             continue
         prefix = f"individual_sources[{index}]"
         repository = source.get("repository")
         if isinstance(repository, str):
+            if not REPOSITORY_RE.fullmatch(repository):
+                _fail(errors, f"{prefix}: repository must be canonical owner/name")
             key = repository.casefold()
             if key in seen_repositories:
                 _fail(errors, f"{prefix}: duplicate repository {repository!r}")
@@ -62,6 +77,7 @@ def validate_manifest(manifest: object, schema: object) -> list[str]:
         status = source.get("status")
         destination = source.get("destination")
         if status == "approved":
+            approved_count += 1
             if not isinstance(destination, str) or not destination.strip():
                 _fail(errors, f"{prefix}: approved source requires a non-empty destination")
             if not isinstance(source.get("license"), str) or not source["license"].strip():
@@ -69,23 +85,29 @@ def validate_manifest(manifest: object, schema: object) -> list[str]:
             if not isinstance(source.get("source_commit"), str) or not SHA_RE.fullmatch(source["source_commit"]):
                 _fail(errors, f"{prefix}: approved source requires a pinned 40-character lowercase commit SHA")
             evidence = source.get("evidence")
-            if not isinstance(evidence, list) or not evidence or not all(isinstance(item, str) and item.strip() for item in evidence):
+            if not isinstance(evidence, list) or not evidence:
                 _fail(errors, f"{prefix}: approved source requires non-empty evidence references")
+            else:
+                for item in evidence:
+                    parsed = urlparse(item) if isinstance(item, str) else None
+                    if not parsed or parsed.scheme != "https" or not parsed.netloc:
+                        _fail(errors, f"{prefix}: approved-source evidence must use absolute HTTPS URLs")
+                        break
 
         if destination is not None:
-            if not isinstance(destination, str) or not destination.strip():
-                _fail(errors, f"{prefix}: destination must be a non-empty relative path or null")
-                continue
-            path = PurePosixPath(destination)
-            if path.is_absolute() or any(part in ("", ".", "..") for part in destination.split("/")):
+            if not isinstance(destination, str) or not _safe_destination(destination):
                 _fail(errors, f"{prefix}: unsafe destination path {destination!r}")
-            normalized = str(path).casefold()
+                continue
+            normalized = str(PurePosixPath(destination)).casefold()
             if normalized in seen_destinations:
                 _fail(errors, f"{prefix}: duplicate destination path {destination!r}")
             for existing in seen_destinations:
                 if normalized.startswith(existing + "/") or existing.startswith(normalized + "/"):
                     _fail(errors, f"{prefix}: destination overlaps another source path {destination!r}")
             seen_destinations.add(normalized)
+
+    if approved_count and project_status != "approved":
+        _fail(errors, "project.status must be 'approved' before any individual source can be approved")
 
     # Organization roots are inventory-only and must remain GitHub organization URLs.
     organization_sources = manifest.get("organization_sources", [])
