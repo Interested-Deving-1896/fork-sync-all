@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/fleet-migration-assessment.schema.json",
+  "title": "FSA Fleet Migration Registry Assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "capability",
+    "generated_at",
+    "source_revision",
+    "inventory_scope",
+    "assessment_state",
+    "registries",
+    "coverage",
+    "profiles",
+    "consumers",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "capability": {
+      "const": "fsa.fleet-migration.registry-assessment"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "inventory_scope": {
+      "const": "registry_only"
+    },
+    "assessment_state": {
+      "const": "partial"
+    },
+    "registries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "consumers",
+        "profiles"
+      ],
+      "properties": {
+        "consumers": {
+          "type": "string"
+        },
+        "profiles": {
+          "type": "string"
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registered_consumers",
+        "registered_profiles",
+        "target_existence_checks",
+        "target_access_checks",
+        "target_revision_checks",
+        "live_workflow_checks",
+        "credential_reference_checks",
+        "consumer_repository_writes",
+        "state_counts",
+        "limitations"
+      ],
+      "properties": {
+        "registered_consumers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registered_profiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target_existence_checks": {
+          "const": 0
+        },
+        "target_access_checks": {
+          "const": 0
+        },
+        "target_revision_checks": {
+          "const": 0
+        },
+        "live_workflow_checks": {
+          "const": 0
+        },
+        "credential_reference_checks": {
+          "const": 0
+        },
+        "consumer_repository_writes": {
+          "const": 0
+        },
+        "state_counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "include_pattern_count",
+          "exclude_pattern_count",
+          "force_update_pattern_count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "include_pattern_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exclude_pattern_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "force_update_pattern_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "consumers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "tier",
+          "profile",
+          "profile_defined",
+          "position",
+          "position_reason",
+          "delegated_to",
+          "disabled",
+          "force",
+          "skip_osp_setup",
+          "include_paths",
+          "exclude_paths",
+          "target_existence",
+          "target_access",
+          "target_revision",
+          "template_conformance",
+          "credential_reference_status",
+          "execution_path_status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tier": {
+            "enum": [
+              "protected",
+              "managed",
+              "delegated"
+            ]
+          },
+          "profile": {
+            "type": "string"
+          },
+          "profile_defined": {
+            "type": "boolean"
+          },
+          "position": {
+            "enum": [
+              "excluded",
+              "protected",
+              "delegated",
+              "assessment_pending"
+            ]
+          },
+          "position_reason": {
+            "type": "string"
+          },
+          "delegated_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "force": {
+            "type": "boolean"
+          },
+          "skip_osp_setup": {
+            "type": "boolean"
+          },
+          "include_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exclude_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "target_existence": {
+            "const": "not_checked"
+          },
+          "target_access": {
+            "const": "not_checked"
+          },
+          "target_revision": {
+            "const": "not_checked"
+          },
+          "template_conformance": {
+            "const": "not_assessed"
+          },
+          "credential_reference_status": {
+            "const": "not_assessed"
+          },
+          "execution_path_status": {
+            "const": "not_assessed"
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
