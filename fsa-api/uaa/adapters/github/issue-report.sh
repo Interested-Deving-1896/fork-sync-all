@@ -38,10 +38,11 @@ repos_result="$(curl -sf \
   -d "{\"query\":\"{ organization(login: \\\"${ORG}\\\") { repositories(first: 50, orderBy: {field: PUSHED_AT, direction: DESC}) { nodes { name } } } }\"}" \
   2>/dev/null || echo "{}")"
 
-python3 - "$repos_result" "$ORG" "$MONTH" "$SINCE" "$UNTIL" "$GH_TOKEN" << 'PYEOF'
-import json, sys, urllib.request
+UAA_GH_TOKEN="$GH_TOKEN" python3 - "$repos_result" "$ORG" "$MONTH" "$SINCE" "$UNTIL" << 'PYEOF'
+import json, os, sys, urllib.request
 
-repos_raw, org, month, since, until, token = sys.argv[1:]
+repos_raw, org, month, since, until = sys.argv[1:]
+token = os.environ.get("UAA_GH_TOKEN", "")
 data = json.loads(repos_raw)
 repos = [n['name'] for n in data.get('data',{}).get('organization',{})
          .get('repositories',{}).get('nodes',[])]
