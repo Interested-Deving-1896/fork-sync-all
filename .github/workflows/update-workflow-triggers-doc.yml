@@ -27,15 +27,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
-          token: ${{ secrets.SYNC_TOKEN }}
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
 
       - name: Install dependencies
         run: pip install pyyaml --quiet
 
       - name: Regenerate docs
         run: |
-          # generate-workflow-triggers-doc.py calls inject_triggers_index() from
-          # generate-book-pages.py and copies docs/ → DOCS/ atomically.
           python3 scripts/generate-workflow-triggers-doc.py .
 
       - name: Commit if changed
@@ -47,9 +45,6 @@ jobs:
             echo "No changes to docs — skipping commit."
           else
             git commit -m "docs(auto): regenerate workflow triggers doc [skip ci]"
-            # Retry push up to 3 times to handle concurrent auto-doc commits on main.
-            # Each attempt: try push; on rejection fetch + rebase (ours wins on
-            # conflict, both runs produce equivalent content) then try again.
             pushed=false
             for attempt in 1 2 3; do
               if git push; then
