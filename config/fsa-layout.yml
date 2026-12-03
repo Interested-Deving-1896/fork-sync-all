@@ -1,0 +1,79 @@
+# Canonical repository-layout contract owned by FSA.
+# Consumers validate against this manifest; they do not redefine its semantics.
+schema_version: "1.0"
+layout_id: "fsa.repository"
+layout_version: "1.0.0"
+authority: "Interested-Deving-1896/fork-sync-all"
+compatibility:
+  policy: "major-version"
+  unknown_components: "warning"
+  missing_required_components: "error"
+components:
+  - id: control-plane
+    path: .github/workflows
+    required: true
+    roles: [source, mirror]
+    description: FSA automation workflows and guarded orchestration
+  - id: automation
+    path: scripts
+    required: true
+    roles: [source, mirror]
+    description: First-party FSA engines and executable automation
+  - id: configuration
+    path: config
+    required: true
+    roles: [source, mirror, consumer]
+    description: Machine-readable policy, registries, and engine configuration
+  - id: contracts
+    path: schema
+    required: true
+    roles: [source, mirror, consumer]
+    description: Versioned schemas and interoperability contracts
+  - id: documentation
+    path: DOCS
+    required: true
+    roles: [source, mirror, consumer]
+    description: Human-readable architecture, operations, and contributor guidance
+  - id: api
+    path: fsa-api
+    required: false
+    roles: [source, mirror]
+    description: FSA-API and its generic UAA foundation
+  - id: registered-imports
+    path: registered-imports.json
+    required: false
+    roles: [source, mirror]
+    description: Registry of upstream repositories managed by FSA
+  - id: template-manifest
+    path: config/template-manifest.yml
+    required: false
+    roles: [source, mirror]
+    description: Canonical template profiles published to consumers
+  - id: template-consumers
+    path: config/template-consumers.yml
+    required: false
+    roles: [source, mirror]
+    description: Explicit consumer and propagation policy registry
+  - id: mirror-chain-policy
+    path: config/live-chain-manifest.json
+    required: false
+    roles: [source, mirror]
+    description: Admitted mirror namespaces and chain safety policy
+roles:
+  source:
+    description: Authoritative FSA vendor repository; owns layout contract and release.
+  mirror:
+    description: Downstream FSA instance; preserves upstream layout and reports drift.
+  consumer:
+    description: Registered import or template consumer; consumes only declared components.
+ownership:
+  layout_contract: "FSA vendor"
+  api_contract: "FSA-API"
+  import_registry: "FSA registered-imports"
+  template_policy: "FSA template-manifest and template-consumers"
+  mirror_policy: "FSA mirror-chain policy"
+safety:
+  never_write_to_protected_mirrors: true
+  never_auto_migrate_unknown_layouts: true
+  require_dry_run_for_migration: true
+  preserve_consumer_owned_files: true
