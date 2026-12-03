@@ -90,11 +90,12 @@ class Redactor:
             safe: dict[str, Any] = {}
             for key, item in value.items():
                 name = str(key)
+                safe_name = self.text(name)
                 if self.secret_name.search(name):
-                    safe[name] = self._replacement
+                    safe[safe_name] = self._replacement
                     self._counts["secret-named-fields"] = self._counts.get("secret-named-fields", 0) + 1
                 else:
-                    safe[name] = self.structured(item)
+                    safe[safe_name] = self.structured(item)
             return safe
         if value is None or isinstance(value, (bool, int, float)):
             return value
