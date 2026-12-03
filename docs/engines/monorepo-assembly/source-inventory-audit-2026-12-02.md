@@ -1,9 +1,19 @@
 # Canada Government Engine source inventory snapshot
 
-- Snapshot date: 2026-12-02
+- Snapshot date: 2026-12-03
 - Scope: public GitHub repository metadata and partial paginated organization search results
 - Purpose: discovery and triage only; not legal, privacy, security, or data-licensing approval
 - Destination: `Interested-Deving-1896/Canada-Government-Engine` (not yet created)
+
+## Federal policy references: sovereign AI compute and Canada Strong Fund
+
+The following three official federal publications have been added to the manifest as policy references. They are source links and contextual records, not repositories or blanket authorization to reproduce underlying datasets, branding, or program materials.
+
+- **Canadian Sovereign AI Compute Strategy** — Innovation, Science and Economic Development Canada: https://ised-isde.canada.ca/site/ised/en/canadian-sovereign-ai-compute-strategy. The strategy describes three coordinated pillars: mobilising private investment through the AI Compute Challenge, building public supercomputing infrastructure (including the AI Sovereign Compute Infrastructure Program), and expanding access through the AI Compute Access Fund. This is relevant to federal digital infrastructure, AI capacity, data/IP protection, domestic compute, and intergovernmental coordination. Program eligibility, funding availability, application status, and implementation details can change; link to the live official page rather than copying time-sensitive program text.
+- **Canada Strong Fund announcement** — Department of Finance Canada, April 2026: https://www.canada.ca/en/department-finance/news/2026/04/canada-strong-fund.html. This announcement describes the proposed national sovereign wealth fund, initial federal capitalisation, commercial investment approach, arm's-length governance intent, and a future retail participation product. Preserve the publication date and distinguish announcement-stage statements from subsequent legal establishment, operational status, and current retail availability.
+- **Canada Strong Fund: Technical Backgrounder** — Department of Finance Canada: https://www.canada.ca/en/department-finance/services/publications/canada-strong-fund-technical-backgrounder.html. This provides a more detailed description of mandate, co-investment and strategic-investment streams, instruments, capitalisation, governance, public reporting, and the proposed retail product. It should be treated as an explanatory policy document, not enacted legislation, formal offering documentation, or investment advice.
+- Recommended CGE location: federal policy/reference catalogue (for example, `federal/policy/`), with publisher, publication/update date, canonical URL, document type, subject tags, and last-checked date recorded in metadata. Keep the original official pages as the authoritative sources and periodically re-check them.
+- No government software, datasets, logos, or other assets have been imported as part of adding these references. The CGE remains independent and must not imply Government of Canada endorsement.
 
 ## Individually supplied repositories
 
