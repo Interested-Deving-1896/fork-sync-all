@@ -168,4 +168,13 @@ The engines are not complete until all of the following are demonstrated:
 
 ## Current implementation status
 
-Architecture and acceptance contract only. No runtime engine, schema validator, adapter, workflow gate or automated remediation is claimed implemented by this document. No repository dependencies or lockfiles have been changed. The PR must remain draft until code, tests and workflow integration are implemented and verified.
+The first implementation slice is now present on the feature branch:
+
+- A versioned JSON Schema and canonical empty pin baseline are provided.
+- The Pinned Version Engine CLI can write a separate, reviewable GitHub Actions pin proposal from an explicitly supplied full commit SHA. It does not resolve remote tags, mutate the canonical baseline, or approve its own proposal.
+- The Version Pinned Engine validates the pin-set structure and audits GitHub Actions `uses:` references for mutable refs, missing approved pins and drift.
+- Approved pins require approval metadata; proposed pins are never treated as enforcement baselines.
+- A dedicated CI workflow runs validation, audit mode and regression tests. Audit mode is advisory and does not block.
+- The initial adapter is intentionally limited to simple line-oriented GitHub Actions `uses:` declarations. It is not a general YAML parser and does not claim package-manager, transitive dependency, OCI, source checkout, artifact or deployment coverage.
+
+This is a foundation, not completion of the full engine roadmap. Strict mode is opt-in and must not be enabled for protected workflows until verified approved pins cover their action references and the parser's coverage is expanded or replaced with a complete YAML parser. No repository dependencies or lockfiles have been changed.
