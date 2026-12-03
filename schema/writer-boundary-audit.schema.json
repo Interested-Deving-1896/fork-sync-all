@@ -12,6 +12,9 @@
     "missing_scan_roots",
     "files_examined",
     "candidate_count",
+    "candidate_class_counts",
+    "trigger_hints",
+    "trigger_hint_count",
     "inventory_complete",
     "coverage_status",
     "candidates",
@@ -29,6 +32,21 @@
     "missing_scan_roots": { "type": "array", "items": { "type": "string" } },
     "files_examined": { "type": "integer", "minimum": 0 },
     "candidate_count": { "type": "integer", "minimum": 0 },
+    "candidate_class_counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "trigger_hints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "line", "trigger"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "trigger": { "enum": ["workflow_dispatch", "repository_dispatch", "workflow_run", "schedule", "push", "release", "workflow_call"] }
+        }
+      }
+    },
+    "trigger_hint_count": { "type": "integer", "minimum": 0 },
     "inventory_complete": { "const": false },
     "coverage_status": { "const": "candidate_discovery_only" },
     "candidates": {
