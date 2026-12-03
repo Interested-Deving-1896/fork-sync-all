@@ -88,3 +88,41 @@ Sites, messaging, user/session changes, deployment, upgrades, migrations,
 backups/restores, or network/firewall changes, must be separately scoped and
 authorized through FSA's existing Global Authorization Gate and operation
 lifecycle. A plan or declared capability is not authorization or execution proof.
+
+
+## Read-only REST adapter (project inspection)
+
+The next increment adds `scripts/appwrite_readonly.py`. It implements exactly one
+provider operation: `GET /v1/project`, documented by Appwrite as the project-read
+endpoint. The caller must provide a project ID and an API key whose Appwrite scope
+includes `project.read`. The adapter does not resolve `credential_ref`, read
+environment variables, or store credentials; an upstream FSA secret-handling
+integration must inject the key at invocation time.
+
+Example invocation from trusted Python code:
+
+```python
+from scripts.appwrite_readonly import inspect_project
+
+report = inspect_project(
+    endpoint="https://REGION.cloud.appwrite.io/v1",
+    project_id="PROJECT_ID",
+    api_key=approved_secret_value,
+)
+```
+
+The default endpoint policy accepts Appwrite Cloud hostnames and loopback
+development hosts. A self-hosted non-loopback host must be explicitly supplied
+through `allowed_hosts=("appwrite.example.internal",)`; the adapter never sends
+the key to an arbitrary configured host. TLS certificate verification remains
+enabled by Python's default HTTPS context. Redirects are not followed, timeouts
+are bounded to 1–30 seconds, and response bodies are capped at 1 MiB. Provider
+error bodies and headers are not copied into exceptions. Secret-like response
+fields are redacted recursively.
+
+This is a narrow read-only integration, not a full service inventory. It does
+not yet inspect Auth, Databases, Storage, Functions, Sites, Messaging, Realtime,
+Firewall, or MCP capabilities; it does not infer provider/API version from
+unverified metadata; and it does not dispatch any Appwrite MCP tool. No live
+Appwrite endpoint has been contacted by CI. API reference:
+[Appwrite Get Project](https://appwrite.io/docs/references/cloud/server-rest/project).
