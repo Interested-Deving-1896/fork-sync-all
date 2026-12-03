@@ -41,7 +41,7 @@ The example SHA is illustrative and must not be used as a real upstream pin. The
 python3 scripts/version-pin-engine.py validate
 python3 scripts/version-pin-engine.py verify --mode audit
 python3 scripts/version-pin-engine.py verify --mode strict
-python3 -m unittest tests/test_version_pin_engine.py -v
+python3 -m unittest discover -s tests -p 'test_version_pin_engine.py' -v
 ```
 
 - `audit`: emits machine-readable findings and never blocks.
