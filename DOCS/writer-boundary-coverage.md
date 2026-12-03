@@ -17,7 +17,7 @@ The tool scans these first-party roots:
 - \`scripts/\`
 - \`fsa-api/\`
 
-It emits deterministic JSON containing the source revision, examined-file count, candidate source locations, missing roots, and explicit limitations. It does not include source-line contents, inspect credential values, execute repository code, access the network, call providers, or perform writes.
+It emits deterministic JSON containing the source revision, examined-file count, candidate source locations and class counts, separately recorded workflow-trigger hints, missing roots, and explicit limitations. Trigger declarations are not counted as writer candidates: a trigger is an entry point to trace, not proof of a provider mutation. It does not include source-line contents, inspect credential values, execute repository code, access the network, call providers, or perform writes.
 
 ## Interpretation
 
