@@ -24,17 +24,14 @@ PYTHON_SUFFIXES = {".py"}
 
 
 def _files(root: Path) -> Iterable[Path]:
+    """Yield eligible paths; size exclusions are reported by resolve()."""
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
         rel = path.relative_to(root)
         if any(part in EXCLUDED_DIRS for part in rel.parts):
             continue
-        try:
-            if path.stat().st_size <= MAX_FILE_BYTES:
-                yield path
-        except OSError:
-            continue
+        yield path
 
 
 def _read(path: Path) -> str | None:
@@ -84,10 +81,23 @@ def _python_refs(path: Path, content: str) -> list[tuple[str, str]]:
 
 def resolve(root: Path) -> dict:
     root = root.resolve()
-    known = {p.relative_to(root).as_posix(): p for p in _files(root)}
+    known: dict[str, Path] = {}
+    oversized: list[str] = []
+    unreadable: list[str] = []
+    for path in _files(root):
+        rel = path.relative_to(root).as_posix()
+        try:
+            size = path.stat().st_size
+        except OSError:
+            unreadable.append(rel)
+            continue
+        if size > MAX_FILE_BYTES:
+            oversized.append(rel)
+            continue
+        known[rel] = path
+
     edges = []
     unresolved = []
-    unreadable = []
     for rel, path in known.items():
         content = _read(path)
         if content is None:
@@ -136,13 +146,14 @@ def resolve(root: Path) -> dict:
             (edges if status == "resolved" else unresolved).append(record)
 
     return {
-        "resolver_version": "1.0.0",
+        "resolver_version": "1.1.0",
         "status": "static_reference_resolution_not_runtime_call_graph",
         "root": ".",
         "files_considered": len(known),
+        "oversized_files_excluded": oversized,
         "resolved_edges": edges,
         "unresolved_references": unresolved,
-        "unreadable_files": unreadable,
+        "unreadable_files": sorted(set(unreadable)),
         "limitations": [
             "Remote GitHub reusable workflows and remote, project, component or artifact includes are not fetched.",
             "GitLab include:project/ref semantics and YAML anchors/aliases are not fully interpreted.",
