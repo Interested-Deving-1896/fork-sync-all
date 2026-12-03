@@ -19,6 +19,16 @@ set -uo pipefail
 DRY_RUN="${DRY_RUN:-false}"
 REPO_FILTER="${REPO_FILTER:-}"
 
+# Keep setup administration separate from the recurring downstream mirror identity.
+# MIRROR_TOKEN should have only Contents: write on the required OOC destinations.
+if [[ "$DRY_RUN" != "true" && "$DRY_RUN" != "1" ]]; then
+  : "${MIRROR_TOKEN:?MIRROR_TOKEN must be a separate least-privilege credential}"
+  if [[ "$MIRROR_TOKEN" == "$GH_TOKEN" ]]; then
+    echo "error: SYNC_TOKEN and MIRROR_TOKEN must be different credentials" >&2
+    exit 1
+  fi
+fi
+
 API="https://api.github.com"
 AUTH_FILE="$(mktemp "${TMPDIR:-/tmp}/fsa-gh-auth.XXXXXX")"
 chmod 600 "$AUTH_FILE"
@@ -238,7 +248,7 @@ setup_repo() {
   secret_exists=$(api_get "${API}/repos/${osp_repo}/actions/secrets" | \
     jq -r '.secrets[] | select(.name == "MIRROR_TOKEN") | .name')
   if [[ -z "$secret_exists" ]]; then
-    set_secret "$osp_repo" "MIRROR_TOKEN" "$GH_TOKEN"
+    set_secret "$osp_repo" "MIRROR_TOKEN" "$MIRROR_TOKEN"
     changed=true
   else
     echo "    secret MIRROR_TOKEN: already present"
