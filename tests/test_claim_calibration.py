@@ -9,7 +9,10 @@ spec.loader.exec_module(calibration)
 
 def evidence(state="completed", coverage="complete", fresh=True, verification="verified"):
     return {"evidence_id": "evidence:1", "scope": "repo:main", "state": state,
-            "coverage": coverage, "fresh": fresh, "verification": verification}
+            "coverage": coverage, "fresh": fresh, "verification": verification,
+            "source_id": "github:owner/repo", "source_revision": "a" * 40,
+            "observed_at": "2026-12-03T16:00:00Z", "verifier": "fsa-test-verifier/1",
+            "policy_version": "test-policy/1"}
 
 def claim(kind="completed", asserted_state="completed"):
     return {"claim_id": "claim:1", "text": "The operation completed.", "scope": "repo:main",
@@ -73,3 +76,22 @@ def test_conflicting_verified_lifecycle_states_are_inconclusive():
     earlier["evidence_id"] = "evidence:2"
     result = calibration.evaluate_claim(claim(), [later, earlier])
     assert result["finding"] == "inconclusive"
+
+def test_evidence_provenance_is_preserved_in_findings():
+    result = calibration.evaluate_claim(claim(), [evidence()])
+    provenance = result["evidence_provenance"][0]
+    assert provenance["source_revision"] == "a" * 40
+    assert provenance["verifier"] == "fsa-test-verifier/1"
+
+def test_missing_source_revision_or_verifier_is_inconclusive():
+    item = evidence()
+    item.pop("source_revision")
+    assert calibration.evaluate_claim(claim(), [item])["finding"] == "inconclusive"
+    item = evidence()
+    item.pop("verifier")
+    assert calibration.evaluate_claim(claim(), [item])["finding"] == "inconclusive"
+
+def test_blocked_state_requires_exact_evidence_not_a_nearby_state():
+    blocked = claim(kind="blocked")
+    assert calibration.evaluate_claim(blocked, [evidence(state="blocked")])["finding"] == "supported"
+    assert calibration.evaluate_claim(blocked, [evidence(state="failed")])["finding"] == "inconclusive"
