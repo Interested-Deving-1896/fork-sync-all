@@ -8,15 +8,16 @@ ENGINE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ENGINE)
 
 
+def passing_record(name="build"):
+    return {"source": "check_run", "name": name, "head_sha": "head123",
+            "status": "completed", "conclusion": "success"}
+
+
 def test_pass_requires_every_required_check_on_exact_sha():
     result = ENGINE.evaluate_required_checks(
-        "head123",
-        ["build", "lint"],
-        [
-            {"source": "check_run", "name": "build", "head_sha": "head123",
-             "status": "completed", "conclusion": "success"},
-            {"source": "status", "name": "lint", "sha": "head123", "state": "success"},
-        ],
+        "head123", ["build", "lint"],
+        [passing_record(), {"source": "status", "name": "lint",
+                            "sha": "head123", "state": "success"}],
         evaluated_at="2026-12-01T00:00:00Z",
     )
     assert result["overall"] == "passed"
@@ -25,8 +26,7 @@ def test_pass_requires_every_required_check_on_exact_sha():
 
 def test_stale_success_does_not_pass_new_head():
     result = ENGINE.evaluate_required_checks(
-        "newhead",
-        ["build"],
+        "newhead", ["build"],
         [{"source": "check_run", "name": "build", "head_sha": "oldhead",
           "status": "completed", "conclusion": "success"}],
     )
@@ -76,3 +76,38 @@ def test_empty_policy_is_inconclusive_and_invalid_sha_rejected():
         pass
     else:
         raise AssertionError("empty SHA must be rejected")
+
+
+def test_unavailable_policy_cannot_become_green():
+    result = ENGINE.evaluate_required_checks(
+        "head123", ["build"], [passing_record()], policy_available=False,
+    )
+    assert result["overall"] == "inconclusive"
+    assert result["policy_available"] is False
+
+
+def test_partial_evidence_cannot_become_green():
+    result = ENGINE.evaluate_required_checks(
+        "head123", ["build"], [passing_record()], evidence_complete=False,
+        retrieval_errors=["HTTP 503 while fetching check-runs"],
+    )
+    assert result["overall"] == "inconclusive"
+    assert result["retrieval_errors"] == ["HTTP 503 while fetching check-runs"]
+
+
+def test_unproven_pagination_cannot_become_green():
+    result = ENGINE.evaluate_required_checks(
+        "head123", ["build"], [passing_record()], pagination_complete=False,
+    )
+    assert result["overall"] == "inconclusive"
+    assert result["pagination_complete"] is False
+
+
+def test_observed_failure_remains_failure_when_retrieval_is_partial():
+    result = ENGINE.evaluate_required_checks(
+        "head123", ["build"], [{
+            "source": "check_run", "name": "build", "head_sha": "head123",
+            "status": "completed", "conclusion": "failure",
+        }], evidence_complete=False,
+    )
+    assert result["overall"] == "failed"
