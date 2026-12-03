@@ -95,3 +95,9 @@ def test_blocked_state_requires_exact_evidence_not_a_nearby_state():
     blocked = claim(kind="blocked")
     assert calibration.evaluate_claim(blocked, [evidence(state="blocked")])["finding"] == "supported"
     assert calibration.evaluate_claim(blocked, [evidence(state="failed")])["finding"] == "inconclusive"
+
+def test_mergeable_does_not_support_a_merged_claim():
+    result = calibration.evaluate_claim(
+        claim(asserted_state="merged"), [evidence(state="mergeable")]
+    )
+    assert result["finding"] == "overstated"
