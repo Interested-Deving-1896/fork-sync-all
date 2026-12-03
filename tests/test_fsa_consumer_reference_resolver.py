@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.fsa_consumer_reference_resolver import resolve
 
@@ -38,6 +39,7 @@ class ConsumerReferenceResolverTests(unittest.TestCase):
             self.assertEqual(
                 result["status"], "static_reference_resolution_not_runtime_call_graph"
             )
+            self.assertEqual(result["oversized_files_excluded"], [])
 
     def test_keeps_dynamic_and_missing_references_unresolved(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -51,6 +53,15 @@ class ConsumerReferenceResolverTests(unittest.TestCase):
             self.assertIn("dynamic_or_unresolved", statuses)
             self.assertIn("missing_local_target", statuses)
             self.assertTrue(result["limitations"])
+
+    def test_reports_oversized_files_instead_of_silently_omitting_them(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "large.txt").write_text("oversized", encoding="utf-8")
+            with patch("scripts.fsa_consumer_reference_resolver.MAX_FILE_BYTES", 1):
+                result = resolve(root)
+            self.assertEqual(result["oversized_files_excluded"], ["large.txt"])
+            self.assertEqual(result["files_considered"], 0)
 
 
 if __name__ == "__main__":
