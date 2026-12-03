@@ -129,3 +129,10 @@ def test_import_export_round_trip_is_canonical(tmp_path):
     path.write_bytes(MODULE.canonical_bytes(bundle))
     loaded = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.canonical_bytes(MODULE.validate_bundle(loaded)) == path.read_bytes()
+
+
+def test_compaction_is_deterministic_for_same_input_and_budget():
+    bundle = valid_bundle()
+    first = MODULE.compact_bundle(bundle, 1500)
+    second = MODULE.compact_bundle(bundle, 1500)
+    assert MODULE.canonical_bytes(first) == MODULE.canonical_bytes(second)
