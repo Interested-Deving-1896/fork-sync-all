@@ -28,6 +28,18 @@ for rf in route_files:
     with open(rf) as f:
         cfg = yaml.safe_load(f) or {}
     for route in cfg.get('routes', []) or []:
+        if not isinstance(route, dict):
+            raise ValueError(f'[uaa/merge-routes] route in {rf} must be an object')
+        auth_required = route.get('auth', False)
+        if not isinstance(auth_required, bool):
+            raise ValueError(f'[uaa/merge-routes] auth must be a boolean for route {route.get("path")}')
+        if auth_required:
+            print(
+                f'[uaa/merge-routes] protected route withheld until pre-handler '
+                f'authentication is verified across backends: {route.get("path")}',
+                file=sys.stderr,
+            )
+            continue
         toggle_name = route.get('toggle')
         if toggle_name:
             t = toggles.get(toggle_name, {})
