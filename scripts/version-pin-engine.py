@@ -79,12 +79,16 @@ def collect_workflow_uses(workflow_dir: Path) -> list[dict]:
             if not match:
                 continue
             value = match.group(1).rstrip(",")
+            try:
+                display_path = str(path.relative_to(ROOT))
+            except ValueError:
+                display_path = str(path)
             if "@" not in value:
-                found.append({"file": str(path.relative_to(ROOT)), "line": number,
+                found.append({"file": display_path, "line": number,
                               "uses": value, "ref": "", "target": value})
                 continue
             target, ref = value.rsplit("@", 1)
-            found.append({"file": str(path.relative_to(ROOT)), "line": number,
+            found.append({"file": display_path, "line": number,
                           "uses": value, "ref": ref, "target": target})
     return found
 
