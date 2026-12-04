@@ -20,7 +20,7 @@ The CLI accepts a JSON snapshot with `schema_version: 1`, repository identity, c
 - explicit ref-existence booleans;
 - `comparison_consistent: true`, proving comparison results match the requested SHAs;
 - non-negative `base_ahead_by` and `head_ahead_by` counts from a pinned comparison;
-- provider mergeability evidence.
+- explicit protection evidence (`protected: false` is required for a refresh plan);\n- provider mergeability evidence (`clean` or conflict-free `behind` only).
 
 An omitted or unknown value is not treated as safe. Incomplete inventory blocks every proposed refresh.
 
