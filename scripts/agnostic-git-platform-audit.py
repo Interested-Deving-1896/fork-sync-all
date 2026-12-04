@@ -8,12 +8,12 @@ from __future__ import annotations
 import argparse, hashlib, json, re, subprocess, sys
 from pathlib import Path
 
-SUFFIXES={".yml",".yaml",".sh",".bash",".py",".js",".ts",".json",".toml",".go",".rs",".rb",".php",".pl",".ps1",".md"}
+SUFFIXES={".yml",".yaml",".sh",".bash",".py",".js",".ts",".json",".toml",".go",".rs",".rb",".php",".pl",".ps1"}
 EXCLUDED={".git",".venv","venv","node_modules","vendor","dist","build","__pycache__"}
 DISPATCH={
  "github_actions":re.compile(r"/actions/workflows/[^\s\"']+/dispatches|gh\s+workflow\s+run\b",re.I),
  "gitlab_pipeline":re.compile(r"/projects/[^\s\"']+/pipeline|trigger/pipeline|glab\s+pipeline\s+run",re.I),
- "repository_dispatch":re.compile(r"repository_dispatch|/dispatches\b",re.I),
+ "repository_dispatch":re.compile(r"/dispatches\b",re.I),
 }
 MUTATIONS={
  "git_ref_write":re.compile(r"git\s+push\b|--force-with-lease|--mirror\b",re.I),
@@ -99,7 +99,7 @@ def analyze(sources, revision=None):
 def scan(root, revision=None):
  root=Path(root).resolve(); sources={}
  for path in sorted(root.rglob("*")):
-  if not path.is_file() or path.suffix.lower() not in SUFFIXES or any(p in EXCLUDED for p in path.relative_to(root).parts): continue
+  if path.is_symlink() or not path.is_file() or path.suffix.lower() not in SUFFIXES or any(p in EXCLUDED for p in path.relative_to(root).parts): continue
   try:
    if path.stat().st_size<=2_000_000: sources[path.relative_to(root).as_posix()]=path.read_text(encoding="utf-8")
   except (OSError,UnicodeDecodeError): continue
