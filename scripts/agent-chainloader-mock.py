@@ -6,7 +6,6 @@ executes shell commands. It accepts only in-memory mock adapters.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 
@@ -22,11 +21,11 @@ class ToolAdapter(Protocol):
     def invoke(self, *, tool_id: str, arguments: dict[str, Any]) -> dict[str, Any]: ...
 
 
-@dataclass
 class MockAgentAdapter:
     """Scripted responses keyed by task ID; useful for deterministic tests."""
-    responses: dict[str, list[dict[str, Any]]]
-    calls: list[tuple[str, int]] = field(default_factory=list)
+    def __init__(self, responses: dict[str, list[dict[str, Any]]]):
+        self.responses = responses
+        self.calls: list[tuple[str, int]] = []
 
     def invoke(self, *, task: dict[str, Any], attempt: int) -> dict[str, Any]:
         task_id = task["id"]
@@ -41,11 +40,11 @@ class MockAgentAdapter:
         return dict(response)
 
 
-@dataclass
 class MockToolAdapter:
     """Returns configured values and records calls; has no external side effects."""
-    responses: dict[str, dict[str, Any]]
-    calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    def __init__(self, responses: dict[str, dict[str, Any]]):
+        self.responses = responses
+        self.calls: list[tuple[str, dict[str, Any]]] = []
 
     def invoke(self, *, tool_id: str, arguments: dict[str, Any]) -> dict[str, Any]:
         self.calls.append((tool_id, dict(arguments)))
