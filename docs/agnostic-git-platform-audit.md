@@ -17,7 +17,7 @@ Implements the first static inventory and remediation-planning foundation for FS
 python3 scripts/agnostic-git-platform-audit.py --root . --output /tmp/fsa-platform-audit.json
 ```
 
-Use `--revision` to pin an exported source tree. Otherwise only Git HEAD metadata is read. Report contract: `schemas/agnostic-git-platform-audit.schema.json`.
+In a Git checkout, the scanner reads tracked files only, records HEAD, and marks the revision verified only when the worktree is clean; an explicit `--revision` must match HEAD. In an exported tree, `--revision` is provenance supplied by the caller and is not independently verified. Untracked files are not included in Git-checkout scans. Report contract: `schemas/agnostic-git-platform-audit.schema.json`.
 
 ## Limitations and ownership
 
