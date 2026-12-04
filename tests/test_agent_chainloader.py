@@ -64,3 +64,9 @@ def test_rejects_secrets_and_duplicate_ids():
 def test_example_plan():
  p=json.loads((ROOT/"examples/agent-chainloader/read-only-fanout.json").read_text())
  assert MODULE.validate_plan(p)["waves"]==[["root-audit"],["inspect-repository","inspect-workflows"]]
+
+def test_rejects_unregistered_grants_and_bearer_token_values():
+ p=base_plan(); p["tasks"][0]["allowed_tools"].append("unregistered.tool")
+ with pytest.raises(MODULE.PlanError,match="grants an unregistered tool"): MODULE.validate_plan(p)
+ p=base_plan(); p["metadata"]="Bearer abcdefghijklmnopqrstuvwxyz123456"
+ with pytest.raises(MODULE.PlanError,match="credential-like value"): MODULE.validate_plan(p)
