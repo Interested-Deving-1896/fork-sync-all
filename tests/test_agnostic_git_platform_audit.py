@@ -72,3 +72,15 @@ def test_git_scan_is_revision_bound_and_excludes_untracked_files(tmp_path):
  assert [x["path"] for x in dirty["files"]]==["tracked.py"]
  with pytest.raises(ValueError,match="must match"):
   module.scan(tmp_path,"b"*40)
+
+def test_oversized_tracked_text_file_is_reported_as_skipped(tmp_path):
+ import subprocess
+ subprocess.run(["git","init",str(tmp_path)],check=True,capture_output=True)
+ subprocess.run(["git","-C",str(tmp_path),"config","user.email","audit@example.invalid"],check=True)
+ subprocess.run(["git","-C",str(tmp_path),"config","user.name","Audit Test"],check=True)
+ huge=tmp_path/"large.py"; huge.write_text("x"*2_000_001)
+ subprocess.run(["git","-C",str(tmp_path),"add","large.py"],check=True)
+ subprocess.run(["git","-C",str(tmp_path),"commit","-m","large fixture"],check=True,capture_output=True)
+ report=module.scan(tmp_path)
+ assert report["coverage"]["files_skipped"]==1
+ assert report["skipped_files"]==[{"path":"large.py","reason":"file_size_limit"}]
