@@ -43,7 +43,7 @@ def workflow_events(text):
     if m: events.add(m.group(1))
  if re.search(r"(?m)^['\"]on['\"]\s*:",text): events.add("quoted_on_unparsed")
  return sorted(events)
-def analyze(sources, revision=None):
+def analyze(sources, revision=None, revision_verified=False, working_tree_clean=None, file_selection="provided_source_mapping"):
  records=[]; edges=set(); dynamic=[]
  for path,text in sorted(sources.items()):
   wf=path.startswith(".github/workflows/") and path.endswith((".yml",".yaml"))
@@ -82,7 +82,7 @@ def analyze(sources, revision=None):
   "Detected lines are candidates, not proof of reachability; this scan does not prove complete call-graph coverage."
  ]
  return {"schema_version":1,"engine":{"id":"agnostic-git-platform-audit-resolve","version":"0.1.0","mode":"static_read_only"},
-  "source":{"revision":revision or "unknown","revision_verified":bool(revision)},
+  "source":{"revision":revision or "unknown","revision_verified":bool(revision_verified),"working_tree_clean":working_tree_clean,"file_selection":file_selection},
   "safety":{"read_only":True,"executed_repository_code":False,"provider_requests":0,"credential_values_read":False,"mutations_performed":0},
   "status":"incomplete_static_inventory",
   "coverage":{"files_scanned":len(records),"workflow_files":sum(r["kind"]=="workflow" for r in records),
@@ -97,18 +97,28 @@ def analyze(sources, revision=None):
   "remediation_plan":plan,"remediation_execution":"none"}
 
 def scan(root, revision=None):
- root=Path(root).resolve(); sources={}
- for path in sorted(root.rglob("*")):
-  if path.is_symlink() or not path.is_file() or path.suffix.lower() not in SUFFIXES or any(p in EXCLUDED for p in path.relative_to(root).parts): continue
+ root=Path(root).resolve()
+ try:
+  head=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
+  if not re.fullmatch(r"[0-9a-f]{40,64}",head): raise ValueError("Git returned an invalid HEAD revision")
+  if revision and revision!=head: raise ValueError("--revision must match the checked-out Git HEAD")
+  status=subprocess.run(["git","-C",str(root),"status","--porcelain","--untracked-files=all"],check=True,capture_output=True,text=True,timeout=10).stdout
+  clean=not bool(status.strip())
+  tracked=subprocess.run(["git","-C",str(root),"ls-files","-z"],check=True,capture_output=True,timeout=10).stdout
+  names=[Path(value.decode("utf-8","surrogateescape")) for value in tracked.split(b"\0") if value]
+  selected=head; verified=clean; selection="tracked_git_files"
+ except (OSError,subprocess.SubprocessError):
+  head=None; clean=None; verified=False; selected=revision if revision and re.fullmatch(r"[0-9a-f]{40,64}",revision) else None
+  names=[p.relative_to(root) for p in sorted(root.rglob("*")) if p.is_file()]
+  selection="filesystem_export_unverified"
+ sources={}
+ for relative in names:
+  path=root/relative
+  if path.is_symlink() or not path.is_file() or path.suffix.lower() not in SUFFIXES or any(p in EXCLUDED for p in relative.parts): continue
   try:
-   if path.stat().st_size<=2_000_000: sources[path.relative_to(root).as_posix()]=path.read_text(encoding="utf-8")
+   if path.stat().st_size<=2_000_000: sources[relative.as_posix()]=path.read_text(encoding="utf-8")
   except (OSError,UnicodeDecodeError): continue
- if revision is None:
-  try: revision=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
-  except (OSError,subprocess.SubprocessError): revision=None
- if revision and not re.fullmatch(r"[0-9a-f]{40,64}",revision): revision=None
- return analyze(sources,revision)
-
+ return analyze(sources,selected,verified,clean,selection)
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument("--root",type=Path,default=Path.cwd())
