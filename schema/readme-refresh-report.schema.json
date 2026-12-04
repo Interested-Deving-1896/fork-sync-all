@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/readme-refresh-report.schema.json",
+  "title": "FSA Readme Refresh Audit Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository_revision", "mode", "status", "coverage", "documents", "checks", "findings", "actions", "execution"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "repository_revision": {"type": "string", "minLength": 1},
+    "mode": {"const": "audit"},
+    "status": {"enum": ["clear_within_scope", "review_required"]},
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "tracked_paths_seen", "documentation_files_seen", "limitations"],
+      "properties": {
+        "status": {"const": "complete_for_git_index_scope"},
+        "tracked_paths_seen": {"type": "integer", "minimum": 0},
+        "documentation_files_seen": {"type": "integer", "minimum": 0},
+        "limitations": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "documents": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "checks": {"type": "array", "items": {"type": "object", "required": ["name", "status", "exit_code"], "properties": {"name": {"type": "string"}, "status": {"enum": ["passed", "failed", "unavailable", "error"]}, "exit_code": {"type": ["integer", "null"]}, "detail": {"type": "string"}}}},
+    "findings": {"type": "array", "items": {"type": "object", "required": ["code", "severity", "path", "message"], "properties": {"code": {"type": "string"}, "severity": {"enum": ["error", "warning"]}, "path": {"type": "string"}, "message": {"type": "string"}}}},
+    "actions": {"type": "array", "items": {"type": "object", "required": ["action", "path", "finding_code"], "properties": {"action": {"const": "review_finding"}, "path": {"type": "string"}, "finding_code": {"type": "string"}}}},
+    "execution": {"type": "object", "additionalProperties": false, "required": ["network_accessed", "repository_content_mutated", "report_file_written", "provider_write"], "properties": {"network_accessed": {"const": false}, "repository_content_mutated": {"const": false}, "report_file_written": {"type": "boolean"}, "provider_write": {"const": false}}}
+  }
+}
