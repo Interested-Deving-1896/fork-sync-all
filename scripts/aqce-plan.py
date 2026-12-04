@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Deterministic, offline-only AQCE request planner.
 
-This module intentionally has no provider SDK, network, credential, or execution
-integration. A plan is descriptive evidence, never an authorization or job.
+No provider SDK, network, credential, or execution integration is present.
+A plan is descriptive evidence, never an authorization or quantum job.
 """
 from __future__ import annotations
 
@@ -55,22 +55,29 @@ def plan(request: dict[str, Any]) -> dict[str, Any]:
         errors.append("backend_capabilities_must_be_string_array")
         capabilities = []
 
+    features = circuit.get("features", [])
+    if not isinstance(features, list) or any(not isinstance(x, str) for x in features):
+        errors.append("circuit_features_must_be_string_array")
+        features = []
+    required = set(REQUIRED_CAPABILITIES.get(fmt, set())) | set(features)
+    missing = sorted(required - set(capabilities))
+
     shots = request.get("shots")
     if shots is not None and (not isinstance(shots, int) or isinstance(shots, bool) or shots < 1):
         errors.append("shots_must_be_positive_integer")
     seed = request.get("seed")
     if seed is not None and (not isinstance(seed, int) or isinstance(seed, bool) or seed < 0):
         errors.append("seed_must_be_nonnegative_integer")
+    cost_limit = request.get("cost_limit")
+    if cost_limit is not None and (not isinstance(cost_limit, (int, float)) or
+                                   isinstance(cost_limit, bool) or cost_limit < 0):
+        errors.append("cost_limit_must_be_nonnegative_number")
 
-    required = REQUIRED_CAPABILITIES.get(fmt, set())
-    missing = sorted(required - set(capabilities))
     if missing:
         errors.append("backend_missing_required_capabilities:" + ",".join(missing))
-
-    # Remote provider access is intentionally not part of the offline slice.
     if kind in {"provider", "annealer"}:
         errors.append("remote_execution_disabled_by_policy")
-    if request.get("credential_ref") is not None:
+    if "credential_ref" in request:
         errors.append("credential_references_not_consumed_by_offline_planner")
 
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
