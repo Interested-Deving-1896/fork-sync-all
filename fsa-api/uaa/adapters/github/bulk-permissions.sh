@@ -17,10 +17,11 @@ body="$(request_body)"
 tmp="$(mktemp)"
 echo "$body" > "$tmp"
 
-python3 - "$tmp" "$GH_TOKEN" << 'PYEOF'
+UAA_GH_TOKEN="$GH_TOKEN" python3 - "$tmp" << 'PYEOF'
 import json, sys, os, urllib.request, urllib.error
 
-tmp_file, token = sys.argv[1], sys.argv[2]
+tmp_file = sys.argv[1]
+token = os.environ.get("UAA_GH_TOKEN", "")
 with open(tmp_file) as f:
     req = json.load(f)
 os.unlink(tmp_file)

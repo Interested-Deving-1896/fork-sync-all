@@ -96,7 +96,7 @@ bash cli/uaa.sh --server http://localhost:8080 os info
 
 ### Call a write endpoint
 
-Routes marked `auth: true` in `config/routes.yml` are intended to be protected by the configured bearer token. For example, the filesystem write route is a POST endpoint:
+Routes marked `auth: true` in `config/routes.yml` are currently withheld from every HTTP backend until verified pre-handler authentication middleware is implemented and tested. For example, the filesystem write route is a POST endpoint:
 
 ~~~bash
 curl -X POST http://localhost:8080/api/filesystem/write \
@@ -136,7 +136,7 @@ Or use flags for common server options:
 bash server/start.sh --port 9090 --host 127.0.0.1 --backend shell2http
 ~~~
 
-When using protected routes, configure `UAA_AUTH` in the server environment and send the matching value as an `Authorization: Bearer …` header. Keep the token private; do not commit secrets to the repository or place them in public logs. Authentication behavior is defined by each route and adapter, so review `config/routes.yml` before exposing the service.
+Setting `UAA_AUTH` does not enable protected HTTP routes: they remain unregistered until the server can enforce authentication before every backend handler. The shared adapter `auth_check` now fails closed when its configured token is absent, too short, too long, or does not match. Keep tokens outside source, arguments, workflow inputs, and logs. The HTTP server remains loopback-only, and the CLI/local adapter path is separate from HTTP authentication.
 
 ### Route manifest
 

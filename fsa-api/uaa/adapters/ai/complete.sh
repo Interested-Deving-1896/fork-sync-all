@@ -15,15 +15,13 @@ body="$(request_body)"
 tmp="$(mktemp)"
 echo "$body" > "$tmp"
 
-python3 - "$tmp" \
-  "${GITHUB_TOKEN:-}" \
-  "${OPENAI_API_KEY:-}" \
-  "${ANTHROPIC_API_KEY:-}" << 'PYEOF'
+python3 - "$tmp" << 'PYEOF'
 import json, sys, os, urllib.request, urllib.error
 
 tmp_file = sys.argv[1]
-gh_token, openai_key, anthropic_key = sys.argv[2], sys.argv[3], sys.argv[4]
-
+gh_token = os.environ.get("GITHUB_TOKEN", "")
+openai_key = os.environ.get("OPENAI_API_KEY", "")
+anthropic_key = os.environ.get("ANTHROPIC_API_KEY", "")
 with open(tmp_file) as f:
     req = json.load(f)
 os.unlink(tmp_file)
@@ -103,5 +101,5 @@ except urllib.error.HTTPError as e:
         err = {"message": str(e)}
     print(json.dumps({"error": err.get('message', str(e)), "code": e.code}))
 except Exception as e:
-    print(json.dumps({"error": str(e)}))
+    print(json.dumps({"error": "provider request failed", "type": type(e).__name__}))
 PYEOF

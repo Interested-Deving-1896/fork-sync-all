@@ -33,10 +33,11 @@ GH_TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
 # Ask LLM to translate natural language → shell command
 SYSTEM_PROMPT="You are a shell command generator. The user describes what they want to do in natural language. Respond with ONLY the shell command, no explanation, no markdown, no backticks. The command must be safe, non-destructive by default, and work on Linux/macOS bash."
 
-SHELL_CMD="$(python3 - "$GH_TOKEN" "$MODEL" "$NL_COMMAND" "$SYSTEM_PROMPT" << 'PYEOF'
-import json, sys, urllib.request
+SHELL_CMD="$(UAA_GH_TOKEN="$GH_TOKEN" python3 - "$MODEL" "$NL_COMMAND" "$SYSTEM_PROMPT" << 'PYEOF'
+import json, os, sys, urllib.request
 
-token, model, prompt, system = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+token = os.environ.get("UAA_GH_TOKEN", "")
+model, prompt, system = sys.argv[1], sys.argv[2], sys.argv[3]
 payload = json.dumps({
     "model": model,
     "messages": [
@@ -55,7 +56,7 @@ try:
         result = json.load(r)
     print(result['choices'][0]['message']['content'].strip())
 except Exception as e:
-    print(f"ERROR:{e}", file=sys.stderr)
+    print(f"ERROR:{type(e).__name__}", file=sys.stderr)
     sys.exit(1)
 PYEOF
 )"

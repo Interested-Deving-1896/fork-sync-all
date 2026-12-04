@@ -18,6 +18,43 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/log.sh"
 # UAA_BACKEND is set by server/start.sh; default to shell2http format
 UAA_BACKEND="${UAA_BACKEND:-shell2http}"
 
+# curl wrapper: keep authentication header values out of process arguments.
+curl() {
+  local -a _uaa_args=() _uaa_files=()
+  local _arg _header _name _lower _file _status=0 _clean_header
+  while (($#)); do
+    _arg="$1"
+    shift
+    if [[ "$_arg" == "-H" || "$_arg" == "--header" ]]; then
+      if (($# == 0)); then _uaa_args+=("$_arg"); break; fi
+      _header="$1"
+      shift
+      _name="${_header%%:*}"
+      _lower="${_name,,}"
+      case "$_lower" in
+        authorization|proxy-authorization|x-api-key|x-auth-token|x-access-token|private-token)
+          _clean_header="$(printf '%s' "$_header" | LC_ALL=C tr -d '[:cntrl:]')"
+          if [[ "$_header" != "$_clean_header" || ${#_header} -gt 8192 ]]; then
+            echo "uaa: refusing malformed authentication header" >&2
+            return 2
+          fi
+          _file="$(mktemp "${TMPDIR:-/tmp}/uaa-auth-header.XXXXXX")" || return 2
+          chmod 600 "$_file" || { rm -f -- "$_file"; return 2; }
+          if ! printf '%s' "$_header" > "$_file"; then rm -f -- "$_file"; return 2; fi
+          _uaa_files+=("$_file")
+          _uaa_args+=("$_arg" "@$_file")
+          ;;
+        *) _uaa_args+=("$_arg" "$_header") ;;
+      esac
+    else
+      _uaa_args+=("$_arg")
+    fi
+  done
+  command curl "${_uaa_args[@]}" || _status=$?
+  if ((${#_uaa_files[@]})); then rm -f -- "${_uaa_files[@]}"; fi
+  return "$_status"
+}
+
 # respond_json STATUS BODY
 respond_json() {
   local status="${1:-200}" body="${2:-}"
@@ -64,16 +101,27 @@ _emit_response() {
   esac
 }
 
-# auth_check — validate bearer token if UAA_AUTH is set
-# Returns 0 if auth passes, exits 401 if it fails.
+# auth_check — fail-closed bearer/API-key check for direct adapter entry points.
+# HTTP routes marked auth: true remain withheld until server middleware is verified.
 auth_check() {
-  [[ -z "${UAA_AUTH:-}" ]] && return 0
+  local configured="${UAA_AUTH:-}"
+  if [[ ${#configured} -lt 32 || ${#configured} -gt 4096 ]]; then
+    respond_error 503 "protected operation unavailable: authentication is not securely configured"
+    exit 0
+  fi
   local provided="${HTTP_AUTHORIZATION:-${HTTP_X_API_KEY:-}}"
-  provided="${provided#Bearer }"
-  if [[ "$provided" != "$UAA_AUTH" ]]; then
+  if [[ "$provided" == "Bearer "* ]]; then provided="${provided#Bearer }"; fi
+  if [[ -z "$provided" || ${#provided} -gt 4096 ]]; then
     respond_error 401 "unauthorized"
     exit 0
   fi
+  if UAA_EXPECTED="$configured" UAA_PROVIDED="$provided" python3 - <<'PYEOF'
+import hmac, os, sys
+sys.exit(0 if hmac.compare_digest(os.environ.get("UAA_EXPECTED", ""), os.environ.get("UAA_PROVIDED", "")) else 1)
+PYEOF
+  then return 0; fi
+  respond_error 401 "unauthorized"
+  exit 0
 }
 
 # json_field KEY JSON — extract a field from a JSON string
