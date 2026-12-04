@@ -49,7 +49,7 @@ fields.
   inspected backend adapter or the manifest is structurally invalid.
 - `no_declared_requirements`: no auth/method requirement was declared for
   the scanned routes. This is not proof that the backend is secure.
-- `unknown_backend_hold` / `invalid_input_hold`: fail-closed result.
+- `unknown_backend_hold` / `invalid_input_hold`: fail-closed result. Missing or empty\n  route collections and malformed auth/method field types are invalid input.
 
 The output field `startup_allowed_for_declared_contract` is an advisory
 static result only. It is not wired into `server/start.sh` and cannot block
