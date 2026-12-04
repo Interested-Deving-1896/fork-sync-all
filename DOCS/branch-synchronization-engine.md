@@ -13,7 +13,7 @@ The initial engine foundation is intentionally read-only. It does not invoke pro
 
 ## Input contract
 
-The CLI accepts a JSON snapshot with `schema_version: 1`, repository identity, completeness evidence, and a `pull_requests` array. Each PR record must include:
+The CLI accepts a JSON snapshot with `schema_version: 1`, repository identity, completeness evidence, and a `pull_requests` array. The input contract is published in `schemas/branch-sync-snapshot.schema.json`. Each PR record must include:
 
 - positive unique PR number and open/draft state;
 - base/head repository identity, branch ref, and exact SHA;
