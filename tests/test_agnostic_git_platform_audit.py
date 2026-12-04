@@ -43,3 +43,11 @@ def test_empty_inventory_is_explicitly_incomplete():
 def test_nested_workflow_dispatch_inputs_are_not_reported_as_events():
  report=module.analyze({".github/workflows/x.yml":"on:\n  workflow_dispatch:\n    inputs:\n      mode:\n        required: true\n  schedule:\n    - cron: '0 1 * * *'\njobs:\n  test: {}\n"})
  assert report["files"][0]["events"]==["schedule","workflow_dispatch"]
+
+def test_output_path_cannot_write_into_scanned_repository():
+ import subprocess, sys, tempfile
+ from pathlib import Path
+ root=Path(tempfile.mkdtemp())
+ result=subprocess.run([sys.executable,str(SCRIPT),"--root",str(root),"--output",str(root/"report.json")],capture_output=True,text=True)
+ assert result.returncode != 0
+ assert "outside the scanned repository root" in result.stderr
