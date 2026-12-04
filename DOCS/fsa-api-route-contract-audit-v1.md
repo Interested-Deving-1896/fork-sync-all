@@ -3,9 +3,9 @@
 ## Purpose
 
 `scripts/fsa_api_route_contract_audit.py` is an offline static check of route
-manifest requirements against the currently inspected FSA backend wiring. It
-does not start a server, make provider requests, read credentials, or certify
-a deployed service.
+manifest requirements against the inspected FSA backend wiring. It does not
+start a server, make provider requests, read credentials, or certify a
+deployed service.
 
 ## Usage
 
@@ -50,24 +50,24 @@ duplicate path/method pairs, malformed route records, missing path/script
 fields, and backend-specific script paths that are missing or escape the
 configured script root.
 
-## Backend script-root resolution
+## Backend script-root normalization
 
-The audit models the path roots visible in the current FSA server code:
+The merged FSA server uses `fsa-api/` as the common script root for all
+backends. UAA manifest paths are relative to `fsa-api/uaa/`, so
+`fsa-api/server/fsa-start.sh` now prefixes those UAA paths with `uaa/`
+before merging. FSA paths such as `core/adapters/workflows/run.sh` and
+consumer paths such as `consumer/adapters/meta/health.sh` remain relative
+to `fsa-api/`.
 
-| Backend | Current script root | Source |
-|---|---|---|
-| shell2http | `fsa-api/` | `fsa-start.sh` exports `REPO_ROOT=FSA_API_ROOT`; `routes_to_shell2http_args` joins it with each route script |
-| webhook | `fsa-api/` | `fsa-start.sh` exports `REPO_ROOT=FSA_API_ROOT`; `routes_to_hooks_json` joins it with each route script |
-| CGI | `fsa-api/uaa/` | `deploy-cgi.sh` computes `REPO_ROOT` as the parent of its `server/` directory |
+The CGI deployer now accepts an explicit third `SCRIPT_ROOT` argument.
+The merged FSA server passes `FSA_API_ROOT`; standalone UAA startup omits
+that argument and retains the previous UAA-local default. This keeps the
+standalone UAA route contract separate from the merged FSA route contract.
 
-The UAA manifest uses paths such as `adapters/meta/health.sh`, which exist
-under `fsa-api/uaa/`; the FSA manifest uses paths such as
-`core/adapters/workflows/run.sh`, which exist under `fsa-api/`. The merged
-server currently passes both sets through one backend root. Static path
-resolution therefore reports the UAA entries missing for shell2http/webhook
-and the FSA entries missing for CGI. This is a source-level path-resolution
-mismatch; it is not a live server test. Keep the loopback-only guard in place
-until route roots are unified and all backend paths are verified.
+The auditor models this normalization and checks that every merged route
+script resolves beneath `fsa-api/` for shell2http, webhook and CGI. A
+successful path check proves only that a file exists beneath the root; it
+does not prove execution, permissions or runtime reachability.
 
 ## Interpretation
 
@@ -89,14 +89,11 @@ or authorize a live server. Do not use it as an authorization decision.
 - The tool is read-only with respect to repository/provider state.
 - It does not verify a real bearer token, compare secrets, test HTTP methods,
   inspect reverse proxies, or discover deployed listeners.
-- Script-path `exists` proves only that a file resolves beneath the selected
-  root; it does not prove executability, permissions, call reachability or
-  runtime use.
 - Backend profiles can become stale if adapter code changes; update the
   profiles and deterministic tests together after a reviewed source audit.
 - The loopback-only guard in `fsa-api/uaa/server/start.sh` must remain in
   place until each backend has independently verified, fail-closed
-  authentication, method enforcement and script-path resolution.
+  authentication and method enforcement.
 - This tool introduces no dispatcher, credential store, authorization gate,
   or policy authority. #1011 remains the sole global authorization gate and
   #1136 remains the sole workflow dispatch authority.
