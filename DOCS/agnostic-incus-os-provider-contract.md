@@ -120,3 +120,14 @@ Before extracting code from any source repository, record its immutable commit, 
 ## Current status
 
 This document defines the architecture and implementation contract. It does not claim that all operating systems, image formats or BDFS environment engines are already implemented. Current executable support must be derived from repository code, declared capabilities and passing conformance tests.
+
+## Versioned target-descriptor contract
+
+IES owns the normative versioned target descriptor schema and its
+provider-neutral conformance validator. The first schema is
+schemas/agnostic-incus-target.schema.json in
+Interested-Deving-1896/Incus-Engine-Subsystem. FSA must bind each submitted
+descriptor to the immutable repository commit, workflow/job identity and
+source digest, then pass it unchanged to BDFS/AIE. FSA must not fork the
+schema or infer support from labels, runner architecture or host runtime
+presence. Unsupported schema versions and missing provenance fail closed.
