@@ -21,8 +21,7 @@ class AqcePlanTests(unittest.TestCase):
     def test_mock_plan_is_deterministic_and_never_executes(self):
         req = self.request()
         first = aqce.plan(req)
-        second = aqce.plan(req)
-        self.assertEqual(first, second)
+        self.assertEqual(first, aqce.plan(req))
         self.assertEqual(first["status"], "planned")
         self.assertEqual(first["execution"], "none")
         self.assertIsNone(first["result"])
@@ -41,6 +40,13 @@ class AqcePlanTests(unittest.TestCase):
         self.assertTrue(any("backend_missing_required_capabilities" in e
                             for e in result["errors"]))
 
+    def test_unknown_feature_fails_closed(self):
+        req = self.request()
+        req["circuit"]["features"] = ["dynamic-circuit"]
+        result = aqce.plan(req)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("dynamic-circuit", result["missing_capabilities"])
+
     def test_credentials_are_not_consumed(self):
         req = self.request()
         req["credential_ref"] = "secret://not-used"
@@ -48,6 +54,11 @@ class AqcePlanTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertIn("credential_references_not_consumed_by_offline_planner",
                       result["errors"])
+
+    def test_invalid_shots_are_blocked(self):
+        req = self.request()
+        req["shots"] = 0
+        self.assertIn("shots_must_be_positive_integer", aqce.plan(req)["errors"])
 
     def test_source_is_hashed_not_echoed(self):
         result = aqce.plan(self.request())
