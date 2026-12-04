@@ -203,6 +203,37 @@ jobs:
       - name: Check guards, quota-costs names, workflow_run refs, GitLab CI script refs
         run: python3 scripts/validate-workflow-guards.py
 
+      - name: Generate read-only writer candidate inventory
+        env:
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          python3 scripts/audit-writer-boundaries.py --format json > writer-candidate-inventory.json
+          python3 - <<'PY'
+          import json, os, sys
+          with open("writer-candidate-inventory.json", encoding="utf-8") as stream:
+              report = json.load(stream)
+          if report.get("schema_version") != "writer-candidate-inventory-v1":
+              sys.exit("Unexpected writer inventory schema")
+          if report.get("repository_revision") != os.environ["EXPECTED_REVISION"]:
+              sys.exit("Writer inventory is not pinned to the checked-out revision")
+          if report.get("inventory_complete") is not False:
+              sys.exit("Candidate scanner must never claim complete inventory")
+          if report.get("authorization_conclusion") != "none":
+              sys.exit("Candidate scanner must not produce authorization conclusions")
+          print("Writer candidate inventory: "
+                f"{report['finding_count']} candidates across "
+                f"{report['scanned_file_count']} source files "
+                "(discovery evidence only; not authorization or coverage proof)")
+          PY
+
+      - name: Upload writer candidate inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
+        with:
+          name: writer-candidate-inventory
+          path: writer-candidate-inventory.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Write summary
         if: always()
         env:
