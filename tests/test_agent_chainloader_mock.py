@@ -23,7 +23,7 @@ def plan():
             "root": {"enabled": True, "verified": True, "capabilities": ["delegate"]},
             "worker": {"enabled": True, "verified": True, "capabilities": []},
         },
-        "tools": {},
+        "tools": {"metadata.read": {"enabled": True, "risk": "read-only"}},
         "tasks": [
             {"id": "root", "agent_id": "root", "tools": [], "allowed_tools": ["metadata.read"]},
             {"id": "child", "agent_id": "worker", "parent_task_id": "root", "tools": [], "allowed_tools": []},
