@@ -32,7 +32,6 @@ on:
       - '.ona/**'
       - 'config/readme-subsystem*.json'
       - 'config/template-consumers.yml'
-      - 'config/template-manifest.yml'
       - 'readme-subsystem/**'
       - 'schema/readme-subsystem.schema.json'
       - 'scripts/check-markdown-links.py'

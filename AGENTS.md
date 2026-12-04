@@ -659,26 +659,27 @@ prevents overwriting a consumer's existing `DOCS/` content on subsequent syncs.
 
 ### Devcontainer template propagation
 
-`devcontainer.template.json` and `automations.template.yaml` are propagated to
-consumer repos via source:dest remaps in `config/template-manifest.yml`. Both
-are scaffold-only — skipped if the destination already exists in the consumer.
+Only `devcontainer.template.json` is propagated to consumer repositories via
+the source:destination remap in `config/template-manifest.yml`. It is
+scaffold-only — skipped if the destination already exists in the consumer.
 
 ```yaml
 include:
   - .devcontainer/devcontainer.template.json:.devcontainer/devcontainer.json
-  - .devcontainer/automations.template.yaml:.ona/automations.yaml
 ```
 
-These entries are present in the `infra-core`, `upstream-sync`, `standalone`,
-and `shell-tools` profiles. The `.devcontainer/` directory is otherwise excluded
-from template sync (it contains fork-sync-all-specific config that consumers
-should not receive).
+The `automations.template.yaml` file is retained as a legacy Ona compatibility
+reference for source-history and migration review; it is no longer included in
+consumer template profiles. Existing consumer `.ona/automations.yaml` files
+are not deleted by template sync and require per-repository review. The
+`.devcontainer/` directory is otherwise excluded from template sync except
+for the provider-neutral Dev Container scaffold.
 
 **Workspace/template rule**: the consumer Dev Container scaffold is intentionally
-smaller than Fork-Sync-All's live multi-runtime workspace. Consumer automation
-remains in `automations.template.yaml`; the Fork-Sync-All workspace uses
-`.ona/config.yaml`. Keep consumer-only changes in the templates and run
-`python3 scripts/devcontainer-validate.py` after updating either surface.
+smaller than Fork-Sync-All's live multi-runtime workspace. Do not reintroduce
+Ona-specific automation propagation. Keep consumer-only changes in their own
+repositories and run `python3 scripts/devcontainer-validate.py` after updating
+the retained template or Dev Container scaffold.
 
 ### Devcontainer feature — `git-platform-clis`
 
