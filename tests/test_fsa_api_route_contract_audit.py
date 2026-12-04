@@ -197,6 +197,15 @@ class ApiRouteContractAuditTests(unittest.TestCase):
         )
         self.assertIn("webhook_hook_id_collision", report["routes"][1]["errors"])
 
+
+    def test_cgi_deployer_preflights_before_filesystem_mutation(self):
+        root = Path(__file__).resolve().parents[1]
+        deployer = (root / "fsa-api/uaa/server/deploy-cgi.sh").read_text(encoding="utf-8")
+        self.assertIn("cgi_name collision", deployer)
+        self.assertIn("os.path.commonpath", deployer)
+        self.assertIn("refusing CGI deployment", deployer)
+        self.assertLess(deployer.index("if errors:"), deployer.index("os.makedirs(cgi_dir"))
+
     def test_repository_route_manifests_are_not_mistaken_for_clean_contracts(self):
         root = Path(__file__).resolve().parents[1]
         manifests = [
@@ -221,6 +230,12 @@ class ApiRouteContractAuditTests(unittest.TestCase):
                     if route["script_path_status"] != "exists"
                 ]
                 self.assertEqual(unresolved, [])
+                if backend == "cgi":
+                    collisions = [
+                        route for route in report["routes"]
+                        if "cgi_name_collision" in route["errors"]
+                    ]
+                    self.assertGreater(len(collisions), 0)
 
 
 if __name__ == "__main__":
