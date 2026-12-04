@@ -1,4 +1,4 @@
-# FSA API Route Contract Audit v1
+# FSA API Route Contract Audit v1.1
 
 ## Purpose
 
@@ -96,7 +96,7 @@ start Apache or modify a live server during tests.
   or empty route collections and malformed auth/method field types are
   invalid input.
 
-The output field `startup_allowed_for_declared_contract` is an advisory
+The JSON report schema version is `1.1.0`. The output field `startup_allowed_for_declared_contract` is an advisory
 static result only. It is not wired into `server/start.sh` and cannot block
 or authorize a live server. Do not use it as an authorization decision.
 
