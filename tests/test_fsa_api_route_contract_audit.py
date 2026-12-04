@@ -95,10 +95,10 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             config.mkdir(parents=True)
             consumer_routes = root / "fsa-api/consumer/config/routes.yml"
             consumer_routes.parent.mkdir(parents=True)
-            consumer_routes.write_text("routes:\\n  - path: /api/example\\n    script: example.sh\\n", encoding="utf-8")
+            consumer_routes.write_text("routes:\n  - path: /api/example\n    script: example.sh\n", encoding="utf-8")
             (config / "fsa-consumer.yml").write_text(
-                "consumer:\\n  enabled: true\\n  serve_alongside_fsa: true\\n"
-                "  routes_file: fsa-api/consumer/config/routes.yml\\n",
+                "consumer:\n  enabled: true\n  serve_alongside_fsa: true\n"
+                "  routes_file: fsa-api/consumer/config/routes.yml\n",
                 encoding="utf-8",
             )
             manifests = default_route_manifests(root)
@@ -110,7 +110,7 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             config = root / "fsa-api/config"
             config.mkdir(parents=True)
             (config / "fsa-consumer.yml").write_text(
-                "consumer:\\n  enabled: true\\n  serve_alongside_fsa: true\\n",
+                "consumer:\n  enabled: true\n  serve_alongside_fsa: true\n",
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "requires routes_file"):
@@ -131,6 +131,20 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             self.assertEqual(route["script_path_status"], "missing")
             self.assertIn("script_path_not_found", route["errors"])
             self.assertFalse(report["startup_allowed_for_declared_contract"])
+
+
+    def test_absolute_script_path_is_held(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / "inside.sh"
+            script.write_text("#!/bin/sh\n", encoding="utf-8")
+            report = audit(
+                [{"path": "/absolute", "script": str(script)}],
+                "cgi",
+                script_root=root,
+            )
+            self.assertEqual(report["routes"][0]["script_path_status"], "outside_root")
+            self.assertIn("script_path_outside_root", report["routes"][0]["errors"])
 
     def test_script_path_escape_is_held(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -174,8 +188,8 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             root = Path(directory)
             (root / "one").mkdir()
             (root / "two").mkdir()
-            (root / "one/status.sh").write_text("#!/bin/sh\\n", encoding="utf-8")
-            (root / "two/status.sh").write_text("#!/bin/sh\\n", encoding="utf-8")
+            (root / "one/status.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            (root / "two/status.sh").write_text("#!/bin/sh\n", encoding="utf-8")
             report = audit(
                 [
                     {"path": "/one/status", "script": "one/status.sh"},
