@@ -84,3 +84,34 @@ def test_oversized_tracked_text_file_is_reported_as_skipped(tmp_path):
  report=module.scan(tmp_path)
  assert report["coverage"]["files_skipped"]==1
  assert report["skipped_files"]==[{"path":"large.py","reason":"file_size_limit"}]
+
+
+def test_literal_credentials_are_never_emitted_from_dispatch_or_mutation_lines():
+    secrets = [
+        "BearerLiteral_7f3a9c2e",
+        "BasicUser:BasicPassword_91",
+        "ghp_LITERALPAT_1234567890abcdef",
+        "UrlUser:UrlPassword_42",
+        "query_secret_83f1",
+        "inline_assignment_secret_5a2d",
+    ]
+    sources = {
+        "scripts/dispatch.sh": (
+            'curl -H "Authorization: Bearer BearerLiteral_7f3a9c2e" '
+            'https://example.invalid/actions/workflows/deploy.yml/dispatches\\n'
+            'curl -u "BasicUser:BasicPassword_91" '
+            'https://example.invalid/trigger/pipeline\\n'
+            'GH_TOKEN=ghp_LITERALPAT_1234567890abcdef gh workflow run deploy.yml\\n'
+            'curl "https://UrlUser:UrlPassword_42@example.invalid/dispatches?token=query_secret_83f1"\\n'
+        ),
+        "scripts/mutate.sh": (
+            'TOKEN=inline_assignment_secret_5a2d git push origin main\\n'
+        ),
+    }
+    report = module.analyze(sources)
+    rendered = str(report)
+    for secret in secrets:
+        assert secret not in rendered
+    for record in report["files"]:
+        for site in record.get("dispatch_sites", []) + record.get("mutation_sites", []):
+            assert set(site) == {"line", "category"}
