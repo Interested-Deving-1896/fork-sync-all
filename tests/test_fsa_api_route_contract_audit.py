@@ -116,6 +116,35 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "requires routes_file"):
                 default_route_manifests(root)
 
+
+    def test_backend_script_root_mismatch_is_reported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script_root = root / "fsa-api"
+            script_root.mkdir()
+            report = audit(
+                [{"path": "/health", "script": "adapters/meta/health.sh"}],
+                "shell2http",
+                script_root=script_root,
+            )
+            route = report["routes"][0]
+            self.assertEqual(route["script_path_status"], "missing")
+            self.assertIn("script_path_not_found", route["errors"])
+            self.assertFalse(report["startup_allowed_for_declared_contract"])
+
+    def test_script_path_escape_is_held(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script_root = root / "fsa-api"
+            script_root.mkdir()
+            report = audit(
+                [{"path": "/escape", "script": "../outside.sh"}],
+                "shell2http",
+                script_root=script_root,
+            )
+            self.assertEqual(report["routes"][0]["script_path_status"], "outside_root")
+            self.assertIn("script_path_outside_root", report["routes"][0]["errors"])
+
     def test_repository_route_manifests_are_not_mistaken_for_clean_contracts(self):
         root = Path(__file__).resolve().parents[1]
         manifests = [
@@ -126,12 +155,22 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             self.skipTest("repository route manifests are unavailable")
         routes = load_routes(manifests)
         self.assertGreater(len(routes), 0)
-        for backend in ("shell2http", "cgi", "webhook"):
+        roots = {
+            "shell2http": root / "fsa-api",
+            "webhook": root / "fsa-api",
+            "cgi": root / "fsa-api/uaa",
+        }
+        for backend, script_root in roots.items():
             with self.subTest(backend=backend):
-                report = audit(routes, backend)
+                report = audit(routes, backend, script_root=script_root)
                 self.assertEqual(report["status"], "hold")
                 self.assertFalse(report["startup_allowed_for_declared_contract"])
                 self.assertGreater(report["hold_count"], 0)
+                missing = [
+                    route for route in report["routes"]
+                    if route["script_path_status"] == "missing"
+                ]
+                self.assertGreater(len(missing), 0)
 
 
 if __name__ == "__main__":
