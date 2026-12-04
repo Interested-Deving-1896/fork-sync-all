@@ -113,6 +113,7 @@ ALLOWED_WORKFLOWS=(
   "list-chromium-repos.yml"     # manual: list Chromium GitLab repos
   "shallow-reclone-chromium.yml"        # manual: shallow-reclone large GitLab mirrors to reclaim storage
   "merge-to-monorepo.yml"       # manual: merge repos into a monorepo
+  "validate-monorepo-manifest.yml" # local CGE manifest validation; read-only and not propagated
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
