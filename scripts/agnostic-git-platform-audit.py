@@ -98,6 +98,7 @@ def analyze(sources, revision=None, revision_verified=False, working_tree_clean=
 
 def scan(root, revision=None):
  root=Path(root).resolve()
+ if revision and not re.fullmatch(r"[0-9a-f]{40,64}",revision): raise ValueError("revision must be a full hexadecimal Git object ID")
  try:
   head=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
   if not re.fullmatch(r"[0-9a-f]{40,64}",head): raise ValueError("Git returned an invalid HEAD revision")
