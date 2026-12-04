@@ -81,7 +81,7 @@ def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path
     profile = BACKENDS.get(backend)
     if profile is None:
         return {
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "backend": backend,
             "status": "unknown_backend_hold",
             "startup_allowed_for_declared_contract": False,
@@ -90,7 +90,7 @@ def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path
         }
     if not routes:
         return {
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "backend": backend,
             "status": "invalid_input_hold",
             "startup_allowed_for_declared_contract": False,
@@ -234,7 +234,7 @@ def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path
         errors.extend(f"{path or '<missing>'}: {error}" for error in route_errors)
 
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "backend": backend,
         "status": "hold" if errors else "no_declared_requirements",
         "startup_allowed_for_declared_contract": not errors,
@@ -270,7 +270,7 @@ def main() -> int:
         report = audit(load_routes(args.routes), args.backend, script_root=script_root)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         report = {
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "backend": args.backend,
             "status": "invalid_input_hold",
             "startup_allowed_for_declared_contract": False,
