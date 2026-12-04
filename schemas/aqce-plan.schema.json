@@ -1,40 +1,56 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://interested-deving-1896.github.io/fork-sync-all/schemas/aqce-plan.schema.json",
-  "title": "AQCE offline plan",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["schema_version", "engine", "status", "execution", "source_mutation", "backend", "circuit", "errors", "authorization", "result"],
-  "properties": {
-    "schema_version": {"const": "1.0"},
-    "engine": {"const": "aqce"},
-    "status": {"enum": ["planned", "blocked", "invalid"]},
-    "execution": {"const": "none"},
-    "source_mutation": {"const": "none"},
-    "backend": {
+  "title": "AQCE offline plan or parse-error envelope",
+  "oneOf": [
+    {
       "type": "object",
-      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "required": ["schema_version", "engine", "status", "execution", "source_mutation", "backend", "circuit", "shots", "seed", "required_capabilities", "missing_capabilities", "errors", "authorization", "result"],
       "properties": {
-        "id": {"type": ["string", "null"]},
-        "kind": {"type": ["string", "null"]}
-      },
-      "additionalProperties": false
+        "schema_version": {"const": "1.0"},
+        "engine": {"const": "aqce"},
+        "status": {"enum": ["planned", "blocked"]},
+        "execution": {"const": "none"},
+        "source_mutation": {"const": "none"},
+        "backend": {
+          "type": "object",
+          "required": ["id", "kind"],
+          "properties": {
+            "id": {"type": ["string", "null"]},
+            "kind": {"type": ["string", "null"]}
+          },
+          "additionalProperties": false
+        },
+        "circuit": {
+          "type": "object",
+          "required": ["format", "sha256"],
+          "properties": {
+            "format": {"type": ["string", "null"]},
+            "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          },
+          "additionalProperties": false
+        },
+        "shots": {"type": ["integer", "null"]},
+        "seed": {"type": ["integer", "null"]},
+        "required_capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "missing_capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "authorization": {"const": "not_requested"},
+        "result": {"type": "null"}
+      }
     },
-    "circuit": {
+    {
       "type": "object",
-      "required": ["format", "sha256"],
+      "additionalProperties": false,
+      "required": ["schema_version", "engine", "status", "execution", "errors"],
       "properties": {
-        "format": {"type": ["string", "null"]},
-        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
-      },
-      "additionalProperties": false
-    },
-    "shots": {"type": ["integer", "null"]},
-    "seed": {"type": ["integer", "null"]},
-    "required_capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
-    "missing_capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
-    "errors": {"type": "array", "items": {"type": "string"}},
-    "authorization": {"const": "not_requested"},
-    "result": {"type": "null"}
-  }
+        "schema_version": {"const": "1.0"},
+        "engine": {"const": "aqce"},
+        "status": {"const": "invalid"},
+        "execution": {"const": "none"},
+        "errors": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+      }
+    }
+  ]
 }
