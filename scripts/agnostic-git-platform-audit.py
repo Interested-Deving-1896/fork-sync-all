@@ -31,18 +31,18 @@ CALLS=[
 ]
 
 def workflow_events(text):
- events=set(); active=False
+ events=set(); active=False; event_indent=None
  for line in text.splitlines():
-  if re.match(r"^on\s*:\s*(?:#.*)?$",line): active=True; continue
-  if active:
-   if line.strip() and not line.lstrip().startswith("#"):
-    if len(line)-len(line.lstrip())==0: active=False
-    else:
-     m=re.match(r"^\s+([A-Za-z_][\w-]*)\s*:",line)
-     if m: events.add(m.group(1))
+  if re.match(r"^on\s*:\s*(?:#.*)?$",line): active=True; event_indent=None; continue
+  if active and line.strip() and not line.lstrip().startswith("#"):
+   indent=len(line)-len(line.lstrip())
+   if indent==0: active=False; continue
+   if event_indent is None: event_indent=indent
+   if indent==event_indent:
+    m=re.match(r"^\s+([A-Za-z_][\w-]*)\s*:",line)
+    if m: events.add(m.group(1))
  if re.search(r"(?m)^['\"]on['\"]\s*:",text): events.add("quoted_on_unparsed")
  return sorted(events)
-
 def analyze(sources, revision=None):
  records=[]; edges=set(); dynamic=[]
  for path,text in sorted(sources.items()):
