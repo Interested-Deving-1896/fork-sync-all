@@ -145,6 +145,19 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             self.assertEqual(report["routes"][0]["script_path_status"], "outside_root")
             self.assertIn("script_path_outside_root", report["routes"][0]["errors"])
 
+
+    def test_fsa_server_normalizes_uaa_paths_and_passes_shared_root_to_cgi(self):
+        root = Path(__file__).resolve().parents[1]
+        server = (root / "fsa-api/server/fsa-start.sh").read_text(encoding="utf-8")
+        deployer = (root / "fsa-api/uaa/server/deploy-cgi.sh").read_text(encoding="utf-8")
+        self.assertIn("item['script'] = os.path.join('uaa', script)", server)
+        self.assertIn(
+            '"$UAA_ROOT/server/deploy-cgi.sh" "$CGI_DIR" "$MERGED_ROUTES" "$FSA_API_ROOT"',
+            server,
+        )
+        self.assertIn('SCRIPT_ROOT="${3:-$UAA_ROOT}"', deployer)
+        self.assertIn("os.path.join(script_root, script_rel)", deployer)
+
     def test_repository_route_manifests_are_not_mistaken_for_clean_contracts(self):
         root = Path(__file__).resolve().parents[1]
         manifests = [
@@ -155,22 +168,20 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             self.skipTest("repository route manifests are unavailable")
         routes = load_routes(manifests)
         self.assertGreater(len(routes), 0)
-        roots = {
-            "shell2http": root / "fsa-api",
-            "webhook": root / "fsa-api",
-            "cgi": root / "fsa-api/uaa",
-        }
-        for backend, script_root in roots.items():
+        script_root = root / "fsa-api"
+        uaa_health = next(route for route in routes if route["path"] == "/health")
+        self.assertEqual(uaa_health["_script_root_prefix"], "uaa")
+        for backend in ("shell2http", "cgi", "webhook"):
             with self.subTest(backend=backend):
                 report = audit(routes, backend, script_root=script_root)
                 self.assertEqual(report["status"], "hold")
                 self.assertFalse(report["startup_allowed_for_declared_contract"])
                 self.assertGreater(report["hold_count"], 0)
-                missing = [
+                unresolved = [
                     route for route in report["routes"]
-                    if route["script_path_status"] == "missing"
+                    if route["script_path_status"] != "exists"
                 ]
-                self.assertGreater(len(missing), 0)
+                self.assertEqual(unresolved, [])
 
 
 if __name__ == "__main__":
