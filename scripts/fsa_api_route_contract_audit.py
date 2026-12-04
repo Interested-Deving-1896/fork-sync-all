@@ -27,16 +27,20 @@ def load_routes(paths: list[Path]) -> list[dict[str, Any]]:
     routes: list[dict[str, Any]] = []
     for path in paths:
         with path.open(encoding="utf-8") as stream:
-            document = yaml.safe_load(stream) or {}
-        if not isinstance(document, dict) or not isinstance(document.get("routes", []), list):
-            raise ValueError(f"{path}: expected a routes list")
-        for index, route in enumerate(document.get("routes", [])):
+            document = yaml.safe_load(stream)
+        if not isinstance(document, dict) or "routes" not in document:
+            raise ValueError(f"{path}: expected a mapping with a routes list")
+        if not isinstance(document["routes"], list):
+            raise ValueError(f"{path}: expected routes to be a list")
+        for index, route in enumerate(document["routes"]):
             if not isinstance(route, dict):
                 raise ValueError(f"{path}: routes[{index}] must be a mapping")
             item = dict(route)
             item["_manifest"] = path.as_posix()
             item["_index"] = index
             routes.append(item)
+    if not routes:
+        raise ValueError("no routes declared across the supplied manifests")
     return routes
 
 
@@ -51,6 +55,17 @@ def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
             "routes": [],
             "errors": [f"unsupported backend: {backend}"],
         }
+    if not routes:
+        return {
+            "schema_version": "1.0.0",
+            "backend": backend,
+            "status": "invalid_input_hold",
+            "startup_allowed_for_declared_contract": False,
+            "route_count": 0,
+            "hold_count": 0,
+            "routes": [],
+            "errors": ["no routes declared"],
+        }
 
     results = []
     errors: list[str] = []
@@ -58,16 +73,29 @@ def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
     for route in routes:
         path = route.get("path")
         script = route.get("script")
-        method = str(route.get("method", "")).upper()
-        auth_required = route.get("auth", False) is True
-        secret = route.get("secret")
+        raw_method = route.get("method", "")
+        raw_auth = route.get("auth", False)
         route_errors = []
+
         if not isinstance(path, str) or not path.startswith("/"):
             route_errors.append("invalid_or_missing_path")
         if not isinstance(script, str) or not script:
             route_errors.append("missing_script")
-        if method and method not in {"GET", "POST", "PUT", "DELETE", "ANY"}:
-            route_errors.append("unsupported_method_declaration")
+
+        method = ""
+        if not isinstance(raw_method, str):
+            route_errors.append("invalid_method_declaration")
+        else:
+            method = raw_method.strip().upper()
+            if "method" in route and not method:
+                route_errors.append("invalid_method_declaration")
+            if method and method not in {"GET", "POST", "PUT", "DELETE", "ANY"}:
+                route_errors.append("unsupported_method_declaration")
+
+        if not isinstance(raw_auth, bool):
+            route_errors.append("invalid_auth_declaration")
+        auth_required = raw_auth is True
+
         key = (str(path), method)
         if key in seen:
             route_errors.append("duplicate_path_method")
@@ -82,12 +110,18 @@ def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
             method_status = "not_enforced"
             route_errors.append("http_method_requirement_not_enforced")
         secret_status = "not_applicable"
-        if backend == "webhook" and secret is not None:
-            secret_status = "configured_header_secret" if isinstance(secret, str) and secret else "invalid_or_empty_secret"
+        if backend == "webhook" and "secret" in route:
+            secret = route.get("secret")
+            secret_status = (
+                "configured_header_secret"
+                if isinstance(secret, str) and secret
+                else "invalid_or_empty_secret"
+            )
             if secret_status != "configured_header_secret":
                 route_errors.append("webhook_secret_empty_or_invalid")
         elif backend == "webhook":
             secret_status = "missing"
+
         result = {
             "manifest": route.get("_manifest", ""),
             "index": route.get("_index", -1),
