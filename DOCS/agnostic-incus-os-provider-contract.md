@@ -2,7 +2,9 @@
 
 ## Decision
 
-Agnostic Incus Engine (AIE) image and test providers are operating-system and distribution agnostic. Gentoo is the first source of provider business logic, not the engine's platform model or a special-case architecture.
+Agnostic Incus Engine (AIE) image and test providers are operating-system and distribution agnostic. KDE Neon Editions is the first concrete consumer integration and qualification target, not the engine's platform model or a special-case operating-system architecture.
+
+KDE Neon Editions is an edition/build-composition consumer. It supplies declared edition manifests, build intent and validation workloads; it does not replace BDFS environment, userspace or blended-namespace engines. The first integration must use BDFS outputs as its environment source and preserve KIM as the managed guest-operations path.
 
 BDFS environments, userspaces and blended namespaces are the canonical source of execution environments and filesystem composition. AIE consumes their declared outputs and capabilities; it does not create a competing environment manager, package manager, build scheduler, or artifact store.
 
@@ -71,7 +73,9 @@ Keep provider interfaces narrow and composable:
 - `EvidenceAdapter`: bind source revision, target descriptor, namespace digest, image fingerprint, Incus operation/resource IDs, execution mode and result.
 - `CleanupAdapter`: idempotent lease cleanup and orphan reconciliation.
 
-Gentoo logic becomes an optional `gentoo` environment/image/workload adapter. It may preserve Portage-specific profile, stage, USE-flag, package and testing behavior, but those details must not leak into the AIE core contract. Future Debian, Devuan, Ubuntu, Alpine, Fedora, Arch, Android, Windows, BSD or macOS integrations are admitted only through explicit BDFS/IES capabilities and compatible Incus image/runtime support; listing a platform is not a claim that it is currently executable.
+The first consumer adapter is `kde-neon-editions`. It translates explicitly declared edition manifests, build outputs and validation plans into BDFS target requests and AIE workloads. It must not implement a second environment manager, image builder, package manager or Incus client. KDE Neon managed guest operations continue through KIM; AIE is used for isolated CI/build/test workloads and may not bypass KIM for managed guests.
+
+Distribution-specific behavior remains behind optional adapters. Gentoo/Portage logic may later be retained as an optional `gentoo` workload/image adapter, including profile, stage, USE-flag, package and test behavior, but it is no longer the first implementation target. Future Debian, Devuan, Ubuntu, Alpine, Fedora, Arch, Android, Windows, BSD or macOS integrations are admitted only through explicit BDFS/IES capabilities and compatible Incus image/runtime support; listing a platform is not a claim that it is currently executable.
 
 ## Security and isolation
 
@@ -92,23 +96,26 @@ Tests must run against a mock provider by default. Live tests require a separate
 
 ## Extraction and provenance
 
-The Gentoo repositories remain source-specific inputs:
+KDE Neon Editions is the first consumer integration target. Its edition manifests, build scripts, CI workflows and generated artifacts must be inventoried before adapter implementation. Keep edition composition and KDE-specific validation in the KDE Neon Editions repository; keep environment resolution and filesystem composition in BDFS; keep Incus lifecycle in AIE; and keep managed guest operations in KIM.
+
+The Gentoo repositories remain optional future source-specific inputs:
 - `my-gentoo-incus-scripts`: Gentoo image build/update and Portage/package test behavior;
 - `incus-gentoo-github-pullrequest-tester`: PR-triggered Gentoo workload orchestration;
 - `gentoo-incus`: Gentoo-specific image and instance integration.
 
-Extract reusable lifecycle and orchestration logic only after recording each source repository's immutable commit, license, attribution obligations, dependency versions and test coverage. Keep distribution-specific logic behind adapters and retain source provenance in generated evidence. Do not copy code across repositories merely to create a common directory.
+Before extracting code from any source repository, record its immutable commit, license, attribution obligations, dependency versions and test coverage. Keep source-specific logic behind adapters and retain provenance in generated evidence. Do not copy code across repositories merely to create a common directory.
 
 ## Implementation order
 
 1. Inventory BDFS environment, userspace and blended-namespace contracts and identify their current source paths/APIs.
-2. Define the versioned target descriptor and mock conformance fixtures in the shared IES/AIE contract layer.
-3. Implement BDFS resolver/namespace adapters using existing engines; no duplicate builders or stores.
-4. Refactor Gentoo sources into optional adapters after license/dependency review.
-5. Implement AIE image import/export and workload execution against the mock Incus provider.
-6. Wire FSA and BDFS adapters to the same contract and evidence model.
-7. Add OS/distribution matrix fixtures and run CI-only conformance.
-8. Qualify live disposable Incus lifecycle only on an explicitly authorized isolated host.
+2. Inventory KDE Neon Editions manifests, build scripts, workflows, artifact formats and validation behavior; define its consumer-adapter boundary.
+3. Define the versioned target descriptor and mock conformance fixtures in the shared IES/AIE contract layer.
+4. Implement BDFS resolver/namespace adapters using existing engines; no duplicate builders or stores.
+5. Implement the KDE Neon Editions adapter against declared BDFS outputs and the mock Incus provider; preserve KIM for managed guest operations.
+6. Implement AIE image import/export and workload execution against the mock Incus provider.
+7. Wire FSA and BDFS adapters to the same contract and evidence model; add OS/distribution matrix fixtures and run CI-only conformance.
+8. Consider Gentoo as an optional later adapter after source/license/dependency review.
+9. Qualify live disposable Incus lifecycle only on an explicitly authorized isolated host.
 
 ## Current status
 
