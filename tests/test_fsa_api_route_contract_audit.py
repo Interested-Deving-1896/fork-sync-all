@@ -1,6 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from scripts.fsa_api_route_contract_audit import audit
+from scripts.fsa_api_route_contract_audit import audit, load_routes
 
 
 class ApiRouteContractAuditTests(unittest.TestCase):
@@ -54,6 +56,53 @@ class ApiRouteContractAuditTests(unittest.TestCase):
         self.assertTrue(report["startup_allowed_for_declared_contract"])
         self.assertEqual(report["routes"][0]["auth_status"], "not_required")
         self.assertEqual(report["routes"][0]["method_status"], "not_declared")
+
+    def test_missing_routes_key_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "routes.yml"
+            manifest.write_text("version: 1\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "routes list"):
+                load_routes([manifest])
+
+    def test_empty_routes_list_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "routes.yml"
+            manifest.write_text("routes: []\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "no routes declared"):
+                load_routes([manifest])
+
+    def test_malformed_auth_type_is_held(self):
+        report = audit(
+            [{"path": "/mutate", "script": "adapter.sh", "auth": "true"}],
+            "cgi",
+        )
+        self.assertIn("invalid_auth_declaration", report["routes"][0]["errors"])
+        self.assertFalse(report["startup_allowed_for_declared_contract"])
+
+    def test_malformed_method_type_is_held(self):
+        report = audit(
+            [{"path": "/mutate", "script": "adapter.sh", "method": ["POST"]}],
+            "cgi",
+        )
+        self.assertIn("invalid_method_declaration", report["routes"][0]["errors"])
+        self.assertFalse(report["startup_allowed_for_declared_contract"])
+
+    def test_repository_route_manifests_are_not_mistaken_for_clean_contracts(self):
+        root = Path(__file__).resolve().parents[1]
+        manifests = [
+            root / "fsa-api/uaa/config/routes.yml",
+            root / "fsa-api/config/fsa-routes.yml",
+        ]
+        if not all(path.is_file() for path in manifests):
+            self.skipTest("repository route manifests are unavailable")
+        routes = load_routes(manifests)
+        self.assertGreater(len(routes), 0)
+        for backend in ("shell2http", "cgi", "webhook"):
+            with self.subTest(backend=backend):
+                report = audit(routes, backend)
+                self.assertEqual(report["status"], "hold")
+                self.assertFalse(report["startup_allowed_for_declared_contract"])
+                self.assertGreater(report["hold_count"], 0)
 
 
 if __name__ == "__main__":
