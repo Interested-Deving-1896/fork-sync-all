@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "operation_id": "pr-mr-demo-0002",
+  "direction": "gitlab_to_github",
+  "mode": "plan",
+  "dry_run": true,
+  "source": {
+    "platform": "gitlab",
+    "host": "https://gitlab.com",
+    "namespace": "openos-project/ops",
+    "repository": "fork-sync-all",
+    "project_id": 83526937,
+    "object_number": 44,
+    "url": "https://gitlab.com/openos-project/ops/fork-sync-all/-/merge_requests/44",
+    "title": "Example GitLab contribution",
+    "description": "Plan-only reverse-direction fixture.",
+    "state": "open",
+    "draft": false,
+    "source_branch": "feature/gitlab-change",
+    "target_branch": "main",
+    "source_repository": "openos-project/ops/fork-sync-all",
+    "target_repository": "openos-project/ops/fork-sync-all",
+    "head_sha": "1234567890abcdef1234567890abcdef12345678",
+    "base_sha": "abcdef0123456789abcdef0123456789abcdef01",
+    "labels": [
+      "candidate"
+    ],
+    "assignees": [],
+    "reviewers": [],
+    "milestone": null,
+    "extensions": {}
+  },
+  "destination": {
+    "platform": "github",
+    "host": "https://github.com",
+    "namespace": "Interested-Deving-1896",
+    "repository": "fork-sync-all",
+    "source_branch": "candidate/gitlab-change",
+    "target_branch": "main",
+    "existing_object_number": null,
+    "counterpart_url": null
+  },
+  "policy": {
+    "authority": "github_canonical",
+    "allow_create": false,
+    "allow_update": false,
+    "field_ownership": {
+      "title": "source",
+      "description": "source",
+      "draft": "source",
+      "state": "manual",
+      "labels": "manual",
+      "reviewers": "manual"
+    },
+    "lifecycle_policy": "manual_review"
+  },
+  "provenance": {
+    "source_url": "https://gitlab.com/openos-project/ops/fork-sync-all/-/merge_requests/44",
+    "source_object_number": 44,
+    "source_head_sha": "1234567890abcdef1234567890abcdef12345678",
+    "observed_at": "2026-11-29T01:30:00Z",
+    "correlation_id": "fsa-pr-mr-0002",
+    "idempotency_key": "sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+    "policy_version": "0.1"
+  }
+}

@@ -209,6 +209,7 @@ ALLOWED_WORKFLOWS=(
   "pr-lifecycle-guard.yml"
   "pre-flush-prep.yml"
   "pre-mirror-ci-gate.yml"
+  "pr-mr-contract.yml" # local plan-only PR/MR contract validation; not exported to consumers
   "provision-maintenance.yml"
   "push-kernel-content.yml"
   "queue-manager.yml"

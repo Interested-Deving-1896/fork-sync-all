@@ -1,0 +1,26 @@
+{
+  "number": 1224,
+  "html_url": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1224",
+  "title": "feat(pr-mr): add bidirectional interoperability contract and planner",
+  "body": "Plan-only contract foundation.",
+  "state": "open",
+  "merged": false,
+  "merged_at": null,
+  "draft": true,
+  "head": {
+    "ref": "feat/pr-mr-interoperability-contract",
+    "sha": "d2a42f707d0a8aa1cc367ed361cb4c6163d951e0",
+    "repo": {"full_name": "Interested-Deving-1896/fork-sync-all", "id": 1001}
+  },
+  "base": {
+    "ref": "main",
+    "sha": "cd58c3baa45c066bd4be3775597cb0dd27bbaa71",
+    "repo": {"full_name": "Interested-Deving-1896/fork-sync-all", "id": 1001}
+  },
+  "labels": [{"name": "enhancement"}],
+  "assignees": [{"login": "OSPF1896"}],
+  "requested_reviewers": [],
+  "requested_teams": [],
+  "milestone": null,
+  "merge_commit_sha": null
+}

@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fsa:schema:pr-mr-operation:1.0",
+  "title": "FSA PR-MR interoperability operation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "direction",
+    "mode",
+    "dry_run",
+    "source",
+    "destination",
+    "policy",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "direction": {
+      "enum": [
+        "github_to_gitlab",
+        "gitlab_to_github"
+      ]
+    },
+    "mode": {
+      "const": "plan"
+    },
+    "dry_run": {
+      "const": true
+    },
+    "source": {
+      "$ref": "#/$defs/object"
+    },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platform",
+        "host",
+        "namespace",
+        "repository",
+        "target_branch"
+      ],
+      "properties": {
+        "platform": {
+          "enum": [
+            "github",
+            "gitlab"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "format": "uri"
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "source_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "existing_object_number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "counterpart_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "allow_create",
+        "allow_update",
+        "field_ownership",
+        "lifecycle_policy"
+      ],
+      "properties": {
+        "authority": {
+          "enum": [
+            "github_canonical",
+            "source_platform",
+            "manual_review"
+          ]
+        },
+        "allow_create": {
+          "const": false
+        },
+        "allow_update": {
+          "const": false
+        },
+        "field_ownership": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "source",
+              "destination",
+              "manual",
+              "immutable"
+            ]
+          }
+        },
+        "lifecycle_policy": {
+          "enum": [
+            "annotate_only",
+            "manual_review"
+          ]
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_url",
+        "source_object_number",
+        "source_head_sha",
+        "observed_at",
+        "correlation_id",
+        "idempotency_key"
+      ],
+      "properties": {
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "source_object_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_head_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{7,64}$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 8
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16
+        },
+        "policy_version": {
+          "type": "string"
+        }
+      }
+    },
+    "existing_counterpart": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "platform": {
+          "enum": [
+            "github",
+            "gitlab"
+          ]
+        },
+        "object_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "last_synced_source_sha": {
+          "type": "string"
+        },
+        "last_synced_destination_sha": {
+          "type": "string"
+        },
+        "echo_marker": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platform",
+        "host",
+        "namespace",
+        "repository",
+        "object_number",
+        "url",
+        "title",
+        "description",
+        "state",
+        "draft",
+        "source_branch",
+        "target_branch",
+        "head_sha"
+      ],
+      "properties": {
+        "platform": {
+          "enum": [
+            "github",
+            "gitlab"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "format": "uri"
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "object_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "closed",
+            "merged",
+            "unknown"
+          ]
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "source_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target_repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{7,64}$"
+        },
+        "base_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assignees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "milestone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}
