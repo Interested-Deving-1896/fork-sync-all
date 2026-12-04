@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.fsa_api_route_contract_audit import audit, load_routes
+from scripts.fsa_api_route_contract_audit import audit, default_route_manifests, load_routes
 
 
 class ApiRouteContractAuditTests(unittest.TestCase):
@@ -86,6 +86,35 @@ class ApiRouteContractAuditTests(unittest.TestCase):
         )
         self.assertIn("invalid_method_declaration", report["routes"][0]["errors"])
         self.assertFalse(report["startup_allowed_for_declared_contract"])
+
+
+    def test_default_manifests_include_enabled_sidecar_consumer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "fsa-api/config"
+            config.mkdir(parents=True)
+            consumer_routes = root / "fsa-api/consumer/config/routes.yml"
+            consumer_routes.parent.mkdir(parents=True)
+            consumer_routes.write_text("routes:\\n  - path: /api/example\\n    script: example.sh\\n", encoding="utf-8")
+            (config / "fsa-consumer.yml").write_text(
+                "consumer:\\n  enabled: true\\n  serve_alongside_fsa: true\\n"
+                "  routes_file: fsa-api/consumer/config/routes.yml\\n",
+                encoding="utf-8",
+            )
+            manifests = default_route_manifests(root)
+            self.assertEqual(manifests[-1], consumer_routes)
+
+    def test_enabled_sidecar_consumer_requires_routes_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "fsa-api/config"
+            config.mkdir(parents=True)
+            (config / "fsa-consumer.yml").write_text(
+                "consumer:\\n  enabled: true\\n  serve_alongside_fsa: true\\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "requires routes_file"):
+                default_route_manifests(root)
 
     def test_repository_route_manifests_are_not_mistaken_for_clean_contracts(self):
         root = Path(__file__).resolve().parents[1]
