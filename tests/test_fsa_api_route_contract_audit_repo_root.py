@@ -23,7 +23,6 @@ class ApiRouteAuditCliRootTests(unittest.TestCase):
                 "routes:\n  - path: /health\n    script: config/health.sh\n",
                 encoding="utf-8",
             )
-            (scripts / "config").mkdir()
             (scripts / "config/health.sh").write_text("#!/bin/sh\n", encoding="utf-8")
             (fsa / "fsa-routes.yml").write_text(
                 "routes:\n  - path: /status\n    script: status.sh\n",
