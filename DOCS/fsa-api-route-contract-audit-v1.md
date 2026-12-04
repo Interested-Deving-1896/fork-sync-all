@@ -76,8 +76,9 @@ script basename. The FSA manifests contain repeated basenames such as
 `list.sh` and `status.sh`, so later routes could silently replace earlier
 symlinks. The deployer now validates the complete route set before creating
 the CGI directory, changing permissions or replacing links. It refuses
-missing/out-of-root scripts, invalid `cgi_name` values and duplicate
-effective CGI names.
+missing/out-of-root scripts, invalid `cgi_name` values, duplicate
+effective CGI names, empty route sets and absolute script paths. This keeps
+the deployer's path contract aligned with the offline auditor.
 
 The current manifests still contain basename collisions. Therefore the CGI
 backend remains on hold until routes have explicit unique `cgi_name` values
