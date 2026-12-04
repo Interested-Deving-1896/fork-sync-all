@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/microg-source-admission-response.schema.json",
+  "title": "BDFS to FSA MicroG Source Admission Response",
+  "description": "Per-target plan and evidence response. A planned/supported result is not runtime qualification or authorization to execute.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_id", "correlation_id", "overall_status", "targets", "execution"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "request_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "correlation_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "overall_status": { "enum": ["supported", "partial", "adapter-required", "unsupported", "blocked"] },
+    "targets": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["target_id", "status", "limitations", "evidence_refs"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "status": { "enum": ["supported", "partial", "adapter-required", "unsupported", "blocked"] },
+          "limitations": { "type": "array", "items": { "type": "string" } },
+          "evidence_refs": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+          "plan_ref": { "type": "string", "maxLength": 512 },
+          "build_ref": { "type": "string", "maxLength": 512 },
+          "verification_ref": { "type": "string", "maxLength": 512 },
+          "artifact_ref": { "type": "string", "maxLength": 512 }
+        }
+      }
+    },
+    "execution": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "checkout_performed", "build_performed", "sign_performed", "publish_performed", "namespace_promotion_performed", "device_activation_performed"],
+      "properties": {
+        "mode": { "const": "dry_run" },
+        "checkout_performed": { "const": false },
+        "build_performed": { "const": false },
+        "sign_performed": { "const": false },
+        "publish_performed": { "const": false },
+        "namespace_promotion_performed": { "const": false },
+        "device_activation_performed": { "const": false }
+      }
+    }
+  }
+}
