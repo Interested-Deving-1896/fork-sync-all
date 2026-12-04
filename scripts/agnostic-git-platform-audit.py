@@ -131,7 +131,9 @@ def main():
   try: output.relative_to(root)
   except ValueError: pass
   else: parser.error("--output must be outside the scanned repository root")
- rendered=json.dumps(scan(root,args.revision),indent=2,sort_keys=True)+"\n"
+ try: report=scan(root,args.revision)
+ except ValueError as exc: parser.error(str(exc))
+ rendered=json.dumps(report,indent=2,sort_keys=True)+"\n"
  if args.output: output.parent.mkdir(parents=True,exist_ok=True); output.write_text(rendered,encoding="utf-8")
  else: sys.stdout.write(rendered)
  return 0
