@@ -160,3 +160,14 @@ def test_unrecognized_mergeability_state_blocks_refresh():
     item = report["plans"][0]
     assert item["status"] == "blocked"
     assert item["operation"] == "none"
+
+
+
+def test_missing_open_or_draft_state_evidence_blocks_refresh():
+    missing_state = pr()
+    missing_state.pop("state")
+    missing_draft = pr(2)
+    missing_draft.pop("draft")
+    report = MODULE.build_plan(snapshot(missing_state, missing_draft))
+    assert all(p["status"] == "blocked" for p in report["plans"])
+    assert all(p["operation"] == "none" for p in report["plans"])
