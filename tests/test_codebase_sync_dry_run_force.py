@@ -43,6 +43,25 @@ class CodebaseSyncDryRunForceTests(unittest.TestCase):
         self.assertIn("wf_file = 'critical-deploy-gitlab.yml'", python_block)
         self.assertIn("if dry_run:", python_block)
 
+    def test_runtime_values_and_credentials_use_quoted_heredoc_environment(self):
+        source = ADAPTER.read_text(encoding="utf-8")
+        self.assertIn("python3 - << 'PYEOF'", source)
+        self.assertIn(
+            'DRY_RUN="$DRY_RUN" FORCE="$FORCE" NODE_POSITION="$NODE_POSITION" '
+            'GH_TOKEN="${GH_TOKEN:-}" FSA_REPO="${FSA_REPO:-}" FSA_ROOT="$_FSA_ROOT"',
+            source,
+        )
+        python_block = source.split("python3 - << 'PYEOF'", 1)[1].split(
+            "\nPYEOF", 1
+        )[0]
+        for variable in (
+            "DRY_RUN", "FORCE", "NODE_POSITION", "GH_TOKEN",
+            "GITLAB_TOKEN", "FSA_REPO", "FSA_ROOT",
+        ):
+            self.assertIn(f"os.environ.get('{variable}'", python_block)
+        self.assertNotIn("${", python_block)
+        self.assertNotIn("gh_token      = '${GH_TOKEN}'", python_block)
+
 
 if __name__ == "__main__":
     unittest.main()
