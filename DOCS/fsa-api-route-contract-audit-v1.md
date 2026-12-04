@@ -115,3 +115,18 @@ or authorize a live server. Do not use it as an authorization decision.
 - This tool introduces no dispatcher, credential store, authorization gate,
   or policy authority. #1011 remains the sole global authorization gate and
   #1136 remains the sole workflow dispatch authority.
+
+## Executable startup and CGI preflight tests
+
+`tests/test_fsa_api_startup_preflight.py` executes the route-merger Python
+block extracted from `fsa-api/server/fsa-start.sh` against temporary route
+manifests. It verifies successful UAA path normalization and fail-closed
+behavior for an enabled consumer with a missing or absent route manifest and
+for malformed route entries. It also invokes the actual CGI deployer in a
+temporary directory and checks that duplicate CGI names, empty route sets and
+absolute script paths fail before directory creation or script-mode changes.
+
+These are offline subprocess tests. They do not invoke the server startup
+entrypoint, launch Apache, start an HTTP listener, or establish deployed
+runtime behavior. The tests complement, rather than replace, review of the
+server's full shell startup path and backend integration.
