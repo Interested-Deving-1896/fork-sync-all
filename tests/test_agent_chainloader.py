@@ -37,7 +37,7 @@ def test_rejects_mutation_tool():
  with pytest.raises(MODULE.PlanError,match="read-only tools only"): MODULE.validate_plan(p)
 
 def test_child_cannot_widen_grants_or_budget():
- p=base_plan(); p["tasks"][1]["allowed_tools"]=["repo.read","workflow.read"]
+ p=base_plan(); p["tasks"][0]["allowed_tools"]=["repo.read"]; p["tasks"][1]["allowed_tools"]=["repo.read","workflow.read"]
  with pytest.raises(MODULE.PlanError,match="widens its parent"): MODULE.validate_plan(p)
  p=base_plan(); p["tasks"][1]["budget_units"]=101
  with pytest.raises(MODULE.PlanError,match="exceeds its parent's budget"): MODULE.validate_plan(p)
@@ -53,6 +53,7 @@ def test_rejects_cycles_and_depth_overflow():
  with pytest.raises(MODULE.PlanError,match="contains a cycle"): MODULE.validate_plan(p)
  p=base_plan(); p["agents"]["worker-a"]["capabilities"].append("delegate")
  p["tasks"].append({"id":"third","agent_id":"worker-a","parent_task_id":"repo-task","tools":[],"allowed_tools":["repo.read"],"budget_units":10})
+ p["tasks"].append({"id":"fourth","agent_id":"worker-b","parent_task_id":"third","tools":[],"allowed_tools":["repo.read"],"budget_units":5})
  with pytest.raises(MODULE.PlanError,match="exceeds max_depth"): MODULE.validate_plan(p)
 
 def test_rejects_secrets_and_duplicate_ids():
