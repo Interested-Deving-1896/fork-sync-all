@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schemas/production-enforcement-assessment-v1.schema.json",
+  "title": "FSA Production Enforcement Assessment v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "assessment_id",
+    "target",
+    "source_commit",
+    "stage",
+    "coverage",
+    "blockers",
+    "evidence_refs",
+    "authorization",
+    "protected_action_permitted",
+    "assessed_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "assessment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "stage": {
+      "enum": [
+        "considering",
+        "blocked",
+        "ready_for_separately_authorized_activation",
+        "enforced_and_independently_verified"
+      ]
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "boundary_id",
+          "status"
+        ],
+        "properties": {
+          "boundary_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "verified_enforced",
+              "not_enforced",
+              "not_a_writer",
+              "unverified",
+              "unsupported"
+            ]
+          },
+          "evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "status"
+      ],
+      "properties": {
+        "authority": {
+          "const": "global-authorization-gate-1011"
+        },
+        "status": {
+          "enum": [
+            "not_requested",
+            "pending",
+            "approved",
+            "denied",
+            "expired"
+          ]
+        },
+        "decision_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "protected_action_permitted": {
+      "const": false
+    },
+    "assessed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
