@@ -25,7 +25,7 @@ def plan():
         },
         "tools": {},
         "tasks": [
-            {"id": "root", "agent_id": "root", "tools": [], "allowed_tools": []},
+            {"id": "root", "agent_id": "root", "tools": [], "allowed_tools": ["metadata.read"]},
             {"id": "child", "agent_id": "worker", "parent_task_id": "root", "tools": [], "allowed_tools": []},
         ],
     }
