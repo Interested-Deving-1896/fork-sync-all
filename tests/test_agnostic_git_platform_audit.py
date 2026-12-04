@@ -51,3 +51,24 @@ def test_output_path_cannot_write_into_scanned_repository():
  result=subprocess.run([sys.executable,str(SCRIPT),"--root",str(root),"--output",str(root/"report.json")],capture_output=True,text=True)
  assert result.returncode != 0
  assert "outside the scanned repository root" in result.stderr
+
+def test_git_scan_is_revision_bound_and_excludes_untracked_files(tmp_path):
+ import subprocess
+ import pytest
+ subprocess.run(["git","init",str(tmp_path)],check=True,capture_output=True)
+ subprocess.run(["git","-C",str(tmp_path),"config","user.email","audit@example.invalid"],check=True)
+ subprocess.run(["git","-C",str(tmp_path),"config","user.name","Audit Test"],check=True)
+ tracked=tmp_path/"tracked.py"; tracked.write_text("print('tracked')\n")
+ subprocess.run(["git","-C",str(tmp_path),"add","tracked.py"],check=True)
+ subprocess.run(["git","-C",str(tmp_path),"commit","-m","fixture"],check=True,capture_output=True)
+ clean=module.scan(tmp_path)
+ assert clean["source"]["revision_verified"] is True
+ assert clean["source"]["working_tree_clean"] is True
+ assert [x["path"] for x in clean["files"]]==["tracked.py"]
+ (tmp_path/"untracked.py").write_text("print('untracked')\n")
+ dirty=module.scan(tmp_path)
+ assert dirty["source"]["revision_verified"] is False
+ assert dirty["source"]["working_tree_clean"] is False
+ assert [x["path"] for x in dirty["files"]]==["tracked.py"]
+ with pytest.raises(ValueError,match="must match"):
+  module.scan(tmp_path,"b"*40)
