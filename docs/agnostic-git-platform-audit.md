@@ -21,6 +21,6 @@ In a Git checkout, the scanner reads tracked files only, records HEAD, and marks
 
 ## Limitations and ownership
 
-The initial scanner recognizes workflow event declarations, common static shell/Python/reusable-workflow references, dispatch-like lines, likely mutation primitives, and credential reference names. It does not establish complete control/data flow, shell expansion, generated code, remote reusable workflow contents, effective provider permissions, ruleset/environment settings, or live pipeline state. Regex hits are candidates only.
+The initial scanner recognizes workflow event declarations, common static shell/Python/reusable-workflow references, dispatch-like lines, likely mutation primitives, and credential reference names. It does not establish complete control/data flow, shell expansion, generated code, remote reusable workflow contents, effective provider permissions, ruleset/environment settings, or live pipeline state. Git clean-state verification does not account for every possible Git content filter (for example, LFS smudge transformations); treat file digests as scanned working-tree bytes, not provider blob IDs. Regex hits are candidates only.
 
 No provider adapter or registry entry is introduced. #1149 remains provider-contract owner; #985 owns mirror-chain topology; #1234 owns credential-reference evidence; #1011 owns authorization; #1168 remains the sole engine-registration authority. Registration and workflow binding stay pending until #1168/#1175 publish accepted contracts and exact-revision evidence.
