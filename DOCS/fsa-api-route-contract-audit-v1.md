@@ -46,34 +46,50 @@ A configured webhook secret is deliberately not treated as equivalent to
 `auth: true`, which declares bearer-token protection. A route can therefore
 report a configured webhook secret and still remain on hold for missing
 bearer-auth enforcement. The tool also reports unsupported method values,
-duplicate path/method pairs, malformed route records, missing path/script
-fields, and backend-specific script paths that are missing or escape the
-configured script root.
+duplicate paths, malformed route records, missing path/script fields,
+backend-specific script paths that are missing or escape the configured
+script root, CGI filename collisions, and webhook hook-ID collisions.
 
 ## Backend script-root normalization
 
 The merged FSA server uses `fsa-api/` as the common script root for all
 backends. UAA manifest paths are relative to `fsa-api/uaa/`, so
-`fsa-api/server/fsa-start.sh` now prefixes those UAA paths with `uaa/`
+`fsa-api/server/fsa-start.sh` prefixes those UAA paths with `uaa/`
 before merging. FSA paths such as `core/adapters/workflows/run.sh` and
 consumer paths such as `consumer/adapters/meta/health.sh` remain relative
 to `fsa-api/`.
 
-The CGI deployer now accepts an explicit third `SCRIPT_ROOT` argument.
-The merged FSA server passes `FSA_API_ROOT`; standalone UAA startup omits
-that argument and retains the previous UAA-local default. This keeps the
-standalone UAA route contract separate from the merged FSA route contract.
+The CGI deployer accepts an explicit third `SCRIPT_ROOT` argument. The
+merged FSA server passes `FSA_API_ROOT`; standalone UAA startup omits that
+argument and retains its UAA-local default. This keeps standalone UAA route
+resolution separate from the merged FSA route contract.
 
 The auditor models this normalization and checks that every merged route
 script resolves beneath `fsa-api/` for shell2http, webhook and CGI. A
 successful path check proves only that a file exists beneath the root; it
 does not prove execution, permissions or runtime reachability.
 
+## CGI filename collisions
+
+The previous CGI deployer defaulted each endpoint filename to the adapter
+script basename. The FSA manifests contain repeated basenames such as
+`list.sh` and `status.sh`, so later routes could silently replace earlier
+symlinks. The deployer now validates the complete route set before creating
+the CGI directory, changing permissions or replacing links. It refuses
+missing/out-of-root scripts, invalid `cgi_name` values and duplicate
+effective CGI names.
+
+The current manifests still contain basename collisions. Therefore the CGI
+backend remains on hold until routes have explicit unique `cgi_name` values
+and the Apache URL-to-CGI mapping is independently specified and verified.
+The route auditor reports these collisions. The deployer preflight does not
+start Apache or modify a live server during tests.
+
 ## Interpretation
 
 - `hold`: one or more declared requirements cannot be established by the
   inspected backend adapter, a script path does not resolve under its backend
-  root, or the manifest is structurally invalid.
+  root, route identifiers collide, or the manifest is structurally invalid.
 - `no_declared_requirements`: no auth/method requirement was declared for
   the scanned routes. This is not proof that the backend is secure.
 - `unknown_backend_hold` / `invalid_input_hold`: fail-closed result. Missing
@@ -93,7 +109,8 @@ or authorize a live server. Do not use it as an authorization decision.
   profiles and deterministic tests together after a reviewed source audit.
 - The loopback-only guard in `fsa-api/uaa/server/start.sh` must remain in
   place until each backend has independently verified, fail-closed
-  authentication and method enforcement.
+  authentication, method enforcement, script-path resolution and route
+  identity mapping.
 - This tool introduces no dispatcher, credential store, authorization gate,
   or policy authority. #1011 remains the sole global authorization gate and
   #1136 remains the sole workflow dispatch authority.
