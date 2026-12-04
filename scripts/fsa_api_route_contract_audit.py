@@ -262,14 +262,17 @@ def main() -> int:
         "--routes",
         nargs="+",
         type=Path,
-        default=default_route_manifests(),
+        default=None,
     )
     parser.add_argument("--repo-root", type=Path, default=Path("."))
     parser.add_argument("--output", default="-")
     args = parser.parse_args()
     try:
+        # Resolve defaults only after parsing --repo-root. Computing this
+        # argparse default at module startup incorrectly binds it to CWD.
+        route_paths = args.routes if args.routes is not None else default_route_manifests(args.repo_root)
         script_root = args.repo_root / BACKEND_SCRIPT_ROOTS[args.backend]
-        report = audit(load_routes(args.routes), args.backend, script_root=script_root)
+        report = audit(load_routes(route_paths), args.backend, script_root=script_root)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         report = {
             "schema_version": "1.1.0",
