@@ -99,15 +99,24 @@ def _topological_order(numbers: list[int], parents: dict[int, int]) -> tuple[lis
 def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(snapshot, dict):
         raise SnapshotError("snapshot must be a JSON object")
-    if snapshot.get("schema_version") != 1:
-        raise SnapshotError("snapshot schema_version must be 1")
+    if type(snapshot.get("schema_version")) is not int or snapshot.get("schema_version") != 1:
+        raise SnapshotError("snapshot schema_version must be integer 1")
+    snapshot_id = snapshot.get("snapshot_id")
+    observed_at = snapshot.get("observed_at")
+    if not isinstance(snapshot_id, str) or not snapshot_id:
+        raise SnapshotError("snapshot_id is required for revision-pinned evidence")
+    if not isinstance(observed_at, str) or not observed_at:
+        raise SnapshotError("observed_at is required for revision-pinned evidence")
     repository = snapshot.get("repository")
     if not isinstance(repository, str) or "/" not in repository:
         raise SnapshotError("snapshot repository must be owner/name")
     raw_prs = snapshot.get("pull_requests")
     if not isinstance(raw_prs, list):
         raise SnapshotError("pull_requests must be an array")
-    incomplete = sorted(set(snapshot.get("incomplete_reasons") or []))
+    raw_incomplete = snapshot.get("incomplete_reasons", [])
+    if not isinstance(raw_incomplete, list) or any(not isinstance(x, str) or not x for x in raw_incomplete):
+        raise SnapshotError("incomplete_reasons must be an array of non-empty strings")
+    incomplete = sorted(set(raw_incomplete))
     prs: list[dict[str, Any]] = []
     seen: set[int] = set()
     for raw in raw_prs:
@@ -149,12 +158,12 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
             reasons.append("exact base/head SHA is unavailable")
         if p.get("comparison_consistent") is not True:
             reasons.append("comparison evidence does not match the requested SHAs")
-        if p.get("protected") is True:
-            reasons.append("head branch is protected; use an approved provider workflow")
+        if p.get("protected") is not False:
+            reasons.append("head branch protection state is not verified as unprotected")
         if p.get("mergeable_state") in ("dirty", "conflicting"):
             reasons.append("provider reports merge conflicts")
-        if p.get("mergeable_state") in ("blocked", "unstable", "unknown", None):
-            reasons.append("provider mergeability is not confirmed clean")
+        if p.get("mergeable_state") not in ("clean", "behind"):
+            reasons.append("provider mergeability is not confirmed clean or conflict-free behind")
         parent = parents.get(number)
         if parent is not None and parent in plans and plans[parent]["status"] not in ("already_current", "planned"):
             reasons.append(f"parent PR #{parent} is not safely refreshable")
