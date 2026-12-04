@@ -146,10 +146,10 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
             reasons.append("snapshot inventory is incomplete")
         if number in topology_blocked:
             reasons.append("branch topology evidence is ambiguous or stale")
-        if p.get("state", "open") != "open":
-            reasons.append("pull request is not open")
-        if p.get("draft", False):
-            reasons.append("draft PRs are skipped by default")
+        if p.get("state") != "open":
+            reasons.append("pull request state is not positively verified as open")
+        if p.get("draft") is not False:
+            reasons.append("PR draft state is not positively verified as ready")
         if p.get("head_repo") != p.get("base_repo"):
             reasons.append("fork-owned head branch is not eligible for automatic refresh")
         if p.get("head_ref_exists") is not True or p.get("base_ref_exists") is not True:
