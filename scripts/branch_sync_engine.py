@@ -123,6 +123,7 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
         prs.append(dict(raw))
     prs.sort(key=lambda p: p["number"])
     parents, topology_findings = _topology(prs)
+    topology_blocked = {f["pr"] for f in topology_findings if f.get("severity") == "blocked"}
     order, cycles = _topological_order([p["number"] for p in prs], parents)
     by_number = {p["number"]: p for p in prs}
     plans: dict[int, dict[str, Any]] = {}
@@ -134,6 +135,8 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
         reasons: list[str] = []
         if incomplete:
             reasons.append("snapshot inventory is incomplete")
+        if number in topology_blocked:
+            reasons.append("branch topology evidence is ambiguous or stale")
         if p.get("state", "open") != "open":
             reasons.append("pull request is not open")
         if p.get("draft", False):
