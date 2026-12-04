@@ -60,6 +60,7 @@ def plan(request: dict[str, Any]) -> dict[str, Any]:
     capabilities = backend.get("capabilities", [])
     if not isinstance(backend_id, str) or not backend_id or len(backend_id) > 128:
         errors.append("backend_id_required_or_invalid")
+        backend_id = None
     if not isinstance(kind, str) or kind not in {"mock", "simulator", "provider", "annealer"}:
         errors.append("unsupported_backend_kind")
         kind = None
