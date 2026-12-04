@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "max_attempts": 2,
+  "agents": {
+    "root": [{"status": "completed", "output": {"delegated": true}}],
+    "worker": [{"status": "completed", "output": {"result": "fixture-only"}}]
+  },
+  "tools": {
+    "metadata.read": {"name": "mock-metadata", "value": "fixture"}
+  }
+}
