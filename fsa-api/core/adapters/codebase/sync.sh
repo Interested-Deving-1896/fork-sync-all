@@ -28,16 +28,19 @@ if [[ -z "$NODE_POSITION" ]]; then
   fi
 fi
 
-python3 - << PYEOF
+DRY_RUN="$DRY_RUN" FORCE="$FORCE" NODE_POSITION="$NODE_POSITION" GH_TOKEN="${GH_TOKEN:-}" FSA_REPO="${FSA_REPO:-}" FSA_ROOT="$_FSA_ROOT" python3 - << 'PYEOF'
 import yaml, json, os, sys, urllib.request, urllib.error
 
-dry_run       = '${DRY_RUN}' == 'true'
-force         = '${FORCE}' == 'true'
-node_position = '${NODE_POSITION}'
-gh_token      = '${GH_TOKEN}'
+# Keep credentials and runtime values out of generated Python source. The
+# quoted heredoc prevents shell interpolation; the subprocess environment is
+# the sole input channel for these values.
+dry_run       = os.environ.get('DRY_RUN', 'false') == 'true'
+force         = os.environ.get('FORCE', 'false') == 'true'
+node_position = os.environ.get('NODE_POSITION', '')
+gh_token      = os.environ.get('GH_TOKEN', '')
 gitlab_token  = os.environ.get('GITLAB_TOKEN', '')
-fsa_repo      = '${FSA_REPO}'
-fsa_root      = '${_FSA_ROOT}'
+fsa_repo      = os.environ.get('FSA_REPO', '')
+fsa_root      = os.environ.get('FSA_ROOT', '')
 
 result = {
     'ok': True,
