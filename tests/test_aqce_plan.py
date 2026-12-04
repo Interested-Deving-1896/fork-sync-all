@@ -58,7 +58,18 @@ class AqcePlanTests(unittest.TestCase):
     def test_invalid_shots_are_blocked(self):
         req = self.request()
         req["shots"] = 0
-        self.assertIn("shots_must_be_positive_integer", aqce.plan(req)["errors"])
+        self.assertIn("shots_must_be_integer_between_1_and_1000000000",
+                      aqce.plan(req)["errors"])
+
+    def test_unhashable_format_is_blocked_not_raised(self):
+        req = self.request()
+        req["circuit"]["format"] = ["openqasm3"]
+        self.assertEqual(aqce.plan(req)["status"], "blocked")
+
+    def test_unknown_fields_are_blocked(self):
+        req = self.request()
+        req["provider_token"] = "never-accept"
+        self.assertIn("unknown_request_fields", aqce.plan(req)["errors"])
 
     def test_source_is_hashed_not_echoed(self):
         result = aqce.plan(self.request())
