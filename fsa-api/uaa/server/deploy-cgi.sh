@@ -27,6 +27,9 @@ with open(routes_file, encoding="utf-8") as stream:
 if not isinstance(config, dict) or not isinstance(config.get("routes"), list):
     print("[error] expected a mapping with a routes list", file=sys.stderr)
     sys.exit(2)
+if not config["routes"]:
+    print("[error] refusing CGI deployment with an empty routes list", file=sys.stderr)
+    sys.exit(2)
 
 prepared = []
 errors = []
@@ -38,6 +41,9 @@ for index, route in enumerate(config["routes"]):
     script_rel = route.get("script")
     if not isinstance(script_rel, str) or not script_rel:
         errors.append(f"routes[{index}] has no valid script path")
+        continue
+    if os.path.isabs(script_rel):
+        errors.append(f"routes[{index}] script path must be relative to SCRIPT_ROOT: {script_rel}")
         continue
     script_abs = os.path.realpath(os.path.join(root_real, script_rel))
     try:
