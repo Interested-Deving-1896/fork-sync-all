@@ -96,7 +96,7 @@ Tests must run against a mock provider by default. Live tests require a separate
 
 ## Extraction and provenance
 
-KDE Neon Editions is the first consumer integration target. Its edition manifests, build scripts, CI workflows and generated artifacts must be inventoried before adapter implementation. Keep edition composition and KDE-specific validation in the KDE Neon Editions repository; keep environment resolution and filesystem composition in BDFS; keep Incus lifecycle in AIE; and keep managed guest operations in KIM.
+KDE Neon Editions is the first consumer integration target. Its edition manifests, build scripts, CI workflows and generated artifacts must be inventoried before adapter implementation. The repository already contains an Incus ISO-builder VM profile and a GARM Incus pool configuration; treat these as existing integration assets to assess and adapt, not as proof that an AIE-compatible disposable lifecycle is already implemented. In particular, review the privileged ISO-builder requirements, warm-runner behavior, resource bounds and job cleanup before connecting them to AIE. Keep edition composition and KDE-specific validation in the KDE Neon Editions repository; keep environment resolution and filesystem composition in BDFS; keep shared Incus lifecycle in AIE; and keep managed guest operations in KIM.
 
 The Gentoo repositories remain optional future source-specific inputs:
 - `my-gentoo-incus-scripts`: Gentoo image build/update and Portage/package test behavior;
@@ -108,7 +108,7 @@ Before extracting code from any source repository, record its immutable commit, 
 ## Implementation order
 
 1. Inventory BDFS environment, userspace and blended-namespace contracts and identify their current source paths/APIs.
-2. Inventory KDE Neon Editions manifests, build scripts, workflows, artifact formats and validation behavior; define its consumer-adapter boundary.
+2. Inventory KDE Neon Editions manifests, build scripts, workflows, artifact formats, validation behavior and existing Incus/GARM ISO-builder configuration; define its consumer-adapter boundary and identify reusable versus unsafe-to-reuse privileged runner settings.
 3. Define the versioned target descriptor and mock conformance fixtures in the shared IES/AIE contract layer.
 4. Implement BDFS resolver/namespace adapters using existing engines; no duplicate builders or stores.
 5. Implement the KDE Neon Editions adapter against declared BDFS outputs and the mock Incus provider; preserve KIM for managed guest operations.
