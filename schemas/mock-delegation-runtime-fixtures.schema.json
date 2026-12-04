@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/mock-delegation-runtime-fixtures.schema.json",
+  "title": "Agnostic Mock-only Delegation Runtime Fixtures",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "max_attempts": {"type": "integer", "minimum": 1, "maximum": 3, "default": 1},
+    "cancelled": {"type": "boolean", "default": false},
+    "agents": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": {"enum": ["completed", "failed", "timeout", "cancelled"]},
+            "output": {"type": "object"}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": {"type": "object"}
+    }
+  }
+}
