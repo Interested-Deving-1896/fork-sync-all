@@ -29,6 +29,7 @@ def pr(number=1, **overrides):
         "base_ref_exists": True,
         "head_ref_exists": True,
         "mergeable_state": "clean",
+        "protected": False,
     }
     value.update(overrides)
     return value
@@ -144,3 +145,18 @@ def test_markdown_report_is_deterministic_and_states_read_only_boundary():
     assert first == second
     assert "read-only" in first
     assert "does not update branches" in first
+
+
+
+def test_unknown_protection_state_blocks_refresh():
+    report = MODULE.build_plan(snapshot(pr(protected=None)))
+    item = report["plans"][0]
+    assert item["status"] == "blocked"
+    assert "protection state is not verified" in " ".join(item["reasons"])
+
+
+def test_unrecognized_mergeability_state_blocks_refresh():
+    report = MODULE.build_plan(snapshot(pr(mergeable_state="has_hooks")))
+    item = report["plans"][0]
+    assert item["status"] == "blocked"
+    assert item["operation"] == "none"
