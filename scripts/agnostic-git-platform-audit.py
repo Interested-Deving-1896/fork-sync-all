@@ -51,9 +51,9 @@ def analyze(sources, revision=None, revision_verified=False, working_tree_clean=
        "kind":"workflow" if wf else "source_or_config","events":workflow_events(text) if wf else []}
   for number,line in enumerate(text.splitlines(),1):
    for kind,pattern in DISPATCH.items():
-    if pattern.search(line): rec.setdefault("dispatch_sites",[]).append({"line":number,"category":kind,"evidence_sha256":hashlib.sha256(line.encode()).hexdigest()})
+    if pattern.search(line): rec.setdefault("dispatch_sites",[]).append({"line":number,"category":kind})
    for kind,pattern in MUTATIONS.items():
-    if pattern.search(line): rec.setdefault("mutation_sites",[]).append({"line":number,"category":kind,"evidence_sha256":hashlib.sha256(line.encode()).hexdigest()})
+    if pattern.search(line): rec.setdefault("mutation_sites",[]).append({"line":number,"category":kind})
    refs=sorted(set(CREDENTIAL.findall(line)))
    if refs: rec.setdefault("credential_references",[]).append({"line":number,"reference_names_only":refs})
    for pattern in CALLS:
