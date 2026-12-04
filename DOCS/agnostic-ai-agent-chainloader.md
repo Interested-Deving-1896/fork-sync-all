@@ -1,47 +1,48 @@
 # Agnostic AI Agent Chainloader
 
 FSA's provider-neutral coordination capability for agent tool invocation and
-agent-to-agent delegation. The first implementation is **offline and plan-only**.
+agent-to-agent delegation.
 
-## Implementation
+## Current implementation slices
 
-- `scripts/agent-chainloader.py`: validates a proposed task/delegation DAG.
+- `scripts/agent-chainloader.py`: offline validator for a proposed task/delegation DAG.
+- `scripts/agent-chainloader-mock.py`: deterministic mock-only contract harness.
 - `schemas/agent-chainloader-plan.schema.json`: version-1 JSON Schema.
 - `examples/agent-chainloader/read-only-fanout.json`: bounded read-only fan-out.
-- `tests/test_agent_chainloader.py`: deterministic ordering and safety tests.
+- `tests/test_agent_chainloader.py`: validator regression tests.
+- `tests/test_agent_chainloader_mock.py`: adapter contract, ordering, failure,
+  timeout retry, cancellation, and no-side-effect tests.
 
-Run `python3 scripts/agent-chainloader.py examples/agent-chainloader/read-only-fanout.json`
-and `pytest -q tests/test_agent_chainloader.py`.
+Run:
 
-Agents must be explicitly enabled and verified in the supplied registry snapshot.
-Tool calls require `tool_call`; delegation requires `delegate`. Child grants are
-subsets of parent grants, and child budget units cannot exceed the parent's
-declared budget. The first slice accepts read-only tools only. Task count, graph
-depth and per-parent fan-out are bounded. Parent and dependency edges are checked
-together for cycles. Output is a deterministic topological wave plan; no wave
-is executed.
+```bash
+python3 scripts/agent-chainloader.py examples/agent-chainloader/read-only-fanout.json
+pytest -q tests/test_agent_chainloader.py tests/test_agent_chainloader_mock.py
+```
 
-## Authority and trust boundaries
+## Adapter contract and safety boundary
 
-Registry snapshots are inputs, not authorization decisions. This tool does not
-authenticate agents, authorize operations, obtain credentials, lease runners,
-invoke agents, call FSA tools, persist context, or verify postconditions. Those
-responsibilities remain with existing FSA identity, authorization, runner,
-context, loop-prevention and evidence owners.
+The mock harness accepts only exact `MockAgentAdapter` and
+`MockToolAdapter` instances. It runs only in-memory fixtures, in dependency
+order, and reports `side_effects: false`. It models completed, failed, timeout,
+and cancelled agent outcomes; retries are capped at three. A failed parent or
+dependency blocks downstream work. Tool fixtures are recorded but never reach
+a real tool endpoint.
 
-Credential field names and common token/private-key patterns are rejected as
-defense in depth, not complete secret scanning. Never place credentials in a
-plan. Validation is not authorization, and an agent response is not
-independently verified evidence.
+This is **not** a production executor. It does not import provider SDKs, open
+network connections, read credentials, invoke shell commands, dispatch
+workflows, or authenticate/authorize operations. The type check is an explicit
+test boundary, not a substitute for production authorization.
 
-## Next qualification stages
+## Existing FSA ownership
 
-1. Bind to the canonical agent/harness capability registry.
-2. Add mock-only agent/tool adapters and test cancellation, retries, idempotency,
-   partial failures, budget exhaustion and resume.
-3. Integrate read-only calls through the existing FSA tool/MCP owner.
-4. Verify context handoff and cross-agent fidelity.
-5. Qualify identity, operation-scoped authorization, runner isolation and
-   evidence before considering mutation-capable adapters.
+Production integration must use canonical owners rather than duplicate their
+authority: identity and credential controls, #1011 authorization, #1015 runner,
+#1035 loop prevention, #1168 engine registry, #1171 agent/harness capability
+registry, #1175 workflow bindings, #1237/#1248 evidence, and #1257 MCP
+integration. Registry snapshots supplied to the validator remain evidence
+inputs, not authorization decisions.
 
-No live agents or tools are invoked by this implementation.
+No production agent or tool is invoked by these changes. Mutation-capable tools
+remain out of scope until operation-scoped authorization, isolated execution,
+evidence verification, and end-to-end qualification are complete.
