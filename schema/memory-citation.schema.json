@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/memory-citation.schema.json",
+  "title": "FSA memory citation and provenance record",
+  "description": "A minimal, provider-neutral reference linking a claim to an authorized source without copying source content.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "citation_id",
+    "claim_id",
+    "created_at",
+    "retrieved_at",
+    "source",
+    "relationship",
+    "epistemic_class",
+    "resolution_status"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "citation_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "claim_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "retrieved_at": { "type": "string", "format": "date-time" },
+    "verified_at": { "type": ["string", "null"], "format": "date-time" },
+    "source": {
+      "type": "object",
+      "required": ["source_type", "source_ref"],
+      "properties": {
+        "source_type": { "enum": ["conversation", "project_file", "repository_record", "external_provider"] },
+        "source_ref": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "source_revision": { "type": ["string", "null"], "maxLength": 512 },
+        "source_timestamp": { "type": ["string", "null"], "format": "date-time" },
+        "scope_ref": { "type": ["string", "null"], "maxLength": 512 },
+        "access_decision_ref": { "type": ["string", "null"], "maxLength": 512 }
+      },
+      "additionalProperties": false
+    },
+    "relationship": {
+      "enum": ["supports", "contradicts", "qualifies", "supersedes", "derived_from"]
+    },
+    "epistemic_class": {
+      "enum": ["remembered", "user_confirmed", "observed", "inferred", "currently_verified"]
+    },
+    "resolution_status": {
+      "enum": ["resolved_current", "resolved_stale", "superseded", "conflicted", "unavailable", "withdrawn", "access_denied", "unresolved"]
+    },
+    "lineage": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 2048 }
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+    },
+    "verification_requirements": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "epistemic_class": { "const": "currently_verified" } }, "required": ["epistemic_class"] },
+      "then": { "required": ["verified_at"] }
+    }
+  ],
+  "additionalProperties": false
+}
