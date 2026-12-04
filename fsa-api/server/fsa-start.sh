@@ -125,6 +125,17 @@ with open(toggles_file) as f:
 
 toggles = tgl_cfg.get('toggles', {}) or {}
 uaa_routes = uaa_cfg.get('routes', []) or []
+# UAA scripts are relative to fsa-api/uaa in the standalone UAA server.
+# The merged FSA server uses fsa-api/ as its common backend script root, so
+# prefix UAA-relative paths exactly once before combining the route sets.
+normalized_uaa_routes = []
+for route in uaa_routes:
+    item = dict(route)
+    script = item.get('script')
+    if isinstance(script, str) and script and not os.path.isabs(script):
+        item['script'] = os.path.join('uaa', script)
+    normalized_uaa_routes.append(item)
+uaa_routes = normalized_uaa_routes
 fsa_routes = fsa_cfg.get('routes', []) or []
 
 def filter_by_toggles(routes, toggles, label):
@@ -219,7 +230,7 @@ case "$FSA_BACKEND" in
   cgi)
     CGI_DIR="${CGI_DIR:-/usr/lib/cgi-bin/fsa}"
     info "deploying CGI scripts to $CGI_DIR"
-    "$UAA_ROOT/server/deploy-cgi.sh" "$CGI_DIR" "$MERGED_ROUTES"
+    "$UAA_ROOT/server/deploy-cgi.sh" "$CGI_DIR" "$MERGED_ROUTES" "$FSA_API_ROOT"
     info "CGI deployed. Configure Apache to serve $CGI_DIR on port $FSA_PORT."
     ;;
 
