@@ -114,8 +114,14 @@ def main():
  parser.add_argument("--root",type=Path,default=Path.cwd())
  parser.add_argument("--revision")
  parser.add_argument("--output",type=Path)
- args=parser.parse_args(); rendered=json.dumps(scan(args.root,args.revision),indent=2,sort_keys=True)+"\n"
- if args.output: args.output.parent.mkdir(parents=True,exist_ok=True); args.output.write_text(rendered,encoding="utf-8")
+ args=parser.parse_args(); root=args.root.resolve()
+ if args.output:
+  output=args.output.resolve()
+  try: output.relative_to(root)
+  except ValueError: pass
+  else: parser.error("--output must be outside the scanned repository root")
+ rendered=json.dumps(scan(root,args.revision),indent=2,sort_keys=True)+"\n"
+ if args.output: output.parent.mkdir(parents=True,exist_ok=True); output.write_text(rendered,encoding="utf-8")
  else: sys.stdout.write(rendered)
  return 0
 
