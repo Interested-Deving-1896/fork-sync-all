@@ -187,27 +187,26 @@ if os.path.isfile(consumer_cfg_file):
         # Resolve relative to repo root (parent of fsa_root)
         repo_root = os.path.dirname(fsa_root)
 
-        if c_routes_file:
-            c_routes_abs = os.path.join(repo_root, c_routes_file)
-            if os.path.isfile(c_routes_abs):
-                c_cfg = load_mapping(c_routes_abs, "consumer route manifest")
-                c_routes_raw = load_routes(c_cfg, c_routes_abs, "consumer")
+        if not isinstance(c_routes_file, str) or not c_routes_file:
+            raise ValueError("consumer.enabled=true requires a non-empty routes_file")
+        c_routes_abs = os.path.join(repo_root, c_routes_file)
+        if not os.path.isfile(c_routes_abs):
+            raise ValueError(f"consumer routes file not found: {c_routes_abs}")
+        c_cfg = load_mapping(c_routes_abs, "consumer route manifest")
+        c_routes_raw = load_routes(c_cfg, c_routes_abs, "consumer")
 
-                c_toggles = {}
-                if c_toggles_file:
-                    c_toggles_abs = os.path.join(repo_root, c_toggles_file)
-                    if os.path.isfile(c_toggles_abs):
-                        c_tgl = load_mapping(c_toggles_abs, "consumer toggle manifest")
-                        c_toggles = c_tgl.get('toggles', {}) or {}
-                        if not isinstance(c_toggles, dict):
-                            raise ValueError(f"consumer toggles must be a YAML mapping: {c_toggles_abs}")
+        c_toggles = {}
+        if c_toggles_file:
+            c_toggles_abs = os.path.join(repo_root, c_toggles_file)
+            if not os.path.isfile(c_toggles_abs):
+                raise ValueError(f"consumer toggles file not found: {c_toggles_abs}")
+            c_tgl = load_mapping(c_toggles_abs, "consumer toggle manifest")
+            c_toggles = c_tgl.get('toggles', {}) or {}
+            if not isinstance(c_toggles, dict):
+                raise ValueError(f"consumer toggles must be a YAML mapping: {c_toggles_abs}")
 
-                consumer_routes = filter_by_toggles(c_routes_raw, c_toggles, consumer_brand)
-                print(f"[fsa-start] consumer '{consumer_brand}' ({consumer_prefix}): {len(consumer_routes)} routes", file=sys.stderr)
-            else:
-                print(f"[fsa-start] consumer routes file not found: {c_routes_abs}", file=sys.stderr)
-        else:
-            print(f"[fsa-start] consumer.enabled=true but no routes_file set", file=sys.stderr)
+        consumer_routes = filter_by_toggles(c_routes_raw, c_toggles, consumer_brand)
+        print(f"[fsa-start] consumer '{consumer_brand}' ({consumer_prefix}): {len(consumer_routes)} routes", file=sys.stderr)
 
 all_routes = uaa_routes + active_fsa + consumer_routes
 merged = {'routes': all_routes}
