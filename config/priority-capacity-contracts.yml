@@ -1,0 +1,22 @@
+# Contract-layer defaults. These are intentionally distinct decision paths.
+version: 1
+workflow_classification:
+  source: config/workflow-priority-tiers.yml
+  default_tier: 3
+dispatch_admission:
+  default_priority: 2
+  minimum_confidence: medium
+  stale_observation: defer
+  unknown_observation: require-review
+  low_confidence_observation: require-review
+  unsupported_resource_dimension: defer
+  api_quota_without_evidence: defer
+fairness:
+  automatic_priority_aging: false
+  automatic_preemption: false
+  starvation_action: require-review
+safety:
+  priority_is_authorization: false
+  authorization_source: global-authorization-gate
+  unknown_capacity_overcommit: false
+  provider_mutations: false

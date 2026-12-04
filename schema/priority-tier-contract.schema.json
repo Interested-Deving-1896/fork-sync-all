@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/priority-tier-contract.schema.json",
+  "title": "FSA Priority Tier Contract",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "tier",
+    "assignment_source"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": 1
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "assignment_source": {
+      "enum": [
+        "workflow-declaration",
+        "engine-contract",
+        "operator-policy",
+        "approved-override"
+      ]
+    },
+    "workflow_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "maximum_wait_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "preemption": {
+      "type": "object",
+      "required": [
+        "eligible"
+      ],
+      "properties": {
+        "eligible": {
+          "type": "boolean"
+        },
+        "policy": {
+          "enum": [
+            "never",
+            "explicit-policy-only"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "security_class": {
+      "type": "string"
+    },
+    "authorization_level": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

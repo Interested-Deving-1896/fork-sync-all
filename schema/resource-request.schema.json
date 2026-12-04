@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/resource-request.schema.json",
+  "title": "FSA Resource Request Contract",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "work_id",
+    "priority",
+    "priority_source",
+    "resources",
+    "trust_class",
+    "side_effect_mode",
+    "retry"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": 1
+    },
+    "work_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "priority_source": {
+      "enum": [
+        "workflow-declaration",
+        "engine-contract",
+        "operator-policy",
+        "approved-override"
+      ]
+    },
+    "resources": {
+      "type": "object",
+      "required": [
+        "runner_slots"
+      ],
+      "properties": {
+        "runner_slots": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "api_quota_calls": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cpu": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "memory_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "disk_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "accelerators": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "trust_class": {
+      "enum": [
+        "untrusted",
+        "constrained",
+        "trusted"
+      ]
+    },
+    "side_effect_mode": {
+      "enum": [
+        "read-only",
+        "local-write",
+        "provider-mutation"
+      ]
+    },
+    "retry": {
+      "type": "object",
+      "required": [
+        "idempotent",
+        "max_attempts"
+      ],
+      "properties": {
+        "idempotent": {
+          "type": "boolean"
+        },
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
