@@ -329,37 +329,27 @@ constructed endpoint has been found. Residual inventory status remains
 **incomplete / unknown**, not complete.
 
 
-### Backend-specific route script-root mismatch
+### Backend-specific route script-root normalization
 
-A separate static path-resolution check found that the FSA server merges UAA
-and FSA route manifests but the three backend launch paths do not share one
-script root:
+The initial source review found that the merged FSA server passed UAA and FSA
+route scripts through inconsistent roots. This was corrected on this draft
+feature branch, without merging or activating the server:
 
-- `fsa-api/server/fsa-start.sh` exports `REPO_ROOT=FSA_API_ROOT`.
-  `routes_to_shell2http_args` and `routes_to_hooks_json` join this root
-  with every route's `script` value.
-- `fsa-api/uaa/server/deploy-cgi.sh` independently computes
-  `REPO_ROOT=fsa-api/uaa` and joins that root with every merged route script.
-- UAA route scripts such as `adapters/meta/health.sh` and
-  `adapters/filesystem/write.sh` exist beneath `fsa-api/uaa/`, not
-  `fsa-api/`.
-- FSA route scripts such as `core/adapters/workflows/run.sh` and
-  `core/adapters/repos/onboard.sh` exist beneath `fsa-api/`, not
-  `fsa-api/uaa/`.
+- `fsa-api/server/fsa-start.sh` now prefixes UAA-relative route scripts with
+  `uaa/` during merge. FSA scripts remain relative to `fsa-api/`, and the
+  scaffolded consumer scripts already use `consumer/...` paths relative to
+  the same root.
+- The merged server now passes `FSA_API_ROOT` as the explicit third
+  `SCRIPT_ROOT` argument to `fsa-api/uaa/server/deploy-cgi.sh`.
+- The CGI deployer uses that supplied root for merged FSA routes. Standalone
+  UAA startup omits the argument and retains its UAA-local default.
+- The offline route auditor mirrors the normalization and checks the actual
+  UAA + FSA manifests against all three backend roots. Regression tests assert
+  that every current merged route resolves to an existing file.
 
-Consequently, the inspected path construction cannot resolve the UAA route
-scripts under shell2http/webhook, and cannot resolve FSA route scripts under
-CGI. This is a source-level path-resolution mismatch, not a claim about a
-running server or deployed exposure. The route-contract auditor now models
-these backend-specific roots and reports missing/out-of-root script paths.
-The current tests exercise the actual UAA + FSA manifests against all three
-roots.
+This is a source-level correction on an unmerged branch, not proof of runtime
+execution or deployment. The loopback-only guard remains unchanged. The
+authentication and HTTP-method enforcement gaps described above remain
+unresolved; path resolution does not authorize a route or make a backend safe
+for non-loopback exposure.
 
-**Required remediation:** define one explicit, versioned route-script path
-contract and normalize paths before backend registration/deployment. Preserve
-both UAA and FSA directory ownership; do not copy or duplicate adapter trees.
-Add backend conformance tests that assert every merged route resolves to the
-intended existing script for shell2http, webhook and CGI. Do not remove the
-loopback-only guard or activate a backend while any route path remains
-unresolved. No runtime source, manifest, host guard or server behavior was
-changed by this audit.
