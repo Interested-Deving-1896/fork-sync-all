@@ -21,6 +21,12 @@ BACKENDS = {
     "cgi": {"bearer_auth": False, "method_enforcement": False, "secret_header": False},
     "webhook": {"bearer_auth": False, "method_enforcement": False, "secret_header": True},
 }
+# Actual script roots used by fsa-start.sh and deploy-cgi.sh.
+BACKEND_SCRIPT_ROOTS = {
+    "shell2http": Path("fsa-api"),
+    "webhook": Path("fsa-api"),
+    "cgi": Path("fsa-api/uaa"),
+}
 
 
 def default_route_manifests(root: Path = Path(".")) -> list[Path]:
@@ -68,7 +74,7 @@ def load_routes(paths: list[Path]) -> list[dict[str, Any]]:
     return routes
 
 
-def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
+def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path | None = None\n) -> dict[str, Any]:
     profile = BACKENDS.get(backend)
     if profile is None:
         return {
@@ -105,6 +111,31 @@ def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
             route_errors.append("invalid_or_missing_path")
         if not isinstance(script, str) or not script:
             route_errors.append("missing_script")
+
+        script_path_status = "not_checked"
+        resolved_script_path = None
+        if script_root is not None and isinstance(script, str) and script:
+            candidate = Path(script)
+            root_resolved = script_root.resolve()
+            if candidate.is_absolute():
+                script_path_status = "outside_root"
+                route_errors.append("script_path_outside_root")
+            else:
+                try:
+                    resolved = (script_root / candidate).resolve()
+                    resolved.relative_to(root_resolved)
+                    resolved_script_path = resolved.as_posix()
+                    if not resolved.is_file():
+                        script_path_status = "missing"
+                        route_errors.append("script_path_not_found")
+                    else:
+                        script_path_status = "exists"
+                except ValueError:
+                    script_path_status = "outside_root"
+                    route_errors.append("script_path_outside_root")
+                except (OSError, RuntimeError):
+                    script_path_status = "unresolvable"
+                    route_errors.append("script_path_unresolvable")
 
         method = ""
         if not isinstance(raw_method, str):
@@ -151,6 +182,8 @@ def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
             "index": route.get("_index", -1),
             "path": path,
             "script": script,
+            "script_path_status": script_path_status,
+            "resolved_script_path": resolved_script_path,
             "method": method or None,
             "auth_required": auth_required,
             "auth_status": auth_status,
@@ -174,6 +207,7 @@ def audit(routes: list[dict[str, Any]], backend: str) -> dict[str, Any]:
         "limitations": [
             "Static manifest audit only; it does not inspect a deployed process or reverse proxy.",
             "Backend capability profiles describe the inspected FSA adapter wiring, not third-party product capabilities.",
+            "Script path checks use the roots assigned by the current FSA server wiring; they do not prove that the target file is executable or reachable at runtime.",
             "A webhook secret header is not equivalent to the declared FSA_AUTH bearer-token contract.",
             "No credentials are read, tested, emitted, or stored; no server or provider API is contacted.",
             "A no-error result means only that no auth/method requirements were declared for these routes.",
@@ -190,10 +224,12 @@ def main() -> int:
         type=Path,
         default=default_route_manifests(),
     )
+    parser.add_argument("--repo-root", type=Path, default=Path("."))
     parser.add_argument("--output", default="-")
     args = parser.parse_args()
     try:
-        report = audit(load_routes(args.routes), args.backend)
+        script_root = args.repo_root / BACKEND_SCRIPT_ROOTS[args.backend]
+        report = audit(load_routes(args.routes), args.backend, script_root=script_root)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         report = {
             "schema_version": "1.0.0",
