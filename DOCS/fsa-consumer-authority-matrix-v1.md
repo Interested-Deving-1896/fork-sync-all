@@ -364,3 +364,23 @@ collisions, so CGI remains held pending unique route names and a verified
 Apache URL mapping. The offline auditor also checks webhook hook-ID collisions
 and duplicate route paths. These checks are source/fixture evidence only;
 they do not test Apache or a running service.
+
+
+### Further direct provider mutation and dispatch consumers
+
+A targeted follow-up search of workflow-dispatch endpoints and provider write
+helpers found additional paths outside the previously listed adapters. These
+are confirmed source hits; the overall inventory remains incomplete because
+dynamic invocation and generated/remote callers are not fully resolved.
+
+| Entrypoint | Provider operation observed | Callers / local controls | Authority / reconciliation gap | Status |
+|---|---|---|---|---|
+| `scripts/import-repo.sh` | Imports/pushes repositories to provider targets; optionally updates `registered-imports.json` through the GitHub Contents API and dispatches `sync-registered-imports.yml` | Called by `.github/workflows/import-repo.yml` and `.github/workflows/fork-neon-repos.yml`; immediate sync is conditional on `ONGOING_SYNC=true` | Cross-provider repository writes, registry mutation and direct workflow dispatch are not visibly routed through #1237 / #1136 / #1011 | **Hold; import + registration + dispatch mutation path** |
+| `scripts/quota-monitor.sh` | Direct GitHub workflow dispatch after quota recovery when `TARGET_WORKFLOW` is set | Called by `.github/workflows/quota-monitor.yml`; `DRY_RUN=true` prevents dispatch in quota mode; workflow also supports monitor-only and watch modes | A reusable recovery utility dispatches directly rather than requesting #1136; no visible exact-operation #1011 check | **Hold; quota-recovery dispatch consumer** |
+| `scripts/setup-osp-mirrors.sh` | Creates/updates mirror workflow files, sets repository Actions secrets, and disables selected mirror workflows across OSP/OOC repositories | Called by `.github/workflows/setup-osp-mirrors.yml`, manual GitLab CI job `setup-ospf1896-mirrors`, and `scripts/sync-template.sh` | Cross-repository contents, secret and workflow-state writes have no visible shared operation proof or #1011 authorization boundary | **Hold; cross-repository configuration mutation path** |
+| `scripts/sync-template.sh` | Creates repositories and commits/updates template files across target repositories; CREATE mode can invoke OSP/OOC mirror setup | Supports CREATE, INJECT and PROPAGATE modes; has `DRY_RUN` guards on content/repository operations and `SKIP_OSP_SETUP` for mirror setup | Broad multi-repository mutation path; local dry-run is not a substitute for exact-operation authorization and provider operation proof | **Hold; high-impact template propagation consumer** |
+
+These rows expand the confirmed-hit inventory but do not establish a complete
+call graph. In particular, the workflows and scripts that invoke these helpers
+must be traced to exact target repositories, refs, resources, credentials,
+operation boundaries, dry-run semantics and rollback evidence before migration.
