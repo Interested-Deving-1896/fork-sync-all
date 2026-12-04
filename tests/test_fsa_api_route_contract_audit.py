@@ -158,6 +158,45 @@ class ApiRouteContractAuditTests(unittest.TestCase):
         self.assertIn('SCRIPT_ROOT="${3:-$UAA_ROOT}"', deployer)
         self.assertIn("os.path.join(script_root, script_rel)", deployer)
 
+
+    def test_same_path_with_different_methods_is_held(self):
+        report = audit(
+            [
+                {"path": "/same", "script": "get.sh", "method": "GET"},
+                {"path": "/same", "script": "post.sh", "method": "POST"},
+            ],
+            "shell2http",
+        )
+        self.assertIn("duplicate_backend_route_path", report["routes"][1]["errors"])
+
+    def test_cgi_basename_collisions_are_held(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "one").mkdir()
+            (root / "two").mkdir()
+            (root / "one/status.sh").write_text("#!/bin/sh\\n", encoding="utf-8")
+            (root / "two/status.sh").write_text("#!/bin/sh\\n", encoding="utf-8")
+            report = audit(
+                [
+                    {"path": "/one/status", "script": "one/status.sh"},
+                    {"path": "/two/status", "script": "two/status.sh"},
+                ],
+                "cgi",
+                script_root=root,
+            )
+            self.assertIn("cgi_name_collision", report["routes"][1]["errors"])
+            self.assertFalse(report["startup_allowed_for_declared_contract"])
+
+    def test_webhook_id_collisions_are_held(self):
+        report = audit(
+            [
+                {"path": "/a/b-c", "script": "one.sh"},
+                {"path": "/a-b/c", "script": "two.sh"},
+            ],
+            "webhook",
+        )
+        self.assertIn("webhook_hook_id_collision", report["routes"][1]["errors"])
+
     def test_repository_route_manifests_are_not_mistaken_for_clean_contracts(self):
         root = Path(__file__).resolve().parents[1]
         manifests = [
