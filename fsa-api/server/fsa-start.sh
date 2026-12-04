@@ -116,16 +116,42 @@ import yaml, sys, os
 
 uaa_file, fsa_file, toggles_file, consumer_cfg_file, out_file, fsa_root = sys.argv[1:]
 
-with open(uaa_file) as f:
-    uaa_cfg = yaml.safe_load(f)
-with open(fsa_file) as f:
-    fsa_cfg = yaml.safe_load(f)
-with open(toggles_file) as f:
-    tgl_cfg = yaml.safe_load(f)
+def load_mapping(path, label):
+    with open(path, encoding='utf-8') as stream:
+        value = yaml.safe_load(stream)
+    if not isinstance(value, dict):
+        raise ValueError(f"{label} must be a YAML mapping: {path}")
+    return value
+
+def load_routes(config, path, label):
+    routes = config.get('routes')
+    if not isinstance(routes, list):
+        raise ValueError(f"{label} routes must be a YAML list: {path}")
+    for index, route in enumerate(routes):
+        if not isinstance(route, dict):
+            raise ValueError(f"{label} routes[{index}] must be a YAML mapping: {path}")
+    return routes
+
+uaa_cfg = load_mapping(uaa_file, "UAA route manifest")
+fsa_cfg = load_mapping(fsa_file, "FSA route manifest")
+tgl_cfg = load_mapping(toggles_file, "FSA toggle manifest")
 
 toggles = tgl_cfg.get('toggles', {}) or {}
-uaa_routes = uaa_cfg.get('routes', []) or []
-fsa_routes = fsa_cfg.get('routes', []) or []
+if not isinstance(toggles, dict):
+    raise ValueError(f"FSA toggles must be a YAML mapping: {toggles_file}")
+uaa_routes = load_routes(uaa_cfg, uaa_file, "UAA")
+# UAA scripts are relative to fsa-api/uaa in the standalone UAA server.
+# The merged FSA server uses fsa-api/ as its common backend script root, so
+# prefix UAA-relative paths exactly once before combining the route sets.
+normalized_uaa_routes = []
+for route in uaa_routes:
+    item = dict(route)
+    script = item.get('script')
+    if isinstance(script, str) and script and not os.path.isabs(script):
+        item['script'] = os.path.join('uaa', script)
+    normalized_uaa_routes.append(item)
+uaa_routes = normalized_uaa_routes
+fsa_routes = load_routes(fsa_cfg, fsa_file, "FSA")
 
 def filter_by_toggles(routes, toggles, label):
     active = []
@@ -147,9 +173,10 @@ consumer_brand = None
 consumer_prefix = None
 
 if os.path.isfile(consumer_cfg_file):
-    with open(consumer_cfg_file) as f:
-        consumer_cfg = yaml.safe_load(f) or {}
+    consumer_cfg = load_mapping(consumer_cfg_file, "consumer config")
     consumer = consumer_cfg.get('consumer', {}) or {}
+    if not isinstance(consumer, dict):
+        raise ValueError(f"consumer config must be a YAML mapping: {consumer_cfg_file}")
 
     if consumer.get('enabled', False) and consumer.get('serve_alongside_fsa', True):
         consumer_brand  = consumer.get('brand', 'Consumer')
@@ -160,27 +187,26 @@ if os.path.isfile(consumer_cfg_file):
         # Resolve relative to repo root (parent of fsa_root)
         repo_root = os.path.dirname(fsa_root)
 
-        if c_routes_file:
-            c_routes_abs = os.path.join(repo_root, c_routes_file)
-            if os.path.isfile(c_routes_abs):
-                with open(c_routes_abs) as f:
-                    c_cfg = yaml.safe_load(f) or {}
-                c_routes_raw = c_cfg.get('routes', []) or []
+        if not isinstance(c_routes_file, str) or not c_routes_file:
+            raise ValueError("consumer.enabled=true requires a non-empty routes_file")
+        c_routes_abs = os.path.join(repo_root, c_routes_file)
+        if not os.path.isfile(c_routes_abs):
+            raise ValueError(f"consumer routes file not found: {c_routes_abs}")
+        c_cfg = load_mapping(c_routes_abs, "consumer route manifest")
+        c_routes_raw = load_routes(c_cfg, c_routes_abs, "consumer")
 
-                c_toggles = {}
-                if c_toggles_file:
-                    c_toggles_abs = os.path.join(repo_root, c_toggles_file)
-                    if os.path.isfile(c_toggles_abs):
-                        with open(c_toggles_abs) as f:
-                            c_tgl = yaml.safe_load(f) or {}
-                        c_toggles = c_tgl.get('toggles', {}) or {}
+        c_toggles = {}
+        if c_toggles_file:
+            c_toggles_abs = os.path.join(repo_root, c_toggles_file)
+            if not os.path.isfile(c_toggles_abs):
+                raise ValueError(f"consumer toggles file not found: {c_toggles_abs}")
+            c_tgl = load_mapping(c_toggles_abs, "consumer toggle manifest")
+            c_toggles = c_tgl.get('toggles', {}) or {}
+            if not isinstance(c_toggles, dict):
+                raise ValueError(f"consumer toggles must be a YAML mapping: {c_toggles_abs}")
 
-                consumer_routes = filter_by_toggles(c_routes_raw, c_toggles, consumer_brand)
-                print(f"[fsa-start] consumer '{consumer_brand}' ({consumer_prefix}): {len(consumer_routes)} routes", file=sys.stderr)
-            else:
-                print(f"[fsa-start] consumer routes file not found: {c_routes_abs}", file=sys.stderr)
-        else:
-            print(f"[fsa-start] consumer.enabled=true but no routes_file set", file=sys.stderr)
+        consumer_routes = filter_by_toggles(c_routes_raw, c_toggles, consumer_brand)
+        print(f"[fsa-start] consumer '{consumer_brand}' ({consumer_prefix}): {len(consumer_routes)} routes", file=sys.stderr)
 
 all_routes = uaa_routes + active_fsa + consumer_routes
 merged = {'routes': all_routes}
@@ -219,7 +245,7 @@ case "$FSA_BACKEND" in
   cgi)
     CGI_DIR="${CGI_DIR:-/usr/lib/cgi-bin/fsa}"
     info "deploying CGI scripts to $CGI_DIR"
-    "$UAA_ROOT/server/deploy-cgi.sh" "$CGI_DIR" "$MERGED_ROUTES"
+    "$UAA_ROOT/server/deploy-cgi.sh" "$CGI_DIR" "$MERGED_ROUTES" "$FSA_API_ROOT"
     info "CGI deployed. Configure Apache to serve $CGI_DIR on port $FSA_PORT."
     ;;
 

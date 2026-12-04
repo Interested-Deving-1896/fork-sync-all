@@ -75,6 +75,51 @@ class ModeDetectionTests(unittest.TestCase):
     def test_malformed_request_is_unknown(self):
         self.assertEqual(detector.detect([])["classification"], "unknown")
 
+    def test_partial_verified_evidence_does_not_verify_overall_classification(self):
+        result = detector.detect({
+            "evaluation_time": "2026-12-01T13:00:00Z",
+            "evidence": [self.evidence("managed_state", "managed")],
+        })
+        self.assertEqual(result["mode"], "managed")
+        self.assertEqual(result["node_role"], "unknown")
+        self.assertEqual(result["classification"], "unknown")
+        self.assertIn("NODE_ROLE_NOT_ESTABLISHED", result["reason_codes"])
+
+    def test_future_observation_is_not_accepted_as_verified(self):
+        result = detector.detect({
+            "evaluation_time": "2026-12-01T13:00:00Z",
+            "evidence": [self.evidence(
+                "managed_state", "autonomous",
+                observed_at="2026-12-01T13:01:00Z",
+            )],
+        })
+        self.assertEqual(result["mode"], "unknown")
+        self.assertEqual(result["classification"], "stale")
+
+    def test_conflicting_node_roles_are_not_silently_resolved(self):
+        result = detector.detect({
+            "evaluation_time": "2026-12-01T13:00:00Z",
+            "evidence": [
+                self.evidence("managed_state", "managed"),
+                self.evidence("node_role", "mirror"),
+                self.evidence("node_role", "source"),
+            ],
+        })
+        self.assertEqual(result["mode"], "managed")
+        self.assertEqual(result["node_role"], "unknown")
+        self.assertEqual(result["classification"], "conflicting")
+        self.assertIn("CONFLICTING_ROLE", result["reason_codes"])
+
+    def test_malformed_evidence_collection_does_not_classify(self):
+        result = detector.detect({
+            "evaluation_time": "2026-12-01T13:00:00Z",
+            "evidence": {"kind": "managed_state", "result": "autonomous"},
+        })
+        self.assertEqual(result["mode"], "unknown")
+        self.assertEqual(result["node_role"], "unknown")
+        self.assertEqual(result["classification"], "unknown")
+        self.assertIn("UNTRUSTED_OR_UNRECOGNIZED_EVIDENCE", result["reason_codes"])
+
 
 class SafestRouteTests(unittest.TestCase):
     def test_selects_lowest_risk_route_deterministically(self):
