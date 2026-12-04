@@ -31,7 +31,7 @@ def test_oci_image_defaults_to_native_incus_oci_and_warns_on_mutable_tag():
     result = plan(artifact("oci_image", source_ref="docker.io/library/alpine:3.21"))
     item = result["plans"][0]
     assert result["target_runtime"] == "incus"
-    assert item["status"] == "planned"
+    assert item["status"] == "converted_with_warnings"
     assert any(m["target"].startswith("Incus native OCI") for m in item["mappings"])
     assert any("mutable" in warning for warning in item["warnings"])
     assert item["execution"] == "none"
