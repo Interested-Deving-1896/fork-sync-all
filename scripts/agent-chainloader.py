@@ -74,6 +74,8 @@ def validate_plan(doc: Any) -> dict[str, Any]:
             raise PlanError(f"task {tid!r} references an unknown agent")
         requested = string_set(task.get("tools", []), f"tasks.{tid}.tools")
         grants = string_set(task.get("allowed_tools", []), f"tasks.{tid}.allowed_tools")
+        if not grants.issubset(set(tools)):
+            raise PlanError(f"task {tid!r} grants an unregistered tool")
         if not requested.issubset(grants):
             raise PlanError(f"task {tid!r} requests tools outside its explicit grant")
         if requested and "tool_call" not in agents[aid]["capabilities"]:
