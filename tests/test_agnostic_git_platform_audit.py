@@ -39,3 +39,7 @@ def test_empty_inventory_is_explicitly_incomplete():
  assert report["coverage"]["files_scanned"]==0
  assert report["coverage"]["complete"] is False
  assert report["status"]=="incomplete_static_inventory"
+
+def test_nested_workflow_dispatch_inputs_are_not_reported_as_events():
+ report=module.analyze({".github/workflows/x.yml":"on:\n  workflow_dispatch:\n    inputs:\n      mode:\n        required: true\n  schedule:\n    - cron: '0 1 * * *'\njobs:\n  test: {}\n"})
+ assert report["files"][0]["events"]==["schedule","workflow_dispatch"]
