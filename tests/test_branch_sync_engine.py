@@ -113,7 +113,7 @@ def test_stacked_prs_are_ordered_parent_first_and_stale_parent_blocks_child():
     assert report["plans"][0]["pr"] == 10
     child_plan = next(p for p in report["plans"] if p["pr"] == 11)
     assert child_plan["status"] == "blocked"
-    assert "parent PR #10 is not safely refreshable" in " ".join(child_plan["reasons"])
+    assert "branch topology evidence is ambiguous or stale" in " ".join(child_plan["reasons"])
 
 
 def test_stack_parent_sha_must_match_exact_parent_head():
