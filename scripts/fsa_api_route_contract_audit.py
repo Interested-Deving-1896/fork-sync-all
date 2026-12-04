@@ -103,6 +103,9 @@ def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path
     results = []
     errors: list[str] = []
     seen: set[tuple[str, str]] = set()
+    seen_paths: set[str] = set()
+    seen_cgi_names: set[str] = set()
+    seen_webhook_ids: set[str] = set()
     for route in routes:
         path = route.get("path")
         script = route.get("script")
@@ -161,6 +164,33 @@ def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path
         if key in seen:
             route_errors.append("duplicate_path_method")
         seen.add(key)
+        if isinstance(path, str):
+            if path in seen_paths:
+                route_errors.append("duplicate_backend_route_path")
+            seen_paths.add(path)
+
+        cgi_name = None
+        if backend == "cgi" and isinstance(script, str) and script:
+            cgi_name = route.get("cgi_name") or Path(script).name
+            if (
+                not isinstance(cgi_name, str)
+                or not cgi_name
+                or cgi_name in {".", ".."}
+                or Path(cgi_name).name != cgi_name
+            ):
+                route_errors.append("invalid_cgi_name")
+                cgi_name = None
+            elif cgi_name in seen_cgi_names:
+                route_errors.append("cgi_name_collision")
+            else:
+                seen_cgi_names.add(cgi_name)
+
+        webhook_id = None
+        if backend == "webhook" and isinstance(path, str):
+            webhook_id = path.lstrip("/").replace("/", "-")
+            if webhook_id in seen_webhook_ids:
+                route_errors.append("webhook_hook_id_collision")
+            seen_webhook_ids.add(webhook_id)
 
         auth_status = "not_required"
         if auth_required:
@@ -190,6 +220,8 @@ def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path
             "script": script,
             "script_path_status": script_path_status,
             "resolved_script_path": resolved_script_path,
+            "cgi_name": cgi_name,
+            "webhook_id": webhook_id,
             "method": method or None,
             "auth_required": auth_required,
             "auth_status": auth_status,
