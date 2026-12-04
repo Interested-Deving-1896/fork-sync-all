@@ -26,7 +26,7 @@ The default input set mirrors the manifests merged by
   `consumer.enabled: true` and `consumer.serve_alongside_fsa: true`.
 
 Use `--routes` to supply an explicit manifest set, `--repo-root` to select
-the checkout root, and `--output` to write the JSON report. Exit status 2
+the checkout root, and `--output` to write the JSON report. When `--routes` is omitted, the default manifests (including an enabled sidecar consumer manifest) are now resolved relative to the selected `--repo-root`, not the caller's current working directory. Exit status 2
 means the static contract audit found a hold condition or invalid input; it
 is not an HTTP server health result. A separately served consumer backend
 (`serve_alongside_fsa: false`) is outside this FSA server audit and requires
