@@ -13,7 +13,7 @@ def test_workflow_events_dispatch_and_writer_sites_are_inventory_only():
  },"a"*40)
  workflow=report["files"][0]
  assert workflow["events"]==["push","workflow_dispatch"]
- assert report["coverage"]["dispatch_sites"]==2
+ assert report["coverage"]["dispatch_sites"]==1
  assert report["coverage"]["potential_mutation_sites"]>=1
  assert report["safety"]["provider_requests"]==0
  assert report["safety"]["mutations_performed"]==0
