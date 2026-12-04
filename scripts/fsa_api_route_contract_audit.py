@@ -25,7 +25,7 @@ BACKENDS = {
 BACKEND_SCRIPT_ROOTS = {
     "shell2http": Path("fsa-api"),
     "webhook": Path("fsa-api"),
-    "cgi": Path("fsa-api/uaa"),
+    "cgi": Path("fsa-api"),
 }
 
 
@@ -68,6 +68,9 @@ def load_routes(paths: list[Path]) -> list[dict[str, Any]]:
             item = dict(route)
             item["_manifest"] = path.as_posix()
             item["_index"] = index
+            if path.parts[-3:] == ("uaa", "config", "routes.yml"):
+                # fsa-start.sh prefixes UAA-relative paths before merging.
+                item["_script_root_prefix"] = "uaa"
             routes.append(item)
     if not routes:
         raise ValueError("no routes declared across the supplied manifests")
@@ -116,6 +119,9 @@ def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path
         resolved_script_path = None
         if script_root is not None and isinstance(script, str) and script:
             candidate = Path(script)
+            prefix = route.get("_script_root_prefix")
+            if prefix and not candidate.is_absolute():
+                candidate = Path(prefix) / candidate
             root_resolved = script_root.resolve()
             if candidate.is_absolute():
                 script_path_status = "outside_root"
