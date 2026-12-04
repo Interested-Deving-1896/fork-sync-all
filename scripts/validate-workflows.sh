@@ -253,6 +253,7 @@ ALLOWED_WORKFLOWS=(
   "vouch-onboard.yml"
   "vouch-sync-codeowners.yml"
   "workflow-completion-router.yml"
+  "writer-boundary-audit.yml" # local, read-only candidate discovery; not an authorization or writer
 )
 
 # ── Check ─────────────────────────────────────────────────────────────────────

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/writer-boundary-audit.schema.json",
+  "title": "FSA Writer-Boundary Candidate Audit",
+  "description": "Revision-pinned, offline candidate discovery output. This is not an authorization decision or proof of complete coverage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_revision",
+    "scan_roots",
+    "missing_scan_roots",
+    "files_examined",
+    "candidate_count",
+    "candidate_class_counts",
+    "trigger_hints",
+    "trigger_hint_count",
+    "inventory_complete",
+    "coverage_status",
+    "candidates",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "source_revision": { "type": "string", "minLength": 1 },
+    "scan_roots": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "missing_scan_roots": { "type": "array", "items": { "type": "string" } },
+    "files_examined": { "type": "integer", "minimum": 0 },
+    "candidate_count": { "type": "integer", "minimum": 0 },
+    "candidate_class_counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "trigger_hints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "line", "trigger"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "trigger": { "enum": ["workflow_dispatch", "repository_dispatch", "workflow_run", "schedule", "push", "release", "workflow_call"] }
+        }
+      }
+    },
+    "trigger_hint_count": { "type": "integer", "minimum": 0 },
+    "inventory_complete": { "const": false },
+    "coverage_status": { "const": "candidate_discovery_only" },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "line", "candidate_class", "review_status"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "candidate_class": {
+            "enum": [
+              "git_push_or_ref_write",
+              "github_workflow_dispatch",
+              "provider_http_mutation",
+              "provider_api_write_call",
+              "workflow_event_or_dispatch"
+            ]
+          },
+          "review_status": { "const": "unreviewed" }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}
