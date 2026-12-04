@@ -23,6 +23,30 @@ BACKENDS = {
 }
 
 
+def default_route_manifests(root: Path = Path(".")) -> list[Path]:
+    """Return the manifests merged by fsa-start.sh for the active local config."""
+    fsa_root = root / "fsa-api"
+    manifests = [
+        fsa_root / "uaa/config/routes.yml",
+        fsa_root / "config/fsa-routes.yml",
+    ]
+    consumer_config = fsa_root / "config/fsa-consumer.yml"
+    if consumer_config.is_file():
+        with consumer_config.open(encoding="utf-8") as stream:
+            document = yaml.safe_load(stream) or {}
+        if not isinstance(document, dict):
+            raise ValueError(f"{consumer_config}: expected a mapping")
+        consumer = document.get("consumer", {}) or {}
+        if not isinstance(consumer, dict):
+            raise ValueError(f"{consumer_config}: consumer must be a mapping")
+        if consumer.get("enabled", False) is True and consumer.get("serve_alongside_fsa", True) is True:
+            configured_path = consumer.get("routes_file")
+            if not isinstance(configured_path, str) or not configured_path:
+                raise ValueError(f"{consumer_config}: enabled alongside consumer requires routes_file")
+            manifests.append(root / configured_path)
+    return manifests
+
+
 def load_routes(paths: list[Path]) -> list[dict[str, Any]]:
     routes: list[dict[str, Any]] = []
     for path in paths:
@@ -164,10 +188,7 @@ def main() -> int:
         "--routes",
         nargs="+",
         type=Path,
-        default=[
-            Path("fsa-api/uaa/config/routes.yml"),
-            Path("fsa-api/config/fsa-routes.yml"),
-        ],
+        default=default_route_manifests(),
     )
     parser.add_argument("--output", default="-")
     args = parser.parse_args()
