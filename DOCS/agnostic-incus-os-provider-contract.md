@@ -131,3 +131,18 @@ descriptor to the immutable repository commit, workflow/job identity and
 source digest, then pass it unchanged to BDFS/AIE. FSA must not fork the
 schema or infer support from labels, runner architecture or host runtime
 presence. Unsupported schema versions and missing provenance fail closed.
+
+## Fail-closed admission against provider capability evidence
+
+IES now owns the version-1 target schema and a side-effect-free planner. FSA
+must submit the consumer descriptor unchanged and require a ready decision
+from a provider manifest before dispatching an Incus workload. The provider
+manifest must bind an environment to an immutable revision and SHA-256
+digest; a target request alone is not proof that BDFS can build or export it.
+
+The current BDFS inventory has no general Ubuntu Noble environment builder or
+verified Incus VM export path. Its example capability registry is therefore
+empty and correctly produces unavailable. FSA must not dispatch the KDE Neon
+ISO workload until BDFS publishes a verified matching environment and the
+planner returns ready. An unavailable/unsupported/invalid result blocks
+provisioning; no default Incus remote or production fallback is permitted.
