@@ -77,7 +77,9 @@ def load_routes(paths: list[Path]) -> list[dict[str, Any]]:
     return routes
 
 
-def audit(\n    routes: list[dict[str, Any]], backend: str, *, script_root: Path | None = None\n) -> dict[str, Any]:
+def audit(
+    routes: list[dict[str, Any]], backend: str, *, script_root: Path | None = None
+) -> dict[str, Any]:
     profile = BACKENDS.get(backend)
     if profile is None:
         return {
