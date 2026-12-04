@@ -174,8 +174,9 @@ def _plan_oci(artifact: dict[str, Any]) -> dict[str, Any]:
         return _result(artifact, "unsafe", [], ["registry references must not contain credentials or URL userinfo"], [], [])
     immutable = "@sha256:" in ref
     warnings = [] if immutable else ["tag or implicit tag is mutable; pin an OCI digest before reproducible promotion"]
+    status = "planned" if immutable else "converted_with_warnings"
     return _result(
-        artifact, "planned", [
+        artifact, status, [
             {"source": "OCI image reference", "target": "Incus native OCI remote / application container"},
             {"source": "OCI manifest/index digest" if immutable else "OCI tag",
              "target": "Incus image source identity"},
