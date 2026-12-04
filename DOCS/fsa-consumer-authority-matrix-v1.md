@@ -327,3 +327,39 @@ patterns, GitLab pipeline API paths, helper names, and known callers. They do
 not prove that every direct provider write, indirect invocation, or dynamically
 constructed endpoint has been found. Residual inventory status remains
 **incomplete / unknown**, not complete.
+
+
+### Backend-specific route script-root mismatch
+
+A separate static path-resolution check found that the FSA server merges UAA
+and FSA route manifests but the three backend launch paths do not share one
+script root:
+
+- `fsa-api/server/fsa-start.sh` exports `REPO_ROOT=FSA_API_ROOT`.
+  `routes_to_shell2http_args` and `routes_to_hooks_json` join this root
+  with every route's `script` value.
+- `fsa-api/uaa/server/deploy-cgi.sh` independently computes
+  `REPO_ROOT=fsa-api/uaa` and joins that root with every merged route script.
+- UAA route scripts such as `adapters/meta/health.sh` and
+  `adapters/filesystem/write.sh` exist beneath `fsa-api/uaa/`, not
+  `fsa-api/`.
+- FSA route scripts such as `core/adapters/workflows/run.sh` and
+  `core/adapters/repos/onboard.sh` exist beneath `fsa-api/`, not
+  `fsa-api/uaa/`.
+
+Consequently, the inspected path construction cannot resolve the UAA route
+scripts under shell2http/webhook, and cannot resolve FSA route scripts under
+CGI. This is a source-level path-resolution mismatch, not a claim about a
+running server or deployed exposure. The route-contract auditor now models
+these backend-specific roots and reports missing/out-of-root script paths.
+The current tests exercise the actual UAA + FSA manifests against all three
+roots.
+
+**Required remediation:** define one explicit, versioned route-script path
+contract and normalize paths before backend registration/deployment. Preserve
+both UAA and FSA directory ownership; do not copy or duplicate adapter trees.
+Add backend conformance tests that assert every merged route resolves to the
+intended existing script for shell2http, webhook and CGI. Do not remove the
+loopback-only guard or activate a backend while any route path remains
+unresolved. No runtime source, manifest, host guard or server behavior was
+changed by this audit.
