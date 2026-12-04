@@ -170,7 +170,7 @@ class ApiRouteContractAuditTests(unittest.TestCase):
             server,
         )
         self.assertIn('SCRIPT_ROOT="${3:-$UAA_ROOT}"', deployer)
-        self.assertIn("os.path.join(script_root, script_rel)", deployer)
+        self.assertIn("os.path.join(root_real, script_rel)", deployer)
 
 
     def test_same_path_with_different_methods_is_held(self):
