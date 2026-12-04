@@ -15,7 +15,7 @@ ADAPTER = ROOT / "fsa-api/core/adapters/codebase/sync.sh"
 class CodebaseSyncDryRunForceTests(unittest.TestCase):
     def test_dry_run_guard_is_unconditional_and_precedes_provider_dispatch(self):
         source = ADAPTER.read_text(encoding="utf-8")
-        python_block = source.split("python3 - << PYEOF", 1)[1].split(
+        python_block = source.split("python3 - << 'PYEOF'", 1)[1].split(
             "\nPYEOF", 1
         )[0]
 
@@ -33,7 +33,7 @@ class CodebaseSyncDryRunForceTests(unittest.TestCase):
 
     def test_force_only_selects_a_workflow_before_the_dry_run_guard(self):
         source = ADAPTER.read_text(encoding="utf-8")
-        python_block = source.split("python3 - << PYEOF", 1)[1].split(
+        python_block = source.split("python3 - << 'PYEOF'", 1)[1].split(
             "\nPYEOF", 1
         )[0]
 
