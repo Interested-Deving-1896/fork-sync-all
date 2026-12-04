@@ -62,7 +62,7 @@ or authorize a live server. Do not use it as an authorization decision.
   inspect reverse proxies, or discover deployed listeners.
 - Backend profiles can become stale if adapter code changes; update the
   profiles and deterministic tests together after a reviewed source audit.
-- A successful report cannot certify runtime route enforcement.
+- A successful report cannot certify runtime route enforcement. A script-path\n  result of `exists` proves only that a file resolves beneath the selected root;\n  it does not prove executability, permissions, call reachability or runtime use.
 - The loopback-only guard in `fsa-api/uaa/server/start.sh` must remain in
   place until each backend has independently verified, fail-closed
   authentication and method enforcement.
