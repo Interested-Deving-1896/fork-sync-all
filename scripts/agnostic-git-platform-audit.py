@@ -43,8 +43,8 @@ def workflow_events(text):
     if m: events.add(m.group(1))
  if re.search(r"(?m)^['\"]on['\"]\s*:",text): events.add("quoted_on_unparsed")
  return sorted(events)
-def analyze(sources, revision=None, revision_verified=False, working_tree_clean=None, file_selection="provided_source_mapping"):
- records=[]; edges=set(); dynamic=[]
+def analyze(sources, revision=None, revision_verified=False, working_tree_clean=None, file_selection="provided_source_mapping", skipped_files=None):
+ records=[]; edges=set(); dynamic=[]; skipped_files=skipped_files or []
  for path,text in sorted(sources.items()):
   wf=path.startswith(".github/workflows/") and path.endswith((".yml",".yaml"))
   rec={"path":path,"sha256":hashlib.sha256(text.encode()).hexdigest(),
@@ -90,8 +90,8 @@ def analyze(sources, revision=None, revision_verified=False, working_tree_clean=
    "potential_mutation_sites":sum(len(r.get("mutation_sites",[])) for r in records),
    "credential_reference_sites":sum(len(r.get("credential_references",[])) for r in records),
    "static_call_edges":len(edges),"unresolved_static_edges":len(unresolved),
-   "dynamic_or_unresolved_edges":len(dynamic)+len(unresolved),"complete":False,"limitations":limitations},
-  "files":records,"call_edges":[{"caller":a,"target":b,"kind":"static_reference"} for a,b in sorted(edges)],
+   "dynamic_or_unresolved_edges":len(dynamic)+len(unresolved),"files_skipped":len(skipped_files),"complete":False,"limitations":limitations},
+  "files":records,"skipped_files":skipped_files,"call_edges":[{"caller":a,"target":b,"kind":"static_reference"} for a,b in sorted(edges)],
   "unresolved_edges":unresolved,"dynamic_edges":sorted(dynamic,key=lambda x:(x["caller"],x["line"])),
   "findings":sorted(findings,key=lambda x:(x["source"]["path"],x["source"]["line"],x["code"])),
   "remediation_plan":plan,"remediation_execution":"none"}
@@ -109,17 +109,22 @@ def scan(root, revision=None):
   names=[Path(value.decode("utf-8","surrogateescape")) for value in tracked.split(b"\0") if value]
   selected=head; verified=clean; selection="tracked_git_files"
  except (OSError,subprocess.SubprocessError):
-  head=None; clean=None; verified=False; selected=revision if revision and re.fullmatch(r"[0-9a-f]{40,64}",revision) else None
+  clean=None; verified=False; selected=revision if revision and re.fullmatch(r"[0-9a-f]{40,64}",revision) else None
   names=[p.relative_to(root) for p in sorted(root.rglob("*")) if p.is_file()]
   selection="filesystem_export_unverified"
- sources={}
+ sources={}; skipped=[]
  for relative in names:
   path=root/relative
-  if path.is_symlink() or not path.is_file() or path.suffix.lower() not in SUFFIXES or any(p in EXCLUDED for p in relative.parts): continue
+  if path.suffix.lower() not in SUFFIXES or any(p in EXCLUDED for p in relative.parts): continue
+  if path.is_symlink(): skipped.append({"path":relative.as_posix(),"reason":"symlink_not_followed"}); continue
+  if not path.is_file(): skipped.append({"path":relative.as_posix(),"reason":"missing_from_worktree"}); continue
   try:
-   if path.stat().st_size<=2_000_000: sources[relative.as_posix()]=path.read_text(encoding="utf-8")
-  except (OSError,UnicodeDecodeError): continue
- return analyze(sources,selected,verified,clean,selection)
+   size=path.stat().st_size
+   if size>2_000_000: skipped.append({"path":relative.as_posix(),"reason":"file_size_limit"}); continue
+   sources[relative.as_posix()]=path.read_text(encoding="utf-8")
+  except UnicodeDecodeError: skipped.append({"path":relative.as_posix(),"reason":"non_utf8_text"}); continue
+  except OSError: skipped.append({"path":relative.as_posix(),"reason":"read_error"}); continue
+ return analyze(sources,selected,verified,clean,selection,skipped)
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument("--root",type=Path,default=Path.cwd())
