@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interested-deving-1896.github.io/fork-sync-all/schemas/aqce-request.schema.json",
+  "title": "AQCE offline planning request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "circuit", "backend"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "circuit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "source"],
+      "properties": {
+        "format": {"enum": ["openqasm2", "openqasm3", "qiskit", "cirq", "pennylane", "qibo", "qubo"]},
+        "source": {"type": "string", "minLength": 1, "maxLength": 1000000},
+        "features": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "capabilities"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "kind": {"enum": ["mock", "simulator", "provider", "annealer"]},
+        "capabilities": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "shots": {"type": "integer", "minimum": 1, "maximum": 1000000000},
+    "seed": {"type": "integer", "minimum": 0},
+    "cost_limit": {"type": "number", "minimum": 0},
+    "credential_ref": {"type": "string", "maxLength": 256}
+  }
+}
