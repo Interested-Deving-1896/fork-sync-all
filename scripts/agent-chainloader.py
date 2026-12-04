@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 SECRET_KEY = re.compile(r"(?i)(?:^|[_-])(?:token|access[_-]?token|refresh[_-]?token|api[_-]?key|password|passwd|secret|private[_-]?key|authorization|cookie|credential)(?:$|[_-])")
-SECRET_VALUE = re.compile(r"(?i)(?:bearer\\s+[a-z0-9._~+/-]{12,}|gh[pousr]_[a-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)")
+SECRET_VALUE = re.compile(r"(?i)(?:bearer\s+[a-z0-9._~+/-]{12,}|gh[pousr]_[a-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)")
 
 class PlanError(ValueError):
     """Unsafe or inconsistent plan."""
