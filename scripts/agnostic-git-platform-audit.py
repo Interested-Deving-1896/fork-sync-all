@@ -11,7 +11,7 @@ from pathlib import Path
 SUFFIXES={".yml",".yaml",".sh",".bash",".py",".js",".ts",".json",".toml",".go",".rs",".rb",".php",".pl",".ps1",".md"}
 EXCLUDED={".git",".venv","venv","node_modules","vendor","dist","build","__pycache__"}
 DISPATCH={
- "github_actions":re.compile(r"/actions/workflows/[^\s\"']+/dispatches|gh\s+workflow\s+run\b|workflow_dispatch",re.I),
+ "github_actions":re.compile(r"/actions/workflows/[^\s\"']+/dispatches|gh\s+workflow\s+run\b",re.I),
  "gitlab_pipeline":re.compile(r"/projects/[^\s\"']+/pipeline|trigger/pipeline|glab\s+pipeline\s+run",re.I),
  "repository_dispatch":re.compile(r"repository_dispatch|/dispatches\b",re.I),
 }
