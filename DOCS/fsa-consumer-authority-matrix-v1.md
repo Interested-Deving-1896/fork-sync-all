@@ -286,3 +286,44 @@ behavior was changed in this audit. The next implementation slice is an
 offline-only backend conformance harness and static route-contract validator,
 followed by exact-head tests. Any eventual runtime remediation remains subject
 to the existing #1011 authorization gate and separately scoped approval.
+
+
+### Additional direct provider-dispatch entrypoints and callers
+
+A second static search outside the HTTP adapter directory found these additional
+provider mutation/dispatch paths. This is a confirmed-hit inventory, not an
+exhaustive call graph; code search and caller discovery can miss dynamic
+invocation, generated scripts, or indirect shell execution.
+
+| Entrypoint | Provider operation observed | Callers / local controls | Authority / reconciliation gap | Status |
+|---|---|---|---|---|
+| `core/adapters/repos/onboard.sh` | Direct GitHub Actions dispatch of `onboard-repo.yml` through the adapter API helper | Route is declared `auth: true`; adapter validates repo name, checks quota and honors `BODY_dry_run` | Route auth is not enforced by inspected backends; direct provider POST does not visibly invoke #1136 / #1011 | **Hold; onboarding dispatch gap candidate** |
+| `scripts/dispatch-and-wait.sh` | Direct GitHub Actions workflow-dispatch POST; also cancels the exact child run on owned-run timeout | Shared helper used by critical deploy, onboarding, flush-stage, pre-mirror CI and other orchestration paths; validates JSON inputs, applies quota/capacity checks, correlates run IDs and polls completion | It is a reusable dispatch helper, not the canonical #1136 authority; no visible exact-operation #1011 authorization boundary | **Hold; highest-leverage shared dispatch consumer** |
+| `scripts/critical-deploy-github.sh` | GitHub commit/tree/ref writes, queued/in-progress run cancellation, and direct workflow dispatch | Called by `critical-deploy-all.yml`, `critical-deploy-github-osp.yml`, and `critical-deploy-github-ooc.yml`; has local `DRY_RUN` branches | Direct provider writes and dispatches are not visibly routed through #1237 / #1136 / #1011 | **Hold; multi-operation mutation path** |
+| `scripts/critical-deploy-gitlab.sh` | GitLab repository push, pipeline cancellation, schedule pause/resume, and pipeline trigger | Called by the GitLab critical-deploy workflow; per-phase `DRY_RUN` checks exist | Direct GitLab mutations have no visible shared operation proof or #1011 authorization integration | **Hold; cross-provider mutation path** |
+| `scripts/rerun-after-rate-limit.sh` | Direct GitHub workflow-dispatch POST after rate-limit recovery | Invoked by `.gitlab-ci.yml` scheduled poller and `.github/workflows/rate-limit-rerun.yml`; has a true no-dispatch `DRY_RUN` branch and a loop-guard input | Direct POST bypasses visible #1136 / #1011 integration | **Hold; scheduled retry dispatch gap candidate** |
+| `scripts/trigger-readme-update.sh` | Batched direct GitHub workflow-dispatch POSTs to `update-readmes.yml` | Invoked by `.github/workflows/trigger-readme-update.yml`; `--dry-run` sets the child workflow's `dry_run=true` input but still sends dispatch POSTs | Its flag is a downstream work-mode request, not a no-dispatch dry run; direct POST bypasses visible #1136 / #1011 integration | **Hold; dry-run semantics and dispatch gap candidate** |
+
+The reusable `dispatch-and-wait.sh` helper is a useful migration choke point,
+but migrating it alone would not close the graph: the API adapters and the
+GitHub/GitLab critical-deploy and retry utilities above also perform direct
+provider operations. Conversely, callers that delegate to this helper should
+be recorded as indirect consumers rather than miscounted as independent
+dispatch authorities.
+
+### Server route-set completeness boundary
+
+`fsa-api/server/fsa-start.sh` merges UAA routes and FSA routes, then
+optionally adds a consumer route manifest when
+`fsa-api/config/fsa-consumer.yml` enables a sidecar consumer with
+`serve_alongside_fsa: true`. The offline route auditor now discovers that
+configured third manifest and holds if the enabled sidecar has no route file.
+The current repository config has the consumer disabled; a separately served
+consumer (`serve_alongside_fsa: false`) is outside this FSA server audit and
+needs its own backend review.
+
+Static searches used for this extension included workflow-dispatch URL
+patterns, GitLab pipeline API paths, helper names, and known callers. They do
+not prove that every direct provider write, indirect invocation, or dynamically
+constructed endpoint has been found. Residual inventory status remains
+**incomplete / unknown**, not complete.
