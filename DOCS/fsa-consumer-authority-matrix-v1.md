@@ -353,3 +353,14 @@ authentication and HTTP-method enforcement gaps described above remain
 unresolved; path resolution does not authorize a route or make a backend safe
 for non-loopback exposure.
 
+
+The CGI deployer also had a basename-collision defect: its default
+`cgi_name` was `basename(script)`, so repeated names (for example
+`list.sh` and `status.sh`) could replace earlier symlinks. The feature
+branch now preflights the complete manifest and refuses deployment before
+filesystem mutation when a script is missing/outside the root, a CGI name is
+invalid, or effective CGI names collide. The current manifests still contain
+collisions, so CGI remains held pending unique route names and a verified
+Apache URL mapping. The offline auditor also checks webhook hook-ID collisions
+and duplicate route paths. These checks are source/fixture evidence only;
+they do not test Apache or a running service.
