@@ -1,0 +1,30 @@
+name: Auditable Public Transparency Engine
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'fsa-api/core/engines/transparency/**'
+      - 'fsa-api/core/adapters/transparency/**'
+      - 'tests/test_transparency_engine.py'
+      - '.github/workflows/transparency-engine-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'fsa-api/core/engines/transparency/**'
+      - 'fsa-api/core/adapters/transparency/**'
+      - 'tests/test_transparency_engine.py'
+      - '.github/workflows/transparency-engine-ci.yml'
+permissions:
+  contents: read
+jobs:
+  offline-contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Test FSA transparency engine
+        run: python3 -m unittest discover -s tests -p 'test_transparency_engine.py' -v
+      - name: Test CLI adapter
+        run: |
+          printf '%s\n' '{"event_id":"run:1","occurred_at":"2026-12-02T16:00:00Z","event_type":"workflow.completed","actor":{"type":"automation"},"scope":{"type":"repository","ref":"owner/project"},"outcome":"success","disclosure":"restricted"}' \
+            | bash fsa-api/core/adapters/transparency/normalize.sh
