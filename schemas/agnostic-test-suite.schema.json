@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-test-suite.schema.json",
+  "title": "Agnostic Test Suite Engine contracts",
+  "description": "Version 1 shared shape for declared suite manifests, deterministic plans, normalized results, and evidence checks. This schema does not authorize execution.",
+  "oneOf": [
+    { "$ref": "#/$defs/manifest" },
+    { "$ref": "#/$defs/plan" },
+    { "$ref": "#/$defs/result" },
+    { "$ref": "#/$defs/evidence" }
+  ],
+  "$defs": {
+    "manifest": {
+      "type": "object", "required": ["schema_version", "suites"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "suites": { "type": "array", "items": { "$ref": "#/$defs/suite" } }
+      }, "additionalProperties": false
+    },
+    "suite": {
+      "type": "object", "required": ["id", "owner", "invocation", "side_effect_class"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string", "minLength": 1 },
+        "path": { "type": "string" },
+        "framework": { "type": ["string", "null"] },
+        "invocation": {
+          "type": ["object", "null"],
+          "properties": {
+            "executable": { "type": "string", "minLength": 1 },
+            "arguments": { "type": "array", "items": { "type": "string" } },
+            "working_directory": { "type": "string" }
+          }, "required": ["executable", "arguments"], "additionalProperties": false
+        },
+        "side_effect_class": { "enum": ["read_only", "isolated", "mutating", "unknown"] },
+        "enabled": { "type": "boolean" },
+        "prerequisites": { "type": "array" },
+        "target_matrix": { "type": "array" },
+        "resource_class": { "type": "string" },
+        "timeout_seconds": { "type": "integer", "minimum": 1 }
+      }, "additionalProperties": true
+    },
+    "plan": {
+      "type": "object", "required": ["schema_version", "head_sha", "selection", "plan_digest", "execution", "read_only"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "repository_revision": { "type": ["string", "null"] },
+        "base_sha": { "type": ["string", "null"] },
+        "head_sha": { "type": "string", "minLength": 1 },
+        "plan_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "plan_id": { "type": "string" },
+        "selection": { "type": "array" },
+        "unknown_requested_ids": { "type": "array", "items": { "type": "string" } },
+        "execution": { "const": "none" },
+        "read_only": { "const": true }
+      }, "additionalProperties": true
+    },
+    "result": {
+      "type": "object", "required": ["schema_version", "suite_id", "status", "native_status", "head_sha", "plan_digest"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "suite_id": { "type": "string", "minLength": 1 },
+        "test_id": { "type": ["string", "null"] },
+        "status": { "enum": ["passed", "failed", "skipped", "blocked", "pending", "cancelled", "timed_out", "flaky", "unavailable", "unsupported", "inconclusive", "stale", "partial", "unknown"] },
+        "native_status": { "type": "string", "minLength": 1 },
+        "head_sha": { "type": "string", "minLength": 1 },
+        "plan_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "provenance": { "type": "string" },
+        "redaction": { "type": "string" },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "artifact_digests": { "type": "array" }
+      }, "additionalProperties": true
+    },
+    "evidence": {
+      "type": "object", "required": ["schema_version", "valid", "readiness", "reasons", "head_sha", "plan_digest", "suite_id"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "valid": { "type": "boolean" },
+        "readiness": { "enum": ["passed", "not_passed"] },
+        "reasons": { "type": "array", "items": { "type": "string" } },
+        "head_sha": { "type": "string" },
+        "plan_digest": { "type": "string" },
+        "suite_id": { "type": "string" },
+        "execution": { "const": "none" }
+      }, "additionalProperties": true
+    }
+  }
+}
