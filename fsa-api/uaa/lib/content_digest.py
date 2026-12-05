@@ -172,6 +172,15 @@ def digest_file(
     )
 
 
+def digest_json(value: Any, *, scope: str, subject: str) -> dict[str, Any]:
+    """Digest canonical JSON using the versioned JSON canonicalization contract."""
+    payload = canonical_json_bytes(value)
+    return make_digest_record(
+        hashlib.sha256(payload).hexdigest(), scope=scope, subject=subject,
+        canonicalization=JSON_CANONICALIZATION, size_bytes=len(payload),
+    )
+
+
 def digest_manifest(entries: Iterable[dict[str, Any]], *, subject: str) -> dict[str, Any]:
     payload = canonical_manifest_bytes(entries)
     return make_digest_record(
