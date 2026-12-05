@@ -14,12 +14,12 @@ import sys
 from datetime import datetime, timezone
 from typing import Callable
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 
 Transport = Callable[[str, dict[str, str]], tuple[bytes, dict[str, str]]]
-_NEXT_LINK = re.compile(r'<([^>]+)>\\s*;\\s*rel="next"')
+_NEXT_LINK = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 
 
 class CollectionFailure(Exception):
@@ -282,7 +282,7 @@ def main() -> int:
     except ValueError as exc:
         parser.error(str(exc))
     json.dump(result, sys.stdout, sort_keys=True)
-    sys.stdout.write("\\n")
+    sys.stdout.write("\n")
     return 0 if result["inventory_state"] == "complete" else 2
 
 
