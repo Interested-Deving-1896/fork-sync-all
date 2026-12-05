@@ -4,6 +4,33 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# FSA's independent host guard must reject non-loopback addresses before any
+# server backend or provider credential is required.
+FSA_API_ROOT="$(cd "$ROOT/.." && pwd)"
+source "$FSA_API_ROOT/server/host-guard.sh"
+for host in 127.0.0.1 localhost ::1; do
+  fsa_validate_host "$host"
+done
+for host in 0.0.0.0 192.0.2.10 example.invalid; do
+  if output="$(fsa_validate_host "$host" 2>&1)"; then
+    echo "ERROR: FSA non-loopback host unexpectedly accepted: $host" >&2
+    exit 1
+  fi
+  grep -q "refusing non-loopback bind" <<<"$output"
+done
+
+if output="$(bash "$FSA_API_ROOT/server/fsa-start.sh" --host 0.0.0.0 2>&1)"; then
+  echo "ERROR: FSA launcher accepted a non-loopback CLI override" >&2
+  exit 1
+fi
+grep -q "refusing non-loopback bind" <<<"$output"
+
+if output="$(FSA_HOST=192.0.2.10 bash "$FSA_API_ROOT/server/fsa-start.sh" 2>&1)"; then
+  echo "ERROR: FSA launcher accepted a non-loopback environment bind" >&2
+  exit 1
+fi
+grep -q "refusing non-loopback bind" <<<"$output"
+
 if output="$(bash server/start.sh --host 0.0.0.0 2>&1)"; then
   echo "ERROR: non-loopback bind unexpectedly accepted" >&2
   exit 1

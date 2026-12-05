@@ -35,6 +35,10 @@ routes:
     method: GET
     # ?type=all|public|private|fork|source&limit=N&filter=<substring>
 
+  - path: /api/fsa/repos/hub/capabilities
+    script: core/adapters/repos/hub-capabilities.sh
+    method: GET
+
   - path: /api/fsa/repos/onboard
     script: core/adapters/repos/onboard.sh
     method: POST
@@ -215,8 +219,6 @@ routes:
     auth: true
     toggle: codebase
     # body: {"dry_run":false,"force":false}
-
-
 
   # ── Docs / Publishing ────────────────────────────────────────────────────────
   - path: /api/fsa/docs

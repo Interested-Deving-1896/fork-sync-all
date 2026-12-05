@@ -1,0 +1,35 @@
+# FSA Git Repository Ad-Hoc capability declaration.
+# Inventory and all action paths remain unavailable until the parity gate is verified.
+schema_version: "1.0.0"
+hub:
+  id: "fsa-repository-hub"
+  owner_system: "fsa"
+  inventory_state: "unknown"
+  activation:
+    enabled: false
+    reason: "Awaiting verified canonical GitHub/GitLab parity and FSA-API/UAAPI communication."
+  capabilities:
+    - id: "git_repo_adhoc_profile"
+      label: "Git Repo Ad-Hoc Profile"
+      state: "contract_defined"
+    - id: "git_repo_adhoc_node_mirror_profile"
+      label: "Git Repo Ad-Hoc Node/Mirror Profile"
+      state: "contract_defined"
+    - id: "git_repo_adhoc_hub"
+      label: "Git Repo Ad-Hoc Hub"
+      state: "read_only_contract"
+    - id: "git_repo_adhoc_provider_collector"
+      label: "Git Repo Ad-Hoc Provider Collector"
+      state: "operator_opt_in_cli_only"
+  provider_scope:
+    supported: ["github", "gitlab"]
+    configured: []
+    discovered: []
+    completeness: "unknown"
+  policy:
+    allow_provider_reads: false
+    allow_repository_writes: false
+    allow_workflow_dispatch: false
+    allow_mirror_sync: false
+    allow_deployment: false
+    allow_propagation: false

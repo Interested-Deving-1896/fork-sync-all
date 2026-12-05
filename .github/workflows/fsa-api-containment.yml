@@ -8,6 +8,7 @@ on:
       - 'fsa-api/server/host-guard.sh'
       - 'fsa-api/README.md'
       - 'fsa-api/tests/test-server-containment.sh'
+      - 'fsa-api/uaa/tests/test-server-containment.sh'
       - '.github/workflows/fsa-api-containment.yml'
   push:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'fsa-api/server/host-guard.sh'
       - 'fsa-api/README.md'
       - 'fsa-api/tests/test-server-containment.sh'
+      - 'fsa-api/uaa/tests/test-server-containment.sh'
       - '.github/workflows/fsa-api-containment.yml'
 
 permissions:
@@ -35,5 +37,9 @@ jobs:
           bash -n fsa-api/server/host-guard.sh
           bash -n fsa-api/tests/test-server-containment.sh
           shellcheck -S warning fsa-api/server/fsa-start.sh fsa-api/server/host-guard.sh fsa-api/tests/test-server-containment.sh
-      - name: Test bind restrictions
+      - name: Install YAML parser for UAA route-filtering test
+        run: python3 -m pip install --disable-pip-version-check PyYAML
+      - name: Test FSA bind restrictions
         run: bash fsa-api/tests/test-server-containment.sh
+      - name: Test UAA backend containment and CGI route filtering
+        run: bash fsa-api/uaa/tests/test-server-containment.sh
