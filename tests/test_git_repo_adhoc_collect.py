@@ -87,6 +87,23 @@ class ProviderCollectorTests(unittest.TestCase):
         self.assertEqual(result["inventory_state"], "incomplete")
         self.assertIn("pagination_link_origin_mismatch", result["evidence"])
 
+    def test_repeated_cursor_and_page_limit_fail_closed(self):
+        repeated = collector.collect_inventory(
+            provider="github", scope_kind="organization", scope="org", token="secret",
+            api_base="https://api.github.test",
+            transport=lambda *_: (b"[]", {"Link": '<https://api.github.test/orgs/org/repos?type=all&per_page=100&page=1>; rel="next"'}),
+            allow_provider_reads=True)
+        self.assertEqual(repeated["inventory_state"], "incomplete")
+        self.assertIn("pagination_cursor_repeated", repeated["evidence"])
+
+        limited = collector.collect_inventory(
+            provider="github", scope_kind="organization", scope="org", token="secret",
+            api_base="https://api.github.test", max_pages=1,
+            transport=lambda *_: (b"[]", {"Link": '<https://api.github.test/orgs/org/repos?type=all&per_page=100&page=2>; rel="next"'}),
+            allow_provider_reads=True)
+        self.assertEqual(limited["inventory_state"], "incomplete")
+        self.assertIn("pagination_page_limit_reached", limited["evidence"])
+
     def test_scope_and_token_are_mandatory_and_provider_kind_is_explicit(self):
         with self.assertRaisesRegex(ValueError, "provider reads are disabled"):
             collector.collect_inventory(provider="github", scope_kind="organization", scope="org", token="secret")
