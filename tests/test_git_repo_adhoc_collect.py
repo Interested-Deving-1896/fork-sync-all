@@ -20,7 +20,7 @@ class ProviderCollectorTests(unittest.TestCase):
             repo = {"id": page, "name": f"repo-{page}", "full_name": f"org/repo-{page}",
                     "html_url": f"https://github.com/org/repo-{page}", "default_branch": "main",
                     "owner": {"login": "org"}, "visibility": "private"}
-            link = '<https://api.github.test/repos?page=2>; rel="next"' if page == 1 else ""
+            link = '<https://api.github.test/orgs/org/repos?page=2>; rel="next"' if page == 1 else ""
             return json.dumps([repo]).encode(), {"Link": link}
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="test-secret",
@@ -83,7 +83,7 @@ class ProviderCollectorTests(unittest.TestCase):
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="secret",
             api_base="https://api.github.test",
-            transport=lambda *_: (b"[]", {"Link": '<https://evil.test/repos?page=2>; rel="next"'}))
+            transport=lambda *_: (b"[]", {"Link": '<https://evil.test/orgs/org/repos?page=2>; rel="next"'}))
         self.assertEqual(result["inventory_state"], "incomplete")
         self.assertIn("pagination_link_origin_mismatch", result["evidence"])
 
