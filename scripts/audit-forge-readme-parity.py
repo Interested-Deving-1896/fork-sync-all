@@ -69,7 +69,7 @@ def collect(deployment: dict[str, Any]) -> dict[str, Any]:
     for line in result.stdout.splitlines():
         coordinate, state, digest, encoded = (line.split("\t") + ["", "", ""])[:4]
         name = coordinate.rsplit("/", 1)[-1]
-        raw_content = base64.b64decode(encoded, validate=True) if encoded else None
+        raw_content = base64.b64decode(encoded, validate=True) if state == "present" else None
         content = raw_content.decode("utf-8", errors="replace") if raw_content is not None else None
         digest_record = None
         if state == "present":
