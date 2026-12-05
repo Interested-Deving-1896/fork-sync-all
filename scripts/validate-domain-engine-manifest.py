@@ -10,8 +10,8 @@ LIFECYCLES = {"planned", "partial", "operational", "blocked", "deprecated"}
 SAFETY_CLASSES = {"read_only", "planned_mutation", "mutation", "protected_mutation"}
 BINDING_STATES = {"missing", "planned", "partial", "operational", "blocked"}
 
-def _strings(value: Any, field: str, errors: list[str]) -> list[str]:
-    if value is None: return []
+def _strings(value: Any, field: str, errors: list[str], *, present: bool = True) -> list[str]:
+    if not present: return []
     if not isinstance(value, list) or any(not isinstance(x, str) or not x for x in value):
         errors.append(f"{field} must be an array of non-empty strings")
         return []
@@ -24,7 +24,11 @@ def _in(value: Any, allowed: set[str]) -> bool:
 def validate_manifest(data: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(data, dict): return ["manifest must be a JSON object"]
-    if type(data.get("schema_version")) is not int or data["schema_version"] != 1:
+    unknown_top_level = set(data) - {"schema_version", "entries"}
+    if unknown_top_level:
+        errors.append(f"manifest contains unknown properties: {', '.join(sorted(unknown_top_level))}")
+    version = data.get("schema_version")
+    if isinstance(version, bool) or not isinstance(version, (int, float)) or version != 1:
         errors.append("schema_version must be integer 1")
     entries = data.get("entries")
     if not isinstance(entries, list): return errors + ["entries must be an array"]
@@ -46,29 +50,42 @@ def validate_manifest(data: Any) -> list[str]:
         if not isinstance(entry.get("contract_version"), str) or not entry.get("contract_version", "").strip():
             errors.append(f"{p}.contract_version is required")
         if kind == "engine":
-            _strings(entry.get("provides", []), f"{p}.provides", errors)
-            _strings(entry.get("consumes", []), f"{p}.consumes", errors)
+            _strings(entry.get("provides"), f"{p}.provides", errors, present="provides" in entry)
+            _strings(entry.get("consumes"), f"{p}.consumes", errors, present="consumes" in entry)
+            impl = entry.get("implementation")
+            if "implementation" in entry:
+                if not isinstance(impl, dict):
+                    errors.append(f"{p}.implementation must be an object")
+                elif "entrypoint" in impl and (not isinstance(impl["entrypoint"], str) or not impl["entrypoint"]):
+                    errors.append(f"{p}.implementation.entrypoint must be a non-empty string")
+            bindings = entry.get("workflow_bindings")
+            if "workflow_bindings" in entry and not isinstance(bindings, list):
+                errors.append(f"{p}.workflow_bindings must be an array")
+                bindings = []
+            found_operational = False
+            for j, b in enumerate(bindings if isinstance(bindings, list) else []):
+                bp = f"{p}.workflow_bindings[{j}]"
+                if not isinstance(b, dict):
+                    errors.append(f"{bp} must be an object"); continue
+                state = b.get("status")
+                if "status" not in b or not _in(state, BINDING_STATES):
+                    errors.append(f"{bp}.status is invalid")
+                for field in ("workflow_file", "invocation", "verification"):
+                    if field in b and not isinstance(b[field], str):
+                        errors.append(f"{bp}.{field} must be a string")
+                if state == "operational":
+                    found_operational = True
+                    if entry.get("lifecycle") == "operational":
+                        for field in ("workflow_file", "invocation", "verification"):
+                            if not isinstance(b.get(field), str) or not b.get(field, "").strip():
+                                errors.append(f"{bp}: operational binding requires {field}")
             if entry.get("lifecycle") == "operational":
-                impl = entry.get("implementation")
                 if not isinstance(impl, dict) or not isinstance(impl.get("entrypoint"), str) or not impl.get("entrypoint"):
                     errors.append(f"{p}: operational engine requires implementation.entrypoint")
-                bindings = entry.get("workflow_bindings")
                 if not isinstance(bindings, list) or not bindings:
                     errors.append(f"{p}: operational engine requires a real workflow binding")
-                else:
-                    found = False
-                    for j, b in enumerate(bindings):
-                        bp = f"{p}.workflow_bindings[{j}]"
-                        if not isinstance(b, dict):
-                            errors.append(f"{bp} must be an object"); continue
-                        state = b.get("status")
-                        if not _in(state, BINDING_STATES): errors.append(f"{bp}.status is invalid")
-                        if state == "operational":
-                            for field in ("workflow_file", "invocation", "verification"):
-                                if not isinstance(b.get(field), str) or not b.get(field, "").strip():
-                                    errors.append(f"{bp}: operational binding requires {field}")
-                            found = True
-                    if not found: errors.append(f"{p}: operational engine has no operational workflow binding")
+                elif not found_operational:
+                    errors.append(f"{p}: operational engine has no operational workflow binding")
         elif kind == "capability":
             contract = entry.get("contract")
             if not isinstance(contract, dict): errors.append(f"{p}.contract is required")
@@ -81,8 +98,8 @@ def validate_manifest(data: Any) -> list[str]:
                         errors.append(f"{p}.contract.{field} must contain only non-empty strings")
                 if not _in(contract.get("side_effects"), {"none", "read_only", "declared"}):
                     errors.append(f"{p}.contract.side_effects must be none, read_only, or declared")
-            _strings(entry.get("implementation_engines", []), f"{p}.implementation_engines", errors)
-            _strings(entry.get("consumer_engines", []), f"{p}.consumer_engines", errors)
+            _strings(entry.get("implementation_engines"), f"{p}.implementation_engines", errors, present="implementation_engines" in entry)
+            _strings(entry.get("consumer_engines"), f"{p}.consumer_engines", errors, present="consumer_engines" in entry)
     engine_ids = {k for k,v in indexed.items() if v.get("kind") == "engine"}
     capability_ids = {k for k,v in indexed.items() if v.get("kind") == "capability"}
     for eid, entry in indexed.items():
