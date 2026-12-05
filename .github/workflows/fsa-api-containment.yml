@@ -17,6 +17,7 @@ on:
       - 'fsa-api/server/host-guard.sh'
       - 'fsa-api/README.md'
       - 'fsa-api/tests/test-server-containment.sh'
+      - 'fsa-api/uaa/tests/test-server-containment.sh'
       - '.github/workflows/fsa-api-containment.yml'
 
 permissions:
