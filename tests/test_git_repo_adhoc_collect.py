@@ -118,3 +118,62 @@ class ProviderCollectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_same_origin_pagination_path_change_is_rejected(self):
+        result = collector.collect_inventory(
+            provider="github", scope_kind="organization", scope="org", token="secret",
+            api_base="https://api.github.test",
+            transport=lambda *_: (
+                b"[]",
+                {"Link": '<https://api.github.test/orgs/other/repos?page=2>; rel="next"'},
+            ),
+            allow_provider_reads=True,
+        )
+        self.assertEqual(result["inventory_state"], "incomplete")
+        self.assertIn("pagination_link_path_mismatch", result["evidence"])
+
+    def test_api_base_rejects_credentials_query_and_fragment(self):
+        for api_base in (
+            "https://user:password@api.github.test",
+            "https://api.github.test?token=secret",
+            "https://api.github.test#fragment",
+        ):
+            with self.subTest(api_base=api_base), self.assertRaises(ValueError):
+                collector.collect_inventory(
+                    provider="github", scope_kind="organization", scope="org",
+                    token="secret", api_base=api_base, allow_provider_reads=True,
+                )
+
+    def test_duplicate_provider_repository_ids_make_inventory_incomplete(self):
+        repo = {
+            "id": 9, "name": "repo", "html_url": "https://github.com/org/repo",
+            "default_branch": "main", "owner": {"login": "org"},
+        }
+        result = collector.collect_inventory(
+            provider="github", scope_kind="organization", scope="org", token="secret",
+            api_base="https://api.github.test",
+            transport=lambda *_: (json.dumps([repo, repo]).encode(), {}),
+            allow_provider_reads=True,
+        )
+        self.assertEqual(result["inventory_state"], "incomplete")
+        self.assertEqual(len(result["repositories"]), 1)
+        self.assertEqual(len(result["nodes"]), 1)
+        self.assertEqual(result["repositories"][0]["observation"]["completeness"], "incomplete")
+        self.assertIn("duplicate_provider_native_repository_id", result["evidence"])
+
+    def test_late_malformed_record_marks_prior_profiles_incomplete(self):
+        good = {
+            "id": 1, "name": "good", "html_url": "https://github.com/org/good",
+            "default_branch": "main", "owner": {"login": "org"},
+        }
+        bad = {"id": 2, "name": "missing-default-branch", "owner": {"login": "org"}}
+        result = collector.collect_inventory(
+            provider="github", scope_kind="organization", scope="org", token="secret",
+            api_base="https://api.github.test",
+            transport=lambda *_: (json.dumps([good, bad]).encode(), {}),
+            allow_provider_reads=True,
+        )
+        self.assertEqual(result["inventory_state"], "incomplete")
+        self.assertEqual(len(result["repositories"]), 1)
+        self.assertEqual(result["repositories"][0]["observation"]["completeness"], "incomplete")
+        self.assertEqual(result["nodes"][0]["observation"]["completeness"], "incomplete")
