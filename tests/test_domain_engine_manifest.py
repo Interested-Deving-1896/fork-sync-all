@@ -148,3 +148,18 @@ def test_schema_declares_non_empty_engine_reference_strings_and_nonblank_metadat
     engine_rules = schema["$defs"]["engine"]["allOf"][1]["properties"]
     for field in ("provides", "consumes"):
         assert engine_rules[field]["items"]["minLength"] == 1
+
+
+def test_json_schema_draft_2020_12_accepts_valid_manifest_and_rejects_invalid_items():
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    jsonschema.Draft202012Validator.check_schema(schema)
+    valid = manifest(engine(provides=["semantic.interpretation-consistency"]),
+                     capability())
+    assert list(validator.iter_errors(valid)) == []
+    invalid = manifest(capability(contract={
+        "inputs": [None], "outputs": ["ok"], "errors": ["invalid_input"], "side_effects": "none"
+    }))
+    assert list(validator.iter_errors(invalid))
