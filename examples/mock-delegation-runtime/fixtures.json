@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "max_attempts": 2,
+  "agents": {
+    "root-audit": [{"status": "completed", "output": {"delegated": true}}],
+    "inspect-repository": [{"status": "completed", "output": {"result": "repository fixture"}}],
+    "inspect-workflows": [{"status": "completed", "output": {"result": "workflow fixture"}}]
+  },
+  "tools": {
+    "repository.metadata.read": {"name": "mock-repository-metadata", "value": "fixture"},
+    "workflow.runs.read": {"name": "mock-workflow-runs", "value": "fixture"}
+  }
+}
