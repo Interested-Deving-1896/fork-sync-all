@@ -9,9 +9,9 @@ back between scope types, infer mirror relationships, or invoke any writer.
 
 ```sh
 GH_TOKEN="$GH_TOKEN" python3 scripts/git_repo_adhoc_collect.py \
-  --provider github --scope-kind organization --scope Interested-Deving-1896
+  --provider github --scope-kind organization --scope Interested-Deving-1896 --enable-provider-reads
 GITLAB_TOKEN="$GITLAB_TOKEN" python3 scripts/git_repo_adhoc_collect.py \
-  --provider gitlab --scope-kind group --scope openos-project/ops
+  --provider gitlab --scope-kind group --scope openos-project/ops --enable-provider-reads
 ```
 
 For self-managed forges, pass an explicit HTTPS API base with `--api-base`.
