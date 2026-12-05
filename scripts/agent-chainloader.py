@@ -78,6 +78,8 @@ def validate_plan(doc: Any) -> dict[str, Any]:
             raise PlanError(f"task {tid!r} references an unknown tool")
         if not grants.issubset(set(tools)):
             raise PlanError(f"task {tid!r} grants an unregistered tool")
+        if any(tools[tool_id]["risk"] != "read-only" for tool_id in grants):
+            raise PlanError("offline Chainloader MVP permits read-only grants only")
         if not requested.issubset(grants):
             raise PlanError(f"task {tid!r} requests tools outside its explicit grant")
         if requested and "tool_call" not in agents[aid]["capabilities"]:
@@ -114,6 +116,10 @@ def validate_plan(doc: Any) -> dict[str, Any]:
     for parent_id, child_ids in children.items():
         if len(child_ids) > bounds["max_fanout"]:
             raise PlanError(f"task {parent_id!r} exceeds max_fanout")
+        allocated = sum(by_id[child_id].get("budget_units", 0) for child_id in child_ids)
+        parent_budget = by_id[parent_id].get("budget_units", 0)
+        if allocated > parent_budget:
+            raise PlanError(f"children of task {parent_id!r} exceed the parent budget allocation")
     outgoing, indegree = defaultdict(set), {tid: 0 for tid in by_id}
     for tid, deps in deps_by_id.items():
         predecessors = set(deps)
