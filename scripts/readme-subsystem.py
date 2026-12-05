@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import difflib
-import hashlib
 import json
 import subprocess
 import sys
@@ -14,6 +13,8 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "fsa-api" / "uaa"))
+from lib.content_digest import digest_bytes, digest_file
 DEFAULT_CONFIG = ROOT / "config" / "readme-subsystem.json"
 DEFAULT_LOCK = ROOT / "config" / "readme-subsystem.lock.json"
 PLATFORMS = {"github", "gitlab", "gitea", "forgejo", "codeberg", "generic"}
@@ -32,11 +33,13 @@ class SubsystemError(RuntimeError):
 
 
 def sha256_bytes(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
+    return digest_bytes(
+        content, scope="blob", subject="readme-subsystem-content"
+    )["value"]
 
 
 def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
+    return digest_file(path, scope="file", subject=path.as_posix())["value"]
 
 
 def subsystem_version(root: Path) -> str:
