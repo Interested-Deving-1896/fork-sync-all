@@ -2,6 +2,7 @@
 
 from importlib.util import module_from_spec, spec_from_file_location
 import json
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -65,6 +66,14 @@ class ReadmeSubsystemTests(unittest.TestCase):
             self.data["projects"]["interested-deving-1896"]["sync_from"],
             "fork-sync-all",
         )
+
+    def test_digest_helpers_use_shared_sha256_contract(self, tmp_path):
+        payload = b"readme-subsystem" * 100000
+        path = tmp_path / "large-artifact.bin"
+        path.write_bytes(payload)
+        expected = hashlib.sha256(payload).hexdigest()
+        self.assertEqual(self.module.sha256_bytes(payload), expected)
+        self.assertEqual(self.module.sha256_file(path), expected)
 
     def test_provenance_lock_matches_canonical_artifacts(self):
         expected = self.module.build_lock(self.data, ROOT)
