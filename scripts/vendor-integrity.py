@@ -44,9 +44,13 @@ def validate(data: Any) -> list[str]:
         if "digest_record" in item:
             record = item["digest_record"]
             normalized_digest = digest.lower().removeprefix("sha256:") if isinstance(digest, str) else ""
-            if not isinstance(record, dict) or not verify_digest_record(
-                record, normalized_digest, scope=record.get("scope"),
-                subject=record.get("subject"), canonicalization=record.get("canonicalization"),
+            if (
+                not isinstance(record, dict)
+                or record.get("subject") != item.get("canonical_id")
+                or not verify_digest_record(
+                    record, normalized_digest, scope=record.get("scope"),
+                    subject=item.get("canonical_id"), canonicalization=record.get("canonicalization"),
+                )
             ):
                 errors.append(f"{prefix}.digest_record must be a valid typed SHA-256 record matching digest")
         for key in ("parent_origin_ids",):
