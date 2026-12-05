@@ -1,0 +1,448 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fsa:schema:shared-sync-control-plane:1.0",
+  "title": "FSA Shared Synchronization Control Plane Operation",
+  "description": "Provider-neutral contract for a planned, policy-gated, provenance-bearing, independently verified cross-platform synchronization operation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "correlation_id",
+    "idempotency_key",
+    "plan_digest",
+    "direction",
+    "source",
+    "destination",
+    "authority",
+    "ref_operations",
+    "policy_decision",
+    "provenance",
+    "verification",
+    "execution"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "direction": {
+      "enum": [
+        "source_to_destination",
+        "destination_to_source",
+        "read_only"
+      ]
+    },
+    "source": {
+      "$ref": "#/$defs/endpoint"
+    },
+    "destination": {
+      "$ref": "#/$defs/endpoint"
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "allowed_directions"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allowed_directions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "source_to_destination",
+              "destination_to_source"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "authority_registry_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ref_operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/refOperation"
+      }
+    },
+    "policy_decision": {
+      "$ref": "#/$defs/policyDecision"
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    },
+    "verification": {
+      "$ref": "#/$defs/verification"
+    },
+    "execution": {
+      "$ref": "#/$defs/execution"
+    }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platform",
+        "host",
+        "repository"
+      ],
+      "properties": {
+        "platform": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "object_format": {
+          "enum": [
+            "sha1",
+            "sha256",
+            "unknown"
+          ]
+        },
+        "capability_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "refOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ref",
+        "destination_ref",
+        "action",
+        "source_sha",
+        "expected_old_sha"
+      ],
+      "properties": {
+        "source_ref": {
+          "type": "string",
+          "pattern": "^refs/"
+        },
+        "destination_ref": {
+          "type": "string",
+          "pattern": "^refs/"
+        },
+        "action": {
+          "enum": [
+            "no_op",
+            "create",
+            "fast_forward",
+            "manual_review",
+            "conflict"
+          ]
+        },
+        "source_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "expected_old_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "ancestry": {
+          "enum": [
+            "equal",
+            "source_ahead",
+            "destination_ahead",
+            "divergent",
+            "unrelated",
+            "incomplete",
+            "unknown"
+          ]
+        },
+        "risk": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            "critical"
+          ]
+        },
+        "required_approval": {
+          "type": "boolean"
+        }
+      }
+    },
+    "policyDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "policy_version",
+        "evaluated_plan_digest",
+        "reasons"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "deny",
+            "manual_review",
+            "approval_required",
+            "authorize"
+          ]
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evaluated_plan_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "approved_by": {
+          "type": "string"
+        },
+        "approval_reference": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "authorize"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "required": [
+              "approved_by",
+              "approval_reference",
+              "expires_at"
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "planner_version",
+        "observed_at",
+        "source_inventory_digest",
+        "destination_inventory_digest",
+        "evidence"
+      ],
+      "properties": {
+        "actor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "planner_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "transport_adapter_version": {
+          "type": "string"
+        },
+        "verification_version": {
+          "type": "string"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "parent_operation_id": {
+          "type": "string"
+        },
+        "checkpoint_sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_inventory_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "destination_inventory_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "redaction_applied": {
+          "const": true
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_dimensions",
+        "dimensions",
+        "overall"
+      ],
+      "properties": {
+        "required_dimensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "verified",
+              "not_present",
+              "not_checked",
+              "unknown",
+              "failed"
+            ]
+          }
+        },
+        "overall": {
+          "enum": [
+            "verified",
+            "partial",
+            "failed",
+            "manual_review",
+            "not_run"
+          ]
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "dry_run",
+        "apply",
+        "state"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "plan",
+            "fetch",
+            "push",
+            "verify",
+            "recover"
+          ]
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "apply": {
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "planned",
+            "authorized",
+            "in_progress",
+            "checkpointed",
+            "succeeded",
+            "partial",
+            "failed",
+            "manual_review",
+            "recovery_required"
+          ]
+        },
+        "checkpoint_id": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "recovery_action": {
+          "enum": [
+            "none",
+            "retry",
+            "resume",
+            "compensate",
+            "manual_reconcile"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+name: Git History Sync Engines
+
+on:
+  pull_request:
+    paths:
+      - 'DOCS/git-history-transport/**'
+      - 'schemas/git-sync-operation.schema.json'
+      - 'schemas/shared-sync-control-plane.schema.json'
+      - 'scripts/git-history-sync-plan.py'
+      - 'scripts/validate-workflows.sh'
+      - 'scripts/git-transport-plan.py'
+      - 'tests/test_git_history_sync_plan.py'
+      - 'tests/test_git_transport_plan.py'
+      - '.github/workflows/git-history-sync-engines.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'DOCS/git-history-transport/**'
+      - 'schemas/git-sync-operation.schema.json'
+      - 'scripts/git-history-sync-plan.py'
+      - 'tests/test_git_history_sync_plan.py'
+      - '.github/workflows/git-history-sync-engines.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate schema JSON
+        run: |
+          python3 -m json.tool schemas/git-sync-operation.schema.json >/dev/null
+          python3 -m json.tool schemas/shared-sync-control-plane.schema.json >/dev/null
+      - name: Compile planner
+        run: python3 -m py_compile scripts/git-history-sync-plan.py scripts/git-transport-plan.py tests/test_git_history_sync_plan.py tests/test_git_transport_plan.py
+      - name: Run local Git history tests
+        run: python3 -m unittest discover -s tests -p 'test_git_history_sync_plan.py' -v
+      - name: Run Git transport planner tests
+        run: python -m unittest discover -s tests -p 'test_git_transport_plan.py' -v
