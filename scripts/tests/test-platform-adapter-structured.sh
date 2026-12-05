@@ -20,10 +20,8 @@ PA_AUTH_HEADER="Authorization: token fixture"
 response=$(pa_api_get_response "https://example.invalid/api")
 python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and d["http_status"]==200 and d["headers"]["x-ratelimit-remaining"]==["17"] and json.loads(d["body"])["fixture"]' <<<"$response"
 
-page=0
 pa_api_get_response() {
-  page=$((page+1))
-  if (( page == 1 )); then
+  if [[ "$1" == *"page=1"* ]]; then
     printf '%s\n' '{"ok":true,"http_status":200,"curl_exit":0,"headers":{"link":["<https://example.invalid/items?page=2>; rel=\"next\""]},"body":"[{\"id\":1}]"}'
   else
     printf '%s\n' '{"ok":true,"http_status":200,"curl_exit":0,"headers":{},"body":"[{\"id\":2}]"}'
@@ -32,10 +30,8 @@ pa_api_get_response() {
 result=$(pa_api_get_pages "https://example.invalid/items?page=1")
 python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["complete"] and d["pages"]==2 and [x["id"] for x in d["items"]]==[1,2] and not d["errors"]' <<<"$result"
 
-page=0
 pa_api_get_response() {
-  page=$((page+1))
-  if (( page == 1 )); then
+  if [[ "$1" == *"page=1"* ]]; then
     printf '%s\n' '{"ok":true,"http_status":200,"curl_exit":0,"headers":{"link":["<https://example.invalid/items?page=2>; rel=\"next\""]},"body":"[{\"id\":1}]"}'
   else
     printf '%s\n' '{"ok":false,"http_status":503,"curl_exit":0,"headers":{},"body":"unavailable"}'
