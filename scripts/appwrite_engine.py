@@ -95,7 +95,7 @@ def validate_config(config: Mapping[str, Any]) -> list[str]:
         not isinstance(credential_ref, str) or not _CREDENTIAL_REF.fullmatch(credential_ref)
     ):
         errors.append("auth.credential_ref must be an env:NAME or secret:REFERENCE identifier, never a credential value")
-    if mode in {"api_key", "oauth"} and credential_ref is None:
+    if isinstance(mode, str) and mode in {"api_key", "oauth"} and credential_ref is None:
         errors.append("auth.credential_ref is required when auth.mode is api_key or oauth")
     scopes = auth.get("scopes", [])
     if not isinstance(scopes, list) or any(not isinstance(scope, str) or not scope.strip() for scope in scopes):
