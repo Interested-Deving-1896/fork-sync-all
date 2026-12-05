@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "repositories": [
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1168744302,
+        "node_id": "R_kgDORamfbg"
+      },
+      "current_full_name": "Interested-Deving-1896/fork-sync-all",
+      "canonical_url": "https://github.com/Interested-Deving-1896/fork-sync-all",
+      "clone_url": "https://github.com/Interested-Deving-1896/fork-sync-all.git",
+      "default_branch": "main",
+      "role": "canonical",
+      "generation": null,
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {"kind": "github-repository-api", "value": "repository id and node_id observed from repository metadata"}
+      ]
+    }
+  ]
+}
