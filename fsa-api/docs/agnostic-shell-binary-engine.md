@@ -45,3 +45,22 @@ keys or passphrases in a generated binary.
 The vendored schema is `fsa-api/schema/agnostic-shell-binary.schema.json`.
 The FSA declaration is `fsa-api/config/agnostic-shell-binary.yml`.
 Both remain inert until a separately reviewed and authorized implementation exists.
+
+
+## Reference source and license screening (2026-12-05)
+
+This is a metadata/README screening snapshot, not a full source-code security audit. Revisions are the observed default-branch HEADs on the date above. Recheck before any adoption.
+
+| Repository | Screened revision | Declared license | Decision |
+|---|---|---|---|
+| [shell2bin](https://github.com/Interested-Deving-1896/shell2bin) | `4f19fec026fe4afd55b03902292b2c836bb354cd` | MIT | Primary packaging candidate for a later adapter review. Its documented wrapper writes the embedded script to a temporary file and invokes the script's shebang; runtime interpreter and temporary-file behavior must be explicit. XOR obfuscation is not confidentiality. |
+| [carapace-bin](https://github.com/Interested-Deving-1896/carapace-bin) | `72ac1909e54d1699136ef929deb8b77353acd76a` | MIT | Optional adjacent shell-completion integration only; not a compiler or packaging backend. |
+| [bincrypter](https://github.com/Interested-Deving-1896/bincrypter) | `c9ab2ab7663610c66d272e4d9d507dcb21201efc` | No license detected | Do not adopt or redistribute. README advertises AV/EDR evasion, signature morphing and in-memory operation; classification only. |
+| [bin2shellcode](https://github.com/Interested-Deving-1896/bin2shellcode) | `f80fb699d324028da328609337d98b658a97bd1b` | MIT | Excluded: binary-to-shellcode/payload conversion is outside ASBE scope. |
+| [bin2shellcode1](https://github.com/Interested-Deving-1896/bin2shellcode1) | `ed7fe1b5dc1ea64b129393dd098feab4f1e46589` | No license detected | Excluded: shellcode conversion and no declared license. |
+| [binsh](https://github.com/Interested-Deving-1896/binsh) | `9d791f3d07b89318aba8359bd361bd26280912c1` | GPL-3.0 | Packaging reference only; its stated purpose includes script obfuscation/encryption and it requires a separate GPL compatibility and implementation review. |
+| [bin2shell](https://github.com/Interested-Deving-1896/bin2shell) | `869a7be093b985245abba1c2dd4c2091de34206c` | MIT | Excluded: README describes payload/shellcode conversion. |
+| [bin2shell1](https://github.com/Interested-Deving-1896/bin2shell1) | `e18e8596ffe3d6c01ea89fdfafc43a837cfcd811` | No license detected | Excluded: shellcode extraction/conversion and no declared license. |
+| [Convert-ShellScript-to-Binary](https://github.com/Interested-Deving-1896/Convert-ShellScript-to-Binary) | `b6fee56b8f7b4bb9d6022f1effb75a700cf60c30` | GPL-2.0 | SHC packaging reference; interpreter remains a runtime dependency. Review GPL-2.0 obligations before copying or linking implementation code. |
+
+No source code from these repositories is vendored by this change. License metadata alone does not establish that every file or dependency is correctly licensed. A future adapter must complete a file-level license/dependency review, pin its selected source revision, and document runtime behavior before implementation.
