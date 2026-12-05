@@ -1,0 +1,25 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/docs-trigger-evidence.schema.json",
+  "title":"FSA documentation trigger evidence","type":"object",
+  "required":["schema_version","docs_profile_id","change","verification"],
+  "properties":{
+    "schema_version":{"const":1},"docs_profile_id":{"type":"string","minLength":1},
+    "change":{"type":"object","required":["id","mode","repository","target_ref","resulting_sha","changed_paths"],
+      "properties":{
+        "id":{"type":"string","minLength":1},"mode":{"enum":["committed_green","merged_green"]},
+        "repository":{"type":"object","required":["provider","instance","namespace","name","id"],
+          "properties":{"provider":{"type":"string"},"instance":{"type":"string"},"namespace":{"type":"string"},"name":{"type":"string"},"id":{"type":"string"}}, "additionalProperties":false},
+        "target_ref":{"type":"string","minLength":1},"resulting_sha":{"type":"string","pattern":"^([0-9a-f]{40}|[0-9a-f]{64})$"},
+        "changed_paths":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}}
+      },"additionalProperties":false},
+    "verification":{"type":"object","required":["report","checks"],
+      "properties":{
+        "remote_ref":{"type":"object"},"merge":{"type":"object"},
+        "report":{"type":"object","required":["verified","kind","resulting_sha","evidence_ref","repository_id","target_ref"]},
+        "checks":{"type":"object","required":["revision_sha","inventory_complete","required_set_known","items"],
+          "properties":{"revision_sha":{"type":"string"},"inventory_complete":{"type":"boolean"},"required_set_known":{"type":"boolean"},
+            "items":{"type":"array","minItems":1,"items":{"type":"object","required":["id","required","state","revision_sha","evidence_ref","repository_id"]}}}}
+      }}
+  },"additionalProperties":false
+}
