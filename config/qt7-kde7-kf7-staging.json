@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "engine": "qt7-kde7-kf7-staging",
+  "status": "design-only",
+  "execution_mode": "plan-only",
+  "backend": {
+    "provider": "kport",
+    "repository": "Interested-Deving-1896/KPort",
+    "ref_policy": "immutable-per-run"
+  },
+  "projects": {
+    "qt": {"origin": "https://code.qt.io/qt/qtbase.git", "major": 7},
+    "kde_frameworks": {"origin": "https://invent.kde.org/frameworks", "major": 7},
+    "plasma": {"origin": "https://invent.kde.org/plasma", "major": 7}
+  },
+  "availability_states": ["unknown", "absent", "development-snapshot", "alpha", "beta", "release-candidate", "stable"],
+  "release_policy": {
+    "discover_existing_upstream_refs_only": true,
+    "require_immutable_source_refs": true,
+    "require_dependency_lock": true,
+    "require_source_integrity_evidence": true,
+    "allow_synthetic_versions_or_dates": false
+  },
+  "isolation": {
+    "lane": "experimental-qt7-kde7-kf7",
+    "isolated_from": ["legacy-qt5-kf5", "current-qt6-kf6"],
+    "separate_recipes_caches_build_outputs_and_staging": true,
+    "production_repository_write": false,
+    "stable_package_replacement": false,
+    "live_system_upgrade": false
+  },
+  "staging": {
+    "enabled": false,
+    "quarantine_only": true,
+    "promotion_requires_human_review": true,
+    "publication_requires_separate_approval": true,
+    "deployment_requires_separate_approval": true
+  },
+  "lifecycle_stages": ["discover", "resolve", "plan", "fetch", "build", "test", "sbom", "stage", "qualify", "promote"],
+  "authorization": {
+    "default": "read-only",
+    "require_global_authorization_gate_for_mutations": true,
+    "signing_keys_accessible_to_engine": false,
+    "upstream_writes": false
+  },
+  "evidence": ["upstream-availability-state", "immutable-source-ref-and-digest", "compatibility-decision", "dependency-lock", "toolchain-and-recipe-digest", "build-and-test-logs", "sbom", "artifact-digests", "staging-isolation-proof", "authorization-and-promotion-receipt"]
+}
