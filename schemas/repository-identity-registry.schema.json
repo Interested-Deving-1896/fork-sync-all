@@ -27,6 +27,7 @@
             }
           },
           "current_full_name": {"type": "string", "minLength": 3},
+          "intended_future_full_name": {"type": ["string", "null"], "description": "Planning metadata only; never an identity key or proof of equivalence."},
           "canonical_url": {"type": "string", "format": "uri"},
           "clone_url": {"type": "string", "format": "uri"},
           "default_branch": {"type": "string"},
