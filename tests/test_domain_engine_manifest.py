@@ -1,0 +1,100 @@
+"""Deterministic tests for the versioned engine/capability manifest contract."""
+import importlib.util
+import json
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("domain_engine_manifest", ROOT / "scripts" / "validate-domain-engine-manifest.py")
+assert SPEC and SPEC.loader
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+def engine(**overrides):
+    value = {"id":"repo.audit","kind":"engine","owner":"Repository Intelligence","lifecycle":"planned",
+             "contract_version":"1.0.0","safety_class":"read_only",
+             "provides":["semantic.interpretation-consistency"],"consumes":[]}
+    value.update(overrides); return value
+
+def capability(**overrides):
+    value = {"id":"semantic.interpretation-consistency","kind":"capability","owner":"Cross-cutting Integrity",
+             "lifecycle":"planned","contract_version":"1.0.0","safety_class":"read_only",
+             "contract":{"inputs":["validated_observations","evidence_references"],
+                         "outputs":["consistent","contradictions","ambiguities","unknowns"],
+                         "errors":["invalid_input","unsupported_contract_version"],"side_effects":"none"},
+             "implementation_engines":["repo.audit"],"consumer_engines":["repo.audit"]}
+    value.update(overrides); return value
+
+def manifest(*entries): return {"schema_version":1,"entries":list(entries)}
+
+def test_reusable_capability_many_to_many_contract_is_valid():
+    provider = engine()
+    consumer = engine(id="workflow.adapter", provides=[], consumes=["semantic.interpretation-consistency"])
+    shared = capability(consumer_engines=["repo.audit", "workflow.adapter"])
+    assert MODULE.validate_manifest(manifest(provider, consumer, shared)) == []
+
+def test_duplicate_ids_are_rejected():
+    assert any("duplicate entry id" in e for e in MODULE.validate_manifest(manifest(engine(), engine())))
+
+def test_unknown_capability_and_engine_references_are_rejected():
+    errors = MODULE.validate_manifest(manifest(engine(provides=["missing.capability"]),
+                                               capability(consumer_engines=["missing.engine"])))
+    assert any("unknown capability" in e for e in errors)
+    assert any("unknown engine" in e for e in errors)
+
+def test_operational_engine_requires_entrypoint_and_real_binding():
+    value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
+                   workflow_bindings=[{"status":"planned"}])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any("no operational workflow binding" in e for e in errors)
+
+def test_operational_binding_requires_invocation_and_verification_fields():
+    value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
+                   workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml"}])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any("requires invocation" in e for e in errors)
+    assert any("requires verification" in e for e in errors)
+
+def test_operational_engine_accepts_complete_binding():
+    value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
+                   workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml",
+                                       "invocation":"python3 scripts/audit.py --check",
+                                       "verification":"assert report contains exact-head result"}])
+    assert MODULE.validate_manifest(manifest(value)) == []
+
+def test_capability_requires_versioned_typed_contract():
+    value = capability(contract={"inputs":[],"outputs":[],"errors":[],"side_effects":"unknown"})
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any("contract.inputs" in e for e in errors)
+    assert any("side_effects" in e for e in errors)
+
+def test_schema_version_must_be_integer_one():
+    assert "schema_version must be integer 1" in MODULE.validate_manifest({"schema_version":"1","entries":[]})
+
+def test_malformed_entries_fail_without_crashing():
+    assert "entries[0] must be an object" in MODULE.validate_manifest(manifest("not-an-object"))
+
+def test_malformed_enum_values_fail_without_crashing():
+    value = engine(kind=[], lifecycle={}, safety_class=[])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any(".kind must be engine or capability" in e for e in errors)
+    assert any(".lifecycle is invalid" in e for e in errors)
+    assert any(".safety_class is invalid" in e for e in errors)
+
+
+def test_json_schema_encodes_operational_engine_requirements():
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    engine_rules = schema["$defs"]["engine"]["allOf"][1]["allOf"]
+    rule = next(item for item in engine_rules if "if" in item and "then" in item)
+    assert rule["if"]["properties"]["lifecycle"]["const"] == "operational"
+    then = rule["then"]
+    assert {"implementation", "workflow_bindings"} <= set(then["required"])
+    assert "entrypoint" in then["properties"]["implementation"]["required"]
+    binding = then["properties"]["workflow_bindings"]["contains"]
+    assert binding["properties"]["status"]["const"] == "operational"
+    assert {"workflow_file", "invocation", "verification"} <= set(binding["required"])
+
+
+def test_json_schema_types_capability_contract_items():
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    contract = schema["$defs"]["capability"]["allOf"][1]["properties"]["contract"]
+    for field in ("inputs", "outputs", "errors"):
+        assert contract["properties"][field]["items"] == {"type": "string", "minLength": 1}
