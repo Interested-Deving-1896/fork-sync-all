@@ -163,3 +163,10 @@ def test_json_schema_draft_2020_12_accepts_valid_manifest_and_rejects_invalid_it
         "inputs": [None], "outputs": ["ok"], "errors": ["invalid_input"], "side_effects": "none"
     }))
     assert list(validator.iter_errors(invalid))
+
+
+def test_schema_declares_non_empty_capability_engine_reference_strings():
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    capability_rules = schema["$defs"]["capability"]["allOf"][1]["properties"]
+    for field in ("implementation_engines", "consumer_engines"):
+        assert capability_rules[field]["items"]["minLength"] == 1
