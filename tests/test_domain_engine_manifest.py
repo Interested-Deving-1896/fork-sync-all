@@ -66,6 +66,22 @@ def test_capability_requires_versioned_typed_contract():
     assert any("contract.inputs" in e for e in errors)
     assert any("side_effects" in e for e in errors)
 
+def test_standalone_validator_rejects_malformed_capability_contract_items():
+    for field in ("inputs", "outputs", "errors"):
+        for malformed in ([None], [""], [1], [{}]):
+            contract = {
+                "inputs": ["valid_input"],
+                "outputs": ["valid_output"],
+                "errors": ["valid_error"],
+                "side_effects": "none",
+            }
+            contract[field] = malformed
+            errors = MODULE.validate_manifest(manifest(capability(contract=contract)))
+            assert any(
+                f"contract.{field} must contain only non-empty strings" in error
+                for error in errors
+            ), (field, malformed, errors)
+
 def test_schema_version_must_be_integer_one():
     assert "schema_version must be integer 1" in MODULE.validate_manifest({"schema_version":"1","entries":[]})
 
