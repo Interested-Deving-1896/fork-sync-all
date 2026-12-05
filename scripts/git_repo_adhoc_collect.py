@@ -55,7 +55,10 @@ def _http_get(url: str, headers: dict[str, str]) -> tuple[bytes, dict[str, str]]
 
 
 def _same_origin_next(current_url: str, candidate: str) -> str:
-    current_parts, next_parts = urlsplit(current_url), urlsplit(candidate)
+    try:
+        current_parts, next_parts = urlsplit(current_url), urlsplit(candidate)
+    except ValueError:
+        raise CollectionFailure("pagination_link_invalid") from None
     if next_parts.username or next_parts.password or next_parts.fragment:
         raise CollectionFailure("pagination_link_invalid")
     if (next_parts.scheme, next_parts.netloc) != (current_parts.scheme, current_parts.netloc):
