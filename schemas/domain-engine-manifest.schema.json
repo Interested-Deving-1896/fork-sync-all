@@ -272,14 +272,16 @@
             "implementation_engines": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "uniqueItems": true
             },
             "consumer_engines": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "uniqueItems": true
             }
