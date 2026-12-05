@@ -1,0 +1,36 @@
+name: Qt7 KDE7 KF7 Staging Contract
+
+on:
+  pull_request:
+    paths:
+      - 'config/qt7-kde7-kf7-staging.json'
+      - 'schemas/qt7-kde7-kf7-staging.schema.json'
+      - 'scripts/validate-qt7-kde7-kf7-staging.py'
+      - 'tests/test_validate_qt7_kde7_kf7_staging.py'
+      - 'DOCS/qt7-kde7-kf7-alpha-staging.md'
+      - '.github/workflows/qt7-kde7-kf7-staging-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'config/qt7-kde7-kf7-staging.json'
+      - 'schemas/qt7-kde7-kf7-staging.schema.json'
+      - 'scripts/validate-qt7-kde7-kf7-staging.py'
+      - 'tests/test_validate_qt7_kde7_kf7_staging.py'
+      - 'DOCS/qt7-kde7-kf7-alpha-staging.md'
+      - '.github/workflows/qt7-kde7-kf7-staging-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate disabled-by-default manifest
+        run: python3 scripts/validate-qt7-kde7-kf7-staging.py
+      - name: Run safety regression tests
+        run: python3 -m unittest tests/test_validate_qt7_kde7_kf7_staging.py -v
