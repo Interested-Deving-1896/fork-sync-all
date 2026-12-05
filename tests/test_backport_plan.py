@@ -20,11 +20,11 @@ def snapshot(command="/backport to stable28", merged=True, state="closed", assoc
         "command": command,
         "repository": {"owner": "example", "name": "project"},
         "source_pr": {
-            "number": 42, "state": state, "merged": merged, "head_sha": C,
+            "number": 42, "state": state, "merged": merged, "head_sha": B,
             "commits": [
                 {"sha": A, "parents": [T]},
-                {"sha": B, "parents": [A]},
                 {"sha": M, "parents": [A, B]},
+                {"sha": B, "parents": [A]},
             ],
         },
         "actor": {"association": association},
@@ -104,3 +104,20 @@ def test_malformed_source_commit_is_rejected():
         pass
     else:
         raise AssertionError("malformed source commit must be rejected")
+
+def test_git_invalid_branch_components_are_rejected():
+    report = module.build_plan(snapshot("/backport to feature..broken"))
+    assert report["status"] == "blocked"
+
+
+def test_observed_commit_list_must_end_at_source_head():
+    data = snapshot()
+    data["source_pr"]["head_sha"] = "f" * 40
+    report = module.build_plan(data)
+    assert report["status"] == "blocked"
+    assert any("does not end" in item for item in report["blockers"])
+
+
+def test_merged_source_pr_must_be_closed():
+    report = module.build_plan(snapshot(merged=True, state="open"))
+    assert report["status"] == "blocked"
