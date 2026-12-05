@@ -1,0 +1,34 @@
+name: Git Repository Ad-Hoc Collector
+
+on:
+  pull_request:
+    paths:
+      - scripts/git_repo_adhoc_collect.py
+      - tests/test_git_repo_adhoc_collect.py
+      - .github/workflows/git-repo-adhoc-collector.yml
+  push:
+    branches: [main]
+    paths:
+      - scripts/git_repo_adhoc_collect.py
+      - tests/test_git_repo_adhoc_collect.py
+      - .github/workflows/git-repo-adhoc-collector.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: git-repo-adhoc-collector-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  collector-tests:
+    name: Offline provider collector tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # actions/checkout v7
+      - name: Python syntax check
+        run: python3 -m py_compile scripts/git_repo_adhoc_collect.py tests/test_git_repo_adhoc_collect.py
+      - name: Run offline tests
+        run: python3 -m unittest discover -s tests -p 'test_git_repo_adhoc_collect.py' -v
