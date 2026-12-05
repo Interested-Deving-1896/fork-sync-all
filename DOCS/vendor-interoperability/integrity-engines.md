@@ -33,6 +33,21 @@ The command is standard-library-only and offline. It does not call GitHub,
 GitLab, or any other provider; it does not retrieve credentials; it does not
 write repositories; and it always emits `execution_enabled: false`.
 
+## Typed SHA-256 contract
+
+New observations may carry a `digest_record` validated against the shared
+UAAPI contract mirrored at `fsa-api/uaa/lib/content_digest.py` and
+`fsa-api/uaa/schema/content-digest.schema.json`. The record explicitly binds
+algorithm, encoding, scope, canonicalization version, subject, value, and
+optional byte size. When supplied, its value must match the snapshot's
+existing `digest` field. The report marks observations without this record as
+`legacy_untyped_sha256`; they remain readable for compatibility but are not
+silently upgraded or treated as fully typed evidence.
+
+The shared implementation is sourced from UAAPI's
+`feat/sha256-content-integrity-contract` review branch. This is a vendored
+consumer copy pending review-based sync, not a second digest implementation.
+
 ## Interpretation and safety
 
 - A repeated operation ID or idempotency key across providers is a signal for
