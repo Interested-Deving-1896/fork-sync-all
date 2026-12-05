@@ -73,6 +73,8 @@ def _block(blockers: list[str], message: str) -> None:
 def build_plan(snapshot: Any) -> dict[str, Any]:
     if not isinstance(snapshot, dict):
         raise PlanError("snapshot must be a JSON object")
+    if set(snapshot) != {"schema_version", "command", "repository", "source_pr", "actor", "target"}:
+        raise PlanError("snapshot contains missing or unexpected top-level fields")
     if snapshot.get("schema_version") != "1.0":
         raise PlanError("schema_version must be '1.0'")
     repository = snapshot.get("repository")
@@ -82,6 +84,17 @@ def build_plan(snapshot: Any) -> dict[str, Any]:
     for key, value in (("repository", repository), ("source_pr", source_pr), ("actor", actor), ("target", target)):
         if not isinstance(value, dict):
             raise PlanError(f"{key} must be an object")
+    expected_fields = {
+        "repository": {"owner", "name"},
+        "source_pr": {"number", "state", "merged", "head_sha", "commits"},
+        "actor": {"association"},
+        "target": {"branch", "head_sha", "allowed_branches"},
+    }
+    for key, allowed in expected_fields.items():
+        if set(snapshot[key]) != allowed:
+            raise PlanError(f"{key} contains missing or unexpected fields")
+    if not isinstance(snapshot.get("command"), str):
+        raise PlanError("command must be a string")
 
     owner, name = repository.get("owner"), repository.get("name")
     if not all(isinstance(value, str) and value.strip() for value in (owner, name)):
@@ -101,13 +114,13 @@ def build_plan(snapshot: Any) -> dict[str, Any]:
     normalized_commits: list[dict[str, Any]] = []
     seen_shas: set[str] = set()
     for index, item in enumerate(commits):
-        if not isinstance(item, dict) or not valid_commit(item.get("sha")):
-            raise PlanError(f"source_pr.commits[{index}].sha must be an exact Git commit ID")
+        if not isinstance(item, dict) or set(item) != {"sha", "parents"} or not valid_commit(item.get("sha")):
+            raise PlanError(f"source_pr.commits[{index}] must contain only an exact sha and parents array")
         sha = item["sha"]
         if sha.lower() in seen_shas:
             raise PlanError(f"duplicate source commit ID: {sha}")
         seen_shas.add(sha.lower())
-        parents = item.get("parents", [])
+        parents = item["parents"]
         if not isinstance(parents, list) or not all(valid_commit(parent) for parent in parents):
             raise PlanError(f"source_pr.commits[{index}].parents must contain exact Git commit IDs")
         normalized_commits.append({"sha": sha, "parents": parents})
