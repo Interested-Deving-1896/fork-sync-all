@@ -57,7 +57,7 @@ class ProviderCollectorTests(unittest.TestCase):
                 raise collector.CollectionFailure("provider_http_status_403")
             repo = {"id": 1, "name": "repo", "html_url": "https://github.com/org/repo",
                     "default_branch": "main", "owner": {"login": "org"}}
-            return json.dumps([repo]).encode(), {"Link": '<https://api.github.test/repos?page=2>; rel="next"'}
+            return json.dumps([repo]).encode(), {"Link": '<https://api.github.test/orgs/org/repos?page=2>; rel="next"'}
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="secret",
             api_base="https://api.github.test", transport=transport, allow_provider_reads=True)
@@ -83,7 +83,7 @@ class ProviderCollectorTests(unittest.TestCase):
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="secret",
             api_base="https://api.github.test",
-            transport=lambda *_: (b"[]", {"Link": '<https://evil.test/orgs/org/repos?page=2>; rel="next"'}))
+            transport=lambda *_: (b"[]", {"Link": '<https://evil.test/orgs/org/repos?page=2>; rel="next"'}), allow_provider_reads=True)
         self.assertEqual(result["inventory_state"], "incomplete")
         self.assertIn("pagination_link_origin_mismatch", result["evidence"])
 
