@@ -32,15 +32,19 @@ def test_rejects_unknown_agent_and_tool():
  p=base_plan(); p["tasks"][1]["tools"]=["missing"]; p["tasks"][1]["allowed_tools"]=["missing"]
  with pytest.raises(MODULE.PlanError,match="unknown tool"): MODULE.validate_plan(p)
 
-def test_rejects_mutation_tool():
+def test_rejects_mutation_tool_and_mutation_grant():
  p=base_plan(); p["tools"]["repo.read"]["risk"]="mutation"
- with pytest.raises(MODULE.PlanError,match="read-only tools only"): MODULE.validate_plan(p)
+ with pytest.raises(MODULE.PlanError,match="read-only grants only"): MODULE.validate_plan(p)
+ p=base_plan(); p["tools"]["repo.read"]["risk"]="mutation"; p["tasks"][1]["tools"]=[]
+ with pytest.raises(MODULE.PlanError,match="read-only grants only"): MODULE.validate_plan(p)
 
 def test_child_cannot_widen_grants_or_budget():
  p=base_plan(); p["tasks"][0]["allowed_tools"]=["repo.read"]; p["tasks"][1]["allowed_tools"]=["repo.read","workflow.read"]
  with pytest.raises(MODULE.PlanError,match="widens its parent"): MODULE.validate_plan(p)
  p=base_plan(); p["tasks"][1]["budget_units"]=101
  with pytest.raises(MODULE.PlanError,match="exceeds its parent's budget"): MODULE.validate_plan(p)
+ p=base_plan(); p["tasks"][1]["budget_units"]=60; p["tasks"][2]["budget_units"]=60
+ with pytest.raises(MODULE.PlanError,match="exceed the parent budget allocation"): MODULE.validate_plan(p)
 
 def test_requires_delegate_capability_and_bounds_fanout():
  p=base_plan(); p["agents"]["root"]["capabilities"]=["tool_call"]
