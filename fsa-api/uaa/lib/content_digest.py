@@ -57,8 +57,38 @@ def sha256_stream(stream: BinaryIO, chunk_size: int = DEFAULT_CHUNK_SIZE) -> tup
     return digest.hexdigest(), size
 
 
+def _validate_canonical_json_value(value: Any, path: str = "$") -> None:
+    """Restrict JSON values to a portable cross-language canonical subset."""
+    if value is None or isinstance(value, bool):
+        return
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise DigestError(f"{path} contains invalid Unicode") from exc
+        return
+    if isinstance(value, int):
+        if abs(value) > 9007199254740991:
+            raise DigestError(f"{path} integer exceeds the interoperable safe range")
+        return
+    if isinstance(value, float):
+        raise DigestError(f"{path} floating-point values are not supported by json-c14n-v1")
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _validate_canonical_json_value(item, f"{path}[{index}]")
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str) or not key.isascii():
+                raise DigestError(f"{path} object keys must be ASCII strings")
+            _validate_canonical_json_value(item, f"{path}.{key}")
+        return
+    raise DigestError(f"{path} contains an unsupported JSON value type")
+
+
 def canonical_json_bytes(value: Any) -> bytes:
-    """Serialize JSON deterministically: UTF-8, sorted keys, compact, no newline."""
+    """Serialize the portable JSON subset as UTF-8, sorted keys, compact, no newline."""
+    _validate_canonical_json_value(value)
     try:
         rendered = json.dumps(
             value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
