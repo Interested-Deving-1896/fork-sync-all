@@ -1,0 +1,35 @@
+# FSA consumer declaration for the UAAPI Agnostic Shell Binary Engine.
+# This is a capability inventory only; no builder, route, workflow dispatch,
+# installation, artifact execution, or provider operation is enabled.
+engine:
+  id: agnostic-shell-binary
+  contract:
+    schema: fsa-api/schema/agnostic-shell-binary.schema.json
+    version: "1.0"
+    upstream: https://github.com/Interested-Deving-1896/unified-agnostic-api/blob/main/contracts/agnostic-shell-binary.schema.json
+  activation:
+    enabled: false
+    state: contract_only
+    operator_opt_in_required: true
+  capabilities:
+    inspect: true
+    validate: true
+    plan: true
+    build: false
+    execute_artifact: false
+    install_artifact: false
+    deploy_artifact: false
+    network_access: false
+    shellcode_conversion: false
+    payload_generation: false
+    evasion_or_stealth: false
+    obfuscation: false
+  authorization:
+    authority: fsa_global_authorization_gate
+    issue: 1011
+    bypass_allowed: false
+  execution:
+    route_registered: false
+    workflow_registered: false
+    provider_reads: false
+    writer_enabled: false
