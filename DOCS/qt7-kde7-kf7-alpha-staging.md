@@ -26,3 +26,6 @@ No upstream writes, signing-key access, production publication or deployment are
 ## Current implementation boundary
 
 This change adds a manifest, schema, validator, regression tests and read-only CI contract. It does not yet discover live upstream refs, build Qt/KDE packages, or stage real artifacts. Those require the KPort backend tracked in KPort issue #88 and must be implemented and tested before the lane can be enabled.
+
+
+The initial manifest uses representative KDE Frameworks (`kcoreaddons`) and Plasma (`plasma-workspace`) Git repositories as pilot origins. They do not represent the full KF or Plasma module sets; complete qualification must enumerate the dependency graph rather than extrapolate from these probes.
