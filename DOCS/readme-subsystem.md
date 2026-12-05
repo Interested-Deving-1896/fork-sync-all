@@ -152,3 +152,13 @@ before merging:
 ```bash
 python3 scripts/validate-live-chain-manifest.py
 ```
+
+## Shared SHA-256 implementation
+
+The local README subsystem now uses the mirrored UAAPI content-digest helper
+for its byte and file hashing operations. File hashing is streamed rather than
+loading the entire artifact into memory. Existing lock fields remain in their
+current string form for compatibility in this change; converting the lock
+format to typed digest records requires a separately reviewed schema/fixture
+migration and must not silently rewrite the checked-in lock.
+
