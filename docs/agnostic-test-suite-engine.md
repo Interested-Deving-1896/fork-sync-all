@@ -50,7 +50,7 @@ Run plan with an inventory and exact head SHA, optionally a base SHA and repeate
 
 The normalize operation accepts a supplied result fixture and preserves the native status. Unknown provider statuses remain unknown; skipped, flaky, cancelled, partial, stale, unavailable, and other non-passed states are never promoted to success.
 
-The validate-evidence operation requires exact identity binding, passed, verified provenance, and verified redaction. This is a data-quality check only, not authorization or a product/release-readiness decision.
+The validate-evidence operation requires exact revision, plan and suite binding; a consistent native/normalized passed status; identified runner, environment and target; attempt and start/end metadata; verified provenance; and verified redaction. Missing or unknown execution context is not promoted to valid evidence. This is a structural data-quality check only: it does not independently authenticate provider claims, authorize execution, or decide product/release readiness.
 
 ## Safety boundary
 
