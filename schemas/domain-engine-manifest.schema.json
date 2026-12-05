@@ -44,7 +44,7 @@
         },
         "owner": {
           "type": "string",
-          "pattern": ".*\\S.*"
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
         },
         "lifecycle": {
           "enum": [
@@ -57,7 +57,7 @@
         },
         "contract_version": {
           "type": "string",
-          "pattern": ".*\\S.*"
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
         },
         "safety_class": {
           "enum": [
