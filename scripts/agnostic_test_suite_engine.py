@@ -199,11 +199,36 @@ def normalize_result(raw: dict[str, Any], *, expected_head_sha: str, expected_pl
 def validate_evidence(result: dict[str, Any], *, expected_head_sha: str,
                       expected_plan_digest: str, expected_suite_id: str) -> dict[str, Any]:
     reasons = []
+    if not isinstance(result, dict):
+        reasons.append("result must be an object")
+        result = {}
+    if result.get("schema_version") != SCHEMA_VERSION:
+        reasons.append("unsupported result schema version")
     if result.get("head_sha") != expected_head_sha: reasons.append("head SHA mismatch")
     if result.get("plan_digest") != expected_plan_digest: reasons.append("plan digest mismatch")
     if result.get("suite_id") != expected_suite_id: reasons.append("suite identity mismatch")
-    if result.get("status") not in STATUS_MAP.values(): reasons.append("unrecognized normalized status")
-    if result.get("status") != "passed": reasons.append("result is not a positive passed outcome")
+    status = result.get("status")
+    if status not in STATUS_MAP.values(): reasons.append("unrecognized normalized status")
+    if status != "passed": reasons.append("result is not a positive passed outcome")
+    native = result.get("native_status")
+    if not isinstance(native, str) or STATUS_MAP.get(native.strip().lower(), "unknown") != status:
+        reasons.append("native and normalized statuses are inconsistent")
+    runner = result.get("runner")
+    if not isinstance(runner, dict) or not any(
+        isinstance(runner.get(key), str) and runner[key].strip() and runner[key].lower() != "unknown"
+        for key in ("kind", "name", "id")
+    ):
+        reasons.append("runner identity is missing or unknown")
+    for key, description in (("environment", "environment"), ("target", "target")):
+        value = result.get(key)
+        if not isinstance(value, dict) or not value:
+            reasons.append(f"{description} identity is missing or unknown")
+    for key in ("started_at", "ended_at"):
+        if not isinstance(result.get(key), str) or not result[key].strip():
+            reasons.append(f"{key} timestamp is missing")
+    attempt = result.get("attempt")
+    if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
+        reasons.append("attempt must be a positive integer")
     if result.get("provenance") != "verified": reasons.append("result provenance is not verified")
     if result.get("redaction") != "verified": reasons.append("artifact/log redaction is not verified")
     return {"schema_version": SCHEMA_VERSION, "valid": not reasons,
