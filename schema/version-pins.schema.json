@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/version-pins.schema.json",
+  "title": "FSA Canonical Version Pin Set",
+  "description": "Provider-neutral pin baseline. The initial adapter supports GitHub Actions workflow references only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy", "pins"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["audit", "warn", "strict"] }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/pin" }
+    }
+  },
+  "$defs": {
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "uses", "version", "commit", "status", "reason"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+        "kind": { "const": "github_action" },
+        "uses": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[^@\\s]+)?$" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "commit": { "type": "string", "pattern": "^[a-fA-F0-9]{40}$" },
+        "status": { "enum": ["proposed", "approved"] },
+        "reason": { "type": "string", "minLength": 8, "maxLength": 1000 },
+        "requested_by": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["approved_by", "reference"],
+          "properties": {
+            "approved_by": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "reference": { "type": "string", "minLength": 1, "maxLength": 300 }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "approved" } } },
+          "then": { "required": ["approval"] }
+        }
+      ]
+    }
+  }
+}

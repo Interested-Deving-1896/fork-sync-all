@@ -1,4 +1,13 @@
 workflows:
+- name: Version Pin Audit
+  workflow_file: version-pin-audit.yml
+  min_quota: 0
+  cost_low: 0
+  cost_mid: 0
+  cost_high: 0
+  basis: code-audit
+  notes: Local JSON/schema validation and workflow scanning; no GitHub REST calls beyond the standard checkout action.
+  synopsis: Validates FSA's canonical version-pin contract, audits GitHub Actions references in advisory mode, and runs focused regression tests.
 - name: Dependency Risk Audit
   workflow_file: dependency-risk-audit.yml
   min_quota: 300

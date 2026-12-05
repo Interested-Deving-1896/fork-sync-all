@@ -1,0 +1,54 @@
+name: Version Pin Audit
+
+on:
+  pull_request:
+    paths:
+      - "config/version-pins.json"
+      - "schema/version-pins.schema.json"
+      - "scripts/version-pin-engine.py"
+      - "tests/test_version_pin_engine.py"
+      - "scripts/validate-workflows.sh"
+      - "config/workflow-priority-tiers.yml"
+      - "config/workflow-quota-costs.yml"
+      - "docs/architecture/VERSION-PINNING-ENGINES.md"
+      - "DOCS/version-pinning-engines.md"
+      - ".github/workflows/**"
+  push:
+    branches: [main]
+    paths:
+      - "config/version-pins.json"
+      - "schema/version-pins.schema.json"
+      - "scripts/version-pin-engine.py"
+      - "tests/test_version_pin_engine.py"
+      - "scripts/validate-workflows.sh"
+      - "config/workflow-priority-tiers.yml"
+      - "config/workflow-quota-costs.yml"
+      - "docs/architecture/VERSION-PINNING-ENGINES.md"
+      - "DOCS/version-pinning-engines.md"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+
+jobs:
+  version-pin-audit:
+    name: Validate and audit version pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.x"
+      - name: Install pinned YAML parser dependency
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - name: Validate JSON Schema syntax
+        run: python3 -m json.tool schema/version-pins.schema.json > /dev/null
+      - name: Validate canonical pin set
+        run: python3 scripts/version-pin-engine.py validate
+      - name: Run Version Pinned Engine in audit mode
+        run: python3 scripts/version-pin-engine.py verify --mode audit
+      - name: Run version pin regression tests
+        run: python3 -m unittest discover -s tests -p 'test_version_pin_engine.py' -v

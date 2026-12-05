@@ -69,6 +69,7 @@ Costs are estimated from code audit (Phase 1). Phase 2 will replace these with o
 | Sync to GitLab Variant | 1000 | 5 | 20 | 50 | Same as Sync to GitLab |
 | Sync from GitLab | 100 | 5 | 20 | 50 | GitLab reads + GitHub writes |
 | Notification Poller | 50 | 1 | 5 | 15 | Single notifications call + optional dispatch |
+| Version Pin Audit | 0 | 0 | 0 | 0 | Local pin validation, workflow scan and regression tests; no GitHub REST calls beyond checkout |
 
 ### Tier 4 — Low (cancelled first)
 
