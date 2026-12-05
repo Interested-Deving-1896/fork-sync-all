@@ -15,6 +15,9 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "fsa-api" / "uaa"))
+from lib.content_digest import RAW_CANONICALIZATION, make_digest_record
+
 COLLECTOR = ROOT / "scripts" / "collect-forge-readmes.sh"
 
 
@@ -66,12 +69,22 @@ def collect(deployment: dict[str, Any]) -> dict[str, Any]:
     for line in result.stdout.splitlines():
         coordinate, state, digest, encoded = (line.split("\t") + ["", "", ""])[:4]
         name = coordinate.rsplit("/", 1)[-1]
-        content = base64.b64decode(encoded).decode("utf-8", errors="replace") if encoded else None
+        raw_content = base64.b64decode(encoded, validate=True) if encoded else None
+        content = raw_content.decode("utf-8", errors="replace") if raw_content is not None else None
+        digest_record = None
+        if state == "present":
+            digest_record = make_digest_record(
+                digest, scope="file", subject=f"{coordinate}/README.md",
+                canonicalization=RAW_CANONICALIZATION,
+                size_bytes=len(raw_content) if raw_content is not None else None,
+            )
         projects.setdefault(name, []).append(
             {
                 "coordinate": coordinate,
                 "readme": state == "present",
                 "sha256": digest or None,
+                "digest_record": digest_record,
+                "size_bytes": len(raw_content) if raw_content is not None else None,
                 "content": content,
             }
         )
@@ -92,6 +105,7 @@ def compare_snapshots(
     source = by_id[source_id]
     findings: list[dict[str, str]] = []
     surfaces: list[dict[str, Any]] = []
+    comparisons: list[dict[str, Any]] = []
     for snapshot in snapshots:
         duplicate_names = sorted(
             name for name, entries in snapshot["projects"].items() if len(entries) > 1
@@ -137,7 +151,27 @@ def compare_snapshots(
                             "finding": "downstream README.md is missing",
                         }
                     )
-                elif source_entry["sha256"] != target_entry["sha256"]:
+                else:
+                    source_digest = source_entry.get("digest_record") or make_digest_record(
+                        source_entry["sha256"], scope="file",
+                        subject=f"{source_entry['coordinate']}/README.md",
+                        canonicalization=RAW_CANONICALIZATION,
+                        size_bytes=source_entry.get("size_bytes"),
+                    )
+                    target_digest = target_entry.get("digest_record") or make_digest_record(
+                        target_entry["sha256"], scope="file",
+                        subject=f"{target_entry['coordinate']}/README.md",
+                        canonicalization=RAW_CANONICALIZATION,
+                        size_bytes=target_entry.get("size_bytes"),
+                    )
+                    comparisons.append({
+                        "surface": snapshot["id"],
+                        "project": name,
+                        "source_digest": source_digest,
+                        "target_digest": target_digest,
+                        "identical": source_digest["value"] == target_digest["value"],
+                    })
+                if source_entry["readme"] and target_entry["readme"] and source_entry["sha256"] != target_entry["sha256"]:
                     findings.append(
                         {
                             "surface": snapshot["id"],
@@ -160,6 +194,7 @@ def compare_snapshots(
         "source_deployment": source_id,
         "healthy": not findings,
         "surfaces": surfaces,
+        "comparisons": comparisons,
         "findings": findings,
     }
 
