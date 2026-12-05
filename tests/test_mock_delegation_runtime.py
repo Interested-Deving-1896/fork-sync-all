@@ -65,6 +65,8 @@ def test_runtime_rejects_unknown_fixture_ids_and_non_boolean_cancellation():
         runtime.run_mock_runtime(plan(), {"schema_version": 1, "agents": {"typo": []}})
     with pytest.raises(runtime.RuntimeErrorSafe, match="cancelled must be a boolean"):
         runtime.run_mock_runtime(plan(), {"schema_version": 1, "cancelled": "false"})
+    with pytest.raises(runtime.RuntimeErrorSafe, match="non-empty response arrays"):
+        runtime.run_mock_runtime(plan(), {"schema_version": 1, "agents": {"root": []}, "tools": {"metadata.read": {}}})
 
 
 def test_committed_example_runs_against_its_companion_plan():
