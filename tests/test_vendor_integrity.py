@@ -64,6 +64,39 @@ def test_rejects_invalid_digest(tmp_path):
     assert "SHA-256" in output
 
 
+def test_accepts_typed_sha256_digest_record(tmp_path):
+    data = snapshot()
+    data["observations"][0]["digest_record"] = {
+        "schema_version": "1.0",
+        "algorithm": "sha-256",
+        "encoding": "hex-lower",
+        "scope": "blob",
+        "canonicalization": "raw-bytes-v1",
+        "subject": "repo:x",
+        "value": "a" * 64,
+    }
+    code, output = run(tmp_path, data)
+    assert code == 0
+    report = json.loads(output)
+    assert report["provenance"][0]["digest_metadata_state"] == "typed"
+
+
+def test_rejects_typed_digest_algorithm_downgrade(tmp_path):
+    data = snapshot()
+    data["observations"][0]["digest_record"] = {
+        "schema_version": "1.0",
+        "algorithm": "sha-1",
+        "encoding": "hex-lower",
+        "scope": "blob",
+        "canonicalization": "raw-bytes-v1",
+        "subject": "repo:x",
+        "value": "a" * 64,
+    }
+    code, output = run(tmp_path, data)
+    assert code == 1
+    assert "digest_record" in output
+
+
 def test_rejects_empty_observations(tmp_path):
     data = snapshot()
     data["observations"] = []
