@@ -188,15 +188,18 @@
                         },
                         "workflow_file": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                         },
                         "invocation": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                         },
                         "verification": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                         }
                       }
                     }
