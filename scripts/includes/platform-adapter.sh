@@ -649,3 +649,133 @@ pa_project_push_url() {
 pa_create_project() {
   pa_create_repo "$@"
 }
+
+
+# Structured read-only transport. The response preserves HTTP and transport
+# failures as data and never includes request headers or credentials.
+pa_api_get_response() {
+  local url="${1:?URL is required}"
+  local headers_file body_file status curl_exit
+  headers_file=$(mktemp) || return 1
+  body_file=$(mktemp) || { rm -f "$headers_file"; return 1; }
+  if status=$(curl -sS -D "$headers_file" -o "$body_file" -w '%{http_code}' \
+      -H "$PA_AUTH_HEADER" -H "Accept: application/json" "$url" 2>/dev/null); then
+    curl_exit=0
+  else
+    curl_exit=$?
+  fi
+  python3 - "$headers_file" "$body_file" "$status" "$curl_exit" <<'PA_RESPONSE_PY'
+import json, sys
+headers_path, body_path, status_text, curl_exit_text = sys.argv[1:]
+headers = {}
+try:
+    for line in open(headers_path, encoding="iso-8859-1"):
+        if ":" in line:
+            name, value = line.split(":", 1)
+            headers.setdefault(name.strip().lower(), []).append(value.strip())
+except OSError:
+    pass
+try:
+    body = open(body_path, encoding="utf-8", errors="replace").read()
+except OSError:
+    body = ""
+try: status = int(status_text)
+except (TypeError, ValueError): status = None
+try: curl_exit = int(curl_exit_text)
+except (TypeError, ValueError): curl_exit = 1
+print(json.dumps({"http_status": status, "curl_exit": curl_exit,
+    "ok": curl_exit == 0 and status is not None and 200 <= status < 300,
+    "headers": headers, "body": body}, separators=(",", ":")))
+PA_RESPONSE_PY
+  local result=$?
+  rm -f "$headers_file" "$body_file"
+  return "$result"
+}
+
+# Consume every provider-advertised page. Any transport, HTTP, malformed-body,
+# or safety-cap failure leaves complete=false; an empty successful final page
+# is distinct from a failed request.
+pa_api_get_pages() {
+  local url="${1:?URL is required}" max_pages="${2:-100}"
+  [[ "$max_pages" =~ ^[1-9][0-9]*$ ]] || { _pa_warn "max_pages must be positive"; return 2; }
+  local state_file response next_url page_items page_ok pages
+  state_file=$(mktemp) || return 1
+  printf '{"items":[],"pages":0,"complete":false,"errors":[]}' >"$state_file"
+  while true; do
+    pages=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pages"])' "$state_file")
+    if (( pages >= max_pages )); then
+      python3 - "$state_file" <<'PA_PAGE_CAP_PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("pagination safety cap reached")
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
+PA_PAGE_CAP_PY
+      mv "$state_file.next" "$state_file"
+      break
+    fi
+    response=$(pa_api_get_response "$url") || {
+      python3 - "$state_file" <<'PA_PAGE_TRANSPORT_PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("structured transport failed")
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
+PA_PAGE_TRANSPORT_PY
+      mv "$state_file.next" "$state_file"
+      break
+    }
+    page_ok=$(python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("ok") else "false")' <<<"$response")
+    if [[ "$page_ok" != "true" ]]; then
+      python3 - "$state_file" "$response" <<'PA_PAGE_HTTP_PY'
+import json,sys
+p,r=sys.argv[1:]; d=json.load(open(p)); e=json.loads(r)
+d["errors"].append("HTTP/transport failure: status=%s curl_exit=%s" % (e.get("http_status"),e.get("curl_exit")))
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
+PA_PAGE_HTTP_PY
+      mv "$state_file.next" "$state_file"
+      break
+    fi
+    page_items=$(python3 -c 'import json,sys; v=json.loads(json.load(sys.stdin)["body"]); assert isinstance(v,list); print(json.dumps(v,separators=(",",":")))' <<<"$response" 2>/dev/null) || {
+      python3 - "$state_file" <<'PA_PAGE_JSON_PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("response body was not a valid JSON array")
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
+PA_PAGE_JSON_PY
+      mv "$state_file.next" "$state_file"
+      break
+    }
+    python3 - "$state_file" "$page_items" <<'PA_PAGE_APPEND_PY'
+import json,sys
+p,raw=sys.argv[1:]; d=json.load(open(p)); d["items"].extend(json.loads(raw)); d["pages"]+=1
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
+PA_PAGE_APPEND_PY
+    mv "$state_file.next" "$state_file"
+    next_url=$(python3 - "$response" "$url" <<'PA_NEXT_URL_PY'
+import json,re,sys
+from urllib.parse import parse_qs,urlencode,urlsplit,urlunsplit
+e=json.loads(sys.argv[1]); current=sys.argv[2]; nxt=None
+for header in e.get("headers",{}).get("link",[]):
+    for part in header.split(","):
+        m=re.match(r'\s*<([^>]+)>\s*;\s*rel="?next"?',part,re.I)
+        if m: nxt=m.group(1); break
+    if nxt: break
+if nxt: print(nxt)
+else:
+    pages=e.get("headers",{}).get("x-next-page",[])
+    page=pages[-1].strip() if pages else ""
+    if page:
+        u=urlsplit(current); q=parse_qs(u.query,keep_blank_values=True); q["page"]=[page]
+        print(urlunsplit((u.scheme,u.netloc,u.path,urlencode(q,doseq=True),u.fragment)))
+PA_NEXT_URL_PY
+)
+    if [[ -z "$next_url" ]]; then
+      python3 - "$state_file" <<'PA_PAGE_DONE_PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p)); d["complete"]=True
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
+PA_PAGE_DONE_PY
+      mv "$state_file.next" "$state_file"
+      break
+    fi
+    url="$next_url"
+  done
+  cat "$state_file"
+  rm -f "$state_file" "$state_file.next"
+}
