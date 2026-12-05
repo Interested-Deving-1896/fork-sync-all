@@ -706,14 +706,14 @@ pa_api_get_pages() {
     if (( pages >= max_pages )); then
       python3 - "$state_file" <<'PA_PAGE_CAP_PY'
 import json,sys
-p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("pagination safety cap reached"); print(json.dumps(d,separators=(",",":")))
+p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("pagination safety cap reached"); with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_CAP_PY
       break
     fi
     response=$(pa_api_get_response "$url") || {
       python3 - "$state_file" <<'PA_PAGE_TRANSPORT_PY'
 import json,sys
-p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("structured transport failed"); print(json.dumps(d,separators=(",",":")))
+p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("structured transport failed"); with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_TRANSPORT_PY
       break
     }
@@ -723,21 +723,21 @@ PA_PAGE_TRANSPORT_PY
 import json,sys
 p,r=sys.argv[1:]; d=json.load(open(p)); e=json.loads(r)
 d["errors"].append("HTTP/transport failure: status=%s curl_exit=%s" % (e.get("http_status"),e.get("curl_exit")))
-print(json.dumps(d,separators=(",",":")))
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_HTTP_PY
       break
     fi
     page_items=$(python3 -c 'import json,sys; v=json.loads(json.load(sys.stdin)["body"]); assert isinstance(v,list); print(json.dumps(v,separators=(",",":")))' <<<"$response" 2>/dev/null) || {
       python3 - "$state_file" <<'PA_PAGE_JSON_PY'
 import json,sys
-p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("response body was not a valid JSON array"); print(json.dumps(d,separators=(",",":")))
+p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("response body was not a valid JSON array"); with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_JSON_PY
       break
     }
     python3 - "$state_file" "$page_items" <<'PA_PAGE_APPEND_PY'
 import json,sys
 p,raw=sys.argv[1:]; d=json.load(open(p)); d["items"].extend(json.loads(raw)); d["pages"]+=1
-print(json.dumps(d,separators=(",",":")))
+with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_APPEND_PY
     >"$state_file.next"
     mv "$state_file.next" "$state_file"
@@ -762,9 +762,8 @@ PA_NEXT_URL_PY
     if [[ -z "$next_url" ]]; then
       python3 - "$state_file" <<'PA_PAGE_DONE_PY'
 import json,sys
-p=sys.argv[1]; d=json.load(open(p)); d["complete"]=True; print(json.dumps(d,separators=(",",":")))
+p=sys.argv[1]; d=json.load(open(p)); d["complete"]=True; with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_DONE_PY
-      >"$state_file.next"
       mv "$state_file.next" "$state_file"
       break
     fi
