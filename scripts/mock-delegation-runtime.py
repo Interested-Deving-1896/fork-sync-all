@@ -51,9 +51,9 @@ def run_mock_runtime(plan: Any, fixtures: Any) -> dict[str, Any]:
     validator.validate_plan(plan)
     task_ids = {task["id"] for task in plan["tasks"]}
     tool_ids = set(plan["tools"])
-    if any(not isinstance(k, str) or k not in task_ids or not isinstance(v, list)
+    if any(not isinstance(k, str) or k not in task_ids or not isinstance(v, list) or not v
            for k, v in agents.items()):
-        raise RuntimeErrorSafe("agent fixtures must map known task IDs to response arrays")
+        raise RuntimeErrorSafe("agent fixtures must map known task IDs to non-empty response arrays")
     if any(not isinstance(k, str) or k not in tool_ids or not isinstance(v, dict)
            for k, v in tools.items()):
         raise RuntimeErrorSafe("tool fixtures must map registered tool IDs to response objects")
