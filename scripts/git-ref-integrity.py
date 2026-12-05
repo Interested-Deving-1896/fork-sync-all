@@ -142,7 +142,7 @@ def main() -> int:
     except (OSError, json.JSONDecodeError, RefIntegrityError) as exc:
         print(f"git-ref-integrity: rejected: {exc}", file=sys.stderr)
         return 1
-    rendered = json.dumps(report, indent=2, sort_keys=True) + "\\n"
+    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         Path(args.output).write_text(rendered, encoding="utf-8")
     else:
