@@ -56,7 +56,7 @@
       }, "additionalProperties": true
     },
     "result": {
-      "type": "object", "required": ["schema_version", "suite_id", "status", "native_status", "head_sha", "plan_digest"],
+      "type": "object", "required": ["schema_version", "suite_id", "status", "native_status", "head_sha", "plan_digest", "runner", "environment", "target", "attempt", "started_at", "ended_at", "provenance", "redaction"],
       "properties": {
         "schema_version": { "const": 1 },
         "suite_id": { "type": "string", "minLength": 1 },
@@ -65,6 +65,11 @@
         "native_status": { "type": "string", "minLength": 1 },
         "head_sha": { "type": "string", "minLength": 1 },
         "plan_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "runner": { "type": "object" },
+        "environment": { "type": "object" },
+        "target": { "type": "object" },
+        "started_at": { "type": ["string", "null"] },
+        "ended_at": { "type": ["string", "null"] },
         "provenance": { "type": "string" },
         "redaction": { "type": "string" },
         "attempt": { "type": "integer", "minimum": 1 },
