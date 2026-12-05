@@ -20,11 +20,11 @@ def snapshot(command="/backport to stable28", merged=True, state="closed", assoc
         "command": command,
         "repository": {"owner": "example", "name": "project"},
         "source_pr": {
-            "number": 42, "state": state, "merged": merged, "head_sha": B,
+            "number": 42, "state": state, "merged": merged, "head_sha": M,
             "commits": [
                 {"sha": A, "parents": [T]},
-                {"sha": M, "parents": [A, B]},
                 {"sha": B, "parents": [A]},
+                {"sha": M, "parents": [A, B]},
             ],
         },
         "actor": {"association": association},
