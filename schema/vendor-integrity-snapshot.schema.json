@@ -51,6 +51,9 @@
             "type": "string",
             "pattern": "^(sha256:)?[a-fA-F0-9]{64}$"
           },
+          "digest_record": {
+            "$ref": "../fsa-api/uaa/schema/content-digest.schema.json"
+          },
           "parent_origin_ids": {
             "type": "array",
             "uniqueItems": true,

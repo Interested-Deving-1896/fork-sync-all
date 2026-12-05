@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Interested-Deving-1896/unified-agnostic-api/main/schema/content-digest.schema.json",
+  "title": "UAAPI Content Digest Record",
+  "description": "Typed content-integrity evidence. A digest does not establish authenticity, provenance, authorization, ownership, or trust.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "algorithm",
+    "encoding",
+    "scope",
+    "canonicalization",
+    "subject",
+    "value"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "algorithm": { "const": "sha-256" },
+    "encoding": { "const": "hex-lower" },
+    "scope": {
+      "enum": ["file", "blob", "chunk", "tree", "manifest", "archive", "package", "import-payload", "artifact"]
+    },
+    "canonicalization": { "enum": ["raw-bytes-v1", "json-c14n-v1"] },
+    "subject": { "type": "string", "minLength": 1 },
+    "value": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "size_bytes": { "type": "integer", "minimum": 0 }
+  }
+}

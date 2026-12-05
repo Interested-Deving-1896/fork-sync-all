@@ -13,6 +13,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "fsa-api" / "uaa"))
+from lib.content_digest import verify_digest_record
+
 DIGEST = re.compile(r"^(sha256:)?[a-fA-F0-9]{64}$")
 
 
@@ -37,6 +41,18 @@ def validate(data: Any) -> list[str]:
         digest = item.get("digest")
         if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
             errors.append(f"{prefix}.digest must be a SHA-256 hex digest")
+        if "digest_record" in item:
+            record = item["digest_record"]
+            normalized_digest = digest.lower().removeprefix("sha256:") if isinstance(digest, str) else ""
+            if (
+                not isinstance(record, dict)
+                or record.get("subject") != item.get("canonical_id")
+                or not verify_digest_record(
+                    record, normalized_digest, scope=record.get("scope"),
+                    subject=item.get("canonical_id"), canonicalization=record.get("canonicalization"),
+                )
+            ):
+                errors.append(f"{prefix}.digest_record must be a valid typed SHA-256 record matching digest")
         for key in ("parent_origin_ids",):
             if key in item and (not isinstance(item[key], list) or
                                 not all(isinstance(x, str) and x for x in item[key])):
@@ -77,7 +93,10 @@ def analyze(data: dict[str, Any]) -> dict[str, Any]:
         provenance.append({
             "object_id": item["object_id"], "canonical_id": item["canonical_id"],
             "provider_id": item["provider_id"], "origin_id": item["origin_id"],
-            "digest": item["digest"], "parent_origin_ids": sorted(item.get("parent_origin_ids", [])),
+            "digest": item["digest"],
+            "digest_record": item.get("digest_record"),
+            "digest_metadata_state": "typed" if "digest_record" in item else "legacy_untyped_sha256",
+            "parent_origin_ids": sorted(item.get("parent_origin_ids", [])),
             "operation_id": item.get("operation_id"),
         })
 
