@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "policy_id": "fsa-docs-trigger",
+  "policy_version": "1",
+  "allowed_repositories": [
+    {"provider":"github","instance":"https://github.com","namespace":"Interested-Deving-1896","name":"fork-sync-all","id":"1168744302"}
+  ],
+  "profiles": {
+    "fsa-docs": {
+      "id":"fsa-docs","version":"1","dependency_map_version":"1","enabled":true,
+      "allowed_modes":["committed_green","merged_green"],"allowed_refs":["refs/heads/main"],
+      "dependency_map_complete":true,
+      "targets":[
+        {"id":"fsa-readme","path":"README.md","owner":"canonical","disposition":"writable","source_globs":["scripts/**","fsa-api/**","config/**","schema/**",".github/workflows/**"]},
+        {"id":"fsa-architecture-docs","path":"DOCS/","owner":"canonical","disposition":"writable","source_globs":["fsa-api/**","config/**","schema/**",".github/workflows/**"]},
+        {"id":"osp-profile-readmes","path":"README.md","owner":"delegated","disposition":"delegated","source_globs":["scripts/**","config/**","schema/**"]}
+      ]
+    }
+  }
+}
