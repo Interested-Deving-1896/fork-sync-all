@@ -37,7 +37,8 @@ Backportbot source.
 `scripts/backport-plan.py` consumes a captured JSON observation described by
 `schema/backport-observation.schema.json` and emits a deterministic plan.
 The input shape is strict: unexpected fields (including token/credential
-fields) and missing parent observations are rejected. It resolves requested commit prefixes only against the
+fields), URL/credential-bearing repository identities, and missing parent
+observations are rejected. It resolves requested commit prefixes only against the
 source PR's observed non-merge commit set, excludes merge commits, checks an
 explicit target-branch allowlist, binds the plan to the observed target head,
 and distinguishes standard wait-for-merge from immediate policy mode.
