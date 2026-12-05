@@ -116,10 +116,7 @@ class ProviderCollectorTests(unittest.TestCase):
                 collector.collect_inventory(**kwargs)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-    def test_same_origin_pagination_path_change_is_rejected(self):
+def test_same_origin_pagination_path_change_is_rejected(self):
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="secret",
             api_base="https://api.github.test",
@@ -177,3 +174,7 @@ if __name__ == "__main__":
         self.assertEqual(len(result["repositories"]), 1)
         self.assertEqual(result["repositories"][0]["observation"]["completeness"], "incomplete")
         self.assertEqual(result["nodes"][0]["observation"]["completeness"], "incomplete")
+
+
+if __name__ == "__main__":
+    unittest.main()
