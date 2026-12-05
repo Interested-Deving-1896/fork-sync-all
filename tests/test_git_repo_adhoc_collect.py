@@ -24,7 +24,7 @@ class ProviderCollectorTests(unittest.TestCase):
             return json.dumps([repo]).encode(), {"Link": link}
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="test-secret",
-            api_base="https://api.github.test", transport=transport, observed_at="2026-12-04T00:00:00Z")
+            api_base="https://api.github.test", transport=transport, observed_at="2026-12-04T00:00:00Z", allow_provider_reads=True)
         self.assertEqual(result["inventory_state"], "complete")
         self.assertEqual(len(result["repositories"]), 2)
         self.assertEqual(len(result["nodes"]), 2)
@@ -42,7 +42,7 @@ class ProviderCollectorTests(unittest.TestCase):
             return json.dumps([repo]).encode(), {"X-Next-Page": "2" if page == 1 else ""}
         result = collector.collect_inventory(
             provider="gitlab", scope_kind="group", scope="group", token="test-secret",
-            api_base="https://gitlab.test/api/v4", transport=transport)
+            api_base="https://gitlab.test/api/v4", transport=transport, allow_provider_reads=True)
         self.assertEqual(result["inventory_state"], "complete")
         self.assertEqual(len(result["repositories"]), 2)
         self.assertIn("include_subgroups=true", calls[0])
@@ -60,7 +60,7 @@ class ProviderCollectorTests(unittest.TestCase):
             return json.dumps([repo]).encode(), {"Link": '<https://api.github.test/repos?page=2>; rel="next"'}
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="secret",
-            api_base="https://api.github.test", transport=transport)
+            api_base="https://api.github.test", transport=transport, allow_provider_reads=True)
         self.assertEqual(result["inventory_state"], "incomplete")
         self.assertEqual(len(result["repositories"]), 1)
         self.assertIn("provider_http_status_403", result["evidence"])
@@ -69,13 +69,13 @@ class ProviderCollectorTests(unittest.TestCase):
         bad_json = collector.collect_inventory(
             provider="github", scope_kind="user", scope="alice", token="secret",
             api_base="https://api.github.test",
-            transport=lambda *_: (b"not-json", {}))
+            transport=lambda *_: (b"not-json", {}), allow_provider_reads=True)
         self.assertEqual(bad_json["inventory_state"], "incomplete")
         self.assertEqual(bad_json["repositories"], [])
         missing = collector.collect_inventory(
             provider="gitlab", scope_kind="user", scope="7", token="secret",
             api_base="https://gitlab.test/api/v4",
-            transport=lambda *_: (json.dumps([{"id": 7, "name": "empty"}]).encode(), {}))
+            transport=lambda *_: (json.dumps([{"id": 7, "name": "empty"}]).encode(), {}), allow_provider_reads=True)
         self.assertEqual(missing["inventory_state"], "incomplete")
         self.assertEqual(missing["repositories"], [])
 
@@ -88,10 +88,12 @@ class ProviderCollectorTests(unittest.TestCase):
         self.assertIn("pagination_link_origin_mismatch", result["evidence"])
 
     def test_scope_and_token_are_mandatory_and_provider_kind_is_explicit(self):
+        with self.assertRaisesRegex(ValueError, "provider reads are disabled"):
+            collector.collect_inventory(provider="github", scope_kind="organization", scope="org", token="secret")
         for kwargs in (
-            {"provider": "github", "scope_kind": "organization", "scope": "", "token": "x"},
-            {"provider": "gitlab", "scope_kind": "group", "scope": "group", "token": ""},
-            {"provider": "github", "scope_kind": "group", "scope": "org", "token": "x"},
+            {"provider": "github", "scope_kind": "organization", "scope": "", "token": "x", "allow_provider_reads": True},
+            {"provider": "gitlab", "scope_kind": "group", "scope": "group", "token": "", "allow_provider_reads": True},
+            {"provider": "github", "scope_kind": "group", "scope": "org", "token": "x", "allow_provider_reads": True},
         ):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 collector.collect_inventory(**kwargs)
