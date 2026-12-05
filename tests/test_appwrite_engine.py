@@ -114,3 +114,22 @@ def test_missing_or_invalid_provider_identity_is_rejected():
     data = config()
     data["provider"] = "github"
     assert any("provider must be appwrite" in error for error in appwrite.validate_config(data))
+
+
+
+def test_malformed_json_types_return_validation_errors_instead_of_type_errors():
+    data = config()
+    data["instance"]["target"] = []
+    data["auth"]["mode"] = {"unexpected": "object"}
+    data["capabilities"]["databases"] = ["supported"]
+    errors = appwrite.validate_config(data)
+    assert any("instance.target must be cloud or self_hosted" in error for error in errors)
+    assert any("auth.mode must be none, api_key, or oauth" in error for error in errors)
+    assert any("capabilities.databases must be one of" in error for error in errors)
+
+
+def test_non_string_endpoint_is_reported_as_invalid():
+    data = config()
+    data["instance"]["endpoint"] = {"url": "https://example.invalid/v1"}
+    errors = appwrite.validate_config(data)
+    assert any("instance.endpoint must be an absolute HTTPS URL" in error for error in errors)
