@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/backport-plan.schema.json",
+  "title": "FSA Backport Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation", "status", "execution_enabled", "authorization_required", "network_accessed", "repository", "source_pr", "request", "target", "selected_commits", "excluded_merge_commits", "patch_applicability", "duplicate_check_required", "required_authorization", "conflict_policy", "force_push", "blockers", "warnings"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "operation": {"const": "backport.plan"},
+    "status": {"enum": ["blocked", "plan_ready", "waiting_for_merge", "requires_policy_approval"]},
+    "execution_enabled": {"const": false},
+    "authorization_required": {"const": true},
+    "network_accessed": {"const": false},
+    "repository": {"type": "object", "required": ["owner", "name"], "properties": {"owner": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 1}}, "additionalProperties": false},
+    "source_pr": {"type": "object", "required": ["number", "state", "merged", "head_sha"], "properties": {"number": {"type": "integer", "minimum": 1}, "state": {"enum": ["open", "closed"]}, "merged": {"type": "boolean"}, "head_sha": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"}}, "additionalProperties": false},
+    "request": {"type": "object", "required": ["mode", "actor_association"], "properties": {"mode": {"enum": ["after-merge", "immediate"]}, "actor_association": {"type": ["string", "null"]}}, "additionalProperties": false},
+    "target": {"type": "object", "required": ["branch", "expected_head_sha"], "properties": {"branch": {"type": "string", "minLength": 1}, "expected_head_sha": {"type": ["string", "null"]}}, "additionalProperties": false},
+    "selected_commits": {"type": "array", "items": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"}},
+    "excluded_merge_commits": {"type": "array", "items": {"type": "string"}},
+    "patch_applicability": {"const": "not_evaluated_offline"},
+    "duplicate_check_required": {"const": true},
+    "required_authorization": {"type": "object", "required": ["operation", "repository", "source_pr", "source_commits", "target_branch", "expected_target_head_sha"], "properties": {"operation": {"const": "backport.execute"}, "repository": {"type": "string"}, "source_pr": {"type": "integer"}, "source_commits": {"type": "array", "items": {"type": "string"}}, "target_branch": {"type": ["string", "null"]}, "expected_target_head_sha": {"type": ["string", "null"]}}, "additionalProperties": false},
+    "conflict_policy": {"const": "stop_and_require_manual_resolution"},
+    "force_push": {"const": false},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  }
+}
