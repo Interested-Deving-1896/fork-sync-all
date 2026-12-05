@@ -19,6 +19,8 @@ from lib.content_digest import digest_json
 
 OBJECT_ID_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$", re.IGNORECASE)
 REF_RE = re.compile(r"^refs/(?:heads|tags)/[A-Za-z0-9._/-]+$")
+IDENTITY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)+$")
+SUBJECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}$")
 OBJECT_TYPES = {"commit", "tag", "tree", "blob"}
 
 
@@ -29,20 +31,24 @@ class RefIntegrityError(ValueError):
 def valid_ref_name(value: Any) -> bool:
     if not isinstance(value, str) or not REF_RE.fullmatch(value):
         return False
-    if value.endswith("/") or "\\" in value or "@{" in value:
+    if value.endswith("/") or "\\" in value or "@{" in value or ".." in value:
         return False
     parts = value.split("/")
-    return all(part not in ("", ".", "..") and not part.endswith(".lock") for part in parts)
+    return all(
+        part not in ("", ".", "..") and not part.startswith(".")
+        and not part.endswith(".") and not part.endswith(".lock")
+        for part in parts
+    )
 
 
 def normalize_side(value: Any, label: str) -> dict[str, Any]:
     if not isinstance(value, dict) or set(value) != {"provider", "repository", "refs"}:
         raise RefIntegrityError(f"{label} must contain exactly provider, repository, and refs")
     provider, repository, refs = value["provider"], value["repository"], value["refs"]
-    if not isinstance(provider, str) or not provider.strip():
-        raise RefIntegrityError(f"{label}.provider must be non-empty")
-    if not isinstance(repository, str) or not repository.strip() or "@" in repository:
-        raise RefIntegrityError(f"{label}.repository must be a non-empty credential-free identity")
+    if not isinstance(provider, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", provider):
+        raise RefIntegrityError(f"{label}.provider must be a lowercase provider identifier")
+    if not isinstance(repository, str) or not IDENTITY_RE.fullmatch(repository):
+        raise RefIntegrityError(f"{label}.repository must be a credential-free namespace/repository identity")
     if not isinstance(refs, list) or not refs:
         raise RefIntegrityError(f"{label}.refs must be a non-empty array")
     normalized = []
@@ -61,7 +67,7 @@ def normalize_side(value: Any, label: str) -> dict[str, Any]:
         seen.add(name)
         if not isinstance(object_id, str) or not OBJECT_ID_RE.fullmatch(object_id):
             raise RefIntegrityError(f"{label}.refs[{index}].object_id must be an exact Git object ID")
-        if object_type not in OBJECT_TYPES:
+        if not isinstance(object_type, str) or object_type not in OBJECT_TYPES:
             raise RefIntegrityError(f"{label}.refs[{index}].object_type is invalid")
         item = {"name": name, "object_id": object_id.lower(), "object_type": object_type}
         peeled = ref.get("peeled_object_id")
@@ -80,8 +86,8 @@ def compare_ref_maps(document: Any) -> dict[str, Any]:
     if set(document) != {"schema_version", "comparison_subject", "canonical", "observed"}:
         raise RefIntegrityError("input must contain exactly schema_version, comparison_subject, canonical, and observed")
     subject = document["comparison_subject"]
-    if not isinstance(subject, str) or not subject.strip():
-        raise RefIntegrityError("comparison_subject must be non-empty")
+    if not isinstance(subject, str) or not SUBJECT_RE.fullmatch(subject):
+        raise RefIntegrityError("comparison_subject must be a safe non-empty identifier")
     canonical = normalize_side(document["canonical"], "canonical")
     observed = normalize_side(document["observed"], "observed")
     canonical_refs = {item["name"]: item for item in canonical["refs"]}
