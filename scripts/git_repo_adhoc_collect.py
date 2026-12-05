@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 Transport = Callable[[str, dict[str, str]], tuple[bytes, dict[str, str]]]
@@ -24,6 +24,11 @@ _NEXT_LINK = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 
 class CollectionFailure(Exception):
     """A provider response cannot safely be represented as complete inventory."""
+
+
+class _RejectRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def _safe_api_base(provider: str, api_base: str | None) -> str:
@@ -40,7 +45,7 @@ def _safe_api_base(provider: str, api_base: str | None) -> str:
 def _http_get(url: str, headers: dict[str, str]) -> tuple[bytes, dict[str, str]]:
     request = Request(url, headers=headers, method="GET")
     try:
-        with urlopen(request, timeout=30) as response:
+        with build_opener(_RejectRedirects).open(request, timeout=30) as response:
             return response.read(), dict(response.headers.items())
     except HTTPError as exc:
         # Never include response bodies or request headers in error messages.
@@ -51,6 +56,8 @@ def _http_get(url: str, headers: dict[str, str]) -> tuple[bytes, dict[str, str]]
 
 def _same_origin_next(current_url: str, candidate: str) -> str:
     current_parts, next_parts = urlsplit(current_url), urlsplit(candidate)
+    if next_parts.username or next_parts.password or next_parts.fragment:
+        raise CollectionFailure("pagination_link_invalid")
     if (next_parts.scheme, next_parts.netloc) != (current_parts.scheme, current_parts.netloc):
         raise CollectionFailure("pagination_link_origin_mismatch")
     if next_parts.path != current_parts.path:
@@ -181,9 +188,15 @@ def collect_inventory(
         canonical_url = item.get("html_url") if provider == "github" else item.get("web_url")
         branch = item.get("default_branch")
         namespace = item.get("owner", {}).get("login") if provider == "github" and isinstance(item.get("owner"), dict) else item.get("namespace", {}).get("full_path") if isinstance(item.get("namespace"), dict) else None
-        parsed_canonical = urlsplit(canonical_url) if isinstance(canonical_url, str) else None
+        parsed_canonical = None
+        if isinstance(canonical_url, str):
+            try:
+                parsed_canonical = urlsplit(canonical_url)
+            except ValueError:
+                pass
         if (native_id is None or not name or not canonical_url or not branch or not namespace
-                or parsed_canonical is None or parsed_canonical.scheme != "https" or not parsed_canonical.netloc):
+                or parsed_canonical is None or parsed_canonical.scheme != "https" or not parsed_canonical.netloc
+                or parsed_canonical.username or parsed_canonical.password):
             evidence.append("repository_record_missing_required_identity_or_default_branch")
             complete = False
             continue
