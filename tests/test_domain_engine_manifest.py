@@ -1,5 +1,6 @@
 """Deterministic tests for the versioned engine/capability manifest contract."""
 import importlib.util
+import json
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("domain_engine_manifest", ROOT / "scripts" / "validate-domain-engine-manifest.py")
@@ -77,3 +78,23 @@ def test_malformed_enum_values_fail_without_crashing():
     assert any(".kind must be engine or capability" in e for e in errors)
     assert any(".lifecycle is invalid" in e for e in errors)
     assert any(".safety_class is invalid" in e for e in errors)
+
+
+def test_json_schema_encodes_operational_engine_requirements():
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    engine_rules = schema["$defs"]["engine"]["allOf"][1]["allOf"]
+    rule = next(item for item in engine_rules if "if" in item and "then" in item)
+    assert rule["if"]["properties"]["lifecycle"]["const"] == "operational"
+    then = rule["then"]
+    assert {"implementation", "workflow_bindings"} <= set(then["required"])
+    assert "entrypoint" in then["properties"]["implementation"]["required"]
+    binding = then["properties"]["workflow_bindings"]["contains"]
+    assert binding["properties"]["status"]["const"] == "operational"
+    assert {"workflow_file", "invocation", "verification"} <= set(binding["required"])
+
+
+def test_json_schema_types_capability_contract_items():
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    contract = schema["$defs"]["capability"]["allOf"][1]["properties"]["contract"]
+    for field in ("inputs", "outputs", "errors"):
+        assert contract["properties"][field]["items"] == {"type": "string", "minLength": 1}
