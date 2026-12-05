@@ -75,3 +75,17 @@ def test_rejects_unregistered_grants_and_bearer_token_values():
  with pytest.raises(MODULE.PlanError,match="grants an unregistered tool"): MODULE.validate_plan(p)
  p=base_plan(); p["metadata"]="Bearer abcdefghijklmnopqrstuvwxyz123456"
  with pytest.raises(MODULE.PlanError,match="credential-like value"): MODULE.validate_plan(p)
+
+
+def test_malformed_agent_and_parent_references_raise_plan_error():
+ p=base_plan(); p["tasks"][1]["agent_id"]={"unexpected":"object"}
+ with pytest.raises(MODULE.PlanError,match="unknown agent"): MODULE.validate_plan(p)
+ p=base_plan(); p["tasks"][1]["parent_task_id"]={"unexpected":"object"}
+ with pytest.raises(MODULE.PlanError,match="invalid parent_task_id"): MODULE.validate_plan(p)
+
+
+def test_forward_parent_with_unknown_agent_is_reported_as_plan_error():
+ p=base_plan()
+ p["tasks"][0]["parent_task_id"]="repo-task"
+ p["tasks"][0]["agent_id"]="missing-parent-agent"
+ with pytest.raises(MODULE.PlanError,match="unknown agent"): MODULE.validate_plan(p)
