@@ -116,7 +116,7 @@ class ProviderCollectorTests(unittest.TestCase):
                 collector.collect_inventory(**kwargs)
 
 
-def test_same_origin_pagination_path_change_is_rejected(self):
+    def test_same_origin_pagination_path_change_is_rejected(self):
         result = collector.collect_inventory(
             provider="github", scope_kind="organization", scope="org", token="secret",
             api_base="https://api.github.test",
