@@ -16,6 +16,7 @@ on:
       gitbook_space_url:
         description: 'Published gitbook.com space URL (for export action)'
         required: false
+        type: string
         default: ''
       upload_artifact:
         description: 'Upload build output as artifact'
