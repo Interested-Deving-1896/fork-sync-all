@@ -121,3 +121,25 @@ def test_observed_commit_list_must_end_at_source_head():
 def test_merged_source_pr_must_be_closed():
     report = module.build_plan(snapshot(merged=True, state="open"))
     assert report["status"] == "blocked"
+
+
+def test_unexpected_snapshot_fields_are_rejected():
+    data = snapshot()
+    data["token"] = "not-allowed"
+    try:
+        module.build_plan(data)
+    except module.PlanError:
+        pass
+    else:
+        raise AssertionError("unexpected credential-bearing fields must be rejected")
+
+
+def test_commit_parent_observation_is_required():
+    data = snapshot()
+    del data["source_pr"]["commits"][0]["parents"]
+    try:
+        module.build_plan(data)
+    except module.PlanError:
+        pass
+    else:
+        raise AssertionError("missing parent observations must be rejected")
