@@ -109,3 +109,19 @@ def test_missing_input_fails_closed(tmp_path):
     code, output = run_validator("vendor-integrity.py", str(tmp_path / "missing.json"))
     assert code == 2
     assert "cannot read input" in output
+
+
+def test_rejects_typed_digest_bound_to_different_subject(tmp_path):
+    data = snapshot()
+    data["observations"][0]["digest_record"] = {
+        "schema_version": "1.0",
+        "algorithm": "sha-256",
+        "encoding": "hex-lower",
+        "scope": "blob",
+        "canonicalization": "raw-bytes-v1",
+        "subject": "another-repo",
+        "value": "a" * 64,
+    }
+    code, output = run(tmp_path, data)
+    assert code == 1
+    assert "digest_record" in output
