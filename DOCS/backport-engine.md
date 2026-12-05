@@ -34,8 +34,10 @@ Backportbot source.
 
 ## Offline planner
 
-`scripts/backport-plan.py` consumes a captured JSON observation and emits a
-deterministic plan. It resolves requested commit prefixes only against the
+`scripts/backport-plan.py` consumes a captured JSON observation described by
+`schema/backport-observation.schema.json` and emits a deterministic plan.
+The input shape is strict: unexpected fields (including token/credential
+fields) and missing parent observations are rejected. It resolves requested commit prefixes only against the
 source PR's observed non-merge commit set, excludes merge commits, checks an
 explicit target-branch allowlist, binds the plan to the observed target head,
 and distinguishes standard wait-for-merge from immediate policy mode.
@@ -71,6 +73,7 @@ Run:
 
 ```sh
 python3 -m pytest -q tests/test_backport_plan.py
+
 ```
 
 The tests cover full and selected commit requests, merge-commit exclusion,
