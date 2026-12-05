@@ -100,14 +100,30 @@ def test_skipped_flaky_partial_and_unknown_never_validate_as_passed():
 
 
 def test_positive_evidence_requires_verified_provenance_and_redaction():
-    base = {"head_sha": "head", "plan_digest": "plan", "suite_id": "unit.python",
-            "status": "passed", "provenance": "verified", "redaction": "verified"}
+    base = {"schema_version": 1, "head_sha": "head", "plan_digest": "plan", "suite_id": "unit.python",
+            "status": "passed", "native_status": "success", "runner": {"kind": "pytest", "id": "runner-1"},
+            "environment": {"os": "linux", "toolchain": "python3"},
+            "target": {"platform": "linux", "architecture": "amd64"},
+            "attempt": 1, "started_at": "2026-12-05T10:00:00Z", "ended_at": "2026-12-05T10:00:01Z",
+            "provenance": "verified", "redaction": "verified"}
     assert MODULE.validate_evidence(base, expected_head_sha="head",
                                      expected_plan_digest="plan", expected_suite_id="unit.python")["valid"]
-    for key in ("provenance", "redaction"):
-        bad = dict(base, **{key: "unknown"})
+    for key in ("provenance", "redaction", "runner", "environment", "target", "started_at", "ended_at"):
+        bad = dict(base, **{key: "unknown" if key in ("provenance", "redaction") else {} if key in ("runner", "environment", "target") else ""})
         assert not MODULE.validate_evidence(bad, expected_head_sha="head",
                                             expected_plan_digest="plan", expected_suite_id="unit.python")["valid"]
+
+
+def test_native_and_normalized_status_conflicts_fail_closed():
+    result = {"schema_version": 1, "head_sha": "head", "plan_digest": "plan", "suite_id": "unit.python",
+              "status": "passed", "native_status": "skipped", "runner": {"kind": "pytest"},
+              "environment": {"os": "linux"}, "target": {"architecture": "amd64"},
+              "attempt": 1, "started_at": "start", "ended_at": "end",
+              "provenance": "verified", "redaction": "verified"}
+    check = MODULE.validate_evidence(result, expected_head_sha="head",
+                                     expected_plan_digest="plan", expected_suite_id="unit.python")
+    assert not check["valid"]
+    assert "native and normalized statuses are inconsistent" in check["reasons"]
 
 
 def test_malformed_manifest_and_duplicate_ids_fail_closed(tmp_path):
