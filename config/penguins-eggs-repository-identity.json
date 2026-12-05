@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0.0",
+  "repositories": [
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1482823378,
+        "node_id": "R_kgDOWGIW0g"
+      },
+      "current_full_name": "Interested-Deving-1896/Penguins-Eggs-Suite",
+      "intended_future_full_name": null,
+      "canonical_url": "https://github.com/Interested-Deving-1896/Penguins-Eggs-Suite",
+      "clone_url": "https://github.com/Interested-Deving-1896/Penguins-Eggs-Suite.git",
+      "default_branch": "main",
+      "role": "control-plane",
+      "generation": null,
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    },
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1209721977,
+        "node_id": "R_kgDOSBrkeQ"
+      },
+      "current_full_name": "Interested-Deving-1896/oa-tools",
+      "intended_future_full_name": "Interested-Deving-1896/penguins-eggs",
+      "canonical_url": "https://github.com/Interested-Deving-1896/oa-tools",
+      "clone_url": "https://github.com/Interested-Deving-1896/oa-tools.git",
+      "default_branch": "main",
+      "role": "generation-backend",
+      "generation": "next",
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    },
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 943612934,
+        "node_id": "R_kgDOOD5kBg"
+      },
+      "current_full_name": "Interested-Deving-1896/penguins-eggs",
+      "intended_future_full_name": "Interested-Deving-1896/penguins-eggs-legacy",
+      "canonical_url": "https://github.com/Interested-Deving-1896/penguins-eggs",
+      "clone_url": "https://github.com/Interested-Deving-1896/penguins-eggs.git",
+      "default_branch": "all-features",
+      "role": "generation-backend",
+      "generation": "legacy",
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    },
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1169663441,
+        "node_id": "R_kgDORbel0Q"
+      },
+      "current_full_name": "Interested-Deving-1896/penguins-eggs-integrations",
+      "intended_future_full_name": null,
+      "canonical_url": "https://github.com/Interested-Deving-1896/penguins-eggs-integrations",
+      "clone_url": "https://github.com/Interested-Deving-1896/penguins-eggs-integrations.git",
+      "default_branch": "master",
+      "role": "integration",
+      "generation": null,
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    },
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1167034536,
+        "node_id": "R_kgDORY-IqA"
+      },
+      "current_full_name": "Interested-Deving-1896/eggs-gui",
+      "intended_future_full_name": null,
+      "canonical_url": "https://github.com/Interested-Deving-1896/eggs-gui",
+      "clone_url": "https://github.com/Interested-Deving-1896/eggs-gui.git",
+      "default_branch": "master",
+      "role": "frontend",
+      "generation": null,
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    },
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1482790865,
+        "node_id": "R_kgDOWGGX0Q"
+      },
+      "current_full_name": "Interested-Deving-1896/penguins-gui",
+      "intended_future_full_name": null,
+      "canonical_url": "https://github.com/Interested-Deving-1896/penguins-gui",
+      "clone_url": "https://github.com/Interested-Deving-1896/penguins-gui.git",
+      "default_branch": "main",
+      "role": "frontend",
+      "generation": null,
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    },
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1087372028,
+        "node_id": "R_kgDOQM_6_A"
+      },
+      "current_full_name": "Interested-Deving-1896/penguins-eggs-repo",
+      "intended_future_full_name": null,
+      "canonical_url": "https://github.com/Interested-Deving-1896/penguins-eggs-repo",
+      "clone_url": "https://github.com/Interested-Deving-1896/penguins-eggs-repo.git",
+      "default_branch": "main",
+      "role": "distribution-feed",
+      "generation": null,
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    },
+    {
+      "provider": "github",
+      "host": "github.com",
+      "identity": {
+        "repository_id": 1087372355,
+        "node_id": "R_kgDOQM_8Qw"
+      },
+      "current_full_name": "Interested-Deving-1896/penguins-eggs-ppa",
+      "intended_future_full_name": null,
+      "canonical_url": "https://github.com/Interested-Deving-1896/penguins-eggs-ppa",
+      "clone_url": "https://github.com/Interested-Deving-1896/penguins-eggs-ppa.git",
+      "default_branch": "master",
+      "role": "distribution-feed",
+      "generation": null,
+      "aliases": [],
+      "lineage": [],
+      "evidence": [
+        {
+          "kind": "github-repository-metadata",
+          "value": "Repository ID, node_id, default branch and current full name observed from GitHub repository metadata"
+        }
+      ]
+    }
+  ]
+}

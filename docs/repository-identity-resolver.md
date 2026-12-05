@@ -1,0 +1,60 @@
+# Repository Identity Resolver
+
+The Repository Identity Resolver is a read-only FSA engine for stable repository identity, classification evidence, and safe rename/reconciliation planning.
+
+## Identity contract
+
+A repository identity is the tuple **provider + host + immutable provider repository ID**. The provider's numeric/string repository ID is authoritative within that provider host. A GitHub node ID is retained as native corroborating metadata. Owner, namespace, full name, URLs, default branch, aliases, descriptions, and commit fingerprints are mutable locators or supporting evidence; none independently establishes identity.
+
+This engine complements rather than replaces `scripts/includes/fsa-node-identity.sh`. That existing include describes the identity and chain position of an FSA *installation*. This engine describes individual repository objects and their relationships.
+
+## Safety
+
+- Read-only: no API discovery, rename, transfer, create, delete, import, or mirror write is performed.
+- A missing immutable ID, duplicate provider-qualified ID, invalid registry, unknown identity, or target-name collision fails closed.
+- Aliases explain historical names; they do not create identity.
+- `intended_future_full_name` is planning metadata only and never proves identity or repository equivalence.
+- A rename plan is only a proposal. A separate executor would need explicit scoped authorization and a fresh preflight immediately before mutation.
+- Secret values are never read or exported.
+
+## Registries
+
+The versioned JSON Schema is `schemas/repository-identity-registry.schema.json`.
+
+- `config/repository-identity-registry.example.json` is the minimal FSA identity example.
+- `config/penguins-eggs-repository-identity.json` records the eight current GitHub repository identities observed for the Suite project: the Suite control plane, next and legacy backend candidates, integration/frontend projects, and separate distribution feeds.
+- The next/legacy names are explicitly *intended future names*, not current names. No repository is renamed by this registry.
+- The two feed repositories are classified as `distribution-feed`, not source backends.
+- Repository IDs and node IDs are provider metadata. Submodule gitlink identity, license compatibility, package signing-key validity, and complete source provenance remain separate audit gates.
+
+Fields support lineage relations: `forked-from`, `mirrors`, `imports-from`, `supersedes`, and `packages-from`. Unknown or conflicting relationships should remain unresolved rather than guessed.
+
+## CLI
+
+```sh
+python3 scripts/repository_identity_resolver.py \
+  --registry config/repository-identity-registry.example.json \
+  --provider github --host github.com --repository-id 1168744302
+
+python3 scripts/repository_identity_resolver.py \
+  --registry config/repository-identity-registry.example.json \
+  --provider github --host github.com --repository-id 1168744302 \
+  --plan-rename Interested-Deving-1896/fork-sync-all-next
+```
+
+The second command emits a dry-run plan only. A successful plan is not permission to execute it.
+
+## Tests
+
+Run:
+
+```sh
+python3 -m unittest discover -s tests -p 'test_repository_identity_resolver.py' -v
+python3 -m json.tool schemas/repository-identity-registry.schema.json >/dev/null
+python3 -m json.tool config/repository-identity-registry.example.json >/dev/null
+python3 -m json.tool config/penguins-eggs-repository-identity.json >/dev/null
+```
+
+## Penguins-Eggs Suite integration
+
+The Suite can consume this registry as the initial identity map. It should preserve the distinction between current identity, historical aliases, and intended future names. The rename sequence must be planned in order: legacy `penguins-eggs` to `penguins-eggs-legacy`, then next-generation `oa-tools` to `penguins-eggs`. The second target remains occupied until the first operation is separately approved and verified. No rename, import, mirror write, or upstream write is performed by this engine.
