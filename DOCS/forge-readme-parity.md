@@ -39,3 +39,17 @@ python3 scripts/check-markdown-links.py README.md DOCS \
 Adding an enabled deployment to `config/fsa-deployments.yml` automatically
 includes it in the audit. Configure the corresponding platform token in Actions;
 the collector reports a missing token instead of silently skipping the surface.
+
+## Typed content-integrity evidence
+
+The collector computes SHA-256 over the exact raw README bytes. The parity
+report now carries a typed digest record for each compared source/downstream
+README, including file scope, raw-bytes canonicalization, coordinate-based
+subject, and byte size. The raw content remains available for review; the
+digest record does not turn a provider-native object ID into a content digest.
+
+A matching digest means the observed README bytes match for that comparison.
+It does not establish provider authenticity, source authority, repository-wide
+parity, or completeness of the namespace listing. The report only covers
+projects and README files successfully observed by the collector.
+
