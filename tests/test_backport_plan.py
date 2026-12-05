@@ -143,3 +143,14 @@ def test_commit_parent_observation_is_required():
         pass
     else:
         raise AssertionError("missing parent observations must be rejected")
+
+
+def test_repository_identity_rejects_url_or_credential_material():
+    data = snapshot()
+    data["repository"]["name"] = "project?token=secret"
+    try:
+        module.build_plan(data)
+    except module.PlanError:
+        pass
+    else:
+        raise AssertionError("repository identity must not contain URL or credential material")
