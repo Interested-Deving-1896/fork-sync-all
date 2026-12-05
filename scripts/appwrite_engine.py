@@ -74,7 +74,7 @@ def validate_config(config: Mapping[str, Any]) -> list[str]:
         errors.append("instance must be an object")
         instance = {}
     target = instance.get("target")
-    if target not in {"cloud", "self_hosted"}:
+    if not isinstance(target, str) or target not in {"cloud", "self_hosted"}:
         errors.append("instance.target must be cloud or self_hosted")
     if not _valid_endpoint(instance.get("endpoint"), target):
         errors.append("instance.endpoint must be an absolute HTTPS URL without userinfo/query/fragment; HTTP is allowed only for loopback self-hosted endpoints")
@@ -88,7 +88,7 @@ def validate_config(config: Mapping[str, Any]) -> list[str]:
         errors.append("auth must be an object")
         auth = {}
     mode = auth.get("mode", "none")
-    if mode not in {"none", "api_key", "oauth"}:
+    if not isinstance(mode, str) or mode not in {"none", "api_key", "oauth"}:
         errors.append("auth.mode must be none, api_key, or oauth")
     credential_ref = auth.get("credential_ref")
     if credential_ref is not None and (
@@ -109,7 +109,7 @@ def validate_config(config: Mapping[str, Any]) -> list[str]:
     if unknown_services:
         errors.append("capabilities contains unknown service keys: " + ", ".join(unknown_services))
     for service, state in capabilities.items():
-        if state not in CAPABILITY_STATES:
+        if not isinstance(state, str) or state not in CAPABILITY_STATES:
             errors.append(f"capabilities.{service} must be one of: " + ", ".join(sorted(CAPABILITY_STATES)))
 
     execution = config.get("execution", {})
