@@ -73,3 +73,36 @@ def test_unsafe_ref_name_rejected():
         pass
     else:
         raise AssertionError("unsafe ref names must be rejected")
+
+
+def test_repository_identity_rejects_url_or_credential_material():
+    data = document()
+    data["canonical"]["repository"] = "owner/repo?token=secret"
+    try:
+        module.compare_ref_maps(data)
+    except module.RefIntegrityError:
+        pass
+    else:
+        raise AssertionError("URL/query material must be rejected")
+
+
+def test_malformed_object_type_fails_closed():
+    data = document()
+    data["canonical"]["refs"][0]["object_type"] = []
+    try:
+        module.compare_ref_maps(data)
+    except module.RefIntegrityError:
+        pass
+    else:
+        raise AssertionError("malformed object type must be rejected")
+
+
+def test_dotdot_ref_component_rejected():
+    data = document()
+    data["canonical"]["refs"][0]["name"] = "refs/heads/release..next"
+    try:
+        module.compare_ref_maps(data)
+    except module.RefIntegrityError:
+        pass
+    else:
+        raise AssertionError("dot-dot ref name must be rejected")
