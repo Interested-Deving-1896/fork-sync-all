@@ -11,7 +11,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
 
 def _items(value: Any, key: str | None = None) -> list[dict[str, Any]]:
@@ -92,6 +92,9 @@ def normalize_github(
             "updated_at": item.get("updated_at"),
             "target_url": item.get("target_url"),
         })
+    for record in records:
+        record["repository"] = repository
+        record["ref"] = ref
     required, policy_ok, policy_errors = github_required_checks(protection or {})
     complete = check_runs_complete and statuses_complete
     errors = policy_errors + ([] if check_runs_complete else ["check-run pagination/retrieval incomplete"])
@@ -116,6 +119,20 @@ def normalize_github(
     }
 
 
+def _gitlab_evaluator_state(value: Any) -> str:
+    """Map GitLab terminal/running states onto evaluator vocabulary without guessing."""
+    state = str(value or "").lower()
+    if state == "success":
+        return "success"
+    if state in {"failed", "failure"}:
+        return "failure"
+    if state in {"canceled", "cancelled"}:
+        return "error"
+    if state in {"created", "waiting_for_resource", "preparing", "pending", "running", "scheduled", "manual"}:
+        return "pending"
+    return state
+
+
 def normalize_gitlab(
     repository: str,
     ref: str,
@@ -138,10 +155,12 @@ def normalize_gitlab(
         pipeline_id = str(pipeline.get("id", ""))
         pipeline_sha = pipeline.get("sha") or pipeline.get("commit", {}).get("id") if isinstance(pipeline.get("commit"), dict) else pipeline.get("sha")
         records.append({
-            "source": "gitlab_pipeline",
+            "source": "status",
+            "provider_source": "gitlab_pipeline",
             "name": f"pipeline:{pipeline_id}" if pipeline_id else "pipeline",
             "sha": pipeline_sha,
-            "state": pipeline.get("status"),
+            "state": _gitlab_evaluator_state(pipeline.get("status")),
+            "provider_status": pipeline.get("status"),
             "provider_id": pipeline.get("id"),
             "ref": pipeline.get("ref"),
             "created_at": pipeline.get("created_at"),
@@ -151,10 +170,12 @@ def normalize_gitlab(
         jobs_payload = pipeline_jobs.get(pipeline_id, [])
         for job in _items(jobs_payload):
             records.append({
-                "source": "gitlab_job",
+                "source": "status",
+                "provider_source": "gitlab_job",
                 "name": job.get("name") or "",
                 "sha": pipeline_sha,
-                "state": job.get("status"),
+                "state": _gitlab_evaluator_state(job.get("status")),
+                "provider_status": job.get("status"),
                 "provider_id": job.get("id"),
                 "pipeline_id": pipeline.get("id"),
                 "stage": job.get("stage"),
@@ -164,14 +185,19 @@ def normalize_gitlab(
             })
     for status in _items(commit_statuses):
         records.append({
-            "source": "gitlab_status",
+            "source": "status",
+            "provider_source": "gitlab_commit_status",
             "name": status.get("name") or status.get("context") or "",
             "sha": status.get("sha"),
-            "state": status.get("status") or status.get("state"),
+            "state": _gitlab_evaluator_state(status.get("status") or status.get("state")),
+            "provider_status": status.get("status") or status.get("state"),
             "provider_id": status.get("id"),
             "created_at": status.get("created_at"),
             "target_url": status.get("target_url"),
         })
+    for record in records:
+        record["repository"] = repository
+        record["ref"] = ref
     complete = pipelines_complete and jobs_complete and statuses_complete
     errors = []
     if not pipelines_complete:
