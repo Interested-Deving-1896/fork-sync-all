@@ -5,6 +5,7 @@ from pathlib import Path
 import hashlib
 import sys
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,21 @@ def project(coordinate, digest=None, present=True):
 class ForgeParityTests(unittest.TestCase):
     def setUp(self):
         self.module = load_module()
+
+    def test_collect_preserves_zero_byte_readme_digest(self):
+        digest = hashlib.sha256(b"").hexdigest()
+        completed = type("Result", (), {
+            "returncode": 0,
+            "stdout": f"source/empty\\tpresent\\t{digest}\\t\\n",
+            "stderr": "",
+        })()
+        with patch.object(self.module.subprocess, "run", return_value=completed):
+            snapshot = self.module.collect({
+                "id": "source", "platform": "github", "org": "source", "host": "github.com"
+            })
+        entry = snapshot["projects"]["empty"][0]
+        self.assertEqual(entry["size_bytes"], 0)
+        self.assertEqual(entry["digest_record"]["value"], digest)
 
     def test_equal_readmes_across_platforms_are_healthy(self):
         report = self.module.compare_snapshots(
