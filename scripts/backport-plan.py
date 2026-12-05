@@ -15,6 +15,7 @@ from typing import Any
 
 COMMIT_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$", re.IGNORECASE)
 COMMIT_PREFIX_RE = re.compile(r"^[0-9a-f]{7,64}$", re.IGNORECASE)
+REPOSITORY_PART_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 COMMAND_RE = re.compile(
     r"^/backport(!)?(?:\s+(.*?))?\s+to\s+([A-Za-z0-9][A-Za-z0-9._/-]{0,99})$",
     re.IGNORECASE,
@@ -97,8 +98,8 @@ def build_plan(snapshot: Any) -> dict[str, Any]:
         raise PlanError("command must be a string")
 
     owner, name = repository.get("owner"), repository.get("name")
-    if not all(isinstance(value, str) and value.strip() for value in (owner, name)):
-        raise PlanError("repository.owner and repository.name must be non-empty strings")
+    if not all(isinstance(value, str) and REPOSITORY_PART_RE.fullmatch(value) for value in (owner, name)):
+        raise PlanError("repository.owner and repository.name must be safe credential-free identifiers")
     pr_number = source_pr.get("number")
     if not isinstance(pr_number, int) or isinstance(pr_number, bool) or pr_number <= 0:
         raise PlanError("source_pr.number must be a positive integer")
