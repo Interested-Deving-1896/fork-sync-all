@@ -49,11 +49,11 @@ def _http_get(url: str, headers: dict[str, str]) -> tuple[bytes, dict[str, str]]
         raise CollectionFailure("provider_transport_error") from None
 
 
-def _same_origin_next(base: str, candidate: str) -> str:
-    base_parts, next_parts = urlsplit(base), urlsplit(candidate)
-    if (next_parts.scheme, next_parts.netloc) != (base_parts.scheme, base_parts.netloc):
+def _same_origin_next(current_url: str, candidate: str) -> str:
+    current_parts, next_parts = urlsplit(current_url), urlsplit(candidate)
+    if (next_parts.scheme, next_parts.netloc) != (current_parts.scheme, current_parts.netloc):
         raise CollectionFailure("pagination_link_origin_mismatch")
-    if not next_parts.path.startswith(base_parts.path.rstrip("/") + "/"):
+    if next_parts.path != current_parts.path:
         raise CollectionFailure("pagination_link_path_mismatch")
     return candidate
 
@@ -118,7 +118,7 @@ def _pages(
             next_match = _NEXT_LINK.search(link)
             if next_match:
                 try:
-                    url = _same_origin_next(base, next_match.group(1))
+                    url = _same_origin_next(url, next_match.group(1))
                 except CollectionFailure as exc:
                     evidence.append(str(exc))
                     return records, evidence, False
@@ -178,7 +178,9 @@ def collect_inventory(
         canonical_url = item.get("html_url") if provider == "github" else item.get("web_url")
         branch = item.get("default_branch")
         namespace = item.get("owner", {}).get("login") if provider == "github" and isinstance(item.get("owner"), dict) else item.get("namespace", {}).get("full_path") if isinstance(item.get("namespace"), dict) else None
-        if native_id is None or not name or not canonical_url or not branch or not namespace:
+        parsed_canonical = urlsplit(canonical_url) if isinstance(canonical_url, str) else None
+        if (native_id is None or not name or not canonical_url or not branch or not namespace
+                or parsed_canonical is None or parsed_canonical.scheme != "https" or not parsed_canonical.netloc):
             evidence.append("repository_record_missing_required_identity_or_default_branch")
             complete = False
             continue
@@ -229,6 +231,12 @@ def collect_inventory(
             "observation": dict(observation),
         })
 
+    # A malformed later record makes every profile from this observation partial.
+    if not complete:
+        for profile in repositories:
+            profile["observation"]["completeness"] = "incomplete"
+        for node in nodes:
+            node["observation"]["completeness"] = "incomplete"
     state = "complete" if complete else "incomplete"
     evidence.insert(0, f"scope:{provider}:{scope_kind}:{scope.strip()}")
     return {
