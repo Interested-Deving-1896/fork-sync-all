@@ -30,24 +30,49 @@ def _load_sibling(filename: str, module_name: str):
 
 def run_mock_runtime(plan: Any, fixtures: Any) -> dict[str, Any]:
     """Execute one deterministic mock run and return an ordered event record."""
-    if not isinstance(fixtures, dict) or fixtures.get("schema_version") != 1:
+    if (not isinstance(fixtures, dict)
+            or isinstance(fixtures.get("schema_version"), bool)
+            or fixtures.get("schema_version") != 1):
         raise RuntimeErrorSafe("fixtures must be an object with schema_version: 1")
     agents = fixtures.get("agents", {})
     tools = fixtures.get("tools", {})
+    max_attempts = fixtures.get("max_attempts", 1)
+    cancelled = fixtures.get("cancelled", False)
+    if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 3:
+        raise RuntimeErrorSafe("max_attempts must be an integer from 1 to 3")
+    if not isinstance(cancelled, bool):
+        raise RuntimeErrorSafe("cancelled must be a boolean")
     if not isinstance(agents, dict) or not isinstance(tools, dict):
         raise RuntimeErrorSafe("fixtures agents and tools must be objects")
-    if any(not isinstance(k, str) or not isinstance(v, list) for k, v in agents.items()):
-        raise RuntimeErrorSafe("each agent fixture must map an agent ID to a response array")
-    if any(not isinstance(k, str) or not isinstance(v, dict) for k, v in tools.items()):
-        raise RuntimeErrorSafe("each tool fixture must map a tool ID to one response object")
 
+    # Validate the plan before accepting fixture references or invoking adapters.
     harness = _load_sibling("agent-chainloader-mock.py", "fsa_chainloader_mock_runtime")
+    validator = _load_sibling("agent-chainloader.py", "fsa_chainloader_runtime_validator")
+    validator.validate_plan(plan)
+    task_ids = {task["id"] for task in plan["tasks"]}
+    tool_ids = set(plan["tools"])
+    if any(not isinstance(k, str) or k not in task_ids or not isinstance(v, list)
+           for k, v in agents.items()):
+        raise RuntimeErrorSafe("agent fixtures must map known task IDs to response arrays")
+    if any(not isinstance(k, str) or k not in tool_ids or not isinstance(v, dict)
+           for k, v in tools.items()):
+        raise RuntimeErrorSafe("tool fixtures must map registered tool IDs to response objects")
+    for task_id, responses in agents.items():
+        for response in responses:
+            if (not isinstance(response, dict)
+                    or response.get("status") not in {"completed", "failed", "timeout", "cancelled"}
+                    or not isinstance(response.get("output", {}), dict)
+                    or set(response) - {"status", "output"}):
+                raise RuntimeErrorSafe(f"invalid agent response fixture for task {task_id!r}")
+    required_tools = {tool_id for task in plan["tasks"] for tool_id in task.get("tools", [])}
+    if not required_tools.issubset(tools):
+        raise RuntimeErrorSafe("fixtures are missing one or more required mock tool responses")
+
     agent_adapter = harness.MockAgentAdapter(agents)
     tool_adapter = harness.MockToolAdapter(tools)
     result = harness.execute_mock_plan(
         plan, agent_adapter=agent_adapter, tool_adapter=tool_adapter,
-        max_attempts=fixtures.get("max_attempts", 1),
-        cancelled=fixtures.get("cancelled", False),
+        max_attempts=max_attempts, cancelled=cancelled,
     )
 
     events = []
