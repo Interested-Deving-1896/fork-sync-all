@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/kde-frameworks-engine.schema.json",
+  "title": "FSA KDE Frameworks Lifecycle Engine manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "engine",
+    "status",
+    "execution_mode",
+    "backend",
+    "origins",
+    "release_policy",
+    "compatibility_lanes",
+    "migration",
+    "targets",
+    "lifecycle_stages",
+    "authorization",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "engine": {
+      "const": "kde-frameworks-lifecycle"
+    },
+    "status": {
+      "enum": [
+        "design-only",
+        "experimental",
+        "qualified",
+        "enabled"
+      ]
+    },
+    "execution_mode": {
+      "enum": [
+        "plan-only",
+        "build-only",
+        "staging",
+        "publish",
+        "deploy"
+      ]
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "repository",
+        "ref_policy"
+      ],
+      "properties": {
+        "provider": {
+          "const": "kport"
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref_policy": {
+          "const": "immutable-per-run"
+        }
+      }
+    },
+    "origins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qt",
+        "kde_frameworks",
+        "plasma",
+        "kde_gear"
+      ],
+      "properties": {
+        "qt": {
+          "type": "string",
+          "format": "uri"
+        },
+        "kde_frameworks": {
+          "type": "string",
+          "format": "uri"
+        },
+        "plasma": {
+          "type": "string",
+          "format": "uri"
+        },
+        "kde_gear": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "release_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selector",
+        "channels",
+        "require_immutable_source_refs",
+        "require_dependency_lock",
+        "require_source_integrity_evidence",
+        "promote_compatible_release_set_atomically"
+      ],
+      "properties": {
+        "selector": {
+          "const": "latest-verified"
+        },
+        "channels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "stable",
+              "beta",
+              "unstable"
+            ]
+          }
+        },
+        "require_immutable_source_refs": {
+          "const": true
+        },
+        "require_dependency_lock": {
+          "const": true
+        },
+        "require_source_integrity_evidence": {
+          "const": true
+        },
+        "promote_compatible_release_set_atomically": {
+          "const": true
+        }
+      }
+    },
+    "compatibility_lanes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "qt_major",
+          "kde_generation",
+          "frameworks_generation",
+          "lifecycle"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "qt_major": {
+            "type": "integer",
+            "minimum": 5
+          },
+          "kde_generation": {
+            "type": "integer",
+            "minimum": 5
+          },
+          "frameworks_generation": {
+            "type": "integer",
+            "minimum": 5
+          },
+          "lifecycle": {
+            "enum": [
+              "active",
+              "maintenance-only",
+              "deprecated"
+            ]
+          }
+        }
+      }
+    },
+    "migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "mode",
+        "automatic_upstream_commits",
+        "automatic_merges",
+        "live_system_upgrade",
+        "require_human_review"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "report-only",
+            "report-and-patch",
+            "reviewed-branch"
+          ]
+        },
+        "automatic_upstream_commits": {
+          "const": false
+        },
+        "automatic_merges": {
+          "const": false
+        },
+        "live_system_upgrade": {
+          "const": false
+        },
+        "require_human_review": {
+          "const": true
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "os_family",
+          "distribution",
+          "channel",
+          "architecture",
+          "backend_capability",
+          "enabled",
+          "qualification"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "os_family": {
+            "type": "string"
+          },
+          "distribution": {
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "stable",
+              "beta",
+              "unstable"
+            ]
+          },
+          "architecture": {
+            "type": "string"
+          },
+          "backend_capability": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "qualification": {
+            "enum": [
+              "not-run",
+              "in-progress",
+              "passed",
+              "failed"
+            ]
+          }
+        }
+      }
+    },
+    "lifecycle_stages": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "discover",
+          "resolve",
+          "fetch",
+          "plan",
+          "build",
+          "test",
+          "convert",
+          "package",
+          "stage",
+          "publish",
+          "deploy",
+          "observe",
+          "rollback"
+        ]
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default",
+        "require_global_authorization_gate_for_mutations",
+        "publication_requires_separate_approval",
+        "deployment_requires_separate_approval",
+        "signing_keys_accessible_to_engine"
+      ],
+      "properties": {
+        "default": {
+          "const": "read-only"
+        },
+        "require_global_authorization_gate_for_mutations": {
+          "const": true
+        },
+        "publication_requires_separate_approval": {
+          "const": true
+        },
+        "deployment_requires_separate_approval": {
+          "const": true
+        },
+        "signing_keys_accessible_to_engine": {
+          "const": false
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

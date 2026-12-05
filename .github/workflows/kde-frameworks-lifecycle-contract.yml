@@ -1,0 +1,42 @@
+name: KDE Frameworks Lifecycle Contract
+
+on:
+  push:
+    paths:
+      - config/kde-frameworks-engine.json
+      - schemas/kde-frameworks-engine.schema.json
+      - scripts/validate-kde-frameworks-engine.py
+      - tests/test_validate_kde_frameworks_engine.py
+      - DOCS/kde-frameworks-lifecycle-engine.md
+      - .github/workflows/kde-frameworks-lifecycle-contract.yml
+  pull_request:
+    paths:
+      - config/kde-frameworks-engine.json
+      - schemas/kde-frameworks-engine.schema.json
+      - scripts/validate-kde-frameworks-engine.py
+      - tests/test_validate_kde_frameworks_engine.py
+      - DOCS/kde-frameworks-lifecycle-engine.md
+      - .github/workflows/kde-frameworks-lifecycle-contract.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kde-frameworks-lifecycle-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Validate plan-only engine contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Validate manifest
+        run: python3 scripts/validate-kde-frameworks-engine.py
+
+      - name: Run safety regression tests
+        run: python3 -m unittest discover -s tests -p 'test_validate_kde_frameworks_engine.py' -v

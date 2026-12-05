@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0",
+  "engine": "kde-frameworks-lifecycle",
+  "status": "design-only",
+  "execution_mode": "plan-only",
+  "backend": {
+    "provider": "kport",
+    "repository": "Interested-Deving-1896/KPort",
+    "ref_policy": "immutable-per-run"
+  },
+  "origins": {
+    "qt": "https://code.qt.io/qt/qt5.git",
+    "kde_frameworks": "https://invent.kde.org/frameworks",
+    "plasma": "https://invent.kde.org/plasma",
+    "kde_gear": "https://invent.kde.org/utilities"
+  },
+  "release_policy": {
+    "selector": "latest-verified",
+    "channels": [
+      "stable",
+      "beta",
+      "unstable"
+    ],
+    "require_immutable_source_refs": true,
+    "require_dependency_lock": true,
+    "require_source_integrity_evidence": true,
+    "promote_compatible_release_set_atomically": true
+  },
+  "compatibility_lanes": [
+    {
+      "id": "legacy-qt5-kf5",
+      "qt_major": 5,
+      "kde_generation": 5,
+      "frameworks_generation": 5,
+      "lifecycle": "maintenance-only"
+    },
+    {
+      "id": "current-qt6-kf6",
+      "qt_major": 6,
+      "kde_generation": 6,
+      "frameworks_generation": 6,
+      "lifecycle": "active"
+    }
+  ],
+  "migration": {
+    "from": "legacy-qt5-kf5",
+    "to": "current-qt6-kf6",
+    "mode": "report-and-patch",
+    "automatic_upstream_commits": false,
+    "automatic_merges": false,
+    "live_system_upgrade": false,
+    "require_human_review": true
+  },
+  "targets": [
+    {
+      "id": "kde-neon-unstable-amd64",
+      "os_family": "linux",
+      "distribution": "kde-neon",
+      "channel": "unstable",
+      "architecture": "amd64",
+      "backend_capability": "kport-pacstall",
+      "enabled": false,
+      "qualification": "not-run"
+    }
+  ],
+  "lifecycle_stages": [
+    "discover",
+    "resolve",
+    "fetch",
+    "plan",
+    "build",
+    "test",
+    "convert",
+    "package",
+    "stage",
+    "publish",
+    "deploy",
+    "observe",
+    "rollback"
+  ],
+  "authorization": {
+    "default": "read-only",
+    "require_global_authorization_gate_for_mutations": true,
+    "publication_requires_separate_approval": true,
+    "deployment_requires_separate_approval": true,
+    "signing_keys_accessible_to_engine": false
+  },
+  "evidence": [
+    "source-ref-and-digest",
+    "source-signature-or-checksum-result",
+    "compatibility-decision",
+    "dependency-lock",
+    "toolchain-and-builder-digest",
+    "build-and-test-logs",
+    "sbom",
+    "package-metadata-and-digests",
+    "migration-report-and-review",
+    "authorization-and-promotion-receipt"
+  ]
+}
