@@ -1,0 +1,32 @@
+name: Agnostic Shell Binary Contract (FSA)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fsa-api/schema/agnostic-shell-binary.schema.json'
+      - 'fsa-api/config/agnostic-shell-binary.yml'
+      - 'fsa-api/docs/agnostic-shell-binary-engine.md'
+      - 'tests/test_agnostic_shell_binary_contract.py'
+      - '.github/workflows/agnostic-shell-binary-contract.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'fsa-api/schema/agnostic-shell-binary.schema.json'
+      - 'fsa-api/config/agnostic-shell-binary.yml'
+      - 'fsa-api/docs/agnostic-shell-binary-engine.md'
+      - 'tests/test_agnostic_shell_binary_contract.py'
+      - '.github/workflows/agnostic-shell-binary-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate vendored schema
+        run: python3 -c 'import json; json.load(open("fsa-api/schema/agnostic-shell-binary.schema.json"))'
+      - name: Run FSA contract containment tests
+        run: python3 -m unittest -v tests.test_agnostic_shell_binary_contract

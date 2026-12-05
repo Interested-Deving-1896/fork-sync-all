@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/unified-agnostic-api/blob/main/contracts/agnostic-shell-binary.schema.json",
+  "title": "Agnostic Shell Binary Engine Request",
+  "description": "Provider-neutral, non-executing contract for inspecting, validating, and planning safe shell-script packaging.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "operation", "source", "policy"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "engine": {"const": "agnostic-shell-binary"},
+    "operation": {"enum": ["inspect", "validate", "plan"]},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "interpreter"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+        "interpreter": {"enum": ["sh", "bash", "dash", "ksh", "zsh", "fish", "pwsh", "powershell"]},
+        "shebang": {"type": "string", "maxLength": 512}
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "platform": {"enum": ["linux-elf"]},
+        "architecture": {"enum": ["x86_64", "aarch64", "i386", "riscv64"]},
+        "libc": {"enum": ["glibc", "musl", "unknown"]}
+      }
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "compiler": {"enum": ["gcc", "clang"]},
+        "version": {"type": "string", "pattern": "^[0-9]+(\\.[0-9A-Za-z+-]+)*$"},
+        "container_digest": {"type": "string", "pattern": "^sha256:[a-fA-F0-9]{64}$"}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network", "execute_artifact", "install_artifact", "allow_obfuscation"],
+      "properties": {
+        "network": {"const": false},
+        "execute_artifact": {"const": false},
+        "install_artifact": {"const": false},
+        "allow_obfuscation": {"const": false}
+      }
+    },
+    "requested_features": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["script_wrapper", "runtime_metadata", "reproducible_build", "sbom", "provenance", "shell_completion", "binary_to_shellcode", "payload_generation", "evasion", "stealth_loader", "in_memory_execution", "persistence", "anti_analysis", "polymorphic_mutation", "encryption", "obfuscation"]
+      }
+    }
+  }
+}
