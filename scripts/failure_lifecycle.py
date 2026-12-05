@@ -22,6 +22,12 @@ SUBJECT_KINDS = {
     "repository", "project", "workflow", "pipeline", "run", "job", "step",
     "service", "runner", "runtime", "environment", "other",
 }
+OBSERVATION_KEYS = {
+    "contract_version", "failure_id", "operation_id", "boundary", "stage",
+    "subject", "provider", "native_status", "native_code", "signal",
+    "observed_at", "collected_at", "freshness", "completeness", "provenance",
+    "evidence_refs", "related_failure_ids",
+}
 
 def _is_text(value: Any, limit: int = 500) -> bool:
     return isinstance(value, str) and bool(value.strip()) and len(value) <= limit
@@ -39,27 +45,34 @@ def validate_observation(item: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(item, dict):
         return ["observation must be an object"]
-    required = {
-        "contract_version", "failure_id", "operation_id", "boundary", "stage",
-        "subject", "provider", "native_status", "signal", "observed_at",
-        "collected_at", "freshness", "completeness", "provenance", "evidence_refs",
-    }
-    missing = sorted(required - item.keys())
+    missing = sorted({"contract_version", "failure_id", "operation_id", "boundary", "stage",
+        "subject", "provider", "native_status", "signal", "observed_at", "collected_at",
+        "freshness", "completeness", "provenance", "evidence_refs"} - item.keys())
     if missing:
         errors.append("missing required fields: " + ", ".join(missing))
+    unknown = sorted(item.keys() - OBSERVATION_KEYS)
+    if unknown:
+        errors.append("unknown fields: " + ", ".join(unknown))
     if item.get("contract_version") != CONTRACT_VERSION:
         errors.append("unsupported contract_version")
-    for field in ("failure_id", "operation_id", "stage", "provider", "native_status"):
-        if field in item and not _is_text(item[field], 500):
+    for field, limit in (("failure_id", 200), ("operation_id", 200), ("stage", 100),
+                         ("provider", 100), ("native_status", 200)):
+        if field in item and not _is_text(item[field], limit):
             errors.append(f"{field} must be a non-empty bounded string")
-    if item.get("boundary") not in BOUNDARIES:
+    boundary = item.get("boundary")
+    if not isinstance(boundary, str) or boundary not in BOUNDARIES:
         errors.append("boundary must be startup or shutdown")
-    if item.get("signal") not in SIGNALS:
+    signal = item.get("signal")
+    if not isinstance(signal, str) or signal not in SIGNALS:
         errors.append("signal is unsupported")
-    if item.get("freshness") not in FRESHNESS:
+    freshness = item.get("freshness")
+    if not isinstance(freshness, str) or freshness not in FRESHNESS:
         errors.append("freshness is invalid")
-    if item.get("completeness") not in COMPLETENESS:
+    completeness = item.get("completeness")
+    if not isinstance(completeness, str) or completeness not in COMPLETENESS:
         errors.append("completeness is invalid")
+    if "native_code" in item and item["native_code"] is not None and type(item["native_code"]) not in (str, int):
+        errors.append("native_code must be a string, integer, or null")
     for field in ("observed_at", "collected_at"):
         if field in item and not _valid_timestamp(item[field]):
             errors.append(f"{field} must be an offset-aware ISO-8601 timestamp")
@@ -67,7 +80,11 @@ def validate_observation(item: Any) -> list[str]:
     if not isinstance(subject, dict):
         errors.append("subject must be an object")
     else:
-        if subject.get("kind") not in SUBJECT_KINDS:
+        extra = sorted(subject.keys() - {"kind", "identity"})
+        if extra:
+            errors.append("subject has unknown fields: " + ", ".join(extra))
+        kind = subject.get("kind")
+        if not isinstance(kind, str) or kind not in SUBJECT_KINDS:
             errors.append("subject.kind is invalid")
         if not _is_text(subject.get("identity"), 500):
             errors.append("subject.identity must be a non-empty bounded string")
@@ -75,9 +92,15 @@ def validate_observation(item: Any) -> list[str]:
     if not isinstance(provenance, dict):
         errors.append("provenance must be an object")
     else:
-        for field in ("source", "collector", "collector_version"):
-            if not _is_text(provenance.get(field), 500):
-                errors.append(f"provenance.{field} is required")
+        extra = sorted(provenance.keys() - {"source", "collector", "collector_version", "source_revision"})
+        if extra:
+            errors.append("provenance has unknown fields: " + ", ".join(extra))
+        for field, limit in (("source", 500), ("collector", 200), ("collector_version", 100)):
+            if not _is_text(provenance.get(field), limit):
+                errors.append(f"provenance.{field} is required and bounded")
+        revision = provenance.get("source_revision")
+        if revision is not None and (not isinstance(revision, str) or len(revision) > 200):
+            errors.append("provenance.source_revision must be a string or null (max 200)")
     refs = item.get("evidence_refs")
     if not isinstance(refs, list) or any(not _is_text(ref, 1000) for ref in refs):
         errors.append("evidence_refs must be an array of non-empty bounded references")
@@ -86,6 +109,8 @@ def validate_observation(item: Any) -> list[str]:
     related = item.get("related_failure_ids", [])
     if not isinstance(related, list) or any(not _is_text(ref, 200) for ref in related):
         errors.append("related_failure_ids must be an array of non-empty IDs")
+    elif len(related) != len(set(related)):
+        errors.append("related_failure_ids contains duplicates")
     return errors
 
 def load_observations(path: Path) -> list[Any]:
@@ -98,11 +123,11 @@ def load_observations(path: Path) -> list[Any]:
     return value
 
 def analyze(observations: list[Any], boundary: str, signal_map: dict[str, str]) -> dict[str, Any]:
-    if boundary not in BOUNDARIES:
+    if not isinstance(boundary, str) or boundary not in BOUNDARIES:
         raise ValueError("boundary must be startup or shutdown")
     errors: list[dict[str, Any]] = []
     candidates: list[dict[str, Any]] = []
-    seen: set[str] = set()
+    seen: dict[str, dict[str, Any]] = {}
     duplicates: list[str] = []
     for index, item in enumerate(observations):
         issues = validate_observation(item)
@@ -113,9 +138,12 @@ def analyze(observations: list[Any], boundary: str, signal_map: dict[str, str]) 
             continue
         failure_id = item["failure_id"]
         if failure_id in seen:
-            duplicates.append(failure_id)
+            if item != seen[failure_id]:
+                errors.append({"index": index, "errors": [f"conflicting duplicate failure_id: {failure_id}"]})
+            else:
+                duplicates.append(failure_id)
             continue
-        seen.add(failure_id)
+        seen[failure_id] = item
         candidates.append(item)
     findings: list[dict[str, Any]] = []
     for item in candidates:
