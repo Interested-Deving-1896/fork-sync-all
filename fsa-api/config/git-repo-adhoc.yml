@@ -18,8 +18,12 @@ hub:
     - id: "git_repo_adhoc_hub"
       label: "Git Repo Ad-Hoc Hub"
       state: "read_only_contract"
+    - id: "git_repo_adhoc_provider_collector"
+      label: "Git Repo Ad-Hoc Provider Collector"
+      state: "operator_opt_in_cli_only"
   provider_scope:
-    configured: ["github", "gitlab", "gitea", "forgejo", "codeberg", "generic"]
+    supported: ["github", "gitlab"]
+    configured: []
     discovered: []
     completeness: "unknown"
   policy:
