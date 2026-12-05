@@ -147,8 +147,11 @@ def collect_inventory(
     transport: Transport = _http_get,
     max_pages: int = 1000,
     observed_at: str | None = None,
+    allow_provider_reads: bool = False,
 ) -> dict:
     """Collect one explicitly configured provider scope; never infer cross-forge edges."""
+    if not allow_provider_reads:
+        raise ValueError("provider reads are disabled; explicit allow_provider_reads opt-in is required")
     valid_kinds = {"github": {"organization", "user"}, "gitlab": {"group", "user"}}
     if provider not in valid_kinds or scope_kind not in valid_kinds[provider]:
         raise ValueError("unsupported provider/scope-kind combination")
@@ -259,6 +262,7 @@ def main() -> int:
     parser.add_argument("--token-env", help="Environment variable containing the provider token")
     parser.add_argument("--api-base", help="Optional HTTPS API base for an explicitly configured forge")
     parser.add_argument("--max-pages", type=int, default=1000)
+    parser.add_argument("--enable-provider-reads", action="store_true", help="Explicitly opt in to authenticated read-only provider API calls")
     args = parser.parse_args()
     expected_kind = {"github": {"organization", "user"}, "gitlab": {"group", "user"}}
     if args.scope_kind not in expected_kind[args.provider]:
@@ -273,6 +277,7 @@ def main() -> int:
             token=token,
             api_base=args.api_base,
             max_pages=args.max_pages,
+            allow_provider_reads=args.enable_provider_reads,
         )
     except ValueError as exc:
         parser.error(str(exc))
