@@ -50,7 +50,7 @@ class ForgeParityTests(unittest.TestCase):
         digest = hashlib.sha256(b"").hexdigest()
         completed = type("Result", (), {
             "returncode": 0,
-            "stdout": f"source/empty\\tpresent\\t{digest}\\t\\n",
+            "stdout": f"source/empty\tpresent\t{digest}\t\n",
             "stderr": "",
         })()
         with patch.object(self.module.subprocess, "run", return_value=completed):
