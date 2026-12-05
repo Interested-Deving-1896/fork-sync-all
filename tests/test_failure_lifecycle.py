@@ -37,6 +37,19 @@ def test_duplicate_failure_ids_are_reported_and_not_double_counted():
     assert result["duplicate_failure_ids"] == ["failure-1"]
     assert len(result["findings"]) == 1
 
+def test_conflicting_duplicate_ids_make_analysis_inconclusive():
+    second = observation(native_status="different_status")
+    result = analyze([observation(), second], "startup", {"runner_unavailable": "runner_failure"})
+    assert result["analysis_status"] == "inconclusive"
+    assert any("conflicting duplicate" in e for row in result["invalid_observations"] for e in row["errors"])
+
+def test_malformed_enum_types_do_not_crash_validator():
+    broken = observation(boundary=[], signal={}, freshness=[], completeness={})
+    assert validate_observation(broken)
+
+def test_unknown_fields_are_rejected():
+    assert any("unknown fields" in e for e in validate_observation(observation(unexpected="value")))
+
 def test_wrong_boundary_is_not_consumed():
     result = analyze([observation(boundary="shutdown")], "startup", {"runner_unavailable": "runner_failure"})
     assert result["findings"] == []
