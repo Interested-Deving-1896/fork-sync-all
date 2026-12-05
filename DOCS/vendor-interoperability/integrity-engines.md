@@ -37,7 +37,9 @@ write repositories; and it always emits `execution_enabled: false`.
 
 New observations may carry a `digest_record` validated against the shared
 UAAPI contract mirrored at `fsa-api/uaa/lib/content_digest.py` and
-`fsa-api/uaa/schema/content-digest.schema.json`. The record explicitly binds
+`fsa-api/uaa/schema/content-digest.schema.json`. JSON Schema consumers must
+resolve the snapshot schema's relative reference against this local mirrored
+schema; no network schema fetch is required. The record explicitly binds
 algorithm, encoding, scope, canonicalization version, subject, value, and
 optional byte size. When supplied, its value must match the snapshot's
 existing `digest` field. The report marks observations without this record as
