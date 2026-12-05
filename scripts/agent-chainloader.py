@@ -67,11 +67,17 @@ def validate_plan(doc: Any) -> dict[str, Any]:
         if tid in by_id:
             raise PlanError(f"duplicate task ID: {tid}")
         by_id[tid] = task
-    children, deps_by_id = defaultdict(list), {}
+    # Validate every task's agent reference before parent capability lookups.
+    # This prevents malformed/unhashable IDs and forward references from
+    # escaping as raw TypeError/KeyError exceptions.
     for tid, task in by_id.items():
         aid = task.get("agent_id")
-        if aid not in agents:
+        if not isinstance(aid, str) or aid not in agents:
             raise PlanError(f"task {tid!r} references an unknown agent")
+
+    children, deps_by_id = defaultdict(list), {}
+    for tid, task in by_id.items():
+        aid = task["agent_id"]
         requested = string_set(task.get("tools", []), f"tasks.{tid}.tools")
         grants = string_set(task.get("allowed_tools", []), f"tasks.{tid}.allowed_tools")
         if not requested.issubset(set(tools)):
@@ -91,7 +97,7 @@ def validate_plan(doc: Any) -> dict[str, Any]:
                 raise PlanError("offline Chainloader MVP permits read-only tools only")
         parent_id = task.get("parent_task_id")
         if parent_id is not None:
-            if parent_id not in by_id or parent_id == tid:
+            if not isinstance(parent_id, str) or parent_id not in by_id or parent_id == tid:
                 raise PlanError(f"task {tid!r} has an invalid parent_task_id")
             parent = by_id[parent_id]
             if "delegate" not in agents[parent["agent_id"]]["capabilities"]:
