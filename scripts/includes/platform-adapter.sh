@@ -709,6 +709,7 @@ import json,sys
 p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("pagination safety cap reached")
 with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_CAP_PY
+      mv "$state_file.next" "$state_file"
       break
     fi
     response=$(pa_api_get_response "$url") || {
@@ -717,6 +718,7 @@ import json,sys
 p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("structured transport failed")
 with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_TRANSPORT_PY
+      mv "$state_file.next" "$state_file"
       break
     }
     page_ok=$(python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("ok") else "false")' <<<"$response")
@@ -727,6 +729,7 @@ p,r=sys.argv[1:]; d=json.load(open(p)); e=json.loads(r)
 d["errors"].append("HTTP/transport failure: status=%s curl_exit=%s" % (e.get("http_status"),e.get("curl_exit")))
 with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_HTTP_PY
+      mv "$state_file.next" "$state_file"
       break
     fi
     page_items=$(python3 -c 'import json,sys; v=json.loads(json.load(sys.stdin)["body"]); assert isinstance(v,list); print(json.dumps(v,separators=(",",":")))' <<<"$response" 2>/dev/null) || {
@@ -735,6 +738,7 @@ import json,sys
 p=sys.argv[1]; d=json.load(open(p)); d["errors"].append("response body was not a valid JSON array")
 with open(p+'.next','w') as out: json.dump(d,out,separators=(',',':'))
 PA_PAGE_JSON_PY
+      mv "$state_file.next" "$state_file"
       break
     }
     python3 - "$state_file" "$page_items" <<'PA_PAGE_APPEND_PY'
