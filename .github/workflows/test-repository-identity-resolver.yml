@@ -6,6 +6,7 @@ on:
       - "scripts/repository_identity_resolver.py"
       - "schemas/repository-identity-registry.schema.json"
       - "config/repository-identity-registry.example.json"
+      - "config/penguins-eggs-repository-identity.json"
       - "tests/test_repository_identity_resolver.py"
       - "docs/repository-identity-resolver.md"
       - ".github/workflows/test-repository-identity-resolver.yml"
@@ -15,6 +16,7 @@ on:
       - "scripts/repository_identity_resolver.py"
       - "schemas/repository-identity-registry.schema.json"
       - "config/repository-identity-registry.example.json"
+      - "config/penguins-eggs-repository-identity.json"
       - "tests/test_repository_identity_resolver.py"
       - "docs/repository-identity-resolver.md"
       - ".github/workflows/test-repository-identity-resolver.yml"
@@ -34,5 +36,6 @@ jobs:
         run: |
           python -m json.tool schemas/repository-identity-registry.schema.json >/dev/null
           python -m json.tool config/repository-identity-registry.example.json >/dev/null
+          python -m json.tool config/penguins-eggs-repository-identity.json >/dev/null
       - name: Run identity resolver tests
         run: python -m unittest discover -s tests -p 'test_repository_identity_resolver.py' -v

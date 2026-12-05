@@ -1,8 +1,10 @@
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "repository_identity_resolver.py"
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = ROOT / "scripts" / "repository_identity_resolver.py"
 SPEC = importlib.util.spec_from_file_location("repository_identity_resolver", MODULE_PATH)
 resolver = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(resolver)
@@ -65,7 +67,22 @@ class RepositoryIdentityResolverTests(unittest.TestCase):
     def test_duplicate_provider_ids_invalidate_registry(self):
         data = registry()
         data["repositories"].append(dict(data["repositories"][0]))
-        self.assertEqual(resolver.validate_registry(data)[0].startswith("repositories[2]"), True)
+        self.assertTrue(resolver.validate_registry(data)[0].startswith("repositories[2]"))
+
+    def test_penguins_eggs_registry_contains_verified_distinct_roles(self):
+        path = ROOT / "config" / "penguins-eggs-repository-identity.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(resolver.validate_registry(data), [])
+        self.assertEqual(len(data["repositories"]), 8)
+        by_name = {r["current_full_name"].split("/")[-1]: r for r in data["repositories"]}
+        self.assertEqual(by_name["oa-tools"]["generation"], "next")
+        self.assertEqual(by_name["penguins-eggs"]["generation"], "legacy")
+        self.assertEqual(by_name["penguins-eggs"]["intended_future_full_name"],
+                         "Interested-Deving-1896/penguins-eggs-legacy")
+        self.assertEqual(by_name["penguins-eggs-repo"]["role"], "distribution-feed")
+        self.assertEqual(by_name["penguins-eggs-ppa"]["role"], "distribution-feed")
+        self.assertNotEqual(by_name["oa-tools"]["identity"]["repository_id"],
+                            by_name["penguins-eggs"]["identity"]["repository_id"])
 
 
 if __name__ == "__main__":
