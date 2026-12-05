@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Failure Lifecycle Observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "failure_id", "operation_id", "boundary", "stage", "subject", "provider", "native_status", "signal", "observed_at", "collected_at", "freshness", "completeness", "provenance", "evidence_refs"],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "failure_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "operation_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "boundary": {"enum": ["startup", "shutdown"]},
+    "stage": {"type": "string", "minLength": 1, "maxLength": 100},
+    "subject": {"type": "object", "additionalProperties": false, "required": ["kind", "identity"], "properties": {
+      "kind": {"enum": ["repository", "project", "workflow", "pipeline", "run", "job", "step", "service", "runner", "runtime", "environment", "other"]},
+      "identity": {"type": "string", "minLength": 1, "maxLength": 500}
+    }},
+    "provider": {"type": "string", "minLength": 1, "maxLength": 100},
+    "native_status": {"type": "string", "minLength": 1, "maxLength": 200},
+    "native_code": {"type": ["string", "integer", "null"]},
+    "signal": {"enum": ["initialization_failed", "dependency_unavailable", "configuration_invalid", "dispatch_rejected", "runner_unavailable", "execution_started", "stop_timeout", "cancel_failed", "cleanup_failed", "resource_drain_failed", "termination_unconfirmed", "termination_confirmed", "cleanup_verified"]},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "collected_at": {"type": "string", "format": "date-time"},
+    "freshness": {"enum": ["fresh", "stale", "unknown"]},
+    "completeness": {"enum": ["complete", "partial", "unknown"]},
+    "provenance": {"type": "object", "additionalProperties": false, "required": ["source", "collector", "collector_version"], "properties": {
+      "source": {"type": "string", "minLength": 1, "maxLength": 500},
+      "collector": {"type": "string", "minLength": 1, "maxLength": 200},
+      "collector_version": {"type": "string", "minLength": 1, "maxLength": 100},
+      "source_revision": {"type": ["string", "null"], "maxLength": 200}
+    }},
+    "evidence_refs": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 1000}, "uniqueItems": true},
+    "related_failure_ids": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 200}, "uniqueItems": true}
+  }
+}
