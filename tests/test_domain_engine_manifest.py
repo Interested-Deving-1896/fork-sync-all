@@ -114,3 +114,37 @@ def test_json_schema_types_capability_contract_items():
     contract = schema["$defs"]["capability"]["allOf"][1]["properties"]["contract"]
     for field in ("inputs", "outputs", "errors"):
         assert contract["properties"][field]["items"] == {"type": "string", "minLength": 1}
+
+
+def test_unknown_top_level_properties_are_rejected():
+    errors = MODULE.validate_manifest({"schema_version": 1, "entries": [], "unexpected": True})
+    assert any("unknown properties" in error for error in errors)
+
+
+def test_explicit_null_optional_arrays_are_rejected():
+    errors = MODULE.validate_manifest(manifest(engine(provides=None)))
+    assert any(".provides must be an array" in error for error in errors)
+
+
+def test_nested_engine_types_are_validated_even_when_not_operational():
+    value = engine(implementation="not-an-object",
+                   workflow_bindings=[{"status": []}])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any(".implementation must be an object" in error for error in errors)
+    assert any(".workflow_bindings[0].status is invalid" in error for error in errors)
+
+
+def test_non_operational_entrypoint_type_is_validated():
+    value = engine(implementation={"entrypoint": 42})
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any(".implementation.entrypoint must be a non-empty string" in error for error in errors)
+
+
+def test_schema_declares_non_empty_engine_reference_strings_and_nonblank_metadata():
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    base = schema["$defs"]["base"]["properties"]
+    assert "\\S" in base["owner"]["pattern"]
+    assert "\\S" in base["contract_version"]["pattern"]
+    engine_rules = schema["$defs"]["engine"]["allOf"][1]["properties"]
+    for field in ("provides", "consumes"):
+        assert engine_rules[field]["items"]["minLength"] == 1
