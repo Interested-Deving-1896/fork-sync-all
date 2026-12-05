@@ -13,8 +13,8 @@
       "additionalProperties": false,
       "required": ["owner", "name"],
       "properties": {
-        "owner": {"type": "string", "minLength": 1},
-        "name": {"type": "string", "minLength": 1}
+        "owner": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}
       }
     },
     "source_pr": {
