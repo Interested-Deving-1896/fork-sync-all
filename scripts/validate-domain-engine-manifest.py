@@ -74,8 +74,11 @@ def validate_manifest(data: Any) -> list[str]:
             if not isinstance(contract, dict): errors.append(f"{p}.contract is required")
             else:
                 for field in ("inputs", "outputs", "errors"):
-                    if not isinstance(contract.get(field), list) or not contract[field]:
+                    values = contract.get(field)
+                    if not isinstance(values, list) or not values:
                         errors.append(f"{p}.contract.{field} must be a non-empty array")
+                    elif any(not isinstance(value, str) or not value for value in values):
+                        errors.append(f"{p}.contract.{field} must contain only non-empty strings")
                 if not _in(contract.get("side_effects"), {"none", "read_only", "declared"}):
                     errors.append(f"{p}.contract.side_effects must be none, read_only, or declared")
             _strings(entry.get("implementation_engines", []), f"{p}.implementation_engines", errors)
