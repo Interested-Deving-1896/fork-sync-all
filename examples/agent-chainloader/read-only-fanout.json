@@ -1,0 +1,15 @@
+{
+ "schema_version":1,
+ "limits":{"max_tasks":8,"max_depth":3,"max_fanout":4},
+ "agents":{
+  "audit-coordinator":{"enabled":true,"verified":true,"capabilities":["delegate","tool_call"]},
+  "repository-inspector":{"enabled":true,"verified":true,"capabilities":["tool_call"]},
+  "workflow-inspector":{"enabled":true,"verified":true,"capabilities":["tool_call"]}},
+ "tools":{
+  "repository.metadata.read":{"enabled":true,"risk":"read-only"},
+  "workflow.runs.read":{"enabled":true,"risk":"read-only"}},
+ "tasks":[
+  {"id":"root-audit","agent_id":"audit-coordinator","tools":[],"allowed_tools":["repository.metadata.read","workflow.runs.read"],"budget_units":100},
+  {"id":"inspect-repository","agent_id":"repository-inspector","parent_task_id":"root-audit","tools":["repository.metadata.read"],"allowed_tools":["repository.metadata.read"],"budget_units":40},
+  {"id":"inspect-workflows","agent_id":"workflow-inspector","parent_task_id":"root-audit","tools":["workflow.runs.read"],"allowed_tools":["workflow.runs.read"],"budget_units":40}]
+}
