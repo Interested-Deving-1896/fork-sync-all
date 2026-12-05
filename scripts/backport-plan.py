@@ -34,10 +34,17 @@ def valid_commit(value: Any) -> bool:
 def valid_branch(value: Any) -> bool:
     if not isinstance(value, str) or not value or len(value) > 100:
         return False
+    if value == "HEAD" or ".." in value or value.endswith("."):
+        return False
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", value):
         return False
     parts = value.split("/")
-    return all(part not in ("", ".", "..") for part in parts) and "@{" not in value
+    return all(
+        part not in ("", ".", "..")
+        and not part.startswith(".")
+        and not part.endswith(".lock")
+        for part in parts
+    ) and "@{" not in value
 
 
 def parse_command(command: str) -> dict[str, Any]:
@@ -148,12 +155,17 @@ def build_plan(snapshot: Any) -> dict[str, Any]:
 
     merged = source_pr["merged"]
     state = source_pr["state"]
-    if state == "closed" and not merged:
+    if merged and state != "closed":
+        _block(blockers, "merged source pull request must be in closed state")
+    if not merged and state == "closed":
         _block(blockers, "source pull request is closed without being merged")
     if not merged and not immediate and state == "open":
         warnings.append("standard request waits for source pull request merge")
     if immediate and not merged:
         warnings.append("immediate mode is a policy request only; separate FSA authorization and policy approval remain mandatory")
+
+    if normalized_commits[-1]["sha"].lower() != source_head.lower():
+        _block(blockers, "observed source commit list does not end at the observed pull request head")
 
     non_merge = [item for item in normalized_commits if len(item["parents"]) <= 1]
     merge_commits = [item["sha"] for item in normalized_commits if len(item["parents"]) > 1]
