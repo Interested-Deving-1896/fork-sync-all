@@ -111,3 +111,18 @@ Do not flatten repositories or copy code until each source's actual license, att
 - [FSA BDFS adapter](../fsa-api/core/adapters/bdfs/)
 - [BDFS Incus runner setup](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/blob/main/ci/runner-host-setup.md)
 - [BDFS IncusOS integration](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/tree/main/integrations/incus-os)
+
+## Contract implementation status (2026-12-05)
+
+The shared contract work is now being developed in the IES repository; this FSA document remains the FSA architecture/adapter boundary, not a duplicate AIE core.
+
+- [IES PR #19](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/19) defines the versioned OS-agnostic target descriptor, schema/validator and side-effect-free capability planner.
+- [IES PR #20](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/20) adds the deterministic in-memory lifecycle conformance fake.
+- [IES PR #21](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/21) adds restart/checkpoint behavior and secret redaction.
+- [IES PR #22](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/22) validates checkpoint invariants.
+- [IES PR #23](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/23) covers cancellation while cleanup is already failed.
+- [IES PR #17](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/17) and its provider/consumer work define a separate read-only runtime discovery/inspection contract. Do not treat that inspect-only API as the AIE image/test lifecycle API.
+
+All of these are draft, unmerged work. The AIE lifecycle implementation currently exercised is an in-memory fake only; it is not a live Incus provider. This PR remains the FSA architecture slice. FSA webhook/job admission, idempotent runner provisioning, image selection, cleanup and evidence adapters have not been implemented by this document.
+
+The FSA adapter must consume the IES target descriptor and lifecycle semantics without duplicating schemas or state machines. Before wiring existing `gh-actions-manager` business logic, add source/license/dependency provenance, authenticated event validation, strict label-to-profile allowlists, short-lived runner-token handling, and independent cleanup/reconciliation tests. Live tests remain gated on an explicitly designated disposable Incus host/project and scoped credentials.
