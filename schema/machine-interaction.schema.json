@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schema/machine-interaction.schema.json",
+  "title": "FSA Machine Interaction Engine contracts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "machine_identity", "snapshot", "operation_plan"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "machine_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "machine_id", "machine_type"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "machine_id": {"type": "string", "minLength": 1},
+        "machine_type": {"type": "string", "minLength": 1},
+        "tenant_id": {"type": "string"}
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed_at", "source_revision", "capabilities", "evidence"],
+      "properties": {
+        "observed_at": {"type": "string", "format": "date-time"},
+        "source_revision": {"type": "string", "minLength": 1},
+        "capabilities": {"type": "array", "items": {"$ref": "#/$defs/capability"}},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+      }
+    },
+    "operation_plan": {"$ref": "#/$defs/operation_plan"}
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability_id", "state"],
+      "properties": {
+        "capability_id": {"type": "string", "minLength": 1},
+        "state": {"enum": ["supported", "unsupported", "unknown"]},
+        "evidence_ref": {"type": "string"}
+      },
+      "allOf": [
+        {"if": {"properties": {"state": {"enum": ["supported", "unsupported"]}}},
+         "then": {"required": ["evidence_ref"], "properties": {"evidence_ref": {"minLength": 1}}}}
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence_id", "state", "observed_at", "source_ref", "subject_fingerprint", "facts"],
+      "properties": {
+        "evidence_id": {"type": "string", "minLength": 1},
+        "state": {"enum": ["observed", "inferred", "inaccessible", "unsupported", "stale", "unverified"]},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "source_ref": {"type": "string", "minLength": 1},
+        "subject_fingerprint": {"type": "string", "minLength": 1},
+        "facts": {"type": "object"}
+      }
+    },
+    "operation_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id", "machine_fingerprint", "source_revision", "operation", "mutation_class", "inputs_digest", "preconditions_digest", "plan_digest"],
+      "properties": {
+        "operation_id": {"type": "string", "minLength": 1},
+        "machine_fingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "source_revision": {"type": "string", "minLength": 1},
+        "operation": {"type": "string", "minLength": 1},
+        "mutation_class": {"type": "string", "minLength": 1},
+        "inputs_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "preconditions_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "plan_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}
