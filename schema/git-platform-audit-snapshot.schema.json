@@ -36,7 +36,7 @@
         "type": "object", "additionalProperties": false,
         "required": ["credential_ref", "status", "checked_at"],
         "properties": {
-          "credential_ref": {"type": "string", "minLength": 1, "maxLength": 256},
+          "credential_ref": {"type": "string", "maxLength": 256, "pattern": "^(?:ref:[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}|secret://[A-Za-z0-9][A-Za-z0-9._/-]{0,127})$"},
           "status": {"enum": ["healthy", "unhealthy", "unknown"]},
           "checked_at": {"type": "string", "format": "date-time"}
         }
