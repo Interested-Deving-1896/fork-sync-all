@@ -20,8 +20,8 @@ class ProviderInventoryTests(unittest.TestCase):
     env:
       PASSWORD: literal-secret-value
 """,
-        ".gitlab-ci.yml": "include:\\n  - local: .gitlab/ci/common.yml\\n",
-        ".gitlab/ci/common.yml": "stages: [test]\\n",
+        ".gitlab-ci.yml": "include:\n  - local: .gitlab/ci/common.yml\n",
+        ".gitlab/ci/common.yml": "stages: [test]\n",
     }[path])
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
@@ -43,7 +43,7 @@ class ProviderInventoryTests(unittest.TestCase):
         repo = result["repositories"][0]
         self.assertEqual(repo["revision"], "a" * 40)
         self.assertEqual([x["path"] for x in repo["automation_paths"]], [
-            ".github/actions/build/action.yml", ".github/workflows/ci.yml", ".gitlab-ci.yml"
+            ".github/actions/build/action.yml", ".github/workflows/ci.yml", ".gitlab-ci.yml", ".gitlab/ci/common.yml"
         ])
         self.assertTrue(result["safety"]["read_only"])
         self.assertFalse(result["safety"]["provider_writes"])
@@ -61,8 +61,8 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(local_include["resolution"], "resolved-local")
 
     @patch.object(MODULE, "read_project_file", side_effect=lambda _p, _h, _r, path, _rev:
-        "include:\\n  - local: /ci/common.yml\\n  - project: group/shared\\n    ref: main\\n    file: /templates/build.yml\\n"
-        if path == ".gitlab-ci.yml" else "stages: [test]\\n")
+        "include:\n  - local: /ci/common.yml\n  - project: group/shared\n    ref: main\n    file: /templates/build.yml\n"
+        if path == ".gitlab-ci.yml" else "stages: [test]\n")
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "gitlab_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["group/subgroup/project"])
@@ -112,7 +112,7 @@ class ProviderInventoryTests(unittest.TestCase):
         with self.assertRaises(MODULE.ProviderError):
             MODULE.adapter_call("github", "", "pa_create_repo", "sample", "repo")
 
-    @patch.object(MODULE, "read_project_file", return_value="jobs: {}\\n")
+    @patch.object(MODULE, "read_project_file", return_value="jobs: {}\n")
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "forge_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
