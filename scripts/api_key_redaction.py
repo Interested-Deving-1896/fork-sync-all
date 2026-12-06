@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Any, Mapping
 
@@ -12,16 +13,16 @@ SECRET_NAME = re.compile(
     re.I,
 )
 PATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
-    ("authorization-header", re.compile(r"(?i)(authorization\s*[:=]\s*)(?:bearer|token|basic)\s+[^\s,;]+"), r"\1[REDACTED]"),
+    ("authorization-header", re.compile(r"(?i)(authorization\\s*[:=]\\s*)(?:bearer|token|basic)\\s+[^\\s,;]+"), r"\\1[REDACTED]"),
     ("github-token", re.compile(r"(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})"), "[REDACTED]"),
     ("gitlab-token", re.compile(r"glpat-[A-Za-z0-9_-]{12,}"), "[REDACTED]"),
     ("slack-token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "[REDACTED]"),
-    ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED]"),
-    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"), "[REDACTED]"),
+    ("aws-access-key", re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"), "[REDACTED]"),
+    ("jwt", re.compile(r"\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b"), "[REDACTED]"),
     ("private-key", re.compile(r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----"), "[REDACTED]"),
-    ("credential-url", re.compile(r"(https?://)[^/@\s:]+:[^/@\s]+@"), r"\1[REDACTED]@"),
-    ("secret-assignment", re.compile(r"(?i)((?:token|secret|password|passwd|api[_-]?key|private[_-]?key|client[_-]?secret)\s*[:=]\s*)['\"]?[^\s,;'\"]+"), r"\1[REDACTED]"),
-    ("signed-url-parameter", re.compile(r"(?i)([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|sig|signature|access_token|token|key)=)[^&#\s]+"), r"\1[REDACTED]"),
+    ("credential-url", re.compile(r"(https?://)[^/@\\s:]+:[^/@\\s]+@"), r"\\1[REDACTED]@"),
+    ("secret-assignment", re.compile(r"(?i)((?:token|secret|password|passwd|api[_-]?key|private[_-]?key|client[_-]?secret)\\s*[:=]\\s*)['\\"]?[^\\s,;'\\"]+"), r"\\1[REDACTED]"),
+    ("signed-url-parameter", re.compile(r"(?i)([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|sig|signature|access_token|token|key)=)[^&#\\s]+"), r"\\1[REDACTED]"),
 )
 
 class RedactionError(ValueError):
@@ -139,10 +140,29 @@ def main() -> int:
     parser.add_argument("--max-input-bytes", type=int, default=2 * 1024 * 1024)
     args = parser.parse_args()
     try:
-        payload = json.load(sys.stdin)
-        safe, report = redact(payload, safe_mode=args.safe_mode, max_input_bytes=args.max_input_bytes)
+        if args.max_input_bytes < 1:
+            raise RedactionError("max-input-bytes must be positive")
+
+        # Bound acquisition and parsing, not just the later redaction traversal.
+        raw = sys.stdin.buffer.read(args.max_input_bytes + 1)
+        if len(raw) > args.max_input_bytes:
+            raise RedactionError("input exceeds configured redaction size limit; content omitted")
+        payload = json.loads(raw.decode("utf-8"))
+
+        # Only retain environment entries whose names indicate credentials.
+        # Values remain in memory for matching and are never included in reports.
+        environment = {
+            name: value for name, value in os.environ.items()
+            if SECRET_NAME.search(name) and isinstance(value, str) and len(value) >= 6
+        }
+        safe, report = redact(
+            payload,
+            environment=environment,
+            max_input_bytes=args.max_input_bytes,
+            safe_mode=args.safe_mode,
+        )
         print(json.dumps({"redacted": safe, "report": report}, indent=2, sort_keys=True))
-    except (json.JSONDecodeError, ValueError, TypeError):
+    except (json.JSONDecodeError, RedactionError, UnicodeDecodeError, ValueError, TypeError):
         # Do not echo malformed input or exception text; either may contain secrets.
         print('{"error":"input rejected without echoing source content"}', file=sys.stderr)
         return 2
