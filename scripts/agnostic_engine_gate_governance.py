@@ -46,13 +46,13 @@ def validate_profile(profile: Any) -> list[str]:
     owner = profile.get("owner")
     if not isinstance(owner, dict) or not _nonempty(owner.get("issue_ref")) or not re.fullmatch(r"#[1-9][0-9]*", owner.get("issue_ref", "")):
         errors.append("owner.issue_ref must identify the owning GitHub issue")
-    if profile.get("risk_class") not in RISK_CLASSES:
+    if not isinstance(profile.get("risk_class"), str) or profile.get("risk_class") not in RISK_CLASSES:
         errors.append("risk_class is missing or unsupported")
-    if profile.get("safety_class") not in SAFETY_CLASSES:
+    if not isinstance(profile.get("safety_class"), str) or profile.get("safety_class") not in SAFETY_CLASSES:
         errors.append("safety_class is missing or unsupported")
-    if profile.get("execution_boundary") not in EXECUTION_BOUNDARIES:
+    if not isinstance(profile.get("execution_boundary"), str) or profile.get("execution_boundary") not in EXECUTION_BOUNDARIES:
         errors.append("execution_boundary is missing or unsupported")
-    if profile.get("verification_boundary") not in VERIFICATION_BOUNDARIES:
+    if not isinstance(profile.get("verification_boundary"), str) or profile.get("verification_boundary") not in VERIFICATION_BOUNDARIES:
         errors.append("verification_boundary is missing or unsupported")
     for field in ("capabilities", "mutation_classes", "required_approvals", "provider_capabilities", "credential_classes", "dependencies"):
         _string_list(profile.get(field), field, errors)
@@ -95,7 +95,7 @@ def validate_profile(profile: Any) -> list[str]:
                     errors.append(f"{prefix}.{field} is required")
     mutation_classes = profile.get("mutation_classes")
     if isinstance(mutation_classes, list) and mutation_classes and profile.get("safety_class") in {"read_only", "plan_only"}:
-        if any(item not in {"none", "plan"} for item in mutation_classes):
+        if any(not isinstance(item, str) or item not in {"none", "plan"} for item in mutation_classes):
             errors.append("read_only/plan_only profiles cannot declare live mutation classes")
     if profile.get("execution_boundary") in {"read_only", "plan_only"} and profile.get("safety_class") in {"controlled_write", "live_mutation"}:
         errors.append("execution_boundary conflicts with the declared safety_class")
@@ -157,7 +157,7 @@ def evaluate_evidence(profile: Any, evidence_doc: Any) -> dict[str, Any]:
             continue
         item = items[0]
         status = item.get("status")
-        if status not in EVIDENCE_STATES:
+        if not isinstance(status, str) or status not in EVIDENCE_STATES:
             status = "unsupported"
         if item.get("source_revision") != source_revision or not _nonempty(item.get("observed_at")):
             status = "stale"
