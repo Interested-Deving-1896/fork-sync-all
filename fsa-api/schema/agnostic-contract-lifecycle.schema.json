@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.openos-project.example/uaapi/agnostic-contract-lifecycle/1.0.0",
+  "$id": "urn:uaapi:agnostic-contract-lifecycle:1.0.0",
   "title": "Agnostic Contract Lifecycle",
   "description": "Provider-neutral, contract-only data model for contract specifications, contracting proposals, contracted obligations and contractor parties. This schema does not grant platform authorization.",
   "oneOf": [
@@ -200,7 +200,6 @@
         },
         {
           "type": "object",
-          "additionalProperties": false,
           "required": [
             "kind",
             "contract_id",
@@ -260,7 +259,8 @@
                 "withdrawn"
               ]
             }
-          }
+          },
+          "unevaluatedProperties": false
         }
       ]
     },
@@ -271,7 +271,6 @@
         },
         {
           "type": "object",
-          "additionalProperties": false,
           "required": [
             "kind",
             "contract_id",
@@ -350,7 +349,8 @@
               "type": "integer",
               "minimum": 1
             }
-          }
+          },
+          "unevaluatedProperties": false
         }
       ]
     },
@@ -361,7 +361,6 @@
         },
         {
           "type": "object",
-          "additionalProperties": false,
           "required": [
             "kind",
             "contract_id",
@@ -444,7 +443,8 @@
               },
               "maxItems": 5000
             }
-          }
+          },
+          "unevaluatedProperties": false
         }
       ]
     },
@@ -455,7 +455,6 @@
         },
         {
           "type": "object",
-          "additionalProperties": false,
           "required": [
             "kind",
             "subject_id",
@@ -536,7 +535,8 @@
             "identity_evidence": {
               "$ref": "#/$defs/evidenceRef"
             }
-          }
+          },
+          "unevaluatedProperties": false
         }
       ]
     }
