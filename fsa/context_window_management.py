@@ -19,12 +19,16 @@ class ContextItem:
     category: str = "detail"
 
     def __post_init__(self) -> None:
-        if not self.item_id.strip():
+        if not isinstance(self.item_id, str) or not self.item_id.strip():
             raise ValueError("item_id must be non-empty")
-        if isinstance(self.token_cost, bool) or self.token_cost < 0:
+        if isinstance(self.token_cost, bool) or not isinstance(self.token_cost, int) or self.token_cost < 0:
             raise ValueError("token_cost must be a non-negative integer")
-        if isinstance(self.priority, bool) or self.priority < 0:
+        if isinstance(self.priority, bool) or not isinstance(self.priority, int) or self.priority < 0:
             raise ValueError("priority must be a non-negative integer")
+        if not isinstance(self.required, bool):
+            raise ValueError("required must be a boolean")
+        if not isinstance(self.category, str) or not self.category.strip():
+            raise ValueError("category must be a non-empty string")
 
 
 def plan_context(
@@ -45,12 +49,11 @@ def plan_context(
                         ("fixed_overhead", fixed_overhead)):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{name} must be a non-negative integer")
-    if reserved_output + fixed_overhead > declared_capacity:
-        usable = 0
-    else:
-        usable = declared_capacity - reserved_output - fixed_overhead
+    usable = max(0, declared_capacity - reserved_output - fixed_overhead)
 
     rows = list(items)
+    if any(not isinstance(item, ContextItem) for item in rows):
+        raise ValueError("items must contain ContextItem values")
     ids = [item.item_id for item in rows]
     if len(ids) != len(set(ids)):
         raise ValueError("item_id values must be unique")
