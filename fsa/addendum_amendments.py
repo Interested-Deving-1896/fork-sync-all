@@ -29,9 +29,9 @@ def create_change(
 ) -> dict[str, Any]:
     """Create a proposal without changing the authoritative source.
 
-    Addenda preserve original content and append a supplement. Amendments
-    propose replacement content against a pinned source revision. Both retain
-    a complete unified diff and content digests.
+    An addendum appends supplemental text to the pinned source; an amendment
+    proposes replacement content. Both preserve source/proposal/result digests
+    and a deterministic unified diff.
     """
     if change_type not in {"addendum", "amendment"}:
         raise ValueError("change_type must be addendum or amendment")
@@ -45,21 +45,32 @@ def create_change(
         raise ValueError("original_text and proposed_text must be strings")
     if not proposed_text.strip():
         raise ValueError("proposed_text must be non-empty")
-    if not affected_sections or any(not s.strip() for s in affected_sections):
+    if (not isinstance(affected_sections, list) or not affected_sections
+            or any(not isinstance(s, str) or not s.strip() for s in affected_sections)):
         raise ValueError("at least one affected section is required")
 
-    old_lines = original_text.splitlines(keepends=True)
-    new_lines = proposed_text.splitlines(keepends=True)
+    if change_type == "addendum":
+        separator = "" if not original_text or original_text.endswith("\n") else "\n"
+        result_text = original_text + separator + proposed_text
+        if not result_text.endswith("\n"):
+            result_text += "\n"
+    else:
+        result_text = proposed_text
+
     diff = "".join(difflib.unified_diff(
-        old_lines, new_lines, fromfile=f"{source_id}@{source_revision}",
-        tofile=f"{source_id}@proposal:{change_id}"
+        original_text.splitlines(keepends=True),
+        result_text.splitlines(keepends=True),
+        fromfile=f"{source_id}@{source_revision}",
+        tofile=f"{source_id}@proposal:{change_id}",
     ))
     conflicts = []
     for record in prior_records or []:
-        if (record.get("source_id") == source_id
-                and record.get("source_revision") == source_revision
+        prior_source_id = record.get("source_id", record.get("source", {}).get("source_id"))
+        prior_revision = record.get("source_revision", record.get("source", {}).get("revision"))
+        prior_sections = record.get("affected_sections", record.get("proposal", {}).get("affected_sections", []))
+        if (prior_source_id == source_id and prior_revision == source_revision
                 and record.get("state") in {"proposed", "in_review", "approved", "adopted"}
-                and set(record.get("affected_sections", [])) & set(affected_sections)
+                and set(prior_sections) & set(affected_sections)
                 and record.get("change_id") != change_id):
             conflicts.append(record.get("change_id"))
 
@@ -70,6 +81,7 @@ def create_change(
         "source": {"source_id": source_id, "revision": source_revision,
                    "original_sha256": _digest(original_text)},
         "proposal": {"text": proposed_text, "sha256": _digest(proposed_text),
+                     "result_sha256": _digest(result_text),
                      "reason": reason, "author": author,
                      "affected_sections": sorted(set(affected_sections))},
         "diff": diff,
@@ -80,6 +92,7 @@ def create_change(
             "source_revision": source_revision,
             "original_sha256": _digest(original_text),
             "proposal_sha256": _digest(proposed_text),
+            "result_sha256": _digest(result_text),
         }],
         "authorization": "not_evaluated",
         "source_mutation": "none",
@@ -100,7 +113,8 @@ def transition_change(record: dict[str, Any], *, new_state: str,
     current = record.get("state")
     if new_state not in allowed.get(current, set()):
         raise ValueError(f"invalid transition: {current} -> {new_state}")
-    if not actor.strip() or not evidence_ref.strip():
+    if (not isinstance(actor, str) or not actor.strip()
+            or not isinstance(evidence_ref, str) or not evidence_ref.strip()):
         raise ValueError("actor and evidence_ref are required")
     updated = dict(record)
     updated["history"] = list(record.get("history", [])) + [{
