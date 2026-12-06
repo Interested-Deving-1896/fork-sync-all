@@ -88,3 +88,22 @@ def test_volatile_acceptance_does_not_override_durable_requirement():
         assert "cannot override" in str(exc)
     else:
         raise AssertionError("conflicting durability policy was accepted")
+
+
+def test_disabled_chain_exposes_only_selected_tier():
+    data = copy.deepcopy(FIXTURE)
+    data["policy"]["transition_policy"]["chain_enabled"] = False
+    result = MODULE.evaluate(data)
+    assert result["selected_profile_ref"] == "ram:fixture@r1"
+    assert result["eligible_chain"] == ["ram:fixture@r1"]
+
+
+def test_implicit_data_movement_policy_is_rejected():
+    data = copy.deepcopy(FIXTURE)
+    data["policy"]["transition_policy"]["data_movement"] = "automatic"
+    try:
+        MODULE.evaluate(data)
+    except MODULE.SelectionError as exc:
+        assert "implicit data movement" in str(exc)
+    else:
+        raise AssertionError("implicit data movement policy was accepted")
