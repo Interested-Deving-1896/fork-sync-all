@@ -2,19 +2,31 @@
   "schema_version": "1.0.0",
   "engine_id": "agnostic-fixture-backed-fsa-integration",
   "enabled": false,
-  "state": "blocked_pending_immutable_upstream_pin",
+  "state": "offline_fixture_validation_ready",
   "mode": "offline_fixture_only",
   "upstream": {
     "repository": "Interested-Deving-1896/unified-agnostic-api",
     "contract_id": "urn:uaapi:agnostic-contract-lifecycle:1.0.0",
-    "source_revision": null,
+    "source_revision": "a4421432acdfdd78437d3c5c862bf6f7229a46df",
     "schema_path": "contracts/agnostic-contract-lifecycle.schema.json",
-    "schema_sha256": null,
+    "schema_sha256": "5c19fc10c26c4d41b2f44a5f057b49862115002ef618e64f1e4fc6334bf16bc7",
     "validator_path": "lib/agnostic_contract_lifecycle.py",
     "validator": "validate_lifecycle"
   },
-  "fixtures": {"path": "fsa-api/fixtures/uaapi/agnostic-contract-lifecycle", "digest_algorithm": "sha256"},
-  "controls": {"network": false, "credentials": false, "provider_reads": false, "provider_writes": false, "external_routes": false, "workflow_dispatch": false, "production_activation": false, "authorization_bypass": false},
+  "fixtures": {
+    "path": "fsa-api/fixtures/uaapi/agnostic-contract-lifecycle",
+    "digest_algorithm": "sha256"
+  },
+  "controls": {
+    "network": false,
+    "credentials": false,
+    "provider_reads": false,
+    "provider_writes": false,
+    "external_routes": false,
+    "workflow_dispatch": false,
+    "production_activation": false,
+    "authorization_bypass": false
+  },
   "authorization_authority": "existing_global_authorization_gate",
   "registry_authority": "existing_engine_registry_1168",
   "workflow_binding_authority": "existing_workflow_binding_1175"
