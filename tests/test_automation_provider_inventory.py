@@ -1,0 +1,83 @@
+import importlib.util
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "automation-provider-inventory.py"
+SPEC = importlib.util.spec_from_file_location("automation_provider_inventory", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+
+
+class ProviderInventoryTests(unittest.TestCase):
+    @patch.object(MODULE, "github_tree")
+    @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
+    def test_github_inventory_records_revision_and_only_automation_paths(self, _projects, tree):
+        tree.return_value = (
+            "a" * 40,
+            [
+                {"path": ".github/workflows/ci.yml", "sha": "b" * 40, "type": "blob", "mode": "100644"},
+                {"path": "README.md", "sha": "c" * 40, "type": "blob", "mode": "100644"},
+                {"path": ".github/actions/build/action.yml", "sha": "d" * 40, "type": "blob", "mode": "100644"},
+                {"path": ".gitlab-ci.yml", "sha": "e" * 40, "type": "blob", "mode": "100644"},
+            ],
+            False,
+        )
+        result = MODULE.inventory("github", "sample")
+        self.assertEqual(result["coverage"], "complete-for-visible-repositories")
+        repo = result["repositories"][0]
+        self.assertEqual(repo["revision"], "a" * 40)
+        self.assertEqual([x["path"] for x in repo["automation_paths"]], [
+            ".github/workflows/ci.yml", ".gitlab-ci.yml"
+        ])
+        self.assertTrue(result["safety"]["read_only"])
+        self.assertFalse(result["safety"]["provider_writes"])
+        self.assertFalse(result["safety"]["file_contents_fetched"])
+
+    @patch.object(MODULE, "gitlab_tree")
+    @patch.object(MODULE, "project_coordinates", return_value=["group/subgroup/project"])
+    def test_gitlab_inventory_records_nested_project(self, _projects, tree):
+        tree.return_value = (
+            "f" * 40,
+            [{"path": ".gitlab-ci.yml", "id": "blob-id", "type": "blob", "mode": "100644"}],
+            False,
+        )
+        result = MODULE.inventory("gitlab", "group", include_subgroups=True)
+        self.assertEqual(result["repositories"][0]["repository"], "group/subgroup/project")
+        self.assertEqual(result["repositories"][0]["automation_paths"][0]["path"], ".gitlab-ci.yml")
+        self.assertTrue(result["scope"]["include_subgroups"])
+
+    @patch.object(MODULE, "github_tree")
+    @patch.object(MODULE, "project_coordinates", return_value=["a/r1", "a/r2"])
+    def test_project_limit_marks_partial_coverage(self, _projects, tree):
+        tree.return_value = ("1" * 40, [], False)
+        result = MODULE.inventory("github", "a", max_projects=1)
+        self.assertEqual(len(result["repositories"]), 1)
+        self.assertEqual(result["scope"]["repository_count_discovered"], 2)
+        self.assertEqual(result["coverage"], "partial")
+
+    @patch.object(MODULE, "github_tree", side_effect=MODULE.ProviderError("permission denied"))
+    @patch.object(MODULE, "project_coordinates", return_value=["a/private"])
+    def test_inaccessible_repository_is_explicit(self, _projects, _tree):
+        result = MODULE.inventory("github", "a")
+        self.assertEqual(result["coverage"], "partial")
+        self.assertEqual(result["failures"][0]["status"], "inaccessible-or-unverified")
+        self.assertNotIn("secret", str(result["failures"]).lower())
+
+    def test_unsupported_platform_fails_closed(self):
+        with self.assertRaises(MODULE.ProviderError):
+            MODULE.inventory("gitea", "sample")
+
+    def test_adapter_call_rejects_write_functions(self):
+        with self.assertRaises(MODULE.ProviderError):
+            MODULE.adapter_call("github", "", "pa_create_repo", "sample", "repo")
+
+    def test_api_base_respects_provider_host(self):
+        self.assertEqual(MODULE.api_base("github", ""), "https://api.github.com")
+        self.assertEqual(MODULE.api_base("github", "https://ghe.example"), "https://ghe.example/api/v3")
+        self.assertEqual(MODULE.api_base("gitlab", "https://gitlab.example/"), "https://gitlab.example/api/v4")
+
+
+if __name__ == "__main__":
+    unittest.main()
