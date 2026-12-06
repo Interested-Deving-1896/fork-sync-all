@@ -8,54 +8,85 @@ came from, what consumes it, and what can be ported without silently changing
 semantics. It is not a second workflow dispatcher, scheduler, runner manager,
 engine registry, repository store, artifact store, or authorization authority.
 
-The first implementation slice is intentionally local and read-only:
+## Local worktree inventory
+
+The offline scanner reads checked-in files only:
 
 ```bash
 python3 scripts/automation-asset-inventory.py
 python3 scripts/automation-asset-inventory.py --root /path/to/checkout --output inventory.json
 ```
 
-The scanner reads checked-in files only. It recognizes:
+It recognizes GitHub Actions workflows, workflow templates, local action
+implementations, the root GitLab CI pipeline, and static GitHub `uses:` /
+GitLab `include:` references. It emits SHA-256 digests, deterministic asset
+IDs, consumer edges, immutable-SHA pin detection, and safe configuration
+reference names. Secret values are never collected.
 
-- GitHub Actions workflow files in `.github/workflows/`;
-- GitHub workflow templates in `.github/workflow-templates/`;
-- local GitHub Action implementations (`action.yml` / `action.yaml`);
-- the root `.gitlab-ci.yml` pipeline definition;
-- static GitHub `uses:` and GitLab `include:` consumer references.
+## Remote provider source-path inventory
 
-It emits a versioned JSON inventory with SHA-256 content digests, deterministic
-asset IDs, local consumer edges, immutable-SHA pin detection, and safe
-configuration-reference names. Secret values are never collected. GitLab shell
-variable names are reported as unclassified because a local YAML file cannot
-prove whether a CI variable is protected or secret.
+A second read-only stage now enumerates visible repositories and their
+automation source paths through the existing `scripts/includes/platform-adapter.sh`
+GET/list functions. It does not introduce another connector.
+
+GitHub:
+
+```bash
+PLATFORM_TOKEN="$GITHUB_READ_TOKEN" python3 scripts/automation-provider-inventory.py \
+  --platform github --namespace Interested-Deving-1896 --max-projects 100
+```
+
+GitLab group and subgroup inventory:
+
+```bash
+PLATFORM_TOKEN="$GITLAB_READ_TOKEN" python3 scripts/automation-provider-inventory.py \
+  --platform gitlab --namespace openos-project --include-subgroups --max-projects 100
+```
+
+The platform adapter also accepts its existing `GH_TOKEN` / `GITLAB_TOKEN`
+environment fallbacks. Tokens must be supplied through the caller's secure
+environment; never put them in command arguments, inventory output, issue
+comments, or logs. For a self-hosted instance, pass `--host` with its base
+URL. The command only invokes the adapter's `pa_api_get` and
+`pa_list_project_coordinates` functions.
+
+This stage pins each repository observation to the default branch's commit,
+records matching source paths and provider object IDs, and reports repository
+permission failures, provider tree truncation, and configured limits as
+partial coverage. It does not fetch file contents, execute workflows, inspect
+Marketplace listings, query run history, or make any provider writes.
+GitHub and GitLab are currently implemented. Gitea, Forgejo, and Codeberg
+remain explicitly unsupported by this inventory command despite being known
+platforms in the shared adapter; they must not be counted as covered.
+
+The provider inventory schema is
+`schema/automation-provider-inventory.schema.json`. The local inventory
+schema is `schema/automation-asset-manifest.schema.json`. These are separate
+evidence shapes: provider path discovery is not yet the full canonical asset
+catalog, provenance graph, or consumer graph.
 
 ## Provenance rules
 
 Every local asset starts as `unknown-or-unverified`. A file's presence in an
 FSA-controlled checkout is not evidence that FSA authored, generated, imported,
-or adapted it. The scanner deliberately does not infer author, origin, license,
-upstream lineage, creation time, or commit revision. Those classifications
-require commit, generator, import, fork, or attribution evidence from the
-canonical provenance contracts.
+or adapted it. Author, origin, license, upstream lineage, creation time, and
+revision require independent commit, generator, import, fork, or attribution
+evidence.
 
 ## Consumer graph semantics
 
 A consumer edge represents a declared/static reference found in source. It does
 not prove that a workflow or pipeline ran, succeeded, or behaved correctly.
-Remote references are not resolved by this offline scanner. Full provider/store
-coverage, Marketplace listings, observed runs, and artifacts require the
-existing provider adapters and operation/evidence contracts.
-
-Local references are marked resolved only when the referenced local asset is
-present in the scanned checkout. External and unresolved references remain
-explicit rather than being guessed.
+Remote references are not resolved by the offline scanner. Local references
+are marked resolved only when the referenced local asset is present in the
+scanned checkout.
 
 ## Boundaries and next integrations
 
-- Reuse the provider adapters and contracts owned by the existing FSA
+- Reuse the provider adapters and contracts owned by existing FSA
   interoperability work; do not create another forge connector.
 - Register the engine only through the canonical #1168 engine manifest and
-  bind its operator entrypoints only through #1175.
+  bind operator entrypoints only through #1175.
 - Keep dispatch under #1136, authorization under #1011, runner placement under
   #1163, store federation under #1216, and operation/evidence correlation under
   #1237/#1248.
@@ -63,35 +94,34 @@ explicit rather than being guessed.
   duplicating that capability.
 - Keep the automation-asset catalog distinct from the current
   [GitHub-Store](https://github.com/Interested-Deving-1896/GitHub-Store)
-  application. Its public README describes a free/open-source app store for
-  installable GitHub release assets (for example APK, EXE, DMG, DEB, RPM, and
-  AppImage packages), not an Actions Marketplace or pipeline registry. Its
-  current app import/export code handles tracked installed-app repository
-  metadata, not workflow or pipeline definitions. A future integration, if
-  separately agreed, should project compatible release/package metadata and
-  verified evidence into the app store; it must not treat Actions or pipelines
-  as installable packages.
-- The previously proposed sponsorship tiers, paid entitlements, listing
-  webhooks, and store-side commercial policy are not verified as existing
-  GitHub-Store capabilities and are not assumed by this engine.
+  application. Its public README describes an app store for installable GitHub
+  release assets, not an Actions Marketplace or pipeline registry. Its current
+  app import/export code handles tracked installed-app repository metadata,
+  not workflow or pipeline definitions. A future integration, if separately
+  agreed, should project compatible release/package metadata and verified
+  evidence into the app store; it must not treat Actions or pipelines as
+  installable packages.
+- Previously proposed sponsorship tiers, paid entitlements, listing webhooks,
+  and store-side commercial policy are not verified as existing GitHub-Store
+  capabilities and are not assumed by this engine.
 - BDFS remains the owner of runtime, filesystem, package, and artifact payload
   semantics. Workflow run artifacts are evidence/output references, not
   automatically promoted into source assets or a durable blob store.
 
-No remote API calls, Marketplace requests, workflow dispatches, imported
-automation execution, provider writes, imports/exports, secret access, or
-cross-repository propagation occur in this slice.
-
 ## Known limitations
 
-- Only the local worktree is scanned; this is not an organization-wide or
-  cross-forge inventory.
-- The source revision is `null` unless a future adapter supplies verified
-  commit/tree evidence.
-- Provenance is unknown until independent evidence is joined.
-- Remote action/workflow references are recorded but not fetched or resolved.
+- Provider inventory covers only repositories visible to the supplied token.
+- GitHub and GitLab only; Gitea, Forgejo, and Codeberg are not implemented by
+  this command yet.
+- GitHub recursive tree truncation, configured repository/file limits,
+  inaccessible projects, and bounded GitLab pagination are explicit partial
+  coverage, not silently treated as complete.
+- The remote stage inventories paths and object IDs, not file contents or
+  Marketplace records; it does not prove observed use or execution.
+- Provenance remains unknown until independent evidence is joined.
 - Provider-specific portability and lossless import/export are not yet
   implemented. YAML parsing alone is not semantic compatibility.
-- Workflow run history, artifacts, marketplace records, licenses, attestations,
-  vulnerabilities, runner capabilities, and protected variable scopes are not
-  inferred.
+- Workflow run history, artifacts, licenses, attestations, vulnerabilities,
+  runner capabilities, and protected variable scopes are not inferred.
+- No workflow dispatch, imported automation execution, provider writes,
+  import/export mutation, secret access, or cross-repository propagation.
