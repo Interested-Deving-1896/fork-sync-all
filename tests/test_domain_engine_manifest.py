@@ -173,6 +173,6 @@ def test_schema_declares_non_empty_capability_engine_reference_strings():
 
 def test_whitespace_only_owner_and_contract_version_are_rejected():
     bad_owner = MODULE.validate_manifest(manifest(engine(owner="   ")))
-    bad_version = MODULE.validate_manifest(manifest(engine(contract_version="\\t\\n")))
+    bad_version = MODULE.validate_manifest(manifest(engine(contract_version=" ")))
     assert any(".owner is required" in error for error in bad_owner)
     assert any(".contract_version is required" in error for error in bad_version)
