@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA GitHub App Permission and Token Metadata Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "app_id", "installation_id", "account", "repository_selection", "repositories", "permissions", "events", "features", "credential_refs"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "app_id": {"type": "integer", "minimum": 1},
+    "installation_id": {"type": "integer", "minimum": 1},
+    "account": {"type": "string", "minLength": 1},
+    "repository_selection": {"enum": ["selected", "all"]},
+    "repositories": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"}},
+    "permissions": {"type": "object", "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"}, "additionalProperties": {"enum": ["none", "read", "write"]}},
+    "events": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"}},
+    "features": {
+      "type": "object", "additionalProperties": false,
+      "required": ["oauth", "device_flow", "webhook"],
+      "properties": {"oauth": {"type": "boolean"}, "device_flow": {"type": "boolean"}, "webhook": {"type": "boolean"}}
+    },
+    "credential_refs": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["credential_ref", "kind", "status"],
+        "properties": {
+          "credential_ref": {"type": "string", "maxLength": 256, "pattern": "^(?:ref:[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}|secret://[A-Za-z0-9][A-Za-z0-9._/-]{0,127})$"},
+          "kind": {"enum": ["app_private_key", "installation_token", "oauth_token", "webhook_secret", "unknown"]},
+          "status": {"enum": ["present", "missing", "unknown", "expired"]}
+        }
+      }
+    }
+  }
+}
