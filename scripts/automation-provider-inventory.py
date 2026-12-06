@@ -426,6 +426,12 @@ def inventory(platform: str, namespace: str, host: str = "",
                         platform, host, project, item["path"], revision
                     )
                     any_contents_fetched = True
+                    if len(source_text.encode("utf-8")) > MAX_SOURCE_FILE_BYTES:
+                        content_errors.append({
+                            "path": item["path"],
+                            "code": "source_too_large",
+                        })
+                        continue
                     document = yaml.safe_load(source_text)
                     parsed_count += 1
                     if item["path"].startswith((".github/", ".gitea/", ".forgejo/")):
