@@ -1,0 +1,64 @@
+{
+  "profile_schema_version": 1,
+  "profile_id": "agnostic-contracting",
+  "engine_id": "agnostic-contract-lifecycle",
+  "owner": {
+    "issue_ref": "#1433"
+  },
+  "risk_class": "moderate",
+  "safety_class": "plan_only",
+  "capabilities": [
+    "contracting.proposal-schema-validation",
+    "contracting.acceptance-record-validation",
+    "contracting.replay-detection"
+  ],
+  "mutation_classes": [
+    "none",
+    "plan"
+  ],
+  "required_approvals": [],
+  "required_evidence": [
+    {
+      "id": "uaapi-canonical-contract",
+      "owner_issue": "#33",
+      "verification_method": "exact UAAPI commit and canonical schema SHA-256 read-back",
+      "required": true
+    },
+    {
+      "id": "fsa-consumer-conformance",
+      "owner_issue": "#1433",
+      "verification_method": "offline lifecycle fixtures bound to the pinned UAAPI contract",
+      "required": true
+    },
+    {
+      "id": "global-policy-evaluation",
+      "owner_issue": "#1254",
+      "verification_method": "default-deny policy evaluation bound to actor, tenant, target, operation, mutation class and plan digest",
+      "required": true
+    },
+    {
+      "id": "operation-identity",
+      "owner_issue": "#1237",
+      "verification_method": "exact operation identity, source revision, expiry and replay/idempotency evidence",
+      "required": true
+    },
+    {
+      "id": "writer-boundary-coverage",
+      "owner_issue": "#1352",
+      "verification_method": "final writer-boundary recheck and negative bypass evidence",
+      "required": true
+    }
+  ],
+  "provider_capabilities": [],
+  "credential_classes": [],
+  "workflow_bindings": [],
+  "execution_boundary": "plan_only",
+  "verification_boundary": "independent_audit",
+  "dependencies": [
+    "global-authorization-gate",
+    "uaapi-agnostic-contract-lifecycle",
+    "operation-identity",
+    "writer-boundary-assurance"
+  ],
+  "recovery_behavior": "No live negotiation, acceptance, identity verification or provider mutation is performed. Missing or stale evidence blocks the affected capability; recover only through refreshed owner-verified evidence and a new gate evaluation."
+}

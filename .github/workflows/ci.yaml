@@ -40,7 +40,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
 
       - name: Run tests
-        run: ./tests/run-tests.sh
+        run: bash ./tests/run-tests.sh
 
   validate:
     name: Profile Validation
@@ -49,4 +49,4 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
 
       - name: Validate profiles
-        run: ./profiles/validate.sh
+        run: bash ./profiles/validate.sh
