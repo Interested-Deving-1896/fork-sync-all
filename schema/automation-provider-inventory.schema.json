@@ -8,7 +8,7 @@
   "properties": {
     "schema_version": {"const": "1.0"},
     "inventory_kind": {"const": "provider-automation-source-path-inventory"},
-    "provider": {"enum": ["github", "gitlab"]},
+    "provider": {"enum": ["github", "gitlab", "gitea", "forgejo", "codeberg"]},
     "namespace": {"type": "string", "minLength": 1},
     "scope": {
       "type": "object",
@@ -30,7 +30,7 @@
         "additionalProperties": false,
         "required": ["provider", "namespace", "repository", "revision", "revision_kind", "automation_paths", "coverage"],
         "properties": {
-          "provider": {"enum": ["github", "gitlab"]},
+          "provider": {"enum": ["github", "gitlab", "gitea", "forgejo", "codeberg"]},
           "namespace": {"type": "string"},
           "repository": {"type": "string"},
           "revision": {"type": "string", "minLength": 1},
