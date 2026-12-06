@@ -65,6 +65,37 @@ schema is `schema/automation-asset-manifest.schema.json`. These are separate
 evidence shapes: provider path discovery is not yet the full canonical asset
 catalog, provenance graph, or consumer graph.
 
+
+## Portability and import/export dry-run assessment
+
+The first portability planner is deliberately conservative and never writes to a
+provider. It parses one local source file, computes its SHA-256 digest, detects
+semantic feature categories without serializing YAML values, and emits a
+versioned plan:
+
+```bash
+python3 scripts/automation-portability-plan.py \
+  --source-file .github/workflows/ci.yml \
+  --source-provider github_actions \
+  --target-provider gitlab_ci \
+  --asset-kind pipeline
+```
+
+Same-provider plans are classified `lossless` only as byte-preserving native
+exports; no import/export mutation is performed. Cross-provider pipeline plans
+remain `blocked` until semantic equivalence and explicit feature mappings are
+proven. Action implementations, reusable workflows, and workflow templates
+without a native target equivalent are `unsupported`. The planner reports
+feature categories such as permissions, triggers, concurrency, environment
+protection, matrix/parallelism, caches, artifacts, runner selection, secrets,
+variables, reusable contracts, and deployment semantics. It does not echo
+source YAML values or secret literals.
+
+The planner rejects source paths outside the selected repository root and
+symlink traversal. Its schema is
+`schema/automation-portability-plan.schema.json`. The output is a non-executable
+assessment, not an authorization token or provider write plan.
+
 ## Provenance rules
 
 Every local asset starts as `unknown-or-unverified`. A file's presence in an
