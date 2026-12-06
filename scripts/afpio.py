@@ -133,6 +133,54 @@ def normalize(record: Any) -> dict[str, Any]:
     }
 
 
+ALLOWED_OUTPUT_STATES = {"generated", "transformed", "partial", "failed"}
+OUTPUT_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{7,199}")
+
+
+def build_output(input_result: dict[str, Any], output_id: str, content_type: str,
+                 payload: Any, status: str = "generated") -> dict[str, Any]:
+    """Build a deterministic local output envelope; it never publishes or delivers."""
+    if not isinstance(input_result, dict) or not isinstance(input_result.get("input_id"), str):
+        raise ValueError("a normalized input result with input_id is required")
+    if not OUTPUT_ID.fullmatch(output_id):
+        raise ValueError("output_id must be a safe 8-200 character identifier")
+    if not isinstance(content_type, str) or not content_type.strip() or len(content_type) > 160:
+        raise ValueError("content_type must be a non-empty string of at most 160 characters")
+    if status not in ALLOWED_OUTPUT_STATES:
+        raise ValueError("offline output status must be generated, transformed, partial, or failed")
+    check_bounds(payload)
+    safe_payload, redacted = redact(payload)
+    digest = hashlib.sha256(canonical_json(safe_payload).encode("utf-8")).hexdigest()
+    warnings = []
+    if redacted:
+        warnings.append("secret-like object keys were omitted from the output payload")
+    if input_result.get("trust") != "verified":
+        warnings.append("source input was not independently verified")
+    return {
+        "schema_version": "1.0",
+        "output_id": output_id,
+        "content_type": content_type,
+        "status": status,
+        "payload": safe_payload,
+        "payload_sha256": digest,
+        "input_refs": [input_result["input_id"]],
+        "correlation_id": input_result.get("correlation_id"),
+        "idempotency_key": input_result.get("idempotency_key"),
+        "warnings": warnings,
+        "delivery": {
+            "attempted": False,
+            "delivered": False,
+            "receipt_ref": None
+        },
+        "execution": {
+            "network_accessed": False,
+            "external_delivery": False,
+            "mutation_enabled": False,
+            "payload_executed": False
+        }
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="Path to an AFPIO JSON input envelope")
