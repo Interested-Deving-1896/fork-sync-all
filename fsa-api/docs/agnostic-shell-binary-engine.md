@@ -239,3 +239,24 @@ This is a readiness specification only. It does not add a route, workflow,
 builder, artifact writer or enablement switch. FSA remains disabled-by-default
 and contract-only until implementation, isolation evidence, conformance tests
 and separate authorization are all reviewed.
+
+
+## Build-result and evidence contract (v1.0)
+
+FSA vendors the UAAPI companion result schema at
+`fsa-api/schema/agnostic-shell-binary-result.schema.json`. The declaration
+references it as a contract only; no builder, route, artifact writer or
+activation control is introduced.
+
+The result distinguishes validation failure, unsupported target, policy
+denial, unavailable toolchain, isolation failure, build failure and
+evidence-generation failure. A future successful result must bind request and
+source digests to the target, pinned compiler/container identity, artifact
+digest, runtime dependencies, provenance digest, SBOM digest and reproducibility
+outcome. Failed results cannot claim an artifact.
+
+Artifact execution remains not performed and network access remains disabled.
+A successful build result would not authorize execution, installation,
+publication, upload or deployment. Any future state-changing writer remains
+subject to the existing Global Authorization Gate (#1011) and its owning
+writer; this result schema grants no permission.
