@@ -53,8 +53,13 @@ URL. The command only invokes the adapter's `pa_api_get` and
 This stage pins each repository observation to the default branch's commit,
 records matching source paths and provider object IDs, and reports repository
 permission failures, provider tree truncation, and configured limits as
-partial coverage. It does not fetch file contents, execute workflows, inspect
-Marketplace listings, query run history, or make any provider writes.
+partial coverage. It fetches only selected workflow/pipeline YAML files at
+that pinned commit, parses them in memory, and emits static consumer edges for
+GitHub/Gitea/Forgejo `uses:` references and GitLab `include:` references.
+It never serializes or persists source contents or secret values. Content
+parsing is bounded by `--max-content-files-per-project` (default 25) and a
+2 MiB per-file limit. It does not execute workflows, inspect Marketplace
+listings, query run history, or make any provider writes.
 GitHub, GitLab, Gitea, Forgejo, and Codeberg are supported through the
 existing shared adapter. Gitea and Forgejo require `--host`; Codeberg defaults
 to `https://codeberg.org`. Gitea/Forgejo/Codeberg inventory uses the shared
@@ -121,9 +126,12 @@ evidence.
 
 A consumer edge represents a declared/static reference found in source. It does
 not prove that a workflow or pipeline ran, succeeded, or behaved correctly.
-Remote references are not resolved by the offline scanner. Local references
-are marked resolved only when the referenced local asset is present in the
-scanned checkout.
+The local scanner resolves local references only against the scanned checkout.
+The remote provider scanner resolves local references only when the target is
+present in that repository's pinned automation-path inventory; unresolved
+local paths and external/provider-native references remain explicit. Remote
+workflow/pipeline YAML is parsed in memory only, and URL credentials/query
+material in references is redacted before output.
 
 ## Boundaries and next integrations
 
@@ -160,8 +168,9 @@ scanned checkout.
 - GitHub recursive tree truncation, configured repository/file limits,
   inaccessible projects, and bounded GitLab pagination are explicit partial
   coverage, not silently treated as complete.
-- The remote stage inventories paths and object IDs, not file contents or
-  Marketplace records; it does not prove observed use or execution.
+- The remote stage parses selected workflow/pipeline source in memory to build
+  static consumer edges, but does not persist file contents or collect secret
+  values. It does not inspect Marketplace records or prove observed execution.
 - Provenance remains unknown until independent evidence is joined.
 - Provider-specific portability and lossless import/export are not yet
   implemented. YAML parsing alone is not semantic compatibility.
