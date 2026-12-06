@@ -355,7 +355,8 @@ pa_read_project_file() {
   encoded_ref=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe=''))" "$ref")
   case "$PA_PLATFORM" in
     github|gitea|forgejo|codeberg)
-      url="${PA_API}/repos/${namespace}/${project}/contents/${path}?ref=${encoded_ref}"
+      encoded_path=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe='/'))" "$path")
+      url="${PA_API}/repos/${namespace}/${project}/contents/${encoded_path}?ref=${encoded_ref}"
       ;;
     gitlab)
       encoded_project=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe=''))" "${namespace}/${project}")
