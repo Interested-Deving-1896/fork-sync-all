@@ -161,6 +161,42 @@ class ProviderInventoryTests(unittest.TestCase):
         with self.assertRaises(MODULE.ProviderError):
             MODULE.verify_namespace("github", "", "missing-org")
 
+    @patch.object(MODULE, "read_project_file", return_value="jobs: {}\\n")
+    @patch.object(MODULE, "verify_namespace")
+    @patch.object(MODULE, "github_tree")
+    @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
+    def test_consumer_file_limit_marks_partial_coverage(self, _read, _verify, tree, _projects):
+        tree.return_value = (
+            "a" * 40,
+            [
+                {"path": ".github/workflows/a.yml", "sha": "1" * 40, "type": "blob", "mode": "100644"},
+                {"path": ".github/workflows/b.yml", "sha": "2" * 40, "type": "blob", "mode": "100644"},
+            ],
+            False,
+        )
+        result = MODULE.inventory("github", "sample", max_content_files_per_project=1)
+        repo = result["repositories"][0]
+        self.assertTrue(repo["content_coverage"]["limit_reached"])
+        self.assertEqual(repo["content_coverage"]["files_attempted"], 1)
+        self.assertEqual(result["coverage"], "partial")
+
+    @patch.object(MODULE, "read_project_file")
+    @patch.object(MODULE, "verify_namespace")
+    @patch.object(MODULE, "github_tree")
+    @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
+    def test_oversized_source_is_not_parsed(self, read_file, _verify, tree, _projects):
+        tree.return_value = (
+            "a" * 40,
+            [{"path": ".github/workflows/large.yml", "sha": "1" * 40, "type": "blob",
+              "mode": "100644", "size": MODULE.MAX_SOURCE_FILE_BYTES + 1}],
+            False,
+        )
+        result = MODULE.inventory("github", "sample")
+        read_file.assert_not_called()
+        repo = result["repositories"][0]
+        self.assertEqual(repo["content_errors"][0]["code"], "source_too_large")
+        self.assertEqual(result["coverage"], "partial")
+
     def test_provider_schema_declares_partial_coverage_and_no_writes(self):
         schema_path = Path(__file__).resolve().parents[1] / "schema" / "automation-provider-inventory.schema.json"
         schema = __import__("json").loads(schema_path.read_text(encoding="utf-8"))
