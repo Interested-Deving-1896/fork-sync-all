@@ -13,16 +13,16 @@ SECRET_NAME = re.compile(
     re.I,
 )
 PATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
-    ("authorization-header", re.compile(r"(?i)(authorization\\s*[:=]\\s*)(?:bearer|token|basic)\\s+[^\\s,;]+"), r"\\1[REDACTED]"),
+    ("authorization-header", re.compile(r"(?i)(authorization\s*[:=]\s*)(?:bearer|token|basic)\s+[^\s,;]+"), r"\1[REDACTED]"),
     ("github-token", re.compile(r"(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})"), "[REDACTED]"),
     ("gitlab-token", re.compile(r"glpat-[A-Za-z0-9_-]{12,}"), "[REDACTED]"),
     ("slack-token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "[REDACTED]"),
-    ("aws-access-key", re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"), "[REDACTED]"),
-    ("jwt", re.compile(r"\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b"), "[REDACTED]"),
+    ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED]"),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"), "[REDACTED]"),
     ("private-key", re.compile(r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----"), "[REDACTED]"),
-    ("credential-url", re.compile(r"(https?://)[^/@\\s:]+:[^/@\\s]+@"), r"\\1[REDACTED]@"),
-    ("secret-assignment", re.compile(r"(?i)((?:token|secret|password|passwd|api[_-]?key|private[_-]?key|client[_-]?secret)\\s*[:=]\\s*)['\\"]?[^\\s,;'\\"]+"), r"\\1[REDACTED]"),
-    ("signed-url-parameter", re.compile(r"(?i)([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|sig|signature|access_token|token|key)=)[^&#\\s]+"), r"\\1[REDACTED]"),
+    ("credential-url", re.compile(r"(https?://)[^/@\s:]+:[^/@\s]+@"), r"\1[REDACTED]@"),
+    ("secret-assignment", re.compile(r"(?i)((?:token|secret|password|passwd|api[_-]?key|private[_-]?key|client[_-]?secret)\s*[:=]\s*)['\"]?[^\s,;'"]+"), r"\1[REDACTED]"),
+    ("signed-url-parameter", re.compile(r"(?i)([?&](?:X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token|sig|signature|access_token|token|key)=)[^&#\s]+"), r"\1[REDACTED]"),
 )
 
 class RedactionError(ValueError):
