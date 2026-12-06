@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/unified-agnostic-api/blob/main/contracts/agnostic-shell-binary-result.schema.json",
+  "title": "Agnostic Shell Binary Engine Result",
+  "description": "Provider-neutral result and evidence contract for a future isolated shell packaging adapter. This schema does not authorize or implement builds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "engine",
+    "status",
+    "request_sha256",
+    "source_sha256",
+    "target",
+    "execution",
+    "network"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "engine": { "const": "agnostic-shell-binary" },
+    "status": {
+      "enum": [
+        "succeeded",
+        "validation_failed",
+        "unsupported_target",
+        "policy_denied",
+        "toolchain_unavailable",
+        "isolation_failed",
+        "build_failed",
+        "evidence_failed"
+      ]
+    },
+    "request_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "source_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "architecture"],
+      "properties": {
+        "platform": { "const": "linux-elf" },
+        "architecture": { "enum": ["x86_64", "aarch64", "i386", "riscv64"] },
+        "libc": { "enum": ["glibc", "musl", "unknown"] }
+      }
+    },
+    "execution": { "const": "not-performed" },
+    "network": { "const": "disabled" },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compiler", "version", "container_digest"],
+      "properties": {
+        "compiler": { "enum": ["gcc", "clang"] },
+        "version": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "container_digest": { "type": "string", "pattern": "^sha256:[a-fA-F0-9]{64}$" }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "format"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "format": { "const": "linux-elf" }
+      }
+    },
+    "runtime_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "kind": { "enum": ["interpreter", "runtime_library", "utility"] },
+          "version": { "type": "string", "maxLength": 128 }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_sha256", "provenance_sha256", "sbom_sha256", "reproducible"],
+      "properties": {
+        "artifact_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "provenance_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "sbom_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "reproducible": { "type": "boolean" }
+      }
+    },
+    "diagnostic": { "type": "string", "maxLength": 4096 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "succeeded" } }, "required": ["status"] },
+      "then": { "required": ["toolchain", "artifact", "runtime_dependencies", "evidence"] },
+      "else": {
+        "not": { "required": ["artifact"] }
+      }
+    }
+  ]
+}
