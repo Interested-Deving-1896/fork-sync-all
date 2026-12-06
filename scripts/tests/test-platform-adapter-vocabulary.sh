@@ -44,7 +44,7 @@ pa_api_get() {
       printf '[{"path_with_namespace":"group/subgroup/project-one"}]\n'
       ;;
     *'/projects/group%2Fsubgroup%2Fproject-one/repository/files/README.md?'*)
-      printf '{"content":"aGVsbG8K"}\n'
+      printf '{"content":"aGVsbG8K","encoding":"base64"}\n'
       ;;
     *'/projects/group%2Fsubgroup%2Fproject-one')
       printf '{"default_branch":"main"}\n'
@@ -59,6 +59,24 @@ pa_api_get() {
   "group/subgroup/project-one" ]]
 [[ "$(pa_project_default_branch group/subgroup project-one)" == "main" ]]
 [[ "$(pa_read_project_file group/subgroup project-one README.md)" == "hello" ]]
+
+pa_api_get() {
+  case "$1" in
+    *'/projects/group%2Fsubgroup%2Fproject-one')
+      printf '{"default_branch":"main"}\n'
+      ;;
+    *'/projects/group%2Fsubgroup%2Fproject-one/repository/files/README.md?'*)
+      printf '{"content":"","encoding":"none"}\n'
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+if pa_read_project_file group/subgroup project-one README.md >/dev/null 2>&1; then
+  echo "expected non-base64 or unavailable source content to fail closed" >&2
+  exit 1
+fi
 
 # A failed project-list API request must not be represented as a successful
 # empty inventory; callers need an explicit failure to mark coverage partial.
