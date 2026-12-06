@@ -17,8 +17,11 @@ as an expected set of provider-qualified source and mirror repository
 identities; no equality of refs or metadata is inferred from that manifest.
 
 Credential evidence contains only a non-secret `credential_ref`, health
-status, and check timestamp. The evaluator does not accept or need credential
-values and never rotates credentials.
+status, and check timestamp. References must match the strict `ref:<opaque-id>`
+or `secret://<path>` grammar; userinfo, query strings, fragments, bearer/JWT/PAT
+material, and private-key text are rejected before they can enter a report. The
+JSON Schema and evaluator enforce the same grammar. The evaluator does not
+accept or need credential values and never rotates credentials.
 
 ## Run
 
