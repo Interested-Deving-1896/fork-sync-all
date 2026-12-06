@@ -14,6 +14,19 @@ class FsaAgnosticShellBinaryContractTests(unittest.TestCase):
         for key in ("network", "execute_artifact", "install_artifact", "allow_obfuscation"):
             self.assertIs(policy[key]["const"], False)
 
+    def test_result_schema_preserves_status_and_evidence_invariants(self):
+        schema = json.loads((ROOT / "fsa-api/schema/agnostic-shell-binary-result.schema.json").read_text())
+        self.assertEqual(schema["properties"]["status"]["enum"], [
+            "succeeded", "validation_failed", "unsupported_target", "policy_denied",
+            "toolchain_unavailable", "isolation_failed", "build_failed", "evidence_failed"
+        ])
+        self.assertEqual(
+            set(schema["allOf"][0]["then"]["required"]),
+            {"toolchain", "artifact", "runtime_dependencies", "evidence"}
+        )
+        self.assertEqual(schema["properties"]["execution"]["const"], "not-performed")
+        self.assertEqual(schema["properties"]["network"]["const"], "disabled")
+
     def test_fsa_declaration_is_disabled_and_has_no_writers(self):
         config = (ROOT / "fsa-api/config/agnostic-shell-binary.yml").read_text()
         for expected in (
