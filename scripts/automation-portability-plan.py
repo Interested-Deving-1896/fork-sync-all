@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,11 +23,21 @@ class PlanError(RuntimeError):
 
 def safe_source(root: Path, source: Path) -> tuple[Path, str]:
     resolved_root = root.resolve()
-    resolved_source = (resolved_root / source).resolve() if not source.is_absolute() else source.resolve()
+    candidate = (resolved_root / source) if not source.is_absolute() else source
+    try:
+        relative_candidate = candidate.absolute().relative_to(resolved_root)
+    except ValueError as exc:
+        raise PlanError("source file must be inside the selected repository root") from exc
+    current = resolved_root
+    for part in relative_candidate.parts:
+        current = current / part
+        if current.is_symlink():
+            raise PlanError("source path must not traverse symlinks")
+    resolved_source = candidate.resolve()
     if resolved_source == resolved_root or resolved_root not in resolved_source.parents:
         raise PlanError("source file must resolve inside the selected repository root")
-    if resolved_source.is_symlink() or not resolved_source.is_file():
-        raise PlanError("source file must be a regular, non-symlink file")
+    if not resolved_source.is_file():
+        raise PlanError("source file must be a regular file")
     return resolved_source, resolved_source.relative_to(resolved_root).as_posix()
 
 
