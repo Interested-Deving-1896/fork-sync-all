@@ -29,10 +29,25 @@ redaction engine and its coverage contract before persistence or transfer.
 
 ## Deliberate limits
 
+## Output envelope foundation
+
+The output contract is defined in `schema/afpio-output.schema.json`. The
+offline `build_output` function creates deterministic, content-addressed
+output envelopes linked to their normalized input IDs. It preserves
+correlation/idempotency metadata, applies the same conservative key-based
+redaction, and explicitly records that delivery was not attempted and no
+external delivery or mutation occurred.
+
+The local builder accepts only `generated`, `transformed`, `partial`, and
+`failed` states. It deliberately rejects `verified`, `published`,
+`delivered`, and `consumed`: those states require evidence from their owning
+verification or delivery systems. The schema reserves those lifecycle states
+and requires delivery receipts for published/delivered/consumed records;
+schema presence is not permission to claim those states.
+
 This first slice is local and offline. It does not deliver outputs to external
-destinations, execute transformations beyond safe normalization, stream,
-dispatch workflows, authorize operations, mutate providers, or establish
-operational registry status. Source and schema references are opaque metadata;
+destinations, stream, dispatch workflows, authorize operations, mutate
+providers, or establish operational registry status. Source and schema references are opaque metadata;
 they are never dereferenced. Output delivery and acceptance must be verified
 by the owning adapter. The engine remains pending under issue #1437 until
 canonical registry ownership, integration, tests, workflow bindings, and
