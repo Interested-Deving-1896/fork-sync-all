@@ -31,7 +31,7 @@ class ProviderInventoryTests(unittest.TestCase):
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
-    def test_github_inventory_records_revision_and_only_automation_paths(self, read_file, _verify, tree, _projects):
+    def test_github_inventory_records_revision_and_only_automation_paths(self, _projects, tree, _verify, read_file):
         tree.return_value = (
             "a" * 40,
             [
@@ -73,7 +73,7 @@ class ProviderInventoryTests(unittest.TestCase):
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "gitlab_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["group/subgroup/project"])
-    def test_gitlab_inventory_records_nested_project(self, read_file, _verify, tree, _projects):
+    def test_gitlab_inventory_records_nested_project(self, _projects, tree, _verify, read_file):
         tree.return_value = (
             "f" * 40,
             [
@@ -145,7 +145,7 @@ class ProviderInventoryTests(unittest.TestCase):
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "forge_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
-    def test_gitea_inventory_uses_forgejo_tree_contract(self, read_file, _verify, tree, _projects):
+    def test_gitea_inventory_uses_forgejo_tree_contract(self, _projects, tree, _verify, read_file):
         tree.return_value = (
             "9" * 40,
             [{"path": ".gitea/workflows/build.yml", "sha": "8" * 40, "type": "blob", "mode": "100644"}],
@@ -183,7 +183,7 @@ class ProviderInventoryTests(unittest.TestCase):
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
-    def test_consumer_file_limit_marks_partial_coverage(self, _read, _verify, tree, _projects):
+    def test_consumer_file_limit_marks_partial_coverage(self, _projects, tree, _verify, _read):
         tree.return_value = (
             "a" * 40,
             [
@@ -202,7 +202,7 @@ class ProviderInventoryTests(unittest.TestCase):
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
-    def test_oversized_source_is_not_parsed(self, read_file, _verify, tree, _projects):
+    def test_oversized_source_is_not_parsed(self, _projects, tree, _verify, read_file):
         tree.return_value = (
             "a" * 40,
             [{"path": ".github/workflows/large.yml", "sha": "1" * 40, "type": "blob",
