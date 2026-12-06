@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Engine Repository Export Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "mode", "registry_snapshot_digest", "source_snapshot", "exports", "skipped", "side_effects", "authorization", "provider_writes", "plan_digest"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "mode": {"const": "offline_plan_only"},
+    "registry_snapshot_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_snapshot": {
+      "type": "object",
+      "required": ["repository", "ref", "commit"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "ref": {"type": "string", "minLength": 1},
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"}
+      },
+      "additionalProperties": false
+    },
+    "exports": {"type": "array", "items": {"type": "object"}},
+    "skipped": {"type": "array", "items": {"type": "object"}},
+    "side_effects": {"const": "none"},
+    "authorization": {"const": "not_evaluated"},
+    "provider_writes": {"const": false},
+    "plan_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}
