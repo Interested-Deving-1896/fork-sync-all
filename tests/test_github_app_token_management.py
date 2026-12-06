@@ -2,6 +2,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "github-app-token-management.py"
@@ -23,57 +24,54 @@ def snapshot():
     }
 
 
-def test_permission_reduction_and_expansion_are_plan_only():
-    current = snapshot()
-    desired = snapshot()
-    desired["permissions"] = {"metadata": "read", "contents": "read", "actions": "read"}
-    plan = module.build_plan(current, desired)
-    changes = {(x["kind"], x["target"]): x for x in plan["changes"]}
-    assert changes[("permission", "administration")]["after"] == "none"
-    assert changes[("permission", "actions")]["after"] == "read"
-    assert all(x["execution_enabled"] is False for x in plan["changes"])
-    assert plan["authorization_required"] is True
+class GitHubAppTokenManagementTests(unittest.TestCase):
+    def test_permission_reduction_and_expansion_are_plan_only(self):
+        current = snapshot()
+        desired = snapshot()
+        desired["permissions"] = {"metadata": "read", "contents": "read", "actions": "read"}
+        plan = module.build_plan(current, desired)
+        changes = {(x["kind"], x["target"]): x for x in plan["changes"]}
+        self.assertEqual(changes[("permission", "administration")]["after"], "none")
+        self.assertEqual(changes[("permission", "actions")]["after"], "read")
+        self.assertTrue(all(x["execution_enabled"] is False for x in plan["changes"]))
+        self.assertTrue(plan["authorization_required"])
+
+    def test_repo_event_and_feature_changes_are_reported(self):
+        current, desired = snapshot(), snapshot()
+        desired["repositories"] = ["repo-a", "repo-b"]
+        desired["events"] = []
+        desired["features"]["webhook"] = False
+        plan = module.build_plan(current, desired)
+        kinds = {x["kind"] for x in plan["changes"]}
+        self.assertTrue({"repository_access", "webhook_event", "app_feature"} <= kinds)
+
+    def test_rejects_secret_material_in_reference_without_echoing_it(self):
+        current, desired = snapshot(), snapshot()
+        current["credential_refs"][0]["credential_ref"] = "ghp_abcdefghijklmnopqrstuvwxyz012345"
+        with self.assertRaises(module.PlanError) as caught:
+            module.build_plan(current, desired)
+        self.assertNotIn("ghp_", str(caught.exception))
+
+    def test_rejects_identity_mismatch(self):
+        current, desired = snapshot(), snapshot()
+        desired["installation_id"] = 999
+        with self.assertRaisesRegex(module.PlanError, "same App installation"):
+            module.build_plan(current, desired)
+
+    def test_cli_apply_is_unavailable(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            current = Path(directory) / "current.json"
+            desired = Path(directory) / "desired.json"
+            current.write_text(json.dumps(snapshot()), encoding="utf-8")
+            desired.write_text(json.dumps(snapshot()), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--current", str(current), "--desired", str(desired), "--apply"],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not implemented", result.stderr)
 
 
-def test_repo_event_and_feature_changes_are_reported():
-    current, desired = snapshot(), snapshot()
-    desired["repositories"] = ["repo-a", "repo-b"]
-    desired["events"] = []
-    desired["features"]["webhook"] = False
-    plan = module.build_plan(current, desired)
-    kinds = {x["kind"] for x in plan["changes"]}
-    assert {"repository_access", "webhook_event", "app_feature"} <= kinds
-
-
-def test_rejects_secret_material_in_reference_without_echoing_it():
-    current, desired = snapshot(), snapshot()
-    current["credential_refs"][0]["credential_ref"] = "ghp_abcdefghijklmnopqrstuvwxyz012345"
-    try:
-        module.build_plan(current, desired)
-    except module.PlanError as exc:
-        assert "ghp_" not in str(exc)
-    else:
-        raise AssertionError("secret-like credential reference must be rejected")
-
-
-def test_rejects_identity_mismatch():
-    current, desired = snapshot(), snapshot()
-    desired["installation_id"] = 999
-    try:
-        module.build_plan(current, desired)
-    except module.PlanError as exc:
-        assert "same App installation" in str(exc)
-    else:
-        raise AssertionError("mismatched installation must be rejected")
-
-
-def test_cli_apply_is_unavailable(tmp_path):
-    current, desired = tmp_path / "current.json", tmp_path / "desired.json"
-    current.write_text(json.dumps(snapshot()), encoding="utf-8")
-    desired.write_text(json.dumps(snapshot()), encoding="utf-8")
-    result = subprocess.run(
-        [sys.executable, str(SCRIPT), "--current", str(current), "--desired", str(desired), "--apply"],
-        capture_output=True, text=True, check=False,
-    )
-    assert result.returncode == 2
-    assert "not implemented" in result.stderr
+if __name__ == "__main__":
+    unittest.main()
