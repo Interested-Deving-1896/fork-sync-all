@@ -96,6 +96,13 @@ class ProviderInventoryTests(unittest.TestCase):
         with self.assertRaises(MODULE.ProviderError):
             MODULE.verify_namespace("github", "", "missing-org")
 
+    def test_provider_schema_declares_partial_coverage_and_no_writes(self):
+        schema_path = Path(__file__).resolve().parents[1] / "schema" / "automation-provider-inventory.schema.json"
+        schema = __import__("json").loads(schema_path.read_text(encoding="utf-8"))
+        self.assertEqual(schema["properties"]["provider"]["enum"], ["github", "gitlab"])
+        self.assertEqual(schema["properties"]["coverage"]["enum"], ["complete-for-visible-repositories", "partial"])
+        self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
+
 
 if __name__ == "__main__":
     unittest.main()
