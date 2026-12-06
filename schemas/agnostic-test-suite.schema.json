@@ -44,9 +44,9 @@
       "type": "object", "required": ["schema_version", "head_sha", "selection", "plan_digest", "execution", "read_only"],
       "properties": {
         "schema_version": { "const": 1 },
-        "repository_revision": { "type": ["string", "null"] },
-        "base_sha": { "type": ["string", "null"] },
-        "head_sha": { "type": "string", "minLength": 1 },
+        "repository_revision": { "type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+        "base_sha": { "type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+        "head_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
         "plan_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
         "plan_id": { "type": "string" },
         "selection": { "type": "array" },
@@ -73,7 +73,7 @@
         "provenance": { "type": "string" },
         "redaction": { "type": "string" },
         "attempt": { "type": "integer", "minimum": 1 },
-        "artifact_digests": { "type": "array" }
+        "artifact_digests": { "type": "array", "items": { "type": "string", "pattern": "^[a-f0-9]{64}$" } }
       }, "additionalProperties": true
     },
     "evidence": {
