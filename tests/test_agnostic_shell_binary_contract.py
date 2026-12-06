@@ -26,6 +26,8 @@ class FsaAgnosticShellBinaryContractTests(unittest.TestCase):
         )
         self.assertEqual(schema["properties"]["execution"]["const"], "not-performed")
         self.assertEqual(schema["properties"]["network"]["const"], "disabled")
+        self.assertEqual(schema["properties"]["artifact"]["properties"]["path"]["pattern"],
+                         "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$))[A-Za-z0-9._/-]+$")
 
     def test_fsa_declaration_is_disabled_and_has_no_writers(self):
         config = (ROOT / "fsa-api/config/agnostic-shell-binary.yml").read_text()
