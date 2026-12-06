@@ -105,3 +105,49 @@ SBOM. Do not add an XOR/obfuscation feature as a security control.
 
 This review did not execute the builder, compiler, generated launcher or any
 shell script. It did not download dependencies or create artifacts.
+
+
+## Pinned SHC source review (2026-12-06)
+
+A focused read-only source review was completed against
+`Convert-ShellScript-to-Binary@b6fee56b8f7b4bb9d6022f1effb75a700cf60c30`.
+Files inspected included `README.md`, `shc-3.8.9.c`, `shc.c`,
+`makefile`, `shc.1` and `LICENSE`. The repository declares GPL-2.0;
+this is not a legal compatibility determination or a full audit.
+
+Observed behavior and blockers for direct adoption:
+
+- SHC is a wrapper generator, not a native shell-to-machine-code compiler.
+  Its own documentation says the output still depends on the selected shell
+  interpreter and invokes that interpreter with `-c`; it does not make the
+  script self-contained or faster.
+- The implementation encodes/encrypts the script using an embedded
+  Alleged-RC4-style routine. This is reversible obfuscation, not a
+  confidentiality guarantee or secure secret-storage mechanism.
+- When built without the traceable option, generated binaries include an
+  `untraceable()` path that attempts to inspect/attach to the parent process
+  and can kill the process when tracing is detected. This anti-debugging /
+  anti-analysis behavior is incompatible with ASBE's transparent,
+  auditable packaging requirements and is excluded.
+- The Makefile exposes environment-controlled compiler selection and flags
+  (`CC` / `CFLAGS`) and includes a test target that compiles and executes a
+  generated test wrapper. The upstream `install` target writes into a global
+  installation prefix. None of these actions are appropriate as an implicit
+  engine operation.
+- The generated wrapper has platform/runtime assumptions and an argument-size
+  limitation documented by the project. It requires explicit interpreter and
+  target compatibility reporting.
+- GPL-2.0 obligations require a separate compatibility and distribution review
+  before copying, modifying, linking or redistributing SHC code.
+
+Decision: **do not vendor or invoke SHC as-is**. Retain it as a packaging
+reference only. The anti-tracing/anti-analysis behavior, encryption/obfuscation
+feature and global install path are not to be enabled or reproduced in ASBE.
+Any future adapter should be independently implemented around transparent
+script invocation, with pinned compiler identity and flags, a disposable
+no-network build sandbox, resource limits, no anti-debugging or stealth
+behavior, explicit interpreter/runtime dependencies, artifact digest,
+provenance and SBOM.
+
+This review did not compile SHC, run its Makefile, execute a generated binary
+or shell script, install files, or download dependencies.
