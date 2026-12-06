@@ -107,6 +107,9 @@ def validate_decision_reference(
         "ref": request["ref"],
         "plan_sha256": request["plan_sha256"],
         "mutation_class": request["mutation_class"],
+        "credential_class": request["credential_class"],
+        "preconditions_sha256": request["preconditions_sha256"],
+        "scope": request["scope"],
     }
     for key, value in expected.items():
         if reference.get(key) != value:
@@ -123,8 +126,11 @@ def validate_decision_reference(
     if reference_expiry.tzinfo is None:
         return _blocked("decision reference expiry lacks timezone")
     current = now or datetime.now(timezone.utc)
-    if current.tzinfo is None or reference_expiry <= current:
-        return _blocked("decision reference is expired or current time is invalid")
+    request_expiry = datetime.fromisoformat(request["expires_at"].replace("Z", "+00:00"))
+    if current.tzinfo is None or reference_expiry <= current or request_expiry <= current:
+        return _blocked("request or decision reference is expired, or current time is invalid")
+    if reference_expiry > request_expiry:
+        return _blocked("decision reference outlives the requested authorization window")
     try:
         verified = verifier(reference, digest) is True
     except Exception:
