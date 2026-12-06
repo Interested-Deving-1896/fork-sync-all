@@ -29,6 +29,8 @@ AUTOMATION_PATHS = (
     ".github/actions/",
     ".gitea/workflows/",
     ".forgejo/workflows/",
+    ".gitea/actions/",
+    ".forgejo/actions/",
     ".gitlab-ci.yml",
     ".gitlab/ci/",
 )
@@ -302,6 +304,25 @@ def github_consumer_edges(document: Any, consumer_path: str,
                 "target_object_id": object_id,
                 "resolution": resolution,
             })
+    action_steps = document.get("runs", {}).get("steps", []) if isinstance(document.get("runs"), dict) else []
+    if isinstance(action_steps, list):
+        for index, step in enumerate(action_steps):
+            if isinstance(step, dict) and isinstance(step.get("uses"), str):
+                reference = step["uses"]
+                target, revision = split_action_ref(reference)
+                target_path, resolution, object_id = local_target_path(reference, known_objects)
+                edges.append({
+                    "consumer_path": consumer_path,
+                    "consumer_unit": f"runs.steps[{index}]",
+                    "relationship": "local_action_dependency" if target_path else "action_dependency",
+                    "reference": sanitize_reference(reference),
+                    "target": target_path if target_path else sanitize_reference(target),
+                    "revision": sanitize_revision(revision),
+                    "revision_immutable": bool(revision and re.fullmatch(r"[0-9a-fA-F]{40}", revision)),
+                    "target_path": target_path,
+                    "target_object_id": object_id,
+                    "resolution": resolution,
+                })
     return edges
 
 
@@ -364,6 +385,8 @@ def is_consumer_definition(path: str) -> bool:
         path.startswith((".github/workflows/", ".github/workflow-templates/",
                          ".gitea/workflows/", ".forgejo/workflows/",
                          ".gitlab/ci/"))
+        or (path.startswith((".github/actions/", ".gitea/actions/", ".forgejo/actions/"))
+            and path.endswith(("action.yml", "action.yaml")))
         or path == ".gitlab-ci.yml"
     )
 
@@ -460,7 +483,7 @@ def inventory(platform: str, namespace: str, host: str = "",
             consumer_edges.sort(key=lambda edge: (
                 edge["consumer_path"], edge["consumer_unit"], edge["reference"]
             ))
-            content_complete = not content_limit_hit and not content_errors
+            content_complete = not content_limit_hit and not content_errors and not tree_truncated and not over_limit
             partial = partial or not content_complete
             records.append({
                 "provider": platform,
