@@ -366,7 +366,7 @@ pa_read_project_file() {
   esac
   result=$(pa_api_get "$url" 2>/dev/null) || return 1
   echo "$result" | python3 -c \
-    "import base64,json,sys; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)['content']))" \
+    "import base64,json,sys; data=json.load(sys.stdin); content=data.get('content'); assert data.get('encoding') == 'base64' and isinstance(content,str); sys.stdout.buffer.write(base64.b64decode(''.join(content.split()),validate=True))" \
     2>/dev/null
 }
 
