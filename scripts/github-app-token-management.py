@@ -48,7 +48,7 @@ def validate(document: dict[str, Any], label: str) -> None:
             raise PlanError(f"{label}: {field} must be a positive integer")
     if not isinstance(document["account"], str) or not document["account"].strip():
         raise PlanError(f"{label}: account must be a non-empty string")
-    if document["repository_selection"] not in {"selected", "all"}:
+    if not isinstance(document["repository_selection"], str) or document["repository_selection"] not in {"selected", "all"}:
         raise PlanError(f"{label}: repository_selection must be selected or all")
     repos = document["repositories"]
     if not isinstance(repos, list) or any(not isinstance(x, str) or not NAME.fullmatch(x) for x in repos):
@@ -59,7 +59,7 @@ def validate(document: dict[str, Any], label: str) -> None:
     if not isinstance(perms, dict):
         raise PlanError(f"{label}: permissions must be an object")
     for key, level in perms.items():
-        if not NAME.fullmatch(key) or level not in LEVELS:
+        if not isinstance(key, str) or not NAME.fullmatch(key) or not isinstance(level, str) or level not in LEVELS:
             raise PlanError(f"{label}: invalid permission name or level")
     if not isinstance(document["events"], list) or any(not isinstance(x, str) or not NAME.fullmatch(x) for x in document["events"]):
         raise PlanError(f"{label}: events must contain event names only")
@@ -76,9 +76,9 @@ def validate(document: dict[str, Any], label: str) -> None:
             raise PlanError(f"{label}: credential_refs accept reference metadata only")
         if not isinstance(item["credential_ref"], str) or not REF.fullmatch(item["credential_ref"]):
             raise PlanError(f"{label}: invalid opaque credential reference")
-        if item["kind"] not in {"app_private_key", "installation_token", "oauth_token", "webhook_secret", "unknown"}:
+        if not isinstance(item["kind"], str) or item["kind"] not in {"app_private_key", "installation_token", "oauth_token", "webhook_secret", "unknown"}:
             raise PlanError(f"{label}: invalid credential kind")
-        if item["status"] not in {"present", "missing", "unknown", "expired"}:
+        if not isinstance(item["status"], str) or item["status"] not in {"present", "missing", "unknown", "expired"}:
             raise PlanError(f"{label}: invalid credential status")
 
 
@@ -99,7 +99,7 @@ def build_plan(current: dict[str, Any], desired: dict[str, Any]) -> dict[str, An
     changes: list[dict[str, Any]] = []
     old, new = current["permissions"], desired["permissions"]
     for name in sorted(set(old) | set(new)):
-        before, after = old.get(name, "unknown"), new.get(name, "unknown")
+        before, after = old.get(name, "unknown"), new.get(name, "none")
         if before != after:
             risk = "high" if after == "write" or before == "write" else "medium"
             changes.append(operation("permission", name, before, after, risk))
