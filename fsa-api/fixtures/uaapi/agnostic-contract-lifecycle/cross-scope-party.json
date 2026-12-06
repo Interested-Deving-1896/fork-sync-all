@@ -1,0 +1,165 @@
+{
+  "records": [
+    {
+      "schema_version": "1.0.0",
+      "revision": 1,
+      "scope": "tenant:fixture",
+      "created_at": "2026-12-06T12:00:00Z",
+      "provenance": {
+        "source": "offline-fixture",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "kind": "contract",
+      "record_id": "record-contract",
+      "contract_id": "contract-1",
+      "title": "Fixture agreement",
+      "status": "published",
+      "parties": [
+        {
+          "subject_id": "party-a",
+          "role": "provider",
+          "scope": "tenant:fixture"
+        },
+        {
+          "subject_id": "party-b",
+          "role": "contractor",
+          "scope": "tenant:other"
+        }
+      ],
+      "terms": [
+        "Fixture-only terms"
+      ],
+      "obligations": [
+        {
+          "obligation_id": "obligation-1",
+          "owner_subject_id": "party-b",
+          "description": "Provide fixture evidence",
+          "acceptance_rule": "Verified evidence required",
+          "status": "proposed"
+        }
+      ]
+    },
+    {
+      "schema_version": "1.0.0",
+      "revision": 1,
+      "scope": "tenant:fixture",
+      "created_at": "2026-12-06T12:00:00Z",
+      "provenance": {
+        "source": "offline-fixture",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "kind": "contracting",
+      "record_id": "record-contracting",
+      "contract_id": "contract-1",
+      "proposal_id": "proposal-1",
+      "contract_revision": 1,
+      "status": "accepted",
+      "required_acceptors": [
+        "party-a",
+        "party-b"
+      ],
+      "decisions": [
+        {
+          "subject_id": "party-a",
+          "decision": "accept",
+          "decided_at": "2026-12-06T12:00:00Z",
+          "evidence": {
+            "evidence_id": "decision-a",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "issuer": "fixture-issuer",
+            "observed_at": "2026-12-06T12:00:00Z",
+            "verification": "verified"
+          }
+        },
+        {
+          "subject_id": "party-b",
+          "decision": "accept",
+          "decided_at": "2026-12-06T12:00:00Z",
+          "evidence": {
+            "evidence_id": "decision-b",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "issuer": "fixture-issuer",
+            "observed_at": "2026-12-06T12:00:00Z",
+            "verification": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "schema_version": "1.0.0",
+      "revision": 1,
+      "scope": "tenant:fixture",
+      "created_at": "2026-12-06T12:00:00Z",
+      "provenance": {
+        "source": "offline-fixture",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "kind": "contracted",
+      "record_id": "record-contracted",
+      "contract_id": "contract-1",
+      "proposal_id": "proposal-1",
+      "accepted_revision": 1,
+      "status": "active",
+      "obligations": [
+        {
+          "obligation_id": "obligation-1",
+          "owner_subject_id": "party-b",
+          "description": "Provide fixture evidence",
+          "acceptance_rule": "Verified evidence required",
+          "status": "satisfied",
+          "evidence": [
+            {
+              "evidence_id": "obligation-evidence",
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "issuer": "fixture-issuer",
+              "observed_at": "2026-12-06T12:00:00Z",
+              "verification": "verified"
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "schema_version": "1.0.0",
+      "revision": 1,
+      "scope": "tenant:fixture",
+      "created_at": "2026-12-06T12:00:00Z",
+      "provenance": {
+        "source": "offline-fixture",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "kind": "contractor",
+      "record_id": "record-contractor",
+      "subject_id": "party-b",
+      "display_name": "Fixture Contractor",
+      "capabilities": [
+        "fixture-evidence"
+      ],
+      "status": "verified",
+      "identity_evidence": {
+        "evidence_id": "identity-evidence",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "issuer": "fixture-issuer",
+        "observed_at": "2026-12-06T12:00:00Z",
+        "verification": "verified"
+      },
+      "assignments": [
+        {
+          "contract_id": "contract-1",
+          "obligation_id": "obligation-1",
+          "status": "completed",
+          "qualification_evidence": [
+            {
+              "evidence_id": "qualification-evidence",
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "issuer": "fixture-issuer",
+              "observed_at": "2026-12-06T12:00:00Z",
+              "verification": "verified"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

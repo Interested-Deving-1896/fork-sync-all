@@ -1,0 +1,26 @@
+[
+  {
+    "id": "valid-lifecycle",
+    "path": "valid-lifecycle.json",
+    "expected_valid": true,
+    "sha256": "067b954b64dec4bc7c7af74b4aee005315172869b098ed4b38ab7411ffd9e2bb"
+  },
+  {
+    "id": "missing-explicit-acceptance",
+    "path": "missing-explicit-acceptance.json",
+    "expected_valid": false,
+    "sha256": "0745763d710175dc3eb916836d16468c97ef929f34656fd32ae4782be9494f40"
+  },
+  {
+    "id": "fulfillment-without-evidence",
+    "path": "fulfillment-without-evidence.json",
+    "expected_valid": false,
+    "sha256": "27232dbfaddb78dd944c9c0cc13703cff2345c8d30f5a3601984adb085e9c5b1"
+  },
+  {
+    "id": "cross-scope-party",
+    "path": "cross-scope-party.json",
+    "expected_valid": false,
+    "sha256": "207c7fbb82a9c36d0d4c11349f402f07ada2d30e31500bb083b273b3ecc003d2"
+  }
+]
