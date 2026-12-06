@@ -11,9 +11,10 @@ SPEC.loader.exec_module(MODULE)
 
 
 class ProviderInventoryTests(unittest.TestCase):
+    @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
-    def test_github_inventory_records_revision_and_only_automation_paths(self, _projects, tree):
+    def test_github_inventory_records_revision_and_only_automation_paths(self, _verify, _projects, tree):
         tree.return_value = (
             "a" * 40,
             [
@@ -35,9 +36,10 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertFalse(result["safety"]["provider_writes"])
         self.assertFalse(result["safety"]["file_contents_fetched"])
 
+    @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "gitlab_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["group/subgroup/project"])
-    def test_gitlab_inventory_records_nested_project(self, _projects, tree):
+    def test_gitlab_inventory_records_nested_project(self, _verify, _projects, tree):
         tree.return_value = (
             "f" * 40,
             [{"path": ".gitlab-ci.yml", "id": "blob-id", "type": "blob", "mode": "100644"}],
@@ -49,18 +51,20 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(result["repositories"][0]["automation_paths"][0]["object_id"], "blob-id")
         self.assertTrue(result["scope"]["include_subgroups"])
 
+    @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["a/r1", "a/r2"])
-    def test_project_limit_marks_partial_coverage(self, _projects, tree):
+    def test_project_limit_marks_partial_coverage(self, _verify, _projects, tree):
         tree.return_value = ("1" * 40, [], False)
         result = MODULE.inventory("github", "a", max_projects=1)
         self.assertEqual(len(result["repositories"]), 1)
         self.assertEqual(result["scope"]["repository_count_discovered"], 2)
         self.assertEqual(result["coverage"], "partial")
 
+    @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree", side_effect=MODULE.ProviderError("permission denied"))
     @patch.object(MODULE, "project_coordinates", return_value=["a/private"])
-    def test_inaccessible_repository_is_explicit(self, _projects, _tree):
+    def test_inaccessible_repository_is_explicit(self, _verify, _projects, _tree):
         result = MODULE.inventory("github", "a")
         self.assertEqual(result["coverage"], "partial")
         self.assertEqual(result["failures"][0]["status"], "inaccessible-or-unverified")
