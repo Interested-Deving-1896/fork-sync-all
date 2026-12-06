@@ -121,3 +121,61 @@ def test_naive_or_malformed_observation_timestamps_fail_closed():
     assert any(item["code"] == "invalid_observed_at" for item in report["blockers"])
 
 
+
+def test_four_lifecycle_domains_have_separate_fail_closed_gate_profiles():
+    profile_dir = Path(__file__).resolve().parents[1] / "profiles"
+    expected = {
+        "agnostic-contracts", "agnostic-contracting",
+        "agnostic-contracted", "agnostic-contractor",
+    }
+    observed = set()
+    for profile_id in sorted(expected):
+        value = __import__("json").loads((profile_dir / f"{profile_id}.json").read_text(encoding="utf-8"))
+        observed.add(value["profile_id"])
+        assert value["engine_id"] == "agnostic-contract-lifecycle"
+        assert MODULE.validate_profile(value) == []
+        assert value["safety_class"] == "plan_only"
+        assert value["execution_boundary"] == "plan_only"
+        assert value["mutation_classes"] == ["none", "plan"]
+        assert value["provider_capabilities"] == []
+        assert value["credential_classes"] == []
+        required = {item["id"] for item in value["required_evidence"] if item["required"]}
+        assert {"uaapi-canonical-contract", "fsa-consumer-conformance",
+                "global-policy-evaluation", "operation-identity",
+                "writer-boundary-coverage"} <= required
+    assert observed == expected
+
+
+def test_lifecycle_profile_remains_blocked_without_gate_and_writer_evidence():
+    import json
+    profile_path = Path(__file__).resolve().parents[1] / "profiles" / "agnostic-contracts.json"
+    value = json.loads(profile_path.read_text(encoding="utf-8"))
+    revision = "a" * 40
+    doc = {
+        "schema_version": 1, "engine_id": value["engine_id"],
+        "profile_id": value["profile_id"], "profile_sha256": MODULE.profile_fingerprint(value),
+        "source_revision": revision, "observed_at": "2026-12-06T00:00:00Z",
+        "evidence": [
+            {"requirement_id": "uaapi-canonical-contract", "status": "verified",
+             "source_revision": revision, "observed_at": "2026-12-06T00:00:00Z"},
+            {"requirement_id": "fsa-consumer-conformance", "status": "verified",
+             "source_revision": revision, "observed_at": "2026-12-06T00:00:00Z"}
+        ]
+    }
+    report = MODULE.evaluate_evidence(value, doc)
+    missing = {item["detail"] for item in report["blockers"] if item["code"] == "missing_required_evidence"}
+    assert report["gate_profile_status"] == "blocked"
+    assert any("global-policy-evaluation" in detail for detail in missing)
+    assert any("operation-identity" in detail for detail in missing)
+    assert any("writer-boundary-coverage" in detail for detail in missing)
+    assert report["authorization_decision"] == "not_evaluated"
+    assert report["execution"] == "none"
+
+
+def test_gate_evidence_schema_requires_exact_revision_and_digest():
+    import json
+    schema_path = Path(__file__).resolve().parents[1] / "schema" / "engine-gate-evidence.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    assert schema["properties"]["source_revision"]["pattern"] == "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    assert schema["properties"]["profile_sha256"]["pattern"] == "^[a-f0-9]{64}$"
+
