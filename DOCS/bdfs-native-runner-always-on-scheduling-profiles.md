@@ -1,16 +1,17 @@
 # BDFS-Native Runner, Always-On, Scheduling and Profile Hosting
 
-Tracking: [FSA #1453](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1453) · [Storage profile engine #1455](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1455)
+Tracking: [FSA #1453](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1453) · [Storage profile engine #1455](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1455) · [RAM storage and Always-On selection #1456](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1456)
 
 ## Purpose
 
-Define the FSA integration boundary for exposing the versioned UAAPI through a BDFS blended namespace consumed by the BDFS-native runner. Coordinate five capabilities without duplicating existing platform authorities:
+Define the FSA integration boundary for exposing the versioned UAAPI through a BDFS blended namespace consumed by the BDFS-native runner. Coordinate six capabilities without duplicating existing platform authorities:
 
 - Always-On Engine
 - Agnostic Cron Job Management Engine
 - Agnostic Architecture Profile Hosting Engine
 - Agnostic Hardware Profile Hosting Engine
 - Agnostic Storage Profile Hosting Engine
+- Agnostic RAM Storage Profile Hosting Engine
 
 This is an architecture proposal and offline implementation plan. It does not enable persistent services, schedules, host probes, namespace mounts or production execution.
 
@@ -46,6 +47,16 @@ Offline cache behavior must be explicit: immutable revision pinning, integrity v
 
 A registered-service policy and integration layer over FSA #1015, not a second daemon manager. Model desired state separately from observed state; expose readiness, liveness, heartbeat, lease, dependencies, restart/backoff, shutdown and resource budget. Persistent enablement is explicit and separately authorized. Restart loops, duplicate workers and split-brain leases fail closed.
 
+#### Storage profile selection and chainloading
+
+Always-On resolves a service's storage requirements against immutable, fresh, eligible storage profiles using a deterministic, explicitly versioned selection policy. Its default is the **lowest eligible configured storage tier**, not the smallest-capacity profile and not the least-safe profile. Ranking must be explicit (for example, configured tier order with cost/latency/capability constraints); ties resolve deterministically.
+
+RAM-backed profiles are a separate volatile profile family. They are eligible only when the workload explicitly accepts non-durable/ephemeral storage and capacity, memory headroom, visibility, isolation and lifecycle constraints pass. RAM is not the unconditional global default, and its speed does not make it a safe substitute for persistent storage.
+
+Ordered profile chaining/fallback is permitted only when explicitly configured by a reviewed policy or service declaration. Define eligibility, promotion/fallback triggers, thresholds, hysteresis, health/freshness checks, data semantics, cleanup and recovery. Preserve profile identity and transition evidence. Prevent oscillation, data loss, duplicate writers and split-brain. Never silently downgrade a durability or consistency requirement; fail closed or report unavailable when no eligible profile meets it.
+
+Selection and chain planning do not themselves allocate, provision, mount, resize, copy, evict or delete storage. Any actual writer remains under the owning FSA/BDFS operation path and must enforce a fresh FSA #1011 decision at the writer boundary. A profile, successful validation or transition plan is never authorization.
+
 ### Cron job management
 
 Schedule definition and due-work coordination, not a replacement workflow dispatcher. Each schedule has an immutable revision; each scheduled occurrence has a deterministic identity. Due occurrences are submitted through FSA #962/#1136 and the existing runner lifecycle.
@@ -66,11 +77,15 @@ Host immutable, versioned, provenance-bearing descriptions of storage classes, m
 
 Storage profiles are descriptive inputs, not a storage manager. FSA retains inventory, provider observations, authorization and execution authority; BDFS retains its storage-operation authority; UAAPI defines the provider-neutral schema and conformance rules. Do not create a second inventory, probe daemon, filesystem driver, provisioner, mount controller, backup engine or storage writer. Exclude serials, WWNs, sensitive raw paths, credentials, encryption keys and secret mount options by default. Formatting, partitioning, mounting, resizing, provisioning, deletion, replication changes and filesystem repair remain outside this scope and require separate authorization at their actual writer boundary.
 
+### RAM storage profile hosting
+
+Host immutable, versioned, provenance-bearing descriptions of volatile memory-backed storage (including explicitly identified RAM-backed filesystem/cache/scratch profiles). Represent volatility, capacity/headroom, allocation/usage, host/guest/container visibility, backing mechanism, filesystem features, pressure/reclaimability/swap/OOM evidence, performance method, TTL/cleanup expectations and freshness. Persistence must be explicitly absent, unknown or evidenced; never imply durability. RAM profiles do not allocate memory or create/mount a RAM filesystem.
+
 ## Evidence and failure semantics
 
 Every operation and occurrence carries stable identity, correlation ID, immutable input revision, status, timestamps, attempt and redacted evidence references. Preserve partial, delayed, unavailable, stale, contradictory, unsupported and unverified outcomes. A green workflow or successful API response alone does not establish a verified postcondition.
 
-Fail closed on stale contract digests, unknown runner identity, missing authorization, duplicate occurrence, invalid profile provenance, unsupported runner capability, quota exhaustion or incomplete reconciliation.
+Fail closed on stale contract digests, unknown runner identity, missing authorization, duplicate occurrence, invalid profile provenance, unsupported runner capability, quota exhaustion, insufficient capacity/headroom, durability mismatch or incomplete reconciliation.
 
 ## Delivery sequence
 
@@ -78,10 +93,10 @@ Fail closed on stale contract digests, unknown runner identity, missing authoriz
 2. Pin canonical UAAPI schemas by immutable commit and digest.
 3. Register capability engines through #1168/#1175 only after real entrypoints exist.
 4. Implement read-only namespace/profile discovery and cron preview.
-5. Add deterministic offline fixtures for DST, misfires, duplicate delivery, lease expiry, restart storms, stale profiles, cross-architecture targets, guest visibility, storage classes and stale/contradictory storage evidence.
+5. Add deterministic offline fixtures for DST, misfires, duplicate delivery, lease expiry, restart storms, stale profiles, cross-architecture targets, guest visibility, storage classes, RAM volatility/headroom and storage-tier selection/fallback.
 6. Exercise the BDFS-native runner with local fixtures only; reconcile evidence through existing FSA lifecycle.
 7. Consider live scheduling or persistent services only after separate authorization and production-readiness review.
 
 ## Explicit exclusions
 
-No direct workflow dispatch, independent scheduler authority, second runner registry, new hardware/storage detector, automatic service enablement, live host inspection, provider mutation, credentials, production namespace mount, deployment, mirror propagation or privileged writer activation is authorized by this proposal.
+No direct workflow dispatch, independent scheduler authority, second runner registry, new hardware/storage detector, automatic service enablement, live host inspection, RAM allocation, tmpfs/ramfs creation, storage provisioning, mounting, data movement, provider mutation, credentials, production namespace mount, deployment, mirror propagation or privileged writer activation is authorized by this proposal.
