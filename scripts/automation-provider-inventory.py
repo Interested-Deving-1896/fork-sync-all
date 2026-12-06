@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.parse
@@ -61,6 +62,33 @@ def get_json(platform: str, host: str, url: str) -> Any:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ProviderError("provider returned invalid JSON") from exc
+
+
+def validate_scope(platform: str, host: str, namespace: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", namespace):
+        raise ProviderError("namespace contains unsupported characters")
+    if host:
+        parsed = urllib.parse.urlsplit(host)
+        if parsed.scheme not in {"https", "http"} or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ProviderError("host must be an HTTP(S) base URL without userinfo, query, or fragment")
+    if platform not in SUPPORTED:
+        raise ProviderError("unsupported provider")
+
+
+def verify_namespace(platform: str, host: str, namespace: str) -> None:
+    base = api_base(platform, host)
+    if platform == "github":
+        for kind in ("orgs", "users"):
+            try:
+                payload = get_json(platform, host, f"{base}/{kind}/{encode_path(namespace)}")
+                if isinstance(payload, dict) and payload.get("login"):
+                    return
+            except ProviderError:
+                continue
+        raise ProviderError("GitHub namespace could not be verified; inventory not claimed complete")
+    payload = get_json(platform, host, f"{base}/groups/{encode_path(namespace)}")
+    if not isinstance(payload, dict) or "id" not in payload:
+        raise ProviderError("GitLab group could not be verified; inventory not claimed complete")
 
 
 def project_coordinates(platform: str, host: str, namespace: str,
@@ -145,11 +173,8 @@ def is_automation_path(path: str) -> bool:
 def inventory(platform: str, namespace: str, host: str = "",
               include_subgroups: bool = False, max_projects: int = 100,
               max_files_per_project: int = 500) -> dict:
-    if platform not in SUPPORTED:
-        raise ProviderError(
-            "this implementation currently supports GitHub and GitLab; "
-            "Gitea, Forgejo, and Codeberg are reported as not yet implemented"
-        )
+    validate_scope(platform, host, namespace)
+    verify_namespace(platform, host, namespace)
     projects = project_coordinates(platform, host, namespace, include_subgroups)
     discovered_count = len(projects)
     project_limit_hit = discovered_count > max_projects
