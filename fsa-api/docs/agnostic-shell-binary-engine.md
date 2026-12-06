@@ -64,3 +64,44 @@ This is a metadata/README screening snapshot, not a full source-code security au
 | [Convert-ShellScript-to-Binary](https://github.com/Interested-Deving-1896/Convert-ShellScript-to-Binary) | `b6fee56b8f7b4bb9d6022f1effb75a700cf60c30` | GPL-2.0 | SHC packaging reference; interpreter remains a runtime dependency. Review GPL-2.0 obligations before copying or linking implementation code. |
 
 No source code from these repositories is vendored by this change. License metadata alone does not establish that every file or dependency is correctly licensed. A future adapter must complete a file-level license/dependency review, pin its selected source revision, and document runtime behavior before implementation.
+
+
+## Pinned shell2bin implementation review (2026-12-05)
+
+A deeper read-only review was completed against
+`shell2bin@4f19fec026fe4afd55b03902292b2c836bb354cd`, including
+`src/shell2bin/core.py`, `builder.py`, `cli.py`, `pyproject.toml` and
+the MIT license. This is a focused source review, not a full security audit.
+
+Observed behavior and blockers for direct adoption:
+
+- The builder reads the complete input script, generates C, and invokes the
+  selected compiler through `subprocess.check_call`. The compiler and extra
+  flags are caller-selectable; the reference does not pin or verify them.
+- The generated launcher reconstructs the script in a temporary file under
+  hard-coded `/tmp`, marks it executable, and invokes it through its shebang.
+  The shell interpreter and any runtime commands remain external dependencies.
+- The temporary script is deleted after the child exits, but it necessarily
+  exists in plaintext while running. XOR is reversible obfuscation, not
+  confidentiality or a security boundary.
+- The output basename is interpolated into generated C source and the
+  temporary-file template without C-string escaping or a strict identifier
+  allowlist. This creates a source-generation injection/robustness risk for
+  hostile output names.
+- The builder does not establish a controlled output-root policy, compiler
+  sandbox, resource limits, reproducible environment, network isolation,
+  provenance record or SBOM. It accepts arbitrary additional compiler flags.
+- The launcher uses a single `write()` call and treats a short write as fatal
+  rather than completing a write loop. Cleanup on all abnormal process
+  termination paths is not established.
+
+Decision: **do not vendor or invoke this implementation as-is**. It remains a
+candidate for design reference only. Any future FSA adapter should implement
+a narrower, independently reviewed wrapper/build path with strict output-name
+validation, safe temporary-directory handling, pinned compiler identity and
+flags, isolated no-network build execution, resource limits, complete-write
+handling, explicit runtime dependency metadata, artifact digest/provenance and
+SBOM. Do not add an XOR/obfuscation feature as a security control.
+
+This review did not execute the builder, compiler, generated launcher or any
+shell script. It did not download dependencies or create artifacts.
