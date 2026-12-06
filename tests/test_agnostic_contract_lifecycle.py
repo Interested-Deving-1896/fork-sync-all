@@ -16,7 +16,7 @@ class FSAContractLifecycleTests(unittest.TestCase):
         cls.schema = json.loads(cls.raw)
 
     def test_vendored_schema_matches_pinned_uaapi_blob(self):
-        header = f"blob {len(self.raw)}\\0".encode("ascii")
+        header = f"blob {len(self.raw)}\0".encode("ascii")
         actual = hashlib.sha1(header + self.raw).hexdigest()
         self.assertEqual(actual, EXPECTED_UAAPI_GIT_BLOB_SHA)
 
