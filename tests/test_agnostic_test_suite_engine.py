@@ -6,6 +6,9 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+HEAD = "a" * 40
+BASE = "b" * 40
+PLAN = "c" * 64
 SPEC = importlib.util.spec_from_file_location("agnostic_test_suite_engine", ROOT / "scripts" / "agnostic_test_suite_engine.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
@@ -25,7 +28,7 @@ def suite(**overrides):
 
 
 def inventory(*suites, coverage="partial"):
-    return {"schema_version": 1, "repository_revision": "repo-rev",
+    return {"schema_version": 1, "repository_revision": HEAD,
             "discovery": {"coverage": coverage, "coverage_reasons": ["heuristics are incomplete"]},
             "declared_suites": list(suites), "inferred_candidates": []}
 
@@ -33,7 +36,7 @@ def inventory(*suites, coverage="partial"):
 def test_discovery_never_executes_and_reports_partial_coverage(tmp_path):
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_example.py").write_text("raise RuntimeError('must not execute')", encoding="utf-8")
-    found = MODULE.discover(tmp_path, "abc123")
+    found = MODULE.discover(tmp_path, HEAD)
     assert found["execution"] == "none"
     assert found["discovery"]["coverage"] == "partial"
     assert found["inferred_candidates"][0]["provenance"] == "inferred"
@@ -47,7 +50,7 @@ def test_manifest_discovery_marks_entries_declared(tmp_path):
 
 def test_plan_digest_is_deterministic_and_binds_exact_revision():
     inv = inventory(suite())
-    first = MODULE.build_plan(inv, head_sha="head-1", base_sha="base-1")
+    first = MODULE.build_plan(inv, head_sha=HEAD, base_sha=BASE)
     second = MODULE.build_plan(inv, head_sha="head-1", base_sha="base-1")
     assert first["plan_digest"] == second["plan_digest"]
     assert first["head_sha"] == "head-1"
@@ -55,7 +58,7 @@ def test_plan_digest_is_deterministic_and_binds_exact_revision():
 
 
 def test_unknown_and_inferred_suite_ids_are_not_authoritative():
-    report = MODULE.build_plan(inventory(suite()), head_sha="head", requested_ids=["candidate:tests/test_x.py"])
+    report = MODULE.build_plan(inventory(suite()), head_sha=HEAD, requested_ids=["candidate:tests/test_x.py"])
     assert report["selection"][0]["status"] == "unknown"
     assert report["unknown_requested_ids"] == ["candidate:tests/test_x.py"]
 
@@ -73,7 +76,7 @@ def test_result_normalization_preserves_non_success_statuses():
     for native, expected in [("skipped", "skipped"), ("flaky", "flaky"),
                              ("cancelled", "cancelled"), ("neutral-new-state", "unknown")]:
         normalized = MODULE.normalize_result(
-            {"suite_id": "unit.python", "native_status": native, "head_sha": "head", "plan_digest": "plan-digest"},
+            {"suite_id": "unit.python", "native_status": native, "head_sha": "head", "plan_digest": PLAN},
             expected_head_sha="head", expected_plan_digest="plan-digest")
         assert normalized["status"] == expected
         assert normalized["execution"] == "not_performed_by_normalizer"
@@ -118,12 +121,45 @@ def test_native_and_normalized_status_conflicts_fail_closed():
     result = {"schema_version": 1, "head_sha": "head", "plan_digest": "plan", "suite_id": "unit.python",
               "status": "passed", "native_status": "skipped", "runner": {"kind": "pytest"},
               "environment": {"os": "linux"}, "target": {"architecture": "amd64"},
-              "attempt": 1, "started_at": "start", "ended_at": "end",
+              "attempt": 1, "started_at": "2026-12-05T10:00:00Z", "ended_at": "2026-12-05T10:00:01Z",
               "provenance": "verified", "redaction": "verified"}
     check = MODULE.validate_evidence(result, expected_head_sha="head",
                                      expected_plan_digest="plan", expected_suite_id="unit.python")
     assert not check["valid"]
     assert "native and normalized statuses are inconsistent" in check["reasons"]
+
+
+def test_mutable_branch_names_are_rejected_as_revisions(tmp_path):
+    try:
+        MODULE.discover(tmp_path, "main")
+    except MODULE.ContractError:
+        pass
+    else:
+        raise AssertionError("mutable branch names must not be accepted as source revisions")
+    try:
+        MODULE.build_plan(inventory(suite()), head_sha="feature")
+    except MODULE.ContractError:
+        pass
+    else:
+        raise AssertionError("mutable branch names must not be accepted as plan heads")
+    try:
+        MODULE.build_plan(inventory(suite()), head_sha=HEAD, base_sha="main")
+    except MODULE.ContractError:
+        pass
+    else:
+        raise AssertionError("mutable branch names must not be accepted as plan bases")
+
+
+def test_evidence_rejects_invalid_or_reversed_timestamps():
+    result = {"schema_version": 1, "head_sha": HEAD, "plan_digest": PLAN, "suite_id": "unit.python",
+              "status": "passed", "native_status": "success", "runner": {"kind": "pytest"},
+              "environment": {"os": "linux"}, "target": {"architecture": "amd64"},
+              "attempt": 1, "started_at": "2026-12-05T10:00:02Z", "ended_at": "2026-12-05T10:00:01Z",
+              "provenance": "verified", "redaction": "verified"}
+    check = MODULE.validate_evidence(result, expected_head_sha=HEAD,
+                                     expected_plan_digest=PLAN, expected_suite_id="unit.python")
+    assert not check["valid"]
+    assert "ended_at precedes started_at" in check["reasons"]
 
 
 def test_malformed_manifest_and_duplicate_ids_fail_closed(tmp_path):
