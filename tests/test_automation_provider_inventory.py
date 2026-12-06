@@ -12,6 +12,11 @@ SPEC.loader.exec_module(MODULE)
 
 class ProviderInventoryTests(unittest.TestCase):
     @patch.object(MODULE, "read_project_file", side_effect=lambda _p, _h, _r, path, _rev: {
+        ".github/actions/build/action.yml": """runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@0123456789abcdef0123456789abcdef01234567
+""",
         ".github/workflows/ci.yml": """jobs:
   test:
     steps:
@@ -51,7 +56,9 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertTrue(result["safety"]["file_contents_processed_in_memory"])
         self.assertFalse(result["safety"]["file_contents_persisted"])
         self.assertNotIn("literal-secret-value", __import__("json").dumps(result))
-        self.assertEqual(len(repo["consumer_edges"]), 3)
+        self.assertEqual(len(repo["consumer_edges"]), 4)
+        action_dependency = next(edge for edge in repo["consumer_edges"] if edge["relationship"] == "action_dependency")
+        self.assertTrue(action_dependency["revision_immutable"])
         local_action = next(edge for edge in repo["consumer_edges"] if edge["reference"] == "./.github/actions/build")
         self.assertEqual(local_action["resolution"], "resolved-local")
         self.assertEqual(local_action["target_object_id"], "d" * 40)
