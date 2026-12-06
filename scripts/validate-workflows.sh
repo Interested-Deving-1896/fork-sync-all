@@ -121,6 +121,7 @@ ALLOWED_WORKFLOWS=(
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
   "agnostic-shell-binary-contract.yml" # local offline contract checks; no builder or provider operations
+  "agnostic-contract-lifecycle.yml" # local offline lifecycle contract checks; no provider or workflow mutations
   "agent-budget-governor.yml"
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
