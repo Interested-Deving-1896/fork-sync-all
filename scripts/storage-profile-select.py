@@ -69,8 +69,10 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
                 reasons.append("capability-mismatch")
             storage_class = tier.get("storage_class")
             if storage_class == "ram":
-                if not accepts_volatile or durability not in {"ephemeral", "none"}:
+                if not accepts_volatile:
                     reasons.append("volatile-storage-not-permitted")
+                if durability not in {"ephemeral", "none"}:
+                    reasons.append("durability-requirement-not-met")
                 if profile.get("volatility") != "volatile" or profile.get("persistence") != "none":
                     reasons.append("ram-volatility-contract-mismatch")
                 if profile.get("memory_pressure", {}).get("state") in {"critical", "unknown", "unavailable"}:
