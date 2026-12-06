@@ -330,7 +330,12 @@ def gitlab_consumer_edges(document: Any, consumer_path: str,
                 else:
                     resolution = "local-unresolved"
             elif isinstance(entry.get("project"), str):
-                target = entry["project"] + ":" + json.dumps(entry.get("file", []), sort_keys=True)
+                raw_files = entry.get("file", [])
+                file_items = raw_files if isinstance(raw_files, list) else [raw_files]
+                safe_files = [
+                    sanitize_reference(item) for item in file_items if isinstance(item, str)
+                ]
+                target = sanitize_reference(entry["project"]) + ":" + ",".join(safe_files)
                 revision = entry.get("ref") if isinstance(entry.get("ref"), str) else None
             else:
                 for key in ("remote", "template", "component"):
