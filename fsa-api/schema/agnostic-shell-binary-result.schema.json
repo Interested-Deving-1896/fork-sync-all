@@ -16,8 +16,12 @@
     "network"
   ],
   "properties": {
-    "schema_version": { "const": "1.0" },
-    "engine": { "const": "agnostic-shell-binary" },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "engine": {
+      "const": "agnostic-shell-binary"
+    },
     "status": {
       "enum": [
         "succeeded",
@@ -30,38 +34,96 @@
         "evidence_failed"
       ]
     },
-    "request_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-    "source_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "request_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
     "target": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["platform", "architecture"],
+      "required": [
+        "platform",
+        "architecture"
+      ],
       "properties": {
-        "platform": { "const": "linux-elf" },
-        "architecture": { "enum": ["x86_64", "aarch64", "i386", "riscv64"] },
-        "libc": { "enum": ["glibc", "musl", "unknown"] }
+        "platform": {
+          "const": "linux-elf"
+        },
+        "architecture": {
+          "enum": [
+            "x86_64",
+            "aarch64",
+            "i386",
+            "riscv64"
+          ]
+        },
+        "libc": {
+          "enum": [
+            "glibc",
+            "musl",
+            "unknown"
+          ]
+        }
       }
     },
-    "execution": { "const": "not-performed" },
-    "network": { "const": "disabled" },
+    "execution": {
+      "const": "not-performed"
+    },
+    "network": {
+      "const": "disabled"
+    },
     "toolchain": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["compiler", "version", "container_digest"],
+      "required": [
+        "compiler",
+        "version",
+        "container_digest"
+      ],
       "properties": {
-        "compiler": { "enum": ["gcc", "clang"] },
-        "version": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "container_digest": { "type": "string", "pattern": "^sha256:[a-fA-F0-9]{64}$" }
+        "compiler": {
+          "enum": [
+            "gcc",
+            "clang"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "container_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-fA-F0-9]{64}$"
+        }
       }
     },
     "artifact": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "sha256", "format"],
+      "required": [
+        "path",
+        "sha256",
+        "format"
+      ],
       "properties": {
-        "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
-        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-        "format": { "const": "linux-elf" }
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$))[A-Za-z0-9._/-]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "format": {
+          "const": "linux-elf"
+        }
       }
     },
     "runtime_dependencies": {
@@ -69,33 +131,88 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "kind"],
+        "required": [
+          "name",
+          "kind"
+        ],
         "properties": {
-          "name": { "type": "string", "minLength": 1, "maxLength": 256 },
-          "kind": { "enum": ["interpreter", "runtime_library", "utility"] },
-          "version": { "type": "string", "maxLength": 128 }
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "kind": {
+            "enum": [
+              "interpreter",
+              "runtime_library",
+              "utility"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 128
+          }
         }
       }
     },
     "evidence": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["artifact_sha256", "provenance_sha256", "sbom_sha256", "reproducible"],
+      "required": [
+        "artifact_sha256",
+        "provenance_sha256",
+        "sbom_sha256",
+        "reproducible"
+      ],
       "properties": {
-        "artifact_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-        "provenance_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-        "sbom_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-        "reproducible": { "type": "boolean" }
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "sbom_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "reproducible": {
+          "type": "boolean"
+        }
       }
     },
-    "diagnostic": { "type": "string", "maxLength": 4096 }
+    "diagnostic": {
+      "type": "string",
+      "maxLength": 4096
+    }
   },
   "allOf": [
     {
-      "if": { "properties": { "status": { "const": "succeeded" } }, "required": ["status"] },
-      "then": { "required": ["toolchain", "artifact", "runtime_dependencies", "evidence"] },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "succeeded"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "toolchain",
+          "artifact",
+          "runtime_dependencies",
+          "evidence"
+        ]
+      },
       "else": {
-        "not": { "required": ["artifact"] }
+        "not": {
+          "required": [
+            "artifact"
+          ]
+        }
       }
     }
   ]
