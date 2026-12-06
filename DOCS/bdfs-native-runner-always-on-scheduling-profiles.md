@@ -55,6 +55,8 @@ RAM-backed profiles are a separate volatile profile family. They are eligible on
 
 Ordered profile chaining/fallback is permitted only when explicitly configured by a reviewed policy or service declaration. Define eligibility, promotion/fallback triggers, thresholds, hysteresis, health/freshness checks, data semantics, cleanup and recovery. Preserve profile identity and transition evidence. Prevent oscillation, data loss, duplicate writers and split-brain. Never silently downgrade a durability or consistency requirement; fail closed or report unavailable when no eligible profile meets it.
 
+FSA's offline evaluator is `scripts/storage-profile-select.py`. It consumes an explicit JSON document containing a versioned policy and already supplied profile evidence, emits the lowest eligible profile plus an ordered eligible chain and per-tier rejection reasons, and returns unavailable when no tier passes. It is deterministic and performs no probes, network requests, reservations, mounts, allocation, cleanup or data movement. Its synthetic conformance suite is `tests/test_storage_profile_select.py` with `tests/fixtures/storage/selection-input.json`.
+
 Selection and chain planning do not themselves allocate, provision, mount, resize, copy, evict or delete storage. Any actual writer remains under the owning FSA/BDFS operation path and must enforce a fresh FSA #1011 decision at the writer boundary. A profile, successful validation or transition plan is never authorization.
 
 ### Cron job management
