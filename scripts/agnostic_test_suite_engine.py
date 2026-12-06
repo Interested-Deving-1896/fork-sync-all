@@ -10,11 +10,30 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = 1
+_REVISION = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+_DIGEST = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _valid_revision(value: Any) -> bool:
+    return isinstance(value, str) and bool(_REVISION.fullmatch(value))
+
+
+def _valid_timestamp(value: Any) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None
+
 MANIFEST = ".fsa-test-suites.json"
 SKIP_DIRS = {".git", ".hg", ".svn", ".venv", "venv", "node_modules", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache"}
 CANDIDATE_PARTS = {"test", "tests", "testing", "spec", "specs"}
@@ -66,8 +85,8 @@ def discover(root: str | Path, revision: str) -> dict[str, Any]:
     base = Path(root).resolve()
     if not base.is_dir():
         raise ContractError("root must be an existing directory")
-    if not isinstance(revision, str) or not revision.strip():
-        raise ContractError("exact source revision is required")
+    if not _valid_revision(revision):
+        raise ContractError("source revision must be an immutable 40- or 64-character hexadecimal commit ID")
     declared: list[dict[str, Any]] = []
     candidates: list[dict[str, Any]] = []
     manifests: list[str] = []
@@ -115,10 +134,10 @@ def build_plan(inventory: dict[str, Any], *, head_sha: str, base_sha: str | None
                requested_ids: list[str] | None = None, target: dict[str, Any] | None = None) -> dict[str, Any]:
     if not isinstance(inventory, dict) or inventory.get("schema_version") != SCHEMA_VERSION:
         raise ContractError("inventory schema_version must be 1")
-    if not isinstance(head_sha, str) or not head_sha.strip():
-        raise ContractError("exact head SHA is required")
-    if base_sha is not None and (not isinstance(base_sha, str) or not base_sha.strip()):
-        raise ContractError("base SHA must be a non-empty string when supplied")
+    if not _valid_revision(head_sha):
+        raise ContractError("head_sha must be an immutable 40- or 64-character hexadecimal commit ID")
+    if base_sha is not None and not _valid_revision(base_sha):
+        raise ContractError("base_sha must be an immutable 40- or 64-character hexadecimal commit ID when supplied")
     declared = inventory.get("declared_suites")
     if not isinstance(declared, list):
         raise ContractError("declared_suites must be an array")
@@ -171,6 +190,10 @@ def build_plan(inventory: dict[str, Any], *, head_sha: str, base_sha: str | None
 def normalize_result(raw: dict[str, Any], *, expected_head_sha: str, expected_plan_digest: str) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ContractError("result must be an object")
+    if not _valid_revision(expected_head_sha):
+        raise ContractError("expected_head_sha must be an immutable commit ID")
+    if not isinstance(expected_plan_digest, str) or not _DIGEST.fullmatch(expected_plan_digest):
+        raise ContractError("expected_plan_digest must be a SHA-256 digest")
     for key, expected in (("head_sha", expected_head_sha), ("plan_digest", expected_plan_digest)):
         if not isinstance(raw.get(key), str) or raw[key] != expected:
             raise ContractError(f"result {key} does not match the expected immutable plan")
@@ -191,14 +214,19 @@ def normalize_result(raw: dict[str, Any], *, expected_head_sha: str, expected_pl
         raise ContractError("suite_id is required")
     if not isinstance(normalized["attempt"], int) or isinstance(normalized["attempt"], bool) or normalized["attempt"] < 1:
         raise ContractError("attempt must be a positive integer")
-    if not isinstance(normalized["artifact_digests"], list):
-        raise ContractError("artifact_digests must be an array")
+    if not isinstance(normalized["artifact_digests"], list) or any(
+        not isinstance(item, str) or not _DIGEST.fullmatch(item) for item in normalized["artifact_digests"]
+    ):
+        raise ContractError("artifact_digests must contain only lowercase SHA-256 digests")
     return normalized
 
 
 def validate_evidence(result: dict[str, Any], *, expected_head_sha: str,
                       expected_plan_digest: str, expected_suite_id: str) -> dict[str, Any]:
     reasons = []
+    if not _valid_revision(expected_head_sha): reasons.append("expected head SHA is not an immutable commit ID")
+    if not isinstance(expected_plan_digest, str) or not _DIGEST.fullmatch(expected_plan_digest):
+        reasons.append("expected plan digest is not a SHA-256 digest")
     if not isinstance(result, dict):
         reasons.append("result must be an object")
         result = {}
@@ -231,6 +259,19 @@ def validate_evidence(result: dict[str, Any], *, expected_head_sha: str,
         reasons.append("attempt must be a positive integer")
     if result.get("provenance") != "verified": reasons.append("result provenance is not verified")
     if result.get("redaction") != "verified": reasons.append("artifact/log redaction is not verified")
+    started = result.get("started_at")
+    ended = result.get("ended_at")
+    if not _valid_timestamp(started) or not _valid_timestamp(ended):
+        reasons.append("start/end timestamps must be timezone-aware ISO-8601 values")
+    else:
+        start_dt = datetime.fromisoformat(started.replace("Z", "+00:00"))
+        end_dt = datetime.fromisoformat(ended.replace("Z", "+00:00"))
+        if end_dt < start_dt: reasons.append("ended_at precedes started_at")
+    artifact_digests = result.get("artifact_digests", [])
+    if not isinstance(artifact_digests, list) or any(
+        not isinstance(item, str) or not _DIGEST.fullmatch(item) for item in artifact_digests
+    ):
+        reasons.append("artifact digests are malformed")
     return {"schema_version": SCHEMA_VERSION, "valid": not reasons,
             "readiness": "passed" if not reasons else "not_passed", "reasons": reasons,
             "head_sha": expected_head_sha, "plan_digest": expected_plan_digest,
