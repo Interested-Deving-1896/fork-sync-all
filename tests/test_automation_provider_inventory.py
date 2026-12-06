@@ -129,6 +129,17 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertNotIn("password", serialized)
         self.assertNotIn("secret-value", serialized)
         self.assertEqual(edges[0]["reference"], "https://example.com/<redacted>")
+        github_edges = MODULE.github_consumer_edges(
+            {"jobs": {"test": {"steps": [
+                {"uses": "https://user:password@example.com/path@secret-revision"}
+            ]}}},
+            ".github/workflows/ci.yml",
+            {},
+        )
+        github_serialized = __import__("json").dumps(github_edges)
+        self.assertNotIn("password", github_serialized)
+        self.assertNotIn("secret-revision", github_serialized)
+        self.assertIsNone(github_edges[0]["revision"])
 
     @patch.object(MODULE, "read_project_file", return_value="jobs: {}\n")
     @patch.object(MODULE, "verify_namespace")
