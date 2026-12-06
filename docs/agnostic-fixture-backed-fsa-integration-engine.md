@@ -48,8 +48,12 @@ The integration is ready for offline fixture validation but remains disabled by 
 
 All future privileged writers remain subject to a fresh decision by the existing Global Authorization Gate at the actual writer boundary.
 
+## CI dependency
+
+The FSA workflow allowlist is owned centrally by `scripts/validate-workflows.sh`; this integration does not create a parallel allowlist. Its parent FSA lifecycle branch adds the local/offline lifecycle workflow to that canonical allowlist. PR validation must use the updated parent branch so the repository-wide allowlist test sees the new workflow.
+
 ## Remaining work
 
-1. Run the named automatic PR-event schema/config, focused contract/security tests and lint checks on the exact PR head.
+1. Re-run the named automatic PR-event schema/config, focused contract/security tests and lint checks against the updated parent branch and exact PR head.
 2. Resolve any CI or review findings and revalidate the upstream pin if UAAPI #33 changes.
 3. Verify canonical registry and workflow-binding contracts before any future registration.
