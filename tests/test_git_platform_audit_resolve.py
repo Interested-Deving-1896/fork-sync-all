@@ -97,3 +97,28 @@ def test_identity_rejects_userinfo_and_non_https_hosts():
         pass
     else:
         raise AssertionError("credential-bearing host must be rejected")
+
+
+def test_credential_ref_rejects_secret_material_without_echoing_it():
+    secret_like_values = [
+        "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+        "Bearer abcdefghijklmnopqrstuvwxyz012345",
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.signature",
+        "-----BEGIN PRIVATE KEY-----",
+        "ref:valid?token=ghp_abcdefghijklmnopqrstuvwxyz",
+        "https://user:password@example.invalid/secret",
+    ]
+    for value in secret_like_values:
+        data = snapshot([row("source", "alpha"), row("source", "beta"),
+                         row("mirror", "alpha"), row("mirror", "beta")])
+        data["credential_health"] = [{
+            "credential_ref": value,
+            "status": "unhealthy",
+            "checked_at": "2026-12-05T12:00:00Z",
+        }]
+        try:
+            audit.evaluate(data, manifest())
+        except audit.AuditError as exc:
+            assert value not in str(exc)
+        else:
+            raise AssertionError("secret-shaped credential reference must be rejected")
