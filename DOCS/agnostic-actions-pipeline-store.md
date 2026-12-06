@@ -55,9 +55,22 @@ records matching source paths and provider object IDs, and reports repository
 permission failures, provider tree truncation, and configured limits as
 partial coverage. It does not fetch file contents, execute workflows, inspect
 Marketplace listings, query run history, or make any provider writes.
-GitHub and GitLab are currently implemented. Gitea, Forgejo, and Codeberg
-remain explicitly unsupported by this inventory command despite being known
-platforms in the shared adapter; they must not be counted as covered.
+GitHub, GitLab, Gitea, Forgejo, and Codeberg are supported through the
+existing shared adapter. Gitea and Forgejo require `--host`; Codeberg defaults
+to `https://codeberg.org`. Gitea/Forgejo/Codeberg inventory uses the shared
+Forgejo-compatible v1 repository/tree API contract. API/version differences
+are recorded as inaccessible or partial rather than being inferred as success.
+
+Gitea example:
+
+```bash
+PLATFORM_TOKEN="$GITEA_READ_TOKEN" python3 scripts/automation-provider-inventory.py \
+  --platform gitea --host https://git.example --namespace my-organization
+```
+
+Forgejo and Codeberg use the corresponding `--platform forgejo` or
+`--platform codeberg` values. The scanner recognizes `.gitea/workflows/` and
+`.forgejo/workflows/` in addition to GitHub and GitLab automation paths.
 
 The provider inventory schema is
 `schema/automation-provider-inventory.schema.json`. The local inventory
@@ -142,8 +155,8 @@ scanned checkout.
 ## Known limitations
 
 - Provider inventory covers only repositories visible to the supplied token.
-- GitHub and GitLab only; Gitea, Forgejo, and Codeberg are not implemented by
-  this command yet.
+- Provider inventory supports GitHub, GitLab, Gitea, Forgejo, and Codeberg via
+  the shared adapter; Gitea/Forgejo require an explicit host.
 - GitHub recursive tree truncation, configured repository/file limits,
   inaccessible projects, and bounded GitLab pagination are explicit partial
   coverage, not silently treated as complete.
