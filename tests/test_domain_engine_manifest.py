@@ -170,3 +170,9 @@ def test_schema_declares_non_empty_capability_engine_reference_strings():
     capability_rules = schema["$defs"]["capability"]["allOf"][1]["properties"]
     for field in ("implementation_engines", "consumer_engines"):
         assert capability_rules[field]["items"]["minLength"] == 1
+
+def test_whitespace_only_owner_and_contract_version_are_rejected():
+    bad_owner = MODULE.validate_manifest(manifest(engine(owner="   ")))
+    bad_version = MODULE.validate_manifest(manifest(engine(contract_version="\\t\\n")))
+    assert any(".owner is required" in error for error in bad_owner)
+    assert any(".contract_version is required" in error for error in bad_version)
