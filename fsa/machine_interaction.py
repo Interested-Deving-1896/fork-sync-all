@@ -177,7 +177,7 @@ def audit_snapshot(snapshot: MachineSnapshot) -> AuditReport:
     unsupported = tuple(sorted(x.capability_id for x in snapshot.capabilities if x.state == "unsupported"))
     unknown = tuple(sorted(x.capability_id for x in snapshot.capabilities if x.state == "unknown"))
     complete = bool(snapshot.evidence) and not any(
-        counts[state] for state in ("inaccessible", "stale", "unverified")
+        counts[state] for state in ("inferred", "inaccessible", "stale", "unverified")
     ) and not unknown
     return AuditReport(
         machine_fingerprint=snapshot.identity.fingerprint,
@@ -203,6 +203,59 @@ class MachineReadResult:
         if any(item.subject_fingerprint != self.machine_fingerprint for item in self.evidence):
             raise ValueError("read evidence subject mismatch")
 
+
+@dataclass(frozen=True)
+class DiagnosticFinding:
+    finding_id: str
+    category: str
+    severity: str
+    confidence: str
+    root_cause_status: str
+    summary: str
+    evidence_refs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        for name in ("finding_id", "category", "summary"):
+            _nonempty(getattr(self, name), name)
+        if self.severity not in {"info", "low", "medium", "high", "critical", "unknown"}:
+            raise ValueError("invalid diagnostic severity")
+        if self.confidence not in {"low", "medium", "high", "unknown"}:
+            raise ValueError("invalid diagnostic confidence")
+        if self.root_cause_status not in {"confirmed", "hypothesis", "unknown"}:
+            raise ValueError("invalid root-cause status")
+        if not self.evidence_refs:
+            raise ValueError("diagnostic findings require evidence references")
+
+
+@dataclass(frozen=True)
+class ResolutionPlan:
+    plan_id: str
+    finding_ids: tuple[str, ...]
+    proposed_actions: tuple[str, ...]
+    delegated_owner: str
+    execution: str
+    authorization: str
+
+    def __post_init__(self) -> None:
+        _nonempty(self.plan_id, "plan_id")
+        _nonempty(self.delegated_owner, "delegated_owner")
+        if not self.finding_ids or not self.proposed_actions:
+            raise ValueError("resolution plan requires findings and proposed actions")
+        if self.execution != "none" or self.authorization != "not_evaluated":
+            raise ValueError("resolution planning cannot execute or authorize")
+
+
+def build_resolution_plan(findings: Sequence[DiagnosticFinding], proposed_actions: Sequence[str], *, delegated_owner: str) -> ResolutionPlan:
+    """Create a deterministic proposal; it does not repair, authorize or execute."""
+    if not findings:
+        raise ValueError("at least one diagnostic finding is required")
+    actions = tuple(proposed_actions)
+    if not actions or any(not isinstance(item, str) or not item.strip() for item in actions):
+        raise ValueError("proposed_actions must contain non-empty strings")
+    _nonempty(delegated_owner, "delegated_owner")
+    finding_ids = tuple(sorted({item.finding_id for item in findings}))
+    payload = {"finding_ids": finding_ids, "proposed_actions": actions, "delegated_owner": delegated_owner}
+    return ResolutionPlan(digest(payload), finding_ids, actions, delegated_owner, "none", "not_evaluated")
 
 class MachineReader(Protocol):
     """Read-only adapter surface. It intentionally has no mutation method."""
