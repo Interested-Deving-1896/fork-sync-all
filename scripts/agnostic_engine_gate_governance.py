@@ -94,10 +94,13 @@ def validate_profile(profile: Any) -> list[str]:
                 if not _nonempty(binding.get(field)):
                     errors.append(f"{prefix}.{field} is required")
     mutation_classes = profile.get("mutation_classes")
-    if isinstance(mutation_classes, list) and mutation_classes and profile.get("safety_class") in {"read_only", "plan_only"}:
+    if isinstance(mutation_classes, list) and mutation_classes and isinstance(profile.get("safety_class"), str) and profile.get("safety_class") in {"read_only", "plan_only"}:
         if any(not isinstance(item, str) or item not in {"none", "plan"} for item in mutation_classes):
             errors.append("read_only/plan_only profiles cannot declare live mutation classes")
-    if profile.get("execution_boundary") in {"read_only", "plan_only"} and profile.get("safety_class") in {"controlled_write", "live_mutation"}:
+    if (isinstance(profile.get("execution_boundary"), str)
+            and profile.get("execution_boundary") in {"read_only", "plan_only"}
+            and isinstance(profile.get("safety_class"), str)
+            and profile.get("safety_class") in {"controlled_write", "live_mutation"}):
         errors.append("execution_boundary conflicts with the declared safety_class")
     return sorted(set(errors))
 
