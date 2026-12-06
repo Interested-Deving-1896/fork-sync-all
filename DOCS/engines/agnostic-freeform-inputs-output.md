@@ -8,7 +8,8 @@ a deterministic SHA-256 digest, and emits a normalized result.
 ## Initial CLI
 
 \`\`\`sh
-python scripts/afpio.py input-envelope.json --output normalized-output.json
+python scripts/afpio.py input-envelope.json --output normalized-input.json
+python scripts/afpio.py input-envelope.json --emit-output --output-id afpio-output-0001 --output generated-output.json
 \`\`\`
 
 The input contract is defined in \`schema/afpio-input.schema.json\`. Required
