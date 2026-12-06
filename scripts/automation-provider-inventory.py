@@ -167,7 +167,8 @@ def inventory(platform: str, namespace: str, host: str = "",
             candidates = []
             for entry in entries:
                 path = entry.get("path")
-                if not isinstance(path, str) or not is_automation_path(path):
+                if (entry.get("type") != "blob" or not isinstance(path, str)
+                        or not is_automation_path(path)):
                     continue
                 candidates.append({
                     "path": path,
