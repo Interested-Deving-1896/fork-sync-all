@@ -62,7 +62,8 @@
         "sha256",
         "reason",
         "author",
-        "affected_sections"
+        "affected_sections",
+        "result_sha256"
       ],
       "properties": {
         "text": {
@@ -89,6 +90,10 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "result_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     },
@@ -116,7 +121,42 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "source_revision": {
+            "type": "string"
+          },
+          "original_sha256": {
+            "type": "string"
+          },
+          "proposal_sha256": {
+            "type": "string"
+          },
+          "result_sha256": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event"
+        ]
       }
     },
     "authorization": {
