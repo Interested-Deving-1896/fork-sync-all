@@ -43,11 +43,11 @@ def validate_manifest(data: Any) -> list[str]:
         elif eid in indexed: errors.append(f"duplicate entry id: {eid}")
         else: indexed[eid] = entry
         if not _in(kind, {"engine", "capability"}): errors.append(f"{p}.kind must be engine or capability")
-        if not isinstance(entry.get("owner"), str) or not re.search(r"\\S", entry.get("owner", "")):
+        if not isinstance(entry.get("owner"), str) or not re.search(r"\S", entry.get("owner", "")):
             errors.append(f"{p}.owner is required")
         if not _in(entry.get("lifecycle"), LIFECYCLES): errors.append(f"{p}.lifecycle is invalid")
         if not _in(entry.get("safety_class"), SAFETY_CLASSES): errors.append(f"{p}.safety_class is invalid")
-        if not isinstance(entry.get("contract_version"), str) or not re.search(r"\\S", entry.get("contract_version", "")):
+        if not isinstance(entry.get("contract_version"), str) or not re.search(r"\S", entry.get("contract_version", "")):
             errors.append(f"{p}.contract_version is required")
         if kind == "engine":
             _strings(entry.get("provides"), f"{p}.provides", errors, present="provides" in entry)
