@@ -19,11 +19,11 @@ from typing import Any, Mapping
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{7,199}$")
 _SECRET_KEY = re.compile(r"(token|secret|password|authorization|private[_-]?key|cookie)", re.I)
 _INLINE_SECRET_PATTERNS = (
-    re.compile(r"(?i)\\b(Bearer\\s+)[A-Za-z0-9._~+/=-]+"),
-    re.compile(r"(?i)\\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\\b"),
-    re.compile(r"(?i)([?&](?:access_token|refresh_token|token|api_key|apikey|client_secret|password|signature)=)[^&#\\s]+"),
-    re.compile(r"(?i)(\\b(?:password|passwd|secret|token|api[_-]?key|authorization)\\s*[:=]\\s*)['\\\"]?[^'\\\"\\s,;]+"),
-    re.compile(r"(?i)(https?://[^:/@\\s]+:)[^@/\\s]+(@)"),
+    re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+"),
+    re.compile(r"(?i)\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"),
+    re.compile(r"(?i)([?&](?:access_token|refresh_token|token|api_key|apikey|client_secret|password|signature)=)[^&#\s]+"),
+    re.compile(r"(?i)(\b(?:password|passwd|secret|token|api[_-]?key|authorization)\s*[:=]\s*)['\"]?[^'\"\s,;]+"),
+    re.compile(r"(?i)(https?://[^:/@\s]+:)[^@/\s]+(@)"),
     re.compile(r"(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
 )
 _STATES = {"planned", "attempted", "accepted", "running", "completed",
@@ -68,9 +68,9 @@ def _redact_string(value: str) -> str:
     for pattern in _INLINE_SECRET_PATTERNS:
         if pattern.groups:
             if pattern.groups == 2 and "https?://" in pattern.pattern:
-                rendered = pattern.sub(r"\\1[REDACTED]\\2", rendered)
+                rendered = pattern.sub(r"\1[REDACTED]\2", rendered)
             else:
-                rendered = pattern.sub(r"\\1[REDACTED]", rendered)
+                rendered = pattern.sub(r"\1[REDACTED]", rendered)
         else:
             rendered = pattern.sub("[REDACTED]", rendered)
     return rendered
