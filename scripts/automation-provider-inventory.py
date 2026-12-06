@@ -247,7 +247,7 @@ def sanitize_revision(revision: str | None) -> str | None:
 
 
 def split_action_ref(reference: str) -> tuple[str, str | None]:
-    if reference.startswith(("./", "docker://")) or "@" not in reference:
+    if reference.startswith("./") or "://" in reference or "@" not in reference:
         return reference, None
     target, revision = reference.rsplit("@", 1)
     return target, revision or None
