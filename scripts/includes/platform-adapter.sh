@@ -242,34 +242,65 @@ pa_list_repos() {
 # spans nested namespaces.
 pa_list_project_coordinates() {
   local namespace="$1"
-  local include_nested="${2:-false}"
+  local include_nested="\${2:-false}"
   local page=1 page_size=100
+
   [[ "$PA_PLATFORM" =~ ^(gitea|forgejo|codeberg)$ ]] && page_size=50
 
   while true; do
     local url projects_json coordinates encoded_namespace
     case "$PA_PLATFORM" in
       github)
-        url="${PA_API}/orgs/${namespace}/repos?per_page=100&page=${page}&type=all"
-        projects_json=$(pa_api_get "$url" 2>/dev/null)
-        if [[ -z "$projects_json" || "$projects_json" == "[]" ]]; then
-          url="${PA_API}/users/${namespace}/repos?per_page=100&page=${page}&type=all"
-          projects_json=$(pa_api_get "$url" 2>/dev/null || echo "[]")
+        url="\${PA_API}/orgs/\${namespace}/repos?per_page=100&page=\${page}&type=all"
+        if ! projects_json=$(pa_api_get "$url" 2>/dev/null); then
+          url="\${PA_API}/users/\${namespace}/repos?per_page=100&page=\${page}&type=all"
+          projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+            _pa_warn "Could not list GitHub repositories for namespace \${namespace}"
+            return 1
+          }
+        elif [[ -z "$projects_json" || "$projects_json" == "[]" ]]; then
+          url="\${PA_API}/users/\${namespace}/repos?per_page=100&page=\${page}&type=all"
+          projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+            _pa_warn "Could not list GitHub user repositories for namespace \${namespace}"
+            return 1
+          }
         fi
+        coordinates=$(echo "$projects_json" | python3 -c \
+          "import sys,json; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get('full_name') or '\${namespace}/'+p['name']) for p in data if isinstance(p,dict) and p.get('name')]" \
+          2>/dev/null) || {
+            _pa_warn "GitHub repository listing returned invalid data for namespace \${namespace}"
+            return 1
+          }
         ;;
       gitlab)
         encoded_namespace=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe=''))" "$namespace")
-        url="${PA_API}/groups/${encoded_namespace}/projects?per_page=100&page=${page}&include_subgroups=${include_nested}&archived=false"
-        projects_json=$(pa_api_get "$url" 2>/dev/null || echo "[]")
+        url="\${PA_API}/groups/\${encoded_namespace}/projects?per_page=100&page=\${page}&include_subgroups=\${include_nested}&archived=false"
+        projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+          _pa_warn "Could not list GitLab projects for namespace \${namespace}"
+          return 1
+        }
+        coordinates=$(echo "$projects_json" | python3 -c \
+          "import sys,json; data=json.load(sys.stdin); assert isinstance(data,list); [print(p['path_with_namespace']) for p in data if isinstance(p,dict) and p.get('path_with_namespace')]" \
+          2>/dev/null) || {
+            _pa_warn "GitLab project listing returned invalid data for namespace \${namespace}"
+            return 1
+          }
         ;;
       gitea|forgejo|codeberg)
-        url="${PA_API}/orgs/${namespace}/repos?limit=50&page=${page}"
-        projects_json=$(pa_api_get "$url" 2>/dev/null || echo "[]")
+        url="\${PA_API}/orgs/\${namespace}/repos?limit=50&page=\${page}"
+        projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+          _pa_warn "Could not list \${PA_PLATFORM} repositories for namespace \${namespace}"
+          return 1
+        }
+        coordinates=$(echo "$projects_json" | python3 -c \
+          "import sys,json; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get('full_name') or '\${namespace}/'+p['name']) for p in data if isinstance(p,dict) and p.get('name')]" \
+          2>/dev/null) || {
+            _pa_warn "\${PA_PLATFORM} repository listing returned invalid data for namespace \${namespace}"
+            return 1
+          }
         ;;
     esac
-    coordinates=$(echo "$projects_json" | python3 -c \
-      "import sys,json; [print(p.get('path_with_namespace') or p.get('full_name') or '${namespace}/'+p['name']) for p in json.load(sys.stdin)]" \
-      2>/dev/null || true)
+
     [[ -z "$coordinates" ]] && break
     echo "$coordinates"
     (( $(echo "$coordinates" | wc -l) < page_size )) && break
