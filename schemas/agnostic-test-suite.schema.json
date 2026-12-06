@@ -63,7 +63,7 @@
         "test_id": { "type": ["string", "null"] },
         "status": { "enum": ["passed", "failed", "skipped", "blocked", "pending", "cancelled", "timed_out", "flaky", "unavailable", "unsupported", "inconclusive", "stale", "partial", "unknown"] },
         "native_status": { "type": "string", "minLength": 1 },
-        "head_sha": { "type": "string", "minLength": 1 },
+        "head_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
         "plan_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
         "runner": { "type": "object" },
         "environment": { "type": "object" },
