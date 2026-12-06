@@ -78,10 +78,29 @@ class ProviderInventoryTests(unittest.TestCase):
         with self.assertRaises(MODULE.ProviderError):
             MODULE.adapter_call("github", "", "pa_create_repo", "sample", "repo")
 
+    @patch.object(MODULE, "verify_namespace")
+    @patch.object(MODULE, "forge_tree")
+    @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
+    def test_gitea_inventory_uses_forgejo_tree_contract(self, _verify, tree, _projects):
+        tree.return_value = (
+            "9" * 40,
+            [{"path": ".gitea/workflows/build.yml", "sha": "8" * 40, "type": "blob", "mode": "100644"}],
+            False,
+        )
+        result = MODULE.inventory("gitea", "sample", "https://gitea.example")
+        self.assertEqual(result["provider"], "gitea")
+        self.assertEqual(result["repositories"][0]["automation_paths"][0]["path"], ".gitea/workflows/build.yml")
+        self.assertEqual(result["coverage"], "complete-for-visible-repositories")
+
     def test_api_base_respects_provider_host(self):
         self.assertEqual(MODULE.api_base("github", ""), "https://api.github.com")
         self.assertEqual(MODULE.api_base("github", "https://ghe.example"), "https://ghe.example/api/v3")
         self.assertEqual(MODULE.api_base("gitlab", "https://gitlab.example/"), "https://gitlab.example/api/v4")
+        self.assertEqual(MODULE.api_base("gitea", "https://gitea.example"), "https://gitea.example/api/v1")
+        self.assertEqual(MODULE.api_base("forgejo", "https://forgejo.example"), "https://forgejo.example/api/v1")
+        self.assertEqual(MODULE.api_base("codeberg", ""), "https://codeberg.org/api/v1")
+        with self.assertRaises(MODULE.ProviderError):
+            MODULE.api_base("gitea", "")
 
     def test_scope_rejects_unsafe_namespace_and_host_values(self):
         with self.assertRaises(MODULE.ProviderError):
@@ -99,7 +118,7 @@ class ProviderInventoryTests(unittest.TestCase):
     def test_provider_schema_declares_partial_coverage_and_no_writes(self):
         schema_path = Path(__file__).resolve().parents[1] / "schema" / "automation-provider-inventory.schema.json"
         schema = __import__("json").loads(schema_path.read_text(encoding="utf-8"))
-        self.assertEqual(schema["properties"]["provider"]["enum"], ["github", "gitlab"])
+        self.assertEqual(schema["properties"]["provider"]["enum"], ["github", "gitlab", "gitea", "forgejo", "codeberg"])
         self.assertEqual(schema["properties"]["coverage"]["enum"], ["complete-for-visible-repositories", "partial"])
         self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
 
