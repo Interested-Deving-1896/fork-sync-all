@@ -151,3 +151,45 @@ provenance and SBOM.
 
 This review did not compile SHC, run its Makefile, execute a generated binary
 or shell script, install files, or download dependencies.
+
+
+## Pinned binsh source review (2026-12-06)
+
+A focused read-only review was completed against
+`binsh@9d791f3d07b89318aba8359bd361bd26280912c1`, including
+`README.md`, `binsh.c`, `encrypt.c`, `build.sh` and `LICENSE`.
+The project declares GPL-3.0. This is not a full security or legal audit.
+
+Observed behavior and limitations:
+
+- The wrapper embeds an encrypted script constant, decrypts it at runtime,
+  writes it through a pipe to the selected interpreter and invokes that
+  interpreter with `execve`. It is therefore not a self-contained native
+  executable; the interpreter remains a runtime dependency.
+- The README describes a simple key-based symmetric transformation intended
+  to frustrate inspection. This is obfuscation, not a defensible confidentiality
+  mechanism. Passphrases or keys must not be treated as secret storage.
+- The build script uses unquoted positional parameters and command
+  substitution while generating a C preprocessor definition. Input paths and
+  passphrases containing shell metacharacters, whitespace or crafted output
+  can be mishandled; this is not an acceptable hardened source-generation
+  interface.
+- The build script compiles helper programs and writes output in its current
+  working directory. It does not provide a disposable isolated workspace,
+  pinned compiler identity, network isolation, resource limits, reproducible
+  build metadata, artifact provenance or an SBOM.
+- The runtime wrapper writes decrypted script bytes to a pipe one byte at a
+  time and does not check each write result. Error handling and large-input
+  behaviour need independent redesign before any production implementation.
+- GPL-3.0 requires a separate compatibility and distribution review before
+  copying, modifying, linking or redistributing code.
+
+Decision: **do not vendor or invoke binsh as-is**. Retain it as a design
+reference for interpreter/argument/environment forwarding only. Do not
+reproduce its encryption/obfuscation as a security feature. A future ASBE
+adapter should be independently implemented, transparent, hardened and
+isolated, with explicit runtime dependency disclosure, pinned toolchain,
+artifact digest, provenance and SBOM.
+
+This review did not compile the project, run `build.sh`, execute a generated
+binary or script, install files, or download dependencies.
