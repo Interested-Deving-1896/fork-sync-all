@@ -126,3 +126,36 @@ The shared contract work is now being developed in the IES repository; this FSA 
 All of these are draft, unmerged work. The AIE lifecycle implementation currently exercised is an in-memory fake only; it is not a live Incus provider. This PR remains the FSA architecture slice. FSA webhook/job admission, idempotent runner provisioning, image selection, cleanup and evidence adapters have not been implemented by this document.
 
 The FSA adapter must consume the IES target descriptor and lifecycle semantics without duplicating schemas or state machines. Before wiring existing `gh-actions-manager` business logic, add source/license/dependency provenance, authenticated event validation, strict label-to-profile allowlists, short-lived runner-token handling, and independent cleanup/reconciliation tests. Live tests remain gated on an explicitly designated disposable Incus host/project and scoped credentials.
+
+
+## Execution-provider topology clarification (2026-12-06)
+
+AIE uses a **composite provider topology**. BDFS and GitHub Actions runners are complementary execution providers; Incus is the runtime substrate used by Incus-backed environments and runner workers. IES/AIE is the shared contract and lifecycle boundary, not a competing provider daemon.
+
+- **BDFS execution/environment provider:** resolves and supplies OS-agnostic environments, userspaces, blended namespaces, verified build/test inputs, images and artifacts. It owns environment compatibility, workspace/filesystem semantics and artifact provenance.
+- **FSA GitHub Actions runner provider:** supplies ephemeral CI execution capacity. FSA owns event admission, workflow/job identity, runner profiles, queue/quota coordination, placement and evidence.
+- **Incus runtime adapter:** provisions/operates eligible containers or VMs behind the shared AIE lifecycle contract. It is a substrate, not the only provider.
+- **`gh-actions-manager`:** upstream-derived starting point for the Incus-backed GitHub Actions runner manager. Its current Go service accepts queued `workflow_job` webhooks, verifies an HMAC signature, obtains a repository registration token, and provisions an ephemeral Incus VM through a remote mTLS client and configured project. FSA must assimilate its business logic into the existing Runner Manager/queue/quota/load-balancing components, not deploy a parallel queue or runner control plane.
+- **`setup-incus`:** optional host bootstrap action, not a routine runner step. Its current composite action removes LXD/Docker packages, deletes `docker0`, flushes the nftables ruleset, installs Incus, edits systemd units and runs `incus admin init --auto`. It must never run implicitly on hosted/shared runners or production hosts.
+
+Both source repositories contain Apache-2.0 licensing (`setup-incus/LICENSE`; `gh-actions-manager/COPYING`). Preserve notices and source provenance. The manager's configuration example currently spells `architecture` as `archtecture`, while its Go config parser expects `architecture`; add strict config validation rather than silently accepting this mismatch.
+
+### Required adapter hardening before live use
+
+1. Validate webhook method, content type, bounded body size, signature header shape and constant-time HMAC comparison; reject malformed or unsupported events.
+2. Authorize repository, workflow, event and runner labels against policy. Labels are requests, never authorization. Validate architecture, image, CPU, memory, disk and profile against bounded allowlists.
+3. Use a stable, unique job/lease identity (including workflow run and job identity), idempotent create/retry behavior and collision-safe resource names.
+4. Use short-lived, least-privilege GitHub registration tokens. Do not persist tokens in durable cloud-init/user-data, instance metadata, logs or artifacts; minimize exposure during runner bootstrap.
+5. Require explicit Incus endpoint identity, mTLS trust, dedicated project, approved profiles/images/networks/storage and resource quotas. Never fall back to a default remote.
+6. Model queued, provisioned, online, executing, completed, cancelled, expired and cleanup-failed states with restart recovery, cancellation and idempotent cleanup/reconciliation.
+7. Record redacted provenance/evidence linking source revision, BDFS environment/namespace digest, selected provider/profile, Incus operation/resource IDs, runner job, result and artifact digests.
+8. Keep `setup-incus` host mutation separate from workload provisioning. Require isolated-host opt-in, preflight and operator authorization; firewall reset, Docker/LXD removal and systemd changes must not be implicit.
+
+The current manager source supports only amd64/arm64 runner binary mapping and a fixed Incus VM provisioning path. Do not advertise other architectures, OS families, VM/container modes or capability levels until implemented and conformance-tested.
+
+### Delivery boundary
+
+- Contract, source audit, schemas, fake providers, plan-only placement and offline tests may proceed without a live Incus host.
+- Real runner provisioning, route changes and live AIE qualification remain separately gated on a designated disposable Incus host/project, scoped credentials, approved resource quotas and cleanup authority.
+- The IES read-only `instances.inspect` contract remains distinct from AIE image/test workload lifecycle.
+- The existing in-memory AIE harness is a conformance fake, not a production provider.
