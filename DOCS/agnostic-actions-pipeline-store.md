@@ -53,9 +53,10 @@ URL. The command only invokes the adapter's `pa_api_get` and
 This stage pins each repository observation to the default branch's commit,
 records matching source paths and provider object IDs, and reports repository
 permission failures, provider tree truncation, and configured limits as
-partial coverage. It fetches only selected workflow/pipeline YAML files at
-that pinned commit, parses them in memory, and emits static consumer edges for
-GitHub/Gitea/Forgejo `uses:` references and GitLab `include:` references.
+partial coverage. It fetches only selected workflow, composite-action metadata, and pipeline YAML
+files at that pinned commit, parses them in memory, and emits static consumer
+edges for GitHub/Gitea/Forgejo `uses:` references (including composite-action
+dependencies) and GitLab `include:` references.
 It never serializes or persists source contents or secret values. Content
 parsing is bounded by `--max-content-files-per-project` (default 25) and a
 2 MiB per-file limit. It does not execute workflows, inspect Marketplace
@@ -74,8 +75,8 @@ PLATFORM_TOKEN="$GITEA_READ_TOKEN" python3 scripts/automation-provider-inventory
 ```
 
 Forgejo and Codeberg use the corresponding `--platform forgejo` or
-`--platform codeberg` values. The scanner recognizes `.gitea/workflows/` and
-`.forgejo/workflows/` in addition to GitHub and GitLab automation paths.
+`--platform codeberg` values. The scanner recognizes `.gitea/workflows/`, `.forgejo/workflows/`, and their
+local action directories in addition to GitHub and GitLab automation paths.
 
 The provider inventory schema is
 `schema/automation-provider-inventory.schema.json`. The local inventory
@@ -127,8 +128,8 @@ evidence.
 A consumer edge represents a declared/static reference found in source. It does
 not prove that a workflow or pipeline ran, succeeded, or behaved correctly.
 The local scanner resolves local references only against the scanned checkout.
-The remote provider scanner resolves local references only when the target is
-present in that repository's pinned automation-path inventory; unresolved
+The remote provider scanner resolves local workflow/action references only
+when the target is present in that repository's pinned automation-path inventory; unresolved
 local paths and external/provider-native references remain explicit. Remote
 workflow/pipeline YAML is parsed in memory only, and URL credentials/query
 material in references is redacted before output.
