@@ -27,6 +27,28 @@ A profile declares stable identifiers and ownership, risk and safety classes, ca
 
 Profiles for read-only or plan-only engines cannot declare live mutation classes. Incompatible safety/execution declarations are rejected.
 
+
+## Four Agnostic Contract Lifecycle gate domains
+
+This branch includes four separate gate profiles for the shared agnostic-contract-lifecycle capability:
+
+- profiles/agnostic-contracts.json
+- profiles/agnostic-contracting.json
+- profiles/agnostic-contracted.json
+- profiles/agnostic-contractor.json
+
+They are policy namespaces/capability scopes, not independent authorization authorities or independently registered engines. All four are plan_only, declare only none and plan mutation classes, and have no provider capabilities, credential classes or workflow bindings in this offline phase.
+
+Each profile requires revision-pinned evidence from five existing owners:
+
+1. UAAPI #33 — canonical lifecycle schema/contract pin.
+2. FSA #1433 — consumer fixture conformance.
+3. #1254 — default-deny policy evaluation bound to actor, tenant, target, operation, mutation class and plan digest.
+4. #1237 — operation identity, revision, expiry and replay/idempotency evidence.
+5. #1352 — final writer-boundary recheck and negative bypass evidence.
+
+The new schema/engine-gate-evidence.schema.json defines the corresponding evidence envelope. The evaluator now rejects mutable branch names as source revisions and requires timezone-aware ISO-8601 observation timestamps. A lifecycle profile remains blocked until every required evidence item is verified on the exact revision. Even a satisfied profile only means that profile evidence is complete; the report continues to return authorization_decision: not_evaluated and execution: none. Actual authorization remains solely with #1011 and must be rechecked at the writer boundary.
+
 ## Evidence evaluation
 
 The validator consumes a profile and a separate evidence document. Evidence is bound to the exact normalized profile SHA-256 fingerprint, engine/profile identifiers, an explicit source revision and observation timestamp, and each required evidence item with a status and matching source revision.
