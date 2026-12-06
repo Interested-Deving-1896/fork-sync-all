@@ -18,6 +18,14 @@ from typing import Any, Mapping
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{7,199}$")
 _SECRET_KEY = re.compile(r"(token|secret|password|authorization|private[_-]?key|cookie)", re.I)
+_INLINE_SECRET_PATTERNS = (
+    re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+"),
+    re.compile(r"(?i)\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"),
+    re.compile(r"(?i)([?&](?:access_token|refresh_token|token|api_key|apikey|client_secret|password|signature)=)[^&#\s]+"),
+    re.compile(r"(?i)(\b(?:password|passwd|secret|token|api[_-]?key|authorization)\s*[:=]\s*)['\"]?[^'\"\s,;]+"),
+    re.compile(r"(?i)(https?://[^:/@\s]+:)[^@/\s]+(@)"),
+    re.compile(r"(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
+)
 _STATES = {"planned", "attempted", "accepted", "running", "completed",
            "failed", "cancelled", "unknown"}
 
@@ -54,16 +62,32 @@ def validate_operation(operation: Mapping[str, Any]) -> list[str]:
     return errors
 
 
+def _redact_string(value: str) -> str:
+    """Redact common inline credential forms before a string enters evidence."""
+    rendered = value
+    for pattern in _INLINE_SECRET_PATTERNS:
+        if pattern.groups:
+            if pattern.groups == 2 and "https?://" in pattern.pattern:
+                rendered = pattern.sub(r"\1[REDACTED]\2", rendered)
+            else:
+                rendered = pattern.sub(r"\1[REDACTED]", rendered)
+        else:
+            rendered = pattern.sub("[REDACTED]", rendered)
+    return rendered
+
+
 def _redact(value: Any) -> Any:
-    """Remove secret-like fields recursively before evidence is retained or hashed."""
+    """Remove secret-like fields and common inline credentials before hashing."""
     if isinstance(value, dict):
-        return {str(k): ("[REDACTED]" if _SECRET_KEY.search(str(k)) else _redact(v))
-                for k, v in value.items() if not _SECRET_KEY.search(str(k))}
+        return {str(k): _redact(v) for k, v in value.items()
+                if not _SECRET_KEY.search(str(k))}
     if isinstance(value, list):
         return [_redact(v) for v in value]
-    if isinstance(value, (str, int, float, bool)) or value is None:
+    if isinstance(value, str):
+        return _redact_string(value)
+    if isinstance(value, (int, float, bool)) or value is None:
         return value
-    return str(value)
+    return _redact_string(str(value))
 
 
 def normalize_observation(provider: str, adapter_id: str, captured: Mapping[str, Any],
@@ -84,7 +108,7 @@ def normalize_observation(provider: str, adapter_id: str, captured: Mapping[str,
         "completeness": completeness,
         "pagination_complete": bool(pagination_complete),
         "raw_evidence_digest": digest,
-        "redactions": ["secret-like fields omitted before hashing"],
+        "redactions": ["secret-like fields omitted; common inline credentials redacted before hashing"],
     }
     if provider_object_id is not None:
         result["provider_object_id"] = str(provider_object_id)

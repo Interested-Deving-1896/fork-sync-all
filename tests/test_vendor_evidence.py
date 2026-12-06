@@ -108,3 +108,23 @@ def test_process_rejects_missing_safe_execution_declaration():
 
 def test_unknown_claim_is_inconclusive():
     assert ve.evaluate_claim(record(), "arbitrary_claim")["result"] == "inconclusive"
+
+
+def test_inline_credentials_are_redacted_from_strings():
+    value = {
+        "message": "Authorization: Bearer abc.def-123",
+        "url": "https://user:password@example.invalid/a?access_token=secret-value",
+        "note": "token=ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+    }
+    safe = ve._redact(value)
+    rendered = ve._canonical(safe)
+    for secret in ("abc.def-123", "password@example", "secret-value",
+                   "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"):
+        assert secret not in rendered
+    assert "[REDACTED]" in rendered
+
+
+def test_private_key_pem_block_is_redacted():
+    safe = ve._redact({"details": "-----BEGIN PRIVATE KEY-----\\nprivate-material\\n-----END PRIVATE KEY-----"})
+    assert "private-material" not in safe["details"]
+    assert "[REDACTED]" in safe["details"]
