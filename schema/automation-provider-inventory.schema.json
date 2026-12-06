@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/automation-provider-inventory.schema.json",
-  "title": "FSA Provider Automation Source Inventory",
+  "title": "FSA Provider Automation Source and Consumer Inventory",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "inventory_kind", "provider", "namespace", "scope", "coverage", "repositories", "failures", "safety", "limitations"],
@@ -13,13 +13,14 @@
     "scope": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository_count_discovered", "repository_limit", "include_subgroups", "path_prefixes", "file_limit_per_repository"],
+      "required": ["repository_count_discovered", "repository_limit", "include_subgroups", "path_prefixes", "file_limit_per_repository", "content_file_limit_per_repository"],
       "properties": {
         "repository_count_discovered": {"type": "integer", "minimum": 0},
         "repository_limit": {"type": "integer", "minimum": 1},
         "include_subgroups": {"type": "boolean"},
         "path_prefixes": {"type": "array", "items": {"type": "string"}},
-        "file_limit_per_repository": {"type": "integer", "minimum": 1}
+        "file_limit_per_repository": {"type": "integer", "minimum": 1},
+        "content_file_limit_per_repository": {"type": "integer", "minimum": 1}
       }
     },
     "coverage": {"enum": ["complete-for-visible-repositories", "partial"]},
@@ -28,7 +29,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["provider", "namespace", "repository", "revision", "revision_kind", "automation_paths", "coverage"],
+        "required": ["provider", "namespace", "repository", "revision", "revision_kind", "automation_paths", "consumer_edges", "content_errors", "content_coverage", "coverage"],
         "properties": {
           "provider": {"enum": ["github", "gitlab", "gitea", "forgejo", "codeberg"]},
           "namespace": {"type": "string"},
@@ -49,6 +50,50 @@
               }
             }
           },
+          "consumer_edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["consumer_path", "consumer_unit", "relationship", "reference", "target", "revision", "revision_immutable", "target_path", "target_object_id", "resolution"],
+              "properties": {
+                "consumer_path": {"type": "string"},
+                "consumer_unit": {"type": "string"},
+                "relationship": {"type": "string"},
+                "reference": {"type": "string"},
+                "target": {"type": "string"},
+                "revision": {"type": ["string", "null"]},
+                "revision_immutable": {"type": "boolean"},
+                "target_path": {"type": ["string", "null"]},
+                "target_object_id": {"type": ["string", "null"]},
+                "resolution": {"enum": ["resolved-local", "local-unresolved", "external-or-provider-native"]}
+              }
+            }
+          },
+          "content_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "code"],
+              "properties": {
+                "path": {"type": "string"},
+                "code": {"enum": ["source_content_unavailable", "yaml_parse_error"]}
+              }
+            }
+          },
+          "content_coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["complete", "files_considered", "files_attempted", "files_parsed", "limit_reached"],
+            "properties": {
+              "complete": {"type": "boolean"},
+              "files_considered": {"type": "integer", "minimum": 0},
+              "files_attempted": {"type": "integer", "minimum": 0},
+              "files_parsed": {"type": "integer", "minimum": 0},
+              "limit_reached": {"type": "boolean"}
+            }
+          },
           "coverage": {
             "type": "object",
             "additionalProperties": false,
@@ -62,16 +107,31 @@
         }
       }
     },
-    "failures": {"type": "array", "items": {"type": "object", "required": ["provider", "repository", "status", "reason"], "properties": {"provider": {"type": "string"}, "repository": {"type": "string"}, "status": {"const": "inaccessible-or-unverified"}, "reason": {"type": "string"}}}},
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider", "repository", "status", "reason"],
+        "properties": {
+          "provider": {"type": "string"},
+          "repository": {"type": "string"},
+          "status": {"const": "inaccessible-or-unverified"},
+          "reason": {"type": "string"}
+        }
+      }
+    },
     "safety": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["read_only", "provider_writes", "automation_executed", "file_contents_fetched", "secret_values_collected", "credentials_serialized"],
+      "required": ["read_only", "provider_writes", "automation_executed", "file_contents_fetched", "file_contents_processed_in_memory", "file_contents_persisted", "secret_values_collected", "credentials_serialized"],
       "properties": {
         "read_only": {"const": true},
         "provider_writes": {"const": false},
         "automation_executed": {"const": false},
-        "file_contents_fetched": {"const": false},
+        "file_contents_fetched": {"type": "boolean"},
+        "file_contents_processed_in_memory": {"const": true},
+        "file_contents_persisted": {"const": false},
         "secret_values_collected": {"const": false},
         "credentials_serialized": {"const": false}
       }
