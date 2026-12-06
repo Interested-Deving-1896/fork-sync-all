@@ -11,10 +11,22 @@ SPEC.loader.exec_module(MODULE)
 
 
 class ProviderInventoryTests(unittest.TestCase):
+    @patch.object(MODULE, "read_project_file", side_effect=lambda _p, _h, _r, path, _rev: {
+        ".github/workflows/ci.yml": """jobs:
+  test:
+    steps:
+      - uses: ./.github/actions/build
+      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567
+    env:
+      PASSWORD: literal-secret-value
+""",
+        ".gitlab-ci.yml": "include:\\n  - local: .gitlab/ci/common.yml\\n",
+        ".gitlab/ci/common.yml": "stages: [test]\\n",
+    }[path])
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
-    def test_github_inventory_records_revision_and_only_automation_paths(self, _verify, tree, _projects):
+    def test_github_inventory_records_revision_and_only_automation_paths(self, read_file, _verify, tree, _projects):
         tree.return_value = (
             "a" * 40,
             [
@@ -22,6 +34,7 @@ class ProviderInventoryTests(unittest.TestCase):
                 {"path": "README.md", "sha": "c" * 40, "type": "blob", "mode": "100644"},
                 {"path": ".github/actions/build/action.yml", "sha": "d" * 40, "type": "blob", "mode": "100644"},
                 {"path": ".gitlab-ci.yml", "sha": "e" * 40, "type": "blob", "mode": "100644"},
+                {"path": ".gitlab/ci/common.yml", "sha": "f" * 40, "type": "blob", "mode": "100644"},
             ],
             False,
         )
@@ -34,15 +47,32 @@ class ProviderInventoryTests(unittest.TestCase):
         ])
         self.assertTrue(result["safety"]["read_only"])
         self.assertFalse(result["safety"]["provider_writes"])
-        self.assertFalse(result["safety"]["file_contents_fetched"])
+        self.assertTrue(result["safety"]["file_contents_fetched"])
+        self.assertTrue(result["safety"]["file_contents_processed_in_memory"])
+        self.assertFalse(result["safety"]["file_contents_persisted"])
+        self.assertNotIn("literal-secret-value", __import__("json").dumps(result))
+        self.assertEqual(len(repo["consumer_edges"]), 3)
+        local_action = next(edge for edge in repo["consumer_edges"] if edge["reference"] == "./.github/actions/build")
+        self.assertEqual(local_action["resolution"], "resolved-local")
+        self.assertEqual(local_action["target_object_id"], "d" * 40)
+        pinned = next(edge for edge in repo["consumer_edges"] if edge["reference"].startswith("actions/checkout"))
+        self.assertTrue(pinned["revision_immutable"])
+        local_include = next(edge for edge in repo["consumer_edges"] if edge["relationship"] == "gitlab_pipeline_include")
+        self.assertEqual(local_include["resolution"], "resolved-local")
 
+    @patch.object(MODULE, "read_project_file", side_effect=lambda _p, _h, _r, path, _rev:
+        "include:\\n  - local: /ci/common.yml\\n  - project: group/shared\\n    ref: main\\n    file: /templates/build.yml\\n"
+        if path == ".gitlab-ci.yml" else "stages: [test]\\n")
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "gitlab_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["group/subgroup/project"])
-    def test_gitlab_inventory_records_nested_project(self, _verify, tree, _projects):
+    def test_gitlab_inventory_records_nested_project(self, read_file, _verify, tree, _projects):
         tree.return_value = (
             "f" * 40,
-            [{"path": ".gitlab-ci.yml", "id": "blob-id", "type": "blob", "mode": "100644"}],
+            [
+                {"path": ".gitlab-ci.yml", "id": "blob-id", "type": "blob", "mode": "100644"},
+                {"path": ".gitlab/ci/common.yml", "id": "common-id", "type": "blob", "mode": "100644"},
+            ],
             False,
         )
         result = MODULE.inventory("gitlab", "group", include_subgroups=True)
@@ -50,6 +80,10 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(result["repositories"][0]["automation_paths"][0]["path"], ".gitlab-ci.yml")
         self.assertEqual(result["repositories"][0]["automation_paths"][0]["object_id"], "blob-id")
         self.assertTrue(result["scope"]["include_subgroups"])
+        edges = result["repositories"][0]["consumer_edges"]
+        self.assertEqual(len(edges), 2)
+        self.assertEqual(edges[0]["resolution"], "resolved-local")
+        self.assertFalse(edges[1]["revision_immutable"])
 
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
@@ -78,10 +112,11 @@ class ProviderInventoryTests(unittest.TestCase):
         with self.assertRaises(MODULE.ProviderError):
             MODULE.adapter_call("github", "", "pa_create_repo", "sample", "repo")
 
+    @patch.object(MODULE, "read_project_file", return_value="jobs: {}\\n")
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "forge_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
-    def test_gitea_inventory_uses_forgejo_tree_contract(self, _verify, tree, _projects):
+    def test_gitea_inventory_uses_forgejo_tree_contract(self, read_file, _verify, tree, _projects):
         tree.return_value = (
             "9" * 40,
             [{"path": ".gitea/workflows/build.yml", "sha": "8" * 40, "type": "blob", "mode": "100644"}],
