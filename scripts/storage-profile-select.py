@@ -56,6 +56,11 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
             freshness = profile.get("freshness", {})
             if freshness.get("state") != "fresh":
                 reasons.append("profile-not-fresh")
+            provenance = profile.get("provenance", {})
+            evidence_state = provenance.get("source_kind", profile.get("evidence_state"))
+            eligible_evidence = tier.get("eligible_evidence_states", [])
+            if not isinstance(eligible_evidence, list) or evidence_state not in eligible_evidence:
+                reasons.append("evidence-state-ineligible")
             capacity = profile.get("capacity", {})
             headroom = capacity.get("headroom_bytes")
             try:
