@@ -126,3 +126,77 @@ def transition_change(record: dict[str, Any], *, new_state: str,
     updated["authorization"] = "not_evaluated"
     updated["source_mutation"] = "none"
     return updated
+
+
+def preview_adopted_addenda(
+    *,
+    source_id: str,
+    source_revision: str,
+    source_text: str,
+    expected_source_sha256: str,
+    records: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build a deterministic read-only view of adopted addenda for one pinned source.
+
+    Records are applied in caller-supplied order. The function validates source
+    identity/revision and original/proposal digests, rejects duplicate IDs and
+    non-adopted records, and never writes the source or changes record history.
+    """
+    if not all(isinstance(value, str) and value.strip()
+               for value in (source_id, source_revision)):
+        raise ValueError("source identity and immutable revision are required")
+    if not isinstance(source_text, str):
+        raise ValueError("source_text must be a string")
+    if (not isinstance(expected_source_sha256, str)
+            or len(expected_source_sha256) != 64
+            or any(ch not in "0123456789abcdef" for ch in expected_source_sha256)):
+        raise ValueError("expected_source_sha256 must be a lowercase SHA-256 digest")
+    actual_source_digest = _digest(source_text)
+    if actual_source_digest != expected_source_sha256:
+        raise ValueError("source content does not match the pinned digest")
+    if not isinstance(records, list):
+        raise ValueError("records must be a list")
+
+    rendered = source_text
+    seen: set[str] = set()
+    applied: list[str] = []
+    for record in records:
+        if not isinstance(record, dict) or record.get("change_type") != "addendum":
+            raise ValueError("only addendum records may be assembled")
+        change_id = record.get("change_id")
+        source = record.get("source")
+        proposal = record.get("proposal")
+        if not isinstance(change_id, str) or not change_id or change_id in seen:
+            raise ValueError("addendum IDs must be non-empty and unique")
+        seen.add(change_id)
+        if record.get("state") != "adopted":
+            raise ValueError("only adopted addenda may be assembled")
+        if not isinstance(source, dict) or (
+            source.get("source_id") != source_id
+            or source.get("revision") != source_revision
+            or source.get("original_sha256") != actual_source_digest
+        ):
+            raise ValueError("addendum source identity, revision or digest mismatch")
+        if not isinstance(proposal, dict):
+            raise ValueError("addendum proposal is missing")
+        text = proposal.get("text")
+        digest = proposal.get("sha256")
+        if not isinstance(text, str) or not text.strip() or digest != _digest(text):
+            raise ValueError("addendum proposal digest mismatch")
+        separator = "" if not rendered or rendered.endswith("\\n") else "\\n"
+        rendered += separator + text
+        if not rendered.endswith("\\n"):
+            rendered += "\\n"
+        applied.append(change_id)
+
+    return {
+        "status": "preview",
+        "source_id": source_id,
+        "source_revision": source_revision,
+        "source_sha256": actual_source_digest,
+        "applied_addenda": applied,
+        "result_text": rendered,
+        "result_sha256": _digest(rendered),
+        "source_mutation": "none",
+        "authorization": "not_evaluated",
+    }
