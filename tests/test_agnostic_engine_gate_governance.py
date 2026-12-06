@@ -97,3 +97,10 @@ def test_output_is_deterministic():
     value, doc = profile(), None
     doc = evidence_for(value)
     assert MODULE.evaluate_evidence(value, doc) == MODULE.evaluate_evidence(value, doc)
+
+def test_malformed_enum_types_are_rejected_without_crashing():
+    value = profile(risk_class=["critical"], safety_class=["plan_only"], execution_boundary=["plan_only"])
+    errors = MODULE.validate_profile(value)
+    assert any("risk_class" in error for error in errors)
+    assert any("safety_class" in error for error in errors)
+    assert any("execution_boundary" in error for error in errors)
