@@ -507,6 +507,7 @@ def main(argv: list[str] | None = None) -> int:
         result = inventory(
             args.platform, args.namespace, args.host, args.include_subgroups,
             args.max_projects, args.max_files_per_project,
+            args.max_content_files_per_project,
         )
     except (ProviderError, subprocess.SubprocessError, OSError) as exc:
         print(f"provider inventory failed: {exc}", file=sys.stderr)
