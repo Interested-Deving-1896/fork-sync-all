@@ -190,5 +190,19 @@ class MachineInteractionTests(unittest.TestCase):
             build_resolution_plan((finding,), (), delegated_owner="#1280")
 
 
+    def test_contradictory_readback_facts_fail_verification(self):
+        first = Evidence("ev-on", "observed", "2026-12-06T10:00:00Z",
+                         "fixture://on", self.identity.fingerprint, {"power": "on"})
+        second = Evidence("ev-off", "observed", "2026-12-06T10:01:00Z",
+                          "fixture://off", self.identity.fingerprint, {"power": "off"})
+        readback = MachineReadResult(self.identity.fingerprint, "rev-b", (first, second))
+        result = verify_readback(
+            identity=self.identity, source_revision="rev-b",
+            expected={"power": "on"}, readback=readback,
+        )
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.mismatched, ("power",))
+
+
 if __name__ == "__main__":
     unittest.main()
