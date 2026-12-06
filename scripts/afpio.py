@@ -184,7 +184,12 @@ def build_output(input_result: dict[str, Any], output_id: str, content_type: str
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="Path to an AFPIO JSON input envelope")
-    parser.add_argument("--output", help="Write the normalized result to this path")
+    parser.add_argument("--output", help="Write the normalized result or output envelope to this path")
+    parser.add_argument("--emit-output", action="store_true",
+                        help="Wrap the normalized payload in a generated output envelope")
+    parser.add_argument("--output-id", help="Stable output ID (required with --emit-output)")
+    parser.add_argument("--output-content-type", default="application/json",
+                        help="Output media type (default: application/json)")
     args = parser.parse_args()
     try:
         source = Path(args.input)
@@ -192,6 +197,11 @@ def main() -> int:
             raise ValueError("input file exceeds the 1 MB limit")
         record = json.loads(source.read_text(encoding="utf-8"))
         result = normalize(record)
+        if args.emit_output:
+            if not args.output_id:
+                raise ValueError("--output-id is required with --emit-output")
+            result = build_output(result, args.output_id, args.output_content_type,
+                                  result["normalized_payload"])
         rendered = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
         if args.output:
             Path(args.output).write_text(rendered, encoding="utf-8")
