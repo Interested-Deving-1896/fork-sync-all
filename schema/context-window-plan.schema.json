@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schema/context-window-plan.schema.json",
+  "title": "Agnostic Context Window Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "capacity",
+    "selected_ids",
+    "omitted",
+    "loss_report",
+    "ordering"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "planned",
+        "over_budget"
+      ]
+    },
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declared",
+        "reserved_output",
+        "fixed_overhead",
+        "usable_input",
+        "selected_input",
+        "remaining"
+      ],
+      "properties": {
+        "declared": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserved_output": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixed_overhead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usable_input": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "selected_input": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "selected_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "omitted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "token_cost",
+          "priority",
+          "category",
+          "reason"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "token_cost": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "category": {
+            "type": "string"
+          },
+          "reason": {
+            "const": "budget_exceeded"
+          }
+        }
+      }
+    },
+    "loss_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "omitted_count",
+        "omitted_ids",
+        "compressed_ids",
+        "inferred_limits",
+        "capacity_source"
+      ],
+      "properties": {
+        "omitted_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "omitted_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "compressed_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inferred_limits": {
+          "const": false
+        },
+        "capacity_source": {
+          "const": "caller_declared"
+        }
+      }
+    },
+    "ordering": {
+      "const": "required_then_priority_then_item_id"
+    }
+  }
+}
