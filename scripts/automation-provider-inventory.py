@@ -222,6 +222,27 @@ def read_project_file(platform: str, host: str, project: str,
     )
 
 
+def sanitize_reference(reference: str) -> str:
+    if "://" in reference:
+        parsed = urllib.parse.urlsplit(reference)
+        if parsed.scheme and parsed.hostname:
+            return f"{parsed.scheme}://{parsed.hostname}/<redacted>"
+        return "<redacted-reference>"
+    if re.fullmatch(r"[A-Za-z0-9_.@:/+,-]{1,512}", reference):
+        return reference
+    return "<redacted-reference>"
+
+
+def sanitize_revision(revision: str | None) -> str | None:
+    if revision is None:
+        return None
+    if re.fullmatch(r"[0-9a-fA-F]{40}", revision):
+        return revision
+    if re.fullmatch(r"[A-Za-z0-9._/-]{1,128}", revision):
+        return revision
+    return "<redacted>"
+
+
 def split_action_ref(reference: str) -> tuple[str, str | None]:
     if reference.startswith(("./", "docker://")) or "@" not in reference:
         return reference, None
@@ -272,9 +293,9 @@ def github_consumer_edges(document: Any, consumer_path: str,
                 "consumer_path": consumer_path,
                 "consumer_unit": unit,
                 "relationship": relationship,
-                "reference": reference,
-                "target": target,
-                "revision": revision,
+                "reference": sanitize_reference(reference),
+                "target": target_path if target_path else sanitize_reference(target),
+                "revision": sanitize_revision(revision),
                 "revision_immutable": bool(revision and re.fullmatch(r"[0-9a-fA-F]{40}", revision)),
                 "target_path": target_path,
                 "target_object_id": object_id,
@@ -321,9 +342,9 @@ def gitlab_consumer_edges(document: Any, consumer_path: str,
             "consumer_path": consumer_path,
             "consumer_unit": f"include[{index}]",
             "relationship": "gitlab_pipeline_include",
-            "reference": target,
-            "target": target,
-            "revision": revision,
+            "reference": sanitize_reference(target),
+            "target": target_path if target_path else sanitize_reference(target),
+            "revision": sanitize_revision(revision),
             "revision_immutable": bool(revision and re.fullmatch(r"[0-9a-fA-F]{40}", revision)),
             "target_path": target_path,
             "target_object_id": object_id,
