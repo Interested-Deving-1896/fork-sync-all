@@ -37,8 +37,8 @@ def identity(item: dict[str, Any]) -> tuple[str, str, str, str]:
     if any(not isinstance(item.get(k), str) or not item[k].strip() for k in required):
         raise AuditError("repository identity requires platform, host, namespace and name")
     host = item["host"].rstrip("/").lower()
-    if not HOST.fullmatch(host):
-        raise AuditError("repository host must be an HTTPS origin without credentials or path")
+    if not HOST.fullmatch(host) or "@" in host or "?" in host or "#" in host:
+        raise AuditError("repository host must be an HTTPS origin without userinfo, query, fragment or path")
     return item["platform"].lower(), host, item["namespace"], item["name"]
 
 
