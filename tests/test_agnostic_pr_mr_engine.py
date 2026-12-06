@@ -198,3 +198,31 @@ def test_markdown_report_states_boundary():
     assert "read-only" in rendered
     assert "not authorization" in rendered
     assert "operation branch" in rendered
+
+
+def test_planning_requires_a_verified_prepared_operation_branch():
+    for state, verified in (("requested", False), ("blocked", False)):
+        try:
+            MODULE.build_plan(workspace(state=state, branch_verified=verified), [product()])
+        except MODULE.ContractError as exc:
+            assert "operation branch" in str(exc)
+        else:
+            raise AssertionError("unprepared operation must not enter planning")
+
+
+def test_unknown_or_provider_mutation_operations_are_blocked():
+    for operation in ("create_branch", "create_pr", "create_mr", "merge", "dispatch", "unknown"):
+        plan = MODULE.build_plan(workspace(), [product()], ["plan", operation])
+        assert plan["status"] == "blocked"
+        assert operation in plan["forbidden_operations_requested"]
+
+
+def test_only_explicit_branch_contained_write_operations_are_allowed():
+    MODULE.assert_operation_branch(workspace(), "fsa/op-123", "write_file")
+    for operation in ("create_branch", "create_pr", "create_mr", "update_settings", "unknown"):
+        try:
+            MODULE.assert_operation_branch(workspace(), "fsa/op-123", operation)
+        except MODULE.ContractError:
+            pass
+        else:
+            raise AssertionError(f"non-branch operation accepted: {operation}")
