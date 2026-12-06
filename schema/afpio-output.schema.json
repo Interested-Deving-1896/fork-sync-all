@@ -141,7 +141,7 @@
           "const": false
         },
         "external_delivery": {
-          "const": false
+          "type": "boolean"
         },
         "mutation_enabled": {
           "const": false
@@ -150,6 +150,11 @@
           "const": false
         }
       }
+    },
+    "verification_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
     }
   },
   "allOf": [
@@ -183,6 +188,16 @@
                 "minLength": 1
               }
             }
+          },
+          "execution": {
+            "properties": {
+              "external_delivery": {
+                "const": true
+              }
+            },
+            "required": [
+              "external_delivery"
+            ]
           }
         }
       }
