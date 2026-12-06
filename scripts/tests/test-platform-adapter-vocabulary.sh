@@ -60,4 +60,12 @@ pa_api_get() {
 [[ "$(pa_project_default_branch group/subgroup project-one)" == "main" ]]
 [[ "$(pa_read_project_file group/subgroup project-one README.md)" == "hello" ]]
 
+# A failed project-list API request must not be represented as a successful
+# empty inventory; callers need an explicit failure to mark coverage partial.
+pa_api_get() { return 1; }
+if pa_list_project_coordinates group/subgroup true >/dev/null 2>&1; then
+  echo "expected provider project-list failure to propagate" >&2
+  exit 1
+fi
+
 echo "platform-adapter forge-neutral vocabulary: ok"
