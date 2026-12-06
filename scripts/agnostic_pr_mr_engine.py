@@ -29,6 +29,7 @@ TRANSITIONS = {
     "merged_verified": set(),
 }
 PROVIDER_MUTATION_TRANSITIONS = {"branch_prepared"}
+ALLOWED_PLAN_OPERATIONS = {"plan", "dry_run", "stage_changes", "request_review", "write_file", "write_plan", "write_dry_run", "write_generated_file", "write_test"}
 FORBIDDEN_OPERATIONS = {
     "merge", "auto_merge", "dispatch", "release", "publish", "deploy",
     "settings_write", "secret_write", "credential_write", "mirror_write",
@@ -132,6 +133,8 @@ def validate_work_product(workspace: dict[str, Any], product: dict[str, Any]) ->
 def build_plan(workspace: dict[str, Any], work_products: list[dict[str, Any]], requested_operations: list[str] | None = None) -> dict[str, Any]:
     """Build a deterministic offline plan; never performs provider side effects."""
     identity = validate_workspace(workspace)
+    if identity["state"] not in {"branch_prepared", "planning", "dry_run", "changes_staged", "validation_pending", "reviewable"}:
+        raise ContractError("planning requires a positively verified PR/MR operation branch")
     if not isinstance(work_products, list):
         raise ContractError("work_products must be an array")
     validated = [validate_work_product(workspace, item) for item in work_products]
@@ -141,7 +144,7 @@ def build_plan(workspace: dict[str, Any], work_products: list[dict[str, Any]], r
     operations = requested_operations or ["plan", "dry_run", "stage_changes", "request_review"]
     if not isinstance(operations, list) or any(not isinstance(item, str) or not item for item in operations):
         raise ContractError("requested_operations must be an array of non-empty strings")
-    forbidden = sorted(set(operations) & FORBIDDEN_OPERATIONS)
+    forbidden = sorted((set(operations) & FORBIDDEN_OPERATIONS) | (set(operations) - ALLOWED_PLAN_OPERATIONS))
     normalized_products = sorted(validated, key=lambda item: item["path"])
     core = {
         "schema_version": SCHEMA_VERSION,
@@ -188,8 +191,8 @@ def validate_transition(workspace: dict[str, Any], next_state: str, *, authoriza
 def assert_operation_branch(workspace: dict[str, Any], target_ref: str, operation: str) -> None:
     """Reject any FSA-managed write request not targeting the operation branch."""
     identity = validate_workspace(workspace)
-    if operation in FORBIDDEN_OPERATIONS:
-        raise ContractError(f"operation {operation!r} is outside this engine's authority")
+    if operation not in {"write_file", "write_plan", "write_dry_run", "write_generated_file", "write_test", "stage_changes"}:
+        raise ContractError(f"operation {operation!r} is not an allowed branch-contained write")
     if target_ref != identity["operation_branch"]:
         raise ContractError("all FSA-managed change writes must target operation_branch")
 
