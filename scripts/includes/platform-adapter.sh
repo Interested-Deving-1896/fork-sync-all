@@ -266,8 +266,8 @@ pa_list_project_coordinates() {
           }
         fi
         coordinates=$(echo "$projects_json" | python3 -c \
-          "import sys,json; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get('full_name') or '${namespace}/'+p['name']) for p in data if isinstance(p,dict) and p.get('name')]" \
-          2>/dev/null) || {
+          'import sys,json; namespace=sys.argv[1]; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get("full_name") or namespace+"/"+p["name"]) for p in data if isinstance(p,dict) and p.get("name")]' \
+          "$namespace" 2>/dev/null) || {
             _pa_warn "GitHub repository listing returned invalid data for namespace ${namespace}"
             return 1
           }
@@ -293,8 +293,8 @@ pa_list_project_coordinates() {
           return 1
         }
         coordinates=$(echo "$projects_json" | python3 -c \
-          "import sys,json; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get('full_name') or '${namespace}/'+p['name']) for p in data if isinstance(p,dict) and p.get('name')]" \
-          2>/dev/null) || {
+          'import sys,json; namespace=sys.argv[1]; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get("full_name") or namespace+"/"+p["name"]) for p in data if isinstance(p,dict) and p.get("name")]' \
+          "$namespace" 2>/dev/null) || {
             _pa_warn "${PA_PLATFORM} repository listing returned invalid data for namespace ${namespace}"
             return 1
           }
