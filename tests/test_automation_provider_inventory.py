@@ -29,7 +29,7 @@ class ProviderInventoryTests(unittest.TestCase):
         repo = result["repositories"][0]
         self.assertEqual(repo["revision"], "a" * 40)
         self.assertEqual([x["path"] for x in repo["automation_paths"]], [
-            ".github/workflows/ci.yml", ".gitlab-ci.yml"
+            ".github/actions/build/action.yml", ".github/workflows/ci.yml", ".gitlab-ci.yml"
         ])
         self.assertTrue(result["safety"]["read_only"])
         self.assertFalse(result["safety"]["provider_writes"])
@@ -46,6 +46,7 @@ class ProviderInventoryTests(unittest.TestCase):
         result = MODULE.inventory("gitlab", "group", include_subgroups=True)
         self.assertEqual(result["repositories"][0]["repository"], "group/subgroup/project")
         self.assertEqual(result["repositories"][0]["automation_paths"][0]["path"], ".gitlab-ci.yml")
+        self.assertEqual(result["repositories"][0]["automation_paths"][0]["object_id"], "blob-id")
         self.assertTrue(result["scope"]["include_subgroups"])
 
     @patch.object(MODULE, "github_tree")
