@@ -53,6 +53,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.x'
+      - name: Install pytest
+        run: python -m pip install --disable-pip-version-check pytest
       - name: Run offline storage selection tests
         run: python -m pytest -q tests/test_storage_profile_select.py
 
