@@ -18,11 +18,13 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "scripts" / "includes" / "platform-adapter.sh"
-SUPPORTED = {"github", "gitlab"}
+SUPPORTED = {"github", "gitlab", "gitea", "forgejo", "codeberg"}
 AUTOMATION_PATHS = (
     ".github/workflows/",
     ".github/workflow-templates/",
     ".github/actions/",
+    ".gitea/workflows/",
+    ".forgejo/workflows/",
     ".gitlab-ci.yml",
     ".gitlab/ci/",
 )
@@ -86,9 +88,14 @@ def verify_namespace(platform: str, host: str, namespace: str) -> None:
             except ProviderError:
                 continue
         raise ProviderError("GitHub namespace could not be verified; inventory not claimed complete")
-    payload = get_json(platform, host, f"{base}/groups/{encode_path(namespace)}")
-    if not isinstance(payload, dict) or "id" not in payload:
-        raise ProviderError("GitLab group could not be verified; inventory not claimed complete")
+    if platform == "gitlab":
+        payload = get_json(platform, host, f"{base}/groups/{encode_path(namespace)}")
+        if not isinstance(payload, dict) or "id" not in payload:
+            raise ProviderError("GitLab group could not be verified; inventory not claimed complete")
+        return
+    payload = get_json(platform, host, f"{base}/orgs/{encode_path(namespace)}")
+    if not isinstance(payload, dict) or not (payload.get("username") or payload.get("name")):
+        raise ProviderError(f"{platform} organization could not be verified; inventory not claimed complete")
 
 
 def project_coordinates(platform: str, host: str, namespace: str,
@@ -131,6 +138,12 @@ def api_base(platform: str, host: str) -> str:
         return f"{host.rstrip('/')}/api/v3" if host else "https://api.github.com"
     if platform == "gitlab":
         return f"{(host or 'https://gitlab.com').rstrip('/')}/api/v4"
+    if platform in {"gitea", "forgejo"}:
+        if not host:
+            raise ProviderError(f"{platform} requires --host")
+        return f"{host.rstrip('/')}/api/v1"
+    if platform == "codeberg":
+        return f"{(host or 'https://codeberg.org').rstrip('/')}/api/v1"
     raise ProviderError("unsupported provider")
 
 
@@ -165,6 +178,30 @@ def gitlab_tree(platform: str, host: str, project: str) -> tuple[str, list[dict]
     return commit, entries, True
 
 
+
+def forge_tree(platform: str, host: str, project: str) -> tuple[str, list[dict], bool]:
+    base = api_base(platform, host)
+    metadata = get_json(platform, host, f"{base}/repos/{project}")
+    branch = metadata.get("default_branch")
+    if not isinstance(branch, str) or not branch:
+        raise ProviderError("repository default branch unavailable")
+    branch_data = get_json(
+        platform, host,
+        f"{base}/repos/{project}/branches/{encode_path(branch)}",
+    )
+    commit = branch_data.get("commit", {}).get("id") or branch_data.get("commit", {}).get("sha")
+    if not isinstance(commit, str) or not commit:
+        raise ProviderError("repository branch commit unavailable")
+    tree = get_json(
+        platform, host,
+        f"{base}/repos/{project}/git/trees/{commit}?recursive=true",
+    )
+    entries = tree.get("tree")
+    if not isinstance(entries, list):
+        raise ProviderError("repository tree unavailable")
+    return commit, entries, bool(tree.get("truncated", False))
+
+
 def is_automation_path(path: str) -> bool:
     return any(path.startswith(prefix) if prefix.endswith("/") else path == prefix
                for prefix in AUTOMATION_PATHS)
@@ -187,8 +224,10 @@ def inventory(platform: str, namespace: str, host: str = "",
         try:
             if platform == "github":
                 revision, entries, tree_truncated = github_tree(platform, host, project)
-            else:
+            elif platform == "gitlab":
                 revision, entries, tree_truncated = gitlab_tree(platform, host, project)
+            else:
+                revision, entries, tree_truncated = forge_tree(platform, host, project)
             candidates = []
             for entry in entries:
                 path = entry.get("path")
@@ -254,7 +293,7 @@ def inventory(platform: str, namespace: str, host: str = "",
             "This records source paths and provider object IDs, not Marketplace listings or observed executions.",
             "GitHub tree truncation and configured limits are reported as partial coverage.",
             "GitLab pagination is bounded to 100 pages per repository.",
-            "Gitea, Forgejo, and Codeberg adapters are not yet implemented by this inventory command.",
+            "Gitea, Forgejo, and Codeberg use the shared Forgejo-compatible v1 API tree contract; deployment-specific API differences may produce explicit inaccessible or partial results.",
         ],
     }
 
