@@ -61,11 +61,19 @@ explicit rather than being guessed.
   #1237/#1248.
 - Use #1359 import-assessment results for repository assimilation rather than
   duplicating that capability.
-- A later GitHub-Store integration can consume the catalog's verified metadata
-  and evidence through an explicit, signed, idempotent contract. Storefront
-  publication, commercial entitlements, and listing lifecycle remain separate
-  policy owned by the Store; FSA should emit evidence and plans, not mutate the
-  Store's database or decide commercial eligibility.
+- Keep the automation-asset catalog distinct from the current
+  [GitHub-Store](https://github.com/Interested-Deving-1896/GitHub-Store)
+  application. Its public README describes a free/open-source app store for
+  installable GitHub release assets (for example APK, EXE, DMG, DEB, RPM, and
+  AppImage packages), not an Actions Marketplace or pipeline registry. Its
+  current app import/export code handles tracked installed-app repository
+  metadata, not workflow or pipeline definitions. A future integration, if
+  separately agreed, should project compatible release/package metadata and
+  verified evidence into the app store; it must not treat Actions or pipelines
+  as installable packages.
+- The previously proposed sponsorship tiers, paid entitlements, listing
+  webhooks, and store-side commercial policy are not verified as existing
+  GitHub-Store capabilities and are not assumed by this engine.
 - BDFS remains the owner of runtime, filesystem, package, and artifact payload
   semantics. Workflow run artifacts are evidence/output references, not
   automatically promoted into source assets or a durable blob store.
