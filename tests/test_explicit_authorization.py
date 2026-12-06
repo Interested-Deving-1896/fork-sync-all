@@ -29,7 +29,10 @@ class ExplicitAuthorizationTests(unittest.TestCase):
             "request_id": request["request_id"], "operation_id": request["operation_id"],
             "target": request["target"], "operation": request["operation"],
             "ref": request["ref"], "plan_sha256": request["plan_sha256"],
-            "mutation_class": request["mutation_class"], "status": "approved",
+            "mutation_class": request["mutation_class"],
+            "credential_class": request["credential_class"],
+            "preconditions_sha256": request["preconditions_sha256"],
+            "scope": request["scope"], "status": "approved",
             "expires_at": "2026-12-07T00:00:00Z", "decision_id": "opaque-decision-1",
         }
 
@@ -87,6 +90,18 @@ class ExplicitAuthorizationTests(unittest.TestCase):
         result = validate_decision_reference(prepared, self.reference(prepare_request(self.request)),
                                              lambda *_: True, now=self.now)
         self.assertEqual(result["status"], "blocked")
+
+    def test_scope_credential_and_authorization_window_are_bound(self):
+        prepared = prepare_request(self.request)
+        ref = self.reference(prepared)
+        ref["scope"] = {"repository": "owner/other"}
+        self.assertEqual(validate_decision_reference(prepared, ref, lambda *_: True, now=self.now)["status"], "blocked")
+        ref = self.reference(prepared)
+        ref["credential_class"] = "personal-token"
+        self.assertEqual(validate_decision_reference(prepared, ref, lambda *_: True, now=self.now)["status"], "blocked")
+        ref = self.reference(prepared)
+        ref["expires_at"] = "2026-12-08T00:00:00Z"
+        self.assertEqual(validate_decision_reference(prepared, ref, lambda *_: True, now=self.now)["status"], "blocked")
 
 
 if __name__ == "__main__":
