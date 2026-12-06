@@ -47,9 +47,12 @@ class FixtureBackedUAAPIIntegrationTests(unittest.TestCase):
                 self.skipTest("symlinks are unavailable in this environment")
             self.assertIsNone(RUNNER.resolve_within(root, "schema.json"))
 
-    def test_invalid_fixture_metadata_types_are_not_accepted_as_boolean(self):
-        self.assertIsNot(type("true"), bool)
-        self.assertIsNot(type(1), bool)
+    def test_expected_outcome_must_be_a_boolean(self):
+        self.assertTrue(RUNNER.valid_expected_outcome(True))
+        self.assertTrue(RUNNER.valid_expected_outcome(False))
+        self.assertFalse(RUNNER.valid_expected_outcome("true"))
+        self.assertFalse(RUNNER.valid_expected_outcome(1))
+        self.assertFalse(RUNNER.valid_expected_outcome(None))
 
 
 if __name__ == "__main__":
