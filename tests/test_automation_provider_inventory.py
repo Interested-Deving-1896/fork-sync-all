@@ -203,6 +203,9 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["provider"]["enum"], ["github", "gitlab", "gitea", "forgejo", "codeberg"])
         self.assertEqual(schema["properties"]["coverage"]["enum"], ["complete-for-visible-repositories", "partial"])
         self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
+        self.assertIs(schema["properties"]["safety"]["properties"]["file_contents_persisted"]["const"], False)
+        self.assertIn("consumer_edges", schema["properties"]["repositories"]["items"]["required"])
+        self.assertIn("source_too_large", schema["properties"]["repositories"]["items"]["properties"]["content_errors"]["items"]["properties"]["code"]["enum"])
 
 
 if __name__ == "__main__":
