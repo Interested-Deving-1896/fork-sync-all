@@ -44,16 +44,16 @@ def test_discovery_never_executes_and_reports_partial_coverage(tmp_path):
 
 def test_manifest_discovery_marks_entries_declared(tmp_path):
     (tmp_path / MODULE.MANIFEST).write_text(json.dumps({"schema_version": 1, "suites": [suite()]}), encoding="utf-8")
-    found = MODULE.discover(tmp_path, "abc123")
+    found = MODULE.discover(tmp_path, HEAD)
     assert found["declared_suites"][0]["provenance"] == "declared"
 
 
 def test_plan_digest_is_deterministic_and_binds_exact_revision():
     inv = inventory(suite())
     first = MODULE.build_plan(inv, head_sha=HEAD, base_sha=BASE)
-    second = MODULE.build_plan(inv, head_sha="head-1", base_sha="base-1")
+    second = MODULE.build_plan(inv, head_sha=HEAD, base_sha=BASE)
     assert first["plan_digest"] == second["plan_digest"]
-    assert first["head_sha"] == "head-1"
+    assert first["head_sha"] == HEAD
     assert first["execution"] == "none"
 
 
@@ -68,7 +68,7 @@ def test_missing_invocation_owner_or_side_effect_contract_blocks_suite():
     item.pop("invocation")
     item["owner"] = ""
     item["side_effect_class"] = "unknown"
-    report = MODULE.build_plan(inventory(item), head_sha="head")
+    report = MODULE.build_plan(inventory(item), head_sha=HEAD)
     assert report["selection"][0]["status"] == "blocked"
 
 
@@ -76,15 +76,15 @@ def test_result_normalization_preserves_non_success_statuses():
     for native, expected in [("skipped", "skipped"), ("flaky", "flaky"),
                              ("cancelled", "cancelled"), ("neutral-new-state", "unknown")]:
         normalized = MODULE.normalize_result(
-            {"suite_id": "unit.python", "native_status": native, "head_sha": "head", "plan_digest": PLAN},
-            expected_head_sha="head", expected_plan_digest="plan-digest")
+            {"suite_id": "unit.python", "native_status": native, "head_sha": HEAD, "plan_digest": PLAN},
+            expected_head_sha=HEAD, expected_plan_digest=PLAN)
         assert normalized["status"] == expected
         assert normalized["execution"] == "not_performed_by_normalizer"
 
 
 def test_stale_sha_and_plan_digest_are_rejected():
-    raw = {"suite_id": "unit.python", "native_status": "passed", "head_sha": "old", "plan_digest": "wrong"}
-    for expected_head, expected_plan in [("new", "wrong"), ("old", "new-plan")]:
+    raw = {"suite_id": "unit.python", "native_status": "passed", "head_sha": "d" * 40, "plan_digest": "d" * 64}
+    for expected_head, expected_plan in [(HEAD, "d" * 64), (BASE, PLAN)]:
         try:
             MODULE.normalize_result(raw, expected_head_sha=expected_head, expected_plan_digest=expected_plan)
         except MODULE.ContractError:
@@ -95,35 +95,35 @@ def test_stale_sha_and_plan_digest_are_rejected():
 
 def test_skipped_flaky_partial_and_unknown_never_validate_as_passed():
     for status in ("skipped", "flaky", "partial", "unknown", "stale", "unavailable"):
-        result = {"head_sha": "head", "plan_digest": "plan", "suite_id": "unit.python",
+        result = {"head_sha": HEAD, "plan_digest": "plan", "suite_id": "unit.python",
                   "status": status, "provenance": "verified", "redaction": "verified"}
-        check = MODULE.validate_evidence(result, expected_head_sha="head",
+        check = MODULE.validate_evidence(result, expected_head_sha=HEAD,
                                          expected_plan_digest="plan", expected_suite_id="unit.python")
         assert check["valid"] is False
 
 
 def test_positive_evidence_requires_verified_provenance_and_redaction():
-    base = {"schema_version": 1, "head_sha": "head", "plan_digest": "plan", "suite_id": "unit.python",
+    base = {"schema_version": 1, "head_sha": HEAD, "plan_digest": "plan", "suite_id": "unit.python",
             "status": "passed", "native_status": "success", "runner": {"kind": "pytest", "id": "runner-1"},
             "environment": {"os": "linux", "toolchain": "python3"},
             "target": {"platform": "linux", "architecture": "amd64"},
             "attempt": 1, "started_at": "2026-12-05T10:00:00Z", "ended_at": "2026-12-05T10:00:01Z",
             "provenance": "verified", "redaction": "verified"}
-    assert MODULE.validate_evidence(base, expected_head_sha="head",
+    assert MODULE.validate_evidence(base, expected_head_sha=HEAD,
                                      expected_plan_digest="plan", expected_suite_id="unit.python")["valid"]
     for key in ("provenance", "redaction", "runner", "environment", "target", "started_at", "ended_at"):
         bad = dict(base, **{key: "unknown" if key in ("provenance", "redaction") else {} if key in ("runner", "environment", "target") else ""})
-        assert not MODULE.validate_evidence(bad, expected_head_sha="head",
+        assert not MODULE.validate_evidence(bad, expected_head_sha=HEAD,
                                             expected_plan_digest="plan", expected_suite_id="unit.python")["valid"]
 
 
 def test_native_and_normalized_status_conflicts_fail_closed():
-    result = {"schema_version": 1, "head_sha": "head", "plan_digest": "plan", "suite_id": "unit.python",
+    result = {"schema_version": 1, "head_sha": HEAD, "plan_digest": "plan", "suite_id": "unit.python",
               "status": "passed", "native_status": "skipped", "runner": {"kind": "pytest"},
               "environment": {"os": "linux"}, "target": {"architecture": "amd64"},
               "attempt": 1, "started_at": "2026-12-05T10:00:00Z", "ended_at": "2026-12-05T10:00:01Z",
               "provenance": "verified", "redaction": "verified"}
-    check = MODULE.validate_evidence(result, expected_head_sha="head",
+    check = MODULE.validate_evidence(result, expected_head_sha=HEAD,
                                      expected_plan_digest="plan", expected_suite_id="unit.python")
     assert not check["valid"]
     assert "native and normalized statuses are inconsistent" in check["reasons"]
@@ -165,14 +165,14 @@ def test_evidence_rejects_invalid_or_reversed_timestamps():
 def test_malformed_manifest_and_duplicate_ids_fail_closed(tmp_path):
     (tmp_path / MODULE.MANIFEST).write_text("{not-json", encoding="utf-8")
     try:
-        MODULE.discover(tmp_path, "rev")
+        MODULE.discover(tmp_path, HEAD)
     except MODULE.ContractError:
         pass
     else:
         raise AssertionError("malformed manifest must fail closed")
     dup = inventory(suite(), suite(path="other"))
     try:
-        MODULE.build_plan(dup, head_sha="head")
+        MODULE.build_plan(dup, head_sha=HEAD)
     except MODULE.ContractError:
         pass
     else:
