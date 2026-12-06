@@ -115,3 +115,17 @@ def test_literal_credentials_are_never_emitted_from_dispatch_or_mutation_lines()
     for record in report["files"]:
         for site in record.get("dispatch_sites", []) + record.get("mutation_sites", []):
             assert set(site) == {"line", "category"}
+
+def test_credential_reference_names_are_preserved_without_capturing_literals():
+    source = (
+        'curl -H "Authorization: Bearer $GH_TOKEN" https://example.invalid\\n'
+        'value = os.environ.get("GITLAB_TOKEN")\\n'
+        'value = process.env.GITHUB_TOKEN\\n'
+        'value = "api_token_9988"\\n'
+    )
+    report = module.analyze({"scripts/reference.py": source})
+    references = report["files"][0]["credential_references"]
+    names = {name for item in references for name in item["reference_names_only"]}
+    assert names == {"GH_TOKEN", "GITLAB_TOKEN", "GITHUB_TOKEN"}
+    assert "api_token_9988" not in str(report)
+
