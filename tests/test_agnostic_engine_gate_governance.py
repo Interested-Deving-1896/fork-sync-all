@@ -28,11 +28,11 @@ def profile(**overrides):
 def evidence_for(value, **overrides):
     doc = {
         "schema_version": 1, "engine_id": value["engine_id"], "profile_id": value["profile_id"],
-        "profile_sha256": MODULE.profile_fingerprint(value), "source_revision": "abc123",
+        "profile_sha256": MODULE.profile_fingerprint(value), "source_revision": "a" * 40,
         "observed_at": "2026-12-06T00:00:00Z",
         "evidence": [
-            {"requirement_id": "registry-identity", "status": "verified", "source_revision": "abc123", "observed_at": "2026-12-06T00:00:00Z"},
-            {"requirement_id": "writer-boundary", "status": "verified", "source_revision": "abc123", "observed_at": "2026-12-06T00:00:00Z"}]}
+            {"requirement_id": "registry-identity", "status": "verified", "source_revision": "a" * 40, "observed_at": "2026-12-06T00:00:00Z"},
+            {"requirement_id": "writer-boundary", "status": "verified", "source_revision": "a" * 40, "observed_at": "2026-12-06T00:00:00Z"}]}
     doc.update(overrides)
     return doc
 
@@ -53,7 +53,7 @@ def test_missing_required_evidence_fails_closed():
 def test_stale_evidence_fails_closed():
     value = profile()
     doc = evidence_for(value)
-    doc["evidence"][0]["source_revision"] = "old-revision"
+    doc["evidence"][0]["source_revision"] = "b" * 40
     report = MODULE.evaluate_evidence(value, doc)
     assert report["gate_profile_status"] == "blocked"
     assert any(item["code"] == "stale_required_evidence" for item in report["blockers"])
@@ -69,7 +69,7 @@ def test_duplicate_evidence_is_contradictory():
 def test_unknown_requirement_is_unsupported():
     value = profile()
     doc = evidence_for(value)
-    doc["evidence"].append({"requirement_id": "not-registered", "status": "verified", "source_revision": "abc123", "observed_at": "2026-12-06T00:00:00Z"})
+    doc["evidence"].append({"requirement_id": "not-registered", "status": "verified", "source_revision": "a" * 40, "observed_at": "2026-12-06T00:00:00Z"})
     report = MODULE.evaluate_evidence(value, doc)
     assert report["gate_profile_status"] == "blocked"
     assert any(item["code"] == "unsupported_requirement" for item in report["blockers"])
@@ -104,3 +104,20 @@ def test_malformed_enum_types_are_rejected_without_crashing():
     assert any("risk_class" in error for error in errors)
     assert any("safety_class" in error for error in errors)
     assert any("execution_boundary" in error for error in errors)
+
+def test_mutable_or_unpinned_evidence_revision_fails_closed():
+    value = profile()
+    doc = evidence_for(value, source_revision="main")
+    report = MODULE.evaluate_evidence(value, doc)
+    assert report["gate_profile_status"] == "blocked"
+    assert any(item["code"] == "invalid_source_revision" for item in report["blockers"])
+
+
+def test_naive_or_malformed_observation_timestamps_fail_closed():
+    value = profile()
+    doc = evidence_for(value, observed_at="2026-12-06T00:00:00")
+    report = MODULE.evaluate_evidence(value, doc)
+    assert report["gate_profile_status"] == "blocked"
+    assert any(item["code"] == "invalid_observed_at" for item in report["blockers"])
+
+
