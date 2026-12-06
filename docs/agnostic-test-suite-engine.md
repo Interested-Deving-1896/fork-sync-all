@@ -40,17 +40,17 @@ The invocation is descriptive data only. Discovery and planning never execute it
 
 ## Discovery
 
-Run discover with a root path and exact revision to read manifests and report conservative path candidates. Candidates are explicitly inferred and are not eligible for selection as authoritative suites. The inventory always reports partial coverage because path heuristics cannot prove completeness, nested build configuration relationships, workflow reachability, or suite side effects. Symlinks and common generated/dependency directories are not traversed.
+Run discover with a root path and immutable 40- or 64-character hexadecimal commit ID to read manifests and report conservative path candidates. Mutable branch/tag names are rejected. Candidates are explicitly inferred and are not eligible for selection as authoritative suites. The inventory always reports partial coverage because path heuristics cannot prove completeness, nested build configuration relationships, workflow reachability, or suite side effects. Symlinks and common generated/dependency directories are not traversed.
 
 ## Planning
 
-Run plan with an inventory and exact head SHA, optionally a base SHA and repeated suite IDs. The output contains a deterministic selection and SHA-256 plan digest. Missing owner/invocation/side-effect declarations, disabled suites, unknown IDs, and mutating/unknown side effects are blocked. Planning does not launch commands.
+Run plan with an inventory and immutable 40- or 64-character hexadecimal head commit ID, optionally an immutable base commit ID and repeated suite IDs. Mutable refs such as `main` are rejected. The output contains a deterministic selection and SHA-256 plan digest. Missing owner/invocation/side-effect declarations, disabled suites, unknown IDs, and mutating/unknown side effects are blocked. Planning does not launch commands.
 
 ## Result normalization and evidence
 
 The normalize operation accepts a supplied result fixture and preserves the native status. Unknown provider statuses remain unknown; skipped, flaky, cancelled, partial, stale, unavailable, and other non-passed states are never promoted to success.
 
-The validate-evidence operation requires exact revision, plan and suite binding; a consistent native/normalized passed status; identified runner, environment and target; attempt and start/end metadata; verified provenance; and verified redaction. Missing or unknown execution context is not promoted to valid evidence. This is a structural data-quality check only: it does not independently authenticate provider claims, authorize execution, or decide product/release readiness.
+The validate-evidence operation requires exact revision, SHA-256 plan and suite binding; a consistent native/normalized passed status; identified runner, environment and target; a positive attempt; timezone-aware ISO-8601 start/end timestamps in chronological order; SHA-256 artifact digests; verified provenance; and verified redaction. Missing or unknown execution context is not promoted to valid evidence. This is a structural data-quality check only: it does not independently authenticate provider claims, authorize execution, or decide product/release readiness.
 
 ## Safety boundary
 
