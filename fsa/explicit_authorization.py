@@ -116,6 +116,8 @@ def validate_decision_reference(
             return _blocked("decision reference binding mismatch: " + key)
     if reference.get("status") != "approved":
         return _blocked("decision reference is not approved by #1011")
+    if not isinstance(reference.get("decision_id"), str) or not reference["decision_id"].strip():
+        return _blocked("opaque decision_id is missing")
     expires = reference.get("expires_at")
     if not isinstance(expires, str):
         return _blocked("decision reference expiry is missing")
