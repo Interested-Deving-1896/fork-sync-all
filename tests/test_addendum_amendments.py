@@ -20,11 +20,19 @@ class AddendumAmendmentsTests(unittest.TestCase):
         self.assertEqual(record["authorization"], "not_evaluated")
         self.assertEqual(record["source_mutation"], "none")
         self.assertIn("-line one", record["diff"])
+        self.assertEqual(record["proposal"]["result_sha256"], record["proposal"]["sha256"])
 
-    def test_addendum_is_distinct_change_type(self):
+    def test_addendum_appends_without_removing_original_content(self):
         record = self.make(change_type="addendum", proposed_text="Supplemental note")
         self.assertEqual(record["change_type"], "addendum")
         self.assertEqual(record["source"]["revision"], "abc123")
+        self.assertNotIn("-line one", record["diff"])
+        self.assertIn("+Supplemental note", record["diff"])
+
+    def test_conflict_detection_reads_records_created_by_this_module(self):
+        first = self.make()
+        second = self.make(change_id="chg-2", prior_records=[first])
+        self.assertEqual(second["conflicts_with"], ["chg-1"])
 
     def test_conflict_detection_is_source_revision_and_section_scoped(self):
         prior = [{"change_id":"other","source_id":"policy/1011",
