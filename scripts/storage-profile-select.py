@@ -32,8 +32,13 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
         raise SelectionError("unsupported policy schema or selection mode")
     requirements = policy.get("requirements")
     tiers = policy.get("tiers")
+    transition = policy.get("transition_policy")
     if not isinstance(requirements, dict) or not isinstance(tiers, list) or not tiers:
         raise SelectionError("policy requirements and non-empty tiers are required")
+    if not isinstance(transition, dict) or not isinstance(transition.get("chain_enabled"), bool):
+        raise SelectionError("explicit transition_policy.chain_enabled is required")
+    if transition.get("data_movement") != "never_implicit":
+        raise SelectionError("implicit data movement is forbidden")
     minimum = _nonnegative_int(requirements.get("minimum_capacity_bytes"), "minimum_capacity_bytes")
     durability = requirements.get("durability", "unknown")
     accepts_volatile = requirements.get("accepts_volatile") is True
@@ -96,6 +101,9 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
         })
 
     selected = next((item for item in candidates if item["eligible"]), None)
+    eligible_chain = [item["profile_ref"] for item in candidates if item["eligible"]]
+    if not transition["chain_enabled"] and eligible_chain:
+        eligible_chain = eligible_chain[:1]
     return {
         "schema_version": "1.0",
         "policy_id": policy.get("policy_id"),
@@ -104,7 +112,7 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
         "selected_profile_ref": selected["profile_ref"] if selected else None,
         "selected_rank": selected["rank"] if selected else None,
         "status": "selected" if selected else "unavailable",
-        "eligible_chain": [item["profile_ref"] for item in candidates if item["eligible"]],
+        "eligible_chain": eligible_chain,
         "evaluated_tiers": candidates,
         "durability_downgrade": "forbidden",
         "execution": {
