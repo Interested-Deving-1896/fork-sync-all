@@ -12,7 +12,7 @@ The reference's Control Plane / Workload Node split is retained as a deployment 
 
 ## Existing FSA capabilities to reuse
 
-- schema/vendor-evidence.schema.json and scripts/vendor_evidence.py already provide an offline operation/observation/evidence envelope, redaction of secret-named fields, warning classification, claim evaluation and explicit completeness semantics. Extend or reference this envelope only after its field coverage and limitations have been audited; do not introduce a competing generic evidence record.
+- schema/vendor-evidence.schema.json and scripts/vendor_evidence.py already provide an offline operation/observation/evidence envelope, warning classification, claim evaluation and explicit completeness semantics. The current branch extends redaction to omit secret-named fields and scrub common inline bearer tokens, GitHub token forms, credential-bearing URLs, secret query parameters and PEM private-key blocks before hashing. This is defense-in-depth, not a complete secret-detection guarantee; do not introduce a competing generic evidence record.
 - The operation identity/evidence/verification work documented in DOCS/vendor-interoperability/operation-evidence-engines.md remains authoritative for operation IDs, proof claims, semantic distinctions and adapter observations.
 - Existing machine/security/audit capabilities are inputs to the ownership audit, not assumed to be complete host-security collectors.
 - #1011 remains the sole authorization authority; #1168 the sole engine registry; #1175 workflow binding; #962 lifecycle; #1237/#1248 identity/evidence/verification; #1240 mutation planning/execution; #1326/#1352 enforcement and writer-boundary assurance.
@@ -46,7 +46,7 @@ The reference's Control Plane / Workload Node split is retained as a deployment 
 
 ## Review findings / limitations
 
-- The existing FSA vendor-evidence envelope is a useful foundation, but its current redaction is key-name based; it is not proof that secrets embedded in arbitrary strings or URLs are removed.
+- The existing FSA vendor-evidence envelope is a useful foundation. The branch adds common inline-secret scrubbing, but arbitrary or novel secret formats may still evade pattern-based detection; producers must minimize sensitive input and reviewers must not treat redaction as a guarantee.
 - The existing fsa-api/core/adapters/security/scan.sh is a narrow development-environment scan wrapper around an optional external tool. It is not a general infrastructure posture collector, audit transport, or immutable vault.
 - These components must not be described as a completed Zero-Trust or centralized audit-vault implementation.
 
