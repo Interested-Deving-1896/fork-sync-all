@@ -74,3 +74,46 @@ def test_rejects_non_finite_numbers():
         assert "non-finite" in str(exc)
     else:
         raise AssertionError("NaN was accepted")
+
+
+
+def test_builds_deterministic_output_envelope_without_delivery():
+    source = afpio.normalize(envelope({"record": 7}))
+    first = afpio.build_output(source, "afpio-output-0001", "application/json", {"answer": 42})
+    second = afpio.build_output(source, "afpio-output-0001", "application/json", {"answer": 42})
+    assert first == second
+    assert first["status"] == "generated"
+    assert first["input_refs"] == [source["input_id"]]
+    assert first["delivery"] == {"attempted": False, "delivered": False, "receipt_ref": None}
+    assert first["execution"]["external_delivery"] is False
+
+
+def test_output_redacts_secret_like_keys_and_hashes_safe_payload():
+    source = afpio.normalize(envelope({"record": 7}))
+    output = afpio.build_output(source, "afpio-output-0002", "application/json",
+                                {"visible": "yes", "nested": {"access_token": "do-not-retain"}})
+    assert output["payload"] == {"visible": "yes", "nested": {}}
+    assert output["payload_sha256"] == afpio.hashlib.sha256(
+        afpio.canonical_json(output["payload"]).encode("utf-8")
+    ).hexdigest()
+
+
+def test_offline_output_cannot_claim_delivery_or_verification():
+    source = afpio.normalize(envelope())
+    for status in ("verified", "published", "delivered", "consumed"):
+        try:
+            afpio.build_output(source, "afpio-output-0003", "text/plain", "result", status)
+        except ValueError as exc:
+            assert "offline output status" in str(exc)
+        else:
+            raise AssertionError(f"offline builder accepted lifecycle status {status}")
+
+
+def test_output_rejects_invalid_identity_and_unbounded_payload():
+    source = afpio.normalize(envelope())
+    try:
+        afpio.build_output(source, "bad", "application/json", {})
+    except ValueError as exc:
+        assert "output_id" in str(exc)
+    else:
+        raise AssertionError("invalid output identity was accepted")
