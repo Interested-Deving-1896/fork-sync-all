@@ -19,6 +19,7 @@ MANIFEST = ROOT / "config" / "live-chain-manifest.json"
 SENSITIVE = re.compile(r"(token|secret|password|authorization|cookie|private.?key)", re.I)
 USERINFO = re.compile(r"(https?://)[^/@\s]+@", re.I)
 HOST = re.compile(r"^https://[^/]+$")
+CREDENTIAL_REF = re.compile(r"^(?:ref:[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}|secret://[A-Za-z0-9][A-Za-z0-9._/-]{0,127})$")
 
 
 class AuditError(ValueError):
@@ -153,8 +154,9 @@ def evaluate(snapshot: dict[str, Any], manifest: dict[str, Any]) -> dict[str, An
     if not isinstance(credential_rows, list):
         raise AuditError("credential_health must be an array")
     for row in credential_rows:
-        if not isinstance(row, dict) or not isinstance(row.get("credential_ref"), str) or not row["credential_ref"]:
-            raise AuditError("credential health requires a non-secret credential_ref")
+        if (not isinstance(row, dict) or not isinstance(row.get("credential_ref"), str)
+            or not CREDENTIAL_REF.fullmatch(row["credential_ref"])):
+            raise AuditError("credential health requires a reference in the approved non-secret reference format")
         status = row.get("status")
         if status not in ("healthy", "unhealthy", "unknown"):
             raise AuditError("credential health status must be healthy, unhealthy or unknown")
