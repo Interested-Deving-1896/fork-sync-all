@@ -9,12 +9,15 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
 import urllib.parse
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "scripts" / "includes" / "platform-adapter.sh"
@@ -36,7 +39,7 @@ class ProviderError(RuntimeError):
 
 def adapter_call(platform: str, host: str, function: str, *args: str) -> str:
     """Call only an existing read-only adapter function; never invoke writers."""
-    if function not in {"pa_api_get", "pa_list_project_coordinates"}:
+    if function not in {"pa_api_get", "pa_list_project_coordinates", "pa_read_project_file"}:
         raise ProviderError("unsupported adapter operation")
     command = (
         'source "$FSA_ADAPTER"; '
@@ -207,9 +210,141 @@ def is_automation_path(path: str) -> bool:
                for prefix in AUTOMATION_PATHS)
 
 
+
+def read_project_file(platform: str, host: str, project: str,
+                      path: str, revision: str) -> str:
+    if "/" not in project:
+        raise ProviderError("repository coordinate is incomplete")
+    namespace, repository = project.rsplit("/", 1)
+    return adapter_call(
+        platform, host, "pa_read_project_file",
+        namespace, repository, path, revision,
+    )
+
+
+def split_action_ref(reference: str) -> tuple[str, str | None]:
+    if reference.startswith(("./", "docker://")) or "@" not in reference:
+        return reference, None
+    target, revision = reference.rsplit("@", 1)
+    return target, revision or None
+
+
+def local_target_path(reference: str, known_objects: dict[str, str]) -> tuple[str | None, str, str | None]:
+    if not reference.startswith("./"):
+        return None, "external-or-provider-native", None
+    path = posixpath.normpath(reference[2:])
+    candidates = [path, path + "/action.yml", path + "/action.yaml"]
+    for candidate in candidates:
+        if candidate in known_objects:
+            return candidate, "resolved-local", known_objects[candidate]
+    return path, "local-unresolved", None
+
+
+def github_consumer_edges(document: Any, consumer_path: str,
+                          known_objects: dict[str, str]) -> list[dict]:
+    if not isinstance(document, dict):
+        return []
+    jobs = document.get("jobs", {})
+    if not isinstance(jobs, dict):
+        return []
+    edges: list[dict] = []
+    for job_id, job in jobs.items():
+        if not isinstance(job, dict):
+            continue
+        references: list[tuple[str, str, str]] = []
+        if isinstance(job.get("uses"), str):
+            references.append((job["uses"], str(job_id), "reusable_workflow"))
+        steps = job.get("steps", [])
+        if isinstance(steps, list):
+            for index, step in enumerate(steps):
+                if isinstance(step, dict) and isinstance(step.get("uses"), str):
+                    references.append((step["uses"], f"{job_id}.steps[{index}]", "action_reference"))
+        for reference, unit, relationship in references:
+            target, revision = split_action_ref(reference)
+            target_path, resolution, object_id = local_target_path(reference, known_objects)
+            if reference.startswith("docker://"):
+                relationship = "container_action"
+            elif target_path and relationship == "action_reference":
+                relationship = "local_action"
+            elif target_path and relationship == "reusable_workflow":
+                relationship = "local_reusable_workflow"
+            edges.append({
+                "consumer_path": consumer_path,
+                "consumer_unit": unit,
+                "relationship": relationship,
+                "reference": reference,
+                "target": target,
+                "revision": revision,
+                "revision_immutable": bool(revision and re.fullmatch(r"[0-9a-fA-F]{40}", revision)),
+                "target_path": target_path,
+                "target_object_id": object_id,
+                "resolution": resolution,
+            })
+    return edges
+
+
+def gitlab_consumer_edges(document: Any, consumer_path: str,
+                          known_objects: dict[str, str]) -> list[dict]:
+    if not isinstance(document, dict):
+        return []
+    raw = document.get("include") or []
+    includes = raw if isinstance(raw, list) else [raw]
+    edges: list[dict] = []
+    for index, entry in enumerate(includes):
+        target = ""
+        revision = None
+        target_path = None
+        object_id = None
+        resolution = "external-or-provider-native"
+        if isinstance(entry, str):
+            target = entry
+        elif isinstance(entry, dict):
+            if isinstance(entry.get("local"), str):
+                target = entry["local"]
+                target_path = posixpath.normpath(target.lstrip("/"))
+                if target_path in known_objects:
+                    resolution = "resolved-local"
+                    object_id = known_objects[target_path]
+                else:
+                    resolution = "local-unresolved"
+            elif isinstance(entry.get("project"), str):
+                target = entry["project"] + ":" + json.dumps(entry.get("file", []), sort_keys=True)
+                revision = entry.get("ref") if isinstance(entry.get("ref"), str) else None
+            else:
+                for key in ("remote", "template", "component"):
+                    if isinstance(entry.get(key), str):
+                        target = entry[key]
+                        break
+        if not target:
+            continue
+        edges.append({
+            "consumer_path": consumer_path,
+            "consumer_unit": f"include[{index}]",
+            "relationship": "gitlab_pipeline_include",
+            "reference": target,
+            "target": target,
+            "revision": revision,
+            "revision_immutable": bool(revision and re.fullmatch(r"[0-9a-fA-F]{40}", revision)),
+            "target_path": target_path,
+            "target_object_id": object_id,
+            "resolution": resolution,
+        })
+    return edges
+
+
+def is_consumer_definition(path: str) -> bool:
+    return (
+        path.startswith((".github/workflows/", ".github/workflow-templates/",
+                         ".gitea/workflows/", ".forgejo/workflows/",
+                         ".gitlab/ci/"))
+        or path == ".gitlab-ci.yml"
+    )
+
+
 def inventory(platform: str, namespace: str, host: str = "",
               include_subgroups: bool = False, max_projects: int = 100,
-              max_files_per_project: int = 500) -> dict:
+              max_files_per_project: int = 500,
+              max_content_files_per_project: int = 100) -> dict:
     validate_scope(platform, host, namespace)
     verify_namespace(platform, host, namespace)
     projects = project_coordinates(platform, host, namespace, include_subgroups)
@@ -219,6 +354,7 @@ def inventory(platform: str, namespace: str, host: str = "",
     records: list[dict] = []
     failures: list[dict] = []
     partial = project_limit_hit
+    any_contents_fetched = False
 
     for project in projects:
         try:
@@ -243,6 +379,47 @@ def inventory(platform: str, namespace: str, host: str = "",
             candidates.sort(key=lambda item: item["path"])
             over_limit = len(candidates) > max_files_per_project
             candidates = candidates[:max_files_per_project]
+            known_objects = {
+                item["path"]: item["object_id"] for item in candidates
+                if item["object_id"]
+            }
+            consumer_files = [item for item in candidates if is_consumer_definition(item["path"])]
+            content_limit_hit = len(consumer_files) > max_content_files_per_project
+            consumer_files = consumer_files[:max_content_files_per_project]
+            consumer_edges: list[dict] = []
+            content_errors: list[dict] = []
+            parsed_count = 0
+            for item in consumer_files:
+                try:
+                    source_text = read_project_file(
+                        platform, host, project, item["path"], revision
+                    )
+                    any_contents_fetched = True
+                    document = yaml.safe_load(source_text)
+                    parsed_count += 1
+                    if item["path"].startswith((".github/", ".gitea/", ".forgejo/")):
+                        consumer_edges.extend(github_consumer_edges(
+                            document, item["path"], known_objects
+                        ))
+                    else:
+                        consumer_edges.extend(gitlab_consumer_edges(
+                            document, item["path"], known_objects
+                        ))
+                except (ProviderError, subprocess.SubprocessError, OSError, UnicodeError):
+                    content_errors.append({
+                        "path": item["path"],
+                        "code": "source_content_unavailable",
+                    })
+                except yaml.YAMLError:
+                    content_errors.append({
+                        "path": item["path"],
+                        "code": "yaml_parse_error",
+                    })
+            consumer_edges.sort(key=lambda edge: (
+                edge["consumer_path"], edge["consumer_unit"], edge["reference"]
+            ))
+            content_complete = not content_limit_hit and not content_errors
+            partial = partial or not content_complete
             records.append({
                 "provider": platform,
                 "namespace": namespace,
@@ -250,6 +427,17 @@ def inventory(platform: str, namespace: str, host: str = "",
                 "revision": revision,
                 "revision_kind": "branch-head-commit",
                 "automation_paths": candidates,
+                "consumer_edges": consumer_edges,
+                "content_errors": content_errors,
+                "content_coverage": {
+                    "complete": content_complete,
+                    "files_considered": len([
+                        item for item in candidates if is_consumer_definition(item["path"])
+                    ]),
+                    "files_attempted": len(consumer_files),
+                    "files_parsed": parsed_count,
+                    "limit_reached": content_limit_hit,
+                },
                 "coverage": {
                     "tree_complete": not tree_truncated and not over_limit,
                     "tree_truncated_by_provider": tree_truncated,
@@ -276,6 +464,7 @@ def inventory(platform: str, namespace: str, host: str = "",
             "include_subgroups": include_subgroups,
             "path_prefixes": list(AUTOMATION_PATHS),
             "file_limit_per_repository": max_files_per_project,
+            "content_file_limit_per_repository": max_content_files_per_project,
         },
         "coverage": "partial" if partial or failures else "complete-for-visible-repositories",
         "repositories": records,
@@ -284,7 +473,9 @@ def inventory(platform: str, namespace: str, host: str = "",
             "read_only": True,
             "provider_writes": False,
             "automation_executed": False,
-            "file_contents_fetched": False,
+            "file_contents_fetched": any_contents_fetched,
+            "file_contents_processed_in_memory": True,
+            "file_contents_persisted": False,
             "secret_values_collected": False,
             "credentials_serialized": False,
         },
@@ -292,6 +483,7 @@ def inventory(platform: str, namespace: str, host: str = "",
             "Only repositories visible to the supplied provider token are discoverable.",
             "This records source paths and provider object IDs, not Marketplace listings or observed executions.",
             "GitHub tree truncation and configured limits are reported as partial coverage.",
+            "Selected workflow and pipeline YAML files are fetched at the pinned commit and parsed in memory only; source values are not serialized or persisted.",
             "GitLab pagination is bounded to 100 pages per repository.",
             "Gitea, Forgejo, and Codeberg use the shared Forgejo-compatible v1 API tree contract; deployment-specific API differences may produce explicit inaccessible or partial results.",
         ],
@@ -306,9 +498,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--include-subgroups", action="store_true")
     parser.add_argument("--max-projects", type=int, default=100)
     parser.add_argument("--max-files-per-project", type=int, default=500)
+    parser.add_argument("--max-content-files-per-project", type=int, default=100)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    if args.max_projects < 1 or args.max_files_per_project < 1:
+    if args.max_projects < 1 or args.max_files_per_project < 1 or args.max_content_files_per_project < 1:
         parser.error("inventory limits must be positive")
     try:
         result = inventory(
