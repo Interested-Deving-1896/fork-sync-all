@@ -7,6 +7,9 @@ engine:
     schema: fsa-api/schema/agnostic-shell-binary.schema.json
     version: "1.0"
     upstream: https://github.com/Interested-Deving-1896/unified-agnostic-api/blob/main/contracts/agnostic-shell-binary.schema.json
+    result_schema: fsa-api/schema/agnostic-shell-binary-result.schema.json
+    result_version: "1.0"
+    result_upstream: https://github.com/Interested-Deving-1896/unified-agnostic-api/blob/main/contracts/agnostic-shell-binary-result.schema.json
   activation:
     enabled: false
     state: contract_only
