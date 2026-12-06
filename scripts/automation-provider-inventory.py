@@ -21,6 +21,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "scripts" / "includes" / "platform-adapter.sh"
+MAX_SOURCE_FILE_BYTES = 2 * 1024 * 1024
 SUPPORTED = {"github", "gitlab", "gitea", "forgejo", "codeberg"}
 AUTOMATION_PATHS = (
     ".github/workflows/",
@@ -365,7 +366,7 @@ def is_consumer_definition(path: str) -> bool:
 def inventory(platform: str, namespace: str, host: str = "",
               include_subgroups: bool = False, max_projects: int = 100,
               max_files_per_project: int = 500,
-              max_content_files_per_project: int = 100) -> dict:
+              max_content_files_per_project: int = 25) -> dict:
     validate_scope(platform, host, namespace)
     verify_namespace(platform, host, namespace)
     projects = project_coordinates(platform, host, namespace, include_subgroups)
@@ -396,6 +397,7 @@ def inventory(platform: str, namespace: str, host: str = "",
                     "object_id": entry.get("sha") or entry.get("id"),
                     "object_type": entry.get("type"),
                     "mode": entry.get("mode"),
+                    "size": entry.get("size") if isinstance(entry.get("size"), int) else None,
                 })
             candidates.sort(key=lambda item: item["path"])
             over_limit = len(candidates) > max_files_per_project
@@ -410,8 +412,16 @@ def inventory(platform: str, namespace: str, host: str = "",
             consumer_edges: list[dict] = []
             content_errors: list[dict] = []
             parsed_count = 0
+            attempted_count = 0
             for item in consumer_files:
+                if isinstance(item.get("size"), int) and item["size"] > MAX_SOURCE_FILE_BYTES:
+                    content_errors.append({
+                        "path": item["path"],
+                        "code": "source_too_large",
+                    })
+                    continue
                 try:
+                    attempted_count += 1
                     source_text = read_project_file(
                         platform, host, project, item["path"], revision
                     )
@@ -455,7 +465,7 @@ def inventory(platform: str, namespace: str, host: str = "",
                     "files_considered": len([
                         item for item in candidates if is_consumer_definition(item["path"])
                     ]),
-                    "files_attempted": len(consumer_files),
+                    "files_attempted": attempted_count,
                     "files_parsed": parsed_count,
                     "limit_reached": content_limit_hit,
                 },
@@ -519,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--include-subgroups", action="store_true")
     parser.add_argument("--max-projects", type=int, default=100)
     parser.add_argument("--max-files-per-project", type=int, default=500)
-    parser.add_argument("--max-content-files-per-project", type=int, default=100)
+    parser.add_argument("--max-content-files-per-project", type=int, default=25)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.max_projects < 1 or args.max_files_per_project < 1 or args.max_content_files_per_project < 1:
