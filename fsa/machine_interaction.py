@@ -396,6 +396,7 @@ def verify_readback(
     if readback.source_revision != source_revision:
         raise ValueError("read-back source revision mismatch")
     facts: dict[str, Any] = {}
+    conflicting: set[str] = set()
     unavailable: list[str] = []
     refs: list[str] = []
     for item in readback.evidence:
@@ -403,9 +404,13 @@ def verify_readback(
         if item.state != "observed":
             unavailable.append(item.evidence_id)
             continue
-        facts.update(item.facts)
-    matched = tuple(sorted(key for key, value in expected.items() if key in facts and facts[key] == value))
-    mismatched = tuple(sorted(key for key, value in expected.items() if key in facts and facts[key] != value))
+        for key, value in item.facts.items():
+            if key in facts and facts[key] != value:
+                conflicting.add(key)
+            else:
+                facts[key] = value
+    matched = tuple(sorted(key for key, value in expected.items() if key in facts and facts[key] == value and key not in conflicting))
+    mismatched = tuple(sorted(key for key, value in expected.items() if (key in facts and facts[key] != value) or key in conflicting))
     missing = tuple(sorted(key for key in expected if key not in facts))
     unavailable.extend(missing)
     if mismatched:
