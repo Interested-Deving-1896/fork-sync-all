@@ -1,5 +1,9 @@
 """Adversarial tests for the shared offline API-key redaction core."""
 import importlib.util
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "scripts" / "api_key_redaction.py"
@@ -54,3 +58,37 @@ def test_redaction_is_idempotent():
 def test_secret_like_material_in_object_keys_is_redacted():
     safe, _ = redaction.redact({"github_pat_ABCDEFGHIJKLMNOPQRSTUVWXYZ": "value"})
     assert "github_pat_" not in str(safe)
+
+def test_cli_redacts_environment_secret_values():
+    secret = "cli-environment-secret-987654"
+    environment = os.environ.copy()
+    environment["FSA_TEST_API_TOKEN"] = secret
+    result = subprocess.run(
+        [sys.executable, str(MODULE)],
+        input=json.dumps({"diagnostic": "credential=" + secret}),
+        text=True,
+        capture_output=True,
+        env=environment,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert secret not in result.stdout
+    assert secret not in result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["redacted"]["diagnostic"] == "credential=[REDACTED]"
+    assert payload["report"]["secret_environment_values_registered"] >= 1
+
+
+def test_cli_rejects_oversized_stdin_without_echoing_content():
+    oversized = json.dumps({"diagnostic": "x" * 128})
+    result = subprocess.run(
+        [sys.executable, str(MODULE), "--max-input-bytes", "16"],
+        input=oversized,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert oversized not in result.stdout
+    assert oversized not in result.stderr
+    assert "input rejected without echoing source content" in result.stderr
