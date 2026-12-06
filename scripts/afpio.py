@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Offline, bounded AFPIO input validator and normalizer.
+
+Payloads are data only: this module never evaluates instructions, opens network
+connections, dereferences source references, invokes tools, or mutates providers.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+SECRET_KEY = re.compile(r"(token|secret|password|authorization|private[_-]?key|cookie|api[_-]?key)", re.I)
+ALLOWED_ORIGINS = {"user_supplied", "provider_supplied", "generated", "extracted", "transformed"}
+ALLOWED_TRUST = {"untrusted", "validated", "verified"}
+MAX_INPUT_BYTES = 1_000_000
+MAX_DEPTH = 32
+MAX_NODES = 50_000
+
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def redact(value: Any) -> tuple[Any, bool]:
+    """Return a safe derivative; secret-like object keys are omitted recursively."""
+    changed = False
+    if isinstance(value, dict):
+        safe = {}
+        for key, item in value.items():
+            if SECRET_KEY.search(str(key)):
+                changed = True
+                continue
+            safe_item, item_changed = redact(item)
+            safe[str(key)] = safe_item
+            changed = changed or item_changed
+        return safe, changed
+    if isinstance(value, list):
+        safe_items = []
+        for item in value:
+            safe_item, item_changed = redact(item)
+            safe_items.append(safe_item)
+            changed = changed or item_changed
+        return safe_items, changed
+    return value, False
+
+
+def check_bounds(value: Any, depth: int = 0, counter: list[int] | None = None) -> None:
+    if counter is None:
+        counter = [0]
+    counter[0] += 1
+    if depth > MAX_DEPTH:
+        raise ValueError("payload nesting exceeds the configured depth limit")
+    if counter[0] > MAX_NODES:
+        raise ValueError("payload exceeds the configured node limit")
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError("object keys must be strings")
+            check_bounds(item, depth + 1, counter)
+    elif isinstance(value, list):
+        for item in value:
+            check_bounds(item, depth + 1, counter)
+    elif isinstance(value, float) and (value != value or value in (float("inf"), float("-inf"))):
+        raise ValueError("non-finite numbers are not supported")
+
+
+def validate_input(record: Any) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(record, dict):
+        return ["input envelope must be a JSON object"]
+    required = ("schema_version", "input_id", "content_type", "origin", "trust", "payload")
+    for key in required:
+        if key not in record:
+            errors.append(f"missing required field: {key}")
+    if record.get("schema_version") != "1.0":
+        errors.append("schema_version must be 1.0")
+    input_id = record.get("input_id")
+    if not isinstance(input_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{7,199}", input_id):
+        errors.append("input_id must be a safe 8-200 character identifier")
+    for key in ("content_type",):
+        value = record.get(key)
+        if not isinstance(value, str) or not value.strip() or len(value) > 160:
+            errors.append(f"{key} must be a non-empty string of at most 160 characters")
+    if record.get("origin") not in ALLOWED_ORIGINS:
+        errors.append("origin is not supported")
+    if record.get("trust") not in ALLOWED_TRUST:
+        errors.append("trust is not supported")
+    for key in ("source_ref", "schema_ref", "correlation_id", "idempotency_key"):
+        value = record.get(key)
+        if value is not None and (not isinstance(value, str) or len(value) > 1000):
+            errors.append(f"{key} must be a string within its length limit")
+    metadata = record.get("metadata", {})
+    if not isinstance(metadata, dict) or len(metadata) > 100:
+        errors.append("metadata must be an object with at most 100 properties")
+    return errors
+
+
+def normalize(record: Any) -> dict[str, Any]:
+    errors = validate_input(record)
+    if errors:
+        raise ValueError("; ".join(errors))
+    check_bounds(record["payload"])
+    safe_payload, redacted = redact(record["payload"])
+    canonical = canonical_json(safe_payload)
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    warnings = []
+    if redacted:
+        warnings.append("secret-like object keys were omitted from the normalized payload")
+    if record["trust"] != "verified":
+        warnings.append("input trust is not verified; downstream consumers must validate for their use")
+    return {
+        "schema_version": "1.0",
+        "input_id": record["input_id"],
+        "content_type": record["content_type"],
+        "origin": record["origin"],
+        "trust": record["trust"],
+        "normalized_payload": safe_payload,
+        "payload_sha256": digest,
+        "source_ref": record.get("source_ref"),
+        "schema_ref": record.get("schema_ref"),
+        "correlation_id": record.get("correlation_id"),
+        "idempotency_key": record.get("idempotency_key"),
+        "metadata": record.get("metadata", {}),
+        "redacted": redacted,
+        "warnings": warnings,
+        "result": "accepted_with_warnings" if warnings else "accepted",
+        "execution": {"network_accessed": False, "mutation_enabled": False, "payload_executed": False},
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", help="Path to an AFPIO JSON input envelope")
+    parser.add_argument("--output", help="Write the normalized result to this path")
+    args = parser.parse_args()
+    try:
+        source = Path(args.input)
+        if source.stat().st_size > MAX_INPUT_BYTES:
+            raise ValueError("input file exceeds the 1 MB limit")
+        record = json.loads(source.read_text(encoding="utf-8"))
+        result = normalize(record)
+        rendered = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+        if args.output:
+            Path(args.output).write_text(rendered, encoding="utf-8")
+        else:
+            sys.stdout.write(rendered)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        print(f"afpio: rejected: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
