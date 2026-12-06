@@ -10,10 +10,25 @@ import hashlib
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 PROFILE_ID = re.compile(r"^[a-z0-9][a-z0-9.-]{1,62}$")
+REVISION_ID = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+
+def _valid_revision(value: Any) -> bool:
+    return isinstance(value, str) and bool(REVISION_ID.fullmatch(value))
+
+def _valid_timestamp(value: Any) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None
+
 RISK_CLASSES = {"low", "moderate", "high", "critical"}
 SAFETY_CLASSES = {"read_only", "plan_only", "controlled_write", "live_mutation"}
 EXECUTION_BOUNDARIES = {"read_only", "plan_only", "authorized_writer_only"}
@@ -128,10 +143,10 @@ def evaluate_evidence(profile: Any, evidence_doc: Any) -> dict[str, Any]:
         if evidence_doc.get("engine_id") != profile.get("engine_id"):
             blockers.append({"code": "engine_mismatch", "detail": "evidence engine_id does not match the supplied profile"})
     source_revision, observed_at = evidence_doc.get("source_revision"), evidence_doc.get("observed_at")
-    if not _nonempty(source_revision):
-        blockers.append({"code": "missing_source_revision", "detail": "evidence requires an exact source_revision"})
-    if not _nonempty(observed_at):
-        blockers.append({"code": "missing_observed_at", "detail": "evidence requires observed_at"})
+    if not _valid_revision(source_revision):
+        blockers.append({"code": "invalid_source_revision", "detail": "evidence requires an immutable 40- or 64-character hexadecimal commit ID"})
+    if not _valid_timestamp(observed_at):
+        blockers.append({"code": "invalid_observed_at", "detail": "evidence requires a timezone-aware ISO-8601 observed_at timestamp"})
     required = profile.get("required_evidence", []) if isinstance(profile, dict) and isinstance(profile.get("required_evidence"), list) else []
     required_by_id = {item.get("id"): item for item in required if isinstance(item, dict) and _nonempty(item.get("id"))}
     raw_items = evidence_doc.get("evidence")
@@ -162,7 +177,7 @@ def evaluate_evidence(profile: Any, evidence_doc: Any) -> dict[str, Any]:
         status = item.get("status")
         if not isinstance(status, str) or status not in EVIDENCE_STATES:
             status = "unsupported"
-        if item.get("source_revision") != source_revision or not _nonempty(item.get("observed_at")):
+        if item.get("source_revision") != source_revision or not _valid_timestamp(item.get("observed_at")):
             status = "stale"
         results.append({"requirement_id": requirement_id, "status": status})
         if status != "verified":
