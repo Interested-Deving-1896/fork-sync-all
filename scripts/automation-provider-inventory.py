@@ -150,7 +150,8 @@ def inventory(platform: str, namespace: str, host: str = "",
             "Gitea, Forgejo, and Codeberg are reported as not yet implemented"
         )
     projects = project_coordinates(platform, host, namespace, include_subgroups)
-    project_limit_hit = len(projects) > max_projects
+    discovered_count = len(projects)
+    project_limit_hit = discovered_count > max_projects
     projects = projects[:max_projects]
     records: list[dict] = []
     failures: list[dict] = []
@@ -204,7 +205,7 @@ def inventory(platform: str, namespace: str, host: str = "",
         "provider": platform,
         "namespace": namespace,
         "scope": {
-            "repository_count_discovered": len(project_coordinates(platform, host, namespace, include_subgroups)),
+            "repository_count_discovered": discovered_count,
             "repository_limit": max_projects,
             "include_subgroups": include_subgroups,
             "path_prefixes": list(AUTOMATION_PATHS),
