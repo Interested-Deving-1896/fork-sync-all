@@ -1,0 +1,42 @@
+name: Agnostic Contract Lifecycle Contract (FSA)
+
+on:
+  push:
+    branches: [main, feat/fsa-agnostic-shell-binary-engine]
+    paths:
+      - 'fsa-api/schema/agnostic-contract-lifecycle.schema.json'
+      - 'fsa-api/config/agnostic-contract-lifecycle.yml'
+      - 'tests/test_agnostic_contract_lifecycle.py'
+      - '.github/workflows/agnostic-contract-lifecycle.yml'
+  pull_request:
+    branches: [main, feat/fsa-agnostic-shell-binary-engine]
+    paths:
+      - 'fsa-api/schema/agnostic-contract-lifecycle.schema.json'
+      - 'fsa-api/config/agnostic-contract-lifecycle.yml'
+      - 'tests/test_agnostic_contract_lifecycle.py'
+      - '.github/workflows/agnostic-contract-lifecycle.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate vendored schema
+        run: python3 -c 'import json; json.load(open("fsa-api/schema/agnostic-contract-lifecycle.schema.json", encoding="utf-8"))'
+      - name: Validate disabled-by-default configuration
+        run: |
+          python3 - <<'PY'
+          import yaml
+          with open("fsa-api/config/agnostic-contract-lifecycle.yml", encoding="utf-8") as stream:
+              config = yaml.safe_load(stream)["agnostic_contract_lifecycle"]
+          assert config["enabled"] is False
+          assert config["state"] == "contract_only"
+          assert all(value is False for key, value in config["controls"].items())
+          assert config["authorization_authority"] == "existing_global_authorization_gate"
+          assert set(config["engines"]) == {"contracts", "contracting", "contracted", "contractor"}
+          PY
+      - name: Run FSA contract containment and parity tests
+        run: python3 -m unittest -v tests.test_agnostic_contract_lifecycle
