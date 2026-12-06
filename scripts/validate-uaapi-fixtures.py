@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 _SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -29,6 +30,13 @@ def validate_pin(manifest, schema_path):
             errors.append("upstream schema SHA-256 does not match the manifest")
     return errors
 
+def checkout_revision(root):
+    result = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    )
+    return result.stdout.strip()
+
 def load_validator(path, name):
     spec = importlib.util.spec_from_file_location("uaapi_pinned_contract_validator", path)
     if spec is None or spec.loader is None:
@@ -47,6 +55,12 @@ def run(manifest_path, upstream_root, fixture_dir):
     errors = validate_pin(manifest, schema)
     if errors:
         return {"status": "blocked", "valid": False, "errors": errors, "fixtures_checked": 0}
+    try:
+        actual_revision = checkout_revision(upstream_root)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        return {"status": "blocked", "valid": False, "errors": [f"cannot verify UAAPI checkout revision: {exc}"], "fixtures_checked": 0}
+    if actual_revision != upstream["source_revision"]:
+        return {"status": "blocked", "valid": False, "errors": ["UAAPI checkout HEAD does not match pinned source_revision"], "fixtures_checked": 0}
     validator = load_validator(upstream_root / upstream["validator_path"], upstream["validator"])
     index = fixture_dir / "manifest.json"
     if not index.is_file():
