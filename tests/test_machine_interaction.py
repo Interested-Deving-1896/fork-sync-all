@@ -1,9 +1,9 @@
 import unittest
 
 from fsa.machine_interaction import (
-    AuthorizationReceipt, CapabilityDeclaration, Evidence, MachineIdentity,
+    AuthorizationReceipt, CapabilityDeclaration, DiagnosticFinding, Evidence, MachineIdentity,
     MachineReadResult, MachineSnapshot, OfflineFakeWriter, OperationPlan,
-    audit_snapshot, digest, execute_authorized, verify_readback,
+    audit_snapshot, build_resolution_plan, digest, execute_authorized, verify_readback,
 )
 
 
@@ -165,6 +165,29 @@ class MachineInteractionTests(unittest.TestCase):
 
     def test_canonical_digest_is_order_independent_for_mappings(self):
         self.assertEqual(digest({"a": 1, "b": 2}), digest({"b": 2, "a": 1}))
+
+
+    def test_resolver_emits_plan_only_and_delegates_repair(self):
+        finding = DiagnosticFinding(
+            "finding-1", "configuration", "medium", "high", "hypothesis",
+            "Declared configuration differs from observed state", ("ev-1",),
+        )
+        plan = build_resolution_plan(
+            (finding,), ("propose configuration correction",),
+            delegated_owner="#1280",
+        )
+        self.assertEqual(plan.execution, "none")
+        self.assertEqual(plan.authorization, "not_evaluated")
+        self.assertEqual(plan.delegated_owner, "#1280")
+
+    def test_resolver_requires_evidence_and_actions(self):
+        with self.assertRaises(ValueError):
+            DiagnosticFinding("finding-2", "health", "high", "high", "confirmed", "No evidence", ())
+        finding = DiagnosticFinding(
+            "finding-3", "health", "low", "unknown", "unknown", "Unknown state", ("ev-1",),
+        )
+        with self.assertRaises(ValueError):
+            build_resolution_plan((finding,), (), delegated_owner="#1280")
 
 
 if __name__ == "__main__":
