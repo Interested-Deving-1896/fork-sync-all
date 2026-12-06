@@ -31,6 +31,10 @@ def resolve_within(root: Path, relative: Any) -> Path | None:
     return resolved
 
 
+def valid_expected_outcome(value: Any) -> bool:
+    return type(value) is bool
+
+
 def validate_pin(manifest: dict[str, Any], schema_path: Path) -> list[str]:
     errors = []
     upstream = manifest.get("upstream")
@@ -130,7 +134,7 @@ def run(manifest_path: Path, upstream_root: Path, fixture_dir: Path) -> dict[str
             results.append({"id": fixture_id, "valid": False, "errors": ["fixture path is invalid, duplicated or escapes fixture directory"]})
             continue
         seen_paths.add(relative)
-        if type(expected) is not bool or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+        if not valid_expected_outcome(expected) or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
             results.append({"id": fixture_id, "valid": False, "errors": ["fixture expected_valid or SHA-256 metadata is invalid"]})
             continue
         try:
