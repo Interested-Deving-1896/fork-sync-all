@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'fsa-api/schema/agnostic-shell-binary.schema.json'
+      - 'fsa-api/schema/agnostic-shell-binary-result.schema.json'
       - 'fsa-api/config/agnostic-shell-binary.yml'
       - 'fsa-api/docs/agnostic-shell-binary-engine.md'
       - 'tests/test_agnostic_shell_binary_contract.py'
