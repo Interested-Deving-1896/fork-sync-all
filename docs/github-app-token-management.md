@@ -10,7 +10,7 @@ It does not assume that the ChatGPT connector's GitHub App installation is the s
 
 - No provider network client or API mutation exists in this version.
 - No PAT, installation token, OAuth token, private-key, webhook-secret, or other credential value is accepted or emitted. Only validated opaque references and status metadata are accepted.
-- Permission levels are compared as `none`, `read`, and `write`; absent permission fields are treated as `unknown`, not silently as `none`.
+- Current-snapshot permission fields omitted by the provider are treated as `unknown`; permission fields omitted from the desired policy mean `none` (no grant requested). Explicit `none` is also supported.
 - Repository selection, selected repositories, webhook events, OAuth/device-flow flags, and credential-reference metadata are included in the plan.
 - Every proposed operation requires owner approval and has `execution_enabled: false`.
 - `--apply` is intentionally rejected. There is no token mint, revoke, rotate, permission update, App update, installation update, or repository-access writer.
