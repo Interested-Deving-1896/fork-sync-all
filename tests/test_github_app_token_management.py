@@ -29,7 +29,7 @@ def test_permission_reduction_and_expansion_are_plan_only():
     desired["permissions"] = {"metadata": "read", "contents": "read", "actions": "read"}
     plan = module.build_plan(current, desired)
     changes = {(x["kind"], x["target"]): x for x in plan["changes"]}
-    assert changes[("permission", "administration")]["after"] == "unknown"
+    assert changes[("permission", "administration")]["after"] == "none"
     assert changes[("permission", "actions")]["after"] == "read"
     assert all(x["execution_enabled"] is False for x in plan["changes"])
     assert plan["authorization_required"] is True
