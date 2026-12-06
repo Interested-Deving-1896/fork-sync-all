@@ -46,7 +46,8 @@
                 "path": {"type": "string"},
                 "object_id": {"type": ["string", "null"]},
                 "object_type": {"type": ["string", "null"]},
-                "mode": {"type": ["string", "null"]}
+                "mode": {"type": ["string", "null"]},
+                "size": {"type": ["integer", "null"], "minimum": 0}
               }
             }
           },
@@ -78,7 +79,7 @@
               "required": ["path", "code"],
               "properties": {
                 "path": {"type": "string"},
-                "code": {"enum": ["source_content_unavailable", "yaml_parse_error"]}
+                "code": {"enum": ["source_content_unavailable", "yaml_parse_error", "source_too_large"]}
               }
             }
           },
