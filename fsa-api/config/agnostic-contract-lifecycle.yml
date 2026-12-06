@@ -1,0 +1,37 @@
+# Contract lifecycle capability declaration.
+# Contract-only: no routes, provider operations, writers or workflows are enabled.
+agnostic_contract_lifecycle:
+  enabled: false
+  state: contract_only
+  schema:
+    id: agnostic-contract-lifecycle
+    version: 1.0.0
+    source: UAAPI
+    path: fsa-api/schema/agnostic-contract-lifecycle.schema.json
+  engines:
+    contracts:
+      id: agnostic-contracts
+      operations: [inspect, validate, plan, status]
+    contracting:
+      id: agnostic-contracting
+      operations: [inspect, validate, plan, status]
+    contracted:
+      id: agnostic-contracted
+      operations: [inspect, validate, plan, status]
+    contractor:
+      id: agnostic-contractor
+      operations: [inspect, validate, plan, status]
+  controls:
+    provider_reads: false
+    provider_writes: false
+    live_negotiation: false
+    acceptance: false
+    signatures: false
+    assignments: false
+    notifications: false
+    payments: false
+    workflow_dispatch: false
+    credential_access: false
+    external_routes: false
+    authorization_bypass: false
+  authorization_authority: existing_global_authorization_gate
