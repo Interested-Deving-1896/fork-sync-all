@@ -21,6 +21,7 @@ SUPPORTED = {"github", "gitlab"}
 AUTOMATION_PATHS = (
     ".github/workflows/",
     ".github/workflow-templates/",
+    ".github/actions/",
     ".gitlab-ci.yml",
     ".gitlab/ci/",
 )
@@ -170,7 +171,7 @@ def inventory(platform: str, namespace: str, host: str = "",
                     continue
                 candidates.append({
                     "path": path,
-                    "object_id": entry.get("sha"),
+                    "object_id": entry.get("sha") or entry.get("id"),
                     "object_type": entry.get("type"),
                     "mode": entry.get("mode"),
                 })
