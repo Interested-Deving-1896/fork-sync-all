@@ -193,3 +193,49 @@ artifact digest, provenance and SBOM.
 
 This review did not compile the project, run `build.sh`, execute a generated
 binary or script, install files, or download dependencies.
+
+
+## Independent adapter readiness gate
+
+The current FSA declaration is inert. A future adapter must be a separate
+implementation and review phase; the presence of a contract or compiler must
+never implicitly enable execution. Before considering enablement, require:
+
+1. **Input boundary:** immutable source snapshot and digest; explicit input and
+   output roots; regular-file checks; symlink containment; traversal and
+   collision rejection; strict output-name validation.
+2. **Pinned toolchain:** allowlisted compiler/linker/SDK identities, exact
+   versions, dependency lock/manifests, source revisions and effective flags.
+   Do not accept caller-supplied shell command strings or arbitrary compiler
+   flags.
+3. **Enforced isolation:** disposable workspace, non-privileged identity,
+   filesystem boundary, resource/time/output quotas and network disabled by
+   default. Verify the actual backend's enforcement; a YAML boolean or
+   container label alone is not evidence of isolation.
+4. **Transparent packaging only:** conventional shell wrapper/package;
+   explicit interpreter/runtime dependencies; no shellcode, payload
+   conversion, stealth, evasion, persistence, anti-debugging, anti-analysis,
+   in-memory loader, polymorphic mutation or obfuscation.
+5. **Evidence bundle:** artifact SHA-256, normalized inputs, toolchain
+   identity, reproducibility result, provenance and SBOM. Fail closed when
+   required evidence is missing or inconsistent.
+6. **No implicit side effects:** never execute source scripts or built
+   artifacts as part of build; no automatic install, upload, publication or
+   deployment. Each later writer remains separately gated.
+7. **Authorization and ownership:** route every future state-changing writer
+   through the existing FSA Global Authorization Gate (#1011) and the
+   established owning writer. Do not create a second policy authority or
+   bypass the writer-boundary controls.
+8. **Verification:** adversarial tests for path/symlink attacks, hostile
+   output names, toolchain substitution, resource exhaustion, network
+   attempts, malformed provenance/SBOM and authorization bypass.
+
+Future results should preserve distinct classifications for validation
+failure, unsupported target, policy denial, unavailable toolchain, isolation
+failure, build failure and evidence-generation failure. Do not report a build
+as successful if evidence generation or policy checks fail.
+
+This is a readiness specification only. It does not add a route, workflow,
+builder, artifact writer or enablement switch. FSA remains disabled-by-default
+and contract-only until implementation, isolation evidence, conformance tests
+and separate authorization are all reviewed.
