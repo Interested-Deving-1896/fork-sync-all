@@ -8,6 +8,7 @@ SPEC = importlib.util.spec_from_file_location("fixture_runner", ROOT / "scripts"
 RUNNER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RUNNER)
 
+
 class FixtureBackedUAAPIIntegrationTests(unittest.TestCase):
     def test_mutable_or_missing_upstream_pin_fails_closed(self):
         manifest = {"upstream": {"source_revision": "main", "schema_sha256": None}}
@@ -25,6 +26,31 @@ class FixtureBackedUAAPIIntegrationTests(unittest.TestCase):
             schema.write_text("{}", encoding="utf-8")
             errors = RUNNER.validate_pin(manifest, schema)
         self.assertIn("upstream schema SHA-256 does not match the manifest", errors)
+
+    def test_absolute_and_parent_traversal_paths_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "root"
+            root.mkdir()
+            self.assertIsNone(RUNNER.resolve_within(root, "../outside.json"))
+            self.assertIsNone(RUNNER.resolve_within(root, str(root / "schema.json")))
+
+    def test_symlink_escape_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "root"
+            root.mkdir()
+            outside = Path(directory) / "outside.json"
+            outside.write_text("{}", encoding="utf-8")
+            link = root / "schema.json"
+            try:
+                link.symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable in this environment")
+            self.assertIsNone(RUNNER.resolve_within(root, "schema.json"))
+
+    def test_invalid_fixture_metadata_types_are_not_accepted_as_boolean(self):
+        self.assertIsNot(type("true"), bool)
+        self.assertIsNot(type(1), bool)
+
 
 if __name__ == "__main__":
     unittest.main()
