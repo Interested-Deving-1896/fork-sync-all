@@ -72,7 +72,7 @@ class ProviderInventoryTests(unittest.TestCase):
 
     def test_unsupported_platform_fails_closed(self):
         with self.assertRaises(MODULE.ProviderError):
-            MODULE.inventory("gitea", "sample")
+            MODULE.inventory("unknown", "sample")
 
     def test_adapter_call_rejects_write_functions(self):
         with self.assertRaises(MODULE.ProviderError):
