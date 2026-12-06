@@ -161,7 +161,7 @@ class ProviderInventoryTests(unittest.TestCase):
         with self.assertRaises(MODULE.ProviderError):
             MODULE.verify_namespace("github", "", "missing-org")
 
-    @patch.object(MODULE, "read_project_file", return_value="jobs: {}\\n")
+    @patch.object(MODULE, "read_project_file", return_value="jobs: {}\n")
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "github_tree")
     @patch.object(MODULE, "project_coordinates", return_value=["sample/repo"])
