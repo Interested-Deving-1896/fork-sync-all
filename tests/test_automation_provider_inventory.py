@@ -61,7 +61,7 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(local_include["resolution"], "resolved-local")
 
     @patch.object(MODULE, "read_project_file", side_effect=lambda _p, _h, _r, path, _rev:
-        "include:\n  - local: /ci/common.yml\n  - project: group/shared\n    ref: main\n    file: /templates/build.yml\n"
+        "include:\n  - local: /.gitlab/ci/common.yml\n  - project: group/shared\n    ref: main\n    file: /templates/build.yml\n"
         if path == ".gitlab-ci.yml" else "stages: [test]\n")
     @patch.object(MODULE, "verify_namespace")
     @patch.object(MODULE, "gitlab_tree")
@@ -111,6 +111,17 @@ class ProviderInventoryTests(unittest.TestCase):
     def test_adapter_call_rejects_write_functions(self):
         with self.assertRaises(MODULE.ProviderError):
             MODULE.adapter_call("github", "", "pa_create_repo", "sample", "repo")
+
+    def test_consumer_reference_redacts_url_credentials_and_query(self):
+        edges = MODULE.gitlab_consumer_edges(
+            {"include": [{"remote": "https://user:password@example.com/ci.yml?token=secret-value"}]},
+            ".gitlab-ci.yml",
+            {},
+        )
+        serialized = __import__("json").dumps(edges)
+        self.assertNotIn("password", serialized)
+        self.assertNotIn("secret-value", serialized)
+        self.assertEqual(edges[0]["reference"], "https://example.com/<redacted>")
 
     @patch.object(MODULE, "read_project_file", return_value="jobs: {}\n")
     @patch.object(MODULE, "verify_namespace")
