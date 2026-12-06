@@ -83,6 +83,19 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(MODULE.api_base("github", "https://ghe.example"), "https://ghe.example/api/v3")
         self.assertEqual(MODULE.api_base("gitlab", "https://gitlab.example/"), "https://gitlab.example/api/v4")
 
+    def test_scope_rejects_unsafe_namespace_and_host_values(self):
+        with self.assertRaises(MODULE.ProviderError):
+            MODULE.validate_scope("github", "", "org';print(1)#")
+        with self.assertRaises(MODULE.ProviderError):
+            MODULE.validate_scope("gitlab", "https://user:pass@gitlab.example", "group")
+        with self.assertRaises(MODULE.ProviderError):
+            MODULE.validate_scope("gitlab", "file:///etc/passwd", "group")
+
+    @patch.object(MODULE, "get_json", side_effect=MODULE.ProviderError("not found"))
+    def test_github_namespace_preflight_fails_closed(self, _get):
+        with self.assertRaises(MODULE.ProviderError):
+            MODULE.verify_namespace("github", "", "missing-org")
+
 
 if __name__ == "__main__":
     unittest.main()
