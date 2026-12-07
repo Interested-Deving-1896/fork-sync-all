@@ -1,0 +1,70 @@
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "agnostic_workflow_dispatch_engine.py"
+SPEC = importlib.util.spec_from_file_location("agnostic_workflow_dispatch_engine", MODULE_PATH)
+ENGINE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(ENGINE)
+
+
+def test_github_plan_preserves_typed_inputs_and_exact_ref():
+    plan = ENGINE.normalize_request(
+        "github", "owner/repo", "build.yml", "feature/test",
+        {"dry_run": True, "count": 3, "target": "reven"},
+    )
+    assert plan["adapter"] == "github-actions-workflow-dispatch"
+    assert plan["method"] == "POST"
+    assert plan["endpoint"] == "/repos/owner/repo/actions/workflows/build.yml/dispatches"
+    assert plan["body"] == {
+        "ref": "feature/test",
+        "inputs": {"dry_run": True, "count": 3, "target": "reven"},
+    }
+    assert plan["correlation"].startswith("workflow-run-id")
+
+
+def test_gitlab_plan_uses_pipeline_variables_and_explicit_workflow_selector():
+    plan = ENGINE.normalize_request(
+        "gitlab", "group/subgroup/project", "build", "main", {"ARCH": "amd64", "DEBUG": False}
+    )
+    assert plan["endpoint"] == "/api/v4/projects/group%2Fsubgroup%2Fproject/pipeline"
+    assert plan["body"]["ref"] == "main"
+    assert {"key": "FSA_DISPATCH_WORKFLOW", "value": "build"} in plan["body"]["variables"]
+    assert {"key": "DEBUG", "value": "false"} in plan["body"]["variables"]
+    assert plan["correlation"] == "pipeline-id-from-response"
+
+
+@pytest.mark.parametrize("platform,token", [
+    ("gitea", "GITEA_TOKEN"),
+    ("forgejo", "FORGEJO_TOKEN"),
+    ("codeberg", "CODEBERG_TOKEN"),
+])
+def test_forgejo_family_uses_explicit_provider_adapter(platform, token):
+    plan = ENGINE.normalize_request(platform, "team/project", "ci.yaml", "main", {})
+    assert plan["auth_env"] == token
+    assert plan["endpoint"].endswith("/actions/workflows/ci.yaml/dispatches")
+    assert plan["adapter"] == "forgejo-actions-workflow-dispatch"
+
+
+@pytest.mark.parametrize("ref", ["", "-option", "bad ref", "../main", "main..next", "feature//x"])
+def test_invalid_refs_fail_closed(ref):
+    with pytest.raises(ENGINE.DispatchRequestError):
+        ENGINE.normalize_request("github", "owner/repo", "build.yml", ref, {})
+
+
+@pytest.mark.parametrize("inputs", [[], "not-json-object", {"bad key": "x"}, {"payload": {"nested": True}}, {"empty": None}])
+def test_invalid_inputs_fail_closed(inputs):
+    with pytest.raises(ENGINE.DispatchRequestError):
+        ENGINE.normalize_request("github", "owner/repo", "build.yml", "main", inputs)
+
+
+def test_reserved_gitlab_selector_cannot_be_overridden():
+    with pytest.raises(ENGINE.DispatchRequestError, match="reserved"):
+        ENGINE.normalize_request("gitlab", "group/project", "build", "main", {"FSA_DISPATCH_WORKFLOW": "other"})
+
+
+def test_workflow_path_traversal_is_rejected():
+    with pytest.raises(ENGINE.DispatchRequestError):
+        ENGINE.normalize_request("github", "owner/repo", "../build", "main", {})
