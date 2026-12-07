@@ -1,0 +1,394 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/bottleneck-report.schema.json",
+  "title": "FSA Bottleneck Engine Report",
+  "description": "Versioned, evidence-backed, read-only bottleneck analysis report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "report_id",
+    "generated_at",
+    "scope",
+    "evidence_window",
+    "status",
+    "candidates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "report_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "organization",
+            "group",
+            "project",
+            "repository",
+            "workflow",
+            "milestone",
+            "fleet"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "evidence_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "baseline_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "baseline_end": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "analyzed",
+        "no_material_bottleneck_detected",
+        "insufficient_evidence",
+        "partial"
+      ]
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/candidate"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "mutations_performed": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rank",
+        "type",
+        "summary",
+        "severity",
+        "confidence",
+        "evidence",
+        "telemetry_gaps",
+        "recommendation"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "queue_saturation",
+            "runner_capacity",
+            "compute_quota",
+            "api_rate_limit",
+            "critical_path_wait",
+            "external_dependency",
+            "approval_wait",
+            "failure_rework",
+            "flaky_validation",
+            "build_resource_pressure",
+            "mirror_lag",
+            "other"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            "critical",
+            "unknown"
+          ]
+        },
+        "impact": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "affected_work_items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "affected_projects": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "observed_delay_seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "throughput_change_percent": {
+              "type": "number"
+            },
+            "resource_consumption": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              }
+            }
+          }
+        },
+        "confidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "basis"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "basis": {
+              "type": "string"
+            },
+            "sample_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "coverage_percent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        "measurements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value",
+              "unit",
+              "observed_at",
+              "source"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                  "boolean"
+                ]
+              },
+              "unit": {
+                "type": "string"
+              },
+              "baseline_value": {
+                "type": [
+                  "number",
+                  "string",
+                  "boolean"
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "source": {
+                "type": "string"
+              },
+              "source_record_id": {
+                "type": "string"
+              },
+              "sample_count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "observed_at",
+              "reference"
+            ],
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reference": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "freshness": {
+                "enum": [
+                  "fresh",
+                  "stale",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        "affected_scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "alternative_explanations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "telemetry_gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommendation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "mode",
+            "approval_required"
+          ],
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "responsible_engine": {
+              "type": "string"
+            },
+            "expected_benefit": {
+              "type": "string"
+            },
+            "risk": {
+              "enum": [
+                "low",
+                "moderate",
+                "high",
+                "unknown"
+              ]
+            },
+            "mode": {
+              "enum": [
+                "observe",
+                "manual_review",
+                "approval_gated"
+              ]
+            },
+            "approval_required": {
+              "type": "boolean"
+            }
+          }
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based rank in the report; ties are allowed and must be explained."
+        },
+        "urgency": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            "immediate",
+            "unknown"
+          ]
+        },
+        "ranking_factors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "impact": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "string"
+            },
+            "critical_path_effect": {
+              "type": "string"
+            },
+            "remediation_effort": {
+              "type": "string"
+            },
+            "risk": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
