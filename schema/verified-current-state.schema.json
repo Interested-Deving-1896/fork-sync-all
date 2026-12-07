@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/verified-current-state.schema.json",
+  "title": "Agnostic Verified Current State Snapshot",
+  "description": "Proposed FSA-owned, provider-neutral, read-only current-state snapshot. Draft proposal; not yet a canonical registry or operational capability.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "resource", "evaluated_at", "result", "expected_state", "observed_state", "observation", "coverage", "reasons", "limitations"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "resource": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "resource_type", "resource_id", "scope"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1, "maxLength": 80},
+        "resource_type": {"type": "string", "minLength": 1, "maxLength": 120},
+        "resource_id": {"type": "string", "minLength": 1, "maxLength": 500},
+        "scope": {"type": "string", "minLength": 1, "maxLength": 1000}
+      }
+    },
+    "evaluated_at": {"type": "string", "format": "date-time"},
+    "result": {"enum": ["verified_current", "verified_drift", "stale", "partial", "inconclusive", "unknown", "inaccessible", "unsupported", "conflicting", "not_observed"]},
+    "expected_state": {"type": ["object", "null"]},
+    "observed_state": {"type": ["object", "null"]},
+    "last_verified_state": {"type": ["object", "null"]},
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidence_refs"],
+      "properties": {
+        "observed_at": {"type": ["string", "null"], "format": "date-time"},
+        "source_revision": {"type": ["string", "null"]},
+        "evidence_refs": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      }
+    },
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete", "scope"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "scope": {"type": "string", "minLength": 1}
+      }
+    },
+    "reasons": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}
