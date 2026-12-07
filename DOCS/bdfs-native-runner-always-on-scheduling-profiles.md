@@ -1,6 +1,6 @@
 # BDFS-Native Runner, Always-On, Scheduling and Profile Hosting
 
-Tracking: [FSA #1453](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1453) · [Storage profile engine #1455](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1455) · [RAM storage and Always-On selection #1456](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1456)
+Tracking: [FSA #1453](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1453) · [Storage profile engine #1455](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1455) · [RAM storage and Always-On selection #1456](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1456) · [Swap memory and image-source subengines #1459](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1459)
 
 ## Purpose
 
@@ -12,6 +12,7 @@ Define the FSA integration boundary for exposing the versioned UAAPI through a B
 - Agnostic Hardware Profile Hosting Engine
 - Agnostic Storage Profile Hosting Engine
 - Agnostic RAM Storage Profile Hosting Engine
+- Agnostic Swap Memory Engine (swap-file, swap-partition, RomFS and TarBall subengines)
 
 This is an architecture proposal and offline implementation plan. It does not enable persistent services, schedules, host probes, namespace mounts or production execution.
 
@@ -82,6 +83,20 @@ Storage profiles are descriptive inputs, not a storage manager. FSA retains inve
 ### RAM storage profile hosting
 
 Host immutable, versioned, provenance-bearing descriptions of volatile memory-backed storage (including explicitly identified RAM-backed filesystem/cache/scratch profiles). Represent volatility, capacity/headroom, allocation/usage, host/guest/container visibility, backing mechanism, filesystem features, pressure/reclaimability/swap/OOM evidence, performance method, TTL/cleanup expectations and freshness. Persistence must be explicitly absent, unknown or evidenced; never imply durability. RAM profiles do not allocate memory or create/mount a RAM filesystem.
+
+### Swap memory and image-source profiles
+
+The Agnostic Swap Memory Engine shares the existing profile and runner lifecycle authorities; it is not a second swap manager or memory allocator. The provider-neutral profile contract is defined by UAAPI's `swap-memory-profile.schema.json` and pinned in the consumer to the immutable UAAPI implementation revision.
+
+Swap File and Swap Partition are the only subengines that can describe active swap backings. A file or partition is not considered usable swap merely because it exists: filesystem/partition compatibility, swap signature/format state, availability, activation state, freshness and evidence must be checked by the owning FSA/BDFS observation path.
+
+RomFS and TarBall are read-only image-source subengines, not swap backings. RomFS is immutable/read-only; a TarBall is an archive source whose validation, decompression, extraction and staging are separate operations. Neither may claim active swap or be implicitly converted into swap. They may only be used as source artifacts where a separately specified, supported import/staging capability exists.
+
+FSA's `scripts/swap-memory-profile-validate.py` performs offline inspect/validate only over supplied JSON. It rejects role/type mismatches, stale or unavailable profiles, unsupported swap-file filesystem claims, unverified partition signatures, and authority/implicit-conversion claims. It does not probe hosts, create files, format partitions, activate/deactivate swap, mount images, extract archives, allocate memory, move data or authorize an operation. Synthetic fixtures and tests are under `tests/fixtures/storage/swap-memory/` and `tests/test_swap_memory_profile_validate.py`.
+
+### Explicit non-authority and safety
+
+A schema-valid profile is descriptive evidence, not proof of active availability and never authorization. All future writers must pass the existing operation lifecycle and a fresh operation-scoped FSA #1011 decision at the actual writer boundary. No live swap inspection, swapon/swapoff, swapfile creation, partition formatting, mount, image extraction, conversion, resizing, deletion, data movement or memory-pressure intervention is enabled.
 
 ## Evidence and failure semantics
 
