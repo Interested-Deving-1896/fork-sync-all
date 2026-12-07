@@ -85,5 +85,63 @@ class RepositoryIdentityResolverTests(unittest.TestCase):
                             by_name["penguins-eggs"]["identity"]["repository_id"])
 
 
+    def test_github_provider_record_normalizes_immutable_identity(self):
+        result = resolver.normalize_provider_record("GitHub", "GitHub.com", {
+            "id": 101, "node_id": "R_kgDExample", "full_name": "owner/renamed",
+            "html_url": "https://github.com/owner/renamed",
+            "clone_url": "https://github.com/owner/renamed.git", "default_branch": "main",
+        })
+        self.assertEqual(result["provider"], "github")
+        self.assertEqual(result["host"], "github.com")
+        self.assertEqual(result["identity"]["repository_id"], "101")
+        self.assertEqual(result["current_full_name"], "owner/renamed")
+
+    def test_gitlab_provider_record_normalizes_path_with_namespace(self):
+        result = resolver.normalize_provider_record("gitlab", "gitlab.com", {
+            "id": 303, "path_with_namespace": "group/subgroup/project",
+            "web_url": "https://gitlab.com/group/subgroup/project",
+            "http_url_to_repo": "https://gitlab.com/group/subgroup/project.git",
+            "default_branch": "main",
+        })
+        self.assertEqual(result["identity"]["repository_id"], "303")
+        self.assertEqual(result["current_full_name"], "group/subgroup/project")
+
+    def test_provider_normalizer_rejects_missing_immutable_id(self):
+        with self.assertRaises(ValueError):
+            resolver.normalize_provider_record("github", "github.com", {"full_name": "owner/repo"})
+
+    def test_lineage_audit_reports_dangling_and_self_references(self):
+        data = registry()
+        data["repositories"][0]["lineage"] = [
+            {"relation": "mirrors", "target": "owner/missing"},
+            {"relation": "forked-from", "target": "owner/current"},
+        ]
+        result = resolver.audit_lineage(data)
+        codes = {finding["code"] for finding in result["findings"]}
+        self.assertIn("unresolved-lineage-target", codes)
+        self.assertIn("self-referential-lineage", codes)
+        self.assertFalse(result["writes_performed"])
+
+    def test_lineage_audit_detects_cycles(self):
+        data = registry()
+        data["repositories"][0]["lineage"] = [{"relation": "mirrors", "target": "owner/target"}]
+        data["repositories"][1]["lineage"] = [{"relation": "mirrors", "target": "owner/current"}]
+        result = resolver.audit_lineage(data)
+        self.assertIn("lineage-cycle", {finding["code"] for finding in result["findings"]})
+
+    def test_lineage_audit_accepts_clean_registry(self):
+        result = resolver.audit_lineage(registry())
+        self.assertEqual(result["status"], "clean")
+        self.assertEqual(result["findings"], [])
+
+    def test_post_rename_verification_requires_id_and_expected_name(self):
+        observed = {"id": 101, "full_name": "owner/new"}
+        result = resolver.verify_rename_observation("github", "github.com", 101, "owner/new", observed)
+        self.assertEqual(result["status"], "verified")
+        mismatch = resolver.verify_rename_observation("github", "github.com", 999, "owner/new", observed)
+        self.assertEqual(mismatch["status"], "unverified")
+        self.assertIn("immutable-repository-id-mismatch", mismatch["reasons"])
+
+
 if __name__ == "__main__":
     unittest.main()
