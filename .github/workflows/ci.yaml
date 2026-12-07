@@ -71,6 +71,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.x'
+      - name: Install pytest
+        run: python -m pip install --disable-pip-version-check pytest
       - name: Run offline swap-memory profile tests
         run: python -m pytest -q tests/test_swap_memory_profile_validate.py
 
