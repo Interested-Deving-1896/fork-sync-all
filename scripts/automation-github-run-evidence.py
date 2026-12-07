@@ -40,7 +40,7 @@ def _pages(host: str, endpoint: str, key: str, limit: int) -> tuple[list[dict[st
         batch = _items(payload, key)
         remaining = limit - len(result)
         result.extend(batch[:remaining])
-        if len(result) >= limit and len(batch) >= remaining and bool(batch):
+        if len(result) >= limit and (len(batch) > remaining or len(batch) == PAGE_SIZE):
             return result, True
         if len(batch) < PAGE_SIZE:
             return result, False
