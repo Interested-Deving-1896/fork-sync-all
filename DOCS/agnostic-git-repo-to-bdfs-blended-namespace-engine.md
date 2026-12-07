@@ -15,7 +15,7 @@ The engine defines a provider-neutral mapping from Git repository objects to the
 
 **Important identity distinction:** a PR/MR source branch may also exist as a Git branch ref. These are two different objects. The branch ref continues to route to DwarFS. The PR/MR review object gets its own BtrFS workspace based on the pinned base and head SHAs. Review routing never reclassifies or mutates the source branch ref.
 
-The BtrFS review workspace is an overlay/worktree, not a replacement for canonical branch content. The planner records the base/head relationship and derives a deterministic workspace identity from repository identity, review identity, and both SHAs.
+The BtrFS review workspace is an overlay/worktree, not a replacement for canonical branch content. The planner records the base/head relationship and derives a deterministic workspace identity from provider, provider-instance origin, repository identity, review identity, and both SHAs. This prevents same-numbered repositories/reviews on separate self-hosted forge instances from sharing a workspace identity.
 
 ## Lifecycle and promotion
 
@@ -36,13 +36,13 @@ The plan explicitly declares all provider, remote-fetch, Git-ref, mount, subvolu
 ## Input binding
 
 Every snapshot binds:
-- provider and repository identity;
+- provider, provider-instance identity (for example, the canonical forge origin), and repository identity;
 - operation ID and immutable source revision;
 - every branch ref and full commit SHA;
 - every review object ID, state, base ref/SHA, and head ref/SHA;
 - verified merge commit evidence when state is merged.
 
-Unknown providers, mismatched provider identities, invalid refs/SHAs, duplicate identities, unsupported states, and incomplete merge evidence fail closed.
+Unknown providers, missing provider-instance identity, mismatched provider identities, malformed Git branch refs/SHAs, duplicate identities, unsupported states, and incomplete merge evidence fail closed.
 
 ## Integration boundaries
 
@@ -60,3 +60,8 @@ No second registry, authorization gate, mutation executor, scheduler, provider c
 ## Next phase
 
 A later, separately authorized integration phase must audit BDFS's actual runtime/storage APIs and FSA provider snapshot producers, define a versioned adapter contract, and implement DwarFS/BtrFS writers behind #1011 authorization and #1240 execution. That phase must include exact-revision integration tests, negative bypass tests, independent postcondition verification, and failure/recovery tests. No live storage routing should be claimed until then.
+
+
+## Provider-instance and ref validation hardening
+
+Repository identity includes the forge instance/origin as well as provider type and repository ID. Workspace IDs include that instance identity, so self-hosted installations cannot collide merely because repository and review IDs happen to match. Branch refs are checked against Git ref-format constraints before planning; malformed names and whitespace-normalized refs are rejected rather than silently normalized.
