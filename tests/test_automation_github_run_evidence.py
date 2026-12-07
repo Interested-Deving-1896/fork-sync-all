@@ -76,6 +76,20 @@ class GitHubRunEvidenceTests(unittest.TestCase):
         self.assertTrue(result["repositories"][0]["coverage"]["run_limit_reached"])
         self.assertEqual(result["coverage"], "partial")
 
+    @patch.object(MODULE.PROVIDER, "project_coordinates", return_value=["sample/repo"])
+    @patch.object(MODULE.PROVIDER, "verify_namespace")
+    @patch.object(MODULE.PROVIDER, "get_json")
+    def test_malformed_artifact_collection_is_partial(self, get_json, _verify, _projects):
+        get_json.side_effect = [
+            {"workflow_runs": [{"id": 10}]},
+            {"artifacts": [{"id": 1}, "unexpected-entry"]},
+        ]
+        result = MODULE.inventory("sample")
+        run = result["repositories"][0]["runs"][0]
+        self.assertFalse(run["artifact_coverage"]["complete"])
+        self.assertIn("malformed", run["artifact_coverage"]["error"])
+        self.assertEqual(result["coverage"], "partial")
+
     def test_invalid_limits_fail_closed(self):
         with self.assertRaises(MODULE.EvidenceError):
             MODULE.inventory("sample", max_projects=0)
