@@ -81,6 +81,16 @@ class GitLabRunEvidenceTests(unittest.TestCase):
         self.assertTrue(result["repositories"][0]["coverage"]["pipeline_limit_reached"])
         self.assertEqual(result["coverage"], "partial")
 
+    @patch.object(MODULE.PROVIDER, "project_coordinates", return_value=["group/one", "group/two", "group/three"])
+    @patch.object(MODULE.PROVIDER, "verify_namespace")
+    @patch.object(MODULE.PROVIDER, "get_json", return_value=[])
+    def test_project_offset_selects_a_bounded_pipeline_evidence_window(self, _get, _verify, _projects):
+        result = MODULE.inventory("group", max_projects=1, project_offset=1)
+        self.assertEqual([repo["repository"] for repo in result["repositories"]], ["group/two"])
+        self.assertEqual(result["scope"]["project_offset"], 1)
+        self.assertEqual(result["scope"]["repository_count_selected"], 1)
+        self.assertEqual(result["coverage"], "partial")
+
     def test_invalid_limits_fail_closed(self):
         with self.assertRaises(MODULE.EvidenceError):
             MODULE.inventory("group", max_jobs_per_pipeline=0)
@@ -90,6 +100,7 @@ class GitLabRunEvidenceTests(unittest.TestCase):
                              "schema/automation-gitlab-run-evidence.schema.json").read_text())
         self.assertIs(schema["properties"]["safety"]["properties"]["job_logs_downloaded"]["const"], False)
         self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
+        self.assertIn("project_offset", schema["properties"]["scope"]["required"])
         self.assertIn("runner_assigned", schema["properties"]["repositories"]["items"]["properties"]["pipelines"]["items"]["properties"]["jobs"]["items"]["required"])
 
 
