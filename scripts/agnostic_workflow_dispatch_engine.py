@@ -37,7 +37,7 @@ def _validate_ref(ref: str) -> str:
 def _validate_workflow(workflow: str) -> str:
     if not isinstance(workflow, str) or not workflow.strip():
         raise DispatchRequestError("workflow is required")
-    if workflow != workflow.strip() or any(c in workflow for c in ("\\x00", "\\n", "\\r", "?", "#", "%", "\\\\")):
+    if workflow != workflow.strip() or any(c in workflow for c in ("\x00", "\n", "\r", "?", "#", "%", "\\")):
         raise DispatchRequestError("workflow must be a trimmed single-line identifier")
     if workflow.startswith("-") or ".." in workflow or workflow.startswith("/") or workflow.endswith("/"):
         raise DispatchRequestError("workflow contains an unsafe path component")
