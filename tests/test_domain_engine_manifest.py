@@ -208,6 +208,17 @@ def test_whitespace_only_owner_and_contract_version_are_rejected():
     assert any(".contract_version is required" in error for error in bad_version)
 
 
+
+def test_json_schema_rejects_whitespace_only_required_metadata():
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    for field in ("owner", "contract_version"):
+        invalid = manifest(engine(**{field: "   "}))
+        assert list(validator.iter_errors(invalid))
+        assert MODULE.validate_manifest(invalid)
+
 def test_pending_lifecycle_is_a_valid_unqualified_candidate_state():
     assert MODULE.validate_manifest(manifest(engine(lifecycle="pending", provides=[]))) == []
 
