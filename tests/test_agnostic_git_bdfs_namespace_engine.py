@@ -19,6 +19,7 @@ def snapshot():
         "source_revision": SHA_C,
         "repository": {
             "provider": "github",
+            "instance": "https://github.com",
             "id": "repo-42",
             "namespace": "owner",
             "name": "project",
@@ -62,6 +63,35 @@ class RoutingTests(unittest.TestCase):
             "btrfs",
         )
 
+    def test_workspace_identity_isolated_by_provider_instance(self):
+        first = plan_routes(snapshot())
+        data = snapshot()
+        data["repository"]["instance"] = "https://github.enterprise.example"
+        second = plan_routes(data)
+        first_workspace = next(r for r in first["routes"] if r["object_type"] == "pull_request")["workspace_id"]
+        second_workspace = next(r for r in second["routes"] if r["object_type"] == "pull_request")["workspace_id"]
+        self.assertNotEqual(first_workspace, second_workspace)
+
+    def test_rejects_malformed_git_branch_refs(self):
+        for ref in (
+            "refs/heads/feature..escape",
+            "refs/heads/.hidden",
+            "refs/heads/feature/",
+            "refs/heads/feature name",
+            "refs/heads/feature.lock",
+            "refs/heads/feature\\\\name",
+        ):
+            with self.subTest(ref=ref):
+                data = snapshot()
+                data["branch_refs"][0]["ref"] = ref
+                with self.assertRaises(RoutingError):
+                    plan_routes(data)
+
+    def test_rejects_whitespace_normalized_branch_ref(self):
+        data = snapshot()
+        data["branch_refs"][0]["ref"] = " refs/heads/main"
+        with self.assertRaises(RoutingError):
+            plan_routes(data)
     def test_deterministic_digest_and_order(self):
         first = plan_routes(snapshot())
         second = plan_routes(copy.deepcopy(snapshot()))
