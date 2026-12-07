@@ -165,6 +165,36 @@ def test_json_schema_draft_2020_12_accepts_valid_manifest_and_rejects_invalid_it
     assert list(validator.iter_errors(invalid))
 
 
+
+def test_json_schema_and_validator_reject_incomplete_operational_engines_and_blank_entrypoints():
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    incomplete = manifest(engine(
+        lifecycle="operational",
+        provides=[],
+        implementation={"entrypoint": "scripts/audit.py"},
+        workflow_bindings=[{"status": "operational", "workflow_file": ".github/workflows/audit.yml"}],
+    ))
+    assert list(validator.iter_errors(incomplete))
+    assert MODULE.validate_manifest(incomplete)
+
+    blank_entrypoint = manifest(engine(
+        lifecycle="operational",
+        provides=[],
+        implementation={"entrypoint": "   "},
+        workflow_bindings=[{
+            "status": "operational",
+            "workflow_file": ".github/workflows/audit.yml",
+            "invocation": "python3 scripts/audit.py --check",
+            "verification": "assert exact-head evidence exists",
+        }],
+    ))
+    assert list(validator.iter_errors(blank_entrypoint))
+    assert any("operational engine requires implementation.entrypoint" in error
+               for error in MODULE.validate_manifest(blank_entrypoint))
+
 def test_schema_declares_non_empty_capability_engine_reference_strings():
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
     capability_rules = schema["$defs"]["capability"]["allOf"][1]["properties"]
