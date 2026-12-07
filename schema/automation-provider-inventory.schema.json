@@ -13,7 +13,7 @@
     "scope": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository_count_discovered", "repository_limit", "include_subgroups", "path_prefixes", "file_limit_per_repository", "content_file_limit_per_repository"],
+      "required": ["repository_count_discovered", "repository_count_selected", "repository_limit", "project_offset", "include_subgroups", "path_prefixes", "file_limit_per_repository", "content_file_limit_per_repository"],
       "properties": {
         "repository_count_discovered": {"type": "integer", "minimum": 0},
         "repository_limit": {"type": "integer", "minimum": 1},
