@@ -30,12 +30,12 @@ def _items(payload: Any, key: str) -> list[dict[str, Any]]:
     return [item for item in payload[key] if isinstance(item, dict)]
 
 
-def _pages(endpoint: str, key: str, limit: int) -> tuple[list[dict[str, Any]], bool]:
+def _pages(host: str, endpoint: str, key: str, limit: int) -> tuple[list[dict[str, Any]], bool]:
     result: list[dict[str, Any]] = []
     for page in range(1, MAX_PAGES + 1):
         separator = "&" if "?" in endpoint else "?"
         payload = PROVIDER.get_json(
-            "github", HOST, f"{endpoint}{separator}per_page={PAGE_SIZE}&page={page}"
+            "github", host, f"{endpoint}{separator}per_page={PAGE_SIZE}&page={page}"
         )
         batch = _items(payload, key)
         remaining = limit - len(result)
@@ -47,8 +47,6 @@ def _pages(endpoint: str, key: str, limit: int) -> tuple[list[dict[str, Any]], b
     return result, True
 
 
-HOST = ""
-
 
 def _integer(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
@@ -58,9 +56,8 @@ def _text(value: Any, maximum: int = 2048) -> str | None:
     return value.replace("\x00", "")[:maximum] if isinstance(value, str) else None
 
 
-def inventory(namespace: str, host: str = "", max_projects: int = 100,
-              max_runs_per_project: int = 100, max_artifacts_per_run: int = 100) -> dict[str, Any]:
-    global HOST
+def inventory(namespace: str, host: str = "", max_projects: int = 25,
+              max_runs_per_project: int = 20, max_artifacts_per_run: int = 20) -> dict[str, Any]:
     PROVIDER.validate_scope("github", host, namespace)
     if min(max_projects, max_runs_per_project, max_artifacts_per_run) < 1:
         raise EvidenceError("inventory limits must be positive")
@@ -70,13 +67,12 @@ def inventory(namespace: str, host: str = "", max_projects: int = 100,
     partial = len(projects) > len(selected)
     repositories: list[dict[str, Any]] = []
     failures: list[dict[str, str]] = []
-    HOST = host
     base = PROVIDER.api_base("github", host)
     for project in selected:
         repo_partial = False
         try:
             raw_runs, run_limit = _pages(
-                f"{base}/repos/{project}/actions/runs", "workflow_runs", max_runs_per_project
+                host, f"{base}/repos/{project}/actions/runs", "workflow_runs", max_runs_per_project
             )
             repo_partial |= run_limit
             runs = []
@@ -88,7 +84,7 @@ def inventory(namespace: str, host: str = "", max_projects: int = 100,
                 artifact_error = None
                 try:
                     raw_artifacts, artifact_limit = _pages(
-                        f"{base}/repos/{project}/actions/runs/{run_id}/artifacts",
+                        host, f"{base}/repos/{project}/actions/runs/{run_id}/artifacts",
                         "artifacts", max_artifacts_per_run,
                     )
                 except (PROVIDER.ProviderError, EvidenceError, OSError) as exc:
