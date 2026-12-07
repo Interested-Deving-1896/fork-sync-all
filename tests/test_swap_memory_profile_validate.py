@@ -15,7 +15,8 @@ def test_all_four_subengines_validate():
 def test_romfs_and_tarball_never_become_active_swap():
     for name in ("romfs.json","tarball.json"):
         item=load(name)
-        assert MODULE.validate(item)["eligible_for_swap_activation"] is False
+        assert MODULE.validate(item)["active_swap_backing_profile"] is False
+        assert MODULE.validate(item)["requires_fresh_live_evidence_and_authorized_operation"] is True
         item["role"]="active_swap_backing"
         try: MODULE.validate(item)
         except MODULE.ProfileError: continue
