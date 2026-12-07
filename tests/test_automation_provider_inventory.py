@@ -249,6 +249,8 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(edges[1]["resolution"], "resolved-cross-repository")
         self.assertEqual(edges[1]["target_object_id"], "b" * 40)
         self.assertEqual(edges[2]["resolution"], "external-or-provider-native")
+        self.assertTrue(MODULE.is_automation_path("action.yml"))
+        self.assertTrue(MODULE.is_automation_path("nested/action.yaml"))
 
     def test_gitlab_project_include_resolves_when_file_is_in_inventory(self):
         records = [
