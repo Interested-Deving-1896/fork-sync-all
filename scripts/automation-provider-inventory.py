@@ -33,6 +33,8 @@ AUTOMATION_PATHS = (
     ".forgejo/actions/",
     ".gitlab-ci.yml",
     ".gitlab/ci/",
+    "**/action.yml",
+    "**/action.yaml",
 )
 
 
@@ -209,8 +211,10 @@ def forge_tree(platform: str, host: str, project: str) -> tuple[str, list[dict],
 
 
 def is_automation_path(path: str) -> bool:
+    if path in {"action.yml", "action.yaml"} or path.endswith(("/action.yml", "/action.yaml")):
+        return True
     return any(path.startswith(prefix) if prefix.endswith("/") else path == prefix
-               for prefix in AUTOMATION_PATHS)
+               for prefix in AUTOMATION_PATHS if not prefix.startswith("**/"))
 
 
 
