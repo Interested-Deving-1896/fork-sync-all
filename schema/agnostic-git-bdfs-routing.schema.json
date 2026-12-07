@@ -12,9 +12,10 @@
     "repository": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["provider", "id", "namespace", "name"],
+      "required": ["provider", "instance", "id", "namespace", "name"],
       "properties": {
         "provider": { "enum": ["github", "gitlab", "forge"] },
+        "instance": { "type": "string", "minLength": 1 },
         "id": { "type": "string", "minLength": 1 },
         "namespace": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 }
