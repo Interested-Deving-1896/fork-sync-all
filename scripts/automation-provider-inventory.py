@@ -470,9 +470,9 @@ def inventory(platform: str, namespace: str, host: str = "",
     if project_offset < 0:
         raise ProviderError("project offset must be non-negative")
     verify_namespace(platform, host, namespace)
-    projects = project_coordinates(platform, host, namespace, include_subgroups)
-    discovered_count = len(projects)
-    selected_projects = projects[project_offset:project_offset + max_projects]
+    all_projects = project_coordinates(platform, host, namespace, include_subgroups)
+    discovered_count = len(all_projects)
+    selected_projects = all_projects[project_offset:project_offset + max_projects]
     project_limit_hit = project_offset > 0 or project_offset + len(selected_projects) < discovered_count
     projects = selected_projects
     records: list[dict] = []
@@ -594,7 +594,7 @@ def inventory(platform: str, namespace: str, host: str = "",
 
     failed_projects = {item["repository"] for item in failures}
     inventoried_projects = {item["repository"] for item in records}
-    unscanned_projects = set(projects) - inventoried_projects - failed_projects
+    unscanned_projects = set(all_projects) - inventoried_projects - failed_projects
     resolve_cross_repository_edges(records, platform, failed_projects, unscanned_projects)
 
     return {
