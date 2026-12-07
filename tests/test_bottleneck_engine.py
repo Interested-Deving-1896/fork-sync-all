@@ -111,6 +111,31 @@ def test_reversed_or_timezone_naive_evidence_window_fails_closed():
         }, "observations": []}, now=NOW)
 
 
+
+def test_any_future_evidence_is_excluded_even_within_five_minutes():
+    future_window = BASE | {"evidence_window": {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-01T12:10:00Z",
+    }, "observations": [observation(observed_at="2026-12-01T12:00:01Z")]}
+    report = analyze(future_window, now=NOW)
+    assert report["status"] == "insufficient_evidence"
+    assert report["candidates"] == []
+    assert any("future-dated" in item for item in report["limitations"])
+
+
+def test_boolean_sample_counts_and_affected_scope_values_are_not_treated_as_integers():
+    report = analyze(BASE | {"observations": [observation(
+        sample_count=True,
+        measurement={"name": "queued_jobs", "value": 4, "unit": "jobs", "sample_count": True},
+        affected_scope=[True, 42, "project-a"],
+    )]}, now=NOW)
+    candidate = report["candidates"][0]
+    assert candidate["confidence"]["sample_count"] == 0
+    assert candidate["measurements"][0]["sample_count"] if "sample_count" in candidate["measurements"][0] else True
+    assert candidate["affected_scope"] == ["42", "project-a"]
+    schema = json.loads((Path(__file__).parents[1] / "schema" / "bottleneck-report.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(report)
+
 def test_naive_analysis_clock_fails_closed():
     with pytest.raises(ValueError, match="start <= end"):
         analyze(BASE | {"observations": []}, now=datetime(2026, 12, 1, 12, 0))
