@@ -181,9 +181,13 @@ integrity.
 
 Every local asset starts as `unknown-or-unverified`. A file's presence in an
 FSA-controlled checkout is not evidence that FSA authored, generated, imported,
-or adapted it. Author, origin, license, upstream lineage, creation time, and
-revision require independent commit, generator, import, fork, or attribution
-evidence.
+or adapted it. The root `registered-imports.json` is a repository-level upstream
+sync registry; it can establish a repository's declared upstream relationship,
+but it does not prove that any particular workflow/action file was copied from
+that source or authored by FSA. Author, asset origin, license, upstream
+lineage, creation time, and revision require independent file-level commit,
+generator, import, fork, or attribution evidence. Repository lineage and asset
+lineage must remain separate.
 
 ## Consumer graph semantics
 
