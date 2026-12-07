@@ -90,6 +90,16 @@ class GitHubRunEvidenceTests(unittest.TestCase):
         self.assertIn("malformed", run["artifact_coverage"]["error"])
         self.assertEqual(result["coverage"], "partial")
 
+    @patch.object(MODULE.PROVIDER, "project_coordinates", return_value=["sample/one", "sample/two", "sample/three"])
+    @patch.object(MODULE.PROVIDER, "verify_namespace")
+    @patch.object(MODULE.PROVIDER, "get_json", return_value={"workflow_runs": []})
+    def test_project_offset_selects_a_bounded_run_evidence_window(self, _get, _verify, _projects):
+        result = MODULE.inventory("sample", max_projects=1, project_offset=1)
+        self.assertEqual([repo["repository"] for repo in result["repositories"]], ["sample/two"])
+        self.assertEqual(result["scope"]["project_offset"], 1)
+        self.assertEqual(result["scope"]["repository_count_selected"], 1)
+        self.assertEqual(result["coverage"], "partial")
+
     def test_invalid_limits_fail_closed(self):
         with self.assertRaises(MODULE.EvidenceError):
             MODULE.inventory("sample", max_projects=0)
@@ -99,6 +109,7 @@ class GitHubRunEvidenceTests(unittest.TestCase):
                              "schema/automation-github-run-evidence.schema.json").read_text())
         self.assertIs(schema["properties"]["safety"]["properties"]["artifact_archives_downloaded"]["const"], False)
         self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
+        self.assertIn("project_offset", schema["properties"]["scope"]["required"])
 
 
 if __name__ == "__main__":
