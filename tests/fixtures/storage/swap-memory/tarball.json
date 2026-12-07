@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "revision": "fixture-r1",
+  "capacity": {
+    "unit": "bytes",
+    "total_bytes": 1073741824,
+    "available_bytes": 536870912,
+    "used_bytes": 536870912
+  },
+  "priority": 10,
+  "visibility": {
+    "scope": "host",
+    "isolation": "isolated"
+  },
+  "availability": "available",
+  "capabilities": [],
+  "constraints": [],
+  "freshness": {
+    "state": "fresh",
+    "observed_at": "2026-12-06T00:00:00Z"
+  },
+  "provenance": {
+    "source_kind": "synthetic_fixture",
+    "source_id": "offline-fixture",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "safety": {
+    "authorization_granted": false,
+    "mutation_enabled": false,
+    "implicit_conversion": false
+  },
+  "profile_id": "tarball-image-fixture",
+  "engine_kind": "agnostic_swap_memory",
+  "subengine_kind": "tarball",
+  "role": "read_only_image_source",
+  "activation": {
+    "state": "not_applicable",
+    "evidence_ref": null
+  },
+  "backing": {
+    "tarball": {
+      "archive_format": "tar",
+      "compression": "gzip",
+      "archive_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "archive_size_bytes": 2097152,
+      "read_only": true,
+      "validated": true
+    }
+  }
+}
