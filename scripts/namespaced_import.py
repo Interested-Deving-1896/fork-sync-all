@@ -112,6 +112,17 @@ def verify_target_repository(owner_repo: str, token: str) -> None:
         raise RuntimeError("target repository is archived; refusing import")
 
 
+def validate_mode_options(mirror_to_osp_ooc: str, ongoing_sync: str) -> None:
+    if mirror_to_osp_ooc.lower() == "true":
+        raise ValueError("namespaced imports cannot enable OSP/OOC mirroring")
+    if ongoing_sync.lower() == "true":
+        raise ValueError("namespaced imports cannot enable ongoing sync")
+
+
+def build_push_args(target_remote: str, target_ref: str) -> list[str]:
+    return ["push", "--no-follow-tags", target_remote, f"HEAD:{target_ref}"]
+
+
 def remote_refs(remote: str, env: dict[str, str]) -> dict[str, str]:
     return parse_refs(run_git(["ls-remote", "--refs", remote], env=env))
 
@@ -128,10 +139,10 @@ def main() -> int:
         source_url = validate_source_url(args.source_url)
         source_branch = validate_branch(args.source_branch)
         target_branch = validate_branch(args.target_branch, namespaced=True)
-        if os.getenv("MIRROR_TO_OSP_OOC", "false").lower() == "true":
-            raise ValueError("namespaced imports cannot enable OSP/OOC mirroring")
-        if os.getenv("ONGOING_SYNC", "false").lower() == "true":
-            raise ValueError("namespaced imports cannot enable ongoing sync")
+        validate_mode_options(
+            os.getenv("MIRROR_TO_OSP_OOC", "false"),
+            os.getenv("ONGOING_SYNC", "false"),
+        )
         token = os.environ.get("GH_TOKEN", "")
         if not token:
             raise ValueError("GH_TOKEN is required through the repository secret")
@@ -156,11 +167,8 @@ def main() -> int:
                 source_branch, source_url, checkout,
             ])
             source_sha = run_git(["-C", checkout, "rev-parse", "HEAD"])
-            # One explicit refspec only; no mirror, all-refs, tags, or force.
-            run_git([
-                "-C", checkout, "push", target_remote,
-                f"HEAD:{target_ref}",
-            ], env=target_env)
+            # One explicit branch refspec; suppress config-driven tag following.
+            run_git(["-C", checkout, *build_push_args(target_remote, target_ref)], env=target_env)
 
         after = remote_refs(target_remote, target_env)
         assert_refs_preserved(before, after, target_ref, source_sha)
