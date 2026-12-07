@@ -53,3 +53,8 @@ references are opaque metadata; they are never dereferenced. Output delivery
 and acceptance must be verified by the owning adapter. The engine remains
 pending under issue #1437 until canonical registry ownership, integration,
 tests, workflow bindings, and exact-revision evidence are complete.
+
+
+## Envelope consistency hardening
+
+The runtime validator rejects unknown top-level envelope fields to match the input JSON Schema additionalProperties=false rule. Optional encoding is bounded and type-checked. Metadata is recursively resource-bounded and passed through the same conservative key-name omission used for payload objects before it is returned. This is still not the canonical API-Key Redaction Engine: free-form text and innocuously named secret values remain outside the offline key-name detector coverage and must be handled by the canonical redaction owner before persistence or transfer.
