@@ -33,14 +33,14 @@ GitHub:
 
 ```bash
 PLATFORM_TOKEN="$GITHUB_READ_TOKEN" python3 scripts/automation-provider-inventory.py \
-  --platform github --namespace Interested-Deving-1896 --max-projects 100
+  --platform github --namespace Interested-Deving-1896 --max-projects 100 --project-offset 0
 ```
 
 GitLab group and subgroup inventory:
 
 ```bash
 PLATFORM_TOKEN="$GITLAB_READ_TOKEN" python3 scripts/automation-provider-inventory.py \
-  --platform gitlab --namespace openos-project --include-subgroups --max-projects 100
+  --platform gitlab --namespace openos-project --include-subgroups --max-projects 100 --project-offset 0
 ```
 
 The platform adapter also accepts its existing `GH_TOKEN` / `GITLAB_TOKEN`
@@ -49,6 +49,13 @@ environment; never put them in command arguments, inventory output, issue
 comments, or logs. For a self-hosted instance, pass `--host` with its base
 URL. The command only invokes the adapter's `pa_api_get` and
 `pa_list_project_coordinates` functions.
+
+Use `--project-offset` with `--max-projects` to scan large namespaces in
+bounded windows (for example offsets 0, 100, 200). Every report records the
+discovered count, selected count and offset; a window that does not cover the
+entire visible namespace is explicitly partial. The reports are window-level
+evidence and must be reconciled before anyone claims a complete namespace
+inventory.
 
 This stage pins each repository observation to the default branch's commit,
 records matching source paths and provider object IDs, and reports repository
