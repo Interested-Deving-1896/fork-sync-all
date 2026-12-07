@@ -117,3 +117,20 @@ def test_output_rejects_invalid_identity_and_unbounded_payload():
         assert "output_id" in str(exc)
     else:
         raise AssertionError("invalid output identity was accepted")
+
+
+
+def test_rejects_unknown_envelope_fields_like_the_schema():
+    data = envelope()
+    data["unexpected_control"] = "must-not-be-ignored"
+    assert any("unsupported envelope fields" in error for error in afpio.validate_input(data))
+
+
+def test_redacts_secret_like_metadata_and_bounds_it_before_returning():
+    data = envelope()
+    data["metadata"] = {"label": "safe", "nested": {"password": "never-retain"}}
+    result = afpio.normalize(data)
+    assert result["metadata"] == {"label": "safe", "nested": {}}
+    assert result["metadata_redacted"] is True
+    assert result["redacted"] is True
+    assert "never-retain" not in afpio.canonical_json(result)
