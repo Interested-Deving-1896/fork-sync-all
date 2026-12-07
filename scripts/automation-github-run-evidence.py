@@ -59,14 +59,15 @@ def _text(value: Any, maximum: int = 2048) -> str | None:
 
 
 def inventory(namespace: str, host: str = "", max_projects: int = 25,
-              max_runs_per_project: int = 20, max_artifacts_per_run: int = 20) -> dict[str, Any]:
+              max_runs_per_project: int = 20, max_artifacts_per_run: int = 20,
+              project_offset: int = 0) -> dict[str, Any]:
     PROVIDER.validate_scope("github", host, namespace)
-    if min(max_projects, max_runs_per_project, max_artifacts_per_run) < 1:
-        raise EvidenceError("inventory limits must be positive")
+    if min(max_projects, max_runs_per_project, max_artifacts_per_run) < 1 or project_offset < 0:
+        raise EvidenceError("inventory limits must be positive and project offset non-negative")
     PROVIDER.verify_namespace("github", host, namespace)
-    projects = PROVIDER.project_coordinates("github", host, namespace, False)
-    selected = projects[:max_projects]
-    partial = len(projects) > len(selected)
+    all_projects = PROVIDER.project_coordinates("github", host, namespace, False)
+    selected = all_projects[project_offset:project_offset + max_projects]
+    partial = project_offset > 0 or project_offset + len(selected) < len(all_projects)
     repositories: list[dict[str, Any]] = []
     failures: list[dict[str, str]] = []
     base = PROVIDER.api_base("github", host)
@@ -146,8 +147,10 @@ def inventory(namespace: str, host: str = "", max_projects: int = 25,
         "provider": "github",
         "namespace": namespace,
         "scope": {
-            "repository_count_discovered": len(projects),
+            "repository_count_discovered": len(all_projects),
+            "repository_count_selected": len(repositories) + len(failures),
             "repository_limit": max_projects,
+            "project_offset": project_offset,
             "run_limit_per_repository": max_runs_per_project,
             "artifact_limit_per_run": max_artifacts_per_run,
             "page_size": PAGE_SIZE,
@@ -177,11 +180,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-projects", type=int, default=25)
     parser.add_argument("--max-runs-per-project", type=int, default=20)
     parser.add_argument("--max-artifacts-per-run", type=int, default=20)
+    parser.add_argument("--project-offset", type=int, default=0)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         result = inventory(args.namespace, args.host, args.max_projects,
-                           args.max_runs_per_project, args.max_artifacts_per_run)
+                           args.max_runs_per_project, args.max_artifacts_per_run,
+                           args.project_offset)
     except (EvidenceError, PROVIDER.ProviderError, OSError) as exc:
         print(f"run evidence inventory failed: {exc}", file=sys.stderr)
         return 2
