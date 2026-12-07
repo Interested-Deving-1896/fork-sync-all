@@ -30,12 +30,12 @@ def _items(payload: Any, key: str) -> list[dict[str, Any]]:
     return [item for item in payload[key] if isinstance(item, dict)]
 
 
-def _pages(host: str, endpoint: str, key: str, limit: int) -> tuple[list[dict[str, Any]], bool]:
+def _pages(endpoint: str, key: str, limit: int) -> tuple[list[dict[str, Any]], bool]:
     result: list[dict[str, Any]] = []
     for page in range(1, MAX_PAGES + 1):
         separator = "&" if "?" in endpoint else "?"
         payload = PROVIDER.get_json(
-            "github", host, f"{endpoint}{separator}per_page={PAGE_SIZE}&page={page}"
+            "github", HOST, f"{endpoint}{separator}per_page={PAGE_SIZE}&page={page}"
         )
         batch = _items(payload, key)
         remaining = limit - len(result)
