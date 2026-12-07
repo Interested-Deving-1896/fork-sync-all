@@ -106,7 +106,7 @@
                 "entrypoint": {
                   "type": "string",
                   "minLength": 1,
-                  "pattern": "^[\\\\s\\\\S]*\\\\S[\\\\s\\\\S]*$"
+                  "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                 }
               },
               "additionalProperties": true
@@ -170,7 +170,7 @@
                       "entrypoint": {
                         "type": "string",
                         "minLength": 1,
-                        "pattern": "^[\\\\s\\\\S]*\\\\S[\\\\s\\\\S]*$"
+                        "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                       }
                     }
                   },
