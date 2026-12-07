@@ -105,7 +105,8 @@
               "properties": {
                 "entrypoint": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "pattern": "^[\\\\s\\\\S]*\\\\S[\\\\s\\\\S]*$"
                 }
               },
               "additionalProperties": true
@@ -168,7 +169,8 @@
                     "properties": {
                       "entrypoint": {
                         "type": "string",
-                        "minLength": 1
+                        "minLength": 1,
+                        "pattern": "^[\\\\s\\\\S]*\\\\S[\\\\s\\\\S]*$"
                       }
                     }
                   },
