@@ -68,3 +68,13 @@ def test_reserved_gitlab_selector_cannot_be_overridden():
 def test_workflow_path_traversal_is_rejected():
     with pytest.raises(ENGINE.DispatchRequestError):
         ENGINE.normalize_request("github", "owner/repo", "../build", "main", {})
+
+
+def test_fsa_api_dispatch_adapter_runs_engine_preflight_before_transport():
+    adapter = (
+        Path(__file__).resolve().parents[1]
+        / "fsa-api" / "core" / "adapters" / "workflows" / "run.sh"
+    ).read_text()
+    assert "agnostic_workflow_dispatch_engine.py" in adapter
+    assert adapter.index("agnostic_workflow_dispatch_engine.py") < adapter.index("# ── GitLab: trigger pipeline")
+    assert "if ! DISPATCH_PLAN=" in adapter
