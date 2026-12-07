@@ -27,7 +27,9 @@ class EvidenceError(RuntimeError):
 def _items(payload: Any, key: str) -> list[dict[str, Any]]:
     if not isinstance(payload, dict) or not isinstance(payload.get(key), list):
         raise EvidenceError("GitHub returned an invalid Actions collection")
-    return [item for item in payload[key] if isinstance(item, dict)]
+    if any(not isinstance(item, dict) for item in payload[key]):
+        raise EvidenceError("GitHub returned a malformed Actions collection item")
+    return payload[key]
 
 
 def _pages(host: str, endpoint: str, key: str, limit: int) -> tuple[list[dict[str, Any]], bool]:
