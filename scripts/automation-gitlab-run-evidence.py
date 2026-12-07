@@ -123,8 +123,13 @@ def inventory(namespace: str, host: str = "", include_subgroups: bool = False,
                     } for item in artifacts_raw[:MAX_ARTIFACTS_PER_JOB]]
                     artifacts_truncated = len(artifacts_raw) > MAX_ARTIFACTS_PER_JOB
                     project_partial |= artifacts_truncated
+                    runner = job.get("runner")
+                    runner_assigned = True if isinstance(runner, dict) else (
+                        False if "runner" in job and runner is None else None
+                    )
                     job_records.append({
                         "id": _integer(job.get("id")),
+                        "runner_assigned": runner_assigned,
                         "name": _text(job.get("name"), 512),
                         "stage": _text(job.get("stage"), 256),
                         "status": _text(job.get("status"), 64),
