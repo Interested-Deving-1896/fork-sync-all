@@ -25,6 +25,32 @@ fi
 
 ACTIVE_PLATFORM="${PA_PLATFORM:-github}"
 
+# Validate and normalize every provider request through the Agnostic Workflow-
+# Dispatch Action Engine before any provider-specific transport can run.
+INPUTS_JSON="${BODY_inputs:-{}}"
+case "$ACTIVE_PLATFORM" in
+  gitlab)
+    DISPATCH_REPOSITORY="${FSA_GITLAB_GROUP:-openos-project/ops}/${FSA_REPO##*/}"
+    ;;
+  gitea|forgejo|codeberg)
+    DISPATCH_REPOSITORY="${FSA_ORG}/${FSA_REPO##*/}"
+    ;;
+  *)
+    DISPATCH_REPOSITORY="$FSA_REPO"
+    ;;
+esac
+if ! DISPATCH_PLAN=$(python3 "${_FSA_ROOT}/scripts/agnostic_workflow_dispatch_engine.py" \
+    --platform "$ACTIVE_PLATFORM" \
+    --repository "$DISPATCH_REPOSITORY" \
+    --workflow "$WORKFLOW_NAME" \
+    --ref "$REF" \
+    --inputs-json "$INPUTS_JSON" 2>&1); then
+  fsa_error "$DISPATCH_PLAN" 400
+  exit 0
+fi
+# The plan is intentionally credential-free. Existing provider branches below
+# remain the transport boundary and must still enforce provider write scopes.
+
 # ── GitLab: trigger pipeline ──────────────────────────────────────────────────
 if [[ "$ACTIVE_PLATFORM" == "gitlab" ]]; then
   gitlab_host="${PA_HOST:-https://gitlab.com}"
