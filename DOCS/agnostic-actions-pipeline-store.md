@@ -143,6 +143,26 @@ an independent attestation that the run or its artifacts are trustworthy.
 GitLab, Gitea, Forgejo and Codeberg execution evidence requires separate
 provider-specific adapters and is not inferred from source-file inventory.
 
+GitLab pipelines, jobs and artifact metadata are collected separately because
+GitLab's execution model differs from GitHub Actions:
+
+```bash
+PLATFORM_TOKEN="$GITLAB_READ_TOKEN" python3 scripts/automation-gitlab-run-evidence.py \\
+  --namespace openos-project --include-subgroups \\
+  --max-projects 25 --max-pipelines-per-project 20 --max-jobs-per-pipeline 20 \\
+  --output gitlab-pipeline-evidence.json
+```
+
+The output schema is
+`schema/automation-gitlab-run-evidence.schema.json`. It records pipeline IDs,
+commit/ref, source/status and timestamps; job IDs/names/stages/status/timings;
+and artifact filenames, formats, sizes and file types where the API exposes
+them. It never retrieves job traces/logs, pipeline variables, artifact
+archives or artifact contents. Repository, pipeline, job and artifact limits
+and inaccessible responses are explicit partial coverage. This is metadata
+observation, not independent verification of successful delivery or artifact
+integrity.
+
 ## Provenance rules
 
 Every local asset starts as `unknown-or-unverified`. A file's presence in an
