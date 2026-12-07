@@ -179,7 +179,7 @@ def test_whitespace_only_owner_and_contract_version_are_rejected():
 
 
 def test_pending_lifecycle_is_a_valid_unqualified_candidate_state():
-    assert MODULE.validate_manifest(manifest(engine(lifecycle="pending"))) == []
+    assert MODULE.validate_manifest(manifest(engine(lifecycle="pending", provides=[]))) == []
 
 
 def test_canonical_manifest_bootstrap_is_valid_and_explicitly_empty():
