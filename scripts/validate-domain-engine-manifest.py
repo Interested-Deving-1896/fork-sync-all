@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")
-LIFECYCLES = {"planned", "partial", "operational", "blocked", "deprecated"}
+LIFECYCLES = {"pending", "planned", "partial", "operational", "blocked", "deprecated"}
 SAFETY_CLASSES = {"read_only", "planned_mutation", "mutation", "protected_mutation"}
 BINDING_STATES = {"missing", "planned", "partial", "operational", "blocked"}
 
