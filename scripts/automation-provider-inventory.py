@@ -422,6 +422,8 @@ def resolve_cross_repository_edges(records: list[dict], platform: str) -> None:
                 suffix = "/".join(parts[2:])
                 if suffix:
                     candidates = [suffix, suffix + "/action.yml", suffix + "/action.yaml"]
+                else:
+                    candidates = ["action.yml", "action.yaml"]
             elif platform == "gitlab":
                 repository, separator, files = target.partition(",")
                 if separator and files:
