@@ -180,9 +180,11 @@ The local scanner resolves local references only against the scanned checkout.
 The remote provider scanner resolves local workflow/action references against
 the same repository's pinned automation-path inventory and resolves positive
 cross-repository references only when the target repository and exact asset
-path are both present in the bounded namespace inventory. A visible repository
-without a matching asset path is marked `repository-visible-asset-unresolved`;
-repositories outside the scan remain `external-or-provider-native`. These
+path are both present in the bounded namespace inventory. A visible repository without a matching asset path is marked
+`repository-visible-asset-unresolved` only when its tree inventory is complete;
+a truncated or capped target tree is marked
+`repository-visible-inventory-incomplete`. Repositories outside the scan
+remain `external-or-provider-native`. These
 states are not conflated with observed execution. Remote
 workflow/pipeline YAML is parsed in memory only, and URL credentials/query
 material in references is redacted before output.
