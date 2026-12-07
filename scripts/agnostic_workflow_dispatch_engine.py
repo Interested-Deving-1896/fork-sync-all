@@ -37,7 +37,7 @@ def _validate_ref(ref: str) -> str:
 def _validate_workflow(workflow: str) -> str:
     if not isinstance(workflow, str) or not workflow.strip():
         raise DispatchRequestError("workflow is required")
-    if workflow != workflow.strip() or any(c in workflow for c in ("\x00", "\n", "\r")):
+    if workflow != workflow.strip() or any(c in workflow for c in ("\\x00", "\\n", "\\r", "?", "#", "%", "\\\\")):
         raise DispatchRequestError("workflow must be a trimmed single-line identifier")
     if workflow.startswith("-") or ".." in workflow or workflow.startswith("/") or workflow.endswith("/"):
         raise DispatchRequestError("workflow contains an unsafe path component")
@@ -83,8 +83,8 @@ def normalize_request(
     segments = repository.split("/")
     if len(segments) < 2 or any(not s or s in {".", ".."} for s in segments):
         raise DispatchRequestError("repository must be a namespace/project path")
-    if any(any(c in s for c in ("?", "#", "\\", "\x00", "\n", "\r")) for s in segments):
-        raise DispatchRequestError("repository contains an invalid path character")
+    if any(not REPOSITORY_SEGMENT.fullmatch(s) or s.startswith(".") or s.endswith(".lock") for s in segments):
+        raise DispatchRequestError("repository contains an invalid namespace or project segment")
 
     workflow = _validate_workflow(workflow)
     ref = _validate_ref(ref)
