@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/agnostic-git-bdfs-routing.schema.json",
+  "title": "Agnostic Git Repository to BDFS Routing Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation_id", "source_revision", "repository", "branch_refs", "reviews"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "operation_id": { "type": "string", "minLength": 1 },
+    "source_revision": { "type": "string", "pattern": "^[0-9a-fA-F]{40,64}$" },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "id", "namespace", "name"],
+      "properties": {
+        "provider": { "enum": ["github", "gitlab", "forge"] },
+        "id": { "type": "string", "minLength": 1 },
+        "namespace": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "branch_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "commit_sha"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "^refs/heads/.+" },
+          "commit_sha": { "type": "string", "pattern": "^[0-9a-fA-F]{40,64}$" }
+        }
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "state", "base_ref", "base_sha", "head_ref", "head_sha"],
+        "properties": {
+          "provider": { "enum": ["github", "gitlab", "forge"] },
+          "id": { "type": "string", "minLength": 1 },
+          "state": { "enum": ["open", "reopened", "draft", "merged", "closed"] },
+          "base_ref": { "type": "string", "pattern": "^refs/heads/.+" },
+          "base_sha": { "type": "string", "pattern": "^[0-9a-fA-F]{40,64}$" },
+          "head_ref": { "type": "string", "pattern": "^refs/heads/.+" },
+          "head_sha": { "type": "string", "pattern": "^[0-9a-fA-F]{40,64}$" },
+          "merge_commit_sha": { "type": "string", "pattern": "^[0-9a-fA-F]{40,64}$" },
+          "merge_verified": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
