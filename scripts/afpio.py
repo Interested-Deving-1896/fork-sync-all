@@ -74,9 +74,16 @@ def validate_input(record: Any) -> list[str]:
     if not isinstance(record, dict):
         return ["input envelope must be a JSON object"]
     required = ("schema_version", "input_id", "content_type", "origin", "trust", "payload")
+    allowed = set(required) | {"encoding", "source_ref", "schema_ref", "correlation_id", "idempotency_key", "metadata"}
     for key in required:
         if key not in record:
             errors.append(f"missing required field: {key}")
+    unknown = sorted(set(record) - allowed)
+    if unknown:
+        errors.append("unsupported envelope fields: " + ", ".join(str(key) for key in unknown))
+    encoding = record.get("encoding")
+    if encoding is not None and (not isinstance(encoding, str) or not encoding.strip() or len(encoding) > 40):
+        errors.append("encoding must be a non-empty string of at most 40 characters")
     if record.get("schema_version") != "1.0":
         errors.append("schema_version must be 1.0")
     input_id = record.get("input_id")
@@ -105,7 +112,11 @@ def normalize(record: Any) -> dict[str, Any]:
     if errors:
         raise ValueError("; ".join(errors))
     check_bounds(record["payload"])
-    safe_payload, redacted = redact(record["payload"])
+    metadata = record.get("metadata", {})
+    check_bounds(metadata)
+    safe_payload, payload_redacted = redact(record["payload"])
+    safe_metadata, metadata_redacted = redact(metadata)
+    redacted = payload_redacted or metadata_redacted
     canonical = canonical_json(safe_payload)
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     warnings = []
@@ -125,7 +136,8 @@ def normalize(record: Any) -> dict[str, Any]:
         "schema_ref": record.get("schema_ref"),
         "correlation_id": record.get("correlation_id"),
         "idempotency_key": record.get("idempotency_key"),
-        "metadata": record.get("metadata", {}),
+        "metadata": safe_metadata,
+        "metadata_redacted": metadata_redacted,
         "redacted": redacted,
         "warnings": warnings,
         "result": "accepted_with_warnings" if warnings else "accepted",
