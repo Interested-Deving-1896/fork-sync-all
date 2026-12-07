@@ -176,3 +176,14 @@ def test_whitespace_only_owner_and_contract_version_are_rejected():
     bad_version = MODULE.validate_manifest(manifest(engine(contract_version=" ")))
     assert any(".owner is required" in error for error in bad_owner)
     assert any(".contract_version is required" in error for error in bad_version)
+
+
+def test_pending_lifecycle_is_a_valid_unqualified_candidate_state():
+    assert MODULE.validate_manifest(manifest(engine(lifecycle="pending"))) == []
+
+
+def test_canonical_manifest_bootstrap_is_valid_and_explicitly_empty():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data == {"schema_version": 1, "entries": []}
+    assert MODULE.validate_manifest(data) == []
