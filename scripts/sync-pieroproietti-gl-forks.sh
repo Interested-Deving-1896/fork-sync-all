@@ -32,6 +32,17 @@ fi
 info()  { echo "[sync] $*" >&2; }
 warn()  { echo "[warn] $*" >&2; }
 
+# Redact credentials from provider command output without treating the token as
+# a sed regular expression or replacement string.
+redact_push_output() {
+  GITLAB_TOKEN="$GITLAB_TOKEN" python3 -c '
+import os, sys
+token = os.environ.get("GITLAB_TOKEN", "")
+content = sys.stdin.read()
+sys.stdout.write(content.replace(token, "***TOKEN***") if token else content)
+'
+}
+
 # gl_get <url> — GitLab REST GET with simple retry on transient errors (5xx/429).
 gl_get() {
   local url="$1"
@@ -116,14 +127,14 @@ for entry in "${REPOS[@]}"; do
   tag_push_status=$?
   if [[ "$tag_push_status" -ne 0 ]]; then
     warn "Tag push failed for ${gh_path}; stopping this repository sync without overwriting refs"
-    printf '%s\n' "$tag_push_output" | sed "s/${GITLAB_TOKEN}/***TOKEN***/g" | grep -v "^$" || true
+    printf '%s\n' "$tag_push_output" | redact_push_output | grep -v "^$" || true
     FAILED=$((FAILED + 1))
     cd /
     rm -rf "$work_dir"
     trap - RETURN
     continue
   fi
-  [[ -n "$tag_push_output" ]] && printf '%s\n' "$tag_push_output" | sed "s/${GITLAB_TOKEN}/***TOKEN***/g" | grep -v "^$" || true
+  [[ -n "$tag_push_output" ]] && printf '%s\n' "$tag_push_output" | redact_push_output | grep -v "^$" || true
 
   # 2. Upstream branches only. Ordinary pushes are fast-forward-only:
   # divergent GitLab branches are preserved and reported for manual review.
@@ -134,7 +145,7 @@ for entry in "${REPOS[@]}"; do
       info "Pushing branch ${branch} (fast-forward only) ..."
       branch_push_output=$(git push "$gl_auth_url" "${ref}:${ref}" 2>&1)
       branch_push_status=$?
-      [[ -n "$branch_push_output" ]] && printf '%s\n' "$branch_push_output" | sed "s/${GITLAB_TOKEN}/***TOKEN***/g" | grep -v "^$" || true
+      [[ -n "$branch_push_output" ]] && printf '%s\n' "$branch_push_output" | redact_push_output | grep -v "^$" || true
       if [[ "$branch_push_status" -ne 0 ]]; then
         warn "Fast-forward push rejected for ${gh_path}:${branch}; preserving the GitLab ref for manual review"
         branch_push_failed=true
