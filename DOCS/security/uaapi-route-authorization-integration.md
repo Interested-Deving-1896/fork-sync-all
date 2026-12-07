@@ -10,7 +10,7 @@
 
 ## Request binding
 
-UAAPI sends the request described by its canonical schema, `schemas/route-authorization-request.schema.json`. FSA must independently verify all of these fields against the current #1011 record and its authorization evidence:
+UAAPI sends the request described by its canonical schema, `schemas/route-authorization-request.schema.json`. FSA must independently verify all of these fields against the current #1011 record and its authorization evidence. Actor and tenant values received from UAAPI are assertions, not trusted identity proof; the verifier must bind them to a trusted authenticated identity source:
 
 - actor, tenant and exact scope;
 - route and HTTP method;
