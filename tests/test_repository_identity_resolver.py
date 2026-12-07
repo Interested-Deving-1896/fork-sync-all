@@ -106,6 +106,16 @@ class RepositoryIdentityResolverTests(unittest.TestCase):
         self.assertEqual(result["identity"]["repository_id"], "303")
         self.assertEqual(result["current_full_name"], "group/subgroup/project")
 
+    def test_provider_normalizer_strips_url_credentials_and_query(self):
+        result = resolver.normalize_provider_record("gitlab", "gitlab.com", {
+            "id": 303, "path_with_namespace": "group/project",
+            "web_url": "https://user:secret@gitlab.com/group/project?token=secret#fragment",
+            "http_url_to_repo": "https://oauth2:secret@gitlab.com/group/project.git?private_token=secret",
+        })
+        self.assertEqual(result["canonical_url"], "https://gitlab.com/group/project")
+        self.assertEqual(result["clone_url"], "https://gitlab.com/group/project.git")
+        self.assertNotIn("secret", json.dumps(result))
+
     def test_provider_normalizer_rejects_missing_immutable_id(self):
         with self.assertRaises(ValueError):
             resolver.normalize_provider_record("github", "github.com", {"full_name": "owner/repo"})
