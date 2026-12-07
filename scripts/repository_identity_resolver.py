@@ -301,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         output = resolve(registry, args.provider, args.host, args.repository_id, args.current_full_name)
     print(json.dumps(output, indent=2, sort_keys=True))
-    return 0 if output["status"] in {"resolved", "planned"} else 1
+    return 0 if output["status"] in {"resolved", "planned", "clean", "verified"} else 1
 
 
 if __name__ == "__main__":
