@@ -464,13 +464,17 @@ def resolve_cross_repository_edges(records: list[dict], platform: str,
 def inventory(platform: str, namespace: str, host: str = "",
               include_subgroups: bool = False, max_projects: int = 100,
               max_files_per_project: int = 500,
-              max_content_files_per_project: int = 25) -> dict:
+              max_content_files_per_project: int = 25,
+              project_offset: int = 0) -> dict:
     validate_scope(platform, host, namespace)
+    if project_offset < 0:
+        raise ProviderError("project offset must be non-negative")
     verify_namespace(platform, host, namespace)
     projects = project_coordinates(platform, host, namespace, include_subgroups)
     discovered_count = len(projects)
-    project_limit_hit = discovered_count > max_projects
-    projects = projects[:max_projects]
+    selected_projects = projects[project_offset:project_offset + max_projects]
+    project_limit_hit = project_offset > 0 or project_offset + len(selected_projects) < discovered_count
+    projects = selected_projects
     records: list[dict] = []
     failures: list[dict] = []
     partial = project_limit_hit
@@ -600,7 +604,9 @@ def inventory(platform: str, namespace: str, host: str = "",
         "namespace": namespace,
         "scope": {
             "repository_count_discovered": discovered_count,
+            "repository_count_selected": len(records) + len(failures),
             "repository_limit": max_projects,
+            "project_offset": project_offset,
             "include_subgroups": include_subgroups,
             "path_prefixes": list(AUTOMATION_PATHS),
             "file_limit_per_repository": max_files_per_project,
@@ -639,15 +645,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-projects", type=int, default=100)
     parser.add_argument("--max-files-per-project", type=int, default=500)
     parser.add_argument("--max-content-files-per-project", type=int, default=25)
+    parser.add_argument("--project-offset", type=int, default=0,
+                        help="Zero-based repository offset for bounded namespace batches")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    if args.max_projects < 1 or args.max_files_per_project < 1 or args.max_content_files_per_project < 1:
-        parser.error("inventory limits must be positive")
+    if (args.max_projects < 1 or args.max_files_per_project < 1
+            or args.max_content_files_per_project < 1 or args.project_offset < 0):
+        parser.error("inventory limits must be positive and project offset non-negative")
     try:
         result = inventory(
             args.platform, args.namespace, args.host, args.include_subgroups,
             args.max_projects, args.max_files_per_project,
-            args.max_content_files_per_project,
+            args.max_content_files_per_project, args.project_offset,
         )
     except (ProviderError, subprocess.SubprocessError, OSError) as exc:
         print(f"provider inventory failed: {exc}", file=sys.stderr)
