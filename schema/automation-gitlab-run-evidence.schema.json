@@ -58,9 +58,10 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["id", "name", "stage", "status", "failure_reason", "created_at", "started_at", "finished_at", "duration", "queued_duration", "web_url", "artifacts_file", "artifacts", "artifact_limit_reached"],
+                    "required": ["id", "runner_assigned", "name", "stage", "status", "failure_reason", "created_at", "started_at", "finished_at", "duration", "queued_duration", "web_url", "artifacts_file", "artifacts", "artifact_limit_reached"],
                     "properties": {
                       "id": {"type": ["integer", "null"], "minimum": 0},
+                      "runner_assigned": {"type": ["boolean", "null"]},
                       "name": {"type": ["string", "null"]},
                       "stage": {"type": ["string", "null"]},
                       "status": {"type": ["string", "null"]},
