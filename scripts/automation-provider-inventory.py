@@ -439,6 +439,11 @@ def resolve_cross_repository_edges(records: list[dict], platform: str) -> None:
                 edge["target_path"] = match
                 edge["target_object_id"] = path_index[match]
                 edge["resolution"] = "resolved-cross-repository"
+            elif not record.get("coverage", {}).get("tree_complete", False) and not next(
+                (candidate for candidate in records if candidate.get("repository") == repository),
+                {},
+            ).get("coverage", {}).get("tree_complete", False):
+                edge["resolution"] = "repository-visible-inventory-incomplete"
             else:
                 edge["resolution"] = "repository-visible-asset-unresolved"
 
