@@ -58,7 +58,8 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
             raise ProfileError("TarBall must be a validated read-only archive source")
     return {"profile_id":profile.get("profile_id"), "subengine_kind":kind,
             "role":ROLES[kind], "status":"valid", "activation_observed":activation,
-            "eligible_for_swap_activation":kind in {"swap_file","swap_partition"} and activation in {"active","inactive"},
+            "active_swap_backing_profile":kind in {"swap_file","swap_partition"},
+            "requires_fresh_live_evidence_and_authorized_operation":True,
             "execution":{"network_accessed":False,"mutation_enabled":False,"storage_allocated":False,
                          "activation_performed":False,"image_converted":False,"data_moved":False,
                          "authorization_granted":False}}
