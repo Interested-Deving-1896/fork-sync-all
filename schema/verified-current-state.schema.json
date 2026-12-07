@@ -5,7 +5,7 @@
   "description": "Proposed FSA-owned, provider-neutral, read-only current-state snapshot. Draft proposal; not yet a canonical registry or operational capability.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "resource", "evaluated_at", "result", "expected_state", "observed_state", "observation", "coverage", "reasons", "limitations"],
+  "required": ["schema_version", "resource", "evaluated_at", "result", "expected_state", "observed_state", "last_verified_state", "observation", "coverage", "reasons", "limitations"],
   "properties": {
     "schema_version": {"const": "1.0"},
     "resource": {
