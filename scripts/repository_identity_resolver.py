@@ -60,6 +60,134 @@ def validate_registry(registry: dict[str, Any]) -> list[str]:
     return errors
 
 
+
+def normalize_provider_record(provider: str, host: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a provider API object without treating mutable names as identity."""
+    if not isinstance(payload, dict):
+        raise ValueError("provider payload must be an object")
+    repository_id = payload.get("id")
+    if not isinstance(repository_id, (str, int)) or isinstance(repository_id, bool) or not str(repository_id).strip():
+        raise ValueError("provider payload has no immutable repository id")
+    full_name = payload.get("full_name") or payload.get("path_with_namespace")
+    if not isinstance(full_name, str) or not full_name.strip():
+        owner = payload.get("owner")
+        owner_name = owner.get("login") if isinstance(owner, dict) else None
+        name = payload.get("name") or payload.get("path")
+        full_name = f"{owner_name}/{name}" if owner_name and name else None
+    if not isinstance(full_name, str) or "/" not in full_name:
+        raise ValueError("provider payload has no qualified repository name")
+    clone_url = payload.get("clone_url") or payload.get("http_url_to_repo")
+    canonical_url = payload.get("html_url") or payload.get("web_url")
+    default_branch = payload.get("default_branch")
+    return {
+        "provider": provider.lower(),
+        "host": host.lower(),
+        "identity": {
+            "repository_id": str(repository_id),
+            "node_id": payload.get("node_id"),
+        },
+        "current_full_name": full_name,
+        "canonical_url": canonical_url,
+        "clone_url": clone_url,
+        "default_branch": default_branch,
+        "evidence": [{
+            "kind": f"{provider.lower()}-repository-api",
+            "value": "immutable repository ID and current locator normalized from provider metadata",
+        }],
+    }
+
+
+def audit_lineage(registry: dict[str, Any]) -> dict[str, Any]:
+    """Audit explicit lineage references; never infer relationships from names."""
+    errors = validate_registry(registry)
+    if errors:
+        return {"status": "invalid-registry", "findings": errors, "writes_performed": False}
+    repositories = registry["repositories"]
+    findings: list[dict[str, Any]] = []
+    by_scope_name: dict[tuple[str, str, str], list[int]] = {}
+    for index, repo in enumerate(repositories):
+        scope = (_provider_key(repo["provider"], repo["host"]), repo["current_full_name"].lower())
+        by_scope_name.setdefault(scope, []).append(index)
+
+    graph: dict[int, set[int]] = {i: set() for i in range(len(repositories))}
+    for index, repo in enumerate(repositories):
+        seen_edges: set[tuple[str, str]] = set()
+        for edge in repo.get("lineage", []):
+            if not isinstance(edge, dict):
+                findings.append({"code": "invalid-lineage-edge", "repository": repo["current_full_name"]})
+                continue
+            relation, target = edge.get("relation"), edge.get("target")
+            if relation not in {"forked-from", "mirrors", "imports-from", "supersedes", "packages-from"} or not isinstance(target, str) or not target.strip():
+                findings.append({"code": "invalid-lineage-edge", "repository": repo["current_full_name"]})
+                continue
+            edge_key = (relation, target.lower())
+            if edge_key in seen_edges:
+                findings.append({"code": "duplicate-lineage-edge", "repository": repo["current_full_name"], "target": target})
+                continue
+            seen_edges.add(edge_key)
+            matches = by_scope_name.get((_provider_key(repo["provider"], repo["host"]), target.lower()), [])
+            if len(matches) == 0:
+                findings.append({"code": "unresolved-lineage-target", "repository": repo["current_full_name"], "target": target})
+            elif len(matches) > 1:
+                findings.append({"code": "ambiguous-lineage-target", "repository": repo["current_full_name"], "target": target})
+            elif matches[0] == index:
+                findings.append({"code": "self-referential-lineage", "repository": repo["current_full_name"], "target": target})
+            else:
+                graph[index].add(matches[0])
+
+    visiting: set[int] = set()
+    visited: set[int] = set()
+    cycles: set[tuple[str, ...]] = set()
+
+    def walk(node: int, path: list[int]) -> None:
+        if node in visiting:
+            start = path.index(node) if node in path else 0
+            cycle = tuple(sorted(repositories[i]["current_full_name"] for i in path[start:]))
+            cycles.add(cycle)
+            return
+        if node in visited:
+            return
+        visiting.add(node)
+        for target in graph[node]:
+            walk(target, path + [target])
+        visiting.remove(node)
+        visited.add(node)
+
+    for node in graph:
+        walk(node, [node])
+    for cycle in sorted(cycles):
+        findings.append({"code": "lineage-cycle", "repositories": list(cycle)})
+    return {
+        "status": "clean" if not findings else "needs-review",
+        "findings": findings,
+        "repositories_audited": len(repositories),
+        "writes_performed": False,
+    }
+
+
+def verify_rename_observation(provider: str, host: str, repository_id: str | int,
+                              expected_full_name: str, observed: dict[str, Any]) -> dict[str, Any]:
+    """Verify a supplied post-rename provider observation; performs no API call."""
+    try:
+        normalized = normalize_provider_record(provider, host, observed)
+    except ValueError as exc:
+        return {"status": "unverified", "reasons": ["invalid-provider-observation", str(exc)], "writes_performed": False}
+    reasons = []
+    if str(normalized["identity"]["repository_id"]) != str(repository_id):
+        reasons.append("immutable-repository-id-mismatch")
+    if normalized["current_full_name"].lower() != expected_full_name.strip().lower():
+        reasons.append("current-full-name-mismatch")
+    return {
+        "status": "verified" if not reasons else "unverified",
+        "provider": provider.lower(),
+        "host": host.lower(),
+        "repository_id": str(repository_id),
+        "expected_full_name": expected_full_name,
+        "observed_full_name": normalized["current_full_name"],
+        "reasons": reasons or ["immutable-id-and-expected-name-match"],
+        "writes_performed": False,
+    }
+
 def resolve(registry: dict[str, Any], provider: str, host: str,
             repository_id: str | int | None = None,
             current_full_name: str | None = None) -> dict[str, Any]:
