@@ -268,15 +268,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repository-id")
     parser.add_argument("--current-full-name")
     parser.add_argument("--plan-rename", metavar="OWNER/REPOSITORY")
+    parser.add_argument("--audit-lineage", action="store_true", help="Audit explicit registry lineage references")
     args = parser.parse_args(argv)
     try:
         registry = json.loads(Path(args.registry).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         print(json.dumps({"status": "error", "reasons": [str(exc)]}, indent=2))
         return 2
-    if not args.provider:
-        parser.error("--provider is required")
-    if args.plan_rename:
+    if args.audit_lineage:
+        output = audit_lineage(registry)
+    elif not args.provider:
+        parser.error("--provider is required unless --audit-lineage is used")
+    elif args.plan_rename:
         output = plan_rename(registry, args.provider, args.host, args.repository_id, args.plan_rename)
     else:
         output = resolve(registry, args.provider, args.host, args.repository_id, args.current_full_name)
