@@ -86,7 +86,7 @@ Host immutable, versioned, provenance-bearing descriptions of volatile memory-ba
 
 ### Swap memory and image-source profiles
 
-The Agnostic Swap Memory Engine shares the existing profile and runner lifecycle authorities; it is not a second swap manager or memory allocator. The provider-neutral profile contract is defined by UAAPI's `swap-memory-profile.schema.json` and pinned in the consumer to the immutable UAAPI implementation revision.
+The Agnostic Swap Memory Engine shares the existing profile and runner lifecycle authorities; it is not a second swap manager or memory allocator. The provider-neutral profile contract is defined by UAAPI's `swap-memory-profile.schema.json` and pinned in the consumer to immutable UAAPI revision `f18a61f880584dbd57dec96d2b1437af1bb902bf` (the current contract/schema/docs/CI revision on the shared UAAPI PR branch).
 
 Swap File and Swap Partition are the only subengines that can describe active swap backings. A file or partition is not considered usable swap merely because it exists: filesystem/partition compatibility, swap signature/format state, availability, activation state, freshness and evidence must be checked by the owning FSA/BDFS observation path.
 
