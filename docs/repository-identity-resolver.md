@@ -27,7 +27,9 @@ The versioned JSON Schema is `schemas/repository-identity-registry.schema.json`.
 - The two feed repositories are classified as `distribution-feed`, not source backends.
 - Repository IDs and node IDs are provider metadata. Submodule gitlink identity, license compatibility, package signing-key validity, and complete source provenance remain separate audit gates.
 
-Fields support lineage relations: `forked-from`, `mirrors`, `imports-from`, `supersedes`, and `packages-from`. Unknown or conflicting relationships should remain unresolved rather than guessed.
+Fields support explicit lineage relations: `forked-from`, `mirrors`, `imports-from`, `supersedes`, and `packages-from`. `--audit-lineage` checks exact, provider-scoped current-name references for missing targets, ambiguity, self-reference, duplicate edges, and cycles. It never infers edges from names or aliases. Unknown or conflicting relationships remain unresolved rather than guessed.
+
+`normalize_provider_record()` provides pure GitHub/GitLab-compatible field normalization from provider API payloads into the common identity shape. It requires an immutable provider ID and qualified current name; it does not make network calls. `verify_rename_observation()` compares a caller-supplied post-operation observation against the expected immutable ID and full name. It is a verification primitive, not a rename executor.
 
 ## CLI
 
@@ -43,6 +45,15 @@ python3 scripts/repository_identity_resolver.py \
 ```
 
 The second command emits a dry-run plan only. A successful plan is not permission to execute it.
+
+Audit explicit lineage without making provider calls:
+
+```sh
+python3 scripts/repository_identity_resolver.py \\
+  --registry config/penguins-eggs-repository-identity.json --audit-lineage
+```
+
+The provider normalizer and post-rename verifier are exposed as library functions so a separately authorized provider adapter can supply fresh observations.
 
 ## Tests
 
