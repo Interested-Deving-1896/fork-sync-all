@@ -43,6 +43,30 @@ def _sha(value: Any, field: str) -> str:
     return value
 
 
+def _valid_branch_ref(ref: str) -> bool:
+    """Apply Git check-ref-format constraints to a fully qualified branch ref."""
+    if not ref.startswith(_BRANCH_PREFIX) or ref == _BRANCH_PREFIX:
+        return False
+    if ref.startswith("/") or ref.endswith("/") or ref.endswith("."):
+        return False
+    if any(token in ref for token in ("..", "@{", "//")):
+        return False
+    forbidden = set(" ~^:?*[") | {chr(92)}
+    if any(ord(char) < 32 or ord(char) == 127 or char in forbidden for char in ref):
+        return False
+    components = ref.split("/")
+    if any(not part or part.startswith(".") or part.endswith(".lock") for part in components):
+        return False
+    return ref != "@"
+
+
+def _require_branch_ref(value: Any, field: str) -> str:
+    ref = _required_text(value, field)
+    if value != ref or not _valid_branch_ref(ref):
+        raise RoutingError(f"{field} must be a valid fully qualified Git branch ref")
+    return ref
+
+
 def _identity(snapshot: dict[str, Any]) -> dict[str, str]:
     repo = snapshot.get("repository")
     if not isinstance(repo, dict):
@@ -52,6 +76,7 @@ def _identity(snapshot: dict[str, Any]) -> dict[str, str]:
         raise RoutingError(f"unsupported provider: {provider}")
     return {
         "provider": provider,
+        "provider_instance": _required_text(repo.get("instance"), "repository.instance"),
         "repository_id": _required_text(repo.get("id"), "repository.id"),
         "namespace": _required_text(repo.get("namespace"), "repository.namespace"),
         "name": _required_text(repo.get("name"), "repository.name"),
@@ -79,9 +104,7 @@ def plan_routes(snapshot: dict[str, Any]) -> dict[str, Any]:
     for item in refs:
         if not isinstance(item, dict):
             raise RoutingError("each branch ref must be an object")
-        ref = _required_text(item.get("ref"), "branch_refs[].ref")
-        if not ref.startswith(_BRANCH_PREFIX) or ref == _BRANCH_PREFIX:
-            raise RoutingError(f"not a valid branch ref: {ref}")
+        ref = _require_branch_ref(item.get("ref"), "branch_refs[].ref")
         if ref in seen_refs:
             raise RoutingError(f"duplicate branch ref: {ref}")
         seen_refs.add(ref)
@@ -109,10 +132,8 @@ def plan_routes(snapshot: dict[str, Any]) -> dict[str, Any]:
         state = _required_text(item.get("state"), f"{key}.state").lower()
         if state not in _REVIEW_STATES:
             raise RoutingError(f"unsupported review state: {state}")
-        base_ref = _required_text(item.get("base_ref"), f"{key}.base_ref")
-        head_ref = _required_text(item.get("head_ref"), f"{key}.head_ref")
-        if not base_ref.startswith(_BRANCH_PREFIX) or not head_ref.startswith(_BRANCH_PREFIX):
-            raise RoutingError("review base_ref and head_ref must use refs/heads/*")
+        base_ref = _require_branch_ref(item.get("base_ref"), f"{key}.base_ref")
+        head_ref = _require_branch_ref(item.get("head_ref"), f"{key}.head_ref")
         base_sha = _sha(item.get("base_sha"), f"{key}.base_sha")
         head_sha = _sha(item.get("head_sha"), f"{key}.head_sha")
         # A review is a separate provider object, even when head_ref also appears
@@ -128,7 +149,7 @@ def plan_routes(snapshot: dict[str, Any]) -> dict[str, Any]:
             "pipeline": "btrfs",
             "representation": "isolated_cow_review_workspace",
             "workspace_id": hashlib.sha256(
-                f"{identity['repository_id']}|{key}|{base_sha}|{head_sha}".encode()
+                f'{identity["provider"]}|{identity["provider_instance"]}|{identity["repository_id"]}|{identity["namespace"]}|{identity["name"]}|{key}|{base_sha}|{head_sha}'.encode()
             ).hexdigest(),
             "read_only_source_refs": True,
             "workspace_writable": state not in {"merged", "closed"},
