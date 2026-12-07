@@ -26,6 +26,30 @@ class NamespacedImportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.validate_source_url("https://user:secret@github.com/org/repo")
 
+    def test_rejects_mirror_and_ongoing_sync_options(self):
+        with self.assertRaisesRegex(ValueError, "OSP/OOC"):
+            module.validate_mode_options("true", "false")
+        with self.assertRaisesRegex(ValueError, "ongoing sync"):
+            module.validate_mode_options("false", "true")
+        module.validate_mode_options("false", "false")
+
+    def test_push_is_one_branch_refspec_without_tags_or_force(self):
+        args = module.build_push_args(
+            "https://github.com/Interested-Deving-1896/ntlinux.git",
+            "refs/heads/reactos-upstream/main",
+        )
+        self.assertEqual(
+            args,
+            [
+                "push", "--no-follow-tags",
+                "https://github.com/Interested-Deving-1896/ntlinux.git",
+                "HEAD:refs/heads/reactos-upstream/main",
+            ],
+        )
+        self.assertNotIn("--mirror", args)
+        self.assertNotIn("--force", args)
+        self.assertNotIn("--tags", args)
+
     def test_source_url_normalization(self):
         self.assertEqual(
             module.validate_source_url("https://github.com/Interested-Deving-1896/reactos.git"),
