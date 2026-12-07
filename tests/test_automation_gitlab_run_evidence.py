@@ -32,6 +32,7 @@ class GitLabRunEvidenceTests(unittest.TestCase):
                 "duration": 50.0, "queued_duration": 5.0,
                 "web_url": "https://gitlab.com/group/project/-/jobs/200",
                 "artifacts_file": {"filename": "artifacts.zip", "size": 2048},
+                "runner": None,
                 "artifacts": [{"file_type": "archive", "filename": "reports.zip",
                                "size": 1024, "file_format": "zip"}],
                 "user": {"username": "must-not-be-exported"},
@@ -42,6 +43,7 @@ class GitLabRunEvidenceTests(unittest.TestCase):
         pipeline = result["repositories"][0]["pipelines"][0]
         self.assertEqual(pipeline["id"], 100)
         self.assertEqual(pipeline["jobs"][0]["artifacts"][0]["filename"], "reports.zip")
+        self.assertFalse(pipeline["jobs"][0]["runner_assigned"])
         self.assertFalse(result["safety"]["artifact_archives_downloaded"])
         self.assertFalse(result["safety"]["pipeline_variables_collected"])
         self.assertNotIn("must-not-be-exported", json.dumps(result))
@@ -88,6 +90,7 @@ class GitLabRunEvidenceTests(unittest.TestCase):
                              "schema/automation-gitlab-run-evidence.schema.json").read_text())
         self.assertIs(schema["properties"]["safety"]["properties"]["job_logs_downloaded"]["const"], False)
         self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
+        self.assertIn("runner_assigned", schema["properties"]["repositories"]["items"]["properties"]["pipelines"]["items"]["properties"]["jobs"]["items"]["required"])
 
 
 if __name__ == "__main__":
