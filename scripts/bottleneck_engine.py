@@ -102,7 +102,7 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
         except ValueError:
             limitations.append(f"observation[{index}] timestamp must include a timezone")
             continue
-        if freshness != "fresh" or completeness != "complete" or (now - stamp).total_seconds() < -300:
+        if freshness != "fresh" or completeness != "complete" or stamp > now:
             limitations.append(f"observation[{index}] excluded from ranking because evidence is stale, incomplete, or future-dated")
             continue
         if stamp < window_start or stamp > window_end:
@@ -135,7 +135,7 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
                     "unit": str(measurement["unit"]),
                     "observed_at": item["observed_at"],
                     "source": item["source"],
-                    **({"sample_count": measurement["sample_count"]} if isinstance(measurement.get("sample_count"), int) and measurement["sample_count"] >= 0 else {}),
+                    **({"sample_count": measurement["sample_count"]} if isinstance(measurement.get("sample_count"), int) and not isinstance(measurement.get("sample_count"), bool) and measurement["sample_count"] >= 0 else {}),
                 })
         candidates.append({
             "id": f"bottleneck-{rank}",
@@ -148,11 +148,11 @@ def analyze(payload: dict[str, Any], *, now: datetime | None = None) -> dict[str
             "confidence": {
                 "level": item["_confidence"],
                 "basis": "Explicit confidence supplied with captured evidence; impact score is confidence-weighted.",
-                "sample_count": item.get("sample_count", 0) if isinstance(item.get("sample_count", 0), int) and item.get("sample_count", 0) >= 0 else 0,
+                "sample_count": item.get("sample_count", 0) if isinstance(item.get("sample_count", 0), int) and not isinstance(item.get("sample_count", 0), bool) and item.get("sample_count", 0) >= 0 else 0,
             },
             "measurements": measurements,
             "evidence": evidence,
-            "affected_scope": [str(x) for x in item.get("affected_scope", []) if isinstance(x, (str, int))] if isinstance(item.get("affected_scope", []), list) else [],
+            "affected_scope": [str(x) for x in item.get("affected_scope", []) if isinstance(x, str) or (isinstance(x, int) and not isinstance(x, bool))] if isinstance(item.get("affected_scope", []), list) else [],
             "alternative_explanations": [str(x) for x in item.get("alternative_explanations", []) if isinstance(x, str)] if isinstance(item.get("alternative_explanations", []), list) else [],
             "telemetry_gaps": [str(x) for x in item.get("telemetry_gaps", []) if isinstance(x, str)] if isinstance(item.get("telemetry_gaps", []), list) else [],
             "recommendation": {
