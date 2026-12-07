@@ -13,10 +13,12 @@
     "scope": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository_count_discovered", "repository_limit", "run_limit_per_repository", "artifact_limit_per_run", "page_size"],
+      "required": ["repository_count_discovered", "repository_count_selected", "repository_limit", "project_offset", "run_limit_per_repository", "artifact_limit_per_run", "page_size"],
       "properties": {
         "repository_count_discovered": {"type": "integer", "minimum": 0},
+        "repository_count_selected": {"type": "integer", "minimum": 0},
         "repository_limit": {"type": "integer", "minimum": 1},
+        "project_offset": {"type": "integer", "minimum": 0},
         "run_limit_per_repository": {"type": "integer", "minimum": 1},
         "artifact_limit_per_run": {"type": "integer", "minimum": 1},
         "page_size": {"const": 100}
