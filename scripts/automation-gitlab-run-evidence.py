@@ -73,14 +73,14 @@ def _artifact_file(value: Any) -> dict[str, Any] | None:
 
 def inventory(namespace: str, host: str = "", include_subgroups: bool = False,
               max_projects: int = 25, max_pipelines_per_project: int = 20,
-              max_jobs_per_pipeline: int = 20) -> dict[str, Any]:
+              max_jobs_per_pipeline: int = 20, project_offset: int = 0) -> dict[str, Any]:
     PROVIDER.validate_scope("gitlab", host, namespace)
-    if min(max_projects, max_pipelines_per_project, max_jobs_per_pipeline) < 1:
-        raise EvidenceError("inventory limits must be positive")
+    if min(max_projects, max_pipelines_per_project, max_jobs_per_pipeline) < 1 or project_offset < 0:
+        raise EvidenceError("inventory limits must be positive and project offset non-negative")
     PROVIDER.verify_namespace("gitlab", host, namespace)
-    projects = PROVIDER.project_coordinates("gitlab", host, namespace, include_subgroups)
-    selected = projects[:max_projects]
-    partial = len(projects) > len(selected)
+    all_projects = PROVIDER.project_coordinates("gitlab", host, namespace, include_subgroups)
+    selected = all_projects[project_offset:project_offset + max_projects]
+    partial = project_offset > 0 or project_offset + len(selected) < len(all_projects)
     base = PROVIDER.api_base("gitlab", host)
     repositories: list[dict[str, Any]] = []
     failures: list[dict[str, str]] = []
@@ -192,8 +192,10 @@ def inventory(namespace: str, host: str = "", include_subgroups: bool = False,
         "provider": "gitlab",
         "namespace": namespace,
         "scope": {
-            "repository_count_discovered": len(projects),
+            "repository_count_discovered": len(all_projects),
+            "repository_count_selected": len(repositories) + len(failures),
             "repository_limit": max_projects,
+            "project_offset": project_offset,
             "include_subgroups": include_subgroups,
             "pipeline_limit_per_repository": max_pipelines_per_project,
             "job_limit_per_pipeline": max_jobs_per_pipeline,
@@ -231,12 +233,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-projects", type=int, default=25)
     parser.add_argument("--max-pipelines-per-project", type=int, default=20)
     parser.add_argument("--max-jobs-per-pipeline", type=int, default=20)
+    parser.add_argument("--project-offset", type=int, default=0)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         result = inventory(
             args.namespace, args.host, args.include_subgroups, args.max_projects,
-            args.max_pipelines_per_project, args.max_jobs_per_pipeline,
+            args.max_pipelines_per_project, args.max_jobs_per_pipeline, args.project_offset,
         )
     except (EvidenceError, PROVIDER.ProviderError, OSError) as exc:
         print(f"GitLab run evidence inventory failed: {exc}", file=sys.stderr)
