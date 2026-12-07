@@ -261,6 +261,29 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertTrue(MODULE.is_automation_path("action.yml"))
         self.assertTrue(MODULE.is_automation_path("nested/action.yaml"))
 
+    def test_partial_target_tree_keeps_cross_repository_resolution_inconclusive(self):
+        records = [
+            {
+                "repository": "group/consumer",
+                "automation_paths": [],
+                "consumer_edges": [
+                    {"target": "group/partial/.github/actions/build", "resolution": "external-or-provider-native",
+                     "target_path": None, "target_object_id": None},
+                ],
+                "coverage": {"tree_complete": True},
+            },
+            {
+                "repository": "group/partial",
+                "automation_paths": [],
+                "consumer_edges": [],
+                "coverage": {"tree_complete": False},
+            },
+        ]
+        MODULE.resolve_cross_repository_edges(records, "github")
+        edge = records[0]["consumer_edges"][0]
+        self.assertEqual(edge["resolution"], "repository-visible-inventory-incomplete")
+        self.assertEqual(edge["target_repository"], "group/partial")
+
     def test_gitlab_project_include_resolves_when_file_is_in_inventory(self):
         records = [
             {
@@ -295,6 +318,7 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertIn("source_too_large", schema["properties"]["repositories"]["items"]["properties"]["content_errors"]["items"]["properties"]["code"]["enum"])
         edge_schema = schema["properties"]["repositories"]["items"]["properties"]["consumer_edges"]["items"]
         self.assertIn("resolved-cross-repository", edge_schema["properties"]["resolution"]["enum"])
+        self.assertIn("repository-visible-inventory-incomplete", edge_schema["properties"]["resolution"]["enum"])
         self.assertIn("target_repository", edge_schema["properties"])
 
 
