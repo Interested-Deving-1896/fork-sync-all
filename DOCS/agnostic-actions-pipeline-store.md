@@ -131,7 +131,8 @@ logs or artifact archives:
 ```bash
 PLATFORM_TOKEN="$GITHUB_READ_TOKEN" python3 scripts/automation-github-run-evidence.py \\
   --namespace Interested-Deving-1896 \\
-  --max-projects 25 --max-runs-per-project 20 --max-artifacts-per-run 20 \\
+  --max-projects 25 --project-offset 0 \\
+  --max-runs-per-project 20 --max-artifacts-per-run 20 \\
   --output github-actions-evidence.json
 ```
 
@@ -156,12 +157,17 @@ GitLab's execution model differs from GitHub Actions:
 ```bash
 PLATFORM_TOKEN="$GITLAB_READ_TOKEN" python3 scripts/automation-gitlab-run-evidence.py \\
   --namespace openos-project --include-subgroups \\
-  --max-projects 25 --max-pipelines-per-project 20 --max-jobs-per-pipeline 20 \\
+  --max-projects 25 --project-offset 0 \\
+  --max-pipelines-per-project 20 --max-jobs-per-pipeline 20 \\
   --output gitlab-pipeline-evidence.json
 ```
 
 The output schema is
-`schema/automation-gitlab-run-evidence.schema.json`. It records pipeline IDs,
+`schema/automation-gitlab-run-evidence.schema.json`. Both execution-evidence
+collectors accept `--project-offset` so large namespaces can be scanned in
+bounded windows; each output records its offset and selected/discovered counts
+and remains partial until the full visible namespace is covered and the
+windows are reconciled. It records pipeline IDs,
 commit/ref, source/status and timestamps; job IDs/names/stages/status/timings;
 and artifact filenames, formats, sizes and file types where the API exposes
 them. It records only whether a runner is assigned, not runner IDs, IPs,
