@@ -40,6 +40,7 @@ class ProviderInventoryTests(unittest.TestCase):
                 {"path": ".github/actions/build/action.yml", "sha": "d" * 40, "type": "blob", "mode": "100644"},
                 {"path": ".gitlab-ci.yml", "sha": "e" * 40, "type": "blob", "mode": "100644"},
                 {"path": ".gitlab/ci/common.yml", "sha": "f" * 40, "type": "blob", "mode": "100644"},
+                {"path": ".github/workflows/external.yml", "sha": "1" * 40, "type": "blob", "mode": "120000"},
             ],
             False,
         )
