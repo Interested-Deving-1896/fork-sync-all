@@ -284,6 +284,27 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(edge["resolution"], "repository-visible-inventory-incomplete")
         self.assertEqual(edge["target_repository"], "group/partial")
 
+    def test_failed_and_cap_excluded_repositories_are_not_called_external(self):
+        records = [{
+            "repository": "group/consumer",
+            "automation_paths": [],
+            "consumer_edges": [
+                {"target": "group/private/action", "resolution": "external-or-provider-native",
+                 "target_path": None, "target_object_id": None},
+                {"target": "group/not-scanned/action", "resolution": "external-or-provider-native",
+                 "target_path": None, "target_object_id": None},
+            ],
+            "coverage": {"tree_complete": True},
+        }]
+        MODULE.resolve_cross_repository_edges(
+            records, "github",
+            failed_projects={"group/private"},
+            unscanned_projects={"group/not-scanned"},
+        )
+        edges = records[0]["consumer_edges"]
+        self.assertEqual(edges[0]["resolution"], "repository-inaccessible-or-unverified")
+        self.assertEqual(edges[1]["resolution"], "repository-discovered-not-inventoried")
+
     def test_gitlab_project_include_resolves_when_file_is_in_inventory(self):
         records = [
             {
@@ -319,6 +340,8 @@ class ProviderInventoryTests(unittest.TestCase):
         edge_schema = schema["properties"]["repositories"]["items"]["properties"]["consumer_edges"]["items"]
         self.assertIn("resolved-cross-repository", edge_schema["properties"]["resolution"]["enum"])
         self.assertIn("repository-visible-inventory-incomplete", edge_schema["properties"]["resolution"]["enum"])
+        self.assertIn("repository-inaccessible-or-unverified", edge_schema["properties"]["resolution"]["enum"])
+        self.assertIn("repository-discovered-not-inventoried", edge_schema["properties"]["resolution"]["enum"])
         self.assertIn("target_repository", edge_schema["properties"])
 
 
