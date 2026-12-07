@@ -16,7 +16,7 @@ Every entry declares:
 - stable lowercase `id`;
 - `kind` (`engine` or `capability`);
 - accountable `owner`;
-- `lifecycle` (`planned`, `partial`, `operational`, `blocked`, `deprecated`);
+- `lifecycle` (`pending`, `planned`, `partial`, `operational`, `blocked`, `deprecated`);
 - `contract_version`;
 - `safety_class` (`read_only`, `planned_mutation`, `mutation`, `protected_mutation`).
 
@@ -51,4 +51,4 @@ python3 scripts/validate-domain-engine-manifest.py path/to/domain-engine-manifes
 python3 -m pytest -q tests/test_domain_engine_manifest.py
 ```
 
-The validator accepts a manifest as input so it can be tested before the full authoritative inventory is ready. The canonical manifest and complete engine inventory remain pending the audit required by #1168.
+The proposed canonical manifest path in this PR is `config/domain-engine-manifest.json`. Its initial bootstrap contains an empty `entries` array: this establishes a single location and validation contract, **not** a complete engine inventory or evidence that any engine has been registered. The `pending` lifecycle is reserved for candidates awaiting implementation, binding, and evidence review. The canonical path becomes authoritative only when this contract is accepted into `main`; the full inventory and ownership audit remain pending under #1168.
