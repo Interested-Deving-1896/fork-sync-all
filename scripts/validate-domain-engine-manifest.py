@@ -56,7 +56,7 @@ def validate_manifest(data: Any) -> list[str]:
             if "implementation" in entry:
                 if not isinstance(impl, dict):
                     errors.append(f"{p}.implementation must be an object")
-                elif "entrypoint" in impl and (not isinstance(impl["entrypoint"], str) or not impl["entrypoint"]):
+                elif "entrypoint" in impl and (not isinstance(impl["entrypoint"], str) or not impl["entrypoint"].strip()):
                     errors.append(f"{p}.implementation.entrypoint must be a non-empty string")
             bindings = entry.get("workflow_bindings")
             if "workflow_bindings" in entry and not isinstance(bindings, list):
@@ -80,7 +80,7 @@ def validate_manifest(data: Any) -> list[str]:
                             if not isinstance(b.get(field), str) or not b.get(field, "").strip():
                                 errors.append(f"{bp}: operational binding requires {field}")
             if entry.get("lifecycle") == "operational":
-                if not isinstance(impl, dict) or not isinstance(impl.get("entrypoint"), str) or not impl.get("entrypoint"):
+                if not isinstance(impl, dict) or not isinstance(impl.get("entrypoint"), str) or not impl.get("entrypoint", "").strip():
                     errors.append(f"{p}: operational engine requires implementation.entrypoint")
                 if not isinstance(bindings, list) or not bindings:
                     errors.append(f"{p}: operational engine requires a real workflow binding")
