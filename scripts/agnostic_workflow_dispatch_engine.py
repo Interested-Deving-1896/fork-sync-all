@@ -79,8 +79,7 @@ def normalize_request(
         raise DispatchRequestError(f"unsupported platform: {platform or '(empty)'}")
     if not isinstance(repository, str) or not repository.strip():
         raise DispatchRequestError("repository is required")
-    repository = repository.strip().strip("/")
-    segments = repository.split("/")
+    if repository != repository.strip() or repository.startswith("/") or repository.endswith("/"):\n        raise DispatchRequestError("repository must be a trimmed namespace/project path")\n    segments = repository.split("/")
     if len(segments) < 2 or any(not s or s in {".", ".."} for s in segments):
         raise DispatchRequestError("repository must be a namespace/project path")
     if any(not REPOSITORY_SEGMENT.fullmatch(s) or s.startswith(".") or s.endswith(".lock") for s in segments):
