@@ -41,3 +41,10 @@ for clone, transfer, and verification. GitHub-hosted runner disk, network,
 GitHub push limits, or upstream growth may still prevent completion. A failed
 transfer must be diagnosed before retrying; do not switch to mirror or force
 semantics as a workaround.
+
+## Verification failure behavior
+
+If the post-push snapshot detects an unexpected concurrent ref change, the
+workflow fails and reports the mismatch. It deliberately does not attempt an
+automatic rollback, because deleting or moving refs could compound a concurrent
+change; investigate and reconcile manually before any retry.
