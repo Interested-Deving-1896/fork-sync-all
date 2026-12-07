@@ -91,7 +91,7 @@ def test_observations_outside_evidence_window_are_not_ranked():
     report = analyze(BASE | {"observations": [
         observation(observed_at="2026-11-30T23:59:59Z"),
         observation(reference="after-window", observed_at="2026-12-01T12:00:01Z"),
-    ]}, now=NOW)
+    ]}, now=datetime(2026, 12, 1, 12, 0, 2, tzinfo=timezone.utc))
     assert report["status"] == "insufficient_evidence"
     assert report["candidates"] == []
     assert len(report["limitations"]) == 2
