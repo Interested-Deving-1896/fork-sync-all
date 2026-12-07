@@ -395,8 +395,12 @@ def is_consumer_definition(path: str) -> bool:
     )
 
 
-def resolve_cross_repository_edges(records: list[dict], platform: str) -> None:
+def resolve_cross_repository_edges(records: list[dict], platform: str,
+                                   failed_projects: set[str] | None = None,
+                                   unscanned_projects: set[str] | None = None) -> None:
     """Resolve only positive references to repositories/assets in this bounded inventory."""
+    failed_projects = failed_projects or set()
+    unscanned_projects = unscanned_projects or set()
     repository_tree_complete = {
         record["repository"]: record.get("coverage", {}).get("tree_complete", False)
         for record in records
@@ -434,6 +438,14 @@ def resolve_cross_repository_edges(records: list[dict], platform: str) -> None:
                     file_paths = [item for item in files.split(",") if item]
                     if len(file_paths) == 1:
                         candidates = file_paths
+            if repository in failed_projects:
+                edge["target_repository"] = repository
+                edge["resolution"] = "repository-inaccessible-or-unverified"
+                continue
+            if repository in unscanned_projects:
+                edge["target_repository"] = repository
+                edge["resolution"] = "repository-discovered-not-inventoried"
+                continue
             if repository not in repository_paths:
                 continue
             edge["target_repository"] = repository
@@ -576,7 +588,10 @@ def inventory(platform: str, namespace: str, host: str = "",
             })
             partial = True
 
-    resolve_cross_repository_edges(records, platform)
+    failed_projects = {item["repository"] for item in failures}
+    inventoried_projects = {item["repository"] for item in records}
+    unscanned_projects = set(projects) - inventoried_projects - failed_projects
+    resolve_cross_repository_edges(records, platform, failed_projects, unscanned_projects)
 
     return {
         "schema_version": "1.0",
