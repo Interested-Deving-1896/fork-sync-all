@@ -48,6 +48,7 @@
         },
         "lifecycle": {
           "enum": [
+            "pending",
             "planned",
             "partial",
             "operational",
