@@ -1,6 +1,16 @@
 name: Import Namespaced Upstream Ref
 
 on:
+  push:
+    paths:
+      - scripts/namespaced_import.py
+      - scripts/tests/test_namespaced_import.py
+      - .github/workflows/import-namespaced-ref.yml
+  pull_request:
+    paths:
+      - scripts/namespaced_import.py
+      - scripts/tests/test_namespaced_import.py
+      - .github/workflows/import-namespaced-ref.yml
   workflow_dispatch:
     inputs:
       source_url:
@@ -28,19 +38,27 @@ permissions:
   contents: read
 
 concurrency:
-  group: namespaced-import-${{ inputs.target_repo }}-${{ inputs.target_branch }}
+  group: namespaced-import-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  policy-gate:
-    name: Verify explicit enablement and import contract
-    if: vars.FSA_NAMESPACED_IMPORTS_ENABLED == 'true'
+  contract-tests:
+    name: Offline namespaced-import safety tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Run offline contract tests
         run: python3 -m unittest scripts.tests.test_namespaced_import -v
+
+  policy-gate:
+    name: Verify explicit enablement and import contract
+    needs: contract-tests
+    if: github.event_name == 'workflow_dispatch' && vars.FSA_NAMESPACED_IMPORTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Confirm this is the approved ReactOS import tuple
         env:
           SOURCE_URL: ${{ inputs.source_url }}
@@ -55,7 +73,7 @@ jobs:
 
   import:
     needs: policy-gate
-    if: vars.FSA_NAMESPACED_IMPORTS_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && vars.FSA_NAMESPACED_IMPORTS_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
