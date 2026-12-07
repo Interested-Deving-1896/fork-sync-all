@@ -63,11 +63,12 @@
                 "relationship": {"type": "string"},
                 "reference": {"type": "string"},
                 "target": {"type": "string"},
+                "target_repository": {"type": ["string", "null"]},
                 "revision": {"type": ["string", "null"]},
                 "revision_immutable": {"type": "boolean"},
                 "target_path": {"type": ["string", "null"]},
                 "target_object_id": {"type": ["string", "null"]},
-                "resolution": {"enum": ["resolved-local", "local-unresolved", "external-or-provider-native"]}
+                "resolution": {"enum": ["resolved-local", "local-unresolved", "resolved-cross-repository", "repository-visible-asset-unresolved", "external-or-provider-native"]}
               }
             }
           },
