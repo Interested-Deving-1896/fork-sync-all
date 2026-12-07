@@ -157,8 +157,9 @@ The output schema is
 `schema/automation-gitlab-run-evidence.schema.json`. It records pipeline IDs,
 commit/ref, source/status and timestamps; job IDs/names/stages/status/timings;
 and artifact filenames, formats, sizes and file types where the API exposes
-them. It never retrieves job traces/logs, pipeline variables, artifact
-archives or artifact contents. Repository, pipeline, job and artifact limits
+them. It records only whether a runner is assigned, not runner IDs, IPs,
+manager identifiers or host details. It never retrieves job traces/logs,
+pipeline variables, artifact archives or artifact contents. Repository, pipeline, job and artifact limits
 and inaccessible responses are explicit partial coverage. This is metadata
 observation, not independent verification of successful delivery or artifact
 integrity.
