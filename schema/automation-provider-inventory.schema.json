@@ -68,7 +68,7 @@
                 "revision_immutable": {"type": "boolean"},
                 "target_path": {"type": ["string", "null"]},
                 "target_object_id": {"type": ["string", "null"]},
-                "resolution": {"enum": ["resolved-local", "local-unresolved", "resolved-cross-repository", "repository-visible-asset-unresolved", "external-or-provider-native"]}
+                "resolution": {"enum": ["resolved-local", "local-unresolved", "resolved-cross-repository", "repository-visible-asset-unresolved", "repository-visible-inventory-incomplete", "external-or-provider-native"]}
               }
             }
           },
