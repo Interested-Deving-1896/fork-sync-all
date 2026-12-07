@@ -117,6 +117,13 @@ def test_identical_inputs_are_deterministic():
     assert first == second
 
 
+def test_snapshot_preserves_last_verified_state_separately():
+    snapshot = evaluate(observation())
+    assert snapshot["expected_state"] == request()["expected_state"]
+    assert snapshot["observed_state"] == observation()["observed_state"]
+    assert snapshot["last_verified_state"] == request()["last_verified_state"]
+
+
 def test_policy_and_resource_validation_fail_closed():
     try:
         CORE.evaluate(request(), observation(), {"max_age_seconds": -1}, NOW)
