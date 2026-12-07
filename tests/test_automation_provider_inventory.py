@@ -227,6 +227,8 @@ class ProviderInventoryTests(unittest.TestCase):
                      "target_path": None, "target_object_id": None},
                     {"target": "third-party/checkout", "resolution": "external-or-provider-native",
                      "target_path": None, "target_object_id": None},
+                    {"target": "group/root-action", "resolution": "external-or-provider-native",
+                     "target_path": None, "target_object_id": None},
                 ],
             },
             {
@@ -239,6 +241,11 @@ class ProviderInventoryTests(unittest.TestCase):
                 "automation_paths": [{"path": ".github/workflows/release.yml", "object_id": "b" * 40}],
                 "consumer_edges": [],
             },
+            {
+                "repository": "group/root-action",
+                "automation_paths": [{"path": "action.yml", "object_id": "d" * 40}],
+                "consumer_edges": [],
+            },
         ]
         MODULE.resolve_cross_repository_edges(records, "github")
         edges = records[0]["consumer_edges"]
@@ -249,6 +256,8 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(edges[1]["resolution"], "resolved-cross-repository")
         self.assertEqual(edges[1]["target_object_id"], "b" * 40)
         self.assertEqual(edges[2]["resolution"], "external-or-provider-native")
+        self.assertEqual(edges[3]["resolution"], "resolved-cross-repository")
+        self.assertEqual(edges[3]["target_path"], "action.yml")
         self.assertTrue(MODULE.is_automation_path("action.yml"))
         self.assertTrue(MODULE.is_automation_path("nested/action.yaml"))
 
