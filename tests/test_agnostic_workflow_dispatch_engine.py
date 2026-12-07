@@ -78,3 +78,15 @@ def test_fsa_api_dispatch_adapter_runs_engine_preflight_before_transport():
     assert "agnostic_workflow_dispatch_engine.py" in adapter
     assert adapter.index("agnostic_workflow_dispatch_engine.py") < adapter.index("# ── GitLab: trigger pipeline")
     assert "if ! DISPATCH_PLAN=" in adapter
+
+
+@pytest.mark.parametrize("repository", ["owner/repo?x=1", "owner/repo name", "owner/../repo", "owner/repo\\\\name"])
+def test_invalid_repository_coordinates_fail_closed(repository):
+    with pytest.raises(ENGINE.DispatchRequestError):
+        ENGINE.normalize_request("github", repository, "build.yml", "main", {})
+
+
+@pytest.mark.parametrize("workflow", ["build.yml?x=1", "build%2Fyml", "bad\\\\name"])
+def test_workflow_url_and_path_injection_characters_are_rejected(workflow):
+    with pytest.raises(ENGINE.DispatchRequestError):
+        ENGINE.normalize_request("github", "owner/repo", workflow, "main", {})
