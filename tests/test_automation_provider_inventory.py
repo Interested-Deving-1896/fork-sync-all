@@ -215,6 +215,64 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(repo["content_errors"][0]["code"], "source_too_large")
         self.assertEqual(result["coverage"], "partial")
 
+    def test_github_cross_repository_action_and_workflow_references_resolve(self):
+        records = [
+            {
+                "repository": "group/consumer",
+                "automation_paths": [],
+                "consumer_edges": [
+                    {"target": "group/actions/.github/actions/build", "resolution": "external-or-provider-native",
+                     "target_path": None, "target_object_id": None},
+                    {"target": "group/pipelines/.github/workflows/release.yml", "resolution": "external-or-provider-native",
+                     "target_path": None, "target_object_id": None},
+                    {"target": "third-party/checkout", "resolution": "external-or-provider-native",
+                     "target_path": None, "target_object_id": None},
+                ],
+            },
+            {
+                "repository": "group/actions",
+                "automation_paths": [{"path": ".github/actions/build/action.yml", "object_id": "a" * 40}],
+                "consumer_edges": [],
+            },
+            {
+                "repository": "group/pipelines",
+                "automation_paths": [{"path": ".github/workflows/release.yml", "object_id": "b" * 40}],
+                "consumer_edges": [],
+            },
+        ]
+        MODULE.resolve_cross_repository_edges(records, "github")
+        edges = records[0]["consumer_edges"]
+        self.assertEqual(edges[0]["resolution"], "resolved-cross-repository")
+        self.assertEqual(edges[0]["target_repository"], "group/actions")
+        self.assertEqual(edges[0]["target_path"], ".github/actions/build/action.yml")
+        self.assertEqual(edges[0]["target_object_id"], "a" * 40)
+        self.assertEqual(edges[1]["resolution"], "resolved-cross-repository")
+        self.assertEqual(edges[1]["target_object_id"], "b" * 40)
+        self.assertEqual(edges[2]["resolution"], "external-or-provider-native")
+
+    def test_gitlab_project_include_resolves_when_file_is_in_inventory(self):
+        records = [
+            {
+                "repository": "group/consumer",
+                "automation_paths": [],
+                "consumer_edges": [
+                    {"target": "group/library,.gitlab/ci/common.yml",
+                     "resolution": "external-or-provider-native",
+                     "target_path": None, "target_object_id": None},
+                ],
+            },
+            {
+                "repository": "group/library",
+                "automation_paths": [{"path": ".gitlab/ci/common.yml", "object_id": "c" * 40}],
+                "consumer_edges": [],
+            },
+        ]
+        MODULE.resolve_cross_repository_edges(records, "gitlab")
+        edge = records[0]["consumer_edges"][0]
+        self.assertEqual(edge["resolution"], "resolved-cross-repository")
+        self.assertEqual(edge["target_repository"], "group/library")
+        self.assertEqual(edge["target_object_id"], "c" * 40)
+
     def test_provider_schema_declares_partial_coverage_and_no_writes(self):
         schema_path = Path(__file__).resolve().parents[1] / "schema" / "automation-provider-inventory.schema.json"
         schema = __import__("json").loads(schema_path.read_text(encoding="utf-8"))
@@ -224,6 +282,9 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertIs(schema["properties"]["safety"]["properties"]["file_contents_persisted"]["const"], False)
         self.assertIn("consumer_edges", schema["properties"]["repositories"]["items"]["required"])
         self.assertIn("source_too_large", schema["properties"]["repositories"]["items"]["properties"]["content_errors"]["items"]["properties"]["code"]["enum"])
+        edge_schema = schema["properties"]["repositories"]["items"]["properties"]["consumer_edges"]["items"]
+        self.assertIn("resolved-cross-repository", edge_schema["properties"]["resolution"]["enum"])
+        self.assertIn("target_repository", edge_schema["properties"])
 
 
 if __name__ == "__main__":
