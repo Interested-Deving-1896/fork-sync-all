@@ -329,11 +329,24 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(edge["target_repository"], "group/library")
         self.assertEqual(edge["target_object_id"], "c" * 40)
 
+    @patch.object(MODULE, "verify_namespace")
+    @patch.object(MODULE, "github_tree", return_value=("a" * 40, [], False))
+    @patch.object(MODULE, "project_coordinates", return_value=["sample/one", "sample/two", "sample/three"])
+    def test_project_offset_selects_a_bounded_namespace_window(self, _projects, _tree, _verify):
+        result = MODULE.inventory("github", "sample", max_projects=1, project_offset=1)
+        self.assertEqual([repo["repository"] for repo in result["repositories"]], ["sample/two"])
+        self.assertEqual(result["scope"]["project_offset"], 1)
+        self.assertEqual(result["scope"]["repository_count_selected"], 1)
+        self.assertEqual(result["scope"]["repository_count_discovered"], 3)
+        self.assertEqual(result["coverage"], "partial")
+
     def test_provider_schema_declares_partial_coverage_and_no_writes(self):
         schema_path = Path(__file__).resolve().parents[1] / "schema" / "automation-provider-inventory.schema.json"
         schema = __import__("json").loads(schema_path.read_text(encoding="utf-8"))
         self.assertEqual(schema["properties"]["provider"]["enum"], ["github", "gitlab", "gitea", "forgejo", "codeberg"])
         self.assertEqual(schema["properties"]["coverage"]["enum"], ["complete-for-visible-repositories", "partial"])
+        self.assertIn("project_offset", schema["properties"]["scope"]["required"])
+        self.assertIn("repository_count_selected", schema["properties"]["scope"]["required"])
         self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
         self.assertIs(schema["properties"]["safety"]["properties"]["file_contents_persisted"]["const"], False)
         self.assertIn("consumer_edges", schema["properties"]["repositories"]["items"]["required"])
