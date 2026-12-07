@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 
 SCHEMA_VERSION = "1.0.0"
@@ -61,6 +62,22 @@ def validate_registry(registry: dict[str, Any]) -> list[str]:
 
 
 
+def _safe_public_url(value: Any) -> str | None:
+    """Drop userinfo, query strings, and fragments before retaining a URL."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = urlsplit(value.strip())
+        if parsed.scheme not in {"http", "https", "ssh", "git"} or not parsed.hostname:
+            return None
+        host_part = parsed.hostname
+        if parsed.port:
+            host_part = f"{host_part}:{parsed.port}"
+        return urlunsplit((parsed.scheme, host_part, parsed.path, "", ""))
+    except ValueError:
+        return None
+
+
 def normalize_provider_record(provider: str, host: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Normalize a provider API object without treating mutable names as identity."""
     if not isinstance(payload, dict):
@@ -76,8 +93,8 @@ def normalize_provider_record(provider: str, host: str, payload: dict[str, Any])
         full_name = f"{owner_name}/{name}" if owner_name and name else None
     if not isinstance(full_name, str) or "/" not in full_name:
         raise ValueError("provider payload has no qualified repository name")
-    clone_url = payload.get("clone_url") or payload.get("http_url_to_repo")
-    canonical_url = payload.get("html_url") or payload.get("web_url")
+    clone_url = _safe_public_url(payload.get("clone_url") or payload.get("http_url_to_repo"))
+    canonical_url = _safe_public_url(payload.get("html_url") or payload.get("web_url"))
     default_branch = payload.get("default_branch")
     return {
         "provider": provider.lower(),
