@@ -14,7 +14,7 @@ UAAPI sends the request described by its canonical schema, `schemas/route-author
 
 - actor, tenant and exact scope;
 - route and HTTP method;
-- exact target and mutation class;
+- exact target, mutation class, and credential capability class (never a credential value);
 - canonical SHA-256 digest of the normalized input;
 - preconditions;
 - expiry;
