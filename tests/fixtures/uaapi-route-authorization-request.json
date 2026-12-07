@@ -7,6 +7,7 @@
   "method": "POST",
   "target": "/tmp/fixture.txt",
   "mutation_class": "filesystem.write",
+  "credential_class": "local-filesystem",
   "input_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "preconditions": {},
   "expires_at": "2099-01-01T00:00:00Z",
