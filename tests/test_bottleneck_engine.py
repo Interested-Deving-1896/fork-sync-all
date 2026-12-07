@@ -131,7 +131,7 @@ def test_boolean_sample_counts_and_affected_scope_values_are_not_treated_as_inte
     )]}, now=NOW)
     candidate = report["candidates"][0]
     assert candidate["confidence"]["sample_count"] == 0
-    assert candidate["measurements"][0]["sample_count"] if "sample_count" in candidate["measurements"][0] else True
+    assert "sample_count" not in candidate["measurements"][0]
     assert candidate["affected_scope"] == ["42", "project-a"]
     schema = json.loads((Path(__file__).parents[1] / "schema" / "bottleneck-report.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(report)
