@@ -391,6 +391,52 @@ def is_consumer_definition(path: str) -> bool:
     )
 
 
+def resolve_cross_repository_edges(records: list[dict], platform: str) -> None:
+    """Resolve only positive references to repositories/assets in this bounded inventory."""
+    repository_paths = {
+        record["repository"]: {
+            item["path"]: item.get("object_id")
+            for item in record.get("automation_paths", [])
+            if isinstance(item, dict) and isinstance(item.get("path"), str)
+        }
+        for record in records
+    }
+    for record in records:
+        for edge in record.get("consumer_edges", []):
+            if edge.get("resolution") != "external-or-provider-native":
+                continue
+            target = edge.get("target")
+            if not isinstance(target, str) or "://" in target:
+                continue
+            repository = None
+            candidates: list[str] = []
+            if platform == "github":
+                parts = target.split("/")
+                if len(parts) < 2:
+                    continue
+                repository = "/".join(parts[:2])
+                suffix = "/".join(parts[2:])
+                if suffix:
+                    candidates = [suffix, suffix + "/action.yml", suffix + "/action.yaml"]
+            elif platform == "gitlab":
+                repository, separator, files = target.partition(",")
+                if separator and files:
+                    file_paths = [item for item in files.split(",") if item]
+                    if len(file_paths) == 1:
+                        candidates = file_paths
+            if repository not in repository_paths:
+                continue
+            edge["target_repository"] = repository
+            path_index = repository_paths[repository]
+            match = next((path for path in candidates if path in path_index), None)
+            if match:
+                edge["target_path"] = match
+                edge["target_object_id"] = path_index[match]
+                edge["resolution"] = "resolved-cross-repository"
+            else:
+                edge["resolution"] = "repository-visible-asset-unresolved"
+
+
 def inventory(platform: str, namespace: str, host: str = "",
               include_subgroups: bool = False, max_projects: int = 100,
               max_files_per_project: int = 500,
@@ -517,6 +563,8 @@ def inventory(platform: str, namespace: str, host: str = "",
                 "reason": str(exc),
             })
             partial = True
+
+    resolve_cross_repository_edges(records, platform)
 
     return {
         "schema_version": "1.0",
