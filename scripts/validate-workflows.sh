@@ -114,6 +114,7 @@ ALLOWED_WORKFLOWS=(
   "shallow-reclone-chromium.yml"        # manual: shallow-reclone large GitLab mirrors to reclaim storage
   "merge-to-monorepo.yml"       # manual: merge repos into a monorepo
   "test-monorepo-import.yml"     # PR/push: fail-closed monorepo import safety regression tests
+  "test-repository-identity-resolver.yml" # local read-only repository identity resolver contract tests
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
