@@ -55,7 +55,7 @@ class ProgressAuditTests(unittest.TestCase):
         data = bundle()
         data["coverage"]["observed_writer_routes"] = ["node-a"]
         report = progress_audit.evaluate(data)
-        self.assertEqual(report["highest_eligible_tier"], "audit_only")
+        self.assertIsNone(report["highest_eligible_tier"])
         self.assertFalse(report["tiers"][0]["ready"])
         self.assertTrue(any("writer_routes" in x for x in report["tiers"][0]["blockers"]))
 
