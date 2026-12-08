@@ -31,7 +31,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["allowed_repository_classes", "repository_selection", "deny_unregistered_repositories", "require_per_installation_attestation"],
       "properties": {
-        "allowed_repository_classes": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["fsa_managed", "registered_import"]}},
+        "allowed_repository_classes": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["fsa_managed", "registered_import", "uaapi_downstream"]}},
         "repository_selection": {"const": "selected"},
         "deny_unregistered_repositories": {"const": true},
         "require_per_installation_attestation": {"const": true}
