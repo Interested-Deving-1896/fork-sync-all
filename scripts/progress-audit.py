@@ -195,7 +195,7 @@ def evaluate(bundle: dict[str, Any]) -> dict[str, Any]:
         check_findings[cid] = reasons
 
     tier_results = []
-    highest = "audit_only"
+    highest: str | None = None
     blocked = False
     for tier in TIERS:
         required = REQUIRED_CHECKS[tier]
