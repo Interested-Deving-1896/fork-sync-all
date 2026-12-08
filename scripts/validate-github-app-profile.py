@@ -13,8 +13,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
-PROFILE_ID = re.compile(r"^fsa\.github-app\.[a-z0-9][a-z0-9-]{1,63}$")
-ALLOWED_CLASSES = {"fsa_managed", "registered_import", "uaapi_downstream"}
+PROFILE_ID = re.compile(r"^fsa\\.github-app\\.[a-z0-9][a-z0-9-]{1,63}$")
+ALLOWED_CLASSES = {"fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer", "uaapi_downstream"}
+REQUIRED_FSA_CLASSES = {"fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer"}
+REQUIRED_VENDOR_BINDING = {
+    "vendor_id": "fsa.vendor.fork-sync-all",
+    "vendor_version": "1.0.0",
+    "authority": "Interested-Deving-1896/fork-sync-all",
+    "contract_issue": 1205,
+    "layout_contract": "fsa.repository",
+}
 REQUIRED_READ_PERMISSIONS = {"metadata": "read", "contents": "read", "actions": "read", "checks": "read", "pull_requests": "read"}
 REQUIRED_VERIFICATION = {
     "require_github_metadata_readback", "require_owner_identity_check",
@@ -42,12 +50,15 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
     owner = profile.get("ownership")
     if not isinstance(owner, dict) or not isinstance(owner.get("owner_account"), str) or not owner["owner_account"].strip() or owner.get("owner_type") not in {"user", "organization"}:
         raise ProfileError("ownership must identify a user or organization owner")
+    vendor = profile.get("vendor_binding")
+    if not isinstance(vendor, dict) or vendor != REQUIRED_VENDOR_BINDING:
+        raise ProfileError("vendor_binding must match the canonical FSA vendor identity and layout contract")
     install = profile.get("installation_policy")
     if not isinstance(install, dict) or install.get("repository_selection") != "selected" or install.get("deny_unregistered_repositories") is not True or install.get("require_per_installation_attestation") is not True:
         raise ProfileError("installations must be selected, deny unregistered repositories, and require per-installation attestation")
     classes = install.get("allowed_repository_classes")
-    if not isinstance(classes, list) or not classes or any(not isinstance(item, str) for item in classes) or len(classes) != len(set(classes)) or not set(classes) <= ALLOWED_CLASSES:
-        raise ProfileError("only FSA-managed, registered-import, and explicitly authorized UAAPI-downstream repository classes may be selected")
+    if not isinstance(classes, list) or any(not isinstance(item, str) for item in classes) or len(classes) != len(set(classes)) or set(classes) != REQUIRED_FSA_CLASSES | {"uaapi_downstream"}:
+        raise ProfileError("profile must include all four FSA repository classes and the explicit UAAPI downstream class, with no unknown classes")
     permissions = profile.get("permissions")
     if not isinstance(permissions, dict) or not permissions:
         raise ProfileError("permissions must be a non-empty object")
@@ -82,6 +93,8 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
         "profile_id": profile["profile_id"],
         "profile_version": profile["profile_version"],
         "status": "candidate",
+        "vendor_id": vendor["vendor_id"],
+        "repository_classes": classes,
         "verification_status": "not_verified",
         "installation_authorization": "not_granted",
         "human_action_count": len(actions),
@@ -90,6 +103,10 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
             "Offline structural validation is not GitHub App verification.",
             "The profile is a desired baseline, not proof of an installation or credential.",
             "Each installation requires independent owner approval and signed attestation.",
+            "FSA vendor identity and repository classification do not grant installation, repository access, permissions, or mutation authority.",
+            "Imported repositories retain upstream ownership and provenance; FSA identity records the management relationship only.",
+            "Mirrors retain source-to-destination direction and protected-target policy.",
+            "Template consumers retain consumer-owned files and require explicit propagation policy.",
             "UAAPI downstream membership does not grant organization access; each organization must install/authorize the App and select exact repositories.",
             "No GitHub API, secret manager, identity provider, key service, or webhook endpoint was contacted."
         ]
