@@ -31,7 +31,11 @@ def fixture():
             "account": "example-org",
             "account_type": "organization",
             "repository_selection": "selected",
-            "repository_ids": [101, 202]
+            "repository_ids": [101, 202],
+            "repository_relationships": [
+                {"repository_id": 101, "relationship_class": "fsa_managed", "canonical_source": "https://github.com/Interested-Deving-1896/repo-a", "provenance_ref": "evidence:repo-a"},
+                {"repository_id": 202, "relationship_class": "fsa_imported", "canonical_source": "https://github.com/upstream/repo-b", "provenance_ref": "evidence:repo-b"}
+            ]
         },
         "observed_state": {
             "permissions": {"metadata": "read", "contents": "read", "actions": "read", "checks": "read", "pull_requests": "read"},
