@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 import sys
+
+from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -144,3 +147,15 @@ def test_invalid_or_naive_time_windows_are_rejected():
         assert "timezone" in str(exc)
     else:
         raise AssertionError("naive timestamp must fail")
+
+
+def test_collection_envelope_validates_against_versioned_schema():
+    schema_path = ROOT / "schema" / "bottleneck-collection.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    report = MODULE._envelope(
+        "github", "o/r", "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z",
+        [], [{"endpoint": "actions/workflow-runs", "pages": 1,
+              "expected_total": 0, "collected": 0, "complete": True, "gaps": []}],
+    )
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(report)
