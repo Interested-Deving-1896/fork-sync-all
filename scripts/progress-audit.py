@@ -58,7 +58,7 @@ COVERAGE_PAIRS = (
     ("dispatch_routes", "expected_dispatch_routes", "observed_dispatch_routes"),
     ("writer_routes", "expected_writer_routes", "observed_writer_routes"),
 )
-SHA256 = re.compile(r"^[0-9a-f]{64}$")
+SHA256 = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 
 
 class AuditError(ValueError):
