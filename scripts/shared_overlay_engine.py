@@ -79,7 +79,7 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
     if errors: raise ContractError("; ".join(errors))
     if direction not in DIRECTIONS: raise ContractError("unsupported direction")
     c=classify_change(change)
-    lineage=change.get("lineage",[]) or []
+    lineage=change.get("lineage",[]) if _strings(change.get("lineage",[])) else []
     if c["change_id"] in set(existing_change_ids or []) or c["change_id"] in lineage:
         return {"schema_version":1,"family":policy["family"],"direction":direction,"status":"already_proposed","change_id":c["change_id"],"plans":[],"execution":"none","auto_merge":False,"force_push":False}
     plans=[]
@@ -88,6 +88,7 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
         plans.append({"target":"base","operation":"candidate_pull_request" if ok else "none","status":"planned" if ok else "blocked","reasons":c["reasons"],"change_id":c["change_id"],"source_revision":change["revision"]})
     elif direction=="overlay_to_overlay":
         if not target_overlay or target_overlay==change["origin_overlay"]: raise ContractError("a distinct target overlay is required")
+        if not any(o["id"]==target_overlay and o["enabled_for_fanout"] for o in policy["overlays"]): raise ContractError("target overlay is not enabled: "+target_overlay)
         ok=c["eligible_for_base_promotion"]
         plans.append({"target":"base","operation":"candidate_pull_request" if ok else "none","status":"planned" if ok else "blocked","route":"overlay_to_base_then_base_to_target","target_overlay":target_overlay,"reasons":c["reasons"],"change_id":c["change_id"],"source_revision":change["revision"]})
     else:
@@ -97,6 +98,7 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
             if not targets: raise ContractError("target overlay is not enabled: "+target_overlay)
         for o in targets:
             reasons=[]
+            if change.get("lineage") is not None and not _strings(change.get("lineage")): reasons.append("lineage is malformed")
             if change["classification"]=="overlay_specific": reasons.append("overlay-specific change cannot be fanned out")
             if o["id"]==change["origin_overlay"]: reasons.append("origin overlay is not its own fan-out target")
             if change.get("provenance_verified") is not True: reasons.append("provenance missing or unverified")
