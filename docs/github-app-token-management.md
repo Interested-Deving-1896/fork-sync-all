@@ -95,3 +95,8 @@ The schema at `schema/github-app-installation-attestation.schema.json` defines a
 - accepts only an Ed25519 signature envelope shape.
 
 **Important:** this is not cryptographic signature verification. The validator deliberately reports `signature_status=not_cryptographically_verified`, `installation_verification=not_verified`, `installation_authorization=not_granted`, and `execution_enabled=false`. Signature/key validity and revocation must be checked by the separately owned FSA trusted-verifier path (#1462); current GitHub evidence and installation ownership still require independent authenticated verification. This contract does not collect GitHub data, inspect private-key material, install or modify an App, or grant #1011 mutation authority.
+
+
+### Malformed-input handling
+
+The installation-attestation validator rejects duplicate JSON object keys, non-object nested sections, malformed permission values, invalid canonical JSON values (including non-finite numbers), invalid timestamps, and malformed signature encodings. These are structural checks only: a structurally valid digest or Ed25519-shaped value is not proof of signature authenticity. Any malformed or incomplete input must remain blocked and must never enable execution.
