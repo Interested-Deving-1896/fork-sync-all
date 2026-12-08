@@ -151,7 +151,7 @@ def evaluate(bundle: dict[str, Any]) -> dict[str, Any]:
         try:
             observed_at = _timestamp(item.get("observed_at"), f"evidence[{eid}].observed_at")
             age_limit = item.get("max_age_seconds")
-            if not isinstance(age_limit, int) or age_limit <= 0:
+            if isinstance(age_limit, bool) or not isinstance(age_limit, int) or age_limit <= 0:
                 raise AuditError(f"evidence[{eid}].max_age_seconds must be positive")
             age = (evaluated_at - observed_at).total_seconds()
             if age < 0:
