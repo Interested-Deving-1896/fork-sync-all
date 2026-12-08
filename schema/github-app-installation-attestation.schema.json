@@ -12,7 +12,7 @@
     "signed_payload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["profile_binding", "app_identity", "app_owner", "installation", "observed_state", "evidence", "approvals", "issued_at", "expires_at"],
+      "required": ["profile_binding", "vendor_binding", "app_identity", "app_owner", "installation", "observed_state", "evidence", "approvals", "issued_at", "expires_at"],
       "properties": {
         "profile_binding": {
           "type": "object", "additionalProperties": false,
@@ -23,7 +23,7 @@
             "profile_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
           }
         },
-        "app_identity": {
+        "vendor_binding": {\n          "type": "object", "additionalProperties": false,\n          "required": ["vendor_id", "vendor_version", "authority", "layout_contract"],\n          "properties": {\n            "vendor_id": {"const": "fsa.vendor.fork-sync-all"},\n            "vendor_version": {"type": "string", "minLength": 1},\n            "authority": {"const": "Interested-Deving-1896/fork-sync-all"},\n            "layout_contract": {"const": "fsa.repository"}\n          }\n        },\n        "app_identity": {
           "type": "object", "additionalProperties": false,
           "required": ["app_id", "slug"],
           "properties": {"app_id": {"type": "integer", "minimum": 1}, "slug": {"type": "string", "minLength": 2}}
@@ -35,13 +35,13 @@
         },
         "installation": {
           "type": "object", "additionalProperties": false,
-          "required": ["installation_id", "account", "account_type", "repository_selection", "repository_ids"],
+          "required": ["installation_id", "account", "account_type", "repository_selection", "repository_ids", "repository_relationships"],
           "properties": {
             "installation_id": {"type": "integer", "minimum": 1},
             "account": {"type": "string", "minLength": 1},
             "account_type": {"enum": ["user", "organization"]},
             "repository_selection": {"const": "selected"},
-            "repository_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}}
+            "repository_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},\n            "repository_relationships": {\n              "type": "array", "minItems": 1, "uniqueItems": true,\n              "items": {\n                "type": "object", "additionalProperties": false,\n                "required": ["repository_id", "relationship_class", "canonical_source", "provenance_ref"],\n                "properties": {\n                  "repository_id": {"type": "integer", "minimum": 1},\n                  "relationship_class": {"enum": ["fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer", "uaapi_downstream"]},\n                  "canonical_source": {"type": "string", "minLength": 1},\n                  "provenance_ref": {"type": "string", "minLength": 1}\n                }\n              }\n            }
           }
         },
         "observed_state": {
