@@ -7,6 +7,7 @@ replay service and must not be placed on an unverified network filesystem.
 """
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
@@ -50,9 +51,9 @@ class SQLiteReplayStore:
             return False
 
         try:
-            with sqlite3.connect(
+            with closing(sqlite3.connect(
                 str(self.database_path), timeout=self.timeout, isolation_level=None
-            ) as connection:
+            )) as connection:
                 connection.execute(f"PRAGMA busy_timeout = {int(self.timeout * 1000)}")
                 connection.execute("PRAGMA synchronous = FULL")
                 connection.execute(
