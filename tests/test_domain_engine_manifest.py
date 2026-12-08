@@ -226,7 +226,7 @@ def test_canonical_manifest_contains_only_explicitly_qualified_tracking_candidat
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -235,3 +235,24 @@ def test_canonical_manifest_contains_only_explicitly_qualified_tracking_candidat
     normalization = entries["git-platform.state-normalization"]
     assert normalization["lifecycle"] == "partial"
     assert normalization["contract"]["side_effects"] == "none"
+
+def test_requested_appstream_and_read_only_protocol_candidates_remain_pending_and_read_only():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    for engine_id, capability_id in (
+        ("agnostic-appstream", "appstream.metadata-normalization"),
+        ("agnostic-read-only-protocol-prototype", "protocol.read-only-prototype"),
+    ):
+        engine = entries[engine_id]
+        capability = entries[capability_id]
+        assert engine["lifecycle"] == "pending"
+        assert engine["safety_class"] == "read_only"
+        assert engine["provides"] == [capability_id]
+        assert "implementation" not in engine
+        assert "workflow_bindings" not in engine
+        assert capability["lifecycle"] == "pending"
+        assert capability["safety_class"] == "read_only"
+        assert capability["contract"]["side_effects"] == "none"
+        assert capability["implementation_engines"] == [engine_id]
