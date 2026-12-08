@@ -6,20 +6,27 @@
   "required": ["schema_version", "operation_id", "repository", "base_ref", "base_sha", "purpose"],
   "properties": {
     "schema_version": {"const": 1, "type": "integer"},
-    "operation_id": {"type": "string", "minLength": 1},
+    "operation_id": {"type": "string", "minLength": 1, "pattern": ".*\\S.*"},
     "repository": {
       "type": "object",
       "additionalProperties": false,
       "required": ["provider", "owner", "name"],
       "properties": {
         "provider": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
-        "owner": {"type": "string", "minLength": 1},
-        "name": {"type": "string", "minLength": 1}
+        "owner": {"type": "string", "minLength": 1, "pattern": ".*\\S.*"},
+        "name": {"type": "string", "minLength": 1, "pattern": ".*\\S.*"}
       }
     },
-    "base_ref": {"type": "string", "minLength": 1},
+    "base_ref": {
+      "type": "string",
+      "pattern": "^refs/heads/(?!/)(?!.*//)(?!.*\\.\\.)(?!.*@\\{)(?!.*[\\x00-\\x20\\x7f~^:?*\\\\\\[])(?!.*(?:^|/)\\.)(?!.*(?:^|/)[^/]*\\.lock(?:/|$))(?!.*(?:^|/)[^/]*\\.$)[a-z0-9._/-]+$"
+    },
     "base_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
-    "purpose": {"type": "string", "minLength": 1},
-    "branch_name": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,239}$"}
+    "purpose": {"type": "string", "minLength": 1, "pattern": ".*\\S.*"},
+    "branch_name": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*//)(?!.*\\.\\.)(?!.*@\\{)(?!.*[\\x00-\\x20\\x7f~^:?*\\\\\\[])(?!.*(?:^|/)\\.)(?!.*(?:^|/)[^/]*\\.lock(?:/|$))(?!.*(?:^|/)[^/]*\\.$)[a-z0-9._/-]+$"
+    }
   }
 }
