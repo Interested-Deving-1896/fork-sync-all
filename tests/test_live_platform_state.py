@@ -1,4 +1,4 @@
-"""Offline tests for the Agnostic Live Git Platform State Engine."""
+"""Offline tests for the #1410 Git Platform Tracking normalization component."""
 import importlib.util
 from datetime import datetime, timezone
 from pathlib import Path
