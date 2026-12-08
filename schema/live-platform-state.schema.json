@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fork-sync-all.example/schema/live-platform-state.schema.json",
-  "title": "FSA Agnostic Live Git Platform State Snapshot",
-  "description": "Provider-neutral contract for captured Git-platform state. This schema defines evidence records, not a live API adapter or mutation request.",
+  "title": "FSA Git Platform Tracking Normalized Observation Component",
+  "description": "Provider-neutral normalized snapshot evidence consumed by the Agnostic Git Platform Tracking Engine (#1410). This schema is not a live API adapter, canonical resource registry, checkpoint envelope, or mutation request.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "provider", "instance", "observed_at", "access_state", "coverage", "resources"],
