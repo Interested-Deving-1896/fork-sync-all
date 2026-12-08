@@ -177,3 +177,10 @@ class InstallationAttestationTests(unittest.TestCase):
         attestation["signed_payload"]["profile_binding"]["profile_sha256"] = "0" * 64
         with self.assertRaisesRegex(module.AttestationError, "profile is not valid canonical JSON"):
             module.validate(attestation, profile, now)
+
+
+    def test_rejects_non_string_permission_levels(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["observed_state"]["permissions"]["contents"] = []
+        with self.assertRaisesRegex(module.AttestationError, "permission level is invalid"):
+            module.validate(attestation, profile, now)
