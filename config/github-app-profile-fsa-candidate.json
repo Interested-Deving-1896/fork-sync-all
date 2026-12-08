@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "profile_id": "fsa.github-app.control-plane",
-  "profile_version": 1,
+  "profile_version": 2,
   "status": "candidate",
   "app_identity": {
     "app_id": 6079928,
@@ -13,7 +13,7 @@
     "owner_type": "user"
   },
   "installation_policy": {
-    "allowed_repository_classes": ["fsa_managed", "registered_import"],
+    "allowed_repository_classes": ["fsa_managed", "registered_import", "uaapi_downstream"],
     "repository_selection": "selected",
     "deny_unregistered_repositories": true,
     "require_per_installation_attestation": true
@@ -63,6 +63,12 @@
       "reason": "Each installation owner must approve the exact selected repository set; profile membership does not install or grant access.",
       "owner_role": "installation_owner",
       "completion_evidence": "Installation ID, owner, selected repository IDs, and approval evidence captured in a signed installation attestation."
+    },
+    {
+      "id": "approve-uaapi-downstream-installation",
+      "reason": "OSP and OOC are independent organization owners. UAAPI downstream classification does not grant access or authorize an installation.",
+      "owner_role": "installation_owner",
+      "completion_evidence": "Each organization independently installs or authorizes the same App, selects only its exact UAAPI repository, and supplies a signed attestation binding the installation ID, owner, and repository ID."
     }
   ]
 }
