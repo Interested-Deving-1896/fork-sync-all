@@ -120,6 +120,7 @@ ALLOWED_WORKFLOWS=(
   # through template-manifest.yml. Keeping them explicit here prevents a new
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
+  "github-app-token-management-tests.yml" # local read-only unit-test gate for GitHub App token planner
   "agent-budget-governor.yml"
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
