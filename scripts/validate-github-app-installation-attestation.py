@@ -80,7 +80,10 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
         raise AttestationError("attestation profile identity/version mismatch")
     if binding.get("profile_sha256") != _digest(profile, "profile"):
         raise AttestationError("attestation profile digest mismatch")
-    vendor = _object(payload.get("vendor_binding"), "vendor_binding")\n    if vendor != profile.get("vendor_binding"):\n        raise AttestationError("attestation FSA vendor identity binding mismatch")\n    app = _object(payload.get("app_identity"), "app_identity")
+    vendor = _object(payload.get("vendor_binding"), "vendor_binding")
+    if vendor != profile.get("vendor_binding"):
+        raise AttestationError("attestation FSA vendor identity binding mismatch")
+    app = _object(payload.get("app_identity"), "app_identity")
     expected_app = _object(profile.get("app_identity"), "profile.app_identity")
     if app.get("app_id") != expected_app.get("app_id") or app.get("slug") != expected_app.get("slug"):
         raise AttestationError("attestation App identity mismatch")
@@ -171,7 +174,8 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
         "valid": True,
         "attestation_id": attestation["attestation_id"],
         "installation_id": installation["installation_id"],
-        "repository_count": len(repo_ids),\n        "repository_relationship_classes": sorted({item["relationship_class"] for item in relationships}),
+        "repository_count": len(repo_ids),
+        "repository_relationship_classes": sorted({item["relationship_class"] for item in relationships}),
         "status": "candidate",
         "signature_status": "not_cryptographically_verified",
         "installation_verification": "not_verified",
@@ -182,7 +186,8 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
             "Reported profile parity is a comparison of supplied values, not authenticated verification.",
             "This validator checks structure and cross-binding only; it does not verify the Ed25519 signature.",
             "GitHub metadata, owner identity, permission review, and key-custody evidence remain unverified claims until independently checked.",
-            "The envelope and signature never grant FSA #1011 mutation authority.",\n            "FSA vendor identity and relationship labels are evidence bindings, not GitHub ownership or authorization."
+            "The envelope and signature never grant FSA #1011 mutation authority.",
+            "FSA vendor identity and relationship labels are evidence bindings, not GitHub ownership or authorization."
         ]
     }
 
