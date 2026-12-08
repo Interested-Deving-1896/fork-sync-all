@@ -134,3 +134,22 @@ def test_redacts_secret_like_metadata_and_bounds_it_before_returning():
     assert result["metadata_redacted"] is True
     assert result["redacted"] is True
     assert "never-retain" not in afpio.canonical_json(result)
+
+
+
+def test_correlation_and_idempotency_bounds_match_json_schema():
+    data = envelope()
+    data["correlation_id"] = "c" * 201
+    data["idempotency_key"] = "i" * 201
+    errors = afpio.validate_input(data)
+    assert any("correlation_id" in error for error in errors)
+    assert any("idempotency_key" in error for error in errors)
+
+
+def test_accepts_correlation_and_idempotency_at_schema_limit():
+    data = envelope()
+    data["correlation_id"] = "c" * 200
+    data["idempotency_key"] = "i" * 200
+    result = afpio.normalize(data)
+    assert result["correlation_id"] == data["correlation_id"]
+    assert result["idempotency_key"] == data["idempotency_key"]
