@@ -69,3 +69,29 @@ python3 -m json.tool config/penguins-eggs-repository-identity.json >/dev/null
 ## Penguins-Eggs Suite integration
 
 The Suite can consume this registry as the initial identity map. It should preserve the distinction between current identity, historical aliases, and intended future names. The rename sequence must be planned in order: legacy `penguins-eggs` to `penguins-eggs-legacy`, then next-generation `oa-tools` to `penguins-eggs`. The second target remains occupied until the first operation is separately approved and verified. No rename, import, mirror write, or upstream write is performed by this engine.
+
+
+## Read-only provider discovery
+
+`scripts/repository_identity_provider_discovery.py` supplies a live metadata observation to the pure normalizer. It issues **GET only** requests for a single repository and does not update the registry or call any mutation endpoint.
+
+Examples:
+
+```sh
+export FSA_GITHUB_TOKEN=...
+python3 scripts/repository_identity_provider_discovery.py \
+  --provider github --repository Interested-Deving-1896/fork-sync-all
+
+export FSA_GITLAB_TOKEN=...
+python3 scripts/repository_identity_provider_discovery.py \
+  --provider gitlab --repository group/subgroup/project
+
+# Self-managed GitLab requires an explicit HTTPS API root.
+python3 scripts/repository_identity_provider_discovery.py \
+  --provider gitlab --api-root https://gitlab.example/api/v4 \
+  --repository group/project
+```
+
+The default token variables are `FSA_GITHUB_TOKEN` and `FSA_GITLAB_TOKEN`; `--token-env` can select a separately managed environment variable. GitHub uses a Bearer authorization header; GitLab uses its `PRIVATE-TOKEN` header. Tokens are never accepted as command-line values, printed, or stored in registry output. Missing tokens permit only endpoints that the provider makes public. HTTP 403/429 responses are reported as access/rate-limit restrictions with a numeric retry hint when supplied; response bodies are deliberately not echoed.
+
+The adapter validates HTTPS API roots, requires a qualified repository locator, and normalizes the returned immutable provider ID through `normalize_provider_record()`. It does not follow arbitrary pagination links because this initial slice discovers one repository, not an organization-wide inventory. Organization/group enumeration, reference scanning, webhook inventory, and any write executor remain separate scoped work items.
