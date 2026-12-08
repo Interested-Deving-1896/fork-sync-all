@@ -43,3 +43,24 @@ production writer may rely on this module to perform a mutation.
 Run `python -m unittest tests.test_fsa_trusted_verifier`. Tests use synthetic
 keys, fake decision resolution and fake identity evidence only. A failed
 verification must stop before any writer is invoked.
+
+
+## Transactional replay adapter (development slice)
+
+The FSA integration branch now also contains
+`scripts/fsa_sqlite_replay_store.py`. It implements the existing
+`ReplayStore.claim(operation_id, expires_at, now)` contract using a SQLite
+`BEGIN IMMEDIATE` transaction and a unique operation-ID key. Expired claims
+are pruned transactionally; duplicate claims are rejected; a database error
+raises `ReplayStoreUnavailable` and must be treated as a denial. Offline tests
+cover durability across store instances, expiry reuse, concurrent duplicate
+claims, invalid paths, and unavailable storage.
+
+This is a **single-host/local-filesystem adapter**, not a distributed replay
+service. It is not wired into UAAPI or any production writer. Production use
+still requires a separately provisioned and reviewed storage location,
+filesystem/database permissions, backup and recovery policy, operational
+monitoring, and proof that the filesystem provides the required locking and
+durability semantics. Do not use an unverified network filesystem. Multi-host
+deployments require a transactional shared-store adapter with equivalent
+atomic uniqueness guarantees and independent failure testing.
