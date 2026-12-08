@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Reusable GitHub App Security Profile",
+  "description": "A reusable desired-security baseline. It is not an installation, credential, identity proof, or authorization grant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profile_id", "profile_version", "status", "app_identity", "ownership", "installation_policy", "permissions", "events", "features", "verification_policy", "human_actions"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "profile_id": {"type": "string", "pattern": "^fsa\\.github-app\\.[a-z0-9][a-z0-9-]{1,63}$"},
+    "profile_version": {"type": "integer", "minimum": 1},
+    "status": {"const": "candidate"},
+    "app_identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["app_id", "slug", "display_name"],
+      "properties": {
+        "app_id": {"type": "integer", "minimum": 1},
+        "slug": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"},
+        "display_name": {"type": "string", "minLength": 1, "maxLength": 100}
+      }
+    },
+    "ownership": {
+      "type": "object", "additionalProperties": false,
+      "required": ["owner_account", "owner_type"],
+      "properties": {
+        "owner_account": {"type": "string", "minLength": 1},
+        "owner_type": {"enum": ["user", "organization"]}
+      }
+    },
+    "installation_policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["allowed_repository_classes", "repository_selection", "deny_unregistered_repositories", "require_per_installation_attestation"],
+      "properties": {
+        "allowed_repository_classes": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["fsa_managed", "registered_import"]}},
+        "repository_selection": {"const": "selected"},
+        "deny_unregistered_repositories": {"const": true},
+        "require_per_installation_attestation": {"const": true}
+      }
+    },
+    "permissions": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,63}$"},
+      "additionalProperties": {"enum": ["none", "read", "write"]}
+    },
+    "events": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"}},
+    "features": {
+      "type": "object", "additionalProperties": false,
+      "required": ["oauth", "device_flow", "webhook"],
+      "properties": {"oauth": {"const": false}, "device_flow": {"const": false}, "webhook": {"const": false}}
+    },
+    "verification_policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["require_github_metadata_readback", "require_owner_identity_check", "require_permission_diff_review", "require_webhook_endpoint_challenge", "require_private_key_presence_check", "require_signed_installation_attestation"],
+      "properties": {
+        "require_github_metadata_readback": {"const": true},
+        "require_owner_identity_check": {"const": true},
+        "require_permission_diff_review": {"const": true},
+        "require_webhook_endpoint_challenge": {"const": true},
+        "require_private_key_presence_check": {"const": true},
+        "require_signed_installation_attestation": {"const": true}
+      }
+    },
+    "human_actions": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "reason", "owner_role", "completion_evidence"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"},
+          "reason": {"type": "string", "minLength": 1},
+          "owner_role": {"enum": ["app_owner", "installation_owner", "security_reviewer"]},
+          "completion_evidence": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}
