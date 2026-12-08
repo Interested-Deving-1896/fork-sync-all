@@ -104,6 +104,28 @@ class HMACSHA256FixtureVerifier:
         return hmac.compare_digest(expected, signature_hex)
 
 
+class Ed25519SignatureVerifier:
+    """Public-key Ed25519 verifier backed by the vetted 'cryptography' package.
+
+    TrustKey.material must contain exactly the 32-byte Ed25519 public key.
+    Private keys are deliberately never loaded or handled by this verifier.
+    """
+
+    algorithm = "Ed25519"
+
+    def verify(self, key: TrustKey, message: bytes, signature_hex: str) -> bool:
+        if key.algorithm != self.algorithm or not re.fullmatch(r"[0-9a-f]{128}", signature_hex):
+            return False
+        try:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+            public_key = Ed25519PublicKey.from_public_bytes(key.material)
+            public_key.verify(bytes.fromhex(signature_hex), message)
+            return True
+        except (ImportError, ValueError, InvalidSignature):
+            return False
+
+
 class InMemoryReplayStore:
     """Thread-safe, process-local replay fixture; not durable or distributed."""
 
@@ -189,6 +211,8 @@ class TrustedReceiptVerifier:
         key = self.keyring.get(receipt.key_id)
         if key is None or key.revoked or key.key_id != receipt.key_id:
             raise VerificationDenied("unknown or revoked signing key")
+        if receipt.algorithm not in {"Ed25519", "HMAC-SHA256"}:
+            raise VerificationDenied("unsupported signing algorithm")
         if receipt.algorithm != key.algorithm or current < key.not_before or current >= key.not_after:
             raise VerificationDenied("unsupported or out-of-validity signing key")
         if not self.signature_verifier.verify(key, canonical_json(receipt.payload), receipt.signature):
