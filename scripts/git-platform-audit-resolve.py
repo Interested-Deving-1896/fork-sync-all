@@ -20,6 +20,7 @@ SENSITIVE = re.compile(r"(token|secret|password|authorization|cookie|private.?ke
 USERINFO = re.compile(r"(https?://)[^/@\s]+@", re.I)
 HOST = re.compile(r"^https://[^/]+$")
 CREDENTIAL_REF = re.compile(r"^(?:ref:[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}|secret://[A-Za-z0-9][A-Za-z0-9._/-]{0,127})$")
+SECRET_MATERIAL = re.compile(r"(?i)(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|bearer\\s+\\S+|eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
 
 
 class AuditError(ValueError):
@@ -155,7 +156,8 @@ def evaluate(snapshot: dict[str, Any], manifest: dict[str, Any]) -> dict[str, An
         raise AuditError("credential_health must be an array")
     for row in credential_rows:
         if (not isinstance(row, dict) or not isinstance(row.get("credential_ref"), str)
-            or not CREDENTIAL_REF.fullmatch(row["credential_ref"])):
+            or not CREDENTIAL_REF.fullmatch(row["credential_ref"])
+            or SECRET_MATERIAL.search(row["credential_ref"])):
             raise AuditError("credential health requires a reference in the approved non-secret reference format")
         status = row.get("status")
         if status not in ("healthy", "unhealthy", "unknown"):
