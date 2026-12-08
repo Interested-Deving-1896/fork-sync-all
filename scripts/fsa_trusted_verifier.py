@@ -192,23 +192,32 @@ class TrustedReceiptVerifier:
         if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
             raise VerificationDenied("invalid input digest")
 
-        current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        current_value = now or datetime.now(timezone.utc)
+        if current_value.tzinfo is None:
+            raise VerificationDenied("verification clock must be timezone-aware")
+        current = current_value.astimezone(timezone.utc)
         expiry = parse_time(request["expires_at"])
         if expiry <= current:
             raise VerificationDenied("decision expired")
 
-        identity = self.identity_binder.bind(request)
+        try:
+            identity = self.identity_binder.bind(request)
+        except Exception as exc:
+            raise VerificationDenied("trusted identity binding unavailable") from exc
         if (
             not isinstance(identity, IdentityEvidence)
             or identity.authenticated is not True
-            or not identity.issuer.strip()
-            or not identity.context_id.strip()
+            or not isinstance(identity.issuer, str) or not identity.issuer.strip()
+            or not isinstance(identity.context_id, str) or not identity.context_id.strip()
             or identity.principal_id != request["actor_id"]
             or identity.tenant_id != request["tenant_id"]
         ):
             raise VerificationDenied("trusted identity binding failed")
 
-        receipt = self.resolver.resolve(request["decision_ref"])
+        try:
+            receipt = self.resolver.resolve(request["decision_ref"])
+        except Exception as exc:
+            raise VerificationDenied("current #1011 decision resolution unavailable") from exc
         if not isinstance(receipt, SignedDecision):
             raise VerificationDenied("decision resolver returned no signed receipt")
         key = self.keyring.get(receipt.key_id)
@@ -216,9 +225,22 @@ class TrustedReceiptVerifier:
             raise VerificationDenied("unknown or revoked signing key")
         if receipt.algorithm not in {"Ed25519", "HMAC-SHA256"}:
             raise VerificationDenied("unsupported signing algorithm")
-        if receipt.algorithm != key.algorithm or current < key.not_before or current >= key.not_after:
+        if (
+            not isinstance(key.not_before, datetime) or not isinstance(key.not_after, datetime)
+            or key.not_before.tzinfo is None or key.not_after.tzinfo is None
+            or key.not_before >= key.not_after
+            or receipt.algorithm != key.algorithm
+            or current < key.not_before.astimezone(timezone.utc)
+            or current >= key.not_after.astimezone(timezone.utc)
+        ):
             raise VerificationDenied("unsupported or out-of-validity signing key")
-        if not self.signature_verifier.verify(key, canonical_json(receipt.payload), receipt.signature):
+        try:
+            signature_valid = self.signature_verifier.verify(
+                key, canonical_json(receipt.payload), receipt.signature
+            )
+        except Exception as exc:
+            raise VerificationDenied("signature verifier unavailable") from exc
+        if signature_valid is not True:
             raise VerificationDenied("receipt signature mismatch")
 
         claims = receipt.payload
@@ -233,7 +255,10 @@ class TrustedReceiptVerifier:
                 raise VerificationDenied(f"receipt binding mismatch: {field}")
         if not isinstance(claims.get("policy_revision"), str) or not claims["policy_revision"].strip():
             raise VerificationDenied("policy revision missing")
-        current_policy_revision = self.policy_revision_provider.current_revision()
+        try:
+            current_policy_revision = self.policy_revision_provider.current_revision()
+        except Exception as exc:
+            raise VerificationDenied("current #1011 policy revision unavailable") from exc
         if not isinstance(current_policy_revision, str) or not current_policy_revision.strip():
             raise VerificationDenied("current policy revision unavailable")
         if claims["policy_revision"] != current_policy_revision:
@@ -241,7 +266,11 @@ class TrustedReceiptVerifier:
         if parse_time(claims["expires_at"]) != expiry:
             raise VerificationDenied("receipt expiry mismatch")
 
-        if not self.replay_store.claim(request["operation_id"], expiry, current):
+        try:
+            replay_claimed = self.replay_store.claim(request["operation_id"], expiry, current)
+        except Exception as exc:
+            raise VerificationDenied("replay protection unavailable") from exc
+        if replay_claimed is not True:
             raise VerificationDenied("operation replay detected")
 
         return {
