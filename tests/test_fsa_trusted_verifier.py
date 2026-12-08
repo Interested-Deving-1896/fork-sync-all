@@ -80,7 +80,7 @@ class TrustedVerifierTests(unittest.TestCase):
         from pathlib import Path
         schema = json.loads((Path(__file__).resolve().parents[1] / "schemas" / "uaapi-route-authorization-signed-decision.schema.json").read_text())
         self.assertEqual(set(schema["required"]), {"payload", "key_id", "algorithm", "signature"})
-        self.assertEqual(schema["properties"]["algorithm"]["const"], "HMAC-SHA256")
+        self.assertEqual(set(schema["properties"]["algorithm"]["enum"]), {"Ed25519", "HMAC-SHA256"})
         self.assertIn("policy_revision", schema["properties"]["payload"]["required"])
 
     def test_exact_signed_decision_is_verified(self):
