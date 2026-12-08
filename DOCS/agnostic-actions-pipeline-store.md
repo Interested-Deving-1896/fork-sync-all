@@ -125,8 +125,8 @@ assessment, not an authorization token or provider write plan.
 ## Observed GitHub Actions run and artifact metadata
 
 A separate read-only evidence collector now records observed GitHub Actions runs
-and artifact metadata. It reuses the same provider adapter and does not download
-logs or artifact archives:
+and job/step-status and artifact metadata. It reuses the same provider adapter
+and does not download logs or artifact archives:
 
 ```bash
 PLATFORM_TOKEN="$GITHUB_READ_TOKEN" python3 scripts/automation-github-run-evidence.py \\
@@ -139,17 +139,22 @@ PLATFORM_TOKEN="$GITHUB_READ_TOKEN" python3 scripts/automation-github-run-eviden
 The versioned output schema is
 `schema/automation-github-run-evidence.schema.json`. Each run is tied to its
 repository, workflow ID/path, run ID/attempt, event, conclusion, branch and
-head SHA. Artifact metadata includes ID, name, byte size, expiry, creation
-time and provider digest where supplied. It deliberately excludes actors,
-job logs, archive download URLs and artifact contents.
+head SHA. Job metadata includes job IDs, names, status/conclusion and
+timestamps; step metadata includes only step number and status/conclusion
+(step names are deliberately omitted). Artifact metadata includes ID, name,
+byte size, expiry, creation time and provider digest where supplied. It
+deliberately excludes actors, runner identifiers, job logs, archive download
+URLs and artifact contents.
 
 The collector is GitHub Actions-specific in this first slice. It marks
-repository/run/artifact limits and inaccessible API responses as partial
-coverage. Defaults are bounded to 25 repositories, 20 runs per repository
-and 20 artifacts per run. A run conclusion is observed provider metadata, not
-an independent attestation that the run or its artifacts are trustworthy.
-GitLab, Gitea, Forgejo and Codeberg execution evidence requires separate
-provider-specific adapters and is not inferred from source-file inventory.
+repository/run/job/artifact limits and inaccessible API responses as partial
+coverage. Defaults are bounded to 25 repositories, 20 runs per repository,
+100 jobs per run and 20 artifacts per run. A run conclusion is observed
+provider metadata, not an independent attestation that the run or its
+artifacts are trustworthy. GitLab execution evidence is collected separately
+with its provider-specific pipeline/job model; Gitea, Forgejo and Codeberg
+execution evidence is not yet implemented and is not inferred from
+source-file inventory.
 
 GitLab pipelines, jobs and artifact metadata are collected separately because
 GitLab's execution model differs from GitHub Actions:
