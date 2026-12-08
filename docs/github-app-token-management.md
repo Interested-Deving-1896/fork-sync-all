@@ -4,10 +4,12 @@
 
 This engine provides two distinct but connected artifacts:
 
-1. A **reusable GitHub App security profile**: a versioned desired baseline used by FSA onboarding for FSA-managed repositories and registered imports.
+1. A **reusable GitHub App security profile**: a versioned desired baseline used by FSA onboarding for FSA-managed repositories, registered imports, and explicitly authorized UAAPI downstream repositories.
 2. A **per-installation snapshot and permission planner**: compares observed installation metadata with the desired policy and emits a deterministic dry-run plan.
 
-The profile is not an installation, credential, verified identity, or authorization grant. Every installation is independently checked and attested. An installation is eligible only for explicitly selected repositories that are already FSA-managed or registered imports; an App profile never grants access to an unregistered repository.
+The profile is not an installation, credential, verified identity, or authorization grant. Every installation is independently checked and attested. An installation is eligible only for explicitly selected repositories in one of the registered classes; an App profile never grants access to an unregistered repository.
+
+The intended topology is one FSA-managed GitHub App shared by FSA, UAAPI, FSA-managed repositories, registered imports, and the explicitly authorized UAAPI downstream repositories. This is one App identity and one credential-management implementation, not a second UAAPI-specific App. UAAPI remains the canonical provider-neutral API; FSA-API orchestrates the shared integration; FSA #1011 remains the sole privileged-operation authorization authority.
 
 The candidate profile currently identifies the user-reported Fork-Sync-All Control Plane App (App ID 6079928). This ID and its owner identity still require authenticated GitHub read-back. The candidate is deliberately marked `candidate`, not verified.
 
@@ -28,11 +30,14 @@ The reusable profile is a baseline. Higher-privilege capabilities, if ever neede
 The candidate profile is stored at `config/github-app-profile-fsa-candidate.json` and defined by `schema/github-app-profile.schema.json`.
 
 - Selected-repository installations only; no “all repositories” installation.
-- Only FSA-managed repositories and explicitly registered imports.
+- FSA-managed repositories, explicitly registered imports, and the dedicated `uaapi_downstream` class.
+- For UAAPI downstreams, the only intended targets are `OpenOS-Project-OSP/unified-agnostic-api` and `OpenOS-Project-Ecosystem-OOC/unified-agnostic-api`; each organization must independently install/authorize the same App and select only its exact UAAPI repository.
 - Read-only Metadata, Contents, Actions, Checks, and Pull requests.
 - No write permissions, webhook events, OAuth, Device Flow, or webhooks enabled.
 - Per-installation owner approval and signed attestation required.
 - Unknown, missing, stale, or inaccessible evidence is non-compliant, not a pass.
+
+The UAAPI class is an eligibility category in the desired profile, not an installation grant. It does not let the FSA account install the App into OSP or OOC, select repositories in those organizations, or bypass their organization owners. The profile does not include either downstream installation as verified or authorized.
 
 This is a conservative starting point, not a claim that these permissions are sufficient for every FSA workflow. Permission expansion requires endpoint/operation evidence and separate review.
 
@@ -47,6 +52,8 @@ The following remain explicit human gates:
 | Confirm App owner and App identity | App owner | Authenticated GitHub metadata read-back |
 | Generate/rotate private key and approve custody | App owner | Secret-manager reference and public fingerprint; never the key |
 | Approve exact repository selection for each installation | Installation owner | Installation ID, owner, selected repository IDs |
+| Authorize OSP UAAPI downstream installation | OSP installation owner | Independent App installation/authorization, exact OSP UAAPI repository selection, signed attestation |
+| Authorize OOC UAAPI downstream installation | OOC installation owner | Independent App installation/authorization, exact OOC UAAPI repository selection, signed attestation |
 | Configure and verify webhook receiver, if later required | Security reviewer | TLS, challenge and delivery evidence; secret remains outside source control |
 | Approve any permission expansion or privileged capability | App owner + security reviewer | Reviewed endpoint/operation justification and change plan |
 
@@ -75,24 +82,16 @@ python3 -m unittest discover -s tests -p 'test_github_app_*.py' -v
 
 The supplied `config/github-app-token-management-readonly.json` is an illustrative target snapshot, not a live inventory. Its installation ID is a placeholder and must be replaced with the real non-secret identifier before comparison.
 
-
 ## Per-installation attestation envelope
 
 The schema at `schema/github-app-installation-attestation.schema.json` defines a versioned, signed-evidence envelope for one concrete installation. The validator at `scripts/validate-github-app-installation-attestation.py` performs offline structural and cross-binding checks:
 
 - binds the attestation to the exact candidate profile ID, version, and canonical SHA-256 digest;
 - binds the App ID/slug and App owner to the profile;
-- requires one installation ID, an explicit selected-repository set with unique positive repository IDs, and an installation-owner approval for that account;
+- binds one installation ID, an explicit selected-repository set with unique positive repository IDs, and an installation-owner approval for that account;
 - records observed permission/event/feature state, pagination-complete authenticated metadata evidence, owner-identity evidence, permission review, and a non-secret key-custody reference/public fingerprint;
 - requires a verified receiver challenge if a webhook is observed enabled;
 - checks timezone-aware validity timestamps and a canonical signed-payload digest; and
 - accepts only an Ed25519 signature envelope shape.
 
 **Important:** this is not cryptographic signature verification. The validator deliberately reports `signature_status=not_cryptographically_verified`, `installation_verification=not_verified`, `installation_authorization=not_granted`, and `execution_enabled=false`. Signature/key validity and revocation must be checked by the separately owned FSA trusted-verifier path (#1462); current GitHub evidence and installation ownership still require independent authenticated verification. This contract does not collect GitHub data, inspect private-key material, install or modify an App, or grant #1011 mutation authority.
-
-Run the offline structural check with:
-
-```bash
-python3 scripts/validate-github-app-installation-attestation.py path/to/attestation.json
-python3 -m unittest discover -s tests -p 'test_github_app_*.py' -v
-```
