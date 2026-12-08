@@ -107,6 +107,11 @@ def test_credential_ref_rejects_secret_material_without_echoing_it():
         "-----BEGIN PRIVATE KEY-----",
         "ref:valid?token=ghp_abcdefghijklmnopqrstuvwxyz",
         "https://user:password@example.invalid/secret",
+        "ref:ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+        "secret://tokens/github_pat_abcdefghijklmnopqrstuvwxyz0123456789",
+        "ref:Bearer abcdefghijklmnopqrstuvwxyz012345",
+        "secret://jwt/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.signature",
+        "ref:-----BEGIN PRIVATE KEY-----",
     ]
     for value in secret_like_values:
         data = snapshot([row("source", "alpha"), row("source", "beta"),
