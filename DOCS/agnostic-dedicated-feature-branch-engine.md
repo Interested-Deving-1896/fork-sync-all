@@ -10,7 +10,7 @@ The CLI is plan-only. It accepts a revision-pinned request and an independently 
 python3 scripts/adfb_engine.py --request request.json --observed-base-sha <40-character-sha>
 ```
 
-The plan is blocked when the observed base SHA differs from the requested SHA or the target branch already exists. Collisions are never reused, reset, or silently renamed.
+The request accepts only a full `refs/heads/*` base ref and a conservative short branch name. Names must use the lowercase Git-safe alphabet, be at most 240 characters, and cannot contain empty/dot components, `..`, `@{`, control/space characters, forbidden Git ref characters, trailing dots, or `.lock` components. Repository owner/name, operation ID, and purpose are checked for nonblank values; identity fields are normalized by trimming surrounding whitespace. The plan is blocked when the observed base SHA differs from the requested SHA or the target branch already exists. Collisions are never reused, reset, or silently renamed.
 
 ## Authorization and provider boundaries
 
