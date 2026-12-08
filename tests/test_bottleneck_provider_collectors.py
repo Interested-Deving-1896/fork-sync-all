@@ -104,8 +104,8 @@ def test_github_collector_emits_allowlisted_provider_neutral_records():
 def test_gitlab_collector_includes_pipeline_and_jobs_and_child_coverage():
     base = "https://gitlab.test/api/v4/projects/group%2Fproject"
     pipelines_url = (base + "/pipelines?per_page=100&updated_after="
-                     "2026-12-01T00%3A00%3A00Z&updated_before="
-                     "2026-12-02T00%3A00%3A00Z&order_by=updated_at&sort=asc")
+                     "2026-12-01T00:00:00Z&updated_before="
+                     "2026-12-02T00:00:00Z&order_by=updated_at&sort=asc")
     jobs_url = base + "/pipelines/22/jobs?per_page=100"
     client = FakeClient({
         pipelines_url: ([{
