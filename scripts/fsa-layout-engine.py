@@ -26,6 +26,12 @@ def load_manifest(path: Path) -> dict:
         raise ValueError("layout manifest must be a YAML mapping")
     if data.get("schema_version") != "1.0":
         raise ValueError("unsupported or missing schema_version (expected 1.0)")
+    vendor = data.get("vendor_identity")
+    expected_relationships = {"fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer"}
+    if not isinstance(vendor, dict) or vendor.get("vendor_id") != "fsa.vendor.fork-sync-all" or vendor.get("vendor_version") != "1.0.0" or vendor.get("permanent") is not True or vendor.get("authority") != "Interested-Deving-1896/fork-sync-all":
+        raise ValueError("canonical permanent FSA vendor identity is missing or mismatched")
+    if set(vendor.get("relationship_types", [])) != expected_relationships or vendor.get("semantics") != "identity-and-provenance-only":
+        raise ValueError("FSA vendor relationship classes or semantics are invalid")
     if not isinstance(data.get("components"), list) or not data["components"]:
         raise ValueError("layout manifest must define a non-empty components list")
     seen = set()
@@ -67,6 +73,7 @@ def inspect_layout(root: Path, manifest: dict, role: str) -> dict:
             warnings.append(f"optional component absent: {item['path']}")
     return {
         "layout_id": manifest.get("layout_id"),
+        "vendor_identity": manifest["vendor_identity"],
         "layout_version": manifest.get("layout_version"),
         "schema_version": manifest["schema_version"],
         "role": role,
