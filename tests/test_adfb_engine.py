@@ -171,6 +171,47 @@ class ADFBTests(unittest.TestCase):
                                        decision={"verified": True, "expected": expected})
         self.assertEqual("verification_failed", result["status"])
 
+    def test_base_change_at_writer_boundary_blocks_create(self):
+        class ChangingBase(FakeProvider):
+            def __init__(self):
+                super().__init__({"refs/heads/main": SHA})
+                self.base_reads = 0
+
+            def read_ref(self, repository, ref):
+                if ref == "refs/heads/main":
+                    self.base_reads += 1
+                    return SHA if self.base_reads == 1 else OTHER
+                return super().read_ref(repository, ref)
+
+        provider = ChangingBase()
+        result = MODULE.execute_create(request(), adapter=provider,
+                                       authorization=AllowExactDecision(),
+                                       decision={"verified": True})
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual(0, provider.create_calls)
+        self.assertIn("changed before", result["reasons"][0])
+
+    def test_target_created_at_writer_boundary_blocks_create(self):
+        class AppearingTarget(FakeProvider):
+            def __init__(self):
+                super().__init__({"refs/heads/main": SHA})
+                self.target_reads = 0
+
+            def read_ref(self, repository, ref):
+                if ref.startswith("refs/heads/fsa/"):
+                    self.target_reads += 1
+                    if self.target_reads == 2:
+                        return OTHER
+                return super().read_ref(repository, ref)
+
+        provider = AppearingTarget()
+        result = MODULE.execute_create(request(), adapter=provider,
+                                       authorization=AllowExactDecision(),
+                                       decision={"verified": True})
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual(0, provider.create_calls)
+        self.assertIn("appeared before", result["reasons"][0])
+
     def test_execution_prohibitions_are_explicit(self):
         plan = MODULE.build_plan(request(), observed_base_sha=SHA)
         self.assertIn("merge", plan["prohibited"])
