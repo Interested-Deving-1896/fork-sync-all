@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Adversarial offline tests for the FSA #1011 trusted receipt verifier."""
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+import unittest
+
+from scripts.fsa_trusted_verifier import (
+    HMACSHA256FixtureVerifier, IdentityEvidence, InMemoryReplayStore,
+    SignedDecision, TrustKey, TrustedReceiptVerifier, VerificationDenied,
+    canonical_json,
+)
+
+
+class Resolver:
+    def __init__(self, receipt):
+        self.receipt = receipt
+    def resolve(self, decision_ref):
+        return self.receipt
+
+
+class Binder:
+    def __init__(self, evidence=None):
+        self.evidence = evidence or IdentityEvidence(
+            "fixture-actor", "fixture-tenant", True, "fixture-issuer", "fixture-context"
+        )
+    def bind(self, request):
+        return self.evidence
+
+
+class TrustedVerifierTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime.now(timezone.utc)
+        self.expiry = (self.now + timedelta(minutes=5)).isoformat()
+        self.key = TrustKey(
+            "fixture-key-1", "HMAC-SHA256", b"offline-only-fixture-key",
+            self.now - timedelta(days=1), self.now + timedelta(days=1),
+        )
+        self.request = {
+            "schema_version": "1.0.0", "actor_id": "fixture-actor",
+            "tenant_id": "fixture-tenant", "scope": "fixture:write",
+            "route": "/api/test/write", "method": "POST",
+            "target": "fixture://resource/1", "mutation_class": "resource.write",
+            "credential_class": "none",
+            "input_digest": "sha256:" + hashlib.sha256(b'{"value":1}').hexdigest(),
+            "preconditions": {"version": "v1"}, "expires_at": self.expiry,
+            "operation_id": "fixture-operation-1", "decision_ref": "fixture-decision-1",
+        }
+        self.claims = {
+            **self.request, "authority_issue": 1011, "authorized": True,
+            "policy_revision": "fixture-policy-r1",
+        }
+        self.verifier = self.build()
+
+    def signed_receipt(self, claims=None, key=None):
+        key = key or self.key
+        payload = claims or self.claims
+        signature = hmac.new(key.material, canonical_json(payload), hashlib.sha256).hexdigest()
+        return SignedDecision(payload, key.key_id, key.algorithm, signature)
+
+    def build(self, receipt=None, evidence=None, key=None, replay=None):
+        receipt = receipt or self.signed_receipt()
+        key = key or self.key
+        return TrustedReceiptVerifier(
+            keyring={key.key_id: key}, signature_verifier=HMACSHA256FixtureVerifier(),
+            resolver=Resolver(receipt), identity_binder=Binder(evidence),
+            replay_store=replay or InMemoryReplayStore(),
+        )
+
+    def test_exact_signed_decision_is_verified(self):
+        result = self.verifier.verify(self.request, self.now)
+        self.assertIs(result["authorized"], True)
+        self.assertEqual(result["authority_issue"], 1011)
+        self.assertEqual(result["operation_id"], self.request["operation_id"])
+
+    def test_tampered_signature_is_denied(self):
+        receipt = self.signed_receipt()
+        bad = SignedDecision(receipt.payload, receipt.key_id, receipt.algorithm, "00" * 32)
+        with self.assertRaisesRegex(VerificationDenied, "signature mismatch"):
+            self.build(receipt=bad).verify(self.request, self.now)
+
+    def test_unknown_or_revoked_key_is_denied(self):
+        revoked = TrustKey(self.key.key_id, self.key.algorithm, self.key.material,
+                           self.key.not_before, self.key.not_after, revoked=True)
+        with self.assertRaisesRegex(VerificationDenied, "unknown or revoked"):
+            self.build(key=revoked).verify(self.request, self.now)
+
+    def test_wrong_authority_is_denied(self):
+        claims = dict(self.claims, authority_issue=34)
+        with self.assertRaisesRegex(VerificationDenied, "authority"):
+            self.build(receipt=self.signed_receipt(claims)).verify(self.request, self.now)
+
+    def test_target_or_mutation_drift_is_denied(self):
+        claims = dict(self.claims, target="other-target")
+        with self.assertRaisesRegex(VerificationDenied, "target"):
+            self.build(receipt=self.signed_receipt(claims)).verify(self.request, self.now)
+
+    def test_input_digest_drift_is_denied(self):
+        claims = dict(self.claims, input_digest="sha256:" + "a" * 64)
+        with self.assertRaisesRegex(VerificationDenied, "input_digest"):
+            self.build(receipt=self.signed_receipt(claims)).verify(self.request, self.now)
+
+    def test_expired_receipt_is_denied(self):
+        request = dict(self.request, expires_at="2000-01-01T00:00:00Z")
+        with self.assertRaisesRegex(VerificationDenied, "expired"):
+            self.verifier.verify(request, self.now)
+
+    def test_untrusted_or_substituted_identity_is_denied(self):
+        evidence = IdentityEvidence("different-actor", "fixture-tenant", True, "issuer", "ctx")
+        with self.assertRaisesRegex(VerificationDenied, "identity"):
+            self.build(evidence=evidence).verify(self.request, self.now)
+
+    def test_unauthenticated_identity_is_denied(self):
+        evidence = IdentityEvidence("fixture-actor", "fixture-tenant", False, "issuer", "ctx")
+        with self.assertRaisesRegex(VerificationDenied, "identity"):
+            self.build(evidence=evidence).verify(self.request, self.now)
+
+    def test_replay_is_denied(self):
+        replay = InMemoryReplayStore()
+        verifier = self.build(replay=replay)
+        verifier.verify(self.request, self.now)
+        with self.assertRaisesRegex(VerificationDenied, "replay"):
+            verifier.verify(self.request, self.now)
+
+    def test_missing_policy_revision_is_denied(self):
+        claims = dict(self.claims, policy_revision="")
+        with self.assertRaisesRegex(VerificationDenied, "policy revision"):
+            self.build(receipt=self.signed_receipt(claims)).verify(self.request, self.now)
+
+    def test_writer_is_not_reached_when_verification_fails(self):
+        writes = []
+        try:
+            self.build(evidence=IdentityEvidence("wrong", "fixture-tenant", True, "i", "c")).verify(
+                self.request, self.now
+            )
+            writes.append("should-not-run")
+        except VerificationDenied:
+            pass
+        self.assertEqual(writes, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
