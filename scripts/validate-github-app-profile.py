@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-PROFILE_ID = re.compile(r"^fsa\\.github-app\\.[a-z0-9][a-z0-9-]{1,63}$")
+PROFILE_ID = re.compile(r"^fsa\.github-app\.[a-z0-9][a-z0-9-]{1,63}$")
 ALLOWED_CLASSES = {"fsa_managed", "registered_import"}
 REQUIRED_READ_PERMISSIONS = {"metadata": "read", "contents": "read", "actions": "read", "checks": "read", "pull_requests": "read"}
 REQUIRED_VERIFICATION = {
