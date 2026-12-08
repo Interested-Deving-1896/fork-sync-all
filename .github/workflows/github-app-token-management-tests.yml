@@ -5,18 +5,26 @@ on:
     branches: [main]
     paths:
       - 'scripts/github-app-token-management.py'
+      - 'scripts/validate-github-app-profile.py'
       - 'schema/github-app-token-management.schema.json'
+      - 'schema/github-app-profile.schema.json'
       - 'config/github-app-token-management-readonly.json'
+      - 'config/github-app-profile-fsa-candidate.json'
       - 'tests/test_github_app_token_management.py'
+      - 'tests/test_github_app_profile.py'
       - 'docs/github-app-token-management.md'
       - '.github/workflows/github-app-token-management-tests.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/github-app-token-management.py'
+      - 'scripts/validate-github-app-profile.py'
       - 'schema/github-app-token-management.schema.json'
+      - 'schema/github-app-profile.schema.json'
       - 'config/github-app-token-management-readonly.json'
+      - 'config/github-app-profile-fsa-candidate.json'
       - 'tests/test_github_app_token_management.py'
+      - 'tests/test_github_app_profile.py'
       - 'docs/github-app-token-management.md'
       - '.github/workflows/github-app-token-management-tests.yml'
 
@@ -25,11 +33,11 @@ permissions:
 
 jobs:
   focused-tests:
-    name: GitHub App Token Manager Unit Tests
+    name: GitHub App Profile and Token Manager Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
 
       - name: Run focused tests (Python standard library only)
-        run: python3 -m unittest discover -s tests -p 'test_github_app_token_management.py' -v
+        run: python3 -m unittest discover -s tests -p 'test_github_app_*.py' -v
