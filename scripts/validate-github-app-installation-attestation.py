@@ -101,7 +101,7 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
     if not isinstance(permissions, dict) or not permissions:
         raise AttestationError("observed permissions are required")
     for name, level in permissions.items():
-        if not isinstance(name, str) or level not in {"none", "read", "write"}:
+        if not isinstance(name, str) or not isinstance(level, str) or level not in {"none", "read", "write"}:
             raise AttestationError("observed permission level is invalid")
     features = _object(state.get("features"), "observed_state.features")
     if any(not isinstance(features.get(k), bool) for k in ("oauth", "device_flow", "webhook")) or set(features) != {"oauth", "device_flow", "webhook"}:
