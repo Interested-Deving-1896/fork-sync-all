@@ -65,6 +65,14 @@ class ProgressAuditTests(unittest.TestCase):
         report = progress_audit.evaluate(data)
         self.assertFalse(report["tiers"][0]["ready"])
 
+    def test_empty_expected_inventory_blocks_audit(self):
+        data = bundle()
+        data["coverage"]["expected_stages"] = []
+        data["coverage"]["observed_stages"] = []
+        report = progress_audit.evaluate(data)
+        self.assertFalse(report["tiers"][0]["ready"])
+        self.assertTrue(any("expected inventory is empty" in x for x in report["tiers"][0]["blockers"]))
+
     def test_stale_evidence_blocks_audit(self):
         data = bundle()
         data["evidence"][0]["observed_at"] = "2026-12-06T00:00:00Z"
