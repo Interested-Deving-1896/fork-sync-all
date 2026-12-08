@@ -81,6 +81,36 @@ class GitHubRunEvidenceTests(unittest.TestCase):
     @patch.object(MODULE.PROVIDER, "project_coordinates", return_value=["sample/repo"])
     @patch.object(MODULE.PROVIDER, "verify_namespace")
     @patch.object(MODULE.PROVIDER, "get_json")
+    def test_job_api_failure_is_explicit(self, get_json, _verify, _projects):
+        get_json.side_effect = [
+            {"workflow_runs": [{"id": 10}]},
+            MODULE.PROVIDER.ProviderError("job metadata denied"),
+            {"artifacts": []},
+        ]
+        result = MODULE.inventory("sample")
+        run = result["repositories"][0]["runs"][0]
+        self.assertFalse(run["job_coverage"]["complete"])
+        self.assertIn("denied", run["job_coverage"]["error"])
+        self.assertEqual(result["coverage"], "partial")
+
+    @patch.object(MODULE.PROVIDER, "project_coordinates", return_value=["sample/repo"])
+    @patch.object(MODULE.PROVIDER, "verify_namespace")
+    @patch.object(MODULE.PROVIDER, "get_json")
+    def test_job_limit_is_reported_as_partial(self, get_json, _verify, _projects):
+        get_json.side_effect = [
+            {"workflow_runs": [{"id": 10}]},
+            {"jobs": [{"id": 1}, {"id": 2}]},
+            {"artifacts": []},
+        ]
+        result = MODULE.inventory("sample", max_jobs_per_run=1)
+        run = result["repositories"][0]["runs"][0]
+        self.assertEqual(len(run["jobs"]), 1)
+        self.assertTrue(run["job_coverage"]["limit_reached"])
+        self.assertEqual(result["coverage"], "partial")
+
+    @patch.object(MODULE.PROVIDER, "project_coordinates", return_value=["sample/repo"])
+    @patch.object(MODULE.PROVIDER, "verify_namespace")
+    @patch.object(MODULE.PROVIDER, "get_json")
     def test_run_limit_is_reported_as_partial(self, get_json, _verify, _projects):
         get_json.return_value = {"workflow_runs": [{"id": i} for i in range(3)]}
         result = MODULE.inventory("sample", max_runs_per_project=2)
