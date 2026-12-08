@@ -24,7 +24,8 @@ def fixture():
             "profile_sha256": module._canonical_digest(profile)
         },
         "app_identity": {"app_id": 6079928, "slug": "fork-sync-all-control-plane"},
-        "vendor_binding": profile["vendor_binding"],\n        "app_owner": {"account": "Interested-Deving-1896", "account_type": "user"},
+        "vendor_binding": profile["vendor_binding"],
+        "app_owner": {"account": "Interested-Deving-1896", "account_type": "user"},
         "installation": {
             "installation_id": 123456,
             "account": "example-org",
@@ -75,7 +76,28 @@ class InstallationAttestationTests(unittest.TestCase):
         with self.assertRaisesRegex(module.AttestationError, "App identity mismatch"):
             module.validate(attestation, profile, now)
 
-    def test_rejects_vendor_identity_substitution(self):\n        profile, attestation, now = fixture()\n        attestation["signed_payload"]["vendor_binding"]["vendor_id"] = "other.vendor"\n        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])\n        with self.assertRaisesRegex(module.AttestationError, "vendor identity binding mismatch"):\n            module.validate(attestation, profile, now)\n\n    def test_rejects_missing_repository_relationship_provenance(self):\n        profile, attestation, now = fixture()\n        attestation["signed_payload"]["installation"]["repository_relationships"][0]["provenance_ref"] = ""\n        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])\n        with self.assertRaisesRegex(module.AttestationError, "canonical_source and provenance_ref"):\n            module.validate(attestation, profile, now)\n\n    def test_rejects_relationship_class_not_in_profile(self):\n        profile, attestation, now = fixture()\n        attestation["signed_payload"]["installation"]["repository_relationships"][0]["relationship_class"] = "personal"\n        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])\n        with self.assertRaisesRegex(module.AttestationError, "not admitted"):\n            module.validate(attestation, profile, now)\n\n    def test_rejects_duplicate_repository_ids(self):
+    def test_rejects_vendor_identity_substitution(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["vendor_binding"]["vendor_id"] = "other.vendor"
+        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])
+        with self.assertRaisesRegex(module.AttestationError, "vendor identity binding mismatch"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_missing_repository_relationship_provenance(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["installation"]["repository_relationships"][0]["provenance_ref"] = ""
+        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])
+        with self.assertRaisesRegex(module.AttestationError, "canonical_source and provenance_ref"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_relationship_class_not_in_profile(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["installation"]["repository_relationships"][0]["relationship_class"] = "personal"
+        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])
+        with self.assertRaisesRegex(module.AttestationError, "not admitted"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_duplicate_repository_ids(self):
         profile, attestation, now = fixture()
         attestation["signed_payload"]["installation"]["repository_ids"] = [101, 101]
         attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])
