@@ -17,6 +17,7 @@ The request accepts only a full `refs/heads/*` base ref and a conservative short
 - #1011 remains the sole authorization authority.
 - The execution interface requires an injected verifier to validate a fresh decision bound to operation ID, provider, canonical repository, base ref/SHA, target ref, and mutation class `git.branch.create`.
 - The provider adapter is injected through the existing Git Reference Management boundary; this slice does not ship a live GitHub/GitLab adapter or a second Git transport.
+- Immediately before authorization verification and create, the engine re-reads the exact base ref and target ref. A moved base or newly appeared target blocks the write; this narrows the observation-to-write race but does not replace provider-side atomic create semantics.
 - Provider acceptance is not success: the exact target ref is read back and compared with the requested SHA.
 - A timeout is reconciled by one read-back. The engine never blindly retries.
 - This slice does not implement live provider authorization resolution, live provider writes, workflow dispatch, commit pushes, merge, delete, force-update, settings changes, or mirror propagation.
