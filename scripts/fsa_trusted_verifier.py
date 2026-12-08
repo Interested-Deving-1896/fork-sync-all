@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Offline-first FSA #1011 receipt verification contracts.
+
+This module is a verifier core, not an authorization decision point. It accepts
+only a receipt resolved by an injected DecisionResolver and binds it to trusted
+identity evidence supplied by an injected IdentityBinder. No provider/network,
+credential lookup, key custody, persistence, or grant-issuance code lives here.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
+import re
+import threading
+from typing import Any, Mapping, Protocol
+
+
+class VerificationDenied(ValueError):
+    """A receipt or its bindings cannot be independently verified."""
+
+
+def canonical_json(value: Any) -> bytes:
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")
+
+
+def parse_time(value: str) -> datetime:
+    if not isinstance(value, str) or not value:
+        raise VerificationDenied("timestamp missing")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise VerificationDenied("timestamp malformed") from exc
+    if parsed.tzinfo is None:
+        raise VerificationDenied("timestamp must include timezone")
+    return parsed.astimezone(timezone.utc)
+
+
+@dataclass(frozen=True)
+class SignedDecision:
+    payload: Mapping[str, Any]
+    key_id: str
+    algorithm: str
+    signature: str
+
+
+@dataclass(frozen=True)
+class TrustKey:
+    key_id: str
+    algorithm: str
+    material: bytes
+    not_before: datetime
+    not_after: datetime
+    revoked: bool = False
+
+
+@dataclass(frozen=True)
+class IdentityEvidence:
+    principal_id: str
+    tenant_id: str
+    authenticated: bool
+    issuer: str
+    context_id: str
+
+
+class DecisionResolver(Protocol):
+    def resolve(self, decision_ref: str) -> SignedDecision:
+        """Resolve an opaque reference to a current #1011 decision receipt."""
+
+
+class IdentityBinder(Protocol):
+    def bind(self, request: Mapping[str, Any]) -> IdentityEvidence:
+        """Return independently authenticated identity evidence, never headers."""
+
+
+class SignatureVerifier(Protocol):
+    def verify(self, key: TrustKey, message: bytes, signature_hex: str) -> bool:
+        """Verify receipt integrity using the algorithm named by the receipt."""
+
+
+class ReplayStore(Protocol):
+    def claim(self, operation_id: str, expires_at: datetime, now: datetime) -> bool:
+        """Atomically claim a one-time operation ID; False means already used."""
+
+
+class HMACSHA256FixtureVerifier:
+    """Symmetric fixture verifier; not a production public-key signature scheme."""
+
+    algorithm = "HMAC-SHA256"
+
+    def verify(self, key: TrustKey, message: bytes, signature_hex: str) -> bool:
+        if key.algorithm != self.algorithm:
+            return False
+        expected = hmac.new(key.material, message, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(expected, signature_hex)
+
+
+class InMemoryReplayStore:
+    """Thread-safe, process-local replay fixture; not durable or distributed."""
+
+    def __init__(self) -> None:
+        self._seen: dict[str, datetime] = {}
+        self._lock = threading.Lock()
+
+    def claim(self, operation_id: str, expires_at: datetime, now: datetime) -> bool:
+        with self._lock:
+            self._seen = {key: expiry for key, expiry in self._seen.items() if expiry > now}
+            if operation_id in self._seen:
+                return False
+            self._seen[operation_id] = expires_at
+            return True
+
+
+class TrustedReceiptVerifier:
+    """Validate a resolved #1011 receipt against exact request and identity."""
+
+    REQUIRED_REQUEST_FIELDS = (
+        "schema_version", "actor_id", "tenant_id", "scope", "route", "method",
+        "target", "mutation_class", "credential_class", "input_digest",
+        "preconditions", "expires_at", "operation_id", "decision_ref",
+    )
+    CLAIM_BINDINGS = (
+        "actor_id", "tenant_id", "scope", "route", "method", "target",
+        "mutation_class", "credential_class", "input_digest", "preconditions", "expires_at",
+        "operation_id", "decision_ref",
+    )
+
+    def __init__(
+        self,
+        *,
+        keyring: Mapping[str, TrustKey],
+        signature_verifier: SignatureVerifier,
+        resolver: DecisionResolver,
+        identity_binder: IdentityBinder,
+        replay_store: ReplayStore,
+    ) -> None:
+        self.keyring = keyring
+        self.signature_verifier = signature_verifier
+        self.resolver = resolver
+        self.identity_binder = identity_binder
+        self.replay_store = replay_store
+
+    def verify(self, request: Mapping[str, Any], now: datetime | None = None) -> dict[str, Any]:
+        if not isinstance(request, Mapping):
+            raise VerificationDenied("request must be an object")
+        if any(not isinstance(request.get(field), str) or not request[field].strip()
+               for field in self.REQUIRED_REQUEST_FIELDS if field != "preconditions"):
+            raise VerificationDenied("required request binding missing")
+        if request.get("schema_version") != "1.0.0":
+            raise VerificationDenied("unsupported request schema")
+        if request.get("method") not in {"POST", "PUT", "DELETE"}:
+            raise VerificationDenied("unsupported mutation method")
+        if not isinstance(request.get("preconditions"), Mapping):
+            raise VerificationDenied("preconditions must be an object")
+        digest = request.get("input_digest", "")
+        if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise VerificationDenied("invalid input digest")
+
+        current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        expiry = parse_time(request["expires_at"])
+        if expiry <= current:
+            raise VerificationDenied("decision expired")
+
+        identity = self.identity_binder.bind(request)
+        if (
+            not isinstance(identity, IdentityEvidence)
+            or identity.authenticated is not True
+            or not identity.issuer.strip()
+            or not identity.context_id.strip()
+            or identity.principal_id != request["actor_id"]
+            or identity.tenant_id != request["tenant_id"]
+        ):
+            raise VerificationDenied("trusted identity binding failed")
+
+        receipt = self.resolver.resolve(request["decision_ref"])
+        if not isinstance(receipt, SignedDecision):
+            raise VerificationDenied("decision resolver returned no signed receipt")
+        key = self.keyring.get(receipt.key_id)
+        if key is None or key.revoked or key.key_id != receipt.key_id:
+            raise VerificationDenied("unknown or revoked signing key")
+        if receipt.algorithm != key.algorithm or current < key.not_before or current >= key.not_after:
+            raise VerificationDenied("unsupported or out-of-validity signing key")
+        if not self.signature_verifier.verify(key, canonical_json(receipt.payload), receipt.signature):
+            raise VerificationDenied("receipt signature mismatch")
+
+        claims = receipt.payload
+        if claims.get("schema_version") != "1.0.0":
+            raise VerificationDenied("unsupported receipt schema")
+        if type(claims.get("authority_issue")) is not int or claims["authority_issue"] != 1011:
+            raise VerificationDenied("receipt authority is not FSA #1011")
+        if type(claims.get("authorized")) is not bool or claims["authorized"] is not True:
+            raise VerificationDenied("receipt is not an explicit authorization")
+        for field in self.CLAIM_BINDINGS:
+            if claims.get(field) != request.get(field):
+                raise VerificationDenied(f"receipt binding mismatch: {field}")
+        if not isinstance(claims.get("policy_revision"), str) or not claims["policy_revision"].strip():
+            raise VerificationDenied("policy revision missing")
+        if parse_time(claims["expires_at"]) != expiry:
+            raise VerificationDenied("receipt expiry mismatch")
+
+        if not self.replay_store.claim(request["operation_id"], expiry, current):
+            raise VerificationDenied("operation replay detected")
+
+        return {
+            "schema_version": "1.0.0",
+            "authority_issue": 1011,
+            "authorized": True,
+            "decision_ref": request["decision_ref"],
+            "operation_id": request["operation_id"],
+            "input_digest": digest,
+            "expires_at": request["expires_at"],
+            "policy_revision": claims["policy_revision"],
+            "identity_issuer": identity.issuer,
+            "identity_context_id": identity.context_id,
+        }
