@@ -57,6 +57,7 @@
 #     .github/workflows/publish.yml        lkm PyPI publish
 #     .github/workflows/build-arm64.yml    xanmod-unified-kernel-specific
 #     .github/workflows/ci.yml             project-specific C/cmake/kernel CI
+#     .github/workflows/import-namespaced-ref.yml  FSA-only gated upstream importer
 #
 #   Project-specific style configs:
 #     .clang-format                 C/kernel style — wrong for shell/Python/YAML repos

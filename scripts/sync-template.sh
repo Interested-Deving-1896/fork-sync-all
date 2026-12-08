@@ -237,6 +237,8 @@ EXCLUDED_PATHS=(
   # Never propagate project-specific C/cmake/kernel CI — consumers have their
   # own ci.yml or ci.yaml that reflects their actual build system.
   ".github/workflows/ci.yml"
+  # FSA-only: gated namespaced upstream import must never be copied to consumers.
+  ".github/workflows/import-namespaced-ref.yml"
   # Never propagate project-specific code style configs — these are tuned for
   # C/kernel code and are wrong for shell/Python/YAML repos.
   ".clang-format"

@@ -1,0 +1,95 @@
+name: Import Namespaced Upstream Ref
+
+on:
+  push:
+    paths:
+      - scripts/namespaced_import.py
+      - scripts/tests/test_namespaced_import.py
+      - .github/workflows/import-namespaced-ref.yml
+  pull_request:
+    paths:
+      - scripts/namespaced_import.py
+      - scripts/tests/test_namespaced_import.py
+      - .github/workflows/import-namespaced-ref.yml
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "HTTPS GitHub source repository"
+        required: true
+        default: "https://github.com/Interested-Deving-1896/reactos"
+        type: string
+      source_branch:
+        description: "Exact source branch to import"
+        required: true
+        default: "master"
+        type: string
+      target_repo:
+        description: "Existing GitHub target repository (owner/name)"
+        required: true
+        default: "Interested-Deving-1896/ntlinux"
+        type: string
+      target_branch:
+        description: "New namespaced target branch"
+        required: true
+        default: "reactos-upstream/main"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: namespaced-import-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  contract-tests:
+    name: Offline namespaced-import safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Run offline contract tests
+        run: python3 -m unittest scripts.tests.test_namespaced_import -v
+
+  policy-gate:
+    name: Verify explicit enablement and import contract
+    needs: contract-tests
+    if: github.event_name == 'workflow_dispatch' && vars.FSA_NAMESPACED_IMPORTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Confirm this is the approved ReactOS import tuple
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          TARGET_REPO: ${{ inputs.target_repo }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          test "$SOURCE_URL" = "https://github.com/Interested-Deving-1896/reactos"
+          test "$SOURCE_BRANCH" = "master"
+          test "$TARGET_REPO" = "Interested-Deving-1896/ntlinux"
+          test "$TARGET_BRANCH" = "reactos-upstream/main"
+
+  import:
+    needs: policy-gate
+    if: github.event_name == 'workflow_dispatch' && vars.FSA_NAMESPACED_IMPORTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Import one branch without changing existing refs
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          TARGET_REPO: ${{ inputs.target_repo }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          python3 scripts/namespaced_import.py \
+            --source-url "$SOURCE_URL" \
+            --source-branch "$SOURCE_BRANCH" \
+            --target-repo "$TARGET_REPO" \
+            --target-branch "$TARGET_BRANCH"
