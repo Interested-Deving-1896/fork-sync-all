@@ -68,7 +68,7 @@ def classify_change(c: Any) -> dict[str,Any]:
     if c["classification"]=="security_sensitive" and c.get("security_review")!="approved": reasons.append("restricted security review not approved")
     if c["classification"]=="overlay_specific": reasons.append("overlay-specific change cannot be promoted to base")
     if c["classification"] in GENERALIZABLE and c.get("generalizable") is not True: reasons.append("generalizability not explicitly established")
-    if c.get("lineage") is not None and not _strings(c["lineage"]): reasons.append("lineage must be an array of stable change IDs")
+    if "lineage" in c and not _strings(c["lineage"]): reasons.append("lineage must be an array of stable change IDs")
     return {"change_id":c["change_id"],"classification":c["classification"],"eligible_for_base_promotion":not reasons and c["classification"] in GENERALIZABLE,"reasons":reasons}
 
 def _excluded(path: str, patterns: list[str]) -> bool:
@@ -98,7 +98,7 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
             if not targets: raise ContractError("target overlay is not enabled: "+target_overlay)
         for o in targets:
             reasons=[]
-            if change.get("lineage") is not None and not _strings(change.get("lineage")): reasons.append("lineage is malformed")
+            if "lineage" in change and not _strings(change.get("lineage")): reasons.append("lineage is malformed")
             if change["classification"]=="overlay_specific": reasons.append("overlay-specific change cannot be fanned out")
             if o["id"]==change["origin_overlay"]: reasons.append("origin overlay is not its own fan-out target")
             if change.get("provenance_verified") is not True: reasons.append("provenance missing or unverified")
