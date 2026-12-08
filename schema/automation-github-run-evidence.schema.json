@@ -13,7 +13,7 @@
     "scope": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository_count_discovered", "repository_count_selected", "repository_limit", "project_offset", "run_limit_per_repository", "artifact_limit_per_run", "page_size"],
+      "required": ["repository_count_discovered", "repository_count_selected", "repository_limit", "project_offset", "run_limit_per_repository", "artifact_limit_per_run", "job_limit_per_run", "page_size"],
       "properties": {
         "repository_count_discovered": {"type": "integer", "minimum": 0},
         "repository_count_selected": {"type": "integer", "minimum": 0},
@@ -21,6 +21,7 @@
         "project_offset": {"type": "integer", "minimum": 0},
         "run_limit_per_repository": {"type": "integer", "minimum": 1},
         "artifact_limit_per_run": {"type": "integer", "minimum": 1},
+        "job_limit_per_run": {"type": "integer", "minimum": 1},
         "page_size": {"const": 100}
       }
     },
@@ -38,7 +39,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "workflow_id", "run_number", "run_attempt", "name", "path", "event", "status", "conclusion", "head_branch", "head_sha", "created_at", "updated_at", "run_started_at", "html_url", "artifacts", "artifact_coverage"],
+              "required": ["id", "workflow_id", "run_number", "run_attempt", "name", "path", "event", "status", "conclusion", "head_branch", "head_sha", "created_at", "updated_at", "run_started_at", "html_url", "jobs", "job_coverage", "artifacts", "artifact_coverage"],
               "properties": {
                 "id": {"type": "integer", "minimum": 0},
                 "workflow_id": {"type": ["integer", "null"]},
@@ -55,6 +56,45 @@
                 "updated_at": {"type": ["string", "null"]},
                 "run_started_at": {"type": ["string", "null"]},
                 "html_url": {"type": ["string", "null"]},
+                "jobs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "name", "status", "conclusion", "started_at", "completed_at", "steps"],
+                    "properties": {
+                      "id": {"type": "integer", "minimum": 0},
+                      "name": {"type": ["string", "null"]},
+                      "status": {"type": ["string", "null"]},
+                      "conclusion": {"type": ["string", "null"]},
+                      "started_at": {"type": ["string", "null"]},
+                      "completed_at": {"type": ["string", "null"]},
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["number", "status", "conclusion"],
+                          "properties": {
+                            "number": {"type": ["integer", "null"], "minimum": 0},
+                            "status": {"type": ["string", "null"]},
+                            "conclusion": {"type": ["string", "null"]}
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "job_coverage": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["complete", "limit_reached", "error"],
+                  "properties": {
+                    "complete": {"type": "boolean"},
+                    "limit_reached": {"type": "boolean"},
+                    "error": {"type": ["string", "null"]}
+                  }
+                },
                 "artifacts": {
                   "type": "array",
                   "items": {
