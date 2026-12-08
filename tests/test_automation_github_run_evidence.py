@@ -26,6 +26,12 @@ class GitHubRunEvidenceTests(unittest.TestCase):
                 "html_url": "https://github.com/sample/repo/actions/runs/10",
                 "actor": {"login": "must-not-be-exported"},
             }]},
+            {"jobs": [{
+                "id": 30, "name": "test", "status": "completed", "conclusion": "success",
+                "started_at": "2026-12-01T00:00:20Z", "completed_at": "2026-12-01T00:00:50Z",
+                "steps": [{"number": 1, "name": "Sensitive-looking dynamic value", "status": "completed", "conclusion": "success"}],
+                "runner_name": "must-not-be-exported",
+            }]},
             {"artifacts": [{
                 "id": 20, "name": "test-results", "size_in_bytes": 1024,
                 "expired": False, "created_at": "2026-12-01T00:01:00Z",
@@ -38,6 +44,11 @@ class GitHubRunEvidenceTests(unittest.TestCase):
         self.assertEqual(run["id"], 10)
         self.assertEqual(run["conclusion"], "success")
         self.assertEqual(run["artifacts"][0]["id"], 20)
+        self.assertEqual(run["jobs"][0]["id"], 30)
+        self.assertEqual(run["jobs"][0]["steps"][0]["conclusion"], "success")
+        self.assertNotIn("Sensitive-looking dynamic value", json.dumps(run))
+        self.assertNotIn("must-not-be-exported", json.dumps(result))
+        self.assertTrue(run["job_coverage"]["complete"])
         self.assertFalse(result["safety"]["artifact_archives_downloaded"])
         self.assertFalse(result["safety"]["provider_writes"])
         self.assertNotIn("must-not-be-exported", json.dumps(result))
@@ -58,6 +69,7 @@ class GitHubRunEvidenceTests(unittest.TestCase):
     def test_artifact_api_failure_is_explicit(self, get_json, _verify, _projects):
         get_json.side_effect = [
             {"workflow_runs": [{"id": 10, "head_sha": "a" * 40}]},
+            {"jobs": []},
             MODULE.PROVIDER.ProviderError("artifact metadata denied"),
         ]
         result = MODULE.inventory("sample")
@@ -82,6 +94,7 @@ class GitHubRunEvidenceTests(unittest.TestCase):
     def test_malformed_artifact_collection_is_partial(self, get_json, _verify, _projects):
         get_json.side_effect = [
             {"workflow_runs": [{"id": 10}]},
+            {"jobs": []},
             {"artifacts": [{"id": 1}, "unexpected-entry"]},
         ]
         result = MODULE.inventory("sample")
@@ -110,6 +123,8 @@ class GitHubRunEvidenceTests(unittest.TestCase):
         self.assertIs(schema["properties"]["safety"]["properties"]["artifact_archives_downloaded"]["const"], False)
         self.assertIs(schema["properties"]["safety"]["properties"]["provider_writes"]["const"], False)
         self.assertIn("project_offset", schema["properties"]["scope"]["required"])
+        self.assertIn("job_limit_per_run", schema["properties"]["scope"]["required"])
+        self.assertIn("job_coverage", schema["properties"]["repositories"]["items"]["properties"]["runs"]["items"]["required"])
 
 
 if __name__ == "__main__":
