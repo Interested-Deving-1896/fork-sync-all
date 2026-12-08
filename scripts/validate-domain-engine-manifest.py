@@ -52,6 +52,27 @@ def validate_manifest(data: Any) -> list[str]:
         if kind == "engine":
             _strings(entry.get("provides"), f"{p}.provides", errors, present="provides" in entry)
             _strings(entry.get("consumes"), f"{p}.consumes", errors, present="consumes" in entry)
+            _strings(entry.get("supported_interfaces"), f"{p}.supported_interfaces", errors, present="supported_interfaces" in entry)
+            dependencies = entry.get("dependencies", [])
+            if "dependencies" in entry and not isinstance(dependencies, list):
+                errors.append(f"{p}.dependencies must be an array")
+                dependencies = []
+            seen_dependencies: set[tuple[str, str]] = set()
+            for j, dependency in enumerate(dependencies if isinstance(dependencies, list) else []):
+                dp = f"{p}.dependencies[{j}]"
+                if not isinstance(dependency, dict):
+                    errors.append(f"{dp} must be an object"); continue
+                dep_id, dep_kind = dependency.get("id"), dependency.get("kind")
+                if not isinstance(dep_id, str) or not ID_RE.fullmatch(dep_id):
+                    errors.append(f"{dp}.id must be a stable lowercase dotted/dashed identifier")
+                if not _in(dep_kind, {"engine", "capability"}):
+                    errors.append(f"{dp}.kind must be engine or capability")
+                if "reason" in dependency and (not isinstance(dependency["reason"], str) or not dependency["reason"].strip()):
+                    errors.append(f"{dp}.reason must be a non-empty string when present")
+                if isinstance(dep_id, str) and _in(dep_kind, {"engine", "capability"}):
+                    key = (dep_kind, dep_id)
+                    if key in seen_dependencies: errors.append(f"{dp} duplicates dependency {dep_kind}: {dep_id}")
+                    seen_dependencies.add(key)
             impl = entry.get("implementation")
             if "implementation" in entry:
                 if not isinstance(impl, dict):
@@ -104,6 +125,14 @@ def validate_manifest(data: Any) -> list[str]:
     capability_ids = {k for k,v in indexed.items() if v.get("kind") == "capability"}
     for eid, entry in indexed.items():
         if entry.get("kind") == "engine":
+            for j, dependency in enumerate(entry.get("dependencies", []) if isinstance(entry.get("dependencies", []), list) else []):
+                if not isinstance(dependency, dict): continue
+                dep_id, dep_kind = dependency.get("id"), dependency.get("kind")
+                allowed_ids = engine_ids if dep_kind == "engine" else capability_ids if dep_kind == "capability" else set()
+                if isinstance(dep_id, str) and dep_id not in allowed_ids:
+                    errors.append(f"entry {eid}.dependencies[{j}] references unknown {dep_kind or 'typed'} dependency: {dep_id}")
+                if dep_kind == "engine" and dep_id == eid:
+                    errors.append(f"entry {eid}.dependencies[{j}] cannot depend on itself")
             for field in ("provides", "consumes"):
                 refs = entry.get(field, [])
                 if isinstance(refs, list):
