@@ -143,8 +143,8 @@ def test_non_operational_entrypoint_type_is_validated():
 def test_schema_declares_non_empty_engine_reference_strings_and_nonblank_metadata():
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
     base = schema["$defs"]["base"]["properties"]
-    assert "\\\\S" in base["owner"]["pattern"]
-    assert "\\\\S" in base["contract_version"]["pattern"]
+    assert "\\S" in base["owner"]["pattern"]
+    assert "\\S" in base["contract_version"]["pattern"]
     engine_rules = schema["$defs"]["engine"]["allOf"][1]["properties"]
     for field in ("provides", "consumes"):
         assert engine_rules[field]["items"]["minLength"] == 1
