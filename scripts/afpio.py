@@ -89,18 +89,21 @@ def validate_input(record: Any) -> list[str]:
     input_id = record.get("input_id")
     if not isinstance(input_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{7,199}", input_id):
         errors.append("input_id must be a safe 8-200 character identifier")
-    for key in ("content_type",):
-        value = record.get(key)
-        if not isinstance(value, str) or not value.strip() or len(value) > 160:
-            errors.append(f"{key} must be a non-empty string of at most 160 characters")
+    value = record.get("content_type")
+    if not isinstance(value, str) or not value.strip() or len(value) > 160:
+        errors.append("content_type must be a non-empty string of at most 160 characters")
     if record.get("origin") not in ALLOWED_ORIGINS:
         errors.append("origin is not supported")
     if record.get("trust") not in ALLOWED_TRUST:
         errors.append("trust is not supported")
-    for key in ("source_ref", "schema_ref", "correlation_id", "idempotency_key"):
+    for key in ("source_ref", "schema_ref"):
         value = record.get(key)
         if value is not None and (not isinstance(value, str) or len(value) > 1000):
-            errors.append(f"{key} must be a string within its length limit")
+            errors.append(f"{key} must be a string within its 1000-character limit")
+    for key in ("correlation_id", "idempotency_key"):
+        value = record.get(key)
+        if value is not None and (not isinstance(value, str) or len(value) > 200):
+            errors.append(f"{key} must be a string within its 200-character limit")
     metadata = record.get("metadata", {})
     if not isinstance(metadata, dict) or len(metadata) > 100:
         errors.append("metadata must be an object with at most 100 properties")
@@ -179,11 +182,7 @@ def build_output(input_result: dict[str, Any], output_id: str, content_type: str
         "correlation_id": input_result.get("correlation_id"),
         "idempotency_key": input_result.get("idempotency_key"),
         "warnings": warnings,
-        "delivery": {
-            "attempted": False,
-            "delivered": False,
-            "receipt_ref": None
-        },
+        "delivery": {"attempted": False, "delivered": False, "receipt_ref": None},
         "execution": {
             "network_accessed": False,
             "external_delivery": False,
