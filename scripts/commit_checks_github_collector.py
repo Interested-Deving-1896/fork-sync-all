@@ -77,8 +77,13 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get, max_pages: i
         if path.endswith("/check-runs"):
             if not isinstance(payload, dict) or not isinstance(payload.get("check_runs"), list):
                 raise CollectionError("malformed Check Runs response")
+            page_total = payload.get("total_count")
+            if not isinstance(page_total, int) or page_total < 0:
+                raise CollectionError("Check Runs response is missing a valid total_count")
             if expected_total is None:
-                expected_total = payload.get("total_count")
+                expected_total = page_total
+            elif page_total != expected_total:
+                raise CollectionError("Check Runs total_count changed during pagination")
             records.extend(payload["check_runs"])
         else:
             if not isinstance(payload, list):
@@ -99,7 +104,7 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get, max_pages: i
 
 def _check_run(item: dict) -> dict:
     suite = item.get("check_suite") or {}
-    return {
+    normalized = {
         "name": item.get("name") or "(unnamed check run)",
         "head_sha": item.get("head_sha"),
         "status": item.get("status") or "unknown",
@@ -115,10 +120,11 @@ def _check_run(item: dict) -> dict:
         "app": (item.get("app") or {}).get("slug"),
         "check_suite_id": suite.get("id"),
     }
+    return {key: value for key, value in normalized.items() if value is not None}
 
 
 def _commit_status(item: dict) -> dict:
-    return {
+    normalized = {
         "name": item.get("context") or "(unnamed commit status)",
         "head_sha": item.get("sha"),
         "status": item.get("state") or "unknown",
@@ -131,6 +137,7 @@ def _commit_status(item: dict) -> dict:
         "target_url": item.get("target_url"),
         "description": item.get("description"),
     }
+    return {key: value for key, value in normalized.items() if value is not None}
 
 
 def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: dict,
@@ -153,18 +160,21 @@ def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: di
     base = f"/repos/{repository}/commits/{commit_sha}"
     checks: list[dict] = []
     sources = []
-    errors = []
     for endpoint, source, transform in (
         (base + "/check-runs", "github.check_runs", _check_run),
         (base + "/statuses", "github.commit_statuses", _commit_status),
     ):
         try:
             records, pages = collect_pages(endpoint, token, api_get=api_get)
-            checks.extend(transform(item) for item in records)
+            if any(not isinstance(item, dict) for item in records):
+                raise CollectionError("provider returned a malformed check/status record")
+            normalized = [transform(item) for item in records]
+            if any(not isinstance(item.get("head_sha"), str) or not item.get("head_sha") for item in normalized):
+                raise CollectionError("provider returned a check/status record without its commit SHA")
+            checks.extend(normalized)
             sources.append({"source": source, "complete": True, "records_count": len(records), "pages": pages})
         except CollectionError as exc:
-            errors.append({"source": source, "error": str(exc)})
-            sources.append({"source": source, "complete": False, "records_count": 0, "pages": 0})
+            sources.append({"source": source, "complete": False, "records_count": 0, "pages": 0, "error": str(exc)})
 
     complete = all(source["complete"] for source in sources)
     return {
@@ -182,7 +192,6 @@ def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: di
             "max_age_seconds": max_age,
         },
         "checks": checks,
-        "collection_errors": errors,
     }
 
 
