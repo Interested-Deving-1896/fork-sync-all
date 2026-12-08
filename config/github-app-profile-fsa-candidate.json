@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "profile_id": "fsa.github-app.control-plane",
-  "profile_version": 2,
+  "profile_version": 3,
   "status": "candidate",
   "app_identity": {
     "app_id": 6079928,
@@ -12,8 +12,15 @@
     "owner_account": "Interested-Deving-1896",
     "owner_type": "user"
   },
+  "vendor_binding": {
+    "vendor_id": "fsa.vendor.fork-sync-all",
+    "vendor_version": "1.0.0",
+    "authority": "Interested-Deving-1896/fork-sync-all",
+    "contract_issue": 1205,
+    "layout_contract": "fsa.repository"
+  },
   "installation_policy": {
-    "allowed_repository_classes": ["fsa_managed", "registered_import", "uaapi_downstream"],
+    "allowed_repository_classes": ["fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer", "uaapi_downstream"],
     "repository_selection": "selected",
     "deny_unregistered_repositories": true,
     "require_per_installation_attestation": true
@@ -62,7 +69,7 @@
       "id": "approve-installation-scope",
       "reason": "Each installation owner must approve the exact selected repository set; profile membership does not install or grant access.",
       "owner_role": "installation_owner",
-      "completion_evidence": "Installation ID, owner, selected repository IDs, and approval evidence captured in a signed installation attestation."
+      "completion_evidence": "Installation ID, owner, selected repository IDs, repository relationship classes, and approval evidence captured in a signed installation attestation."
     },
     {
       "id": "approve-uaapi-downstream-installation",
