@@ -74,3 +74,25 @@ python3 -m unittest discover -s tests -p 'test_github_app_*.py' -v
 ```
 
 The supplied `config/github-app-token-management-readonly.json` is an illustrative target snapshot, not a live inventory. Its installation ID is a placeholder and must be replaced with the real non-secret identifier before comparison.
+
+
+## Per-installation attestation envelope
+
+The schema at `schema/github-app-installation-attestation.schema.json` defines a versioned, signed-evidence envelope for one concrete installation. The validator at `scripts/validate-github-app-installation-attestation.py` performs offline structural and cross-binding checks:
+
+- binds the attestation to the exact candidate profile ID, version, and canonical SHA-256 digest;
+- binds the App ID/slug and App owner to the profile;
+- requires one installation ID, an explicit selected-repository set with unique positive repository IDs, and an installation-owner approval for that account;
+- records observed permission/event/feature state, pagination-complete authenticated metadata evidence, owner-identity evidence, permission review, and a non-secret key-custody reference/public fingerprint;
+- requires a verified receiver challenge if a webhook is observed enabled;
+- checks timezone-aware validity timestamps and a canonical signed-payload digest; and
+- accepts only an Ed25519 signature envelope shape.
+
+**Important:** this is not cryptographic signature verification. The validator deliberately reports `signature_status=not_cryptographically_verified`, `installation_verification=not_verified`, `installation_authorization=not_granted`, and `execution_enabled=false`. Signature/key validity and revocation must be checked by the separately owned FSA trusted-verifier path (#1462); current GitHub evidence and installation ownership still require independent authenticated verification. This contract does not collect GitHub data, inspect private-key material, install or modify an App, or grant #1011 mutation authority.
+
+Run the offline structural check with:
+
+```bash
+python3 scripts/validate-github-app-installation-attestation.py path/to/attestation.json
+python3 -m unittest discover -s tests -p 'test_github_app_*.py' -v
+```
