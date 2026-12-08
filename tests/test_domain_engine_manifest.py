@@ -143,8 +143,8 @@ def test_non_operational_entrypoint_type_is_validated():
 def test_schema_declares_non_empty_engine_reference_strings_and_nonblank_metadata():
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
     base = schema["$defs"]["base"]["properties"]
-    assert "\\S" in base["owner"]["pattern"]
-    assert "\\S" in base["contract_version"]["pattern"]
+    assert "\\\\S" in base["owner"]["pattern"]
+    assert "\\\\S" in base["contract_version"]["pattern"]
     engine_rules = schema["$defs"]["engine"]["allOf"][1]["properties"]
     for field in ("provides", "consumes"):
         assert engine_rules[field]["items"]["minLength"] == 1
@@ -163,7 +163,6 @@ def test_json_schema_draft_2020_12_accepts_valid_manifest_and_rejects_invalid_it
         "inputs": [None], "outputs": ["ok"], "errors": ["invalid_input"], "side_effects": "none"
     }))
     assert list(validator.iter_errors(invalid))
-
 
 
 def test_json_schema_and_validator_reject_incomplete_operational_engines_and_blank_entrypoints():
@@ -208,7 +207,6 @@ def test_whitespace_only_owner_and_contract_version_are_rejected():
     assert any(".contract_version is required" in error for error in bad_version)
 
 
-
 def test_json_schema_rejects_whitespace_only_required_metadata():
     import jsonschema
 
@@ -223,8 +221,17 @@ def test_pending_lifecycle_is_a_valid_unqualified_candidate_state():
     assert MODULE.validate_manifest(manifest(engine(lifecycle="pending", provides=[]))) == []
 
 
-def test_canonical_manifest_bootstrap_is_valid_and_explicitly_empty():
+def test_canonical_manifest_contains_only_explicitly_qualified_tracking_candidates():
     path = ROOT / "config" / "domain-engine-manifest.json"
     data = json.loads(path.read_text(encoding="utf-8"))
-    assert data == {"schema_version": 1, "entries": []}
     assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization"}
+    tracking = entries["agnostic-git-platform-tracking"]
+    assert tracking["lifecycle"] == "pending"
+    assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
+    assert tracking["workflow_bindings"][0]["role"] == "validation_only"
+    assert tracking["workflow_bindings"][1]["status"] == "missing"
+    normalization = entries["git-platform.state-normalization"]
+    assert normalization["lifecycle"] == "partial"
+    assert normalization["contract"]["side_effects"] == "none"
