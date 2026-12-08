@@ -67,6 +67,12 @@ class CollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(CollectionError, "total_count"):
             collect_pages(f"/repos/acme/app/commits/{SHA}/check-runs", TOKEN, api_get=api)
 
+    def test_missing_total_count_fails_closed(self):
+        url = f"https://api.github.com/repos/acme/app/commits/{SHA}/check-runs?per_page=100&page=1"
+        api = FakeAPI({(urlparse_path(url), "1"): ({"check_runs": []}, {})})
+        with self.assertRaisesRegex(CollectionError, "total_count"):
+            collect_pages(f"/repos/acme/app/commits/{SHA}/check-runs", TOKEN, api_get=api)
+
     def test_rejects_cross_origin_next_link(self):
         url = f"https://api.github.com/repos/acme/app/commits/{SHA}/check-runs?per_page=100&page=1"
         api = FakeAPI({(urlparse_path(url), "1"): check_page([], 0, '<https://evil.example/steal?page=2>; rel="next"')})
@@ -81,7 +87,8 @@ class CollectorTests(unittest.TestCase):
                 return status_page([])
         evidence = collect_evidence(repository="acme/app", commit_sha=SHA, token=TOKEN, policy=policy(), api_get=FailingAPI(), observed_at="2026-12-08T12:00:00Z")
         self.assertFalse(evidence["observation"]["complete"])
-        self.assertEqual(evidence["collection_errors"][0]["source"], "github.check_runs")
+        self.assertEqual(evidence["observation"]["sources"][0]["source"], "github.check_runs")
+        self.assertIn("HTTP 403", evidence["observation"]["sources"][0]["error"])
         self.assertEqual(len(evidence["checks"]), 0)
 
     def test_rejects_short_sha(self):
