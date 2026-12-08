@@ -119,10 +119,13 @@ class Ed25519SignatureVerifier:
         try:
             from cryptography.exceptions import InvalidSignature
             from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        except ImportError:
+            return False
+        try:
             public_key = Ed25519PublicKey.from_public_bytes(key.material)
             public_key.verify(bytes.fromhex(signature_hex), message)
             return True
-        except (ImportError, ValueError, InvalidSignature):
+        except (ValueError, InvalidSignature):
             return False
 
 
