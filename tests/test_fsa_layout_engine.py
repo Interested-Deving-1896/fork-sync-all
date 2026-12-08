@@ -31,6 +31,20 @@ def manifest():
     }
 
 
+def test_manifest_rejects_vendor_identity_substitution(tmp_path):
+    data = manifest()
+    data["vendor_identity"]["vendor_id"] = "other.vendor"
+    path = tmp_path / "layout.yml"
+    import yaml
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    try:
+        ENGINE.load_manifest(path)
+    except ValueError as exc:
+        assert "canonical permanent FSA vendor identity" in str(exc)
+    else:
+        raise AssertionError("vendor identity substitution must be rejected")
+
+
 def test_valid_required_component_and_optional_warning(tmp_path):
     (tmp_path / "config").mkdir()
     result = ENGINE.inspect_layout(tmp_path, manifest(), "source")
