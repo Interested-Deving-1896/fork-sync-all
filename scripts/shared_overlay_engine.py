@@ -57,6 +57,7 @@ def classify_change(c: Any) -> dict[str,Any]:
     for f in ("change_id","origin_overlay","revision","classification","paths"):
         if f not in c: raise ContractError("missing change field: "+f)
     if not isinstance(c["change_id"],str) or not c["change_id"].strip(): raise ContractError("change_id must be non-empty")
+    if not isinstance(c["origin_overlay"],str) or not c["origin_overlay"].strip(): raise ContractError("origin_overlay must be non-empty")
     if not isinstance(c["revision"],str) or not c["revision"].strip(): raise ContractError("revision must be immutable")
     if c["classification"] not in CLASSIFICATIONS: raise ContractError("unknown classification")
     if not _strings(c["paths"]): raise ContractError("paths must be non-empty strings")
@@ -78,7 +79,7 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
     if errors: raise ContractError("; ".join(errors))
     if direction not in DIRECTIONS: raise ContractError("unsupported direction")
     c=classify_change(change)
-    lineage=list(change.get("lineage",[]))
+    lineage=change.get("lineage",[]) or []
     if c["change_id"] in set(existing_change_ids or []) or c["change_id"] in lineage:
         return {"schema_version":1,"family":policy["family"],"direction":direction,"status":"already_proposed","change_id":c["change_id"],"plans":[],"execution":"none","auto_merge":False,"force_push":False}
     plans=[]
@@ -96,6 +97,7 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
             if not targets: raise ContractError("target overlay is not enabled: "+target_overlay)
         for o in targets:
             reasons=[]
+            if change["classification"]=="overlay_specific": reasons.append("overlay-specific change cannot be fanned out")
             if o["id"]==change["origin_overlay"]: reasons.append("origin overlay is not its own fan-out target")
             if change.get("provenance_verified") is not True: reasons.append("provenance missing or unverified")
             if change.get("license_review") not in {"approved","not_required"}: reasons.append("license review not approved")
@@ -107,7 +109,8 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
                 if missing: reasons.append("target capabilities missing or unknown: "+", ".join(missing))
             if any(_excluded(path,o.get("exclusions",[])) for path in change["paths"]): reasons.append("changed path is excluded by target policy")
             if change["classification"]=="security_sensitive" and change.get("security_review")!="approved": reasons.append("restricted security review not approved")
-            if change.get("target_validation",{}).get(o["id"])!="passed": reasons.append("target-specific validation has not passed")
+            validation=change.get("target_validation")
+            if not isinstance(validation,dict) or validation.get(o["id"])!="passed": reasons.append("target-specific validation has not passed")
             plans.append({"target":o["id"],"operation":"candidate_pull_request" if not reasons else "none","status":"planned" if not reasons else "blocked","reasons":reasons,"change_id":c["change_id"],"source_revision":change["revision"]})
     ready=any(x["status"]=="planned" for x in plans)
     return {"schema_version":1,"family":policy["family"],"direction":direction,"status":"planned" if ready else ("blocked" if plans else "no_targets"),"change_id":c["change_id"],"lineage":lineage+[c["change_id"]],"plans":plans,"execution":"none","dry_run":True,"auto_merge":False,"force_push":False,"artifact_reuse":False}
