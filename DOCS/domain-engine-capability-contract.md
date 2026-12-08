@@ -7,7 +7,7 @@ This document defines the validation contract for the single canonical domain-en
 - **Engine** — an operational owner with a stable identity, lifecycle, implementation entrypoint, safety class and (when operational) a real workflow binding.
 - **Capability** — a versioned reusable interface that one or more engines implement and one or more engines consume. A capability may be an in-process library or contract and does not automatically need its own workflow or execution lifecycle.
 
-The relationship is many-to-many. `engine.provides` and `engine.consumes` reference capability IDs; `capability.implementation_engines` and `capability.consumer_engines` reference engine IDs. These references must resolve within the same manifest.
+The relationship is many-to-many. `engine.provides` and `engine.consumes` reference capability IDs; `capability.implementation_engines` and `capability.consumer_engines` reference engine IDs. These references must resolve within the same manifest. Engines may also declare typed `dependencies` (`engine` or `capability`) with an optional rationale, plus a unique `supported_interfaces` list. Dependency references must resolve to the declared record kind; self-dependencies and duplicate typed dependencies are rejected.
 
 ## Required shared metadata
 
@@ -51,4 +51,4 @@ python3 scripts/validate-domain-engine-manifest.py path/to/domain-engine-manifes
 python3 -m pytest -q tests/test_domain_engine_manifest.py
 ```
 
-The proposed canonical manifest path in this PR is `config/domain-engine-manifest.json`. Its initial bootstrap contains an empty `entries` array: this establishes a single location and validation contract, **not** a complete engine inventory or evidence that any engine has been registered. The `pending` lifecycle is reserved for candidates awaiting implementation, binding, and evidence review. The canonical path becomes authoritative only when this contract is accepted into `main`; the full inventory and ownership audit remain pending under #1168.
+The proposed canonical manifest path in this PR is `config/domain-engine-manifest.json`. It currently contains six provisional records: three engine candidates and their three reusable capabilities. This is a deliberately incomplete sample, **not** a complete engine inventory or evidence that any candidate is operational. The `pending` lifecycle is reserved for candidates awaiting implementation, binding, and evidence review; the one `partial` capability record describes only the evidenced partial contract. The canonical path becomes authoritative only when this contract is accepted into `main`; the full inventory and ownership audit remain pending under #1168.
