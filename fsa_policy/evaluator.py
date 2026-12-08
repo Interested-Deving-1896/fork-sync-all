@@ -242,7 +242,11 @@ def evaluate_policy(
         "observe_only": observe_only,
         "mandatory_inclusion_ids": inclusion_ids,
         "mandatory_exclusion_ids": exclusion_ids,
-        "verified_selection_digest": verified_selection.get("digest") if applicable_inclusions or applicable_exclusions and isinstance(verified_selection, Mapping) else None,
+        "verified_selection_digest": (
+            verified_selection.get("digest")
+            if isinstance(verified_selection, Mapping) and (applicable_inclusions or applicable_exclusions)
+            else None
+        ),
         "request_binding": {
             "action": request.get("action"),
             "plan_digest": request.get("plan_digest"),
