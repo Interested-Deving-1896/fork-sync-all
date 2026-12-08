@@ -61,6 +61,98 @@
         "agnostic-git-platform-tracking"
       ],
       "notes": "Stateless component only. Does not own live provider collection, canonical repository identity, checkpoints, longitudinal events, verified-current postconditions, registry or workflow management."
+    },
+    {
+      "id": "agnostic-appstream",
+      "kind": "engine",
+      "owner": "FSA #1471 — Agnostic AppStream Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "provides": [
+        "appstream.metadata-normalization"
+      ],
+      "consumes": [],
+      "notes": "Proposed shared orchestration/evidence engine. Parser/spec version pinning, deterministic metadata normalization and provenance outputs remain to be implemented. AppStream validity is not repository trust, package authorization or transaction permission. No remote asset fetching or maintainer-script execution."
+    },
+    {
+      "id": "appstream.metadata-normalization",
+      "kind": "capability",
+      "owner": "FSA #1471 — Agnostic AppStream Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Pinned AppStream XML/YAML source bytes with source URI, revision and digest",
+          "Pinned AppStream specification and parser/tool version",
+          "Explicit size, entity-expansion and resource limits"
+        ],
+        "outputs": [
+          "Validated normalized component metadata preserving identifiers, localization, licenses and releases",
+          "Deterministic validation errors and fidelity/conflict report",
+          "Source revision, input digest, parser/spec versions and provenance record"
+        ],
+        "errors": [
+          "Malformed or unsupported AppStream document",
+          "Unsafe XML entity or expansion attempt",
+          "Oversized input or resource-limit breach",
+          "Duplicate/conflicting component identity",
+          "Unsupported schema/specification or invalid metadata field"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-appstream"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Does not fetch icons/screenshots, execute package scripts, activate repositories, prove archive signatures or authorize package transactions."
+    },
+    {
+      "id": "agnostic-read-only-protocol-prototype",
+      "kind": "engine",
+      "owner": "FSA #1472 — Agnostic Read-Only Protocol Prototype Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "provides": [
+        "protocol.read-only-prototype"
+      ],
+      "consumes": [],
+      "notes": "Specialist profile/capability of existing FSA Prototype Engine #1159, not a second code-generation runtime. Implementation and workflow binding remain pending."
+    },
+    {
+      "id": "protocol.read-only-prototype",
+      "kind": "capability",
+      "owner": "FSA #1472 — Agnostic Read-Only Protocol Prototype Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Versioned protocol schema and explicit method allow-list",
+          "Bounded deterministic fixture requests and responses",
+          "Declared framing, size limits and error vocabulary"
+        ],
+        "outputs": [
+          "Schema-conformant read-only protocol prototype and fixture report",
+          "Positive/negative conformance results with exact schema version",
+          "Explicit list of excluded mutation and side-effect operations"
+        ],
+        "errors": [
+          "Malformed or oversized frame",
+          "Unknown method or unsupported protocol version",
+          "Schema-invalid request or response",
+          "Duplicate request identity or invalid pagination token",
+          "Attempted mutation method or forbidden side effect"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-read-only-protocol-prototype"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Must reuse #1159 and its provenance/offline/review gates. No listeners, credentials, arbitrary dispatch, shell execution, package manager, filesystem mutation, network side effects, D-Bus service or privileged transaction backend."
     }
   ]
 }
