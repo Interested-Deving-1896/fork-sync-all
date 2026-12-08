@@ -57,3 +57,23 @@ def test_same_overlay_transfer_rejected():
 def test_bad_policy_fails_closed():
     p=policy(); p["gates"]["no_force_push"]=False
     assert any("no_force_push" in x for x in E.validate_policy(p))
+
+
+def test_overlay_specific_change_never_fans_out():
+    r=E.build_plan(policy(),change(classification="overlay_specific"),"base_to_overlay")
+    assert all(p["status"]=="blocked" for p in r["plans"])
+
+def test_malformed_lineage_fails_closed_without_crashing():
+    r=E.build_plan(policy(),change(lineage=None),"base_to_overlay")
+    assert all(p["status"]=="blocked" for p in r["plans"])
+    r=E.build_plan(policy(),change(lineage={"unexpected":"object"}),"base_to_overlay")
+    assert all(p["status"]=="blocked" for p in r["plans"])
+
+def test_non_mapping_validation_and_unknown_target_fail_closed():
+    r=E.build_plan(policy(),change(target_validation=None),"base_to_overlay")
+    assert r["plans"][1]["status"]=="blocked"
+    try:
+        E.build_plan(policy(),change(),"overlay_to_overlay",target_overlay="unknown")
+    except E.ContractError:
+        return
+    raise AssertionError("unknown target overlay accepted")
