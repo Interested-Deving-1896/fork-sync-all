@@ -1,0 +1,7 @@
+{
+  "required_checks": [
+    "REPLACE_WITH_REPOSITORY_REQUIRED_CHECK"
+  ],
+  "allowed_neutral_checks": [],
+  "max_age_seconds": 3600
+}
