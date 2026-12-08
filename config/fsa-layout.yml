@@ -3,7 +3,7 @@
 schema_version: "1.0"
 layout_id: "fsa.repository"
 layout_version: "1.0.0"
-authority: "Interested-Deving-1896/fork-sync-all"
+authority: "Interested-Deving-1896/fork-sync-all"\nvendor_identity:\n  vendor_id: "fsa.vendor.fork-sync-all"\n  vendor_version: "1.0.0"\n  permanent: true\n  authority: "Interested-Deving-1896/fork-sync-all"\n  contract_issue: 1205\n  relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer]\n  semantics: identity-and-provenance-only
 compatibility:
   policy: "major-version"
   unknown_components: "warning"
