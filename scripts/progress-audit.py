@@ -58,7 +58,7 @@ COVERAGE_PAIRS = (
     ("dispatch_routes", "expected_dispatch_routes", "observed_dispatch_routes"),
     ("writer_routes", "expected_writer_routes", "observed_writer_routes"),
 )
-SHA256 = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+SHA256 = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")\nDIGEST_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class AuditError(ValueError):
@@ -144,7 +144,7 @@ def evaluate(bundle: dict[str, Any]) -> dict[str, Any]:
             evidence_findings.append(f"{eid}: revision does not match audited source")
         if not isinstance(item.get("source"), str) or not item["source"]:
             evidence_findings.append(f"{eid}: source provenance is missing")
-        if not isinstance(item.get("digest"), str) or not SHA256.fullmatch(item["digest"]):
+        if not isinstance(item.get("digest"), str) or not DIGEST_SHA256.fullmatch(item["digest"]):
             evidence_findings.append(f"{eid}: valid SHA-256 digest is missing")
         if item.get("coverage_complete") is not True:
             evidence_findings.append(f"{eid}: evidence coverage is incomplete")
