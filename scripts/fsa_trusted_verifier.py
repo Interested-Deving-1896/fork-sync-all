@@ -77,6 +77,11 @@ class IdentityBinder(Protocol):
         """Return independently authenticated identity evidence, never headers."""
 
 
+class PolicyRevisionProvider(Protocol):
+    def current_revision(self) -> str:
+        """Return the trusted current #1011 policy revision."""
+
+
 class SignatureVerifier(Protocol):
     def verify(self, key: TrustKey, message: bytes, signature_hex: str) -> bool:
         """Verify receipt integrity using the algorithm named by the receipt."""
@@ -136,12 +141,14 @@ class TrustedReceiptVerifier:
         signature_verifier: SignatureVerifier,
         resolver: DecisionResolver,
         identity_binder: IdentityBinder,
+        policy_revision_provider: PolicyRevisionProvider,
         replay_store: ReplayStore,
     ) -> None:
         self.keyring = keyring
         self.signature_verifier = signature_verifier
         self.resolver = resolver
         self.identity_binder = identity_binder
+        self.policy_revision_provider = policy_revision_provider
         self.replay_store = replay_store
 
     def verify(self, request: Mapping[str, Any], now: datetime | None = None) -> dict[str, Any]:
@@ -199,6 +206,11 @@ class TrustedReceiptVerifier:
                 raise VerificationDenied(f"receipt binding mismatch: {field}")
         if not isinstance(claims.get("policy_revision"), str) or not claims["policy_revision"].strip():
             raise VerificationDenied("policy revision missing")
+        current_policy_revision = self.policy_revision_provider.current_revision()
+        if not isinstance(current_policy_revision, str) or not current_policy_revision.strip():
+            raise VerificationDenied("current policy revision unavailable")
+        if claims["policy_revision"] != current_policy_revision:
+            raise VerificationDenied("policy revision drift")
         if parse_time(claims["expires_at"]) != expiry:
             raise VerificationDenied("receipt expiry mismatch")
 
