@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "FSA Reusable GitHub App Security Profile",
-  "description": "A reusable desired-security baseline. It is not an installation, credential, identity proof, or authorization grant.",
+  "description": "A reusable desired-security baseline bound to FSA's canonical vendor identity. It is not an installation, credential, identity proof, or authorization grant.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "profile_id", "profile_version", "status", "app_identity", "ownership", "installation_policy", "permissions", "events", "features", "verification_policy", "human_actions"],
+  "required": ["schema_version", "profile_id", "profile_version", "status", "app_identity", "ownership", "vendor_binding", "installation_policy", "permissions", "events", "features", "verification_policy", "human_actions"],
   "properties": {
     "schema_version": {"const": "1.0"},
     "profile_id": {"type": "string", "pattern": "^fsa\\.github-app\\.[a-z0-9][a-z0-9-]{1,63}$"},
@@ -27,11 +27,32 @@
         "owner_type": {"enum": ["user", "organization"]}
       }
     },
+    "vendor_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["vendor_id", "vendor_version", "authority", "contract_issue", "layout_contract"],
+      "properties": {
+        "vendor_id": {"const": "fsa.vendor.fork-sync-all"},
+        "vendor_version": {"const": "1.0.0"},
+        "authority": {"const": "Interested-Deving-1896/fork-sync-all"},
+        "contract_issue": {"const": 1205},
+        "layout_contract": {"const": "fsa.repository"}
+      }
+    },
     "installation_policy": {
       "type": "object", "additionalProperties": false,
       "required": ["allowed_repository_classes", "repository_selection", "deny_unregistered_repositories", "require_per_installation_attestation"],
       "properties": {
-        "allowed_repository_classes": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["fsa_managed", "registered_import", "uaapi_downstream"]}},
+        "allowed_repository_classes": {
+          "type": "array", "uniqueItems": true,
+          "items": {"enum": ["fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer", "uaapi_downstream"]},
+          "allOf": [
+            {"contains": {"const": "fsa_managed"}},
+            {"contains": {"const": "fsa_mirrored"}},
+            {"contains": {"const": "fsa_imported"}},
+            {"contains": {"const": "fsa_template_consumer"}},
+            {"contains": {"const": "uaapi_downstream"}}
+          ]
+        },
         "repository_selection": {"const": "selected"},
         "deny_unregistered_repositories": {"const": true},
         "require_per_installation_attestation": {"const": true}
