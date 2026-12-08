@@ -77,3 +77,13 @@ def test_non_mapping_validation_and_unknown_target_fail_closed():
     except E.ContractError:
         return
     raise AssertionError("unknown target overlay accepted")
+
+
+def test_promoted_change_can_fan_out_with_same_stable_id():
+    original=change()
+    promoted=E.build_plan(policy(),original,"overlay_to_base")
+    assert promoted["status"]=="planned"
+    # The stable ID is preserved; lineage contains ancestors, not the current ID.
+    assert promoted["lineage"]==[]
+    fanout=E.build_plan(policy(),original,"base_to_overlay")
+    assert fanout["plans"][1]["operation"]=="candidate_pull_request"
