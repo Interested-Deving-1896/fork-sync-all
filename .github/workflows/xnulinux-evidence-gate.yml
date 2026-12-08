@@ -125,3 +125,5 @@ jobs:
           python-version: "3.x"
       - name: Run read-only Commit Checks collector regression tests
         run: python3 -m unittest discover -s tests -p 'test_commit_checks_github_collector.py' -v
+      - name: Run bounded branch-history regression tests
+        run: python3 -m unittest discover -s tests -p 'test_commit_checks_branch_history.py' -v
