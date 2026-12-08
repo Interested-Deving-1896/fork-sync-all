@@ -97,6 +97,24 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
         raise AttestationError("installation must use an explicit non-empty selected repository set")
     if any(not isinstance(item, int) or isinstance(item, bool) or item <= 0 for item in repo_ids) or len(repo_ids) != len(set(repo_ids)):
         raise AttestationError("repository_ids must be unique positive integers")
+    relationships = installation.get("repository_relationships")
+    if not isinstance(relationships, list) or len(relationships) != len(repo_ids):
+        raise AttestationError("every selected repository requires exactly one FSA vendor relationship binding")
+    relationship_ids = []
+    allowed_classes = set(profile.get("installation_policy", {}).get("allowed_repository_classes", []))
+    for relationship in relationships:
+        item = _object(relationship, "repository_relationship")
+        repository_id = item.get("repository_id")
+        relationship_class = item.get("relationship_class")
+        if not isinstance(repository_id, int) or isinstance(repository_id, bool) or repository_id <= 0:
+            raise AttestationError("relationship repository_id must be a positive integer")
+        if relationship_class not in allowed_classes:
+            raise AttestationError("repository relationship class is not admitted by the candidate profile")
+        if not isinstance(item.get("canonical_source"), str) or not item["canonical_source"].strip() or not isinstance(item.get("provenance_ref"), str) or not item["provenance_ref"].strip():
+            raise AttestationError("repository relationship requires canonical_source and provenance_ref")
+        relationship_ids.append(repository_id)
+    if len(relationship_ids) != len(set(relationship_ids)) or set(relationship_ids) != set(repo_ids):
+        raise AttestationError("repository relationship bindings must exactly match selected repository IDs")
     if not isinstance(installation.get("installation_id"), int) or isinstance(installation.get("installation_id"), bool) or installation["installation_id"] <= 0:
         raise AttestationError("installation_id must be a positive integer")
     state = _object(payload.get("observed_state"), "observed_state")
