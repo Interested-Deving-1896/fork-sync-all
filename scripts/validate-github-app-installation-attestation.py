@@ -120,8 +120,8 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
     if key.get("present") is not True or not key.get("custody_reference") or not re.fullmatch(r"[A-Fa-f0-9:]{32,128}", str(key.get("public_fingerprint", ""))):
         raise AttestationError("non-secret private-key custody reference and public fingerprint are required")
     if features["webhook"]:
-        webhook_challenge = _object(evidence.get("webhook_challenge"), "webhook_challenge")
-        if webhook_challenge.get("verified") is not True:
+        webhook_challenge = evidence.get("webhook_challenge")
+        if not isinstance(webhook_challenge, dict) or webhook_challenge.get("verified") is not True:
             raise AttestationError("enabled webhook requires a verified receiver challenge")
     # Compare reported installation state to the exact versioned candidate baseline.
     # This comparison is still over supplied evidence, not an authenticated observation.
