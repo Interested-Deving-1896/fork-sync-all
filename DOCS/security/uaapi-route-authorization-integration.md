@@ -31,4 +31,8 @@ The verifier must be local/in-process or a separately secured internal integrati
 
 ## Current implementation status
 
-This branch establishes the FSA-side contract and offline conformance fixtures only. A live #1011 receipt resolver/verifier, signature/key validation, revocation lookup, replay store, and deployment are not implemented or activated here. UAAPI's mutation helper therefore denies all writes unless an operator supplies a trusted verifier executable that meets this contract. This branch performs no live provider operations, credential access, dispatch, deployment, merge, or downstream writes.
+This branch now includes an offline verifier core in scripts/fsa_trusted_verifier.py, the signed receipt envelope schema in schemas/uaapi-route-authorization-signed-decision.schema.json, and adversarial tests in tests/test_fsa_trusted_verifier.py.
+
+The core exposes injected DecisionResolver, IdentityBinder, PolicyRevisionProvider, SignatureVerifier and ReplayStore interfaces. It validates exact request/receipt bindings, trusted identity evidence, key metadata, signature integrity, current policy revision, expiry and one-time operation identity. The included HMAC-SHA256 implementation and in-memory replay store are synthetic offline fixtures only.
+
+A live #1011 receipt resolver/current-authority lookup, production asymmetric signature and trust-root configuration, key custody/rotation and revocation feed, authenticated identity-provider adapter, durable/distributed replay store, deployment and provider writer integration are not implemented or activated. UAAPI's mutation helper must continue to deny production writes unless a separately reviewed trusted verifier integration satisfies this contract. This branch performs no live provider operations, credential access, dispatch, deployment, merge, or downstream writes.
