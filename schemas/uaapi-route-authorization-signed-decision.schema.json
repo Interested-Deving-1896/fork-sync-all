@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/uaapi-route-authorization-signed-decision.schema.json",
   "title": "FSA #1011 signed decision receipt envelope",
-  "description": "Offline contract for a signed, exact-operation FSA #1011 decision receipt. The included HMAC algorithm is fixture-only and this schema is not a grant or live trust configuration.",
+  "description": "Offline contract for an exact-operation FSA #1011 signed decision receipt. Ed25519 is the asymmetric signature option; HMAC-SHA256 is fixture-only.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -109,11 +109,54 @@
       "minLength": 1
     },
     "algorithm": {
-      "const": "HMAC-SHA256"
+      "enum": [
+        "Ed25519",
+        "HMAC-SHA256"
+      ]
     },
     "signature": {
       "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+      "pattern": "^[0-9a-f]{64,128}$"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "algorithm": {
+            "const": "Ed25519"
+          }
+        },
+        "required": [
+          "algorithm"
+        ]
+      },
+      "then": {
+        "properties": {
+          "signature": {
+            "pattern": "^[0-9a-f]{128}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "algorithm": {
+            "const": "HMAC-SHA256"
+          }
+        },
+        "required": [
+          "algorithm"
+        ]
+      },
+      "then": {
+        "properties": {
+          "signature": {
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  ]
 }
