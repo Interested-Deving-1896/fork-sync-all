@@ -115,7 +115,7 @@ def build_plan(policy: Any, change: Any, direction: str, existing_change_ids: li
             if not isinstance(validation,dict) or validation.get(o["id"])!="passed": reasons.append("target-specific validation has not passed")
             plans.append({"target":o["id"],"operation":"candidate_pull_request" if not reasons else "none","status":"planned" if not reasons else "blocked","reasons":reasons,"change_id":c["change_id"],"source_revision":change["revision"]})
     ready=any(x["status"]=="planned" for x in plans)
-    return {"schema_version":1,"family":policy["family"],"direction":direction,"status":"planned" if ready else ("blocked" if plans else "no_targets"),"change_id":c["change_id"],"lineage":lineage+[c["change_id"]],"plans":plans,"execution":"none","dry_run":True,"auto_merge":False,"force_push":False,"artifact_reuse":False}
+    return {"schema_version":1,"family":policy["family"],"direction":direction,"status":"planned" if ready else ("blocked" if plans else "no_targets"),"change_id":c["change_id"],"lineage":lineage,"plans":plans,"execution":"none","dry_run":True,"auto_merge":False,"force_push":False,"artifact_reuse":False}
 
 def main() -> int:
     ap=argparse.ArgumentParser(description=__doc__)
