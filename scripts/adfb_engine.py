@@ -12,14 +12,15 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Protocol
 
 SCHEMA_VERSION = 1
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 PROVIDER_RE = re.compile(r"^[a-z][a-z0-9-]*$")
-NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,239}$")
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]{0,239}$")
+REF_BAD_CHARS_RE = re.compile(r"[\x00-\x20\x7f~^:?*\\\[]")
+REF_PREFIX = "refs/heads/"
 
 
 class RequestError(ValueError):
@@ -47,6 +48,28 @@ def _nonblank(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def _valid_branch_short_name(value: str) -> bool:
+    """Conservative Git branch-name validation without shelling out to Git."""
+    if not NAME_RE.fullmatch(value) or value == "@" or value.startswith("/") or value.endswith("/"):
+        return False
+    if "//" in value or ".." in value or "@{" in value or value.endswith("."):
+        return False
+    if REF_BAD_CHARS_RE.search(value):
+        return False
+    components = value.split("/")
+    return all(
+        component not in ("", ".", "..")
+        and not component.startswith(".")
+        and not component.endswith(".")
+        and not component.lower().endswith(".lock")
+        for component in components
+    )
+
+
+def _valid_base_ref(value: str) -> bool:
+    return value.startswith(REF_PREFIX) and _valid_branch_short_name(value[len(REF_PREFIX):])
+
+
 def validate_request(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise RequestError("request must be a JSON object")
@@ -62,19 +85,21 @@ def validate_request(raw: Any) -> dict[str, Any]:
     if not all(_nonblank(v) for v in (provider, owner, name)) or not PROVIDER_RE.fullmatch(provider):
         raise RequestError("repository requires canonical provider, owner, and name")
     base_ref, base_sha = raw.get("base_ref"), raw.get("base_sha")
-    if not _nonblank(base_ref) or not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
-        raise RequestError("base_ref and exact lowercase 40-character base_sha are required")
+    if not _nonblank(base_ref) or not _valid_base_ref(base_ref):
+        raise RequestError("base_ref must be a valid full refs/heads branch ref")
+    if not isinstance(base_sha, str) or not SHA_RE.fullmatch(base_sha):
+        raise RequestError("base_sha must be an exact lowercase 40-character commit SHA")
     purpose = raw.get("purpose")
     if not _nonblank(purpose):
         raise RequestError("purpose is required")
     supplied = raw.get("branch_name")
-    if supplied is not None and (not isinstance(supplied, str) or not NAME_RE.fullmatch(supplied)):
-        raise RequestError("branch_name is invalid")
+    if supplied is not None and (not isinstance(supplied, str) or not _valid_branch_short_name(supplied)):
+        raise RequestError("branch_name must be a safe short Git branch name")
     return {
         "schema_version": SCHEMA_VERSION,
         "operation_id": operation_id.strip(),
-        "repository": {"provider": provider, "owner": owner, "name": name},
-        "base_ref": base_ref.strip(),
+        "repository": {"provider": provider, "owner": owner.strip(), "name": name.strip()},
+        "base_ref": base_ref,
         "base_sha": base_sha,
         "purpose": purpose.strip(),
         "branch_name": supplied,
@@ -95,7 +120,7 @@ def branch_name_for(request: Mapping[str, Any]) -> str:
 def build_plan(raw: Any, *, observed_base_sha: str | None,
                target_exists: bool = False) -> dict[str, Any]:
     request = validate_request(raw)
-    branch_ref = "refs/heads/" + branch_name_for(request)
+    branch_ref = REF_PREFIX + branch_name_for(request)
     reasons: list[str] = []
     if observed_base_sha != request["base_sha"]:
         reasons.append("base ref does not resolve to the requested exact commit SHA")
@@ -130,7 +155,7 @@ def execute_create(raw: Any, *, adapter: ProviderAdapter,
     """
     request = validate_request(raw)
     repo = request["repository"]
-    branch_ref = "refs/heads/" + branch_name_for(request)
+    branch_ref = REF_PREFIX + branch_name_for(request)
     observed_base = adapter.read_ref(repo, request["base_ref"])
     target_before = adapter.read_ref(repo, branch_ref)
     plan = build_plan(request, observed_base_sha=observed_base,
