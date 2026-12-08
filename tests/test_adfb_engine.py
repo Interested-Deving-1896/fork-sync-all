@@ -60,6 +60,35 @@ class ADFBTests(unittest.TestCase):
         with self.assertRaises(MODULE.RequestError):
             MODULE.validate_request(request(schema_version=True))
 
+    def test_base_ref_must_be_full_branch_ref(self):
+        for value in ("main", "refs/tags/v1.0.0", "refs/heads/"):
+            with self.subTest(value=value), self.assertRaises(MODULE.RequestError):
+                MODULE.validate_request(request(base_ref=value))
+
+    def test_base_ref_rejects_git_forbidden_components(self):
+        for value in ("refs/heads/a..b", "refs/heads/a//b", "refs/heads/.hidden",
+                      "refs/heads/trailing.", "refs/heads/name.lock",
+                      "refs/heads/name with space", "refs/heads/name@{1}"):
+            with self.subTest(value=value), self.assertRaises(MODULE.RequestError):
+                MODULE.validate_request(request(base_ref=value))
+
+    def test_branch_name_rejects_git_forbidden_components(self):
+        for value in ("../escape", "feature//name", ".hidden", "feature/name.lock",
+                      "feature/trailing.", "feature/name with space", "feature/name@{1}"):
+            with self.subTest(value=value), self.assertRaises(MODULE.RequestError):
+                MODULE.validate_request(request(branch_name=value))
+
+    def test_identity_fields_are_trimmed_after_nonblank_validation(self):
+        normalized = MODULE.validate_request(request(
+            operation_id=" op-1 ",
+            repository={"provider": "github", "owner": " owner ", "name": " repo "},
+            purpose=" purpose ",
+        ))
+        self.assertEqual("op-1", normalized["operation_id"])
+        self.assertEqual({"provider": "github", "owner": "owner", "name": "repo"},
+                         normalized["repository"])
+        self.assertEqual("purpose", normalized["purpose"])
+
     def test_branch_name_is_deterministic_and_collision_resistant(self):
         one = MODULE.branch_name_for(MODULE.validate_request(request()))
         two = MODULE.branch_name_for(MODULE.validate_request(request()))
