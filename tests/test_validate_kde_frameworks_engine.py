@@ -53,5 +53,33 @@ class KDEFrameworksManifestTests(unittest.TestCase):
         data["origins"]["kde_frameworks"] = "http://invent.kde.org/frameworks"
         self.assertTrue(any("HTTPS" in e for e in MODULE.validate(data)))
 
+
+    def test_rejects_malformed_nested_values_without_crashing(self):
+        malformed_values = [
+            ("release_policy", "not-an-object"),
+            ("compatibility_lanes", {"id": "not-a-list"}),
+            ("migration", []),
+            ("targets", [None]),
+            ("lifecycle_stages", [None]),
+            ("authorization", "not-an-object"),
+            ("evidence", ["", None]),
+        ]
+        for key, value in malformed_values:
+            with self.subTest(key=key):
+                data = json.loads(json.dumps(self.manifest))
+                data[key] = value
+                errors = MODULE.validate(data)
+                self.assertTrue(errors, f"{key} should be rejected")
+
+    def test_rejects_non_string_release_channels_without_crashing(self):
+        data = json.loads(json.dumps(self.manifest))
+        data["release_policy"]["channels"] = [["stable"]]
+        self.assertTrue(MODULE.validate(data))
+
+    def test_rejects_non_string_lane_identifiers_without_crashing(self):
+        data = json.loads(json.dumps(self.manifest))
+        data["compatibility_lanes"][0]["id"] = []
+        self.assertTrue(MODULE.validate(data))
+
 if __name__ == "__main__":
     unittest.main()
