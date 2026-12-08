@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Agnostic Dedicated Feature Branch Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation_id", "repository", "base_ref", "base_sha", "purpose"],
+  "properties": {
+    "schema_version": {"const": 1, "type": "integer"},
+    "operation_id": {"type": "string", "minLength": 1},
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "owner", "name"],
+      "properties": {
+        "provider": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "owner": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1}
+      }
+    },
+    "base_ref": {"type": "string", "minLength": 1},
+    "base_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "purpose": {"type": "string", "minLength": 1},
+    "branch_name": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,239}$"}
+  }
+}
