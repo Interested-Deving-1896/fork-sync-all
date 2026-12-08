@@ -134,3 +134,8 @@ routes:
     script: adapters/ai/bom-scan.sh
     method: POST
     auth: true
+
+  # ── Provider-neutral SemVer engine ──────────────────────────────────────────
+  - path: /api/semver/operation
+    script: adapters/semver/semver.sh
+    method: POST

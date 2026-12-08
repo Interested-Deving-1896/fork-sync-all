@@ -90,3 +90,9 @@ toggles:
       - /api/fsa/codebase/drift
       - /api/fsa/codebase/log
       - /api/fsa/codebase/sync
+
+  semver:
+    enabled: false
+    description: Agnostic SemVer policy adapter — disabled until canonical UAAPI/FSA acceptance and registry binding
+    affects:
+      - /api/fsa/semver/evaluate
