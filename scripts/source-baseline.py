@@ -44,6 +44,10 @@ def build_baseline(root: Path) -> dict:
     records = git(root, "ls-files", "--stage", "-z").split(b"\0")
     entries = []
     reasons = []
+    # The manifest binds content observations to HEAD. If tracked files or the
+    # index differ from HEAD, retain the observation but never call it complete.
+    if git(root, "status", "--porcelain", "--untracked-files=no"):
+        reasons.append("tracked_worktree_or_index_differs_from_head")
     seen = set()
     for record in records:
         if not record:
