@@ -119,3 +119,24 @@ class InstallationAttestationTests(unittest.TestCase):
         with self.assertRaisesRegex(module.AttestationError, "webhook requires"):
             module.validate(attestation, profile, now)
 
+    def test_rejects_permission_drift_even_when_reported_permissions_are_valid(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["observed_state"]["permissions"]["contents"] = "write"
+        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])
+        with self.assertRaisesRegex(module.AttestationError, "permissions drift"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_event_drift(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["observed_state"]["events"] = ["push"]
+        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])
+        with self.assertRaisesRegex(module.AttestationError, "events drift"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_feature_drift(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["observed_state"]["features"]["oauth"] = True
+        attestation["signature"]["payload_sha256"] = module._canonical_digest(attestation["signed_payload"])
+        with self.assertRaisesRegex(module.AttestationError, "feature flags drift"):
+            module.validate(attestation, profile, now)
+
