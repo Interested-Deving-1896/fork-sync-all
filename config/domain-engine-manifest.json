@@ -166,29 +166,16 @@
       ],
       "implementation": {
         "entrypoint": "scripts/adfb_engine.py",
-        "scope": "Offline request validation, deterministic branch naming, read-only plan generation, and injected provider/authorization interfaces with fake-provider tests. No live GitHub/GitLab adapter, live #1011 resolver, or live provider execution is implemented."
+        "scope": "Offline request validation, deterministic branch naming, read-only plan generation, and injected provider/authorization interfaces with fake-provider tests are proposed in companion draft PR #1480. This registry candidate does not establish that implementation on the canonical default branch, a live GitHub/GitLab adapter, a live #1011 resolver, or live provider execution."
       },
       "workflow_bindings": [
         {
-          "status": "partial",
-          "workflow_file": ".github/workflows/validate-config.yml",
-          "invocation": "Validation-only shared PR CI runs the repository test suite, including the offline ADFB contract tests.",
-          "verification": "The test suite validates offline request, planning, authorization-boundary and fake-provider behavior only; it does not invoke live branch creation or independently verify a provider ref.",
-          "role": "validation_only"
-        },
-        {
           "status": "missing",
-          "reason": "No workflow currently invokes and independently verifies an authorized live ADFB provider lifecycle. No operational binding or Full Pipeline membership is claimed."
+          "reason": "No workflow on the canonical default branch currently invokes and independently verifies ADFB. PR #1480 contains offline fake-provider tests, but those tests are not part of this registry PR's validation run and do not constitute an operational provider binding. No Full Pipeline membership is claimed."
         }
       ],
-      "dependencies": [
-        {
-          "id": "git-reference-management",
-          "kind": "engine",
-          "reason": "Reuse the canonical provider-neutral Git ref semantics and adapter boundary; do not introduce a second Git transport."
-        }
-      ],
-      "notes": "Provisional candidate on draft PR #1250 only. Keep pending until #1168 accepts the canonical manifest contract and ADFB's provider, authorization, workflow and exact-revision evidence meet their acceptance criteria."
+      "dependencies": [],
+      "notes": "Provisional candidate on draft PR #1250 only. Reuse #987 Git Reference Management semantics; do not register a duplicate Git transport. Keep pending until #1168 accepts the canonical manifest contract and ADFB's implementation, provider, authorization, workflow and exact-revision evidence meet their acceptance criteria."
     },
     {
       "id": "git.branch.dedicated-create",
