@@ -28,6 +28,13 @@ class Binder:
         return self.evidence
 
 
+class Policy:
+    def __init__(self, revision="fixture-policy-r1"):
+        self.revision = revision
+    def current_revision(self):
+        return self.revision
+
+
 class TrustedVerifierTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime.now(timezone.utc)
@@ -58,12 +65,13 @@ class TrustedVerifierTests(unittest.TestCase):
         signature = hmac.new(key.material, canonical_json(payload), hashlib.sha256).hexdigest()
         return SignedDecision(payload, key.key_id, key.algorithm, signature)
 
-    def build(self, receipt=None, evidence=None, key=None, replay=None):
+    def build(self, receipt=None, evidence=None, key=None, replay=None, policy=None):
         receipt = receipt or self.signed_receipt()
         key = key or self.key
         return TrustedReceiptVerifier(
             keyring={key.key_id: key}, signature_verifier=HMACSHA256FixtureVerifier(),
             resolver=Resolver(receipt), identity_binder=Binder(evidence),
+            policy_revision_provider=policy or Policy(),
             replay_store=replay or InMemoryReplayStore(),
         )
 
@@ -125,6 +133,15 @@ class TrustedVerifierTests(unittest.TestCase):
     def test_missing_policy_revision_is_denied(self):
         claims = dict(self.claims, policy_revision="")
         with self.assertRaisesRegex(VerificationDenied, "policy revision"):
+            self.build(receipt=self.signed_receipt(claims)).verify(self.request, self.now)
+
+    def test_policy_revision_drift_is_denied(self):
+        with self.assertRaisesRegex(VerificationDenied, "revision drift"):
+            self.build(policy=Policy("fixture-policy-r2")).verify(self.request, self.now)
+
+    def test_precondition_drift_is_denied(self):
+        claims = dict(self.claims, preconditions={"version": "v0"})
+        with self.assertRaisesRegex(VerificationDenied, "preconditions"):
             self.build(receipt=self.signed_receipt(claims)).verify(self.request, self.now)
 
     def test_writer_is_not_reached_when_verification_fails(self):
