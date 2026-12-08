@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Qt7 KDE7 KF7 experimental staging manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "status", "execution_mode", "backend", "projects", "availability_states", "release_policy", "isolation", "staging", "lifecycle_stages", "authorization", "evidence"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "engine": {"const": "qt7-kde7-kf7-staging"},
+    "status": {"const": "design-only"},
+    "execution_mode": {"const": "plan-only"},
+    "backend": {"type": "object", "required": ["provider", "repository", "ref_policy"], "properties": {"provider": {"const": "kport"}, "repository": {"type": "string", "minLength": 1}, "ref_policy": {"const": "immutable-per-run"}}, "additionalProperties": false},
+    "projects": {"type": "object", "required": ["qt", "kde_frameworks", "plasma"], "additionalProperties": false},
+    "availability_states": {"type": "array", "minItems": 7, "uniqueItems": true, "items": {"enum": ["unknown", "absent", "development-snapshot", "alpha", "beta", "release-candidate", "stable"]}},
+    "release_policy": {"type": "object", "required": ["discover_existing_upstream_refs_only", "require_immutable_source_refs", "require_dependency_lock", "require_source_integrity_evidence", "allow_synthetic_versions_or_dates"], "properties": {"discover_existing_upstream_refs_only": {"const": true}, "require_immutable_source_refs": {"const": true}, "require_dependency_lock": {"const": true}, "require_source_integrity_evidence": {"const": true}, "allow_synthetic_versions_or_dates": {"const": false}}, "additionalProperties": false},
+    "isolation": {"type": "object", "required": ["lane", "isolated_from", "separate_recipes_caches_build_outputs_and_staging", "production_repository_write", "stable_package_replacement", "live_system_upgrade"], "properties": {"lane": {"const": "experimental-qt7-kde7-kf7"}, "isolated_from": {"type": "array", "contains": {"const": "current-qt6-kf6"}}, "separate_recipes_caches_build_outputs_and_staging": {"const": true}, "production_repository_write": {"const": false}, "stable_package_replacement": {"const": false}, "live_system_upgrade": {"const": false}}, "additionalProperties": false},
+    "staging": {"type": "object", "required": ["enabled", "quarantine_only", "promotion_requires_human_review", "publication_requires_separate_approval", "deployment_requires_separate_approval"], "properties": {"enabled": {"const": false}, "quarantine_only": {"const": true}, "promotion_requires_human_review": {"const": true}, "publication_requires_separate_approval": {"const": true}, "deployment_requires_separate_approval": {"const": true}}, "additionalProperties": false},
+    "lifecycle_stages": {"type": "array", "minItems": 1, "items": {"enum": ["discover", "resolve", "plan", "fetch", "build", "test", "sbom", "stage", "qualify", "promote"]}},
+    "authorization": {"type": "object", "required": ["default", "require_global_authorization_gate_for_mutations", "signing_keys_accessible_to_engine", "upstream_writes"], "properties": {"default": {"const": "read-only"}, "require_global_authorization_gate_for_mutations": {"const": true}, "signing_keys_accessible_to_engine": {"const": false}, "upstream_writes": {"const": false}}, "additionalProperties": false},
+    "evidence": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}
+  }
+}

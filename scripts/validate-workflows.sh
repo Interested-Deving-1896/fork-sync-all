@@ -129,6 +129,8 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "kde-frameworks-lifecycle-contract.yml" # local read-only KDE lifecycle manifest contract
+  "qt7-kde7-kf7-staging-contract.yml" # local read-only experimental KDE staging contract
   "book-export.yml"
   "bootstrap-org.yml"
   "branch-hygiene-report.yml"
