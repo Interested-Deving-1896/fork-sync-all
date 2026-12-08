@@ -5,7 +5,7 @@
       "id": "agnostic-git-platform-tracking",
       "kind": "engine",
       "owner": "FSA #1410 — Agnostic Git Platform Tracking Engine",
-      "lifecycle": "partial",
+      "lifecycle": "pending",
       "contract_version": "0.1",
       "safety_class": "read_only",
       "provides": [
@@ -17,8 +17,15 @@
       },
       "workflow_bindings": [
         {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Validation-only shared CI executes python3 -m pytest tests/ -v --tb=short on pull-request events.",
+          "verification": "The pytest job verifies offline component tests; it does not collect live provider state, execute the #1410 tracking lifecycle, or provide operational management controls.",
+          "role": "validation_only"
+        },
+        {
           "status": "missing",
-          "reason": "No workflow currently invokes and independently verifies the #1410 tracking lifecycle. Generic pytest/Validate Config coverage is validation-only, not an operational binding."
+          "reason": "No workflow currently invokes and independently verifies the live/read-only #1410 tracking lifecycle. No operational binding or Full Pipeline membership is claimed."
         }
       ],
       "notes": "Provisional candidate record on draft PR #1250 only. Do not treat as canonical registration until #1168 accepts the manifest contract and inventory."
