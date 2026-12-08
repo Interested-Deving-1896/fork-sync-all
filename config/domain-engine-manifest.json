@@ -1,4 +1,59 @@
 {
   "schema_version": 1,
-  "entries": []
+  "entries": [
+    {
+      "id": "agnostic-git-platform-tracking",
+      "kind": "engine",
+      "owner": "FSA #1410 — Agnostic Git Platform Tracking Engine",
+      "lifecycle": "partial",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "git-platform.state-normalization"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/live_platform_state.py",
+        "scope": "Stateless snapshot normalization/comparison component only; #1410 tracking lifecycle, provider collection, event correlation and checkpoint integration remain incomplete."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies the #1410 tracking lifecycle. Generic pytest/Validate Config coverage is validation-only, not an operational binding."
+        }
+      ],
+      "notes": "Provisional candidate record on draft PR #1250 only. Do not treat as canonical registration until #1168 accepts the manifest contract and inventory."
+    },
+    {
+      "id": "git-platform.state-normalization",
+      "kind": "capability",
+      "owner": "FSA #1410 — Agnostic Git Platform Tracking Engine",
+      "lifecycle": "partial",
+      "contract_version": "1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Versioned captured provider snapshot with provider/instance identity, observation timestamp, access state, resource coverage and pagination completeness",
+          "Optional supplied target-state resource attributes",
+          "Explicit evaluation time and maximum observation age"
+        ],
+        "outputs": [
+          "Deterministically normalized provider-native resource observations and redacted snapshot digest",
+          "Per-resource verified/divergent/stale/incomplete/unsupported/inaccessible/unknown comparison outcomes",
+          "Explicit execution_enabled=false and mutation_enabled=false"
+        ],
+        "errors": [
+          "Malformed snapshot or unsupported schema version",
+          "Missing or timezone-invalid observation timestamp",
+          "Duplicate provider-native resource identity",
+          "Invalid coverage, access state or non-finite evidence value",
+          "Malformed target input or invalid freshness policy"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-git-platform-tracking"
+      ],
+      "notes": "Stateless component only. Does not own live provider collection, canonical repository identity, checkpoints, longitudinal events, verified-current postconditions, registry or workflow management."
+    }
+  ]
 }
