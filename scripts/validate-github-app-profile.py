@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-PROFILE_ID = re.compile(r"^fsa\\.github-app\\.[a-z0-9][a-z0-9-]{1,63}$")
+PROFILE_ID = re.compile(r"^fsa\.github-app\.[a-z0-9][a-z0-9-]{1,63}$")
 ALLOWED_CLASSES = {"fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer", "uaapi_downstream"}
 REQUIRED_FSA_CLASSES = {"fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer"}
 REQUIRED_VENDOR_BINDING = {
