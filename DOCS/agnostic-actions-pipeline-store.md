@@ -243,11 +243,17 @@ material in references is redacted before output.
   coverage, not silently treated as complete.
 - The remote stage parses selected workflow/pipeline source in memory to build
   static consumer edges, but does not persist file contents or collect secret
-  values. It does not inspect Marketplace records or prove observed execution.
-- Provenance remains unknown until independent evidence is joined.
+  values. It does not inspect Marketplace records.
+- GitHub and GitLab run-evidence collectors record bounded run/pipeline, job,
+  step-status, and artifact metadata only. They do not fetch logs or artifact
+  archives, and metadata is not independent attestation of correctness.
+  Gitea/Forgejo/Codeberg run-evidence adapters remain outstanding.
+- Provenance remains unknown until independent file-level authorship,
+  generator, import, fork, or source-control lineage evidence is joined.
 - Provider-specific portability and lossless import/export are not yet
   implemented. YAML parsing alone is not semantic compatibility.
-- Workflow run history, artifacts, licenses, attestations, vulnerabilities,
-  runner capabilities, and protected variable scopes are not inferred.
+- Marketplace catalog records, licenses, attestations, vulnerabilities,
+  runner capabilities, protected variable scopes, and complete run-history
+  coverage are not inferred by the source inventory.
 - No workflow dispatch, imported automation execution, provider writes,
   import/export mutation, secret access, or cross-repository propagation.
