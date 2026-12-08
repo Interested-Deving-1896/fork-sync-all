@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fork-sync-all.example/schema/source-baseline.schema.json",
-  "title": "FSA Source Baseline Manifest",
+  "title": "FSA Agnostic Baseline Manifest — Source-Level Observation",
+  "$comment": "Initial source-level implementation slice of the proposed agnostic-baseline capability; canonical engine registration remains pending under FSA #1168.",
   "description": "Read-only, versioned observation of tracked paths in a local Git working copy. The manifest_digest is SHA-256 over canonical JSON with manifest_digest omitted.",
   "type": "object",
   "additionalProperties": false,
