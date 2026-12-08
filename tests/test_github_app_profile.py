@@ -23,6 +23,13 @@ class GitHubAppProfileTests(unittest.TestCase):
         self.assertEqual(result["installation_authorization"], "not_granted")
         self.assertFalse(result["execution_enabled"])
 
+    def test_accepts_uaapi_downstream_class_without_granting_access(self):
+        self.assertIn("uaapi_downstream", self.profile["installation_policy"]["allowed_repository_classes"])
+        result = module.validate(self.profile)
+        self.assertEqual(result["installation_authorization"], "not_granted")
+        self.assertFalse(result["execution_enabled"])
+        self.assertTrue(any("each organization must install/authorize" in item for item in result["limitations"]))
+
     def test_rejects_write_permissions(self):
         self.profile["permissions"]["contents"] = "write"
         with self.assertRaisesRegex(module.ProfileError, "must not grant write"):
