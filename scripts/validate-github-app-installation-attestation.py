@@ -106,6 +106,14 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
         raise AttestationError("non-secret private-key custody reference and public fingerprint are required")
     if features["webhook"] and evidence.get("webhook_challenge", {}).get("verified") is not True:
         raise AttestationError("enabled webhook requires a verified receiver challenge")
+    # Compare reported installation state to the exact versioned candidate baseline.
+    # This comparison is still over supplied evidence, not an authenticated observation.
+    if permissions != profile.get("permissions"):
+        raise AttestationError("observed permissions drift from the candidate profile")
+    if state.get("events") != profile.get("events"):
+        raise AttestationError("observed webhook events drift from the candidate profile")
+    if features != profile.get("features"):
+        raise AttestationError("observed feature flags drift from the candidate profile")
     approvals = payload.get("approvals")
     if not isinstance(approvals, list) or not any(
         isinstance(item, dict) and item.get("role") == "installation_owner" and item.get("account") == installation.get("account")
@@ -115,6 +123,13 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
     issued = _time(payload.get("issued_at"), "issued_at")
     expires = _time(payload.get("expires_at"), "expires_at")
     observed = _time(state.get("observed_at"), "observed_at")
+    _time(metadata.get("collected_at"), "metadata_readback.collected_at")
+    _time(evidence.get("owner_identity", {}).get("verified_at"), "owner_identity.verified_at")
+    _time(evidence.get("permission_review", {}).get("reviewed_at"), "permission_review.reviewed_at")
+    for index, approval in enumerate(approvals):
+        if not isinstance(approval, dict):
+            raise AttestationError("approval entries must be objects")
+        _time(approval.get("approved_at"), f"approvals[{index}].approved_at")
     if expires <= issued or observed > expires:
         raise AttestationError("attestation time window is invalid")
     current = now or datetime.now().astimezone()
@@ -144,8 +159,10 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
         "signature_status": "not_cryptographically_verified",
         "installation_verification": "not_verified",
         "installation_authorization": "not_granted",
+        "reported_state_matches_profile": True,
         "execution_enabled": False,
         "limitations": [
+            "Reported profile parity is a comparison of supplied values, not authenticated verification.",
             "This validator checks structure and cross-binding only; it does not verify the Ed25519 signature.",
             "GitHub metadata, owner identity, permission review, and key-custody evidence remain unverified claims until independently checked.",
             "The envelope and signature never grant FSA #1011 mutation authority."
