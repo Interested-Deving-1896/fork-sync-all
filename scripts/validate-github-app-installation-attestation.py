@@ -185,7 +185,7 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
             "The envelope and signature never grant FSA #1011 mutation authority."
         ]
     }
-}
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
