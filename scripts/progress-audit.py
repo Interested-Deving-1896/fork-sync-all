@@ -100,6 +100,8 @@ def _coverage_findings(coverage: dict[str, Any]) -> list[str]:
     for name, expected_key, observed_key in COVERAGE_PAIRS:
         expected = set(_string_list(coverage.get(expected_key), expected_key))
         observed = set(_string_list(coverage.get(observed_key), observed_key))
+        if not expected:
+            findings.append(f"{name}: expected inventory is empty")
         missing = sorted(expected - observed)
         unexpected = sorted(observed - expected)
         if missing:
