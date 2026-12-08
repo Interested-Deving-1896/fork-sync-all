@@ -51,31 +51,44 @@ def _canonical_digest(value: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _object(value: Any, field: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise AttestationError(f"{field} must be an object")
+    return value
+
+
+def _digest(value: Any, field: str) -> str:
+    try:
+        return _canonical_digest(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise AttestationError(f"{field} is not valid canonical JSON") from exc
+
+
 def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
-    if not isinstance(attestation, dict) or set(attestation) != {"schema_version", "attestation_id", "status", "signed_payload", "signature"}:
+    attestation = _object(attestation, "attestation envelope")
+    profile = _object(profile, "profile")
+    if set(attestation) != {"schema_version", "attestation_id", "status", "signed_payload", "signature"}:
         raise AttestationError("attestation envelope has missing or unknown fields")
     if attestation["schema_version"] != "1.0" or attestation["status"] != "candidate":
         raise AttestationError("attestation must use schema 1.0 and remain candidate")
     if not isinstance(attestation["attestation_id"], str) or len(attestation["attestation_id"]) < 8:
         raise AttestationError("attestation_id is invalid")
-    payload = attestation["signed_payload"]
-    signature = attestation["signature"]
-    if not isinstance(payload, dict) or not isinstance(signature, dict):
-        raise AttestationError("signed_payload and signature must be objects")
-    binding = payload.get("profile_binding", {})
+    payload = _object(attestation["signed_payload"], "signed_payload")
+    signature = _object(attestation["signature"], "signature")
+    binding = _object(payload.get("profile_binding"), "profile_binding")
     if binding.get("profile_id") != profile.get("profile_id") or binding.get("profile_version") != profile.get("profile_version"):
         raise AttestationError("attestation profile identity/version mismatch")
-    if binding.get("profile_sha256") != _canonical_digest(profile):
+    if binding.get("profile_sha256") != _digest(profile, "profile"):
         raise AttestationError("attestation profile digest mismatch")
-    app = payload.get("app_identity", {})
-    expected_app = profile.get("app_identity", {})
+    app = _object(payload.get("app_identity"), "app_identity")
+    expected_app = _object(profile.get("app_identity"), "profile.app_identity")
     if app.get("app_id") != expected_app.get("app_id") or app.get("slug") != expected_app.get("slug"):
         raise AttestationError("attestation App identity mismatch")
-    owner = payload.get("app_owner", {})
-    expected_owner = profile.get("ownership", {})
+    owner = _object(payload.get("app_owner"), "app_owner")
+    expected_owner = _object(profile.get("ownership"), "profile.ownership")
     if owner.get("account") != expected_owner.get("owner_account") or owner.get("account_type") != expected_owner.get("owner_type"):
         raise AttestationError("attestation App owner mismatch")
-    installation = payload.get("installation", {})
+    installation = _object(payload.get("installation"), "installation")
     repo_ids = installation.get("repository_ids")
     if installation.get("repository_selection") != "selected" or not isinstance(repo_ids, list) or not repo_ids:
         raise AttestationError("installation must use an explicit non-empty selected repository set")
@@ -83,29 +96,33 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
         raise AttestationError("repository_ids must be unique positive integers")
     if not isinstance(installation.get("installation_id"), int) or isinstance(installation.get("installation_id"), bool) or installation["installation_id"] <= 0:
         raise AttestationError("installation_id must be a positive integer")
-    state = payload.get("observed_state", {})
+    state = _object(payload.get("observed_state"), "observed_state")
     permissions = state.get("permissions")
     if not isinstance(permissions, dict) or not permissions:
         raise AttestationError("observed permissions are required")
     for name, level in permissions.items():
-        if level not in {"none", "read", "write"}:
+        if not isinstance(name, str) or level not in {"none", "read", "write"}:
             raise AttestationError("observed permission level is invalid")
-    features = state.get("features", {})
-    if not isinstance(features, dict) or any(not isinstance(features.get(k), bool) for k in ("oauth", "device_flow", "webhook")):
+    features = _object(state.get("features"), "observed_state.features")
+    if any(not isinstance(features.get(k), bool) for k in ("oauth", "device_flow", "webhook")) or set(features) != {"oauth", "device_flow", "webhook"}:
         raise AttestationError("observed OAuth, Device Flow, and webhook states are required")
-    evidence = payload.get("evidence", {})
-    metadata = evidence.get("metadata_readback", {})
+    evidence = _object(payload.get("evidence"), "evidence")
+    metadata = _object(evidence.get("metadata_readback"), "metadata_readback")
+    owner_identity = _object(evidence.get("owner_identity"), "owner_identity")
+    permission_review = _object(evidence.get("permission_review"), "permission_review")
+    key = _object(evidence.get("private_key_custody"), "private_key_custody")
     if metadata.get("source") != "github_authenticated_api" or metadata.get("pagination_complete") is not True:
         raise AttestationError("authenticated, pagination-complete metadata evidence is required")
-    if evidence.get("owner_identity", {}).get("verified") is not True:
+    if owner_identity.get("verified") is not True:
         raise AttestationError("independent App owner identity evidence is required")
-    if evidence.get("permission_review", {}).get("approved") is not True:
+    if permission_review.get("approved") is not True:
         raise AttestationError("permission-diff review approval is required")
-    key = evidence.get("private_key_custody", {})
     if key.get("present") is not True or not key.get("custody_reference") or not re.fullmatch(r"[A-Fa-f0-9:]{32,128}", str(key.get("public_fingerprint", ""))):
         raise AttestationError("non-secret private-key custody reference and public fingerprint are required")
-    if features["webhook"] and evidence.get("webhook_challenge", {}).get("verified") is not True:
-        raise AttestationError("enabled webhook requires a verified receiver challenge")
+    if features["webhook"]:
+        webhook_challenge = _object(evidence.get("webhook_challenge"), "webhook_challenge")
+        if webhook_challenge.get("verified") is not True:
+            raise AttestationError("enabled webhook requires a verified receiver challenge")
     # Compare reported installation state to the exact versioned candidate baseline.
     # This comparison is still over supplied evidence, not an authenticated observation.
     if permissions != profile.get("permissions"):
@@ -124,8 +141,8 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
     expires = _time(payload.get("expires_at"), "expires_at")
     observed = _time(state.get("observed_at"), "observed_at")
     _time(metadata.get("collected_at"), "metadata_readback.collected_at")
-    _time(evidence.get("owner_identity", {}).get("verified_at"), "owner_identity.verified_at")
-    _time(evidence.get("permission_review", {}).get("reviewed_at"), "permission_review.reviewed_at")
+    _time(owner_identity.get("verified_at"), "owner_identity.verified_at")
+    _time(permission_review.get("reviewed_at"), "permission_review.reviewed_at")
     for index, approval in enumerate(approvals):
         if not isinstance(approval, dict):
             raise AttestationError("approval entries must be objects")
@@ -139,9 +156,9 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
         raise AttestationError("attestation is expired")
     if issued > current:
         raise AttestationError("attestation is not yet valid")
-    if set(signature) != {"algorithm", "key_id", "payload_sha256", "value"} or signature.get("algorithm") != "Ed25519" or not signature.get("key_id"):
+    if set(signature) != {"algorithm", "key_id", "payload_sha256", "value"} or signature.get("algorithm") != "Ed25519" or not isinstance(signature.get("key_id"), str) or not signature.get("key_id"):
         raise AttestationError("signature metadata must identify an Ed25519 key")
-    if signature.get("payload_sha256") != _canonical_digest(payload):
+    if signature.get("payload_sha256") != _digest(payload, "signed payload"):
         raise AttestationError("signed payload digest mismatch")
     try:
         raw_signature = base64.b64decode(signature.get("value", ""), validate=True)
@@ -168,7 +185,7 @@ def validate(attestation: dict[str, Any], profile: dict[str, Any], now: datetime
             "The envelope and signature never grant FSA #1011 mutation authority."
         ]
     }
-
+}
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
