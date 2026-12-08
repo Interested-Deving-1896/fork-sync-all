@@ -11,7 +11,6 @@ import json
 import os
 import re
 import sys
-import time
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urljoin, urlsplit
@@ -48,7 +47,7 @@ def _validate_api_root(provider: str, api_root: str) -> str:
 def _request_json(url: str, token: str, provider: str, timeout: int = 20) -> tuple[Any, dict[str, str]]:
     headers = {"Accept": "application/json", "User-Agent": "FSA-Repository-Identity-Resolver/1"}
     if token:
-        headers["Authorization"] = ("Bearer " if provider == "gitlab" else "Bearer ") + token
+        headers["PRIVATE-TOKEN" if provider == "gitlab" else "Authorization"] = token if provider == "gitlab" else "Bearer " + token
     request = Request(url, headers=headers, method="GET")
     try:
         with urlopen(request, timeout=timeout) as response:
