@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 PROFILE_ID = re.compile(r"^fsa\.github-app\.[a-z0-9][a-z0-9-]{1,63}$")
-ALLOWED_CLASSES = {"fsa_managed", "registered_import"}
+ALLOWED_CLASSES = {"fsa_managed", "registered_import", "uaapi_downstream"}
 REQUIRED_READ_PERMISSIONS = {"metadata": "read", "contents": "read", "actions": "read", "checks": "read", "pull_requests": "read"}
 REQUIRED_VERIFICATION = {
     "require_github_metadata_readback", "require_owner_identity_check",
@@ -32,7 +32,7 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
         raise ProfileError("profile must use schema 1.0 and remain candidate until independently verified")
     if not isinstance(profile.get("profile_id"), str) or not PROFILE_ID.fullmatch(profile["profile_id"]):
         raise ProfileError("invalid profile_id")
-    if not isinstance(profile.get("profile_version"), int) or isinstance(profile["profile_version"], bool) or profile["profile_version"] < 1:
+    if not isinstance(profile.get("profile_version"), int) or isinstance(profile.get("profile_version"), bool) or profile["profile_version"] < 1:
         raise ProfileError("profile_version must be a positive integer")
     identity = profile.get("app_identity")
     if not isinstance(identity, dict) or not isinstance(identity.get("app_id"), int) or isinstance(identity.get("app_id"), bool) or identity["app_id"] <= 0:
@@ -46,8 +46,8 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(install, dict) or install.get("repository_selection") != "selected" or install.get("deny_unregistered_repositories") is not True or install.get("require_per_installation_attestation") is not True:
         raise ProfileError("installations must be selected, deny unregistered repositories, and require per-installation attestation")
     classes = install.get("allowed_repository_classes")
-    if not isinstance(classes, list) or not classes or len(classes) != len(set(classes)) or not set(classes) <= ALLOWED_CLASSES:
-        raise ProfileError("only FSA-managed and registered-import repository classes may be selected")
+    if not isinstance(classes, list) or not classes or any(not isinstance(item, str) for item in classes) or len(classes) != len(set(classes)) or not set(classes) <= ALLOWED_CLASSES:
+        raise ProfileError("only FSA-managed, registered-import, and explicitly authorized UAAPI-downstream repository classes may be selected")
     permissions = profile.get("permissions")
     if not isinstance(permissions, dict) or not permissions:
         raise ProfileError("permissions must be a non-empty object")
@@ -90,6 +90,7 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
             "Offline structural validation is not GitHub App verification.",
             "The profile is a desired baseline, not proof of an installation or credential.",
             "Each installation requires independent owner approval and signed attestation.",
+            "UAAPI downstream membership does not grant organization access; each organization must install/authorize the App and select exact repositories.",
             "No GitHub API, secret manager, identity provider, key service, or webhook endpoint was contacted."
         ]
     }
