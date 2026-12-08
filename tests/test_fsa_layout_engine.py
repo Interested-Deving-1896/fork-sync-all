@@ -15,6 +15,14 @@ def manifest():
         "schema_version": "1.0",
         "layout_id": "fsa.repository",
         "layout_version": "1.0.0",
+        "vendor_identity": {
+            "vendor_id": "fsa.vendor.fork-sync-all",
+            "vendor_version": "1.0.0",
+            "permanent": True,
+            "authority": "Interested-Deving-1896/fork-sync-all",
+            "relationship_types": ["fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer"],
+            "semantics": "identity-and-provenance-only",
+        },
         "roles": {name: {} for name in ("source", "mirror", "consumer")},
         "components": [
             {"id": "config", "path": "config", "required": True, "roles": ["source", "consumer"]},
@@ -46,7 +54,7 @@ def test_role_scopes_components(tmp_path):
 def test_manifest_rejects_parent_traversal(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text(
-        "schema_version: '1.0'\ncomponents:\n"
+        "schema_version: '1.0'\nvendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\ncomponents:\n"
         "  - id: escape\n    path: ../outside\n"
         "    required: true\n    roles: [source]\n"
     )
