@@ -153,6 +153,76 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Must reuse #1159 and its provenance/offline/review gates. No listeners, credentials, arbitrary dispatch, shell execution, package manager, filesystem mutation, network side effects, D-Bus service or privileged transaction backend."
+    },
+    {
+      "id": "agnostic-dedicated-feature-branch",
+      "kind": "engine",
+      "owner": "FSA #1465 — Agnostic Dedicated Feature Branch Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "planned_mutation",
+      "provides": [
+        "git.branch.dedicated-create"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/adfb_engine.py",
+        "scope": "Offline request validation, deterministic branch naming, read-only plan generation, and injected provider/authorization interfaces with fake-provider tests. No live GitHub/GitLab adapter, live #1011 resolver, or live provider execution is implemented."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Validation-only shared PR CI runs the repository test suite, including the offline ADFB contract tests.",
+          "verification": "The test suite validates offline request, planning, authorization-boundary and fake-provider behavior only; it does not invoke live branch creation or independently verify a provider ref.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies an authorized live ADFB provider lifecycle. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "git-reference-management",
+          "kind": "engine",
+          "reason": "Reuse the canonical provider-neutral Git ref semantics and adapter boundary; do not introduce a second Git transport."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. Keep pending until #1168 accepts the canonical manifest contract and ADFB's provider, authorization, workflow and exact-revision evidence meet their acceptance criteria."
+    },
+    {
+      "id": "git.branch.dedicated-create",
+      "kind": "capability",
+      "owner": "FSA #1465 — Agnostic Dedicated Feature Branch Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "planned_mutation",
+      "contract": {
+        "inputs": [
+          "Immutable operation ID and canonical provider/repository identity",
+          "Full base branch ref and exact lowercase commit SHA",
+          "Validated optional short branch name or deterministic naming inputs",
+          "Fresh #1011 authorization decision bound to the exact operation, repository, provider, base ref/SHA, target ref and mutation class"
+        ],
+        "outputs": [
+          "Deterministic read-only branch creation plan with explicit blocked reasons",
+          "Distinct denied, blocked, verified, verification-failed and ambiguous lifecycle outcomes",
+          "Exact target-ref read-back SHA and evidence sufficient to distinguish provider acceptance from verified completion"
+        ],
+        "errors": [
+          "Malformed request or unsafe Git ref",
+          "Ambiguous repository identity or unsupported provider",
+          "Stale base ref or target-ref collision",
+          "Missing, stale or mismatched #1011 authorization",
+          "Provider error, timeout, ambiguous completion or failed exact read-back"
+        ],
+        "side_effects": "declared"
+      },
+      "implementation_engines": [
+        "agnostic-dedicated-feature-branch"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract. Plan-only behavior and fake-provider tests exist; live provider adapters, live authorization resolution and operational workflow binding do not. Branch creation is the only intended mutation and requires fresh operation-bound #1011 authorization. No force-update, delete, push, merge, dispatch, settings change or mirror propagation."
     }
   ]
 }
