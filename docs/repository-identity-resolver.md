@@ -95,3 +95,18 @@ python3 scripts/repository_identity_provider_discovery.py \
 The default token variables are `FSA_GITHUB_TOKEN` and `FSA_GITLAB_TOKEN`; `--token-env` can select a separately managed environment variable. GitHub uses a Bearer authorization header; GitLab uses its `PRIVATE-TOKEN` header. Tokens are never accepted as command-line values, printed, or stored in registry output. Missing tokens permit only endpoints that the provider makes public. HTTP 403/429 responses are reported as access/rate-limit restrictions with a numeric retry hint when supplied; response bodies are deliberately not echoed.
 
 The adapter validates HTTPS API roots, requires a qualified repository locator, and normalizes the returned immutable provider ID through `normalize_provider_record()`. It does not follow arbitrary pagination links because this initial slice discovers one repository, not an organization-wide inventory. Organization/group enumeration, reference scanning, webhook inventory, and any write executor remain separate scoped work items.
+
+
+## Local reference inventory
+
+`scripts/repository_identity_reference_inventory.py` scans explicitly supplied local files/directories for current names, historical aliases, intended future names, and known repository URLs in the registry. It categorizes findings as workflow/CI, submodule, package metadata, documentation/badge, or source/configuration references.
+
+Example:
+
+```sh
+python3 scripts/repository_identity_reference_inventory.py \
+  --registry config/penguins-eggs-repository-identity.json \
+  --root .github --root scripts --root config --root docs --root README.md
+```
+
+The report contains file paths, line numbers, repository association, locator, and category; it never emits matched source lines. Secret/credential/key/certificate/environment-named files and common generated/vendor directories are excluded, and files above the size limit are skipped. This is a local static inventory, not a proof that a reference is active or safe to rewrite. Human review is required before updating references. Remote webhook settings, encrypted/secret values, private inaccessible repositories, external package registries, and submodule gitlink provenance are outside this scanner's visibility and must be audited through their respective authorized APIs or source records.
