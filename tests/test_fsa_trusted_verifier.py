@@ -166,3 +166,54 @@ class TrustedVerifierTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SQLiteReplayStoreTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        self.path = Path(self.tempdir.name) / "replay.sqlite3"
+        self.now = datetime.now(timezone.utc)
+
+    def test_claim_is_durable_and_duplicate_is_denied(self):
+        from scripts.fsa_sqlite_replay_store import SQLiteReplayStore
+        expiry = self.now + timedelta(minutes=5)
+        self.assertTrue(SQLiteReplayStore(self.path).claim("op-1", expiry, self.now))
+        self.assertFalse(SQLiteReplayStore(self.path).claim("op-1", expiry, self.now))
+
+    def test_expired_claim_can_be_reused(self):
+        from scripts.fsa_sqlite_replay_store import SQLiteReplayStore
+        store = SQLiteReplayStore(self.path)
+        old = self.now - timedelta(minutes=1)
+        self.assertTrue(store.claim("op-1", old, old - timedelta(minutes=1)))
+        self.assertTrue(store.claim("op-1", self.now + timedelta(minutes=5), self.now))
+
+    def test_concurrent_claims_accept_exactly_one(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from scripts.fsa_sqlite_replay_store import SQLiteReplayStore
+        store = SQLiteReplayStore(self.path, timeout=10)
+        expiry = self.now + timedelta(minutes=5)
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(
+                lambda _: store.claim("one-operation", expiry, self.now), range(16)
+            ))
+        self.assertEqual(results.count(True), 1)
+        self.assertEqual(results.count(False), 15)
+
+    def test_unavailable_store_raises_fail_closed_error(self):
+        from pathlib import Path
+        from scripts.fsa_sqlite_replay_store import ReplayStoreUnavailable, SQLiteReplayStore
+        missing = Path(self.tempdir.name) / "missing" / "replay.sqlite3"
+        with self.assertRaises(ReplayStoreUnavailable):
+            SQLiteReplayStore(missing).claim(
+                "op-2", self.now + timedelta(minutes=5), self.now
+            )
+
+    def test_database_path_must_be_absolute(self):
+        from scripts.fsa_sqlite_replay_store import SQLiteReplayStore
+        with self.assertRaises(ValueError):
+            SQLiteReplayStore("relative/replay.sqlite3")
+
+
