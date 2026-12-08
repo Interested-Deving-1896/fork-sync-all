@@ -83,7 +83,7 @@ def test_manifest_rejects_parent_traversal(tmp_path):
 def test_manifest_rejects_duplicate_ids(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text(
-        "schema_version: '1.0'\ncomponents:\n"
+        "schema_version: '1.0'\nvendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\ncomponents:\n"
         "  - {id: same, path: one, required: true, roles: [source]}\n"
         "  - {id: same, path: two, required: false, roles: [source]}\n"
     )
