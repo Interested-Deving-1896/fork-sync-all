@@ -61,7 +61,7 @@ def _valid_branch_short_name(value: str) -> bool:
         component not in ("", ".", "..")
         and not component.startswith(".")
         and not component.endswith(".")
-        and not component.lower().endswith(".lock")
+        and not component.endswith(".lock")
         for component in components
     )
 
