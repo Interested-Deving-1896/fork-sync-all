@@ -44,3 +44,18 @@ invalid role, or unreadable input.
 The current contract is schema 1.0 and layout 1.0.0. Compatibility is major-version
 based. Unknown components are reported as warnings; missing required components
 are errors. A repository is never auto-migrated merely because it fails validation.
+
+
+## Permanent FSA vendor identity
+
+The layout contract binds every FSA-governed repository relationship to the canonical vendor identity:
+
+- Vendor ID: `fsa.vendor.fork-sync-all`
+- Version: `1.0.0`
+- Authority: `Interested-Deving-1896/fork-sync-all`
+- Contract owner: FSA Vendor Interoperability issue #1205
+- Relationship classes: `fsa_managed`, `fsa_mirrored`, `fsa_imported`, and `fsa_template_consumer`
+
+This is an immutable identity/provenance binding, not a transfer of upstream ownership, a GitHub App installation grant, or a permission grant. Imported repositories retain upstream ownership and source provenance; mirrors retain directional source authority; template consumers retain consumer-owned files and explicit propagation exclusions. Relationship classification must be backed by the relevant FSA registry/policy and evidence, not inferred from names or repository markers.
+
+The shared GitHub App candidate profile in PR #1431 binds to this same vendor ID and requires independently selected, owner-approved, per-installation repository attestations. An FSA vendor identity or layout validation result never authorizes a privileged operation; #1011 remains the sole authorization authority.
