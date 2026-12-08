@@ -140,6 +140,42 @@
                 },
                 "additionalProperties": true
               }
+            },
+            "dependencies": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "kind"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "engine",
+                      "capability"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "supported_interfaces": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           },
           "additionalProperties": true,
