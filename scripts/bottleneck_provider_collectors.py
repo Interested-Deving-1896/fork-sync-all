@@ -147,7 +147,11 @@ def paginate(
             gaps.append("provider page contained a non-object record")
             break
         remaining = max_records - len(records)
-        records.extend(page_records[:remaining])
+        if len(page_records) > remaining:
+            records.extend(page_records[:remaining])
+            gaps.append("maximum record limit reached within provider page")
+            break
+        records.extend(page_records)
         try:
             current = _next_url(current, headers)
         except CollectionError as exc:
