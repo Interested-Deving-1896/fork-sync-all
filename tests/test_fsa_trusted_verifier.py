@@ -6,7 +6,7 @@ import hmac
 import unittest
 
 from scripts.fsa_trusted_verifier import (
-    HMACSHA256FixtureVerifier, IdentityEvidence, InMemoryReplayStore,
+    Ed25519SignatureVerifier, HMACSHA256FixtureVerifier, IdentityEvidence, InMemoryReplayStore,
     SignedDecision, TrustKey, TrustedReceiptVerifier, VerificationDenied,
     canonical_json,
 )
@@ -164,10 +164,6 @@ class TrustedVerifierTests(unittest.TestCase):
         self.assertEqual(writes, [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SQLiteReplayStoreTests(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -217,3 +213,64 @@ class SQLiteReplayStoreTests(unittest.TestCase):
             SQLiteReplayStore("relative/replay.sqlite3")
 
 
+
+class Ed25519VerifierTests(TrustedVerifierTests):
+    def setUp(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        super().setUp()
+        self.private_key = Ed25519PrivateKey.generate()
+        public_bytes = self.private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        self.ed_key = TrustKey(
+            "fixture-ed25519-key", "Ed25519", public_bytes,
+            self.now - timedelta(days=1), self.now + timedelta(days=1),
+        )
+        signature = self.private_key.sign(canonical_json(self.claims)).hex()
+        receipt = SignedDecision(self.claims, self.ed_key.key_id, "Ed25519", signature)
+        self.verifier = TrustedReceiptVerifier(
+            keyring={self.ed_key.key_id: self.ed_key},
+            signature_verifier=Ed25519SignatureVerifier(),
+            resolver=Resolver(receipt), identity_binder=Binder(),
+            policy_revision_provider=Policy(), replay_store=InMemoryReplayStore(),
+        )
+
+    def test_ed25519_signature_is_verified(self):
+        result = self.verifier.verify(self.request, self.now)
+        self.assertIs(result["authorized"], True)
+
+    def test_ed25519_tampered_signature_is_denied(self):
+        bad = SignedDecision(self.claims, self.ed_key.key_id, "Ed25519", "00" * 64)
+        verifier = TrustedReceiptVerifier(
+            keyring={self.ed_key.key_id: self.ed_key},
+            signature_verifier=Ed25519SignatureVerifier(),
+            resolver=Resolver(bad), identity_binder=Binder(),
+            policy_revision_provider=Policy(), replay_store=InMemoryReplayStore(),
+        )
+        with self.assertRaises(VerificationDenied):
+            verifier.verify(self.request, self.now)
+
+    def test_ed25519_wrong_public_key_is_denied(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        other = Ed25519PrivateKey.generate().public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        wrong_key = TrustKey("fixture-ed25519-key", "Ed25519", other,
+                             self.ed_key.not_before, self.ed_key.not_after)
+        verifier = TrustedReceiptVerifier(
+            keyring={wrong_key.key_id: wrong_key},
+            signature_verifier=Ed25519SignatureVerifier(),
+            resolver=Resolver(self.verifier.resolver.receipt),
+            identity_binder=Binder(), policy_revision_provider=Policy(),
+            replay_store=InMemoryReplayStore(),
+        )
+        with self.assertRaises(VerificationDenied):
+            verifier.verify(self.request, self.now)
+
+
+if __name__ == "__main__":
+    unittest.main()
