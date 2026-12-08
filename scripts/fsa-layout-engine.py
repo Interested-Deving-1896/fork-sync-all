@@ -30,7 +30,8 @@ def load_manifest(path: Path) -> dict:
     expected_relationships = {"fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer"}
     if not isinstance(vendor, dict) or vendor.get("vendor_id") != "fsa.vendor.fork-sync-all" or vendor.get("vendor_version") != "1.0.0" or vendor.get("permanent") is not True or vendor.get("authority") != "Interested-Deving-1896/fork-sync-all":
         raise ValueError("canonical permanent FSA vendor identity is missing or mismatched")
-    if set(vendor.get("relationship_types", [])) != expected_relationships or vendor.get("semantics") != "identity-and-provenance-only":
+    relationship_types = vendor.get("relationship_types")
+    if not isinstance(relationship_types, list) or set(relationship_types) != expected_relationships or vendor.get("semantics") != "identity-and-provenance-only":
         raise ValueError("FSA vendor relationship classes or semantics are invalid")
     if not isinstance(data.get("components"), list) or not data["components"]:
         raise ValueError("layout manifest must define a non-empty components list")
