@@ -54,11 +54,11 @@ def validate(profile: dict[str, Any]) -> dict[str, Any]:
     for name, level in permissions.items():
         if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name) or level not in {"none", "read", "write"}:
             raise ProfileError("invalid permission name or level")
+    if any(level == "write" for level in permissions.values()):
+        raise ProfileError("candidate baseline profile must not grant write permissions")
     for name, level in REQUIRED_READ_PERMISSIONS.items():
         if permissions.get(name) != level:
             raise ProfileError(f"baseline permission {name} must remain {level}")
-    if any(level == "write" for level in permissions.values()):
-        raise ProfileError("candidate baseline profile must not grant write permissions")
     if profile.get("events") != []:
         raise ProfileError("candidate profile must not subscribe to webhook events")
     features = profile.get("features")
