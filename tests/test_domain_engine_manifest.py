@@ -256,3 +256,45 @@ def test_requested_appstream_and_read_only_protocol_candidates_remain_pending_an
         assert capability["safety_class"] == "read_only"
         assert capability["contract"]["side_effects"] == "none"
         assert capability["implementation_engines"] == [engine_id]
+
+
+def test_engine_dependencies_and_supported_interfaces_are_validated():
+    producer = engine(id="engine.core", provides=[])
+    consumer = engine(id="engine.adapter", provides=[], dependencies=[
+        {"id": "engine.core", "kind": "engine", "reason": "shared implementation"},
+        {"id": "semantic.contract", "kind": "capability"},
+    ], supported_interfaces=["python-api:v1", "cli:v1"])
+    cap = capability(id="semantic.contract", implementation_engines=["engine.core"], consumer_engines=["engine.adapter"])
+    assert MODULE.validate_manifest(manifest(producer, consumer, cap)) == []
+
+
+def test_engine_dependencies_reject_unknown_refs_self_refs_and_duplicates():
+    value = engine(id="engine.self", provides=[], dependencies=[
+        {"id": "missing.engine", "kind": "engine"},
+        {"id": "engine.self", "kind": "engine"},
+        {"id": "missing.engine", "kind": "engine"},
+    ])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any("unknown engine dependency" in error for error in errors)
+    assert any("cannot depend on itself" in error for error in errors)
+    assert any("duplicates dependency" in error for error in errors)
+
+
+def test_engine_dependency_and_interface_shapes_are_checked():
+    value = engine(provides=[], dependencies=[None, {"id": "bad id", "kind": "unknown"},
+                                               {"id": "engine.x", "kind": "engine", "reason": " "}],
+                   supported_interfaces=["ok", ""])
+    errors = MODULE.validate_manifest(manifest(value))
+    assert any("dependencies[0] must be an object" in error for error in errors)
+    assert any("dependencies[1].id" in error for error in errors)
+    assert any("dependencies[1].kind" in error for error in errors)
+    assert any("reason must be a non-empty string" in error for error in errors)
+    assert any("supported_interfaces must be an array of non-empty strings" in error for error in errors)
+
+
+def test_json_schema_declares_typed_engine_dependencies_and_interfaces():
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    properties = schema["$defs"]["engine"]["allOf"][1]["properties"]
+    assert properties["dependencies"]["items"]["required"] == ["id", "kind"]
+    assert properties["dependencies"]["items"]["properties"]["kind"]["enum"] == ["engine", "capability"]
+    assert properties["supported_interfaces"]["items"] == {"type": "string", "minLength": 1}
