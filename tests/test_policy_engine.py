@@ -99,5 +99,102 @@ class PolicyEngineTests(unittest.TestCase):
         self.assertEqual(policy_digest({"a": 1, "b": 2}), policy_digest({"b": 2, "a": 1}))
 
 
+
+
+    def selection_evidence(self, items):
+        import hashlib
+        import json
+        normalized = sorted(items)
+        digest = "sha256:" + hashlib.sha256(
+            json.dumps(normalized, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        return {
+            "complete": True,
+            "items": normalized,
+            "digest": digest,
+            "source_revision": "fixture-revision-1",
+            "evidence_ref": "fixture://selection/1",
+        }
+
+    def test_mandatory_inclusion_requires_item_and_verified_selection(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_inclusions=[{"id": "include-readme", "match": {"action": "dispatch"}, "item": "path:README.md"}],
+        )
+        request = {**REQUEST, "selected_items": ["path:README.md"]}
+        evidence = self.selection_evidence(request["selected_items"])
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertTrue(result["allowed"])
+        self.assertEqual(result["mandatory_inclusion_ids"], ["include-readme"])
+
+    def test_missing_mandatory_inclusion_denies(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_inclusions=[{"id": "include-readme", "match": {"action": "dispatch"}, "item": "path:README.md"}],
+        )
+        request = {**REQUEST, "selected_items": ["path:LICENSE"]}
+        evidence = self.selection_evidence(request["selected_items"])
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertFalse(result["allowed"])
+        self.assertIn("MANDATORY_INCLUSION_MISSING", result["reason_codes"])
+
+    def test_mandatory_exclusion_overrides_allow(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_exclusions=[{"id": "exclude-secret", "match": {"action": "dispatch"}, "item": "path:secrets.env"}],
+        )
+        request = {**REQUEST, "selected_items": ["path:secrets.env"]}
+        evidence = self.selection_evidence(request["selected_items"])
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertFalse(result["allowed"])
+        self.assertIn("MANDATORY_EXCLUSION_PRESENT", result["reason_codes"])
+
+    def test_exclusion_wins_conflicting_inclusion(self):
+        controls = {"match": {"action": "dispatch"}, "item": "path:blocked"}
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_inclusions=[{"id": "include", **controls}],
+            mandatory_exclusions=[{"id": "exclude", **controls}],
+        )
+        request = {**REQUEST, "selected_items": ["path:blocked"]}
+        evidence = self.selection_evidence(request["selected_items"])
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertFalse(result["allowed"])
+        self.assertIn("MANDATORY_EXCLUSION_OVERRIDES_INCLUSION", result["reason_codes"])
+
+    def test_mandatory_controls_fail_closed_without_verified_selection(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_exclusions=[{"id": "exclude", "match": {"action": "dispatch"}, "item": "path:blocked"}],
+        )
+        request = {**REQUEST, "selected_items": []}
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[])
+        self.assertFalse(result["allowed"])
+        self.assertIn("MANDATORY_SELECTION_EVIDENCE_MISSING", result["reason_codes"])
+
+    def test_mandatory_selection_digest_mismatch_denies(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_exclusions=[{"id": "exclude", "match": {"action": "dispatch"}, "item": "path:blocked"}],
+        )
+        request = {**REQUEST, "selected_items": []}
+        evidence = self.selection_evidence([])
+        evidence["digest"] = "sha256:tampered"
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertFalse(result["allowed"])
+        self.assertIn("MANDATORY_SELECTION_EVIDENCE_DIGEST_MISMATCH", result["reason_codes"])
+
+    def test_mandatory_control_duplicate_ids_fail_closed(self):
+        bundle = self.bundle(
+            [{"id": "same", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_inclusions=[{"id": "same", "match": {"action": "dispatch"}, "item": "path:README.md"}],
+        )
+        request = {**REQUEST, "selected_items": ["path:README.md"]}
+        evidence = self.selection_evidence(request["selected_items"])
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertFalse(result["allowed"])
+        self.assertIn("DUPLICATE_POLICY_CONTROL_ID", result["reason_codes"])
+
+
 if __name__ == "__main__":
     unittest.main()
