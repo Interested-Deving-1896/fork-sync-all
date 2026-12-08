@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/bottleneck-collection.schema.json",
+  "title": "FSA Bottleneck Engine Provider Collection Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "scope", "collected_at", "collection_window", "status", "records", "coverage", "read_only", "mutations_performed", "limitations"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "provider": {"enum": ["github", "gitlab"]},
+    "scope": {"type": "string", "minLength": 1},
+    "collected_at": {"type": "string", "format": "date-time"},
+    "collection_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": {"type": "string", "format": "date-time"},
+        "end": {"type": "string", "format": "date-time"}
+      }
+    },
+    "status": {"enum": ["complete", "partial"]},
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider", "scope", "kind", "record_id", "name", "status", "conclusion", "created_at", "started_at", "completed_at", "source_reference"],
+        "properties": {
+          "provider": {"enum": ["github", "gitlab"]},
+          "scope": {"type": "string"},
+          "kind": {"enum": ["workflow_run", "pipeline", "job"]},
+          "record_id": {"type": ["string", "null"]},
+          "name": {"type": ["string", "null"]},
+          "status": {"type": "string"},
+          "conclusion": {"type": ["string", "null"]},
+          "created_at": {"type": ["string", "null"]},
+          "started_at": {"type": ["string", "null"]},
+          "completed_at": {"type": ["string", "null"]},
+          "source_reference": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["endpoint", "pages", "expected_total", "collected", "complete", "gaps"],
+        "properties": {
+          "endpoint": {"type": "string"},
+          "pages": {"type": "integer", "minimum": 0},
+          "expected_total": {"type": ["integer", "null"], "minimum": 0},
+          "collected": {"type": "integer", "minimum": 0},
+          "complete": {"type": "boolean"},
+          "gaps": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "read_only": {"const": true},
+    "mutations_performed": {"const": false},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}
