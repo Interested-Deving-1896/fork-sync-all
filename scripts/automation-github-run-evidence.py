@@ -60,9 +60,9 @@ def _text(value: Any, maximum: int = 2048) -> str | None:
 
 def inventory(namespace: str, host: str = "", max_projects: int = 25,
               max_runs_per_project: int = 20, max_artifacts_per_run: int = 20,
-              project_offset: int = 0) -> dict[str, Any]:
+              project_offset: int = 0, max_jobs_per_run: int = 100) -> dict[str, Any]:
     PROVIDER.validate_scope("github", host, namespace)
-    if min(max_projects, max_runs_per_project, max_artifacts_per_run) < 1 or project_offset < 0:
+    if min(max_projects, max_runs_per_project, max_artifacts_per_run, max_jobs_per_run) < 1 or project_offset < 0:
         raise EvidenceError("inventory limits must be positive and project offset non-negative")
     PROVIDER.verify_namespace("github", host, namespace)
     all_projects = PROVIDER.project_coordinates("github", host, namespace, False)
@@ -85,6 +85,45 @@ def inventory(namespace: str, host: str = "", max_projects: int = 25,
                     repo_partial = True
                     continue
                 artifact_error = None
+                job_error = None
+                try:
+                    raw_jobs, job_limit = _pages(
+                        host, f"{base}/repos/{project}/actions/runs/{run_id}/jobs",
+                        "jobs", max_jobs_per_run,
+                    )
+                except (PROVIDER.ProviderError, EvidenceError, OSError) as exc:
+                    raw_jobs, job_limit = [], False
+                    job_error = str(exc)[:256]
+                jobs = []
+                for job in raw_jobs:
+                    job_id = _integer(job.get("id"))
+                    if job_id is None:
+                        repo_partial = True
+                        continue
+                    raw_steps = job.get("steps", [])
+                    if not isinstance(raw_steps, list):
+                        raw_steps = []
+                        job_error = job_error or "GitHub returned malformed job steps"
+                    steps = []
+                    for step in raw_steps:
+                        if not isinstance(step, dict):
+                            job_error = job_error or "GitHub returned malformed job step"
+                            continue
+                        steps.append({
+                            "number": _integer(step.get("number")),
+                            "status": _text(step.get("status"), 64),
+                            "conclusion": _text(step.get("conclusion"), 64),
+                        })
+                    jobs.append({
+                        "id": job_id,
+                        "name": _text(job.get("name"), 512),
+                        "status": _text(job.get("status"), 64),
+                        "conclusion": _text(job.get("conclusion"), 64),
+                        "started_at": _text(job.get("started_at"), 64),
+                        "completed_at": _text(job.get("completed_at"), 64),
+                        "steps": steps,
+                    })
+                repo_partial |= job_limit or job_error is not None
                 try:
                     raw_artifacts, artifact_limit = _pages(
                         host, f"{base}/repos/{project}/actions/runs/{run_id}/artifacts",
@@ -125,6 +164,12 @@ def inventory(namespace: str, host: str = "", max_projects: int = 25,
                     "updated_at": _text(run.get("updated_at"), 64),
                     "run_started_at": _text(run.get("run_started_at"), 64),
                     "html_url": _text(run.get("html_url"), 2048),
+                    "jobs": jobs,
+                    "job_coverage": {
+                        "complete": not job_limit and job_error is None,
+                        "limit_reached": job_limit,
+                        "error": job_error,
+                    },
                     "artifacts": artifacts,
                     "artifact_coverage": {
                         "complete": not artifact_limit and artifact_error is None,
@@ -153,6 +198,7 @@ def inventory(namespace: str, host: str = "", max_projects: int = 25,
             "project_offset": project_offset,
             "run_limit_per_repository": max_runs_per_project,
             "artifact_limit_per_run": max_artifacts_per_run,
+            "job_limit_per_run": max_jobs_per_run,
             "page_size": PAGE_SIZE,
         },
         "coverage": "partial" if partial or failures else "complete-for-visible-repositories",
@@ -164,7 +210,7 @@ def inventory(namespace: str, host: str = "", max_projects: int = 25,
             "secret_values_collected": False, "credentials_serialized": False,
         },
         "limitations": [
-            "Collects GitHub Actions run and artifact metadata only; no logs or artifact archives are fetched.",
+            "Collects GitHub Actions run, job, step-status, and artifact metadata only; no logs or artifact archives are fetched.",
             "Only repositories visible to the supplied read token are discoverable.",
             "Limits and inaccessible provider responses produce partial coverage.",
             "Run metadata is evidence of observed execution, not independent attestation of correctness or artifact trust.",
@@ -180,13 +226,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-projects", type=int, default=25)
     parser.add_argument("--max-runs-per-project", type=int, default=20)
     parser.add_argument("--max-artifacts-per-run", type=int, default=20)
+    parser.add_argument("--max-jobs-per-run", type=int, default=100)
     parser.add_argument("--project-offset", type=int, default=0)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         result = inventory(args.namespace, args.host, args.max_projects,
                            args.max_runs_per_project, args.max_artifacts_per_run,
-                           args.project_offset)
+                           args.project_offset, args.max_jobs_per_run)
     except (EvidenceError, PROVIDER.ProviderError, OSError) as exc:
         print(f"run evidence inventory failed: {exc}", file=sys.stderr)
         return 2
