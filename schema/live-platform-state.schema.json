@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/live-platform-state.schema.json",
+  "title": "FSA Agnostic Live Git Platform State Snapshot",
+  "description": "Provider-neutral contract for captured Git-platform state. This schema defines evidence records, not a live API adapter or mutation request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "instance", "observed_at", "access_state", "coverage", "resources"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "provider": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "instance": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "access_state": { "enum": ["accessible", "inaccessible", "unknown"] },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["complete", "pagination_complete", "resource_types"],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "pagination_complete": { "type": "boolean" },
+        "resource_types": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_type", "native_id", "attributes"],
+        "properties": {
+          "resource_type": { "type": "string", "minLength": 1 },
+          "native_id": { "type": "string", "minLength": 1 },
+          "attributes": { "type": "object" }
+        }
+      }
+    },
+    "provenance": { "type": "object" }
+  }
+}
