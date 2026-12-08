@@ -140,3 +140,40 @@ class InstallationAttestationTests(unittest.TestCase):
         with self.assertRaisesRegex(module.AttestationError, "feature flags drift"):
             module.validate(attestation, profile, now)
 
+
+
+    def test_rejects_non_object_nested_profile_binding(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["profile_binding"] = []
+        with self.assertRaisesRegex(module.AttestationError, "profile_binding must be an object"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_non_object_nested_app_identity(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["app_identity"] = "not-an-object"
+        with self.assertRaisesRegex(module.AttestationError, "app_identity must be an object"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_non_object_evidence_subsection(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["evidence"]["owner_identity"] = []
+        with self.assertRaisesRegex(module.AttestationError, "owner_identity must be an object"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_non_object_observed_state(self):
+        profile, attestation, now = fixture()
+        attestation["signed_payload"]["observed_state"] = None
+        with self.assertRaisesRegex(module.AttestationError, "observed_state must be an object"):
+            module.validate(attestation, profile, now)
+
+    def test_rejects_non_object_profile(self):
+        _, attestation, now = fixture()
+        with self.assertRaisesRegex(module.AttestationError, "profile must be an object"):
+            module.validate(attestation, [], now)
+
+    def test_rejects_non_finite_canonical_profile_values(self):
+        profile, attestation, now = fixture()
+        profile["unexpected_numeric"] = float("nan")
+        attestation["signed_payload"]["profile_binding"]["profile_sha256"] = "0" * 64
+        with self.assertRaisesRegex(module.AttestationError, "profile is not valid canonical JSON"):
+            module.validate(attestation, profile, now)
