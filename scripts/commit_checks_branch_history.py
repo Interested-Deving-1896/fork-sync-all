@@ -12,7 +12,7 @@ import re
 import sys
 from urllib.parse import quote
 
-from commit_checks_github_collector import API_ROOT, CollectionError, collect_evidence, github_api_get
+from commit_checks_github_collector import API_ROOT, CollectionError, collect_evidence, github_api_get, _next_url
 
 SHA_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 
@@ -21,6 +21,8 @@ def collect_recent_branch_history(*, repository: str, branch: str, token: str,
                                   policy: dict, max_commits: int = 25,
                                   api_get=github_api_get,
                                   observed_at: str | None = None) -> dict:
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise CollectionError("repository must be owner/name")
     if not re.fullmatch(r"[A-Za-z0-9_./-]{1,200}", branch) or ".." in branch:
         raise CollectionError("branch must be a valid simple Git ref")
     if not isinstance(max_commits, int) or isinstance(max_commits, bool) or not 1 <= max_commits <= 100:
@@ -30,9 +32,11 @@ def collect_recent_branch_history(*, repository: str, branch: str, token: str,
 
     ref = quote(branch, safe="")
     url = f"{API_ROOT}/repos/{repository}/commits?sha={ref}&per_page={max_commits}&page=1"
-    payload, _headers = api_get(url, token)
+    payload, headers = api_get(url, token)
     if not isinstance(payload, list) or len(payload) > max_commits:
         raise CollectionError("malformed branch commit-history response")
+    if len(payload) < max_commits and _next_url(headers):
+        raise CollectionError("branch commit-history page is incomplete")
 
     observed = observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     entries = []
