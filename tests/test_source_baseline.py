@@ -143,3 +143,21 @@ def test_non_utf8_git_path_is_serialized_safely(tmp_path):
     assert baseline.verify_manifest(manifest)
     encoded = json.dumps(manifest, ensure_ascii=True)
     assert "odd-" in encoded
+
+
+def test_tracked_worktree_drift_marks_commit_pinned_baseline_incomplete(tmp_path):
+    root = repo(tmp_path)
+    (root / "tracked.txt").write_text("uncommitted change\\n", encoding="utf-8")
+    manifest = baseline.build_baseline(root)
+    assert manifest["repository"]["commit_sha"] == git_output(root, "rev-parse", "HEAD")
+    assert manifest["complete"] is False
+    assert "tracked_worktree_or_index_differs_from_head" in manifest["incompleteness_reasons"]
+
+
+def git_output(root, *args):
+    return subprocess.run(
+        ["git", "-C", str(root), *args],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    ).stdout.decode("ascii").strip()
