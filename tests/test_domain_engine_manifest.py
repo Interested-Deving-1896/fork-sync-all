@@ -221,7 +221,7 @@ def test_pending_lifecycle_is_a_valid_unqualified_candidate_state():
     assert MODULE.validate_manifest(manifest(engine(lifecycle="pending", provides=[]))) == []
 
 
-def test_canonical_manifest_contains_only_explicitly_qualified_tracking_candidates():
+def test_canonical_manifest_contains_explicitly_qualified_candidates():
     path = ROOT / "config" / "domain-engine-manifest.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
