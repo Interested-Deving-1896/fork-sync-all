@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - "scripts/commit_checks_github_collector.py"
+      - "scripts/commit_checks_branch_history.py"
       - "tests/test_commit_checks_github_collector.py"
+      - "tests/test_commit_checks_branch_history.py"
       - "docs/commit-checks-status-engine.md"
       - "config/commit-checks-policy.example.json"
       - ".github/workflows/commit-checks-collector.yml"
