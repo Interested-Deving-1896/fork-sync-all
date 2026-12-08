@@ -163,6 +163,17 @@ def execute_create(raw: Any, *, adapter: ProviderAdapter,
     if plan["status"] != "planned":
         return {**plan, "status": "blocked", "execution": "not_started"}
 
+    # Refresh both refs at the writer boundary. The earlier reads are planning
+    # evidence only and may have become stale while the authorization adapter ran.
+    base_at_boundary = adapter.read_ref(repo, request["base_ref"])
+    target_at_boundary = adapter.read_ref(repo, branch_ref)
+    if base_at_boundary != request["base_sha"]:
+        return {**plan, "status": "blocked", "execution": "not_started",
+                "reasons": ["base ref changed before the writer boundary"]}
+    if target_at_boundary is not None:
+        return {**plan, "status": "blocked", "execution": "not_started",
+                "reasons": ["target branch appeared before the writer boundary"]}
+
     expected = {
         "operation_id": request["operation_id"],
         "provider": repo["provider"],
