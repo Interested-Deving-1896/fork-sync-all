@@ -18,8 +18,8 @@ evidence is a denial.
 - Pluggable `SignatureVerifier`; the included HMAC-SHA256 implementation is
   explicitly a symmetric synthetic-fixture verifier, not a production
   public-key signature implementation or trust root.
-- Pluggable `DecisionResolver` and `IdentityBinder`; no live resolver or
-  identity-provider adapter is included.
+- Pluggable `DecisionResolver`, `IdentityBinder` and `PolicyRevisionProvider`;
+  no live resolver, identity-provider adapter or current-policy source is included.
 - Atomic process-local replay fixture that rejects a second use of an operation
   ID and expires old entries. It is not durable, distributed or production-safe.
 - Fail-closed behavior for malformed, expired, mismatched, unsupported,
