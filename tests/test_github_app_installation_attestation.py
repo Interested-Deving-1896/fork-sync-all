@@ -24,7 +24,7 @@ def fixture():
             "profile_sha256": module._canonical_digest(profile)
         },
         "app_identity": {"app_id": 6079928, "slug": "fork-sync-all-control-plane"},
-        "vendor_binding": profile["vendor_binding"],
+        "vendor_binding": copy.deepcopy(profile["vendor_binding"]),
         "app_owner": {"account": "Interested-Deving-1896", "account_type": "user"},
         "installation": {
             "installation_id": 123456,
