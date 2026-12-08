@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
+import re
 import threading
 from typing import Any, Mapping, Protocol
 
@@ -124,7 +125,7 @@ class TrustedReceiptVerifier:
     )
     CLAIM_BINDINGS = (
         "actor_id", "tenant_id", "scope", "route", "method", "target",
-        "mutation_class", "credential_class", "input_digest", "expires_at",
+        "mutation_class", "credential_class", "input_digest", "preconditions", "expires_at",
         "operation_id", "decision_ref",
     )
 
@@ -156,12 +157,8 @@ class TrustedReceiptVerifier:
         if not isinstance(request.get("preconditions"), Mapping):
             raise VerificationDenied("preconditions must be an object")
         digest = request.get("input_digest", "")
-        if not isinstance(digest, str) or len(digest) != 71 or not digest.startswith("sha256:"):
+        if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
             raise VerificationDenied("invalid input digest")
-        try:
-            int(digest[7:], 16)
-        except ValueError as exc:
-            raise VerificationDenied("invalid input digest") from exc
 
         current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
         expiry = parse_time(request["expires_at"])
