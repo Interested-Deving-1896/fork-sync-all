@@ -1,3 +1,4 @@
+import copy
 import importlib.util
 import json
 import unittest
@@ -22,13 +23,29 @@ class GitHubAppProfileTests(unittest.TestCase):
         self.assertEqual(result["verification_status"], "not_verified")
         self.assertEqual(result["installation_authorization"], "not_granted")
         self.assertFalse(result["execution_enabled"])
+        self.assertEqual(result["vendor_id"], "fsa.vendor.fork-sync-all")
 
-    def test_accepts_uaapi_downstream_class_without_granting_access(self):
-        self.assertIn("uaapi_downstream", self.profile["installation_policy"]["allowed_repository_classes"])
-        result = module.validate(self.profile)
-        self.assertEqual(result["installation_authorization"], "not_granted")
-        self.assertFalse(result["execution_enabled"])
-        self.assertTrue(any("each organization must install/authorize" in item for item in result["limitations"]))
+    def test_all_fsa_repository_relationships_are_mandatory(self):
+        expected = {"fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer"}
+        self.assertTrue(expected <= set(self.profile["installation_policy"]["allowed_repository_classes"]))
+
+    def test_rejects_missing_fsa_repository_class(self):
+        profile = copy.deepcopy(self.profile)
+        profile["installation_policy"]["allowed_repository_classes"].remove("fsa_mirrored")
+        with self.assertRaisesRegex(module.ProfileError, "all four FSA repository classes"):
+            module.validate(profile)
+
+    def test_rejects_unknown_repository_class(self):
+        profile = copy.deepcopy(self.profile)
+        profile["installation_policy"]["allowed_repository_classes"].append("personal")
+        with self.assertRaisesRegex(module.ProfileError, "unknown classes"):
+            module.validate(profile)
+
+    def test_rejects_vendor_identity_substitution(self):
+        profile = copy.deepcopy(self.profile)
+        profile["vendor_binding"]["vendor_id"] = "other.vendor"
+        with self.assertRaisesRegex(module.ProfileError, "canonical FSA vendor identity"):
+            module.validate(profile)
 
     def test_rejects_write_permissions(self):
         self.profile["permissions"]["contents"] = "write"
@@ -42,11 +59,6 @@ class GitHubAppProfileTests(unittest.TestCase):
 
     def test_rejects_webhooks_or_oauth_before_receiver_verification(self):
         self.profile["features"]["webhook"] = True
-        with self.assertRaises(module.ProfileError):
-            module.validate(self.profile)
-
-    def test_rejects_unregistered_repository_class(self):
-        self.profile["installation_policy"]["allowed_repository_classes"].append("personal")
         with self.assertRaises(module.ProfileError):
             module.validate(self.profile)
 
