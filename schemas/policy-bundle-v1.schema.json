@@ -2,31 +2,53 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fsa.invalid/schemas/policy-bundle-v1.schema.json",
   "title": "FSA Policy Bundle v1",
+  "description": "Provider-neutral Allow & Deny policy bundle. Mandatory inclusion/exclusion controls are a specialist capability; #1011 remains the sole authorization authority.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "revision", "rules"],
   "properties": {
     "schema_version": { "const": 1 },
     "revision": { "type": "string", "minLength": 1 },
-    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } }
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "mandatory_inclusions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mandatory_control" },
+      "uniqueItems": true
+    },
+    "mandatory_exclusions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mandatory_control" },
+      "uniqueItems": true
+    }
   },
   "$defs": {
+    "selectors": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": ["string", "integer", "number", "boolean", "null"] }
+    },
     "rule": {
       "type": "object",
       "required": ["id", "effect", "match"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "effect": { "enum": ["allow", "deny"] },
-        "match": {
-          "type": "object",
-          "minProperties": 1,
-          "additionalProperties": { "type": ["string", "integer", "number", "boolean", "null"] }
-        },
+        "match": { "$ref": "#/$defs/selectors" },
         "not_before": { "type": "string", "format": "date-time" },
         "expires_at": { "type": "string", "format": "date-time" },
         "obligations": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
         "constraints": { "type": "array", "items": { "type": "object" } },
         "observe_only": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "mandatory_control": {
+      "type": "object",
+      "required": ["id", "match", "item"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "match": { "$ref": "#/$defs/selectors" },
+        "item": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false
     }
