@@ -91,6 +91,24 @@ class CollectorTests(unittest.TestCase):
         self.assertIn("HTTP 403", evidence["observation"]["sources"][0]["error"])
         self.assertEqual(len(evidence["checks"]), 0)
 
+    def test_rejects_missing_or_mismatched_evidence_sha(self):
+        check_url = f"https://api.github.com/repos/acme/app/commits/{SHA}/check-runs?per_page=100&page=1"
+        status_url = f"https://api.github.com/repos/acme/app/commits/{SHA}/statuses?per_page=100&page=1"
+        api = FakeAPI({
+            (urlparse_path(check_url), "1"): check_page([
+                {"id": 1, "name": "wrong-sha", "head_sha": "b" * 40, "status": "completed", "conclusion": "success"}
+            ], 1),
+            (urlparse_path(status_url), "1"): status_page([
+                {"id": 2, "context": "missing-sha", "state": "success"}
+            ]),
+        })
+        evidence = collect_evidence(repository="acme/app", commit_sha=SHA, token=TOKEN,
+                                    policy=policy(), api_get=api)
+        self.assertFalse(evidence["observation"]["complete"])
+        self.assertEqual(evidence["observation"]["sources"][0]["complete"], False)
+        self.assertEqual(evidence["observation"]["sources"][1]["complete"], False)
+        self.assertEqual(evidence["checks"], [])
+
     def test_rejects_short_sha(self):
         with self.assertRaisesRegex(CollectionError, "full"):
             collect_evidence(repository="acme/app", commit_sha="abc", token=TOKEN, policy=policy())
