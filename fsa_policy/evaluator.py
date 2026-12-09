@@ -81,7 +81,11 @@ def _valid_mandatory_controls(bundle: Mapping[str, Any]) -> bool:
                 return False
             if not isinstance(control.get("match"), dict) or not control["match"]:
                 return False
-            if any(not isinstance(k, str) or not k for k in control["match"]):
+            if any(
+                not isinstance(k, str) or not k
+                or not isinstance(v, (str, int, float, bool, type(None)))
+                for k, v in control["match"].items()
+            ):
                 return False
     return True
 
