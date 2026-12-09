@@ -11,7 +11,7 @@ import hashlib
 import json
 from typing import Optional
 
-from .engine import PollPolicy, PollState, next_delay_seconds
+from engine import PollPolicy, PollState, next_delay_seconds
 
 
 class PollLifecycle(str, Enum):
