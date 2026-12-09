@@ -1,53 +1,110 @@
 name: xnulinux Evidence Gate
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       operation_id:
-        description: Evidence operation identifier
+        description: Stable unique identifier for this evidence reconciliation operation
         required: true
         type: string
-  pull_request:
-    paths:
-      - "scripts/xnulinux/**"
-      - "tests/test_xnulinux*"
-      - "scripts/commit_checks_*.py"
-      - "tests/test_commit_checks_*.py"
-      - ".github/workflows/xnulinux-evidence-gate.yml"
+      xnulinux_commit:
+        description: Full 40-character xnulinux source commit
+        required: true
+        type: string
+      bdfs_commit:
+        description: Full 40-character BDFS contract commit
+        required: true
+        type: string
+      kport_commit:
+        description: Full 40-character KPort workflow commit
+        required: true
+        type: string
+      kport_run_id:
+        description: Successful KPort profile-gated source-bundle workflow run ID
+        required: true
+        type: string
+      profile_json:
+        description: Exact BDFS profile JSON text; must already be independently build-qualified
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  evidence-regression:
-    name: xnulinux evidence regression
+  evidence-gate-tests:
+    name: Cross-repository evidence reconciliation tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.x"
-      - name: Run xnulinux evidence regression tests
-        run: python3 -m unittest discover -s tests -p 'test_xnulinux*.py' -v
+      - name: Run collector and reconciliation regression tests
+        run: python3 -m unittest discover -s tests -p 'test_xnulinux_*.py' -v
 
-  authenticated-live-evidence:
+  collect-and-reconcile:
+    name: Collect authenticated GitHub evidence and reconcile
     if: github.event_name == 'workflow_dispatch'
-    name: Authenticated live evidence collection
+    needs: evidence-gate-tests
     runs-on: ubuntu-latest
-    environment: project-creation-live-e2e
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.x"
-      - name: Collect and reconcile live evidence
+      - name: Download the exact KPort source-bundle artifact
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
+          KPORT_RUN_ID: ${{ inputs.kport_run_id }}
+          XNULINUX_COMMIT: ${{ inputs.xnulinux_commit }}
+        run: |
+          set -euo pipefail
+          KPORT_REPOSITORY="$(python3 -c 'import json; print(json.load(open("config/xnulinux-required-checks.json"))["repositories"]["kport"])')"
+          gh run download "$KPORT_RUN_ID" \
+            --repo "$KPORT_REPOSITORY" \
+            --name "xnulinux-source-bundle-$XNULINUX_COMMIT" \
+            --dir "$RUNNER_TEMP/kport-artifact"
+          test -s "$RUNNER_TEMP/kport-artifact/xnulinux-source-bundle.tar.gz"
+          test -s "$RUNNER_TEMP/kport-artifact/xnulinux-source-bundle.tar.gz.sha256"
+          (cd "$RUNNER_TEMP/kport-artifact" && sha256sum --check xnulinux-source-bundle.tar.gz.sha256)
+      - name: Write the supplied BDFS profile without altering its bytes
+        env:
+          PROFILE_JSON: ${{ inputs.profile_json }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          Path("${{ runner.temp }}/bdfs-profile.json").write_text(
+              os.environ["PROFILE_JSON"], encoding="utf-8"
+          )
+          PY
+      - name: Collect exact-head check and artifact evidence
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
+          OPERATION_ID: ${{ inputs.operation_id }}
+          XNULINUX_COMMIT: ${{ inputs.xnulinux_commit }}
+          BDFS_COMMIT: ${{ inputs.bdfs_commit }}
+          KPORT_COMMIT: ${{ inputs.kport_commit }}
+          KPORT_RUN_ID: ${{ inputs.kport_run_id }}
         run: |
           python3 scripts/xnulinux/collect-github-evidence.py \
-            --operation-id "${{ inputs.operation_id }}" \
+            --operation-id "$OPERATION_ID" \
             --config config/xnulinux-required-checks.json \
+            --xnulinux-commit "$XNULINUX_COMMIT" \
+            --bdfs-commit "$BDFS_COMMIT" \
+            --kport-commit "$KPORT_COMMIT" \
+            --kport-run-id "$KPORT_RUN_ID" \
+            --profile-json "${{ runner.temp }}/bdfs-profile.json" \
+            --artifact-bundle "${{ runner.temp }}/kport-artifact/xnulinux-source-bundle.tar.gz" \
             --output "${{ runner.temp }}/xnulinux-evidence-manifest.json"
+      - name: Run independent evidence reconciliation
+        run: |
           python3 scripts/xnulinux/reconcile-evidence.py \
             --manifest "${{ runner.temp }}/xnulinux-evidence-manifest.json"
       - name: Upload reconciled evidence manifest
@@ -57,6 +114,7 @@ jobs:
           path: ${{ runner.temp }}/xnulinux-evidence-manifest.json
           if-no-files-found: error
 
+
   commit-checks-collector-tests:
     name: Commit Checks provider collector tests
     runs-on: ubuntu-latest
@@ -65,9 +123,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.x"
-      - name: Run GitHub collector regression tests
+      - name: Run read-only Commit Checks collector regression tests
         run: python3 -m unittest discover -s tests -p 'test_commit_checks_github_collector.py' -v
-      - name: Run GitLab collector regression tests
+      - name: Run GitLab Commit Checks collector regression tests
         run: python3 -m unittest discover -s tests -p 'test_commit_checks_gitlab_collector.py' -v
       - name: Run bounded branch-history regression tests
         run: python3 -m unittest discover -s tests -p 'test_commit_checks_branch_history.py' -v
