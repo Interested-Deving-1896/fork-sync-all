@@ -58,7 +58,7 @@ class GitLabCollectorTests(unittest.TestCase):
         self.assertEqual(len(api.calls), 3)
 
     def test_paginates_using_gitlab_next_page_header(self):
-        path = f"/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
+        path = f"/api/v4/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
         first = [{"id": 1, "name": "one", "sha": SHA, "status": "success"}]
         second = [{"id": 2, "name": "two", "sha": SHA, "status": "success"}]
         api = FakeAPI({
@@ -71,13 +71,12 @@ class GitLabCollectorTests(unittest.TestCase):
         self.assertEqual(parse_qs(urlparse(api.calls[0]).query)["all"], ["true"])
 
     def test_rejects_cross_origin_pagination(self):
-        path = f"/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
+        path = f"/api/v4/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
         api = FakeAPI({(path, "1"): ([], {"Link": '<https://evil.example/steal?page=2&per_page=100>; rel="next"'})})
         with self.assertRaisesRegex(CollectionError, "unsafe"):
             collect_pages(path, TOKEN, api_get=api)
 
     def test_api_failure_marks_source_incomplete(self):
-        base = "/api/v4/projects/acme%2Fapp"
         class FailingAPI:
             def __call__(self, url, token):
                 if urlparse(url).path.endswith("/statuses"):
