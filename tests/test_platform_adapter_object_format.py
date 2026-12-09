@@ -42,3 +42,11 @@ def test_platform_adapter_does_not_assume_non_github_format_support() -> None:
     assert '"${PA_API}/repos/${org}/${repo}/hash-algorithm"' in adapter
     assert "No verified Git object-format creation contract" in adapter
     assert '"hash_algorithm":sys.argv[3]' in adapter
+
+def test_platform_sync_distinguishes_missing_from_unknown_destination() -> None:
+    script = (ROOT / "scripts/git-platform-sync.sh").read_text()
+    adapter = (ROOT / "scripts/includes/platform-adapter.sh").read_text()
+    assert "target_exists_rc" in script
+    assert '[[ "$PA_LAST_HTTP_CODE" == "404" ]] && return 1' in adapter
+    assert "return 2" in adapter
+    assert "refusing create" in adapter
