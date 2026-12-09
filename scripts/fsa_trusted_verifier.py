@@ -23,9 +23,14 @@ class VerificationDenied(ValueError):
 
 
 def canonical_json(value: Any) -> bytes:
-    return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-    ).encode("utf-8")
+    """Serialize the signed payload deterministically and reject non-JSON numbers."""
+    try:
+        return json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise VerificationDenied("payload is not valid canonical JSON") from exc
 
 
 def parse_time(value: str) -> datetime:
