@@ -82,7 +82,7 @@ def collect_pages(path: str, token: str, *, api_get=gitlab_api_get, max_pages: i
 def _status(item: dict, commit_sha: str) -> dict:
     result = {
         "name": item.get("name") or "(unnamed GitLab commit status)",
-        "head_sha": item.get("sha") or commit_sha,
+        "head_sha": item.get("sha"),
         "status": item.get("status") or "unknown",
         "source": "gitlab.commit_status",
         "id": item.get("id"),
@@ -101,7 +101,7 @@ def _job(item: dict, commit_sha: str) -> dict:
     pipeline = item.get("pipeline") or {}
     result = {
         "name": item.get("name") or "(unnamed GitLab job)",
-        "head_sha": commit.get("id") or commit_sha,
+        "head_sha": commit.get("id"),
         "status": item.get("status") or "unknown",
         "conclusion": item.get("status") if item.get("status") in {"success", "failed", "canceled", "skipped"} else None,
         "source": "gitlab.pipeline_job",
@@ -148,8 +148,8 @@ def collect_evidence(*, project: str, commit_sha: str, token: str, policy: dict,
             records, pages = collect_pages(path, token, api_get=api_get)
             if source == "gitlab.commit_statuses":
                 normalized = [_status(item, commit_sha) for item in records]
-                if any(item["head_sha"] != commit_sha for item in normalized):
-                    raise CollectionError("GitLab status response contains a different commit SHA")
+                if any(not isinstance(item.get("head_sha"), str) or item["head_sha"] != commit_sha for item in normalized):
+                    raise CollectionError("GitLab status response contains a missing or different commit SHA")
                 checks.extend(normalized)
             else:
                 if any(item.get("sha") != commit_sha for item in records):
@@ -169,8 +169,8 @@ def collect_evidence(*, project: str, commit_sha: str, token: str, policy: dict,
             jobs, pages = collect_pages(f"{base}/pipelines/{pipeline_id}/jobs?include_retried=true",
                                         token, api_get=api_get)
             normalized = [_job(job, commit_sha) for job in jobs]
-            if any(item["head_sha"] != commit_sha for item in normalized):
-                raise CollectionError("GitLab pipeline job is associated with a different commit SHA")
+            if any(not isinstance(item.get("head_sha"), str) or item["head_sha"] != commit_sha for item in normalized):
+                raise CollectionError("GitLab pipeline job has a missing or different commit SHA")
             checks.extend(normalized)
             sources.append({"source": f"gitlab.pipeline_jobs:{pipeline_id}", "complete": True,
                             "records_count": len(jobs), "pages": pages})
