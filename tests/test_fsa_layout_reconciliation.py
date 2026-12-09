@@ -16,7 +16,7 @@ SPEC.loader.exec_module(PLANNER)
 def test_managed_plan_only_proposes_explicit_owned_move(tmp_path):
     (tmp_path / "legacy").mkdir()
     (tmp_path / "legacy" / "a.txt").write_text("data", encoding="utf-8")
-    mappings = [{"source": "legacy/a.txt", "destination": "docs/a.txt", "ownership": "fsa_managed"}]
+    mappings = [{"source": "legacy/a.txt", "destination": "docs/a.txt", "ownership": "fsa_managed", "relationships": ["fsa_managed"]}]
     plan = PLANNER.build_plan(tmp_path, "fsa_managed", mappings)
     assert plan["proposals"][0]["status"] == "move_candidate"
     assert plan["safety"]["writes_performed"] is False
@@ -28,7 +28,7 @@ def test_collision_is_reported_without_overwrite(tmp_path):
     (tmp_path / "new").mkdir()
     (tmp_path / "old" / "file").write_text("old", encoding="utf-8")
     (tmp_path / "new" / "file").write_text("new", encoding="utf-8")
-    mapping = [{"source": "old/file", "destination": "new/file", "ownership": "fsa_managed"}]
+    mapping = [{"source": "old/file", "destination": "new/file", "ownership": "fsa_managed", "relationships": ["fsa_managed"]}]
     plan = PLANNER.build_plan(tmp_path, "fsa_managed", mapping)
     assert plan["proposals"][0]["status"] == "collision"
     assert (tmp_path / "new" / "file").read_text(encoding="utf-8") == "new"
@@ -37,18 +37,44 @@ def test_collision_is_reported_without_overwrite(tmp_path):
 def test_imported_and_mirrored_relationships_are_inspection_only(tmp_path):
     (tmp_path / "legacy").mkdir()
     (tmp_path / "legacy" / "a").write_text("x", encoding="utf-8")
-    mapping = [{"source": "legacy/a", "destination": "new/a", "ownership": "fsa_managed"}]
+    mapping = [{"source": "legacy/a", "destination": "new/a", "ownership": "fsa_managed", "relationships": ["fsa_imported", "fsa_mirrored"]}]
     for relationship in ("fsa_imported", "fsa_mirrored"):
         plan = PLANNER.build_plan(tmp_path, relationship, mapping)
         assert plan["proposals"][0]["status"] == "inspection_only"
+
+
+def test_direct_api_enforces_relationship_scope(tmp_path):
+    (tmp_path / "source").write_text("x", encoding="utf-8")
+    out_of_scope = [{
+        "source": "source",
+        "destination": "new/source",
+        "ownership": "fsa_managed",
+        "relationships": ["fsa_imported"],
+    }]
+    plan = PLANNER.build_plan(tmp_path, "fsa_managed", out_of_scope)
+    assert plan["mapping_count"] == 0
+    assert plan["proposals"] == []
+
+    invalid_scope = [{
+        "source": "source",
+        "destination": "new/source",
+        "ownership": "fsa_managed",
+        "relationships": [],
+    }]
+    try:
+        PLANNER.build_plan(tmp_path, "fsa_managed", invalid_scope)
+    except ValueError as exc:
+        assert "invalid relationships" in str(exc)
+    else:
+        raise AssertionError("empty relationship scope must be rejected")
 
 
 def test_template_consumer_requires_fsa_template_ownership(tmp_path):
     (tmp_path / "legacy").mkdir()
     (tmp_path / "legacy" / "a").write_text("x", encoding="utf-8")
     mappings = [
-        {"source": "legacy/a", "destination": "new/a", "ownership": "consumer"},
-        {"source": "legacy/a", "destination": "new/b", "ownership": "fsa_template"},
+        {"source": "legacy/a", "destination": "new/a", "ownership": "consumer", "relationships": ["fsa_template_consumer"]},
+        {"source": "legacy/a", "destination": "new/b", "ownership": "fsa_template", "relationships": ["fsa_template_consumer"]},
     ]
     plan = PLANNER.build_plan(tmp_path, "fsa_template_consumer", mappings)
     assert [item["destination"] for item in plan["proposals"]] == ["new/b"]
@@ -106,6 +132,7 @@ def test_read_only_relationship_still_reports_destination_collision(tmp_path):
         "source": "source",
         "destination": "destination",
         "ownership": "fsa_managed",
+        "relationships": ["fsa_imported", "fsa_mirrored"],
     }]
     for relationship in ("fsa_imported", "fsa_mirrored"):
         plan = PLANNER.build_plan(tmp_path, relationship, mapping)
