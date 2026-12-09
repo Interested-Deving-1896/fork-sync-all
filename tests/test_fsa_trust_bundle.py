@@ -150,7 +150,7 @@ class TrustBundleFreshnessTests(unittest.TestCase):
         stale = bundle(generated_at=stamp(timedelta(hours=-1)))
         with self.assertRaisesRegex(TrustBundleDenied, "stale"):
             cache.install(stale, NOW)
-        expired = bundle(valid_until=stamp(timedelta(minutes=-1)))
+        expired = bundle(valid_until=stamp(timedelta(seconds=-30)))
         with self.assertRaisesRegex(TrustBundleDenied, "stale"):
             cache.install(expired, NOW)
         future = bundle(generated_at=stamp(timedelta(minutes=1)))
