@@ -7,7 +7,9 @@ connections, dereferences source references, invokes tools, or mutates providers
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
+import io
 import json
 import re
 import sys
@@ -110,14 +112,56 @@ def validate_input(record: Any) -> list[str]:
     return errors
 
 
+
+MAX_CSV_ROWS = 10_000
+MAX_CSV_COLUMNS = 256
+MAX_CSV_FIELD_CHARS = 65_536
+
+
+def parse_csv_payload(payload: Any) -> list[dict[str, str]]:
+    """Parse bounded CSV text into records; never evaluates cell contents."""
+    if not isinstance(payload, str):
+        raise ValueError("text/csv payload must be a string")
+    if len(payload.encode("utf-8")) > MAX_INPUT_BYTES:
+        raise ValueError("CSV payload exceeds the 1 MB limit")
+    try:
+        reader = csv.reader(io.StringIO(payload.lstrip("\\ufeff"), newline=""), strict=True)
+        headers = next(reader, None)
+        if not headers:
+            raise ValueError("CSV payload must include a header row")
+        if len(headers) > MAX_CSV_COLUMNS:
+            raise ValueError("CSV payload exceeds the 256-column limit")
+        if any(not header or not header.strip() for header in headers):
+            raise ValueError("CSV headers must be non-empty")
+        if len(set(headers)) != len(headers):
+            raise ValueError("CSV headers must be unique")
+        rows: list[dict[str, str]] = []
+        for values in reader:
+            if len(rows) >= MAX_CSV_ROWS:
+                raise ValueError("CSV payload exceeds the 10000-row limit")
+            if len(values) != len(headers):
+                raise ValueError(f"CSV row {reader.line_num} has a different number of fields than its header")
+            if any(len(value) > MAX_CSV_FIELD_CHARS for value in values):
+                raise ValueError("CSV field exceeds the 65536-character limit")
+            rows.append(dict(zip(headers, values)))
+        return rows
+    except csv.Error:
+        raise ValueError("CSV payload is malformed") from None
+
+
 def normalize(record: Any) -> dict[str, Any]:
     errors = validate_input(record)
     if errors:
         raise ValueError("; ".join(errors))
     check_bounds(record["payload"])
+    payload = record["payload"]
+    media_type = record["content_type"].split(";", 1)[0].strip().lower()
+    if media_type == "text/csv":
+        payload = parse_csv_payload(payload)
+        check_bounds(payload)
     metadata = record.get("metadata", {})
     check_bounds(metadata)
-    safe_payload, payload_redacted = redact(record["payload"])
+    safe_payload, payload_redacted = redact(payload)
     safe_metadata, metadata_redacted = redact(metadata)
     redacted = payload_redacted or metadata_redacted
     canonical = canonical_json(safe_payload)
