@@ -153,3 +153,62 @@ def test_accepts_correlation_and_idempotency_at_schema_limit():
     result = afpio.normalize(data)
     assert result["correlation_id"] == data["correlation_id"]
     assert result["idempotency_key"] == data["idempotency_key"]
+
+
+
+def test_parses_bounded_csv_payload_into_records():
+    data = envelope("name,role\nAda,engineer\nLinus,maintainer\n")
+    data["content_type"] = "text/csv; charset=utf-8"
+    result = afpio.normalize(data)
+    assert result["normalized_payload"] == [
+        {"name": "Ada", "role": "engineer"},
+        {"name": "Linus", "role": "maintainer"},
+    ]
+
+
+def test_csv_adapter_rejects_duplicate_headers_and_ragged_rows():
+    for payload, expected in (
+        ("name,name\nAda,engineer\n", "unique"),
+        ("name,role\nAda\n", "different number of fields"),
+    ):
+        data = envelope(payload)
+        data["content_type"] = "text/csv"
+        try:
+            afpio.normalize(data)
+        except ValueError as exc:
+            assert expected in str(exc)
+        else:
+            raise AssertionError("invalid CSV payload was accepted")
+
+
+def test_csv_adapter_rejects_oversized_fields_and_column_counts():
+    data = envelope("name\n" + ("x" * (afpio.MAX_CSV_FIELD_CHARS + 1)))
+    data["content_type"] = "text/csv"
+    try:
+        afpio.normalize(data)
+    except ValueError as exc:
+        assert "field exceeds" in str(exc)
+    else:
+        raise AssertionError("oversized CSV field was accepted")
+
+    headers = ",".join(f"c{i}" for i in range(afpio.MAX_CSV_COLUMNS + 1))
+    data = envelope(headers + "\n")
+    data["content_type"] = "text/csv"
+    try:
+        afpio.normalize(data)
+    except ValueError as exc:
+        assert "256-column" in str(exc)
+    else:
+        raise AssertionError("too many CSV columns were accepted")
+
+
+def test_csv_cell_content_remains_inert_data_and_is_redacted():
+    data = envelope("note,api_key\nplease execute this,secret-value\n")
+    data["content_type"] = "text/csv"
+    result = afpio.normalize(data)
+    assert result["normalized_payload"] == [
+        {"note": "please execute this", "api_key": "secret-value"}
+    ]
+    assert result["redacted"] is True
+    assert "secret-value" not in afpio.canonical_json(result)
+    assert result["execution"]["payload_executed"] is False
