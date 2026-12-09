@@ -68,9 +68,9 @@ ALLOWED_WORKFLOWS=(
   "import-repo.yml"             # manual: import a new repo into the pipeline
   "add-mirror-repo.yml"         # manual: add a repo to the OSP mirror chain
   "clone-org.yml"               # manual: bulk-clone an org into the pipeline
-  "fork-neon-repos.yml"         # manual: import KDE Neon repos (plug-and-play)
+  "fork-neon-repos.yml"          # manual: import KDE Neon repos (plug-and-play)
 
-  # ── README / documentation ────────────────────────────────────────────────
+  # ── README / documentation ───────────────────────────────────────────────
   "create-readmes.yml"          # daily: generate missing READMEs
   "update-readmes.yml"          # daily: refresh AI-owned README sections
   "readme-updater-validation.yml" # PR-only shell syntax and lint validation
@@ -129,6 +129,7 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "commit-checks-collector.yml" # local read-only fixture tests for the Commit Checks evidence collectors
   "book-export.yml"
   "bootstrap-org.yml"
   "branch-hygiene-report.yml"
