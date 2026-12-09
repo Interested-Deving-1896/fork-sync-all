@@ -58,12 +58,13 @@ class GitLabCollectorTests(unittest.TestCase):
         self.assertEqual(len(api.calls), 3)
 
     def test_paginates_using_gitlab_next_page_header(self):
-        path = f"/api/v4/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
+        path = f"/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
+        api_path = "/api/v4" + path
         first = [{"id": 1, "name": "one", "sha": SHA, "status": "success"}]
         second = [{"id": 2, "name": "two", "sha": SHA, "status": "success"}]
         api = FakeAPI({
-            (path, "1"): (first, {"X-Next-Page": "2"}),
-            (path, "2"): (second, {"X-Next-Page": ""}),
+            (api_path, "1"): (first, {"X-Next-Page": "2"}),
+            (api_path, "2"): (second, {"X-Next-Page": ""}),
         })
         records, pages = collect_pages(path + "?all=true", TOKEN, api_get=api)
         self.assertEqual(len(records), 2)
@@ -71,8 +72,8 @@ class GitLabCollectorTests(unittest.TestCase):
         self.assertEqual(parse_qs(urlparse(api.calls[0]).query)["all"], ["true"])
 
     def test_rejects_cross_origin_pagination(self):
-        path = f"/api/v4/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
-        api = FakeAPI({(path, "1"): ([], {"Link": '<https://evil.example/steal?page=2&per_page=100>; rel="next"'})})
+        path = f"/projects/acme%2Fapp/repository/commits/{SHA}/statuses"
+        api = FakeAPI({("/api/v4" + path, "1"): ([], {"Link": '<https://evil.example/steal?page=2&per_page=100>; rel="next"'})})
         with self.assertRaisesRegex(CollectionError, "unsafe"):
             collect_pages(path, TOKEN, api_get=api)
 
