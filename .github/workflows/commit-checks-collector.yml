@@ -4,9 +4,11 @@ on:
   pull_request:
     paths:
       - "scripts/commit_checks_github_collector.py"
+      - "scripts/commit_checks_github_workflow_collector.py"
       - "scripts/commit_checks_gitlab_collector.py"
       - "scripts/commit_checks_branch_history.py"
       - "tests/test_commit_checks_github_collector.py"
+      - "tests/test_commit_checks_github_workflow_collector.py"
       - "tests/test_commit_checks_gitlab_collector.py"
       - "tests/test_commit_checks_branch_history.py"
       - "docs/commit-checks-status-engine.md"
@@ -17,8 +19,10 @@ on:
       - main
     paths:
       - "scripts/commit_checks_github_collector.py"
+      - "scripts/commit_checks_github_workflow_collector.py"
       - "scripts/commit_checks_gitlab_collector.py"
       - "tests/test_commit_checks_github_collector.py"
+      - "tests/test_commit_checks_github_workflow_collector.py"
       - "tests/test_commit_checks_gitlab_collector.py"
       - "docs/commit-checks-status-engine.md"
       - "config/commit-checks-policy.example.json"
@@ -37,8 +41,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Run GitHub collector fixture tests
+      - name: Run GitHub Check Runs and commit-status fixture tests
         run: python -m unittest discover -s tests -p "test_commit_checks_github_collector.py" -v
+      - name: Run GitHub workflow-run and job fixture tests
+        run: python -m unittest discover -s tests -p "test_commit_checks_github_workflow_collector.py" -v
       - name: Run GitLab collector fixture tests
         run: python -m unittest discover -s tests -p "test_commit_checks_gitlab_collector.py" -v
       - name: Run branch-history fixture tests
