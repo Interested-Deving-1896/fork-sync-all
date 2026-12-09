@@ -36,7 +36,10 @@ curl() {
 }
 pa_create_repo example fresh "test repository" sha256
 
-PA_PLATFORM=gitlab\nPA_HOST=https://gitlab.com\nPA_API=https://gitlab.com/api/v4\nif pa_create_repo example unsupported "test repository" sha256 2>/dev/null; then
+PA_PLATFORM=gitlab
+PA_HOST=https://gitlab.com
+PA_API=https://gitlab.com/api/v4
+if pa_create_repo example unsupported "test repository" sha256 2>/dev/null; then
   echo "unsupported provider creation was accepted" >&2
   exit 1
 fi
