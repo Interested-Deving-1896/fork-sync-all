@@ -12,7 +12,7 @@ BINDING_STATES = {"missing", "planned", "partial", "operational", "blocked"}
 
 def _strings(value: Any, field: str, errors: list[str], *, present: bool = True) -> list[str]:
     if not present: return []
-    if not isinstance(value, list) or any(not isinstance(x, str) or not x for x in value):
+    if not isinstance(value, list) or any(not isinstance(x, str) or not x.strip() for x in value):
         errors.append(f"{field} must be an array of non-empty strings")
         return []
     if len(value) != len(set(value)): errors.append(f"{field} contains duplicate values")
