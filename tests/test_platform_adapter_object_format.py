@@ -161,6 +161,9 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
         "scripts/import-repo.sh",
         "scripts/mirror-orgs.sh",
         "scripts/sync-registered-imports.sh",
+        "scripts/sync-to-gitlab.sh",
+        "scripts/mirror-osp-to-gitlab.sh",
+        "scripts/sync-from-gitlab.sh",
         "scripts/sync-registered-imports.sh",
     ]
     for relative_path in paths:
@@ -264,3 +267,20 @@ def test_registered_imports_confirms_missing_targets_before_creation() -> None:
     assert "Target existence is unknown" in body
     assert 'gh_create_repo "$GITHUB_OWNER" "$target_name" "$source_format"' in body
     assert 'gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${target_name}"' in body
+
+
+def test_gitlab_destination_writers_fail_closed_without_native_format_contract() -> None:
+    for relative_path in ("scripts/sync-to-gitlab.sh", "scripts/mirror-osp-to-gitlab.sh"):
+        script = (ROOT / relative_path).read_text()
+        assert "pa_git_object_format_supported" in script
+        assert "GitLab native Git object-format capability is unverified" in script
+        assert "refusing" in script
+
+
+def test_gitlab_to_github_sync_checks_source_and_destination_format_before_push() -> None:
+    script = (ROOT / "scripts/sync-from-gitlab.sh").read_text()
+    body = script.split("sync_one_repo() {", 1)[1].split("\n}\n\n# ── main", 1)[0]
+    assert body.index("pa_local_git_object_format") < body.index("push_branches_decoded")
+    assert body.index("pa_repo_object_format") < body.index("push_branches_decoded")
+    assert "Git object-format mismatch" in body
+    assert "destination existence is unknown" in body
