@@ -52,5 +52,9 @@ jobs:
           print(f"Inventory entries: {plan['inventory_count']}")
           print(f"Inventory SHA-256: {plan['inventory_digest_sha256']}")
           print(f"Case-fold path collisions: {plan['summary']['casefold_path_collisions']}")
+          for group in plan["path_collisions"]:
+              print("Case-fold collision: " + " <> ".join(group))
+          print(f"Submodule gitlinks: {sum(item['kind'] == 'submodule' for item in plan['inventory'])}")
+          print(f"Git LFS pointers: {sum(item.get('git_lfs_pointer', False) for item in plan['inventory'])}")
           print(f"Git base: {plan['base']['commit']} / {plan['base']['tree']}")
           PY
