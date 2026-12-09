@@ -161,6 +161,7 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
         "scripts/import-repo.sh",
         "scripts/mirror-orgs.sh",
         "scripts/sync-registered-imports.sh",
+        "scripts/sync-registered-imports.sh",
     ]
     for relative_path in paths:
         result = subprocess.run(
