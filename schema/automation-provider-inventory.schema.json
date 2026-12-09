@@ -4,50 +4,166 @@
   "title": "FSA Provider Automation Source and Consumer Inventory",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "inventory_kind", "provider", "namespace", "scope", "coverage", "repositories", "failures", "safety", "limitations"],
+  "required": [
+    "schema_version",
+    "inventory_kind",
+    "provider",
+    "namespace",
+    "scope",
+    "coverage",
+    "repositories",
+    "failures",
+    "safety",
+    "limitations"
+  ],
   "properties": {
-    "schema_version": {"const": "1.0"},
-    "inventory_kind": {"const": "provider-automation-source-path-inventory"},
-    "provider": {"enum": ["github", "gitlab", "gitea", "forgejo", "codeberg"]},
-    "namespace": {"type": "string", "minLength": 1},
+    "schema_version": {
+      "const": "1.0"
+    },
+    "inventory_kind": {
+      "const": "provider-automation-source-path-inventory"
+    },
+    "provider": {
+      "enum": [
+        "github",
+        "gitlab",
+        "gitea",
+        "forgejo",
+        "codeberg"
+      ]
+    },
+    "namespace": {
+      "type": "string",
+      "minLength": 1
+    },
     "scope": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repository_count_discovered", "repository_count_selected", "repository_limit", "project_offset", "include_subgroups", "path_prefixes", "file_limit_per_repository", "content_file_limit_per_repository"],
+      "required": [
+        "repository_count_discovered",
+        "repository_count_selected",
+        "repository_limit",
+        "project_offset",
+        "include_subgroups",
+        "path_prefixes",
+        "file_limit_per_repository",
+        "content_file_limit_per_repository"
+      ],
       "properties": {
-        "repository_count_discovered": {"type": "integer", "minimum": 0},
-        "repository_limit": {"type": "integer", "minimum": 1},
-        "include_subgroups": {"type": "boolean"},
-        "path_prefixes": {"type": "array", "items": {"type": "string"}},
-        "file_limit_per_repository": {"type": "integer", "minimum": 1},
-        "content_file_limit_per_repository": {"type": "integer", "minimum": 1}
+        "repository_count_discovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repository_limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "include_subgroups": {
+          "type": "boolean"
+        },
+        "path_prefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "file_limit_per_repository": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "content_file_limit_per_repository": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
-    "coverage": {"enum": ["complete-for-visible-repositories", "partial"]},
+    "coverage": {
+      "enum": [
+        "complete-for-visible-repositories",
+        "partial"
+      ]
+    },
     "repositories": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["provider", "namespace", "repository", "revision", "revision_kind", "automation_paths", "consumer_edges", "content_errors", "content_coverage", "coverage"],
+        "required": [
+          "provider",
+          "namespace",
+          "repository",
+          "revision",
+          "revision_kind",
+          "automation_paths",
+          "consumer_edges",
+          "content_errors",
+          "content_coverage",
+          "coverage",
+          "marketplace_evidence"
+        ],
         "properties": {
-          "provider": {"enum": ["github", "gitlab", "gitea", "forgejo", "codeberg"]},
-          "namespace": {"type": "string"},
-          "repository": {"type": "string"},
-          "revision": {"type": "string", "minLength": 1},
-          "revision_kind": {"const": "branch-head-commit"},
+          "provider": {
+            "enum": [
+              "github",
+              "gitlab",
+              "gitea",
+              "forgejo",
+              "codeberg"
+            ]
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision_kind": {
+            "const": "branch-head-commit"
+          },
           "automation_paths": {
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["path", "object_id", "object_type", "mode"],
+              "required": [
+                "path",
+                "object_id",
+                "object_type",
+                "mode"
+              ],
               "properties": {
-                "path": {"type": "string"},
-                "object_id": {"type": ["string", "null"]},
-                "object_type": {"type": ["string", "null"]},
-                "mode": {"type": ["string", "null"]},
-                "size": {"type": ["integer", "null"], "minimum": 0}
+                "path": {
+                  "type": "string"
+                },
+                "object_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "object_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "mode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "size": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
               }
             }
           },
@@ -56,19 +172,73 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["consumer_path", "consumer_unit", "relationship", "reference", "target", "revision", "revision_immutable", "target_path", "target_object_id", "resolution"],
+              "required": [
+                "consumer_path",
+                "consumer_unit",
+                "relationship",
+                "reference",
+                "target",
+                "revision",
+                "revision_immutable",
+                "target_path",
+                "target_object_id",
+                "resolution"
+              ],
               "properties": {
-                "consumer_path": {"type": "string"},
-                "consumer_unit": {"type": "string"},
-                "relationship": {"type": "string"},
-                "reference": {"type": "string"},
-                "target": {"type": "string"},
-                "target_repository": {"type": ["string", "null"]},
-                "revision": {"type": ["string", "null"]},
-                "revision_immutable": {"type": "boolean"},
-                "target_path": {"type": ["string", "null"]},
-                "target_object_id": {"type": ["string", "null"]},
-                "resolution": {"enum": ["resolved-local", "local-unresolved", "resolved-cross-repository", "repository-visible-asset-unresolved", "repository-visible-inventory-incomplete", "repository-inaccessible-or-unverified", "repository-discovered-not-inventoried", "external-or-provider-native"]}
+                "consumer_path": {
+                  "type": "string"
+                },
+                "consumer_unit": {
+                  "type": "string"
+                },
+                "relationship": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "target_repository": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "revision": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "revision_immutable": {
+                  "type": "boolean"
+                },
+                "target_path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "target_object_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "resolution": {
+                  "enum": [
+                    "resolved-local",
+                    "local-unresolved",
+                    "resolved-cross-repository",
+                    "repository-visible-asset-unresolved",
+                    "repository-visible-inventory-incomplete",
+                    "repository-inaccessible-or-unverified",
+                    "repository-discovered-not-inventoried",
+                    "external-or-provider-native"
+                  ]
+                }
               }
             }
           },
@@ -77,33 +247,119 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["path", "code"],
+              "required": [
+                "path",
+                "code"
+              ],
               "properties": {
-                "path": {"type": "string"},
-                "code": {"enum": ["source_content_unavailable", "yaml_parse_error", "source_too_large"]}
+                "path": {
+                  "type": "string"
+                },
+                "code": {
+                  "enum": [
+                    "source_content_unavailable",
+                    "yaml_parse_error",
+                    "source_too_large"
+                  ]
+                }
               }
             }
           },
           "content_coverage": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["complete", "files_considered", "files_attempted", "files_parsed", "limit_reached"],
+            "required": [
+              "complete",
+              "files_considered",
+              "files_attempted",
+              "files_parsed",
+              "limit_reached"
+            ],
             "properties": {
-              "complete": {"type": "boolean"},
-              "files_considered": {"type": "integer", "minimum": 0},
-              "files_attempted": {"type": "integer", "minimum": 0},
-              "files_parsed": {"type": "integer", "minimum": 0},
-              "limit_reached": {"type": "boolean"}
+              "complete": {
+                "type": "boolean"
+              },
+              "files_considered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "files_attempted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "files_parsed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit_reached": {
+                "type": "boolean"
+              }
             }
           },
           "coverage": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["tree_complete", "tree_truncated_by_provider", "file_limit_reached"],
+            "required": [
+              "tree_complete",
+              "tree_truncated_by_provider",
+              "file_limit_reached"
+            ],
             "properties": {
-              "tree_complete": {"type": "boolean"},
-              "tree_truncated_by_provider": {"type": "boolean"},
-              "file_limit_reached": {"type": "boolean"}
+              "tree_complete": {
+                "type": "boolean"
+              },
+              "tree_truncated_by_provider": {
+                "type": "boolean"
+              },
+              "file_limit_reached": {
+                "type": "boolean"
+              }
+            }
+          },
+          "marketplace_evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "platform",
+              "root_action_metadata_paths",
+              "nested_action_metadata_paths",
+              "candidate_state",
+              "listing_state",
+              "visibility_state"
+            ],
+            "properties": {
+              "platform": {
+                "enum": [
+                  "github-marketplace-actions",
+                  "not-applicable"
+                ]
+              },
+              "root_action_metadata_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "nested_action_metadata_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "candidate_state": {
+                "enum": [
+                  "single-root-action-metadata-candidate",
+                  "no-root-action-metadata",
+                  "ambiguous-multiple-root-action-metadata",
+                  "not-applicable"
+                ]
+              },
+              "listing_state": {
+                "const": "not-verified"
+              },
+              "visibility_state": {
+                "const": "not-queried"
+              }
             }
           }
         }
@@ -114,30 +370,73 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["provider", "repository", "status", "reason"],
+        "required": [
+          "provider",
+          "repository",
+          "status",
+          "reason"
+        ],
         "properties": {
-          "provider": {"type": "string"},
-          "repository": {"type": "string"},
-          "status": {"const": "inaccessible-or-unverified"},
-          "reason": {"type": "string"}
+          "provider": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "status": {
+            "const": "inaccessible-or-unverified"
+          },
+          "reason": {
+            "type": "string"
+          }
         }
       }
     },
     "safety": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["read_only", "provider_writes", "automation_executed", "file_contents_fetched", "file_contents_processed_in_memory", "file_contents_persisted", "secret_values_collected", "credentials_serialized"],
+      "required": [
+        "read_only",
+        "provider_writes",
+        "automation_executed",
+        "file_contents_fetched",
+        "file_contents_processed_in_memory",
+        "file_contents_persisted",
+        "secret_values_collected",
+        "credentials_serialized"
+      ],
       "properties": {
-        "read_only": {"const": true},
-        "provider_writes": {"const": false},
-        "automation_executed": {"const": false},
-        "file_contents_fetched": {"type": "boolean"},
-        "file_contents_processed_in_memory": {"const": true},
-        "file_contents_persisted": {"const": false},
-        "secret_values_collected": {"const": false},
-        "credentials_serialized": {"const": false}
+        "read_only": {
+          "const": true
+        },
+        "provider_writes": {
+          "const": false
+        },
+        "automation_executed": {
+          "const": false
+        },
+        "file_contents_fetched": {
+          "type": "boolean"
+        },
+        "file_contents_processed_in_memory": {
+          "const": true
+        },
+        "file_contents_persisted": {
+          "const": false
+        },
+        "secret_values_collected": {
+          "const": false
+        },
+        "credentials_serialized": {
+          "const": false
+        }
       }
     },
-    "limitations": {"type": "array", "items": {"type": "string"}}
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
   }
 }
