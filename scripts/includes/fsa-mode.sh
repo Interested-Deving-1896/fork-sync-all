@@ -80,6 +80,16 @@ _fsa_get() {
 # fsa_is_managed: returns 0 (true) if this repo is in managed mode.
 fsa_is_managed() {
   local owner="${REPO_OWNER:-${GITHUB_REPOSITORY_OWNER:-}}"
+  local repository="${GITHUB_REPOSITORY:-}"
+
+  # ── Canonical repository identity ───────────────────────────────────────
+  # If this checkout is itself named fork-sync-all under its owner, the
+  # repository's existence is already established by the GitHub event.
+  # Avoid depending on an API round-trip to rediscover the current repo.
+  if [[ -n "$owner" && "$repository" == "${owner}/fork-sync-all" ]]; then
+    echo "[fsa-mode] Current repository is ${repository} — managed mode" >&2
+    return 0
+  fi
 
   # ── Check B: repo variable FSA_MANAGED ──────────────────────────────────
   local var_val="${FSA_MANAGED:-}"
