@@ -198,6 +198,15 @@ class PolicyEngineTests(unittest.TestCase):
         self.assertFalse(result["allowed"])
         self.assertIn("MANDATORY_SELECTION_EVIDENCE_INVALID_OR_MISMATCHED", result["reason_codes"])
 
+    def test_malformed_mandatory_selector_fails_closed(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_exclusions=[{"id": "exclude", "match": {"action": {"nested": "value"}}, "item": "path:blocked"}],
+        )
+        result = evaluate_policy(bundle, REQUEST, now=NOW, mandatory_deferrals=[])
+        self.assertFalse(result["allowed"])
+        self.assertIn("INVALID_OR_DUPLICATE_MANDATORY_CONTROL", result["reason_codes"])
+
     def test_mandatory_control_duplicate_ids_fail_closed(self):
         bundle = self.bundle(
             [{"id": "same", "effect": "allow", "match": {"action": "dispatch"}}],
