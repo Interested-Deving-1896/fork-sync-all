@@ -8,6 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 GH_API = ROOT / "scripts/includes/gh-api.sh"
 SYNC_SCRIPT = ROOT / "scripts/sync-registered-imports.sh"
+IMPORT_SCRIPT = ROOT / "scripts/import-repo.sh"
 
 
 def run_helper(owner: str) -> subprocess.CompletedProcess[str]:
@@ -133,3 +134,17 @@ def test_registered_import_detects_source_format_before_create_and_push() -> Non
     )
     assert "gh_repo_hash_algorithm" in script
     assert "Object-format mismatch" in script
+
+
+
+def test_manual_import_clones_and_detects_source_format_before_creating_target() -> None:
+    script = IMPORT_SCRIPT.read_text()
+    assert script.index('git clone --mirror "$clone_url"') < script.index(
+        'git_repo_object_format "$work_dir/repo.git"'
+    )
+    assert script.index('git_repo_object_format "$work_dir/repo.git"') < script.index(
+        'gh_create_repo "$GITHUB_OWNER" "$target_name" "$source_format"'
+    )
+    assert 'gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}"' in script
+    assert 'Object-format mismatch' in script
+    assert 'gh_create_repo "$org" "$target_name" "$source_format"' in script
