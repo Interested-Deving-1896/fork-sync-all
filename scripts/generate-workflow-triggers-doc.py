@@ -153,6 +153,8 @@ GROUPS = [
         "ci", "clear-notifications", "setup-dashboard-vars",
         "upload-asset",
     ]),
+    # Keep unmatched files visible until an owner assigns an explicit group.
+    ("Unclassified / Needs Owner Review", []),
 ]
 
 # ── Explicit sort order for groups where alphabetical is wrong ────────────────
@@ -460,7 +462,7 @@ def assign_group(fname: str) -> str:
         for pat in patterns:
             if pat in fname:
                 return group_name
-    return "Utility / On-Demand"
+    return "Unclassified / Needs Owner Review"
 
 
 # ── Format triggers for Markdown table cell ───────────────────────────────────
@@ -737,6 +739,7 @@ GROUP_DESCRIPTIONS: dict[str, str] = {
     "README Management":           "Create, update, badge, translate, validate READMEs",
     "Security & Compliance":       "SBOM, CodeQL, vendor audit, arch audit, pin workflows",
     "Utility / On-Demand":         "Manual and specialised workflows",
+    "Unclassified / Needs Owner Review": "Workflows awaiting explicit functional ownership; not treated as Utility",
 }
 
 
@@ -756,21 +759,17 @@ def update_readme_groups(repo_root: str, all_wfs: list, now: str) -> bool:
     if not re.search(pattern, original, re.DOTALL):
         return False
 
-    # Count workflows per group (same logic as collect_counts)
-    wf_names = {os.path.splitext(os.path.basename(w.get("file", "")))[0] for w in all_wfs}
-    group_counts: dict[str, int] = {}
-    assigned: set[str] = set()
-    for group_name, patterns in GROUPS:
-        count = 0
-        for pat in patterns:
-            stem = os.path.splitext(pat)[0]
-            if stem in wf_names and stem not in assigned:
-                count += 1
-                assigned.add(stem)
-        group_counts[group_name] = count
+    # Count each workflow using the same first-match assignment as the docs.
+    # The former pattern-count approach omitted substring matches and overlaps.
+    group_counts: dict[str, int] = {group_name: 0 for group_name, _ in GROUPS}
+    for wf in all_wfs:
+        group = assign_group(wf.get("file", ""))
+        group_counts[group] = group_counts.get(group, 0) + 1
 
     total = sum(group_counts.values())
-    n_groups = len(GROUPS)
+    n_groups = sum(1 for group_name, _ in GROUPS
+                   if group_name != "Unclassified / Needs Owner Review")
+    unclassified = group_counts.get("Unclassified / Needs Owner Review", 0)
 
     rows = []
     for group_name, _ in GROUPS:  # GROUPS is already alphabetical
@@ -788,7 +787,7 @@ def update_readme_groups(repo_root: str, all_wfs: list, now: str) -> bool:
 
     block_lines = [
         f"<!-- FSA-GROUPS-START — updated {now} by generate-workflow-triggers-doc.py -->",
-        f"{total} workflows across {n_groups} functional groups. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).",
+        f"{total} workflows across {n_groups} functional groups; {unclassified} unclassified and awaiting owner review. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).",
         f"",
         f"| Group | Workflows | Description |",
         f"|---|---|---|",
