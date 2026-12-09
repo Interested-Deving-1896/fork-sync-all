@@ -169,8 +169,8 @@ def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: di
             if any(not isinstance(item, dict) for item in records):
                 raise CollectionError("provider returned a malformed check/status record")
             normalized = [transform(item) for item in records]
-            if any(not isinstance(item.get("head_sha"), str) or not item.get("head_sha") for item in normalized):
-                raise CollectionError("provider returned a check/status record without its commit SHA")
+            if any(not isinstance(item.get("head_sha"), str) or item.get("head_sha") != commit_sha for item in normalized):
+                raise CollectionError("provider returned a check/status record with a missing or different commit SHA")
             checks.extend(normalized)
             sources.append({"source": source, "complete": True, "records_count": len(records), "pages": pages})
         except CollectionError as exc:
