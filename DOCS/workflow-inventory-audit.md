@@ -8,9 +8,8 @@
 ## What it reports
 
 - Total workflow file count.
-- Per-group counts using the generator's existing first-match behavior.
-- Files assigned to `Utility / On-Demand` only because no explicit pattern
-  matched (the implicit fallback).
+- Per-group counts using the generator's existing first-match behavior, with unmatched files kept in a distinct review bucket.
+- Files assigned to `Unclassified / Needs Owner Review` because no explicit pattern matched.
 - Multiple matching rules, which are reported because rule order determines
   the selected group.
 
@@ -22,7 +21,7 @@ python3 scripts/audit-workflow-inventory.py --json
 python3 scripts/audit-workflow-inventory.py --strict
 ```
 
-`--strict` exits non-zero when implicit fallback assignments exist. The
+`--strict` exits non-zero when unclassified assignments exist. The
 default mode is informational and exits successfully when the audit can run.
 
 ## Safety and scope

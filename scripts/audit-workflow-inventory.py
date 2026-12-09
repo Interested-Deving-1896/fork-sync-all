@@ -22,7 +22,7 @@ from typing import Iterable
 
 GENERATOR = Path("scripts/generate-workflow-triggers-doc.py")
 WORKFLOW_DIR = Path(".github/workflows")
-FALLBACK_GROUP = "Utility / On-Demand"
+FALLBACK_GROUP = "Unclassified / Needs Owner Review"
 
 
 def load_groups(generator_path: Path) -> list[tuple[str, list[str]]]:
