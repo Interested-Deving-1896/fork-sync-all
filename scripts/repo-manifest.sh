@@ -248,18 +248,7 @@ do_import() {
       continue
     fi
 
-    # Check if already exists
-    local exists
-    exists=$(gh_api GET "${GH_API}/repos/${TARGET_ORG}/${name}" 2>/dev/null \
-      | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
-
-    if [[ -n "$exists" ]]; then
-      info "  Already exists — skipping"
-      (( skipped++ ))
-      continue
-    fi
-
-    local work_dir
+    local work_dir source_format target_format exists_rc=0
     work_dir=$(mktemp -d)
 
     # Inject auth into URL
@@ -277,11 +266,53 @@ do_import() {
       continue
     fi
 
-    # Create target repo
-    gh_api POST "${GH_API}/orgs/${TARGET_ORG}/repos" \
-      -d "{\"name\":\"${name}\",\"private\":false,\"auto_init\":false}" \
-      > /dev/null 2>&1 || true
+    source_format=$(git_repo_object_format "$work_dir") || {
+      warn "  Cannot determine source Git object format; refusing import"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
 
+    # Only a confirmed 404 permits creation; permission/transport errors are
+    # unknown and must not be interpreted as absence.
+    gh_repo_exists "${TARGET_ORG}/${name}" || exists_rc=$?
+    case "$exists_rc" in
+      0)
+        target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${name}") || {
+          warn "  Cannot verify existing target object format; refusing push"
+          rm -rf "$work_dir"
+          (( failed++ ))
+          continue
+        }
+        ;;
+      1)
+        gh_create_repo "$TARGET_ORG" "$name" "$source_format" > /dev/null || {
+          warn "  Target creation failed; refusing push"
+          rm -rf "$work_dir"
+          (( failed++ ))
+          continue
+        }
+        target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${name}") || {
+          warn "  Created target but cannot verify its object format; refusing push"
+          rm -rf "$work_dir"
+          (( failed++ ))
+          continue
+        }
+        ;;
+      *)
+        warn "  Cannot verify target existence (lookup status=${exists_rc}); refusing create/push"
+        rm -rf "$work_dir"
+        (( failed++ ))
+        continue
+        ;;
+    esac
+
+    if [[ "$target_format" != "$source_format" ]]; then
+      warn "  Git object-format mismatch: source=${source_format}, target=${target_format}; refusing push"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    fi
     local target_url="https://${GH_TOKEN}@github.com/${TARGET_ORG}/${name}.git"
 
     cd "$work_dir" || exit 1
