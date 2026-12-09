@@ -47,12 +47,19 @@ must be unique within the mapping file.
 python3 scripts/fsa-layout-reconciliation.py \
   --root /path/to/checkout \
   --relationship fsa_managed \
+  --base-commit <40-character-commit-sha> \
+  --base-tree <40-character-tree-sha> \
   --mapping-file /path/to/reviewed-mappings.json
 ```
 
-The plan is deterministic JSON on stdout. Use `--output plan.json` to save it.
-The output includes an inventory, mapping decisions, collision details, and
-explicit safety flags. The planner does not create a migration branch or commit.
+The plan is deterministic JSON on stdout. Supply both `--base-commit` and
+`--base-tree` to bind it to the exact Git checkout; both values must be
+40-character Git object IDs. The plan also contains a SHA-256 digest of the
+sorted file inventory. Use `--output plan.json` to save it.
+
+The output includes an inventory, base commit/tree identity, inventory digest,
+mapping decisions, collision details, and explicit safety flags. The planner
+does not create a migration branch or commit.
 
 ## Required next stages
 
