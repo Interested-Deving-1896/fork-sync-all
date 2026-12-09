@@ -210,6 +210,40 @@ def forge_tree(platform: str, host: str, project: str) -> tuple[str, list[dict],
     return commit, entries, bool(tree.get("truncated", False))
 
 
+def marketplace_action_evidence(platform: str, paths: list[dict]) -> dict:
+    """Report only Marketplace-relevant source metadata presence, never listing membership."""
+    if platform != "github":
+        return {
+            "platform": "not-applicable",
+            "root_action_metadata_paths": [],
+            "nested_action_metadata_paths": [],
+            "candidate_state": "not-applicable",
+            "listing_state": "not-verified",
+            "visibility_state": "not-queried",
+        }
+    action_paths = sorted(
+        item["path"] for item in paths
+        if isinstance(item.get("path"), str)
+        and item["path"].rsplit("/", 1)[-1] in {"action.yml", "action.yaml"}
+    )
+    root_paths = [path for path in action_paths if "/" not in path]
+    nested_paths = [path for path in action_paths if "/" in path]
+    if len(root_paths) == 1:
+        candidate = "single-root-action-metadata-candidate"
+    elif not root_paths:
+        candidate = "no-root-action-metadata"
+    else:
+        candidate = "ambiguous-multiple-root-action-metadata"
+    return {
+        "platform": "github-marketplace-actions",
+        "root_action_metadata_paths": root_paths,
+        "nested_action_metadata_paths": nested_paths,
+        "candidate_state": candidate,
+        "listing_state": "not-verified",
+        "visibility_state": "not-queried",
+    }
+
+
 def is_automation_path(path: str) -> bool:
     if path in {"action.yml", "action.yaml"} or path.endswith(("/action.yml", "/action.yaml")):
         return True
@@ -566,6 +600,7 @@ def inventory(platform: str, namespace: str, host: str = "",
                 "revision": revision,
                 "revision_kind": "branch-head-commit",
                 "automation_paths": candidates,
+                "marketplace_evidence": marketplace_action_evidence(platform, candidates),
                 "consumer_edges": consumer_edges,
                 "content_errors": content_errors,
                 "content_coverage": {
