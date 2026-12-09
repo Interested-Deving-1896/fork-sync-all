@@ -110,3 +110,19 @@ def test_read_only_relationship_still_reports_destination_collision(tmp_path):
         plan = PLANNER.build_plan(tmp_path, relationship, mapping)
         assert plan["proposals"][0]["status"] == "collision"
         assert plan["proposals"][0]["mutation_permitted_by_planner"] is False
+
+
+def test_checked_in_layout_contract_is_valid_yaml_with_vendor_identity():
+    import yaml
+
+    contract_path = Path(__file__).parents[1] / "config" / "fsa-layout.yml"
+    contract = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
+    assert contract["layout_id"] == "fsa.repository"
+    assert contract["vendor_identity"]["vendor_id"] == "fsa.vendor.fork-sync-all"
+    assert contract["vendor_identity"]["permanent"] is True
+    assert contract["vendor_identity"]["relationship_types"] == [
+        "fsa_managed",
+        "fsa_mirrored",
+        "fsa_imported",
+        "fsa_template_consumer",
+    ]
