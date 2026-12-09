@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, parse_qs, urlparse
+from urllib.parse import quote, parse_qs, urlencode, urlparse, urlunparse
 from urllib.request import Request, urlopen
 
 API_ROOT = "https://gitlab.com/api/v4"
@@ -24,11 +24,8 @@ class CollectionError(RuntimeError):
 
 
 def gitlab_api_get(url: str, token: str) -> tuple[object, dict]:
-    request = Request(url, headers={
-        "Accept": "application/json",
-        "PRIVATE-TOKEN": token,
-        "User-Agent": "Fork-Sync-All-Commit-Checks-Collector",
-    })
+    request = Request(url, headers={"Accept": "application/json", "PRIVATE-TOKEN": token,
+                                    "User-Agent": "Fork-Sync-All-Commit-Checks-Collector"})
     try:
         with urlopen(request, timeout=30) as response:
             return json.loads(response.read().decode("utf-8")), dict(response.headers.items())
@@ -51,26 +48,30 @@ def _next_url(url: str, headers: dict) -> str | None:
         parsed = urlparse(url)
         query = parse_qs(parsed.query)
         query["page"] = [page]
-        from urllib.parse import urlencode, urlunparse
         return urlunparse(parsed._replace(query=urlencode(query, doseq=True)))
     return None
 
 
 def collect_pages(path: str, token: str, *, api_get=gitlab_api_get, max_pages: int = 100) -> tuple[list, int]:
-    url = f"{API_ROOT}{path}?per_page=100&page=1"
-    expected_path = urlparse(url).path
+    parsed_path = urlparse(path)
+    query = parse_qs(parsed_path.query)
+    query.update({"per_page": ["100"], "page": ["1"]})
+    url = urlunparse(parsed_path._replace(query=urlencode(query, doseq=True)))
+    if not url.startswith("https://"):
+        url = API_ROOT + url
+    expected = urlparse(url)
     records, pages = [], 0
     while url:
         if pages >= max_pages:
             raise CollectionError("pagination page limit reached before completion")
         parsed = urlparse(url)
-        if parsed.scheme != "https" or parsed.netloc != "gitlab.com" or parsed.path != expected_path:
+        if parsed.scheme != "https" or parsed.netloc != "gitlab.com" or parsed.path != expected.path:
             raise CollectionError("GitLab returned an unsafe or unexpected pagination URL")
         query = parse_qs(parsed.query)
         if query.get("per_page") != ["100"] or query.get("page") != [str(pages + 1)]:
             raise CollectionError("GitLab returned non-sequential pagination")
         payload, headers = api_get(url, token)
-        if not isinstance(payload, list):
+        if not isinstance(payload, list) or any(not isinstance(item, dict) for item in payload):
             raise CollectionError("malformed GitLab collection response")
         records.extend(payload)
         pages += 1
@@ -80,7 +81,7 @@ def collect_pages(path: str, token: str, *, api_get=gitlab_api_get, max_pages: i
 
 def _status(item: dict, commit_sha: str) -> dict:
     result = {
-        "name": item.get("name") or item.get("name"),
+        "name": item.get("name") or "(unnamed GitLab commit status)",
         "head_sha": item.get("sha") or commit_sha,
         "status": item.get("status") or "unknown",
         "source": "gitlab.commit_status",
@@ -96,14 +97,16 @@ def _status(item: dict, commit_sha: str) -> dict:
 
 
 def _job(item: dict, commit_sha: str) -> dict:
+    commit = item.get("commit") or {}
+    pipeline = item.get("pipeline") or {}
     result = {
         "name": item.get("name") or "(unnamed GitLab job)",
-        "head_sha": item.get("commit", {}).get("id") or commit_sha,
+        "head_sha": commit.get("id") or commit_sha,
         "status": item.get("status") or "unknown",
         "conclusion": item.get("status") if item.get("status") in {"success", "failed", "canceled", "skipped"} else None,
         "source": "gitlab.pipeline_job",
         "id": item.get("id"),
-        "run_id": item.get("pipeline", {}).get("id"),
+        "run_id": pipeline.get("id"),
         "attempt": item.get("retry_count") or 0,
         "started_at": item.get("started_at"),
         "completed_at": item.get("finished_at"),
@@ -118,7 +121,7 @@ def _job(item: dict, commit_sha: str) -> dict:
 
 def collect_evidence(*, project: str, commit_sha: str, token: str, policy: dict,
                      api_get=gitlab_api_get, observed_at: str | None = None) -> dict:
-    if not project or not isinstance(project, str):
+    if not isinstance(project, str) or not project.strip():
         raise CollectionError("project must be a GitLab project ID or full path")
     if not SHA_RE.fullmatch(commit_sha):
         raise CollectionError("commit_sha must be a full 40- or 64-character hexadecimal SHA")
@@ -134,24 +137,22 @@ def collect_evidence(*, project: str, commit_sha: str, token: str, policy: dict,
     if not isinstance(max_age, int) or isinstance(max_age, bool) or max_age < 0:
         raise CollectionError("policy.max_age_seconds must be a non-negative integer")
 
-    project_ref = quote(project, safe="")
-    base = f"/projects/{project_ref}"
-    checks, sources = [], []
-    pipelines = []
+    base = f"/projects/{quote(project, safe='')}"
+    checks, sources, pipelines = [], [], []
     for path, source in (
         (f"{base}/repository/commits/{commit_sha}/statuses?all=true", "gitlab.commit_statuses"),
         (f"{base}/pipelines?sha={commit_sha}", "gitlab.pipelines"),
     ):
         try:
             records, pages = collect_pages(path, token, api_get=api_get)
-            if any(not isinstance(item, dict) for item in records):
-                raise CollectionError("malformed GitLab status/pipeline record")
             if source == "gitlab.commit_statuses":
                 normalized = [_status(item, commit_sha) for item in records]
                 if any(item["head_sha"] != commit_sha for item in normalized):
                     raise CollectionError("GitLab status response contains a different commit SHA")
                 checks.extend(normalized)
             else:
+                if any(item.get("sha") != commit_sha for item in records):
+                    raise CollectionError("GitLab pipeline response contains a different commit SHA")
                 pipelines = records
             sources.append({"source": source, "complete": True, "records_count": len(records), "pages": pages})
         except CollectionError as exc:
@@ -166,8 +167,6 @@ def collect_evidence(*, project: str, commit_sha: str, token: str, policy: dict,
         try:
             jobs, pages = collect_pages(f"{base}/pipelines/{pipeline_id}/jobs?include_retried=true",
                                         token, api_get=api_get)
-            if any(not isinstance(job, dict) for job in jobs):
-                raise CollectionError("malformed GitLab pipeline job record")
             normalized = [_job(job, commit_sha) for job in jobs]
             if any(item["head_sha"] != commit_sha for item in normalized):
                 raise CollectionError("GitLab pipeline job is associated with a different commit SHA")
@@ -183,16 +182,12 @@ def collect_evidence(*, project: str, commit_sha: str, token: str, policy: dict,
         "schema_version": "1.0",
         "repository": {"provider": "gitlab", "full_name": project},
         "commit_sha": commit_sha,
-        "observation": {
-            "complete": complete,
-            "observed_at": observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-            "sources": sources,
-        },
-        "policy": {
-            "required_checks": required,
-            "allowed_neutral_checks": policy.get("allowed_neutral_checks", []),
-            "max_age_seconds": max_age,
-        },
+        "observation": {"complete": complete,
+                        "observed_at": observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                        "sources": sources},
+        "policy": {"required_checks": required,
+                   "allowed_neutral_checks": policy.get("allowed_neutral_checks", []),
+                   "max_age_seconds": max_age},
         "checks": checks,
     }
 
