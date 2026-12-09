@@ -279,7 +279,7 @@ def test_gitlab_destination_writers_fail_closed_without_native_format_contract()
 
 def test_gitlab_to_github_sync_checks_source_and_destination_format_before_push() -> None:
     script = (ROOT / "scripts/sync-from-gitlab.sh").read_text()
-    body = script.split("sync_one_repo() {", 1)[1].split("\n}\n\n# ── main", 1)[0]
+    body = script.split("sync_repo() {", 1)[1].split("\n}\n\n# ── main", 1)[0]
     assert body.index("pa_local_git_object_format") < body.index("push_branches_decoded")
     assert body.index("pa_repo_object_format") < body.index("push_branches_decoded")
     assert "Git object-format mismatch" in body
