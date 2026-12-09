@@ -129,7 +129,7 @@ print(m.get('${src}', '${MONOREPO_BRANCH}'))
 
 setup_monorepo() {
   local mono_dir="$1"
-  local expected_format="\${SOURCE_OBJECT_FORMAT:?source object-format preflight is required}"
+  local expected_format="${SOURCE_OBJECT_FORMAT:?source object-format preflight is required}"
   local target_repo_exists=0 target_format auth_url target_owner target_name
 
   if [[ -n "$MONOREPO_URL" ]]; then
@@ -143,28 +143,28 @@ if u.scheme != "https" or u.hostname != "github.com" or len(parts) != 2 or u.use
 print(parts[0], parts[1])
 PY
     ) || error "MONOREPO_URL must identify an HTTPS GitHub.com owner/repository; unsupported target provider"
-    target_format=$(gh_repo_hash_algorithm "\${target_owner}/\${target_name}") ||
+    target_format=$(gh_repo_hash_algorithm "${target_owner}/${target_name}") ||
       error "Cannot verify destination Git object format; refusing monorepo import"
     [[ "$target_format" == "$expected_format" ]] ||
       error "Git object-format mismatch: sources=$expected_format destination=$target_format"
-    info "Cloning existing monorepo \${target_owner}/\${target_name} ..."
-    auth_url="\${MONOREPO_URL/https:\\/\\//https://\${GH_TOKEN}@}"
+    info "Cloning existing monorepo ${target_owner}/${target_name} ..."
+    auth_url="${MONOREPO_URL/https:\\/\\//https://${GH_TOKEN}@}"
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize ||
       error "Could not clone existing monorepo destination"
   else
-    info "Preparing monorepo \${MONOREPO_OWNER}/\${MONOREPO_NAME} (\${expected_format}) ..."
-    gh_repo_exists "\${MONOREPO_OWNER}/\${MONOREPO_NAME}" || target_repo_exists=$?
+    info "Preparing monorepo ${MONOREPO_OWNER}/${MONOREPO_NAME} (${expected_format}) ..."
+    gh_repo_exists "${MONOREPO_OWNER}/${MONOREPO_NAME}" || target_repo_exists=$?
     case "$target_repo_exists" in
       0)
-        target_format=$(gh_repo_hash_algorithm "\${MONOREPO_OWNER}/\${MONOREPO_NAME}") ||
+        target_format=$(gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}") ||
           error "Cannot verify existing destination Git object format"
         [[ "$target_format" == "$expected_format" ]] ||
           error "Git object-format mismatch: sources=$expected_format destination=$target_format"
         ;;
       1)
         gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format" >/dev/null ||
-          error "Failed to create \${MONOREPO_OWNER}/\${MONOREPO_NAME} with \${expected_format}"
-        target_format=$(gh_repo_hash_algorithm "\${MONOREPO_OWNER}/\${MONOREPO_NAME}") ||
+          error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME} with ${expected_format}"
+        target_format=$(gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}") ||
           error "Created destination but could not verify its Git object format; refusing clone/push"
         [[ "$target_format" == "$expected_format" ]] ||
           error "Created destination format mismatch: expected=$expected_format actual=$target_format"
@@ -173,8 +173,8 @@ PY
         error "Destination existence is unknown (lookup status=$target_repo_exists); refusing create"
         ;;
     esac
-    MONOREPO_URL="https://github.com/\${MONOREPO_OWNER}/\${MONOREPO_NAME}.git"
-    auth_url="https://\${GH_TOKEN}@github.com/\${MONOREPO_OWNER}/\${MONOREPO_NAME}.git"
+    MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
+    auth_url="https://${GH_TOKEN}@github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize ||
       error "Could not clone verified monorepo destination"
   fi
@@ -235,11 +235,11 @@ prepare_source_repo() {
   # Capture native storage format before any history rewriting.
   local source_object_format
   source_object_format=$(git_repo_object_format "$work_dir") || {
-    warn "  Cannot determine native Git object format for \${url}; refusing import"
+    warn "  Cannot determine native Git object format for ${url}; refusing import"
     return 1
   }
-  printf '%s\n' "$source_object_format" > "\${work_dir}.object-format" || {
-    warn "  Could not persist source object-format metadata for \${url}"
+  printf '%s\n' "$source_object_format" > "${work_dir}.object-format" || {
+    warn "  Could not persist source object-format metadata for ${url}"
     return 1
   }
 
@@ -471,7 +471,7 @@ total=${#urls[@]}
 
 # Prepare every source and prove a single compatible native object format
 # before destination creation/cloning or any target-side mutation.
-info "Preparing and preflighting \${total} source repositories ..."
+info "Preparing and preflighting ${total} source repositories ..."
 echo ""
 
 merged=0
@@ -479,12 +479,12 @@ failed=0
 src_dirs=()
 
 for (( idx=0; idx<total; idx++ )); do
-  url="\${urls[$idx]}"
-  subdir="\${subdirs[$idx]}"
-  src_dir="\${workspace}/src-\${idx}"
+  url="${urls[$idx]}"
+  subdir="${subdirs[$idx]}"
+  src_dir="${workspace}/src-${idx}"
   mkdir -p "$src_dir"
 
-  info "── [$(( idx+1 ))/\${total}] \${url} → \${subdir}/ ──"
+  info "── [$(( idx+1 ))/${total}] ${url} → ${subdir}/ ──"
   if ! prepare_source_repo "$url" "$subdir" "$src_dir"; then
     (( failed++ ))
     continue
@@ -492,13 +492,13 @@ for (( idx=0; idx<total; idx++ )); do
   src_dirs+=("$src_dir")
 done
 
-(( failed == 0 && \${#src_dirs[@]} == total )) ||
-  error "Source preparation incomplete — prepared: \${#src_dirs[@]} | failed: \${failed} | expected: \${total}; destination was not created or cloned"
+(( failed == 0 && ${#src_dirs[@]} == total )) ||
+  error "Source preparation incomplete — prepared: ${#src_dirs[@]} | failed: ${failed} | expected: ${total}; destination was not created or cloned"
 
 SOURCE_OBJECT_FORMAT=""
-for src_dir in "\${src_dirs[@]}"; do
-  source_format=$(cat "\${src_dir}.object-format" 2>/dev/null) ||
-    error "Missing source object-format evidence for \${src_dir}; destination was not created"
+for src_dir in "${src_dirs[@]}"; do
+  source_format=$(cat "${src_dir}.object-format" 2>/dev/null) ||
+    error "Missing source object-format evidence for ${src_dir}; destination was not created"
   case "$source_format" in
     sha1|sha256) ;;
     *) error "Unknown source object format '$source_format'; destination was not created" ;;
@@ -506,18 +506,18 @@ for src_dir in "\${src_dirs[@]}"; do
   if [[ -z "$SOURCE_OBJECT_FORMAT" ]]; then
     SOURCE_OBJECT_FORMAT="$source_format"
   elif [[ "$source_format" != "$SOURCE_OBJECT_FORMAT" ]]; then
-    error "Source repositories use incompatible native Git object formats (\${SOURCE_OBJECT_FORMAT} vs \${source_format}); destination was not created"
+    error "Source repositories use incompatible native Git object formats (${SOURCE_OBJECT_FORMAT} vs ${source_format}); destination was not created"
   fi
 done
-info "Source-set preflight passed: \${#src_dirs[@]} repositories use \${SOURCE_OBJECT_FORMAT}"
+info "Source-set preflight passed: ${#src_dirs[@]} repositories use ${SOURCE_OBJECT_FORMAT}"
 
 setup_monorepo "$mono_dir"
-info "Merging \${total} compatible repositories into monorepo ..."
+info "Merging ${total} compatible repositories into monorepo ..."
 echo ""
 
 if [[ "$NPARENT" == "true" ]]; then
-  if nparent_merge "$mono_dir" "\${src_dirs[@]}"; then
-    merged="\${#src_dirs[@]}"
+  if nparent_merge "$mono_dir" "${src_dirs[@]}"; then
+    merged="${#src_dirs[@]}"
     info "N-parent merge complete."
   else
     failed=1
@@ -525,10 +525,10 @@ if [[ "$NPARENT" == "true" ]]; then
   fi
 else
   for (( idx=0; idx<total; idx++ )); do
-    url="\${urls[$idx]}"
-    subdir="\${subdirs[$idx]}"
-    src_dir="\${src_dirs[$idx]}"
-    if sequential_merge "$mono_dir" "$src_dir" "$subdir" "$url" "$(cat "\${src_dir}.default-branch")"; then
+    url="${urls[$idx]}"
+    subdir="${subdirs[$idx]}"
+    src_dir="${src_dirs[$idx]}"
+    if sequential_merge "$mono_dir" "$src_dir" "$subdir" "$url" "$(cat "${src_dir}.default-branch")"; then
       (( merged++ ))
     else
       (( failed++ ))
@@ -537,7 +537,7 @@ else
 fi
 
 if (( failed > 0 || merged != total )); then
-  error "Import incomplete — merged: \${merged} | failed: \${failed} | expected: \${total}; destination was not pushed"
+  error "Import incomplete — merged: ${merged} | failed: ${failed} | expected: ${total}; destination was not pushed"
 fi
 # Ordinary fast-forward push only. No force-push fallback is permitted.
 info "Pushing monorepo to GitHub ..."
