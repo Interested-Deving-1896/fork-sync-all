@@ -133,6 +133,13 @@ class IdentityBindingTests(unittest.TestCase):
             with self.assertRaisesRegex(IdentityBindingDenied, "numeric dates"):
                 self.build(claims=claims).bind(self.request)
 
+    def test_rejects_non_finite_numeric_time_claims(self):
+        for field, value in (("exp", float("inf")), ("iat", float("nan")), ("nbf", float("-inf"))):
+            claims = dict(JWTVerifier().claims)
+            claims[field] = value
+            with self.assertRaisesRegex(IdentityBindingDenied, "finite numeric dates"):
+                self.build(claims=claims).bind(self.request)
+
     def test_rejects_nonce_or_context_mismatch(self):
         with self.assertRaisesRegex(IdentityBindingDenied, "nonce/context"):
             self.build(context=ContextVerifier(False)).bind(self.request)
