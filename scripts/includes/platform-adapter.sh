@@ -404,22 +404,24 @@ pa_create_repo() {
       sha1|sha256) ;;
       *) _pa_warn "Invalid Git object format: ${object_format}"; return 2 ;;
     esac
-    pa_git_object_format_supported || {
-      _pa_warn "Cannot create ${PA_PLATFORM} repository with a verified Git object format"
-      return 1
-    }
   elif [[ "$PA_PLATFORM" == "github" ]]; then
     object_format="sha256"
-    pa_git_object_format_supported || {
-      _pa_warn "Cannot assume SHA-256 creation support for GitHub host ${PA_HOST}"
-      return 1
-    }
   fi
 
   # No-op if already exists
   if pa_repo_exists "$org" "$repo"; then
     _pa_info "  ${org}/${repo} already exists — skipping create"
     return 0
+  fi
+
+  if [[ -n "$object_format" ]]; then
+    pa_git_object_format_supported || {
+      _pa_warn "Cannot create ${PA_PLATFORM} repository with a verified Git object format"
+      return 1
+    }
+  else
+    _pa_warn "No verified Git object-format creation contract for ${PA_PLATFORM} at ${PA_HOST}"
+    return 1
   fi
 
   _pa_info "  Creating ${org}/${repo} on ${PA_PLATFORM}"
