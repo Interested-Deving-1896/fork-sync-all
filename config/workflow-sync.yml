@@ -668,6 +668,9 @@ github_only:
   - workflow_file: bdfs-dev-overlay.yml
     reason: bdfs overlay backend — local runner tool, no GitLab equivalent
 
+  - workflow_file: fsa-layout-reconciliation.yml
+    reason: Read-only Git tree inventory, planning, and validation; no GitLab write or propagation counterpart.
+
 gitlab_only:
   - job: secret-scan
     reason: Scans for secrets in GitLab repo — GitLab-native security stage
