@@ -284,3 +284,13 @@ def test_gitlab_to_github_sync_checks_source_and_destination_format_before_push(
     assert body.index("pa_repo_object_format") < body.index("push_branches_decoded")
     assert "Git object-format mismatch" in body
     assert "destination existence is unknown" in body
+
+
+def test_kde_gitlab_mirror_is_disabled_until_provider_format_contract_is_verified() -> None:
+    import ast
+
+    source = (ROOT / "scripts/init-kde-groups-mirror.py").read_text()
+    ast.parse(source)
+    assert "GITLAB_NATIVE_OBJECT_FORMAT_CONTRACT_VERIFIED = False" in source
+    assert "GitLab native Git object-format capability is unverified" in source
+    assert source.index("GITLAB_NATIVE_OBJECT_FORMAT_CONTRACT_VERIFIED") < source.index("# Fetch all KDE groups")
