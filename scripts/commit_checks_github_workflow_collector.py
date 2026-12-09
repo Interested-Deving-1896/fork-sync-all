@@ -56,6 +56,9 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get,
     if not url.startswith("https://"):
         url = API_ROOT + url
     expected = urlparse(url)
+    expected_query = parse_qs(expected.query)
+    invariant_query = {key: value for key, value in expected_query.items()
+                       if key not in {"per_page", "page"}}
     records, pages, expected_total = [], 0, None
     while url:
         if pages >= max_pages:
@@ -66,6 +69,9 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get,
         params = parse_qs(parsed.query)
         if params.get("per_page") != ["100"] or params.get("page") != [str(pages + 1)]:
             raise CollectionError("GitHub returned non-sequential pagination")
+        if {key: value for key, value in params.items()
+                if key not in {"per_page", "page"}} != invariant_query:
+            raise CollectionError("GitHub changed workflow-run/job query parameters during pagination")
         payload, headers = api_get(url, token)
         if not isinstance(payload, dict):
             raise CollectionError("malformed GitHub collection response")
@@ -85,6 +91,9 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get,
         url = link.group(1) if link else ""
     if expected_total is None or len(records) != expected_total:
         raise CollectionError("workflow-run/job pagination ended before total_count was collected")
+    ids = [item.get("id") for item in records]
+    if any(value is None for value in ids) or len(ids) != len(set(ids)):
+        raise CollectionError("workflow-run/job collection contains missing or duplicate native IDs")
     return records, pages
 
 
@@ -178,8 +187,9 @@ def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: di
                 token, api_get=api_get)
             normalized = [_job(job, run) for job in jobs]
             if any(not isinstance(job.get("head_sha"), str) or job["head_sha"] != commit_sha
+                   or job.get("run_id") != run_id
                    for job in normalized):
-                raise CollectionError("workflow job has a missing or different commit SHA")
+                raise CollectionError("workflow job has a missing or different commit SHA or run ID")
             checks.extend(normalized)
             sources.append({"source": f"github.workflow_jobs:{run_id}", "complete": True,
                             "records_count": len(jobs), "pages": pages})
