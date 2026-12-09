@@ -203,3 +203,17 @@ def test_monorepo_shell_script_parses() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_github_pages_repository_creation_requests_and_verifies_sha256() -> None:
+    for relative_path, repo_name in (
+        ("scripts/mirror-rpm.sh", "rpm-repo"),
+        ("scripts/mirror-flatpak.sh", "flatpak-repo"),
+    ):
+        script = (ROOT / relative_path).read_text()
+        assert f'gh_repo_exists "\${{TARGET_ORG}}/{repo_name}"' in script
+        assert 'hash_algorithm:"sha256"' in script
+        assert f'gh_repo_hash_algorithm "\${{TARGET_ORG}}/{repo_name}"' in script
+        assert '[[ "$created_format" == "sha256" ]]' in script
+        assert "repository existence is unknown" in script
+        assert 'git init --object-format="$target_format"' in script
