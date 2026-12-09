@@ -148,7 +148,7 @@ PY
     [[ "$target_format" == "$expected_format" ]] ||
       error "Git object-format mismatch: sources=$expected_format destination=$target_format"
     info "Cloning existing monorepo ${target_owner}/${target_name} ..."
-    auth_url="${MONOREPO_URL/https:\\/\\//https://${GH_TOKEN}@}"
+    auth_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize ||
       error "Could not clone existing monorepo destination"
   else
