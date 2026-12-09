@@ -56,7 +56,12 @@ class IdentityBindingPolicy:
             raise ValueError("issuer must be non-empty")
         if not isinstance(self.audience, str) or not self.audience.strip():
             raise ValueError("audience must be non-empty")
-        if not self.allowed_algorithms or not self.allowed_algorithms <= {"EdDSA", "ES256", "RS256"}:
+        if (
+            not isinstance(self.allowed_algorithms, (set, frozenset))
+            or not self.allowed_algorithms
+            or any(not isinstance(value, str) or value not in {"EdDSA", "ES256", "RS256"}
+                   for value in self.allowed_algorithms)
+        ):
             raise ValueError("allowed_algorithms must be a non-empty supported allowlist")
         if type(self.max_token_age_seconds) is not int or not 1 <= self.max_token_age_seconds <= 86400:
             raise ValueError("max_token_age_seconds is out of range")
@@ -103,6 +108,7 @@ class AuthenticatedIdentityBinder:
             not isinstance(verified, VerifiedJWT)
             or verified.signature_verified is not True
             or not isinstance(verified.key_id, str) or not verified.key_id.strip()
+            or not isinstance(verified.algorithm, str)
             or verified.algorithm not in self.policy.allowed_algorithms
             or not isinstance(verified.claims, Mapping)
         ):
