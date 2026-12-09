@@ -22,7 +22,7 @@ MUTATIONS={
  "run_pipeline_control":re.compile(r"/actions/runs/.+/(cancel|rerun)|\b(cancel|retry).{0,40}(run|pipeline)",re.I),
  "settings_schedule_write":re.compile(r"branch_protection|rulesets|/schedules|gh\s+variable\s+set|secrets?\s+set",re.I),
 }
-CREDENTIAL=re.compile(r"(?:\bsecrets\.|\$\{?|\bprocess\.env\.|\bos\.environ(?:\.get)?\(\s*['"])([A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD)[A-Z0-9_]*)",re.I)
+CREDENTIAL=re.compile(r"(?:\bsecrets\.|\$\{?|\bprocess\.env\.|\bos\.environ(?:\.get)?\(\s*['\"])([A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD)[A-Z0-9_]*)",re.I)
 CALLS=[
  re.compile(r"(?:bash|sh)\s+((?:scripts|fsa-api)/[\w./-]+\.sh)"),
  re.compile(r"python(?:3)?\s+((?:scripts|fsa-api)/[\w./-]+\.py)"),
