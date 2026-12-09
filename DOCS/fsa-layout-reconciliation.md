@@ -55,10 +55,14 @@ python3 scripts/fsa-layout-reconciliation.py \
 The plan is deterministic JSON on stdout. Supply both `--base-commit` and
 `--base-tree` to bind it to the exact Git checkout; both values must be
 40-character Git object IDs. The plan also contains a SHA-256 digest of the
-sorted file inventory. Use `--output plan.json` to save it.
+sorted file inventory. With Git identity supplied, it records Git modes, blob
+object IDs, and submodule gitlinks from the selected commit. Symlinked
+directories are recorded without traversal, Git LFS pointer files are marked,
+and case-folded path collisions are surfaced. Use `--output plan.json` to save it.
 
-The output includes an inventory, base commit/tree identity, inventory digest,
-mapping decisions, collision details, and explicit safety flags. The planner
+The output includes an inventory, base commit/tree identity, Git object
+metadata, inventory digest, mapping decisions, case-folded path collisions,
+and explicit safety flags. The planner
 does not create a migration branch or commit.
 
 ## Required next stages
