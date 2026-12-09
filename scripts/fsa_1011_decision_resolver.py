@@ -83,19 +83,34 @@ class FSA1011DecisionResolver:
 
         if raw.get("schema_version") != "1.0.0":
             raise DecisionEvidenceDenied("unsupported authority snapshot schema")
+        if set(raw) != {"schema_version", "repository", "issue", "snapshot", "active_decision_refs", "comments"}:
+            raise DecisionEvidenceDenied("authority snapshot fields are incomplete or unknown")
         repository = raw.get("repository")
         issue = raw.get("issue")
         snapshot = raw.get("snapshot")
         comments = raw.get("comments")
         active_refs = raw.get("active_decision_refs")
-        if not isinstance(repository, Mapping) or repository.get("full_name") != self.REPOSITORY or type(repository.get("id")) is not int or repository["id"] != self.REPOSITORY_ID:
+        if (
+            not isinstance(repository, Mapping)
+            or set(repository) != {"full_name", "id"}
+            or repository.get("full_name") != self.REPOSITORY
+            or type(repository.get("id")) is not int
+            or repository["id"] != self.REPOSITORY_ID
+        ):
             raise DecisionEvidenceDenied("canonical authority repository mismatch")
-        if not isinstance(issue, Mapping) or type(issue.get("number")) is not int or issue["number"] != self.ISSUE_NUMBER:
+        if (
+            not isinstance(issue, Mapping)
+            or set(issue) != {"number", "state", "updated_at"}
+            or type(issue.get("number")) is not int
+            or issue["number"] != self.ISSUE_NUMBER
+        ):
             raise DecisionEvidenceDenied("authority issue identity mismatch")
         if issue.get("state") != "open":
             raise DecisionEvidenceDenied("authority issue is not open")
-        if not isinstance(snapshot, Mapping):
-            raise DecisionEvidenceDenied("authority snapshot metadata missing")
+        if not isinstance(snapshot, Mapping) or set(snapshot) != {
+            "observed_at", "latest_comment_id", "policy_revision", "complete", "pagination_complete"
+        }:
+            raise DecisionEvidenceDenied("authority snapshot metadata missing or malformed")
         if snapshot.get("complete") is not True or snapshot.get("pagination_complete") is not True:
             raise DecisionEvidenceDenied("authority evidence inventory is incomplete")
         policy_revision = snapshot.get("policy_revision")
@@ -126,7 +141,10 @@ class FSA1011DecisionResolver:
         decision_refs: set[str] = set()
         matches: list[Mapping[str, Any]] = []
         for comment in comments:
-            if not isinstance(comment, Mapping):
+            if not isinstance(comment, Mapping) or set(comment) != {
+                "comment_id", "author_id", "author_login", "created_at", "comment_url",
+                "body_sha256", "decision_ref", "policy_revision", "decision_status", "signed_receipt"
+            }:
                 raise DecisionEvidenceDenied("malformed issue comment evidence")
             comment_id = comment.get("comment_id")
             if type(comment_id) is not int or comment_id < 1 or comment_id in comment_ids:
@@ -181,6 +199,7 @@ class FSA1011DecisionResolver:
         signature = receipt.get("signature")
         if (
             not isinstance(key_id, str) or not key_id.strip()
+            or not isinstance(algorithm, str)
             or algorithm not in {"Ed25519", "HMAC-SHA256"}
             or not isinstance(signature, str) or not signature
         ):
