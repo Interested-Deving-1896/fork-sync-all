@@ -1,7 +1,10 @@
+import sys
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
-from fsa_api_polling import PollPolicy, PollState, is_due, next_delay_seconds, next_poll_at
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core" / "polling"))
+from engine import PollPolicy, PollState, is_due, next_delay_seconds, next_poll_at
 
 
 class PollingPolicyTests(unittest.TestCase):
