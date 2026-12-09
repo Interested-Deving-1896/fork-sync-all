@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 
 API_ROOT = "https://api.github.com"
 SHA_RE = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
-NEXT_RE = re.compile(r'<([^>]+)>\\s*;\\s*rel="next"')
+NEXT_RE = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 
 
 class CollectionError(RuntimeError):
@@ -88,7 +88,7 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get,
     return records, pages
 
 
-def _job(item: dict, run: dict, commit_sha: str) -> dict:
+def _job(item: dict, run: dict) -> dict:
     return {
         "name": item.get("name") or "(unnamed GitHub Actions job)",
         "head_sha": item.get("head_sha"),
@@ -96,16 +96,16 @@ def _job(item: dict, run: dict, commit_sha: str) -> dict:
         "conclusion": item.get("conclusion"),
         "source": "github.workflow_job",
         "id": item.get("id"),
-        "run_id": run.get("id"),
-        "attempt": run.get("run_attempt") or 1,
+        "run_id": item.get("run_id") or run.get("id"),
+        "attempt": item.get("run_attempt") or run.get("run_attempt") or 1,
         "started_at": item.get("started_at"),
         "completed_at": item.get("completed_at"),
         "updated_at": item.get("completed_at") or item.get("started_at"),
         "target_url": item.get("html_url"),
-        "workflow_name": run.get("name"),
+        "workflow_name": item.get("workflow_name") or run.get("name"),
         "workflow_run_number": run.get("run_number"),
-        "workflow_run_attempt": run.get("run_attempt"),
-        "workflow_run_url": run.get("html_url"),
+        "workflow_run_attempt": item.get("run_attempt") or run.get("run_attempt"),
+        "workflow_run_url": item.get("run_url") or run.get("html_url"),
         "runner_name": item.get("runner_name"),
         "runner_group_name": item.get("runner_group_name"),
         "labels": item.get("labels") if isinstance(item.get("labels"), list) else [],
@@ -155,7 +155,7 @@ def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: di
             jobs, pages = collect_pages(
                 f"/repos/{repository}/actions/runs/{run_id}/jobs?filter=all",
                 token, api_get=api_get)
-            normalized = [_job(job, run, commit_sha) for job in jobs]
+            normalized = [_job(job, run) for job in jobs]
             if any(not isinstance(job.get("head_sha"), str) or job["head_sha"] != commit_sha
                    for job in normalized):
                 raise CollectionError("workflow job has a missing or different commit SHA")
@@ -198,7 +198,7 @@ def main() -> int:
         evidence = collect_evidence(repository=args.repository, commit_sha=args.commit_sha,
                                     token=token, policy=policy)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, json.JSONDecodeError, CollectionError) as exc:
         print(f"[fsa-workflow-evidence][blocked] {exc}", file=sys.stderr)
         return 2
