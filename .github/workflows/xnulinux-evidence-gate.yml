@@ -41,8 +41,8 @@ jobs:
     name: Cross-repository evidence reconciliation tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.x"
       - name: Run collector and reconciliation regression tests
@@ -54,8 +54,8 @@ jobs:
     needs: evidence-gate-tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.x"
       - name: Download the exact KPort source-bundle artifact
@@ -108,7 +108,7 @@ jobs:
           python3 scripts/xnulinux/reconcile-evidence.py \
             --manifest "${{ runner.temp }}/xnulinux-evidence-manifest.json"
       - name: Upload reconciled evidence manifest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: xnulinux-evidence-manifest-${{ inputs.operation_id }}
           path: ${{ runner.temp }}/xnulinux-evidence-manifest.json
