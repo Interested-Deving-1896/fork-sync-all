@@ -4,7 +4,7 @@
 
 This versioned, provider-neutral contract binds a GitHub Organization to a GitLab **top-level Group**. It is shared by FSA #1492 (GitHub Organization → GitLab Group) and #1493 (GitLab Group → GitHub Organization). It is a data contract and offline evaluator, not a second provider registry, scheduler, credential store, authorization service, or canonical engine registry.
 
-GitHub organization numeric IDs and GraphQL node IDs, plus GitLab numeric group IDs, are identity anchors. GitHub logins, GitLab paths, names, and display metadata are mutable attributes. A path/login change therefore produces metadata drift, not a new identity or an implicit remapping.
+GitHub organization numeric IDs and GraphQL node IDs, plus GitLab numeric group IDs, are identity anchors. Both the GitHub numeric ID and node ID must match the pinned mapping and the observation; a mismatch is blocked. GitHub logins, GitLab paths, names, and display metadata are mutable attributes. A path/login change therefore produces metadata drift, not a new identity or an implicit remapping.
 
 ## Resource boundaries
 
@@ -26,9 +26,9 @@ Inputs contain a revision-pinned mapping set and two normalized provider observa
 
 ## Directional assessment
 
-Both directional engines use the same mapping and observation contract. Direction changes which side is labelled source and target; it does not change identity semantics. Results distinguish verified mappings, mutable metadata drift, missing identities, unavailable/archived resources, wrong resource type, retired mappings, and incomplete evidence.
+Both directional engines use the same mapping and observation contract. Direction changes which side is labelled source and target; it does not change identity semantics. Results distinguish matched-but-unverified snapshots, mutable metadata drift, identity mismatches, missing identities, unavailable/archived resources, wrong resource type, retired mappings, and incomplete evidence. Caller-supplied offline snapshots cannot authenticate provider state, so no match is reported as verified.
 
-The evaluator is deterministic and read-only. Every result has `action: none`; the report states zero provider requests and mutations. It does not create, rename, move, delete, adopt, or synchronize anything.
+The evaluator is deterministic and read-only. A successful identity/metadata comparison is `matched_unverified`, not `verified`; external authenticated observation and freshness checks remain future integration requirements. Every result has `action: none`; the report states zero provider requests and mutations. It does not create, rename, move, delete, adopt, or synchronize anything.
 
 ## Ownership and integration
 
