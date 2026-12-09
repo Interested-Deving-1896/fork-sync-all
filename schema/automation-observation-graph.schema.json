@@ -150,6 +150,9 @@
           },
           "revision": {
             "type": "string"
+          },
+          "declared_target": {
+            "type": "string"
           }
         },
         "additionalProperties": true
