@@ -178,7 +178,7 @@ def create_repo(name: str, description: str, homepage: str,
                 topics: list, dry_run: bool = False) -> bool:
     """Create a repo and set its topics. Returns True if created/exists."""
     if dry_run:
-        print(f"  [dry-run] gh repo create {ORG}/{name}")
+        print(f"  [dry-run] gh api --hostname github.com --method POST orgs/{ORG}/repos hash_algorithm=sha256")
         print(f"  ✓ created: {name}")
         return True
 
@@ -207,7 +207,7 @@ def create_repo(name: str, description: str, homepage: str,
             print(f"  ✓ created: {name}")
             break
         if "rate limit" in result.stderr.lower() or "403" in result.stderr:
-            rate = subprocess.run(["gh", "api", "rate_limit"],
+            rate = subprocess.run(["gh", "api", "--hostname", "github.com", "rate_limit"],
                                   capture_output=True, text=True)
             try:
                 rd = json.loads(rate.stdout)
