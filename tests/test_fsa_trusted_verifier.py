@@ -90,6 +90,12 @@ class TrustedVerifierTests(unittest.TestCase):
         self.assertEqual(result["authority_issue"], 1011)
         self.assertEqual(result["operation_id"], self.request["operation_id"])
 
+    def test_canonical_json_rejects_non_finite_numbers(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(VerificationDenied, "canonical JSON"):
+                    canonical_json({"nested": {"value": value}})
+
     def test_tampered_signature_is_denied(self):
         receipt = self.signed_receipt()
         bad = SignedDecision(receipt.payload, receipt.key_id, receipt.algorithm, "00" * 32)
