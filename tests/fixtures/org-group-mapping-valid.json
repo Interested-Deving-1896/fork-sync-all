@@ -17,7 +17,7 @@
     "freshness_policy": {"evaluation_time": "2026-12-09T07:00:00Z", "max_age_seconds": 3600},
     "incomplete_reasons": [],
     "github": {"instance": "https://github.com", "complete": true, "organizations": [
-      {"id": 10001, "node_id": "O_synthetic_10001", "login": "example-org", "archived": false}
+      {"id": 10001, "node_id": "O_synthetic_10001", "login": "example-org", "archived": false, "accessible": true}
     ]},
     "gitlab": {"instance": "https://gitlab.example.test", "complete": true, "groups": [
       {"id": 20001, "full_path": "example-org", "parent_id": null, "archived": false, "marked_for_deletion": false, "accessible": true}
