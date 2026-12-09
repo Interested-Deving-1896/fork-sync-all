@@ -182,14 +182,14 @@ def test_monorepo_source_set_preflight_precedes_destination_setup() -> None:
     main = script.split("# Prepare every source and prove a single compatible native object format", 1)[1]
     assert main.index("prepare_source_repo") < main.index('setup_monorepo "$mono_dir"')
     assert main.index('SOURCE_OBJECT_FORMAT=""') < main.index('setup_monorepo "$mono_dir"')
-    assert "source repositories use incompatible native Git object formats" in main
+    assert "Source repositories use incompatible native Git object formats" in main
     assert "destination was not created" in main
 
 
 def test_monorepo_captures_source_format_before_history_rewrite() -> None:
     script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
     prepare = script.split("prepare_source_repo() {", 1)[1].split("\n}\n\n# ── N-parent merge", 1)[0]
-    assert prepare.index("git_repo_object_format") < prepare.index("git filter-repo")
+    assert prepare.index("git_repo_object_format") < prepare.index("filter-repo")
     assert "source_object_format" in prepare and ".object-format" in prepare
 
 
