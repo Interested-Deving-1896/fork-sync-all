@@ -194,7 +194,7 @@ gh_api_graphql() {
 }
 
 # ── gh_create_repo ───────────────────────────────────────────────────────────
-# Usage: gh_create_repo OWNER NAME
+# Usage: gh_create_repo OWNER NAME [OBJECT_FORMAT] [PRIVATE]
 # GitHub uses /user/repos for repositories owned by the authenticated user and
 # /orgs/{org}/repos for organization repositories. Selecting the wrong endpoint
 # returns a misleading 404, so resolve the authenticated login once and cache it.
