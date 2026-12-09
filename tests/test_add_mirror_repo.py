@@ -67,6 +67,8 @@ class GitHubForkChainTests(unittest.TestCase):
         ])
         self.assertEqual(result["osp"]["state"], "created")
         self.assertEqual(result["ooc"]["state"], "created")
+        self.assertEqual(result["osp"]["object_format"], "sha1")
+        self.assertEqual(result["ooc"]["object_format"], "sha1")
 
     def test_accepts_existing_valid_fork_destinations(self):
         root = "Interested-Deving-1896/sample"
@@ -88,6 +90,8 @@ class GitHubForkChainTests(unittest.TestCase):
         self.assertEqual(api.requests, [])
         self.assertEqual(result["osp"]["state"], "already_exists")
         self.assertEqual(result["ooc"]["state"], "already_exists")
+        self.assertEqual(result["osp"]["object_format"], "sha1")
+        self.assertEqual(result["ooc"]["object_format"], "sha1")
 
     def test_refuses_to_overwrite_independent_destination(self):
         api = FakeGitHubForkChain({
