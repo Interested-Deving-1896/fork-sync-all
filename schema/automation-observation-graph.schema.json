@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/automation-observation-graph.schema.json",
+  "title": "FSA Automation Source and Execution Observation Graph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "graph_kind",
+    "coverage",
+    "nodes",
+    "edges",
+    "coverage_records",
+    "summary",
+    "warnings",
+    "semantics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "graph_kind": {
+      "const": "automation-source-and-execution-observation-graph"
+    },
+    "coverage": {
+      "enum": [
+        "complete-for-supplied-inputs",
+        "partial"
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "repository",
+              "automation-asset",
+              "automation-reference",
+              "observed-execution"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repository_revision": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "const": "unknown-or-unverified"
+          },
+          "execution_id": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conclusion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workflow_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "target",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "asset-present-in-repository",
+              "declared-static-consumer",
+              "observed-execution-for-repository",
+              "observed-execution-matches-asset"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "coverage_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "provider",
+          "namespace",
+          "coverage",
+          "scope"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "source-inventory",
+              "execution-evidence"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "node_count",
+        "edge_count",
+        "observed_execution_count"
+      ],
+      "properties": {
+        "node_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "edge_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observed_execution_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "semantics": {
+      "type": "object",
+      "required": [
+        "static_edges_are_declarations_not_execution",
+        "execution_records_are_provider_observations_not_attestations",
+        "provenance_defaults_to_unknown_or_unverified",
+        "asset_execution_link_requires_exact_revision_and_path",
+        "secret_values_collected",
+        "provider_writes_performed"
+      ],
+      "properties": {
+        "static_edges_are_declarations_not_execution": {
+          "const": true
+        },
+        "execution_records_are_provider_observations_not_attestations": {
+          "const": true
+        },
+        "provenance_defaults_to_unknown_or_unverified": {
+          "const": true
+        },
+        "asset_execution_link_requires_exact_revision_and_path": {
+          "const": true
+        },
+        "secret_values_collected": {
+          "const": false
+        },
+        "provider_writes_performed": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
