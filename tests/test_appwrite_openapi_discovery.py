@@ -99,3 +99,30 @@ def test_unclassified_operations_remain_visible_without_invented_service_mapping
         document, expected_version="2.7.2", spec_sha256=hashlib.sha256(b"fixture").hexdigest()
     )
     assert report["services"]["untagged"]["operation_count"] == 1
+
+
+def test_malformed_appwrite_platform_metadata_fails_closed():
+    for extension in (None, [], {"platforms": "server"}, {"platforms": ["server", 7]}, {"platforms": [""]}):
+        document = fixture()
+        document["paths"]["/v1/bad"] = {
+            "get": {"operationId": "bad", "x-appwrite": extension}
+        }
+        try:
+            discovery.discover_spec(
+                document, expected_version="2.7.2", spec_sha256="c" * 64
+            )
+        except discovery.SpecError as exc:
+            assert "x-appwrite" in str(exc)
+        else:
+            raise AssertionError(f"malformed platform metadata was silently accepted: {extension!r}")
+
+
+def test_operations_without_appwrite_extension_remain_non_server_operations():
+    document = fixture()
+    document["paths"]["/v1/third-party"] = {
+        "get": {"operationId": "external"}
+    }
+    report = discovery.discover_spec(
+        document, expected_version="2.7.2", spec_sha256="d" * 64
+    )
+    assert report["operation_count"] == 3
