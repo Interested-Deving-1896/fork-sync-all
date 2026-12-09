@@ -38,14 +38,16 @@ def envelope_api():
 
 
 class WorkflowCollectorTests(unittest.TestCase):
-    def test_collects_runs_and_preserves_all_job_attempts(self):
+    def test_collects_run_and_all_job_attempts(self):
         run_path, jobs_path = envelope_api()
         api = FakeAPI({
             (run_path, "1"): ({
                 "total_count": 1,
                 "workflow_runs": [{
                     "id": 17, "name": "CI", "head_sha": SHA, "run_number": 8,
-                    "run_attempt": 2, "html_url": "https://github.com/acme/app/actions/runs/17"
+                    "run_attempt": 2, "status": "completed", "conclusion": "success",
+                    "updated_at": "2026-12-09T10:00:00Z",
+                    "html_url": "https://github.com/acme/app/actions/runs/17"
                 }]
             }, {}),
             (jobs_path, "1"): ({
@@ -65,14 +67,31 @@ class WorkflowCollectorTests(unittest.TestCase):
                                     policy=policy(), api_get=api,
                                     observed_at="2026-12-09T10:00:00Z")
         self.assertTrue(evidence["observation"]["complete"])
-        self.assertEqual(len(evidence["checks"]), 2)
-        self.assertEqual(evidence["checks"][0]["source"], "github.workflow_job")
-        self.assertEqual(evidence["checks"][0]["run_id"], 17)
-        self.assertEqual(evidence["checks"][0]["attempt"], 1)
-        self.assertEqual(evidence["checks"][1]["attempt"], 2)
-        self.assertEqual(evidence["checks"][0]["workflow_name"], "CI")
-        self.assertEqual(evidence["checks"][0]["runner_name"], "linux-x64")
+        self.assertEqual(len(evidence["checks"]), 3)
+        self.assertEqual(evidence["checks"][0]["source"], "github.workflow_run")
+        self.assertEqual(evidence["checks"][0]["conclusion"], "success")
+        self.assertEqual(evidence["checks"][1]["source"], "github.workflow_job")
+        self.assertEqual(evidence["checks"][1]["run_id"], 17)
+        self.assertEqual(evidence["checks"][1]["attempt"], 1)
+        self.assertEqual(evidence["checks"][2]["attempt"], 2)
+        self.assertEqual(evidence["checks"][1]["workflow_name"], "CI")
+        self.assertEqual(evidence["checks"][1]["runner_name"], "linux-x64")
         self.assertTrue(any("filter=all" in call for call in api.calls))
+
+    def test_run_without_jobs_is_not_misreported_as_no_checks(self):
+        run_path, jobs_path = envelope_api()
+        api = FakeAPI({
+            (run_path, "1"): ({"total_count": 1, "workflow_runs": [
+                {"id": 17, "name": "CI", "head_sha": SHA, "status": "completed",
+                 "conclusion": "success"}
+            ]}, {}),
+            (jobs_path, "1"): ({"total_count": 0, "jobs": []}, {})
+        })
+        evidence = collect_evidence(repository="acme/app", commit_sha=SHA, token=TOKEN,
+                                    policy=policy(), api_get=api)
+        self.assertTrue(evidence["observation"]["complete"])
+        self.assertEqual(len(evidence["checks"]), 1)
+        self.assertEqual(evidence["checks"][0]["source"], "github.workflow_run")
 
     def test_empty_complete_run_collection_is_complete(self):
         run_path, _ = envelope_api()
@@ -105,7 +124,7 @@ class WorkflowCollectorTests(unittest.TestCase):
         run_path, jobs_path = envelope_api()
         api = FakeAPI({
             (run_path, "1"): ({"total_count": 1, "workflow_runs": [
-                {"id": 17, "head_sha": SHA, "run_attempt": 1}
+                {"id": 17, "head_sha": SHA, "run_attempt": 1, "name": "CI"}
             ]}, {}),
             (jobs_path, "1"): ({"total_count": 2, "jobs": [
                 {"id": 21, "name": "missing", "status": "completed"},
@@ -115,7 +134,7 @@ class WorkflowCollectorTests(unittest.TestCase):
         evidence = collect_evidence(repository="acme/app", commit_sha=SHA, token=TOKEN,
                                     policy=policy(), api_get=api)
         self.assertFalse(evidence["observation"]["complete"])
-        self.assertEqual(evidence["checks"], [])
+        self.assertEqual([check["source"] for check in evidence["checks"]], ["github.workflow_run"])
         self.assertFalse(evidence["observation"]["sources"][1]["complete"])
 
     def test_job_pagination_must_be_complete(self):
