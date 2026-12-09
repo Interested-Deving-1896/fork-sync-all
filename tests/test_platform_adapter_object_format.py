@@ -164,3 +164,41 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
             check=False,
         )
         assert result.returncode == 0, f"{relative_path}: {result.stderr}"
+
+
+def test_monorepo_source_set_preflight_precedes_destination_setup() -> None:
+    script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
+    main = script.split("# Prepare every source and prove a single compatible native object format", 1)[1]
+    assert main.index("prepare_source_repo") < main.index('setup_monorepo "$mono_dir"')
+    assert main.index('SOURCE_OBJECT_FORMAT=""') < main.index('setup_monorepo "$mono_dir"')
+    assert "source repositories use incompatible native Git object formats" in main
+    assert "destination was not created" in main
+
+
+def test_monorepo_captures_source_format_before_history_rewrite() -> None:
+    script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
+    prepare = script.split("prepare_source_repo() {", 1)[1].split("\n}\n\n# ── N-parent merge", 1)[0]
+    assert prepare.index("git_repo_object_format") < prepare.index("git filter-repo")
+    assert 'printf \\'%s\\\\n\\' "$source_object_format" > "\${work_dir}.object-format"' in prepare
+
+
+def test_monorepo_destination_creation_is_source_format_aware_and_fail_closed() -> None:
+    script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
+    setup = script.split("setup_monorepo() {", 1)[1].split("\n}\n\n# ── Single repo preparation", 1)[0]
+    assert 'gh_repo_exists "\${MONOREPO_OWNER}/\${MONOREPO_NAME}"' in setup
+    assert 'gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format"' in setup
+    assert 'gh_repo_hash_algorithm "\${MONOREPO_OWNER}/\${MONOREPO_NAME}"' in setup
+    assert "Destination existence is unknown" in setup
+    assert '[[ "$cloned_format" == "$expected_format" ]]' in setup
+    assert "unsupported target provider" in setup
+
+
+def test_monorepo_shell_script_parses() -> None:
+    result = subprocess.run(
+        ["bash", "-n", str(ROOT / "scripts/merge-to-monorepo.sh")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
