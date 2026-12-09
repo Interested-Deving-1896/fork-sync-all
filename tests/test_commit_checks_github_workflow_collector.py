@@ -80,6 +80,15 @@ class WorkflowCollectorTests(unittest.TestCase):
         self.assertEqual(evidence["checks"][1]["runner_name"], "linux-x64")
         self.assertTrue(any("filter=all" in call for call in api.calls))
 
+    def test_normalizes_uppercase_commit_sha(self):
+        run_path, _ = envelope_api()
+        api = FakeAPI({(run_path, "1"): ({"total_count": 0, "workflow_runs": []}, {})})
+        evidence = collect_evidence(repository="acme/app", commit_sha=SHA.upper(), token=TOKEN,
+                                    policy=policy(), api_get=api)
+        self.assertEqual(evidence["commit_sha"], SHA)
+        self.assertTrue(evidence["observation"]["complete"])
+        self.assertIn(f"head_sha={SHA}", api.calls[0])
+
     def test_paginates_workflow_runs_and_all_attempt_jobs(self):
         run_path = "/repos/acme/app/actions/runs"
         jobs17 = "/repos/acme/app/actions/runs/17/jobs"
@@ -197,6 +206,14 @@ class WorkflowCollectorTests(unittest.TestCase):
             "total_count": 2, "workflow_runs": [{"id": 17}, {"id": 17}],
         }, {})})
         with self.assertRaisesRegex(CollectionError, "duplicate native IDs"):
+            collect_pages(path, TOKEN, api_get=api)
+
+    def test_rejects_invalid_native_ids(self):
+        path = "/repos/acme/app/actions/runs"
+        api = FakeAPI({(path, "1"): ({
+            "total_count": 1, "workflow_runs": [{"id": {"unexpected": "object"}}],
+        }, {})})
+        with self.assertRaisesRegex(CollectionError, "invalid native ID"):
             collect_pages(path, TOKEN, api_get=api)
 
     def test_rejects_cross_origin_next_link(self):
