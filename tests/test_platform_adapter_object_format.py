@@ -1,5 +1,9 @@
 import subprocess
+import importlib.util
+import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,3 +54,41 @@ def test_platform_sync_distinguishes_missing_from_unknown_destination() -> None:
     assert '[[ "$PA_LAST_HTTP_CODE" == "404" ]] && return 1' in adapter
     assert "return 2" in adapter
     assert "refusing create" in adapter
+
+def test_architecture_repo_creation_requests_sha256_on_github_com() -> None:
+    source = ROOT / "scripts/create-arch-repos.py"
+    spec = importlib.util.spec_from_file_location("create_arch_repos_test", source)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    calls: list[list[str]] = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(returncode=1 if len(calls) == 1 else 0, stdout="", stderr="")
+
+    with patch.object(module.subprocess, "run", side_effect=fake_run), patch.object(module.time, "sleep"):
+        assert module.create_repo("demo", "description", "https://example.invalid", ["kernel"])
+
+    create_command = calls[1]
+    assert create_command[:4] == ["gh", "api", "--hostname", "github.com"]
+    assert "--method" in create_command and "POST" in create_command
+    assert "orgs/Interested-Deving-1896/repos" in create_command
+    assert "hash_algorithm=sha256" in create_command
+    assert "private=false" in create_command
+    assert "auto_init=false" in create_command
+    assert "repo" not in create_command[1:3]
+
+
+def test_architecture_repo_lookup_is_pinned_to_github_com() -> None:
+    source = ROOT / "scripts/create-arch-repos.py"
+    spec = importlib.util.spec_from_file_location("create_arch_repos_lookup_test", source)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    with patch.object(module.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="demo", stderr="")) as run:
+        assert module.repo_exists("demo")
+    assert run.call_args.args[0][:4] == ["gh", "api", "--hostname", "github.com"]
