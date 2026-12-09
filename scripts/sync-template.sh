@@ -873,35 +873,41 @@ run_create() {
   profile_excludes=$(echo "$filter_output" | sed '1,/^---SENTINEL---$/d')
   profile_force_updates=$(resolve_profile_force_updates "$PROFILE")
 
-  # 1. Create the repo if it doesn't exist
-  local existing
-  existing=$(gh_get "${API}/repos/${GITHUB_OWNER}/${NEW_REPO_NAME}" 2>/dev/null) || true
-  if [[ -n "$existing" && "$(echo "$existing" | jq -r '.name // empty')" == "$NEW_REPO_NAME" ]]; then
-    info "Repo already exists — skipping creation, proceeding to template sync."
-  else
-    info "Creating ${GITHUB_OWNER}/${NEW_REPO_NAME}..."
-    if [[ "$DRY_RUN" == "true" ]]; then
-      info "  [DRY_RUN] would create repo"
-    else
-      local payload
-      payload=$(jq -n \
-        --arg name "$NEW_REPO_NAME" \
-        --arg desc "${DESCRIPTION:-Managed by fork-sync-all}" \
-        --argjson private "$([ "$PRIVATE" == "true" ] && echo true || echo false)" \
-        '{name: $name, description: $desc, private: $private,
-          has_issues: true, has_projects: false, has_wiki: false,
-          auto_init: true}')
-      local response http_code
-      response=$(gh_post "${API}/orgs/${GITHUB_OWNER}/repos" -d "$payload")
-      http_code=$(echo "$response" | tail -1)
-      if [[ "$http_code" != "201" ]]; then
-        error "Failed to create repo (HTTP ${http_code}): $(echo "$response" | sed '$d' | jq -r '.message // .' 2>/dev/null)"
+  # 1. Create only after a confirmed 404; unknown lookup states fail closed.
+  local target_exists_rc=0 existing_format
+  gh_repo_exists "\${GITHUB_OWNER}/\${NEW_REPO_NAME}" || target_exists_rc=$?
+  case "$target_exists_rc" in
+    0)
+      existing_format=$(gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${NEW_REPO_NAME}") ||
+        error "Existing repo format is unknown; refusing template sync."
+      info "Repo already exists with native Git object format \${existing_format} — preserving it."
+      ;;
+    1)
+      info "Creating \${GITHUB_OWNER}/\${NEW_REPO_NAME} with Git object format sha256..."
+      if [[ "$DRY_RUN" == "true" ]]; then
+        info "  [DRY_RUN] would create repo with hash_algorithm=sha256"
+      else
+        local payload created_format
+        payload=$(jq -n \
+          --arg name "$NEW_REPO_NAME" \
+          --arg desc "\${DESCRIPTION:-Managed by fork-sync-all}" \
+          --argjson private "$([ "$PRIVATE" == "true" ] && echo true || echo false)" \
+          '{name:$name,description:$desc,private:$private,has_issues:true,has_projects:false,has_wiki:false,auto_init:true,hash_algorithm:"sha256"}')
+        gh_api POST "\${API}/orgs/\${GITHUB_OWNER}/repos" \
+          -H "Content-Type: application/json" -d "$payload" >/dev/null ||
+          error "Failed to create \${GITHUB_OWNER}/\${NEW_REPO_NAME}"
+        created_format=$(gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${NEW_REPO_NAME}") ||
+          error "Created repo but its native Git object format cannot be verified."
+        [[ "$created_format" == "sha256" ]] ||
+          error "Created repo format mismatch: expected sha256, got \${created_format}"
+        info "  Created and verified sha256. Waiting for GitHub to initialise..."
+        sleep 5
       fi
-      info "  Created (HTTP ${http_code}). Waiting for GitHub to initialise..."
-      sleep 5
-    fi
-  fi
-  echo ""
+      ;;
+    *)
+      error "Repository existence is unknown (lookup status=\${target_exists_rc}); refusing create or template sync."
+      ;;
+  esac  echo ""
 
   # 2. Sync template files
   sync_into_repo "$GITHUB_OWNER" "$NEW_REPO_NAME" "$profile_includes" "$profile_excludes" "" "" "$profile_force_updates" \
