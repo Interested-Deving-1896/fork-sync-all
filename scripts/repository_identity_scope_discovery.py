@@ -104,7 +104,7 @@ def discover_scope(provider: str, scope: str, api_root: str | None = None,
                 continue
             record = normalize_provider_record(provider, urlsplit(root).hostname or "", item)
             identity = record["identity"]
-            key = (identity["provider"], identity["host"], str(identity["repository_id"]))
+            key = (record["provider"], record["host"], str(identity["repository_id"]))
             if key in seen:
                 continue
             seen.add(key)
