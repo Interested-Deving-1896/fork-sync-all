@@ -43,7 +43,7 @@ class GitLabCollectorTests(unittest.TestCase):
                 [{"id": 8, "sha": SHA, "status": "success"}], {}),
             (base + "/pipelines/8/jobs", "1"): (
                 [{"id": 9, "name": "build", "status": "failed", "commit": {"id": SHA},
-                  "pipeline": {"id": 8}, "web_url": "https://gitlab.com/acme/app/-/jobs/9"},
+                  "pipeline": {"id": 8}, "retried": True, "web_url": "https://gitlab.com/acme/app/-/jobs/9"},
                  {"id": 10, "name": "build", "status": "success", "commit": {"id": SHA},
                   "pipeline": {"id": 8}, "web_url": "https://gitlab.com/acme/app/-/jobs/10"}], {}),
         })
@@ -55,6 +55,8 @@ class GitLabCollectorTests(unittest.TestCase):
         self.assertEqual([c["source"] for c in evidence["checks"]],
                          ["gitlab.commit_status", "gitlab.pipeline_job", "gitlab.pipeline_job"])
         self.assertEqual(evidence["checks"][1]["conclusion"], "failed")
+        self.assertTrue(evidence["checks"][1]["retried"])
+        self.assertNotIn("attempt", evidence["checks"][1])
         self.assertEqual(len(api.calls), 3)
 
     def test_paginates_using_gitlab_next_page_header(self):
