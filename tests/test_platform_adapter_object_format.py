@@ -217,3 +217,14 @@ def test_github_pages_repository_creation_requests_and_verifies_sha256() -> None
         assert '[[ "$created_format" == "sha256" ]]' in script
         assert "repository existence is unknown" in script
         assert 'git init --object-format="$target_format"' in script
+
+
+def test_template_create_mode_uses_tri_state_lookup_and_sha256_readback() -> None:
+    script = (ROOT / "scripts/sync-template.sh").read_text()
+    create = script.split("run_create() {", 1)[1].split("\n}\n\n# ── main", 1)[0]
+    assert 'gh_repo_exists "\${GITHUB_OWNER}/\${NEW_REPO_NAME}"' in create
+    assert 'hash_algorithm:"sha256"' in create
+    assert 'gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${NEW_REPO_NAME}"' in create
+    assert '[[ "$created_format" == "sha256" ]]' in create
+    assert "Repository existence is unknown" in create
+    assert "Existing repo format is unknown" in create
