@@ -61,7 +61,7 @@ def audit(root: Path, inventory: dict[str, Any]) -> dict[str, Any]:
         raw = git(root, "log", "--follow", "--format=%H%x09%cI", "--", path)
         commits: list[tuple[str, str]] = []
         for line in raw.splitlines():
-            parts = line.split("\\t", 1)
+            parts = line.split("\t", 1)
             if len(parts) == 2:
                 commits.append((parts[0], parts[1]))
         earliest = commits[-1] if commits else None
