@@ -65,6 +65,14 @@
       "required": ["observed_at", "github", "gitlab", "incomplete_reasons"],
       "properties": {
         "observed_at": {"type": "string", "format": "date-time"},
+        "freshness_policy": {
+          "type": "object", "additionalProperties": false,
+          "required": ["evaluation_time", "max_age_seconds"],
+          "properties": {
+            "evaluation_time": {"type": "string", "format": "date-time"},
+            "max_age_seconds": {"type": "integer", "minimum": 0}
+          }
+        },
         "incomplete_reasons": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
         "github": {
           "type": "object", "additionalProperties": false,
@@ -74,12 +82,13 @@
             "complete": {"type": "boolean"},
             "organizations": {"type": "array", "items": {
               "type": "object", "additionalProperties": false,
-              "required": ["id", "node_id", "login", "archived"],
+              "required": ["id", "node_id", "login", "archived", "accessible"],
               "properties": {
                 "id": {"$ref": "#/$defs/positive_id"},
                 "node_id": {"type": "string", "minLength": 1},
                 "login": {"type": "string", "minLength": 1},
-                "archived": {"type": "boolean"}
+                "archived": {"type": "boolean"},
+                "accessible": {"type": "boolean"}
               }
             }}
           }
@@ -92,13 +101,14 @@
             "complete": {"type": "boolean"},
             "groups": {"type": "array", "items": {
               "type": "object", "additionalProperties": false,
-              "required": ["id", "full_path", "parent_id", "archived", "marked_for_deletion"],
+              "required": ["id", "full_path", "parent_id", "archived", "marked_for_deletion", "accessible"],
               "properties": {
                 "id": {"$ref": "#/$defs/positive_id"},
                 "full_path": {"type": "string", "minLength": 1},
                 "parent_id": {"type": ["integer", "null"]},
                 "archived": {"type": "boolean"},
-                "marked_for_deletion": {"type": "boolean"}
+                "marked_for_deletion": {"type": "boolean"},
+                "accessible": {"type": "boolean"}
               }
             }}
           }
