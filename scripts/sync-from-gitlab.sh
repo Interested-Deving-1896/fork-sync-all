@@ -173,6 +173,41 @@ sync_repo() {
     return 1
   }
 
+  # Inspect the GitLab clone's native format and verify the existing GitHub
+  # destination before any branch or tag push. This path does not provision targets.
+  local source_format target_format target_exists_rc=0
+  source_format=$(pa_local_git_object_format "$work_dir") || {
+    warn "  Cannot determine GitLab source object format for ${gl_path}; refusing push"
+    rm -rf "$work_dir"
+    return 1
+  }
+  PLATFORM=github PLATFORM_TOKEN="$GH_TOKEN" pa_init github 2>/dev/null
+  pa_repo_exists "$GITHUB_OWNER" "$gh_name" 2>/dev/null || target_exists_rc=$?
+  case "$target_exists_rc" in
+    0)
+      target_format=$(pa_repo_object_format "$GITHUB_OWNER" "$gh_name") || {
+        warn "  Cannot verify GitHub destination object format for ${GITHUB_OWNER}/${gh_name}; refusing push"
+        rm -rf "$work_dir"
+        return 1
+      }
+      [[ "$target_format" == "$source_format" ]] || {
+        warn "  Git object-format mismatch: GitLab source=$source_format GitHub destination=$target_format; refusing push"
+        rm -rf "$work_dir"
+        return 1
+      }
+      ;;
+    1)
+      warn "  GitHub destination ${GITHUB_OWNER}/${gh_name} is absent; this sync path does not create repositories"
+      rm -rf "$work_dir"
+      return 1
+      ;;
+    *)
+      warn "  GitHub destination existence is unknown (lookup status=$target_exists_rc); refusing push"
+      rm -rf "$work_dir"
+      return 1
+      ;;
+  esac
+
   cd "$work_dir" || exit 1
 
   local push_ok=true

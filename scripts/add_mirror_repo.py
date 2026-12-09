@@ -98,6 +98,13 @@ class GitHubForkChain:
         _, data = self._request("GET", self._repo_path(owner, name), allow_not_found=True)
         return data
 
+    def get_hash_algorithm(self, owner: str, name: str) -> str:
+        _, data = self._request("GET", f"{self._repo_path(owner, name)}/hash-algorithm")
+        algorithm = data.get("hash_algorithm") if isinstance(data, Mapping) else None
+        if algorithm not in ("sha1", "sha256"):
+            raise ForkChainError(f"unknown or unsupported Git object format for {owner}/{name}")
+        return str(algorithm)
+
     def request_fork(self, source_owner: str, name: str, destination_org: str) -> None:
         path = f"{self._repo_path(source_owner, name)}/forks"
         status, _ = self._request(
@@ -148,6 +155,7 @@ class GitHubForkChain:
         destination_org: str,
         name: str,
         expected_root: str,
+        expected_object_format: str,
     ) -> Mapping[str, Any]:
         existing = self.get_repository(destination_org, name)
         if existing is not None:
@@ -157,7 +165,13 @@ class GitHubForkChain:
                 name=name,
                 expected_root=expected_root,
             )
-            return {"full_name": f"{destination_org}/{name}", "state": "already_exists"}
+            actual_format = self.get_hash_algorithm(destination_org, name)
+            if actual_format != expected_object_format:
+                raise ForkChainError(
+                    f"Git object-format mismatch for {destination_org}/{name}: "
+                    f"expected {expected_object_format}, observed {actual_format}"
+                )
+            return {"full_name": f"{destination_org}/{name}", "state": "already_exists", "object_format": actual_format}
 
         self.request_fork(source_owner, name, destination_org)
         for attempt in range(self.poll_attempts):
@@ -169,7 +183,13 @@ class GitHubForkChain:
                     name=name,
                     expected_root=expected_root,
                 )
-                return {"full_name": f"{destination_org}/{name}", "state": "created"}
+                actual_format = self.get_hash_algorithm(destination_org, name)
+                if actual_format != expected_object_format:
+                    raise ForkChainError(
+                        f"Git object-format mismatch for {destination_org}/{name}: "
+                        f"expected {expected_object_format}, observed {actual_format}"
+                    )
+                return {"full_name": f"{destination_org}/{name}", "state": "created", "object_format": actual_format}
             if attempt + 1 < self.poll_attempts:
                 self._sleep(self.poll_interval)
         raise ForkChainError(
@@ -192,11 +212,13 @@ class GitHubForkChain:
             raise ForkChainError("the canonical repository must be the non-fork source")
 
         root = f"{upstream_owner}/{name}"
+        source_format = self.get_hash_algorithm(upstream_owner, name)
         osp = self.ensure_fork(
             source_owner=upstream_owner,
             destination_org=osp_org,
             name=name,
             expected_root=root,
+            expected_object_format=source_format,
         )
         # Create the OOC leg from the OSP fork, not directly from the source.
         ooc = self.ensure_fork(
@@ -204,6 +226,7 @@ class GitHubForkChain:
             destination_org=ooc_org,
             name=name,
             expected_root=root,
+            expected_object_format=source_format,
         )
         return {
             "upstream": root,

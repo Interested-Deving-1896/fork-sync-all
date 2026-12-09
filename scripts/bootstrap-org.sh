@@ -6,7 +6,7 @@
 #
 # Stages:
 #   1. Resolve inputs + defaults from config/bootstrap-profile.yml
-#   2. Fork (or clone+push) fork-sync-all into the target org
+#   2. Fork fork-sync-all into the target org and verify native Git object format
 #   3. Substitute org-specific values into config files
 #   4. Commit + push the substituted config
 #   5. Set org-level secrets and variables via GitHub API
@@ -250,8 +250,8 @@ VOUCHED
 
 # ── SECTION: fork_repo ────────────────────────────────────────────────────────
 #
-# Forks the current repo into the target org, or creates a new repo and
-# pushes if the fork API is unavailable (e.g. same-user org).
+# Forks the current repo into the target org and verifies the fork's native
+# Git object format. Ambiguous/failed fork requests stop; no manual create fallback.
 
 SOURCE_ORG="${SOURCE_ORG:-Interested-Deving-1896}"
 SOURCE_REPO="${SOURCE_REPO:-fork-sync-all}"
@@ -259,57 +259,66 @@ SOURCE_REPO="${SOURCE_REPO:-fork-sync-all}"
 fork_or_push_repo() {
   local target_org="$BOOTSTRAP_GITHUB_ORG"
   local target_repo="$BOOTSTRAP_REPO_NAME"
+  local source_format target_format exists_rc=0
 
-  # Check if repo already exists in target org
-  local exists
-  exists=$(gh_get "${API}/repos/${target_org}/${target_repo}" \
-    | python3 -c "import sys,json; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
+  source_format=$(gh_repo_hash_algorithm "${SOURCE_ORG}/${SOURCE_REPO}") ||
+    die "Cannot verify canonical source Git object format for ${SOURCE_ORG}/${SOURCE_REPO}"
 
-  if [[ -n "$exists" ]]; then
-    info "Repo ${target_org}/${target_repo} already exists — skipping fork/push"
-    return 0
-  fi
+  # Only a confirmed 404 permits fork creation. Unknown API outcomes fail closed.
+  gh_repo_exists "${target_org}/${target_repo}" || exists_rc=$?
+  case "$exists_rc" in
+    0)
+      target_format=$(gh_repo_hash_algorithm "${target_org}/${target_repo}") ||
+        die "Cannot verify existing target Git object format for ${target_org}/${target_repo}"
+      [[ "$target_format" == "$source_format" ]] ||
+        die "Git object-format mismatch: source=${source_format}, target=${target_format}"
+      info "Repo ${target_org}/${target_repo} already exists with verified ${target_format} format — skipping fork"
+      return 0
+      ;;
+    1) ;;
+    *) die "Cannot verify whether ${target_org}/${target_repo} exists; refusing fork/create" ;;
+  esac
 
   if [[ "$DRY_RUN" == "true" ]]; then
-    dry "Would fork ${SOURCE_ORG}/${SOURCE_REPO} → ${target_org}/${target_repo}"
+    dry "Would fork ${SOURCE_ORG}/${SOURCE_REPO} (${source_format}) → ${target_org}/${target_repo}"
     return 0
   fi
 
   info "Forking ${SOURCE_ORG}/${SOURCE_REPO} → ${target_org}/${target_repo}..."
-
-  # Try GitHub fork API first
-  local fork_result
-  fork_result=$(curl -sf -X POST \
+  local fork_response fork_status curl_rc=0
+  fork_response=$(curl -sS -w "\n%{http_code}" -X POST \
     -H "Authorization: token ${GH_TOKEN}" \
     -H "Accept: application/vnd.github+json" \
     -H "Content-Type: application/json" \
     -d "{\"organization\":\"${target_org}\",\"name\":\"${target_repo}\",\"default_branch_only\":true}" \
-    "${API}/repos/${SOURCE_ORG}/${SOURCE_REPO}/forks" 2>/dev/null || echo "")
+    "${API}/repos/${SOURCE_ORG}/${SOURCE_REPO}/forks" 2>/dev/null) || curl_rc=$?
+  (( curl_rc == 0 )) || die "Fork API transport failed; inspect the fork outcome before retrying"
+  fork_status=$(tail -1 <<< "$fork_response")
+  case "$fork_status" in
+    201|202) info "Fork request accepted (HTTP ${fork_status}); verifying destination..." ;;
+    422) info "Fork request returned HTTP 422; checking whether a prior fork already exists..." ;;
+    *) die "Fork API returned HTTP ${fork_status}; refusing manual create fallback" ;;
+  esac
 
-  if echo "$fork_result" | python3 -c "import sys,json; d=json.load(sys.stdin); exit(0 if d.get('id') else 1)" 2>/dev/null; then
-    info "Fork created — waiting for GitHub to complete fork operation..."
-    sleep 10
-    return 0
-  fi
-
-  # Fork API failed — create repo and push manually
-  warn "Fork API failed; creating repo and pushing manually"
-
-  curl -sf -X POST \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    -H "Content-Type: application/json" \
-    -d "{\"name\":\"${target_repo}\",\"description\":\"${BOOTSTRAP_DESCRIPTION}\",\"private\":false,\"auto_init\":false}" \
-    "${API}/orgs/${target_org}/repos" >/dev/null 2>&1 || die "Failed to create repo ${target_org}/${target_repo}"
-
-  local push_url="https://${GH_TOKEN}@github.com/${target_org}/${target_repo}.git"
-  git -C "$REPO_ROOT" remote add bootstrap-target "$push_url" 2>/dev/null || \
-    git -C "$REPO_ROOT" remote set-url bootstrap-target "$push_url"
-  git -C "$REPO_ROOT" push bootstrap-target main || die "Failed to push to ${target_org}/${target_repo}"
-  git -C "$REPO_ROOT" remote remove bootstrap-target
-  info "Pushed to ${target_org}/${target_repo}"
+  local attempt target_exists_rc
+  for attempt in {1..12}; do
+    target_exists_rc=0
+    gh_repo_exists "${target_org}/${target_repo}" || target_exists_rc=$?
+    case "$target_exists_rc" in
+      0)
+        target_format=$(gh_repo_hash_algorithm "${target_org}/${target_repo}") ||
+          die "Fork exists but its Git object format cannot be verified"
+        [[ "$target_format" == "$source_format" ]] ||
+          die "Fork object-format mismatch: source=${source_format}, target=${target_format}"
+        info "Fork verified: ${target_org}/${target_repo} (${target_format})"
+        return 0
+        ;;
+      1) sleep 5 ;;
+      *) die "Cannot verify fork destination existence (lookup status=${target_exists_rc})" ;;
+    esac
+  done
+  die "Timed out waiting for ${target_org}/${target_repo}; inspect the fork request before retrying"
 }
-
 set_template_flag() {
   local source_org="$SOURCE_ORG"
   local source_repo="$SOURCE_REPO"

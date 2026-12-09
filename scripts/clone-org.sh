@@ -262,18 +262,46 @@ clone_and_push() {
     return 1
   fi
 
-  # Create target repo in GitHub if it doesn't exist
-  local exists
-  exists=$(gh_api GET "${GH_API}/repos/${TARGET_ORG}/${name}" 2>/dev/null \
-    | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
+  # Detect the source format from Git itself; never infer it from SHA length.
+  local source_format
+  source_format=$(git_repo_object_format "$work_dir") || {
+    warn "  Cannot determine source Git object format for ${name}; refusing import"
+    return 1
+  }
+  info "  Source Git object format: ${source_format}"
 
-  if [[ -z "$exists" ]]; then
-    info "  Creating ${TARGET_ORG}/${name} on GitHub ..."
-    gh_api POST "${GH_API}/orgs/${TARGET_ORG}/repos" \
-      -d "{\"name\":\"${name}\",\"private\":false,\"auto_init\":false}" \
-      > /dev/null || { warn "  Failed to create ${TARGET_ORG}/${name}"; return 1; }
+  # Create or verify the GitHub target only after source-format detection.
+  # Unknown lookup outcomes are not treated as absence.
+  local exists_rc=0 target_format
+  gh_repo_exists "${TARGET_ORG}/${name}" || exists_rc=$?
+
+  if (( exists_rc == 0 )); then
+    target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${name}") || {
+      warn "  Cannot verify target Git object format for ${TARGET_ORG}/${name}; refusing push"
+      return 1
+    }
+    if [[ "$target_format" != "$source_format" ]]; then
+      warn "  Git object-format mismatch: source=${source_format}, target=${target_format}; refusing push"
+      return 1
+    fi
+  elif (( exists_rc == 1 )); then
+    info "  Creating ${TARGET_ORG}/${name} with Git object format ${source_format} ..."
+    gh_create_repo "$TARGET_ORG" "$name" "$source_format" > /dev/null || {
+      warn "  Failed to create ${TARGET_ORG}/${name} with the requested Git object format"
+      return 1
+    }
+    target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${name}") || {
+      warn "  Created target but cannot verify its Git object format; refusing push"
+      return 1
+    }
+    if [[ "$target_format" != "$source_format" ]]; then
+      warn "  Created target format mismatch: source=${source_format}, target=${target_format}; refusing push"
+      return 1
+    fi
+  else
+    warn "  Cannot verify whether ${TARGET_ORG}/${name} exists (lookup status=${exists_rc}); refusing create/push"
+    return 1
   fi
-
   local target_url="https://${GH_TOKEN}@github.com/${TARGET_ORG}/${name}.git"
 
   cd "$work_dir" || exit 1

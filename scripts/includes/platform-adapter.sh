@@ -88,6 +88,7 @@ PA_AUTH_HEADER=""
 PA_CLONE_PREFIX=""   # https://TOKEN@host
 PA_NAMESPACE=""
 PA_NAMESPACE_KIND=""
+PA_LAST_HTTP_CODE=""
 _PA_HEADER_TMP=""
 
 _pa_warn() { echo "[platform-adapter][warn] $*" >&2; }
@@ -156,6 +157,7 @@ pa_api_get() {
       -H "Accept: application/json" \
       "$url" 2>/dev/null) || true
     http_code=$(echo "$out" | tail -1)
+    PA_LAST_HTTP_CODE="$http_code"
     body=$(echo "$out" | sed '$d')
 
     if [[ "$http_code" == "429" || "$http_code" == "403" ]]; then
@@ -279,8 +281,7 @@ pa_list_project_coordinates() {
 
 # ── pa_repo_exists ────────────────────────────────────────────────────────────
 pa_repo_exists() {
-  local org="$1" repo="$2"
-  local url result
+  local org="$1" repo="$2" url result response_file api_rc=0
 
   case "$PA_PLATFORM" in
     github)          url="${PA_API}/repos/${org}/${repo}" ;;
@@ -292,10 +293,19 @@ pa_repo_exists() {
     gitea|forgejo|codeberg) url="${PA_API}/repos/${org}/${repo}" ;;
   esac
 
-  result=$(pa_api_get "$url" 2>/dev/null)
-  [[ -n "$result" && "$result" != "null" ]]
+  # Preserve the API exit status and HTTP code. A 404 is absent; transport,
+  # permission, rate-limit, malformed, and server errors are unknown (2).
+  response_file=$(mktemp) || return 2
+  pa_api_get "$url" > "$response_file" 2>/dev/null || api_rc=$?
+  result=$(cat "$response_file")
+  rm -f "$response_file"
+  if (( api_rc == 0 )); then
+    [[ -n "$result" && "$result" != "null" ]] && return 0
+    return 2
+  fi
+  [[ "$PA_LAST_HTTP_CODE" == "404" ]] && return 1
+  return 2
 }
-
 pa_project_default_branch() {
   local namespace="$1" project="$2" url encoded result
   case "$PA_PLATFORM" in
@@ -381,15 +391,88 @@ pa_push_url() {
   pa_clone_url "$org" "$repo"
 }
 
+# ── Git object-format capability ──────────────────────────────────────────────
+# GitHub.com has a documented hash-algorithm read-back endpoint and accepts
+# hash_algorithm at repository creation. Do not infer equivalent support for
+# GitHub Enterprise or other forges without provider-specific evidence.
+pa_git_object_format_supported() {
+  [[ "$PA_PLATFORM" == "github" && "$PA_HOST" == "https://github.com" ]]
+}
+
+# Read the authoritative native Git object format for a remote repository.
+# Unsupported providers/hosts and unknown responses fail closed.
+pa_repo_object_format() {
+  local org="$1" repo="$2" response algorithm
+  pa_git_object_format_supported || {
+    _pa_warn "No verified Git object-format read-back contract for ${PA_PLATFORM} at ${PA_HOST}"
+    return 1
+  }
+  response=$(pa_api_get "${PA_API}/repos/${org}/${repo}/hash-algorithm") || return 1
+  algorithm=$(python3 -c '
+import json,sys
+try:
+    value=json.load(sys.stdin).get("hash_algorithm")
+except (ValueError, AttributeError):
+    raise SystemExit(1)
+if value not in ("sha1", "sha256"):
+    raise SystemExit(1)
+print(value)
+' <<< "$response") || {
+    _pa_warn "Unknown or unsupported Git object format for ${org}/${repo}"
+    return 1
+  }
+  printf '%s\n' "$algorithm"
+}
+
+# Detect the native storage format of a local clone. Never infer it from
+# commit-ID length.
+pa_local_git_object_format() {
+  local repo_dir="$1" format
+  format=$(git -C "$repo_dir" rev-parse --show-object-format=storage 2>/dev/null) || return 1
+  case "$format" in
+    sha1|sha256) printf '%s\n' "$format" ;;
+    *) _pa_warn "Unknown or unsupported local Git object format"; return 1 ;;
+  esac
+}
 # ── pa_create_repo ────────────────────────────────────────────────────────────
 pa_create_repo() {
   local org="$1" repo="$2" description="${3:-Mirrored repository}"
+  local object_format="${4:-}"
   local token="${PLATFORM_TOKEN:-${GH_TOKEN:-${GITLAB_TOKEN:-}}}"
 
-  # No-op if already exists
-  if pa_repo_exists "$org" "$repo"; then
-    _pa_info "  ${org}/${repo} already exists — skipping create"
-    return 0
+  if [[ -n "$object_format" ]]; then
+    case "$object_format" in
+      sha1|sha256) ;;
+      *) _pa_warn "Invalid Git object format: ${object_format}"; return 2 ;;
+    esac
+  elif [[ "$PA_PLATFORM" == "github" ]]; then
+    object_format="sha256"
+  fi
+
+  # No-op only on a confirmed existing repository. Unknown API outcomes
+  # must never be interpreted as absence and followed by a create attempt.
+  local exists_rc=0
+  pa_repo_exists "$org" "$repo" || exists_rc=$?
+  case "$exists_rc" in
+    0)
+      _pa_info "  ${org}/${repo} already exists — skipping create"
+      return 0
+      ;;
+    1) ;;
+    *)
+      _pa_warn "Cannot determine whether ${org}/${repo} exists; refusing create"
+      return 1
+      ;;
+  esac
+
+  if [[ -n "$object_format" ]]; then
+    pa_git_object_format_supported || {
+      _pa_warn "Cannot create ${PA_PLATFORM} repository with a verified Git object format"
+      return 1
+    }
+  else
+    _pa_warn "No verified Git object-format creation contract for ${PA_PLATFORM} at ${PA_HOST}"
+    return 1
   fi
 
   _pa_info "  Creating ${org}/${repo} on ${PA_PLATFORM}"
@@ -397,7 +480,7 @@ pa_create_repo() {
   local payload http_code
   case "$PA_PLATFORM" in
     github)
-      payload=$(python3 -c "import json; print(json.dumps({'name':'${repo}','description':'${description}','private':False,'auto_init':False}))")
+      payload=$(python3 -c 'import json,sys; print(json.dumps({"name":sys.argv[1],"description":sys.argv[2],"private":False,"auto_init":False,"hash_algorithm":sys.argv[3]}))' "$repo" "$description" "$object_format")
       http_code=$(curl -sf -o /dev/null -w "%{http_code}" \
         -X POST \
         -H "$PA_AUTH_HEADER" \

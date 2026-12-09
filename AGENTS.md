@@ -1801,7 +1801,7 @@ Guard against double-sourcing is in place (`_PLATFORM_ADAPTER_LOADED`).
 |---|---|
 | `pa_init PLATFORM [HOST]` | Initialise adapter for the given platform |
 | `pa_list_projects NAMESPACE` | Print one project name per line; handles pagination |
-| `pa_project_exists NAMESPACE PROJECT` | Returns 0 if project exists, 1 otherwise |
+| `pa_project_exists NAMESPACE PROJECT` | Returns 0 if present, 1 only on confirmed HTTP 404, 2 when existence is unknown |
 | `pa_project_clone_url NAMESPACE PROJECT` | Authenticated HTTPS clone URL |
 | `pa_project_push_url NAMESPACE PROJECT` | Authenticated HTTPS push URL |
 | `pa_create_project NAMESPACE PROJECT [DESC]` | Create project if absent; no-op if already exists |
@@ -1810,6 +1810,21 @@ Guard against double-sourcing is in place (`_PLATFORM_ADAPTER_LOADED`).
 
 The older `pa_list_repos`, `pa_repo_exists`, `pa_clone_url`, `pa_push_url`, and
 `pa_create_repo` names remain compatibility aliases. New code uses
+
+**Repository existence is tri-state.** Callers must distinguish confirmed absence (return 1)
+from unknown outcomes (return 2: transport, permission, rate-limit, malformed, or server
+responses). Unknown is never a create signal. `pa_create_project`/`pa_create_repo`
+preserve existing repositories; new creation requires a verified object-format contract.
+
+**Native Git object format.** Local source format is read from Git's storage format,
+not inferred from object-ID length. GitHub.com is the only currently enabled provider
+contract for native-format creation/read-back: independent new repositories request
+`sha256`; imports and mirrors pass the observed source format and verify the destination
+before pushing. GitHub Enterprise and GitLab/Gitea/Forgejo/Codeberg are treated as
+unsupported/unknown until provider-specific creation and read-back evidence is added.
+Fork-chain provisioning reads the canonical format and verifies each OSP/OOC fork before
+reporting success. No existing repository is converted.
+
 `PLATFORM_NAMESPACE` plus the project functions above; `PLATFORM_ORG` is a
 deprecated input alias only.
 

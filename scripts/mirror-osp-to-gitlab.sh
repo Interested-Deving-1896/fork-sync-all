@@ -29,6 +29,8 @@ GITLAB_GROUP="${GITLAB_GROUP:-openos-project}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/branch-name-conv.sh
 source "${SCRIPT_DIR}/branch-name-conv.sh"
+# shellcheck source=scripts/includes/platform-adapter.sh
+source "${SCRIPT_DIR}/includes/platform-adapter.sh"
 
 # GITLAB_TOKEN is required but may be absent while the GitLab account is
 # pending reinstatement. Exit 0 (skip) rather than 1 (failure) so the
@@ -112,6 +114,16 @@ EXCLUDED_REPOS=()
 
 info() { echo "[mirror-osp-to-gitlab] $*" >&2; }
 warn() { echo "[warn] $*" >&2; }
+
+PLATFORM=gitlab PLATFORM_TOKEN="$GITLAB_TOKEN" pa_init gitlab
+if ! pa_git_object_format_supported; then
+  if [[ "${DRY_RUN:-false}" == "true" ]]; then
+    info "DRY  blocked: GitLab native Git object-format capability is unverified; no project creation or pushes would be attempted."
+    exit 0
+  fi
+  warn "GitLab native Git object-format capability is unverified; refusing project creation and mirror pushes."
+  exit 1
+fi
 
 # ── API helpers with rate-limit retry ────────────────────────────────────────
 # GitLab REST limit: 2 000 req/min per token (RateLimit-Reset header, epoch).

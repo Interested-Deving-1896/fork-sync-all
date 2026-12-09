@@ -16,11 +16,23 @@ class TestMergeToMonorepoSafety(unittest.TestCase):
         result = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_user_owned_repository_uses_authenticated_user_endpoint(self):
-        self.assertIn('create_endpoint="${GH_API}/user/repos"', self.text)
-        self.assertIn('create_endpoint="${GH_API}/orgs/${MONOREPO_OWNER}/repos"', self.text)
-        self.assertIn('gh_api GET "${GH_API}/user"', self.text)
-        self.assertIn("Target owner", self.text)
+    def test_destination_creation_uses_verified_object_format_contract(self):
+        self.assertIn('gh_repo_exists "${MONOREPO_OWNER}/${MONOREPO_NAME}"', self.text)
+        self.assertIn('gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format" "$MONOREPO_PRIVATE"', self.text)
+        self.assertIn('gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}"', self.text)
+        self.assertIn("Destination existence is unknown", self.text)
+        self.assertIn("Created destination format mismatch", self.text)
+
+    def test_all_sources_are_prepared_and_compatible_before_destination_setup(self):
+        preflight = self.text.split("# Prepare every source and prove a single compatible native object format", 1)[1]
+        self.assertLess(preflight.index("prepare_source_repo"), preflight.index('setup_monorepo "$mono_dir"'))
+        self.assertIn("Source repositories use incompatible native Git object formats", preflight)
+        self.assertIn("destination was not created", preflight)
+
+    def test_source_format_is_captured_before_history_rewrite(self):
+        prepare = self.text.split("prepare_source_repo() {", 1)[1].split("\n}\n\n# ── N-parent merge", 1)[0]
+        self.assertLess(prepare.index("git_repo_object_format"), prepare.index("filter-repo"))
+        self.assertIn(".object-format", prepare)
 
     def test_history_rewrite_failure_is_not_ignored(self):
         self.assertIn("History rewrite failed for", self.text)
@@ -68,8 +80,8 @@ class TestMergeToMonorepoSafety(unittest.TestCase):
         self.assertIn("Could not update target branch ref", self.text)
 
     def test_requested_target_branch_must_be_selected(self):
-        self.assertIn("Could not create target branch ${MONOREPO_BRANCH}", self.text)
-        self.assertIn("Could not checkout target branch ${MONOREPO_BRANCH}", self.text)
+        self.assertIn("Could not create target branch $MONOREPO_BRANCH", self.text)
+        self.assertIn("Could not checkout target branch $MONOREPO_BRANCH", self.text)
 
 
 if __name__ == "__main__":

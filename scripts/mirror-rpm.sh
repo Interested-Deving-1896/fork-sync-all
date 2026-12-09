@@ -44,15 +44,36 @@ if [[ -z "$rpm_urls" ]]; then
   exit 0
 fi
 
-# 2. Ensure rpm-repo exists in TARGET_ORG
-repo_check=$(api_get "${API}/repos/${TARGET_ORG}/${RPM_REPO_NAME}")
-if ! echo "$repo_check" | jq -e '.id' > /dev/null 2>&1; then
-  echo "  Creating ${TARGET_ORG}/${RPM_REPO_NAME}..."
-  curl --disable --silent -X POST \
-    "${AUTH[@]}" -H "Content-Type: application/json" \
-    "${API}/orgs/${TARGET_ORG}/repos" \
-    -d "{\"name\":\"${RPM_REPO_NAME}\",\"description\":\"Self-hosted RPM repository for ${TARGET_ORG}\",\"has_pages\":true,\"auto_init\":true}"
-fi
+# 2. Ensure repository existence is known before deciding to create.
+target_exists_rc=0
+gh_repo_exists "${TARGET_ORG}/rpm-repo" || target_exists_rc=$?
+case "$target_exists_rc" in
+  0)
+    echo "  rpm-repo exists in ${TARGET_ORG}"
+    ;;
+  1)
+    echo "  Creating ${TARGET_ORG}/rpm-repo with Git object format sha256..."
+    payload=$(jq -n --arg name "rpm-repo" --arg desc "Self-hosted RPM repository for ${TARGET_ORG}" \
+      '{name:$name,description:$desc,private:false,has_pages:true,auto_init:true,hash_algorithm:"sha256"}')
+    gh_api POST "${API}/orgs/${TARGET_ORG}/repos" \
+      -H "Content-Type: application/json" -d "$payload" >/dev/null || {
+      echo "ERROR: repository creation failed" >&2
+      exit 1
+    }
+    created_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/rpm-repo") || {
+      echo "ERROR: created repository format could not be verified" >&2
+      exit 1
+    }
+    [[ "$created_format" == "sha256" ]] || {
+      echo "ERROR: created repository format mismatch: expected sha256, got $created_format" >&2
+      exit 1
+    }
+    ;;
+  *)
+    echo "ERROR: repository existence is unknown (lookup status=$target_exists_rc); refusing create" >&2
+    exit 1
+    ;;
+esac
 
 # 3. Clone gh-pages
 tmpdir=$(mktemp -d)

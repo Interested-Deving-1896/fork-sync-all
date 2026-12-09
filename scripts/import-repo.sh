@@ -211,14 +211,19 @@ echo ""
 # ── 4. Create repo in Interested-Deving-1896 if missing ──────────────────────
 
 info "Checking ${GITHUB_OWNER}/${target_name}..."
-existing=$(gh_api_get "${GH_API}/repos/${GITHUB_OWNER}/${target_name}" 2>/dev/null \
-  | grep -o '"name":"[^"]*"' | head -1 | sed 's/"name":"//;s/"//' || echo "")
-
-if [ -n "$existing" ]; then
-  info "  Target exists; its Git object format will be checked after source inspection."
-else
-  info "  Target does not exist; it will be created only after source clone and format detection."
-fi
+existing_rc=0
+gh_repo_exists "${GITHUB_OWNER}/${target_name}" || existing_rc=$?
+case "$existing_rc" in
+  0)
+    info "  Target exists; its Git object format will be checked after source inspection."
+    ;;
+  1)
+    info "  Target is confirmed absent; it will be created only after source clone and format detection."
+    ;;
+  *)
+    error "Target existence is unknown (lookup status=${existing_rc}); refusing import."
+    ;;
+esac
 echo ""
 
 # ── 5. Bare clone from source and push to Interested-Deving-1896 ─────────────
@@ -264,7 +269,7 @@ fi
 source_format=$(git_repo_object_format "$work_dir/repo.git") || error "Unable to determine source Git object format; refusing import."
 info "Source Git object format: ${source_format}"
 
-if [ -n "$existing" ]; then
+if (( existing_rc == 0 )); then
   target_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || error "Unable to verify target object format; refusing import."
   [ "$target_format" = "$source_format" ] || error "Git object-format mismatch: source=${source_format}, target=${target_format}; refusing push."
 else
@@ -325,10 +330,10 @@ if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
   osp_ready=false
   for org in "$OSP_ORG" "$OOC_ORG"; do
     info "  Checking ${org}/${target_name}..."
-    org_existing=$(gh_api_get "${GH_API}/repos/${org}/${target_name}" 2>/dev/null \
-      | grep -o '"name":"[^"]*"' | head -1 | sed 's/"name":"//;s/"//' || echo "")
+    org_exists_rc=0
+    gh_repo_exists "${org}/${target_name}" || org_exists_rc=$?
 
-    if [ -n "$org_existing" ]; then
+    if (( org_exists_rc == 0 )); then
       org_format=$(gh_repo_hash_algorithm "${org}/${target_name}") || {
         warn "Cannot verify ${org}/${target_name} object format — refusing mirror push"
         continue
@@ -339,7 +344,7 @@ if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
       fi
       info "  Existing target format verified: ${org_format}."
       [ "$org" = "$OSP_ORG" ] && osp_ready=true
-    else
+    elif (( org_exists_rc == 1 )); then
       info "  Creating ${org}/${target_name} with Git object format ${source_format}..."
       create_response=$(gh_create_repo "$org" "$target_name" "$source_format") || {
         warn "Failed to create ${org}/${target_name}: ${create_response}"
@@ -356,6 +361,9 @@ if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
       info "  Created and verified."
       [ "$org" = "$OSP_ORG" ] && osp_ready=true
       sleep 3
+    else
+      warn "Cannot verify whether ${org}/${target_name} exists (lookup status=${org_exists_rc}) — refusing create/mirror push"
+      continue
     fi
   done
 

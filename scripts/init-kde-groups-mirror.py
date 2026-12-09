@@ -16,6 +16,10 @@ GL_TOKEN = os.environ["GITLAB_TOKEN"]
 GL_API   = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
 KDE_API  = "https://invent.kde.org/api/v4"
 KDE_BASE = "https://invent.kde.org"
+# GitLab.com currently has no verified native Git object-format creation and
+# authoritative read-back contract in FSA. Keep this writer disabled until that
+# provider capability is evidenced and integrated; never guess from object-ID length.
+GITLAB_NATIVE_OBJECT_FORMAT_CONTRACT_VERIFIED = False
 
 KDE_GROUPS_GL_ID   = "130743027"
 KDE_GROUPS_GL_PATH = "openos-project/kde-ecosystem-deving/kde-groups"
@@ -85,6 +89,14 @@ if os.path.exists(MAPPING_FILE):
 else:
     print("ERROR: kde-path-to-gl-id.json not found. Run 01-create-groups.py first.", flush=True)
     sys.exit(1)
+
+if not GITLAB_NATIVE_OBJECT_FORMAT_CONTRACT_VERIFIED:
+    print(
+        "ERROR: GitLab native Git object-format capability is unverified; "
+        "refusing project creation and mirror pushes.",
+        flush=True,
+    )
+    sys.exit(2)
 
 # Fetch all KDE groups
 print("Fetching KDE groups...", flush=True)
