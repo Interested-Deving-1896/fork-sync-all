@@ -118,3 +118,22 @@ def test_architecture_repo_creation_refuses_unknown_existence_state() -> None:
     ) as run:
         assert not module.create_repo("demo", "description", "", ["kernel"])
     assert run.call_count == 1
+
+def test_repo_manifest_import_checks_source_and_target_formats_before_push() -> None:
+    script = (ROOT / "scripts/repo-manifest.sh").read_text()
+    body = script.split("do_import() {", 1)[1].split("\n}\n\n# ── Dispatch", 1)[0]
+    assert body.index("git clone --mirror") < body.index("git_repo_object_format")
+    assert body.index("git_repo_object_format") < body.index("gh_create_repo")
+    assert body.index("gh_repo_hash_algorithm") < body.index("push_branches_encoded")
+    assert "gh_repo_exists" in body and "exists_rc" in body
+    assert "|| true" not in body[body.index("gh_create_repo"):body.index("local target_url") ]
+
+
+def test_bootstrap_org_verifies_fork_format_and_has_no_manual_create_fallback() -> None:
+    script = (ROOT / "scripts/bootstrap-org.sh").read_text()
+    body = script.split("fork_or_push_repo() {", 1)[1].split("\n}\n\nset_template_flag", 1)[0]
+    assert "gh_repo_hash_algorithm" in body
+    assert "gh_repo_exists" in body
+    assert "object-format mismatch" in body.lower()
+    assert "refusing manual create fallback" in body
+    assert "push bootstrap-target" not in body
