@@ -31,6 +31,10 @@ set -uo pipefail
 : "${REPO_URL:?REPO_URL is required}"
 : "${GITHUB_OWNER:=Interested-Deving-1896}"
 
+# Shared GitHub adapter: creation requests and format observations must use one
+# implementation across import and scheduled-sync paths.
+source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
+
 OSP_ORG="${OSP_ORG:-OpenOS-Project-OSP}"
 OOC_ORG="${OOC_ORG:-OpenOS-Project-Ecosystem-OOC}"
 MIRROR_TO_OSP_OOC="${MIRROR_TO_OSP_OOC:-false}"
@@ -211,18 +215,9 @@ existing=$(gh_api_get "${GH_API}/repos/${GITHUB_OWNER}/${target_name}" 2>/dev/nu
   | grep -o '"name":"[^"]*"' | head -1 | sed 's/"name":"//;s/"//' || echo "")
 
 if [ -n "$existing" ]; then
-  info "  Already exists — will overwrite via push."
+  info "  Target exists; its Git object format will be checked after source inspection."
 else
-  info "  Creating ${GITHUB_OWNER}/${target_name}..."
-  payload=$(printf '{"name":"%s","description":"Imported from %s","private":false,"has_issues":true,"has_projects":true,"has_wiki":true}' \
-    "$target_name" "$clean_url")
-  response=$(gh_api_post "${GH_API}/user/repos" -d "$payload")
-  http_code=$(echo "$response" | tail -1)
-  if [ "$http_code" != "201" ]; then
-    error "Failed to create ${GITHUB_OWNER}/${target_name} (HTTP ${http_code}): $(echo "$response" | sed '$d')"
-  fi
-  info "  Created. Waiting for GitHub to initialise..."
-  sleep 5
+  info "  Target does not exist; it will be created only after source clone and format detection."
 fi
 echo ""
 
@@ -262,6 +257,23 @@ if ! git clone --mirror "$clone_url" "$work_dir/repo.git" 2>&1 | sanitize; then
   esac
   echo "════════════════════════════════════════════════════════"
   error "Clone failed — see above for the fix."
+fi
+
+# Determine the source's native Git storage format before creating or writing
+# any destination. Do not infer it from commit-ID length.
+source_format=$(git_repo_object_format "$work_dir/repo.git") || error "Unable to determine source Git object format; refusing import."
+info "Source Git object format: ${source_format}"
+
+if [ -n "$existing" ]; then
+  target_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || error "Unable to verify target object format; refusing import."
+  [ "$target_format" = "$source_format" ] || error "Git object-format mismatch: source=${source_format}, target=${target_format}; refusing push."
+else
+  info "Creating ${GITHUB_OWNER}/${target_name} with Git object format ${source_format}..."
+  create_response=$(gh_create_repo "$GITHUB_OWNER" "$target_name" "$source_format") || error "Failed to create ${GITHUB_OWNER}/${target_name}: ${create_response}"
+  target_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || error "Created target but could not verify its Git object format; refusing push."
+  [ "$target_format" = "$source_format" ] || error "Created target format mismatch: source=${source_format}, target=${target_format}; refusing push."
+  info "  Created and verified. Waiting for GitHub to initialise..."
+  sleep 5
 fi
 
 cd "$work_dir/repo.git" || exit 1
@@ -316,18 +328,30 @@ if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
       | grep -o '"name":"[^"]*"' | head -1 | sed 's/"name":"//;s/"//' || echo "")
 
     if [ -n "$org_existing" ]; then
-      info "  Already exists in ${org}."
-    else
-      info "  Creating ${org}/${target_name}..."
-      payload=$(printf '{"name":"%s","description":"Mirrored from %s/%s","private":false}' \
-        "$target_name" "$GITHUB_OWNER" "$target_name")
-      response=$(gh_api_post "${GH_API}/orgs/${org}/repos" -d "$payload")
-      http_code=$(echo "$response" | tail -1)
-      if [ "$http_code" != "201" ]; then
-        warn "Failed to create ${org}/${target_name} (HTTP ${http_code}) — skipping"
+      org_format=$(gh_repo_hash_algorithm "${org}/${target_name}") || {
+        warn "Cannot verify ${org}/${target_name} object format — refusing mirror push"
+        continue
+      }
+      if [ "$org_format" != "$source_format" ]; then
+        warn "Object-format mismatch for ${org}/${target_name}: source=${source_format}, target=${org_format} — refusing mirror push"
         continue
       fi
-      info "  Created."
+      info "  Existing target format verified: ${org_format}."
+    else
+      info "  Creating ${org}/${target_name} with Git object format ${source_format}..."
+      create_response=$(gh_create_repo "$org" "$target_name" "$source_format") || {
+        warn "Failed to create ${org}/${target_name}: ${create_response}"
+        continue
+      }
+      org_format=$(gh_repo_hash_algorithm "${org}/${target_name}") || {
+        warn "Created ${org}/${target_name} but cannot verify its object format — refusing mirror push"
+        continue
+      }
+      if [ "$org_format" != "$source_format" ]; then
+        warn "Created target format mismatch for ${org}/${target_name} — refusing mirror push"
+        continue
+      fi
+      info "  Created and verified."
       sleep 3
     fi
   done
