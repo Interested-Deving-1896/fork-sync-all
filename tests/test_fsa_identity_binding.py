@@ -86,6 +86,17 @@ class IdentityBindingTests(unittest.TestCase):
         with self.assertRaisesRegex(IdentityBindingDenied, "algorithm"):
             self.build(verifier=JWTVerifier(algorithm="none")).bind(self.request)
 
+    def test_rejects_malformed_algorithm_metadata_and_policy(self):
+        with self.assertRaises(ValueError):
+            IdentityBindingPolicy(
+                issuer="issuer", audience="audience",
+                allowed_algorithms=["EdDSA"], max_token_age_seconds=60,
+            )
+        malformed = JWTVerifier()
+        malformed.algorithm = []
+        with self.assertRaises(IdentityBindingDenied):
+            self.build(verifier=malformed).bind(self.request)
+
     def test_rejects_issuer_and_audience_mismatch(self):
         for claims, message in (
             ({"iss": "wrong"}, "issuer"),
