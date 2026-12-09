@@ -297,3 +297,32 @@ conclusion is not an attestation. No provider writes, workflow execution,
 secret-value collection, log downloads, or artifact downloads occur. This is
 a deterministic reconciliation view over supplied JSON reports, not a new
 canonical operation/evidence store and not a replacement for #1237/#1248.
+
+
+## Per-asset Git history observation (provenance is not inferred)
+
+The local Git-history audit adds revision-pinned history observations for each
+asset path emitted by the local inventory:
+
+```bash
+python3 scripts/automation-asset-inventory.py --output /tmp/automation-assets.json
+python3 scripts/automation-provenance-audit.py \
+  --root /path/to/fsa-checkout \
+  --inventory /tmp/automation-assets.json \
+  --output /tmp/automation-provenance.json
+```
+
+The versioned contract is
+`schema/automation-provenance-audit.schema.json`. For each current asset
+path it records the current repository HEAD, available commit count, earliest
+and latest commit observations, and whether the local Git history is shallow.
+Missing paths, symlinks, and shallow history remain incomplete coverage.
+
+This is deliberately **not** an authorship or origin classifier. A file being
+present in FSA, a commit author identity, or the earliest commit visible in a
+clone does not prove that FSA created the asset. The report always leaves
+`origin_classification` as `unknown-or-unverified` and emits zero origin
+claims. It does not infer upstream/import/fork/generator lineage from the
+repository-level `registered-imports.json` file. Those classifications need
+file-level provenance evidence and verified source relationships. The audit
+is local, read-only, and never reads secret values.
