@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import math
 from typing import Optional
 
 
@@ -43,6 +44,13 @@ def next_delay_seconds(policy: PollPolicy, state: PollState) -> int:
         return 0
     failures = max(0, state.consecutive_failures)
     if failures >= policy.max_failures and policy.max_failures > 0:
+        return policy.maximum_seconds
+    if policy.interval_seconds >= policy.maximum_seconds or policy.backoff_factor == 1:
+        return min(policy.maximum_seconds, max(policy.minimum_seconds, policy.interval_seconds))
+    saturation = math.log(
+        policy.maximum_seconds / policy.interval_seconds
+    ) / math.log(policy.backoff_factor)
+    if failures >= math.ceil(saturation):
         return policy.maximum_seconds
     delay = policy.interval_seconds * (policy.backoff_factor ** failures)
     return min(policy.maximum_seconds, max(policy.minimum_seconds, int(delay)))
