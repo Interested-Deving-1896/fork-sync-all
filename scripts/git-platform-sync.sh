@@ -162,6 +162,11 @@ _sync_repo() {
       return 1
     fi
   elif [[ "$create_missing" == "true" ]]; then
+    pa_git_object_format_supported || {
+      warn "  Destination provider has no verified Git object-format creation/read-back contract — refusing sync"
+      popd > /dev/null
+      return 1
+    }
     if [[ "$DRY_RUN" == "true" ]]; then
       dry "would create ${to_platform}/${to_org}/${repo} with source Git object format ${source_format}; creation deferred"
     else
