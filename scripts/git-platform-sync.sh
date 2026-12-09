@@ -149,8 +149,9 @@ _sync_repo() {
 
   # Verify or create the destination only after observing the source format.
   # Unknown provider capability or format mismatch blocks before any push.
-  local target_format
-  if pa_repo_exists "$to_org" "$repo" 2>/dev/null; then
+  local target_format target_exists_rc=0
+  pa_repo_exists "$to_org" "$repo" 2>/dev/null || target_exists_rc=$?
+  if (( target_exists_rc == 0 )); then
     target_format=$(pa_repo_object_format "$to_org" "$repo") || {
       warn "  Cannot verify destination Git object format for ${to_org}/${repo} — refusing sync"
       popd > /dev/null
@@ -161,7 +162,7 @@ _sync_repo() {
       popd > /dev/null
       return 1
     fi
-  elif [[ "$create_missing" == "true" ]]; then
+  elif (( target_exists_rc == 1 )) && [[ "$create_missing" == "true" ]]; then
     pa_git_object_format_supported || {
       warn "  Destination provider has no verified Git object-format creation/read-back contract — refusing sync"
       popd > /dev/null
@@ -187,7 +188,7 @@ _sync_repo() {
       fi
     fi
   else
-    warn "  Destination ${to_org}/${repo} does not exist and creation is disabled"
+    warn "  Destination existence is unknown or creation is disabled for ${to_org}/${repo} (lookup status=${target_exists_rc}) — refusing sync"
     popd > /dev/null
     return 1
   fi
@@ -274,9 +275,15 @@ _run_leg() {
     if [[ "$create_missing" == "false" ]]; then
       PLATFORM="$to_platform" PLATFORM_TOKEN="$to_token" \
         PLATFORM_HOST="$to_host" pa_init "$to_platform" "$to_host"
-      if ! pa_repo_exists "$to_org" "$repo" 2>/dev/null; then
+      local target_exists_rc=0
+      pa_repo_exists "$to_org" "$repo" 2>/dev/null || target_exists_rc=$?
+      if (( target_exists_rc == 1 )); then
         info "  ${repo}: not on ${to_platform}/${to_org} — skipping (pull leg never creates)"
         (( skipped++ )) || true
+        continue
+      elif (( target_exists_rc != 0 )); then
+        warn "  ${repo}: cannot verify destination existence on ${to_platform}/${to_org} — marking failed"
+        (( failed++ )) || true
         continue
       fi
     fi
