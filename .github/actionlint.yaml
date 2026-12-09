@@ -1,0 +1,4 @@
+# Repository-specific GitHub Actions runner labels.
+self-hosted-runner:
+  labels:
+    - bdfs-native
