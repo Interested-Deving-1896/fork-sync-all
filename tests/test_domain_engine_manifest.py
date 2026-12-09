@@ -297,4 +297,17 @@ def test_json_schema_declares_typed_engine_dependencies_and_interfaces():
     properties = schema["$defs"]["engine"]["allOf"][1]["properties"]
     assert properties["dependencies"]["items"]["required"] == ["id", "kind"]
     assert properties["dependencies"]["items"]["properties"]["kind"]["enum"] == ["engine", "capability"]
-    assert properties["supported_interfaces"]["items"] == {"type": "string", "minLength": 1}
+    assert properties["supported_interfaces"]["items"]["type"] == "string"
+    assert properties["supported_interfaces"]["items"]["minLength"] == 1
+    assert "\\S" in properties["supported_interfaces"]["items"]["pattern"]
+
+
+def test_whitespace_only_supported_interfaces_are_rejected_by_validator_and_schema():
+    import jsonschema
+
+    invalid = manifest(engine(provides=[], supported_interfaces=["python-api:v1", "   "]))
+    assert any("supported_interfaces must be an array of non-empty strings" in error
+               for error in MODULE.validate_manifest(invalid))
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    assert list(validator.iter_errors(invalid))
