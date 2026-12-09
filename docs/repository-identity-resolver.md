@@ -110,3 +110,29 @@ python3 scripts/repository_identity_reference_inventory.py \
 ```
 
 The report contains file paths, line numbers, repository association, locator, and category; it never emits matched source lines. Secret/credential/key/certificate/environment-named files and common generated/vendor directories are excluded, and files above the size limit are skipped. This is a local static inventory, not a proof that a reference is active or safe to rewrite. Human review is required before updating references. Remote webhook settings, encrypted/secret values, private inaccessible repositories, external package registries, and submodule gitlink provenance are outside this scanner's visibility and must be audited through their respective authorized APIs or source records.
+
+
+## Paginated owner/group discovery
+
+`scripts/repository_identity_scope_discovery.py` extends the single-repository observer to a bounded, read-only inventory of one GitHub user/organization or one GitLab group. It:
+
+- Determines whether a GitHub owner is a user or organization before selecting the corresponding repository collection endpoint.
+- Lists GitLab group projects with subgroup inclusion and shared projects excluded by default.
+- Follows GitHub `Link: rel="next"` and GitLab `X-Next-Page` pagination, with a configurable maximum of 1–100 pages (default 50).
+- Normalizes each observed repository using the immutable provider ID and deduplicates repeated provider-qualified identities.
+- Returns `status: partial` and a nonzero exit status when the page cap is reached; it never presents a truncated inventory as complete.
+- Validates pagination links against the configured HTTPS API origin and never prints token values or raw provider error bodies.
+
+Examples:
+
+```sh
+export FSA_GITHUB_TOKEN=...
+python3 scripts/repository_identity_scope_discovery.py \\
+  --provider github --scope Interested-Deving-1896 --max-pages 50
+
+export FSA_GITLAB_TOKEN=...
+python3 scripts/repository_identity_scope_discovery.py \\
+  --provider gitlab --scope group/subgroup --max-pages 50
+```
+
+This remains metadata discovery only. It does not enumerate organization secrets, webhooks, deploy keys, collaborators, or private settings, and it does not change repository state. A complete result means the provider's paginated repository collection was exhausted under the caller's visibility and permissions; it is not proof that inaccessible or hidden repositories do not exist. Rate limits and permission failures remain explicit blockers rather than being silently treated as an empty inventory.
