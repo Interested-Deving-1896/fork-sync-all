@@ -322,6 +322,7 @@ echo ""
 if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
   info "Registering in OSP + OOC mirror chain..."
 
+  osp_ready=false
   for org in "$OSP_ORG" "$OOC_ORG"; do
     info "  Checking ${org}/${target_name}..."
     org_existing=$(gh_api_get "${GH_API}/repos/${org}/${target_name}" 2>/dev/null \
@@ -337,6 +338,7 @@ if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
         continue
       fi
       info "  Existing target format verified: ${org_format}."
+      [ "$org" = "$OSP_ORG" ] && osp_ready=true
     else
       info "  Creating ${org}/${target_name} with Git object format ${source_format}..."
       create_response=$(gh_create_repo "$org" "$target_name" "$source_format") || {
@@ -352,15 +354,20 @@ if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
         continue
       fi
       info "  Created and verified."
+      [ "$org" = "$OSP_ORG" ] && osp_ready=true
       sleep 3
     fi
   done
 
-  # Push mirror into OSP immediately
-  info "  Pushing ${GITHUB_OWNER}/${target_name} → ${OSP_ORG}/${target_name}..."
-  osp_push_url="https://x-access-token:${GH_TOKEN}@github.com/${OSP_ORG}/${target_name}.git"
-  git -C "$work_dir/repo.git" push --mirror "$osp_push_url" 2>&1 | sanitize || \
-    warn "  OSP push failed — will be picked up by hourly mirror-to-osp.yml"
+  # Push only when the OSP destination's actual format was verified.
+  if [ "$osp_ready" = "true" ]; then
+    info "  Pushing ${GITHUB_OWNER}/${target_name} → ${OSP_ORG}/${target_name}..."
+    osp_push_url="https://x-access-token:${GH_TOKEN}@github.com/${OSP_ORG}/${target_name}.git"
+    git -C "$work_dir/repo.git" push --mirror "$osp_push_url" 2>&1 | sanitize || \
+      warn "  OSP push failed — will be picked up by hourly mirror-to-osp.yml"
+  else
+    warn "  OSP destination was not verified; skipping mirror push."
+  fi
 
   info "  OOC will receive the push via setup-osp-mirrors.sh + mirror-osp-to-ooc.yaml (next :45/:15 run)."
   echo ""
