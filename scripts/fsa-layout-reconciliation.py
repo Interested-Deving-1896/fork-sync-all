@@ -129,6 +129,12 @@ def build_plan(root: Path, relationship: str, mappings: list[dict]) -> dict:
     by_path = {item["path"]: item for item in files}
     proposals = []
     for mapping in mappings:
+        # Enforce ownership at the policy boundary even when callers bypass
+        # load_mappings() and supply in-memory mapping objects directly.
+        if relationship == "fsa_managed" and mapping.get("ownership") != "fsa_managed":
+            continue
+        if relationship == "fsa_template_consumer" and mapping.get("ownership") != "fsa_template":
+            continue
         source, destination = mapping["source"], mapping["destination"]
         if source == destination:
             status = "already_aligned" if source in by_path else "missing_source"
