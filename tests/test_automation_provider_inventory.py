@@ -340,6 +340,30 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertEqual(result["scope"]["repository_count_discovered"], 3)
         self.assertEqual(result["coverage"], "partial")
 
+
+    def test_marketplace_evidence_distinguishes_root_and_nested_action_metadata(self):
+        evidence = MODULE.marketplace_action_evidence("github", [
+            {"path": "action.yml"}, {"path": ".github/actions/build/action.yml"},
+            {"path": "nested/action.yaml"},
+        ])
+        self.assertEqual(evidence["candidate_state"], "single-root-action-metadata-candidate")
+        self.assertEqual(evidence["root_action_metadata_paths"], ["action.yml"])
+        self.assertEqual(len(evidence["nested_action_metadata_paths"]), 2)
+        self.assertEqual(evidence["listing_state"], "not-verified")
+        self.assertEqual(evidence["visibility_state"], "not-queried")
+
+    def test_marketplace_evidence_never_claims_listing_for_nested_only_action(self):
+        evidence = MODULE.marketplace_action_evidence("github", [
+            {"path": ".github/actions/build/action.yml"},
+        ])
+        self.assertEqual(evidence["candidate_state"], "no-root-action-metadata")
+        self.assertEqual(evidence["listing_state"], "not-verified")
+
+    def test_marketplace_evidence_is_not_applied_to_other_platforms(self):
+        evidence = MODULE.marketplace_action_evidence("gitlab", [{"path": "action.yml"}])
+        self.assertEqual(evidence["platform"], "not-applicable")
+        self.assertEqual(evidence["candidate_state"], "not-applicable")
+
     def test_provider_schema_declares_partial_coverage_and_no_writes(self):
         schema_path = Path(__file__).resolve().parents[1] / "schema" / "automation-provider-inventory.schema.json"
         schema = __import__("json").loads(schema_path.read_text(encoding="utf-8"))
