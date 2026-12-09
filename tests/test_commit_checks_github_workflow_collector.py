@@ -34,13 +34,11 @@ def policy():
 
 
 def envelope_api():
-    run_path = f"/repos/acme/app/actions/runs"
-    jobs_path = f"/repos/acme/app/actions/runs/17/jobs"
-    return run_path, jobs_path
+    return "/repos/acme/app/actions/runs", "/repos/acme/app/actions/runs/17/jobs"
 
 
 class WorkflowCollectorTests(unittest.TestCase):
-    def test_collects_runs_and_all_attempt_jobs(self):
+    def test_collects_runs_and_preserves_all_job_attempts(self):
         run_path, jobs_path = envelope_api()
         api = FakeAPI({
             (run_path, "1"): ({
@@ -53,11 +51,13 @@ class WorkflowCollectorTests(unittest.TestCase):
             (jobs_path, "1"): ({
                 "total_count": 2,
                 "jobs": [
-                    {"id": 21, "name": "build", "head_sha": SHA, "status": "completed",
-                     "conclusion": "failure", "html_url": "https://github.com/acme/app/actions/runs/17/job/21",
+                    {"id": 21, "name": "build", "head_sha": SHA, "run_attempt": 1,
+                     "status": "completed", "conclusion": "failure",
+                     "html_url": "https://github.com/acme/app/actions/runs/17/job/21",
                      "runner_name": "linux-x64"},
-                    {"id": 22, "name": "build", "head_sha": SHA, "status": "completed",
-                     "conclusion": "success", "html_url": "https://github.com/acme/app/actions/runs/17/job/22"}
+                    {"id": 22, "name": "build", "head_sha": SHA, "run_attempt": 2,
+                     "status": "completed", "conclusion": "success",
+                     "html_url": "https://github.com/acme/app/actions/runs/17/job/22"}
                 ]
             }, {})
         })
@@ -68,10 +68,11 @@ class WorkflowCollectorTests(unittest.TestCase):
         self.assertEqual(len(evidence["checks"]), 2)
         self.assertEqual(evidence["checks"][0]["source"], "github.workflow_job")
         self.assertEqual(evidence["checks"][0]["run_id"], 17)
-        self.assertEqual(evidence["checks"][0]["attempt"], 2)
+        self.assertEqual(evidence["checks"][0]["attempt"], 1)
+        self.assertEqual(evidence["checks"][1]["attempt"], 2)
         self.assertEqual(evidence["checks"][0]["workflow_name"], "CI")
         self.assertEqual(evidence["checks"][0]["runner_name"], "linux-x64")
-        self.assertTrue(all("filter=all" in call for call in api.calls if call.endswith("/jobs?filter=all&per_page=100&page=1")))
+        self.assertTrue(any("filter=all" in call for call in api.calls))
 
     def test_empty_complete_run_collection_is_complete(self):
         run_path, _ = envelope_api()
@@ -119,16 +120,12 @@ class WorkflowCollectorTests(unittest.TestCase):
 
     def test_job_pagination_must_be_complete(self):
         _, jobs_path = envelope_api()
-        url = f"https://api.github.com{jobs_path}?filter=all&per_page=100&page=1"
-        api = FakeAPI({(jobs_path, "1"): ({
-            "total_count": 101, "jobs": []
-        }, {})})
+        api = FakeAPI({(jobs_path, "1"): ({"total_count": 101, "jobs": []}, {})})
         with self.assertRaisesRegex(CollectionError, "pagination ended"):
             collect_pages(f"{jobs_path}?filter=all", TOKEN, api_get=api)
 
     def test_rejects_cross_origin_next_link(self):
         run_path, _ = envelope_api()
-        url = f"https://api.github.com{run_path}?per_page=100&page=1"
         api = FakeAPI({(run_path, "1"): ({
             "total_count": 0, "workflow_runs": []
         }, {"Link": '<https://evil.example/steal?page=2&per_page=100>; rel="next"'})})
