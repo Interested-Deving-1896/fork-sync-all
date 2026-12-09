@@ -16,7 +16,7 @@ from typing import Any, Mapping
 
 _METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 _SAFE_CANDIDATE_METHODS = {"get", "head"}
-_VERSION = re.compile(r"^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$")
+_VERSION = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 
 
 class SpecError(ValueError):
