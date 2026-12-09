@@ -27,13 +27,15 @@ python3 scripts/commit_checks_github_workflow_collector.py \
 
 The workflow collector enumerates workflow runs for the exact SHA, then
 retrieves jobs using the provider's all-attempts filter. It preserves workflow
-name, run ID/number/attempt, job ID, job attempt, status/conclusion, runner
+name/ID, run ID/number/attempt, job ID, job attempt, status/conclusion, runner
 metadata, timestamps, URLs and exact head SHA. Each run is represented as a
-separate `github.workflow_run` evidence record named `workflow:<name>`;
-individual jobs are `github.workflow_job` records named by their native job
-name. Policy can require a job name or an explicit `workflow:<name>` record.
-This also prevents a workflow run with zero jobs from being misreported as an
-observation containing no workflow evidence.
+separate `github.workflow_run` evidence record named
+`workflow:<name>#<run_id>`; individual jobs are `github.workflow_job`
+records named by their native job name. The run ID in the name prevents
+different workflow runs with the same display name from being collapsed into
+one classifier entry. Policy can require a job name or an explicit
+`workflow:<name>#<run_id>` record. A run with zero jobs still produces its
+run-level evidence record rather than appearing as no workflow evidence.
 
 The collector validates run/job pagination totals, stable query scope, unique
 native IDs, and each job's exact SHA and parent run ID. Any incomplete or
