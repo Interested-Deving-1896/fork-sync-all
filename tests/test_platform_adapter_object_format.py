@@ -159,6 +159,7 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
         "scripts/mirror-flatpak.sh",
         "scripts/sync-template.sh",
         "scripts/import-repo.sh",
+        "scripts/mirror-orgs.sh",
     ]
     for relative_path in paths:
         result = subprocess.run(
@@ -242,3 +243,12 @@ def test_import_repo_uses_tri_state_existence_for_primary_and_mirror_targets() -
     assert 'gh_repo_exists "\${org}/\${target_name}"' in script
     assert 'elif (( org_exists_rc == 1 )); then' in script
     assert "refusing create/mirror push" in script
+
+
+def test_mirror_orgs_confirms_graphql_absence_with_rest_404_before_create() -> None:
+    script = (ROOT / "scripts/mirror-orgs.sh").read_text()
+    body = script.split("ensure_repo_exists() {", 1)[1].split("\n}\n\nsync_default_branch", 1)[0]
+    assert 'gh_repo_exists "\${org}/\${repo}"' in body
+    assert "destination existence is unknown" in body
+    assert "destination inventory is incomplete" in body
+    assert 'gh_create_repo "$org" "$repo" "$source_format"' in body
