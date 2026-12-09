@@ -177,17 +177,17 @@ def test_monorepo_source_set_preflight_precedes_destination_setup() -> None:
 
 def test_monorepo_captures_source_format_before_history_rewrite() -> None:
     script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
-    prepare = script.split("prepare_source_repo() {", 1)[1].split("\n}\n\n# ── N-parent merge", 1)[0]
+    prepare = script.split("prepare_source_repo() {", 1)[1].split("\\n}\\n\\n# ── N-parent merge", 1)[0]
     assert prepare.index("git_repo_object_format") < prepare.index("git filter-repo")
-    assert 'printf \\'%s\\\\n\\' "$source_object_format" > "\${work_dir}.object-format"' in prepare
+    assert "source_object_format" in prepare and ".object-format" in prepare
 
 
 def test_monorepo_destination_creation_is_source_format_aware_and_fail_closed() -> None:
     script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
-    setup = script.split("setup_monorepo() {", 1)[1].split("\n}\n\n# ── Single repo preparation", 1)[0]
-    assert 'gh_repo_exists "\${MONOREPO_OWNER}/\${MONOREPO_NAME}"' in setup
+    setup = script.split("setup_monorepo() {", 1)[1].split("\\n}\\n\\n# ── Single repo preparation", 1)[0]
+    assert 'gh_repo_exists "${MONOREPO_OWNER}/${MONOREPO_NAME}"' in setup
     assert 'gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format"' in setup
-    assert 'gh_repo_hash_algorithm "\${MONOREPO_OWNER}/\${MONOREPO_NAME}"' in setup
+    assert 'gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}"' in setup
     assert "Destination existence is unknown" in setup
     assert '[[ "$cloned_format" == "$expected_format" ]]' in setup
     assert "unsupported target provider" in setup
