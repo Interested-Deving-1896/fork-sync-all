@@ -63,6 +63,9 @@ class ObservationGraphTests(unittest.TestCase):
         self.assertTrue(any(edge["kind"] == "declared-static-consumer"
                             for edge in result["edges"]))
         self.assertEqual(result["summary"]["observed_execution_count"], 0)
+        asset = next(node for node in result["nodes"] if node["type"] == "automation-asset")
+        static_edge = next(edge for edge in result["edges"] if edge["kind"] == "declared-static-consumer")
+        self.assertEqual(static_edge["source"], asset["id"])
 
     def test_unknown_provenance_is_preserved(self):
         result = MODULE.reconcile([self.source()], [], [])
