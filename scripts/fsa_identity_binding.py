@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import math
 from typing import Any, Mapping, Protocol
 
 from scripts.fsa_trusted_verifier import IdentityEvidence
@@ -134,6 +135,8 @@ class AuthenticatedIdentityBinder:
         exp, iat, nbf = claims.get("exp"), claims.get("iat"), claims.get("nbf")
         if any(type(value) not in {int, float} for value in (exp, iat, nbf)):
             raise IdentityBindingDenied("JWT exp, iat, and nbf must be numeric dates")
+        if any(not math.isfinite(value) for value in (exp, iat, nbf)):
+            raise IdentityBindingDenied("JWT exp, iat, and nbf must be finite numeric dates")
         current_value = self.clock()
         if not isinstance(current_value, datetime) or current_value.tzinfo is None:
             raise IdentityBindingDenied("identity verification clock must be timezone-aware")
