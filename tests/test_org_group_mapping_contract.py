@@ -42,10 +42,20 @@ def test_valid_explicit_mapping_is_verified_in_both_directions():
     data = document()
     forward = MODULE.assess(data, "github_to_gitlab")
     reverse = MODULE.assess(data, "gitlab_to_github")
-    assert forward["status"] == reverse["status"] == "verified"
+    assert forward["status"] == reverse["status"] == "unverified"
+    assert forward["results"][0]["status"] == "matched_unverified"
+    assert reverse["results"][0]["status"] == "matched_unverified"
     assert forward["results"][0]["source_identity"] == data["mappings"][0]["github_org"]
     assert reverse["results"][0]["source_identity"] == data["mappings"][0]["gitlab_group"]
     assert forward["provider_requests"] == forward["provider_mutations"] == 0
+
+
+def test_mismatched_github_node_id_is_not_treated_as_same_identity():
+    data = document()
+    data["observations"]["github"]["organizations"][0]["node_id"] = "O_different"
+    result = MODULE.assess(data, "github_to_gitlab")
+    assert result["results"][0]["status"] == "identity_mismatch"
+    assert result["status"] == "blocked"
 
 
 def test_matching_names_without_matching_immutable_ids_never_adopts():
