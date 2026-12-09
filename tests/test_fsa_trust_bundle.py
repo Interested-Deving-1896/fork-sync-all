@@ -115,6 +115,23 @@ class TrustBundleParsingTests(unittest.TestCase):
         with self.assertRaisesRegex(TrustBundleDenied, "sequence is invalid"):
             TrustBundle.parse(value)
 
+    def test_rejects_non_string_key_state_without_type_error(self):
+        value = bundle()
+        value["keys"][0]["state"] = []
+        with self.assertRaisesRegex(TrustBundleDenied, "lifecycle state"):
+            TrustBundle.parse(value)
+
+    def test_rejects_future_dated_revocation(self):
+        value = bundle(
+            keys=[key(state="revoked")],
+            revocations=[{
+                "key_id": "key-a", "revoked_at": stamp(timedelta(minutes=1)),
+                "reason": "compromised", "sequence": 1,
+            }],
+        )
+        with self.assertRaisesRegex(TrustBundleDenied, "revocation timestamp"):
+            TrustBundle.parse(value)
+
 
 class TrustBundleFreshnessTests(unittest.TestCase):
     def test_cache_installs_fresh_bundle_and_returns_active_key(self):
