@@ -433,8 +433,8 @@ def test_registry_loader_uses_yaml_safe_load() -> None:
 
 def test_mirror_destination_creation_uses_observed_source_object_format() -> None:
     script = MIRROR_SCRIPT.read_text()
-    mirror_body = script.split("mirror_repo() {", 1)[1].split("\\n}", 1)[0]
-    ensure_body = script.split("ensure_repo_exists() {", 1)[1].split("\\n}", 1)[0]
+    mirror_body = script.split("mirror_repo() {", 1)[1].split("\n}", 1)[0]
+    ensure_body = script.split("ensure_repo_exists() {", 1)[1].split("\n}", 1)[0]
 
     assert mirror_body.index('git_repo_object_format "$tmpdir/repo.git"') < mirror_body.index(
         'ensure_repo_exists "$dst_org" "$repo" "$source_format"'
