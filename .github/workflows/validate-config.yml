@@ -481,7 +481,7 @@ jobs:
         run: bash scripts/write-summary.sh
 
   validate-workflow-schemas:
-    name: Validate workflow YAML schemas (gavi)
+    name: Validate workflow YAML (actionlint)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -492,32 +492,29 @@ jobs:
           disable-sudo: false
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
 
-      - name: Cache npm global packages
-        uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # ratchet:actions/cache@v6
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-gavi-${{ hashFiles('**/package-lock.json', '**/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-gavi-
-            ${{ runner.os }}-npm-
-
-      - name: Install gavi
-        run: npm install -g gavi --quiet
-
-      - name: Validate all workflow files
-        # gavi validates .github/workflows/*.yml against the official GitHub Actions
-        # JSON schema (json.schemastore.org/github-workflow). Catches structural
-        # errors that Python validators miss (wrong step keys, bad trigger syntax, etc).
+      - name: Install pinned actionlint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
         run: |
-          failed=0
-          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
-            [ -f "$f" ] || continue
-            if ! gavi workflow "$f" 2>&1; then
-              echo "::error file=$f::gavi validation failed"
-              failed=1
-            fi
-          done
-          exit $failed
+          set -euo pipefail
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+          archive_path="${RUNNER_TEMP}/${archive}"
+          curl --fail --location --silent --show-error "${url}" --output "${archive_path}"
+          printf '%s  %s\n' "${ACTIONLINT_SHA256}" "${archive_path}" | sha256sum --check --status
+          tar -xzf "${archive_path}" -C "${RUNNER_TEMP}" actionlint
+          chmod 0755 "${RUNNER_TEMP}/actionlint"
+          "${RUNNER_TEMP}/actionlint" --version
+          echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+
+      - name: Validate all GitHub Actions workflows
+        # actionlint parses GitHub Actions workflow syntax and semantics directly.
+        # The former Gavi CLI printed schema errors but returned exit status 0, and
+        # its schema rejected valid event mappings and workflow constructs.
+        run: |
+          set -euo pipefail
+          actionlint -shellcheck= -pyflakes=
 
       - name: Write summary
         if: always()
