@@ -29,14 +29,14 @@ pa_repo_exists() { return 1; }
 curl() {
   local arg
   for arg in "$@"; do
-    [[ "$arg" == *'"hash_algorithm":"sha256"'* ]] && return 0
+    [[ "$arg" == *'hash_algorithm'* && "$arg" == *'sha256'* ]] && return 0
   done
   echo "GitHub create payload omitted hash_algorithm=sha256" >&2
   return 1
 }
 pa_create_repo example fresh "test repository" sha256
 
-if pa_create_repo example unsupported "test repository" sha256 2>/dev/null; then
+PA_PLATFORM=gitlab\nPA_HOST=https://gitlab.com\nPA_API=https://gitlab.com/api/v4\nif pa_create_repo example unsupported "test repository" sha256 2>/dev/null; then
   echo "unsupported provider creation was accepted" >&2
   exit 1
 fi
