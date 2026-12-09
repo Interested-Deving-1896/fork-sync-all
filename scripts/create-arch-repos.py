@@ -182,7 +182,7 @@ def create_repo(name: str, description: str, homepage: str,
                 topics: list, dry_run: bool = False) -> bool:
     """Create a repo and set its topics. Returns True if created/exists."""
     if dry_run:
-        print(f"  [dry-run] gh api --hostname github.com --method POST orgs/{ORG}/repos hash_algorithm=sha256")
+        print(f"  [dry-run] create {ORG}/{name} via GitHub API (hash_algorithm=sha256)")
         print(f"  ✓ created: {name}")
         return True
 
