@@ -20,8 +20,8 @@ def document():
             "mapping_id": "openos-project",
             "status": "active",
             "authority": "joint",
-            "github_org": {"instance": "https://github.com", "id": 202036334, "node_id": "O_kgDOCx", "login": "openos-project"},
-            "gitlab_group": {"instance": "https://gitlab.com", "id": 13853092, "full_path": "openos-project", "parent_id": None},
+            "github_org": {"instance": "https://github.com", "id": 10001, "node_id": "O_synthetic_10001", "login": "openos-project"},
+            "gitlab_group": {"instance": "https://gitlab.com", "id": 20001, "full_path": "openos-project", "parent_id": None},
             "provenance": {"source": "offline-fixture", "reference": "fixture:org-group-1", "recorded_at": "2026-12-08T00:00:00Z"},
             "loop_prevention": {"origin_operation_id": "fixture-operation-1", "last_reconciled_revision": "mapping-rev-1"},
         }],
@@ -29,10 +29,10 @@ def document():
             "observed_at": "2026-12-08T00:00:00Z",
             "incomplete_reasons": [],
             "github": {"instance": "https://github.com", "complete": True, "organizations": [
-                {"id": 202036334, "node_id": "O_kgDOCx", "login": "openos-project", "archived": False}
+                {"id": 10001, "node_id": "O_synthetic_10001", "login": "openos-project", "archived": False}
             ]},
             "gitlab": {"instance": "https://gitlab.com", "complete": True, "groups": [
-                {"id": 13853092, "full_path": "openos-project", "parent_id": None, "archived": False, "marked_for_deletion": False}
+                {"id": 20001, "full_path": "openos-project", "parent_id": None, "archived": False, "marked_for_deletion": False}
             ]},
         },
     }
@@ -77,7 +77,7 @@ def test_renamed_login_and_path_are_metadata_drift_not_new_identity():
 
 def test_subgroup_is_never_accepted_as_an_organization_mapping():
     data = document()
-    data["observations"]["gitlab"]["groups"][0]["parent_id"] = 13853092
+    data["observations"]["gitlab"]["groups"][0]["parent_id"] = 20001
     result = MODULE.assess(data, "github_to_gitlab")
     assert result["results"][0]["status"] == "wrong_resource_type"
 
@@ -104,8 +104,8 @@ def test_duplicate_origin_operation_id_is_rejected_to_prevent_loops():
     data = document()
     duplicate = dict(data["mappings"][0])
     duplicate["mapping_id"] = "second-map"
-    duplicate["github_org"] = {"instance": "https://github.com", "id": 202036335, "login": "other"}
-    duplicate["gitlab_group"] = {"instance": "https://gitlab.com", "id": 13853093, "full_path": "other", "parent_id": None}
+    duplicate["github_org"] = {"instance": "https://github.com", "id": 10002, "login": "other"}
+    duplicate["gitlab_group"] = {"instance": "https://gitlab.com", "id": 20002, "full_path": "other", "parent_id": None}
     data["mappings"].append(duplicate)
     errors = MODULE.validate_document(data)
     assert any("duplicate origin_operation_id" in e for e in errors)
