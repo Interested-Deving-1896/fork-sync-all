@@ -875,39 +875,40 @@ run_create() {
 
   # 1. Create only after a confirmed 404; unknown lookup states fail closed.
   local target_exists_rc=0 existing_format
-  gh_repo_exists "\${GITHUB_OWNER}/\${NEW_REPO_NAME}" || target_exists_rc=$?
+  gh_repo_exists "${GITHUB_OWNER}/${NEW_REPO_NAME}" || target_exists_rc=$?
   case "$target_exists_rc" in
     0)
-      existing_format=$(gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${NEW_REPO_NAME}") ||
+      existing_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${NEW_REPO_NAME}") ||
         error "Existing repo format is unknown; refusing template sync."
-      info "Repo already exists with native Git object format \${existing_format} — preserving it."
+      info "Repo already exists with native Git object format ${existing_format} — preserving it."
       ;;
     1)
-      info "Creating \${GITHUB_OWNER}/\${NEW_REPO_NAME} with Git object format sha256..."
+      info "Creating ${GITHUB_OWNER}/${NEW_REPO_NAME} with Git object format sha256..."
       if [[ "$DRY_RUN" == "true" ]]; then
         info "  [DRY_RUN] would create repo with hash_algorithm=sha256"
       else
         local payload created_format
         payload=$(jq -n \
           --arg name "$NEW_REPO_NAME" \
-          --arg desc "\${DESCRIPTION:-Managed by fork-sync-all}" \
+          --arg desc "${DESCRIPTION:-Managed by fork-sync-all}" \
           --argjson private "$([ "$PRIVATE" == "true" ] && echo true || echo false)" \
           '{name:$name,description:$desc,private:$private,has_issues:true,has_projects:false,has_wiki:false,auto_init:true,hash_algorithm:"sha256"}')
-        gh_api POST "\${API}/orgs/\${GITHUB_OWNER}/repos" \
+        gh_api POST "${API}/orgs/${GITHUB_OWNER}/repos" \
           -H "Content-Type: application/json" -d "$payload" >/dev/null ||
-          error "Failed to create \${GITHUB_OWNER}/\${NEW_REPO_NAME}"
-        created_format=$(gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${NEW_REPO_NAME}") ||
+          error "Failed to create ${GITHUB_OWNER}/${NEW_REPO_NAME}"
+        created_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${NEW_REPO_NAME}") ||
           error "Created repo but its native Git object format cannot be verified."
         [[ "$created_format" == "sha256" ]] ||
-          error "Created repo format mismatch: expected sha256, got \${created_format}"
+          error "Created repo format mismatch: expected sha256, got ${created_format}"
         info "  Created and verified sha256. Waiting for GitHub to initialise..."
         sleep 5
       fi
       ;;
     *)
-      error "Repository existence is unknown (lookup status=\${target_exists_rc}); refusing create or template sync."
+      error "Repository existence is unknown (lookup status=${target_exists_rc}); refusing create or template sync."
       ;;
-  esac  echo ""
+  esac
+  echo ""
 
   # 2. Sync template files
   sync_into_repo "$GITHUB_OWNER" "$NEW_REPO_NAME" "$profile_includes" "$profile_excludes" "" "" "$profile_force_updates" \
