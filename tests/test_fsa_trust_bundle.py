@@ -93,7 +93,7 @@ class TrustBundleParsingTests(unittest.TestCase):
 
     def test_revocation_must_match_revoked_key_state(self):
         value = bundle(revocations=[{
-            "key_id": "key-a", "revoked_at": stamp(timedelta(0)),
+            "key_id": "key-a", "revoked_at": stamp(timedelta(minutes=-2)),
             "reason": "compromised", "sequence": 1,
         }])
         with self.assertRaisesRegex(TrustBundleDenied, "revocation must refer"):
@@ -108,7 +108,7 @@ class TrustBundleParsingTests(unittest.TestCase):
         value = bundle(
             sequence=1, keys=[key(state="revoked")],
             revocations=[{
-                "key_id": "key-a", "revoked_at": stamp(timedelta(0)),
+                "key_id": "key-a", "revoked_at": stamp(timedelta(minutes=-2)),
                 "reason": "compromised", "sequence": 2,
             }],
         )
@@ -186,7 +186,7 @@ class TrustBundleTransitionTests(unittest.TestCase):
             sequence=2,
             keys=[key(state="revoked")],
             revocations=[{
-                "key_id": "key-a", "revoked_at": stamp(timedelta(0)),
+                "key_id": "key-a", "revoked_at": stamp(timedelta(minutes=-2)),
                 "reason": "key compromised", "sequence": 2,
             }],
         ))
@@ -213,7 +213,7 @@ class TrustBundleTransitionTests(unittest.TestCase):
         old = TrustBundle.parse(bundle(
             sequence=2, keys=[key(state="revoked")],
             revocations=[{
-                "key_id": "key-a", "revoked_at": stamp(timedelta(0)),
+                "key_id": "key-a", "revoked_at": stamp(timedelta(minutes=-2)),
                 "reason": "compromised", "sequence": 2,
             }],
         ))
@@ -223,7 +223,7 @@ class TrustBundleTransitionTests(unittest.TestCase):
         rewritten = TrustBundle.parse(bundle(
             sequence=3, keys=[key(state="revoked")],
             revocations=[{
-                "key_id": "key-a", "revoked_at": stamp(timedelta(0)),
+                "key_id": "key-a", "revoked_at": stamp(timedelta(minutes=-2)),
                 "reason": "different reason", "sequence": 2,
             }],
         ))
