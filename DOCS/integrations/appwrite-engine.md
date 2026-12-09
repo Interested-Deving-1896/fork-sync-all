@@ -126,3 +126,44 @@ Firewall, or MCP capabilities; it does not infer provider/API version from
 unverified metadata; and it does not dispatch any Appwrite MCP tool. No live
 Appwrite endpoint has been contacted by CI. API reference:
 [Appwrite Get Project](https://appwrite.io/docs/references/cloud/server-rest/project).
+
+## Offline, version-pinned service discovery
+
+The discovery increment adds `scripts/appwrite_openapi_discovery.py`. It consumes a
+local JSON specification from the official
+[Appwrite Specs repository](https://github.com/appwrite/specs), whose releases
+publish versioned OpenAPI documents. For Appwrite 2.0 and later, the official
+specification contains multiple platform variants in one document; operations
+declare platform availability in `x-appwrite.platforms`. The tool includes only
+operations explicitly marked for the `server` platform.
+
+Obtain the specification through your normal reviewed source-fetch process, then
+run:
+
+```sh
+python3 scripts/appwrite_openapi_discovery.py \
+  ./open-api3-2.7.2.json \
+  --expected-version 2.7.2 \
+  --output appwrite-openapi-inventory.json
+```
+
+The tool validates the exact `info.version`, records the SHA-256 digest of the
+input document, groups operations by their exact first OpenAPI tag, and labels
+GET/HEAD operations as read-only-method candidates. It does not map arbitrary
+tags into invented service categories. POST/PUT/PATCH/DELETE and other methods
+remain visible but are not classified as read-only candidates.
+
+This output is a version-pinned specification inventory, **not** proof that a
+particular Cloud plan or self-hosted deployment exposes a service. It does not
+contact an Appwrite instance, resolve credentials, invoke any operation, or
+perform a mutation. A GET/HEAD classification is only an HTTP-method candidate;
+it is not permission or authorization to execute. Runtime discovery must still
+compare the pinned specification with separately obtained, fresh server-version
+evidence and the actual instance's access/plan constraints.
+
+Appwrite documents `X-Appwrite-Response-Format` as the API response-format
+selection header. A later live adapter increment should require an explicit,
+version-pinned value from the caller rather than silently assuming that the
+latest API specification matches the server. The current project adapter
+remains a single `GET /v1/project` operation and is not yet wired to the
+credential broker or FSA operation lifecycle.
