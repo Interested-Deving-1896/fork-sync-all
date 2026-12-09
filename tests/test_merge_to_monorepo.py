@@ -26,12 +26,12 @@ class TestMergeToMonorepoSafety(unittest.TestCase):
     def test_all_sources_are_prepared_and_compatible_before_destination_setup(self):
         preflight = self.text.split("# Prepare every source and prove a single compatible native object format", 1)[1]
         self.assertLess(preflight.index("prepare_source_repo"), preflight.index('setup_monorepo "$mono_dir"'))
-        self.assertIn("source repositories use incompatible native Git object formats", preflight)
+        self.assertIn("Source repositories use incompatible native Git object formats", preflight)
         self.assertIn("destination was not created", preflight)
 
     def test_source_format_is_captured_before_history_rewrite(self):
         prepare = self.text.split("prepare_source_repo() {", 1)[1].split("\n}\n\n# ── N-parent merge", 1)[0]
-        self.assertLess(prepare.index("git_repo_object_format"), prepare.index("git filter-repo"))
+        self.assertLess(prepare.index("git_repo_object_format"), prepare.index("filter-repo"))
         self.assertIn(".object-format", prepare)
 
     def test_history_rewrite_failure_is_not_ignored(self):
