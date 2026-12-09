@@ -49,7 +49,7 @@ def test_readme_group_totals_count_each_workflow_once(tmp_path, monkeypatch):
 
     assert MODULE.update_readme_groups(str(tmp_path), workflows, "2026-12-09")
     output = readme.read_text(encoding="utf-8")
-    assert "3 workflows across 2 functional groups; 1 unclassified" in output
+    assert "3 workflows: 2 functional groups plus 1 unclassified" in output
     assert "| [Build]" in output and "| 2 |" in output
     assert "| [Unclassified / Needs Owner Review]" in output
     assert "| 1 | Awaiting owner review |" in output

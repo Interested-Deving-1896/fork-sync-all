@@ -787,7 +787,7 @@ def update_readme_groups(repo_root: str, all_wfs: list, now: str) -> bool:
 
     block_lines = [
         f"<!-- FSA-GROUPS-START — updated {now} by generate-workflow-triggers-doc.py -->",
-        f"{total} workflows across {n_groups} functional groups; {unclassified} unclassified and awaiting owner review. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).",
+        f"{total} workflows: {n_groups} functional groups plus {unclassified} unclassified awaiting owner review. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).",
         f"",
         f"| Group | Workflows | Description |",
         f"|---|---|---|",
