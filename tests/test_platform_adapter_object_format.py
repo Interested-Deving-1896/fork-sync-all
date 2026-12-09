@@ -158,6 +158,7 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
         "scripts/mirror-rpm.sh",
         "scripts/mirror-flatpak.sh",
         "scripts/sync-template.sh",
+        "scripts/import-repo.sh",
     ]
     for relative_path in paths:
         result = subprocess.run(
@@ -231,3 +232,13 @@ def test_template_create_mode_uses_tri_state_lookup_and_sha256_readback() -> Non
     assert '[[ "$created_format" == "sha256" ]]' in create
     assert "Repository existence is unknown" in create
     assert "Existing repo format is unknown" in create
+
+
+def test_import_repo_uses_tri_state_existence_for_primary_and_mirror_targets() -> None:
+    script = (ROOT / "scripts/import-repo.sh").read_text()
+    assert 'gh_repo_exists "\${GITHUB_OWNER}/\${target_name}"' in script
+    assert 'if (( existing_rc == 0 )); then' in script
+    assert 'error "Target existence is unknown' in script
+    assert 'gh_repo_exists "\${org}/\${target_name}"' in script
+    assert 'elif (( org_exists_rc == 1 )); then' in script
+    assert "refusing create/mirror push" in script
