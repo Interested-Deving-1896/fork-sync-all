@@ -3,7 +3,7 @@ import unittest
 from fsa_policy.evaluator import evaluate_policy, policy_digest
 
 NOW = "2026-11-30T17:00:00Z"
-REQUEST = {"action": "dispatch", "repository": "owner/repo", "plan_digest": "sha256:plan1", "operation_id": "op-1"}
+REQUEST = {"action": "dispatch", "repository": "owner/repo", "plan_digest": "sha256:plan1", "operation_id": "op-1", "source_revision": "fixture-revision-1"}
 
 
 class PolicyEngineTests(unittest.TestCase):
@@ -105,16 +105,18 @@ class PolicyEngineTests(unittest.TestCase):
         import hashlib
         import json
         normalized = sorted(items)
-        digest = "sha256:" + hashlib.sha256(
-            json.dumps(normalized, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-        ).hexdigest()
-        return {
+        source_revision = "fixture-revision-1"
+        evidence_ref = "fixture://selection/1"
+        payload = {
             "complete": True,
             "items": normalized,
-            "digest": digest,
-            "source_revision": "fixture-revision-1",
-            "evidence_ref": "fixture://selection/1",
+            "source_revision": source_revision,
+            "evidence_ref": evidence_ref,
         }
+        digest = "sha256:" + hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        return {**payload, "digest": digest}
 
     def test_mandatory_inclusion_requires_item_and_verified_selection(self):
         bundle = self.bundle(
@@ -183,6 +185,18 @@ class PolicyEngineTests(unittest.TestCase):
         result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
         self.assertFalse(result["allowed"])
         self.assertIn("MANDATORY_SELECTION_EVIDENCE_DIGEST_MISMATCH", result["reason_codes"])
+
+    def test_mandatory_selection_source_revision_must_match_request(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_exclusions=[{"id": "exclude", "match": {"action": "dispatch"}, "item": "path:blocked"}],
+        )
+        request = {**REQUEST, "selected_items": []}
+        evidence = self.selection_evidence([])
+        evidence["source_revision"] = "different-revision"
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertFalse(result["allowed"])
+        self.assertIn("MANDATORY_SELECTION_EVIDENCE_INVALID_OR_MISMATCHED", result["reason_codes"])
 
     def test_mandatory_control_duplicate_ids_fail_closed(self):
         bundle = self.bundle(
