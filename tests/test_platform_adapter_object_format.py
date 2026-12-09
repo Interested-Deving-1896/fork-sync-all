@@ -143,3 +143,24 @@ def test_architecture_repo_audit_tracks_new_dry_run_output_and_org_api() -> None
     assert 'grep "\\[dry-run\\] create ${USER}/"' in script
     assert '"orgs/${USER}/repos?per_page=100&page=${page}"' in script
     assert 'gh api --hostname github.com' in script
+
+def test_changed_shell_scripts_parse_with_bash_n() -> None:
+    paths = [
+        "scripts/includes/platform-adapter.sh",
+        "scripts/includes/gh-api.sh",
+        "scripts/git-platform-sync.sh",
+        "scripts/clone-org.sh",
+        "scripts/repo-manifest.sh",
+        "scripts/bootstrap-org.sh",
+        "scripts/audit-arch-repos.sh",
+        "scripts/tests/test-platform-adapter-object-format.sh",
+    ]
+    for relative_path in paths:
+        result = subprocess.run(
+            ["bash", "-n", str(ROOT / relative_path)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, f"{relative_path}: {result.stderr}"
