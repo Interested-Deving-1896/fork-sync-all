@@ -38,7 +38,27 @@ def inventory(root: Path) -> list[dict]:
     records = []
     root = root.resolve(strict=True)
     for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS)
+        # os.walk lists symlinked directories in dirs even when it does not
+        # follow them. Record each link, then prune it from traversal.
+        symlink_dirs = sorted(
+            name for name in dirs
+            if name not in EXCLUDED_DIRS and (Path(current) / name).is_symlink()
+        )
+        for name in symlink_dirs:
+            path = Path(current) / name
+            rel = path.relative_to(root).as_posix()
+            info = path.lstat()
+            records.append({
+                "path": rel,
+                "kind": "symlink",
+                "mode": format(stat.S_IMODE(info.st_mode), "04o"),
+                "sha256": hashlib.sha256(os.readlink(path).encode("utf-8")).hexdigest(),
+                "size": info.st_size,
+            })
+        dirs[:] = sorted(
+            d for d in dirs
+            if d not in EXCLUDED_DIRS and d not in symlink_dirs
+        )
         for name in sorted(files):
             path = Path(current) / name
             rel = path.relative_to(root).as_posix()
@@ -115,6 +135,8 @@ def build_plan(root: Path, relationship: str, mappings: list[dict]) -> dict:
         elif source not in by_path:
             status = "missing_source"
         elif destination in by_path:
+            # Report collisions for read-only relationships too; this never
+            # grants permission to mutate a mirror or imported repository.
             status = "collision"
         elif relationship in READ_ONLY_RELATIONSHIPS:
             status = "inspection_only"
