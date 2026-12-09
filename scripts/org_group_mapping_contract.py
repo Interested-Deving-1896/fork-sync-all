@@ -63,13 +63,11 @@ def validate_document(document: Any) -> list[str]:
         if not isinstance(org, dict):
             errors.append(f"{p}.github_org must be an object")
         else:
-            for field in ("instance", "login"):
+            for field in ("instance", "login", "node_id"):
                 if not isinstance(org.get(field), str) or not org.get(field, "").strip():
                     errors.append(f"{p}.github_org.{field} is required")
             if not _positive_id(org.get("id")):
                 errors.append(f"{p}.github_org.id must be a positive integer")
-            if "node_id" in org and (not isinstance(org["node_id"], str) or not org["node_id"].strip()):
-                errors.append(f"{p}.github_org.node_id must be a non-empty string")
             if isinstance(org.get("instance"), str) and _positive_id(org.get("id")):
                 key = (org["instance"], org["id"])
                 if key in seen_orgs:
@@ -150,6 +148,8 @@ def validate_document(document: Any) -> list[str]:
             if provider == "github":
                 if not isinstance(resource.get("login"), str) or not resource.get("login", "").strip():
                     errors.append(f"{rp}.login is required")
+                if not isinstance(resource.get("node_id"), str) or not resource.get("node_id", "").strip():
+                    errors.append(f"{rp}.node_id is required")
                 if type(resource.get("archived")) is not bool:
                     errors.append(f"{rp}.archived must be boolean")
             else:
@@ -198,6 +198,9 @@ def assess(document: dict[str, Any], direction: str) -> dict[str, Any]:
         elif group is None:
             status = "group_not_observed"
             reasons.append("mapped GitLab group identity was not present in the complete observation")
+        elif org["node_id"] != mapping["github_org"]["node_id"]:
+            status = "identity_mismatch"
+            reasons.append("GitHub GraphQL node ID does not match the pinned mapping identity")
         elif org["archived"] or group["archived"] or group["marked_for_deletion"]:
             status = "resource_unavailable"
             reasons.append("organization/group is archived or deletion-pending")
@@ -214,11 +217,13 @@ def assess(document: dict[str, Any], direction: str) -> dict[str, Any]:
                 status = "metadata_drift"
                 reasons.append("mutable metadata changed; immutable IDs still match: " + ", ".join(drift))
             else:
-                status = "verified"
+                # Caller-supplied offline snapshots cannot authenticate provider state.
+                status = "matched_unverified"
         source = "github_org" if direction == "github_to_gitlab" else "gitlab_group"
         target = "gitlab_group" if direction == "github_to_gitlab" else "github_org"
         results.append({
             "mapping_id": mapping["mapping_id"],
+            "mapping_lifecycle_status": mapping["status"],
             "direction": direction,
             "source_identity": mapping[source],
             "target_identity": mapping[target],
@@ -234,9 +239,9 @@ def assess(document: dict[str, Any], direction: str) -> dict[str, Any]:
         "mapping_revision": document["mapping_revision"],
         "observed_at": obs["observed_at"],
         "status": "incomplete" if incomplete else (
-            "blocked" if any(x["status"] not in {"verified", "metadata_drift", "retired"} for x in results)
+            "blocked" if any(x["status"] not in {"matched_unverified", "metadata_drift", "retired"} for x in results)
             else "review_required" if any(x["status"] == "metadata_drift" for x in results)
-            else "verified"
+            else "unverified"
         ),
         "read_only": True,
         "provider_requests": 0,
