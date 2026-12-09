@@ -44,7 +44,7 @@ class WorkflowCollectorTests(unittest.TestCase):
             (run_path, "1"): ({
                 "total_count": 1,
                 "workflow_runs": [{
-                    "id": 17, "name": "CI", "head_sha": SHA, "run_number": 8,
+                    "id": 17, "name": "CI", "workflow_id": 5, "head_sha": SHA, "run_number": 8,
                     "run_attempt": 2, "status": "completed", "conclusion": "success",
                     "updated_at": "2026-12-09T10:00:00Z",
                     "html_url": "https://github.com/acme/app/actions/runs/17"
@@ -69,6 +69,8 @@ class WorkflowCollectorTests(unittest.TestCase):
         self.assertTrue(evidence["observation"]["complete"])
         self.assertEqual(len(evidence["checks"]), 3)
         self.assertEqual(evidence["checks"][0]["source"], "github.workflow_run")
+        self.assertEqual(evidence["checks"][0]["name"], "workflow:CI#17")
+        self.assertEqual(evidence["checks"][0]["workflow_id"], 5)
         self.assertEqual(evidence["checks"][0]["conclusion"], "success")
         self.assertEqual(evidence["checks"][1]["source"], "github.workflow_job")
         self.assertEqual(evidence["checks"][1]["run_id"], 17)
@@ -120,15 +122,16 @@ class WorkflowCollectorTests(unittest.TestCase):
         self.assertFalse(evidence["observation"]["complete"])
         self.assertEqual(evidence["checks"], [])
 
-    def test_rejects_missing_or_mismatched_job_sha(self):
+    def test_rejects_missing_or_mismatched_job_sha_and_parent_run(self):
         run_path, jobs_path = envelope_api()
         api = FakeAPI({
             (run_path, "1"): ({"total_count": 1, "workflow_runs": [
                 {"id": 17, "head_sha": SHA, "run_attempt": 1, "name": "CI"}
             ]}, {}),
-            (jobs_path, "1"): ({"total_count": 2, "jobs": [
+            (jobs_path, "1"): ({"total_count": 3, "jobs": [
                 {"id": 21, "name": "missing", "status": "completed"},
-                {"id": 22, "name": "wrong", "head_sha": "b" * 40, "status": "completed"}
+                {"id": 22, "name": "wrong", "head_sha": "b" * 40, "status": "completed"},
+                {"id": 23, "name": "wrong-run", "head_sha": SHA, "run_id": 18, "status": "completed"}
             ]}, {})
         })
         evidence = collect_evidence(repository="acme/app", commit_sha=SHA, token=TOKEN,
