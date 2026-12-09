@@ -5,12 +5,14 @@ on:
     paths:
       - "scripts/repository_identity_resolver.py"
       - "scripts/repository_identity_provider_discovery.py"
+      - "scripts/repository_identity_scope_discovery.py"
       - "scripts/repository_identity_reference_inventory.py"
       - "schemas/repository-identity-registry.schema.json"
       - "config/repository-identity-registry.example.json"
       - "config/penguins-eggs-repository-identity.json"
       - "tests/test_repository_identity_resolver.py"
       - "tests/test_repository_identity_provider_discovery.py"
+      - "tests/test_repository_identity_scope_discovery.py"
       - "tests/test_repository_identity_reference_inventory.py"
       - "docs/repository-identity-resolver.md"
       - ".github/workflows/test-repository-identity-resolver.yml"
@@ -44,11 +46,13 @@ jobs:
           python -m json.tool config/repository-identity-registry.example.json >/dev/null
           python -m json.tool config/penguins-eggs-repository-identity.json >/dev/null
       - name: Compile identity tools
-        run: python -m py_compile scripts/repository_identity_resolver.py scripts/repository_identity_provider_discovery.py scripts/repository_identity_reference_inventory.py
+        run: python -m py_compile scripts/repository_identity_resolver.py scripts/repository_identity_provider_discovery.py scripts/repository_identity_scope_discovery.py scripts/repository_identity_reference_inventory.py
       - name: Run identity resolver tests
         run: python -m unittest discover -s tests -p 'test_repository_identity_resolver.py' -v
       - name: Run provider discovery tests
         run: python -m unittest discover -s tests -p 'test_repository_identity_provider_discovery.py' -v
+      - name: Run paginated scope discovery tests
+        run: python -m unittest discover -s tests -p 'test_repository_identity_scope_discovery.py' -v
       - name: Run local reference inventory tests
         run: python -m unittest discover -s tests -p 'test_repository_identity_reference_inventory.py' -v
       - name: Inventory references in resolver project files
