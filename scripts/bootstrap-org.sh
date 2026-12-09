@@ -285,7 +285,7 @@ fork_or_push_repo() {
   fi
 
   info "Forking ${SOURCE_ORG}/${SOURCE_REPO} → ${target_org}/${target_repo}..."
-  local fork_response fork_status fork_body curl_rc=0
+  local fork_response fork_status curl_rc=0
   fork_response=$(curl -sS -w "\n%{http_code}" -X POST \
     -H "Authorization: token ${GH_TOKEN}" \
     -H "Accept: application/vnd.github+json" \
@@ -294,7 +294,6 @@ fork_or_push_repo() {
     "${API}/repos/${SOURCE_ORG}/${SOURCE_REPO}/forks" 2>/dev/null) || curl_rc=$?
   (( curl_rc == 0 )) || die "Fork API transport failed; inspect the fork outcome before retrying"
   fork_status=$(tail -1 <<< "$fork_response")
-  fork_body=$(sed '$d' <<< "$fork_response")
   case "$fork_status" in
     201|202) info "Fork request accepted (HTTP ${fork_status}); verifying destination..." ;;
     422) info "Fork request returned HTTP 422; checking whether a prior fork already exists..." ;;
