@@ -219,6 +219,16 @@ class SQLiteReplayStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             SQLiteReplayStore("relative/replay.sqlite3")
 
+    def test_database_path_rejects_dangling_symlink(self):
+        from scripts.fsa_sqlite_replay_store import SQLiteReplayStore
+        link = self.path.parent / "dangling-replay-link.sqlite3"
+        try:
+            link.symlink_to(self.path.parent / "missing-target.sqlite3")
+        except (NotImplementedError, OSError) as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+        with self.assertRaisesRegex(ValueError, "must not be a symlink"):
+            SQLiteReplayStore(link)
+
 
 
 class Ed25519VerifierTests(TrustedVerifierTests):
