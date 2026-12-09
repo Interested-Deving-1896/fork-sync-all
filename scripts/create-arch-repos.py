@@ -166,12 +166,16 @@ def gh_api(method: str, path: str, data: Optional[dict] = None,
 
 
 def repo_exists(name: str) -> bool:
-    """Check if a repo already exists in the org."""
+    """Return True/False only for confirmed 200/404; other outcomes are unknown."""
     result = subprocess.run(
         ["gh", "api", "--hostname", "github.com", f"repos/{ORG}/{name}", "--jq", ".name"],
         capture_output=True, text=True
     )
-    return result.returncode == 0
+    if result.returncode == 0:
+        return True
+    if "HTTP 404" in result.stderr or "HTTP 404" in result.stdout:
+        return False
+    raise RuntimeError("GitHub repository lookup failed; existence is unknown")
 
 
 def create_repo(name: str, description: str, homepage: str,
@@ -182,9 +186,13 @@ def create_repo(name: str, description: str, homepage: str,
         print(f"  ✓ created: {name}")
         return True
 
-    if repo_exists(name):
-        print(f"  ↩ exists: {name}")
-        return True
+    try:
+        if repo_exists(name):
+            print(f"  ↩ exists: {name}")
+            return True
+    except RuntimeError as exc:
+        print(f"  ✗ cannot verify {name}: {exc}")
+        return False
 
     # GitHub.com supports native SHA-256 selection only at repository creation.
     # Use the REST creation endpoint because `gh repo create` has no
