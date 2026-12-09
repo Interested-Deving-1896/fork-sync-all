@@ -119,7 +119,7 @@ def gh_api(method: str, path: str, data: Optional[dict] = None,
         print(f"  [dry-run] {method} {path}" + (f" {data}" if data else ""))
         return {"html_url": f"https://github.com/{ORG}/dry-run-repo"}
 
-    cmd = ["gh", "api", "--method", method, path]
+    cmd = ["gh", "api", "--hostname", "github.com", "--method", method, path]
     if data:
         for k, v in data.items():
             cmd += ["-f", f"{k}={v}"]
@@ -136,7 +136,7 @@ def gh_api(method: str, path: str, data: Optional[dict] = None,
         if "rate limit" in result.stdout.lower() or "403" in result.stderr:
             # Get reset time
             rate = subprocess.run(
-                ["gh", "api", "rate_limit"],
+                ["gh", "api", "--hostname", "github.com", "rate_limit"],
                 capture_output=True, text=True
             )
             try:
@@ -168,7 +168,7 @@ def gh_api(method: str, path: str, data: Optional[dict] = None,
 def repo_exists(name: str) -> bool:
     """Check if a repo already exists in the org."""
     result = subprocess.run(
-        ["gh", "api", f"repos/{ORG}/{name}", "--jq", ".name"],
+        ["gh", "api", "--hostname", "github.com", f"repos/{ORG}/{name}", "--jq", ".name"],
         capture_output=True, text=True
     )
     return result.returncode == 0
@@ -186,14 +186,20 @@ def create_repo(name: str, description: str, homepage: str,
         print(f"  ↩ exists: {name}")
         return True
 
-    # Use gh repo create CLI (handles auth correctly for org repos)
+    # GitHub.com supports native SHA-256 selection only at repository creation.
+    # Use the REST creation endpoint because `gh repo create` has no
+    # hash_algorithm option. Pin the host rather than inheriting GHES context.
     cmd = [
-        "gh", "repo", "create", f"{ORG}/{name}",
-        "--public",
-        "--description", description,
+        "gh", "api", "--hostname", "github.com", "--method", "POST",
+        f"orgs/{ORG}/repos",
+        "-f", f"name={name}",
+        "-f", f"description={description}",
+        "-F", "private=false",
+        "-F", "auto_init=false",
+        "-f", "hash_algorithm=sha256",
     ]
     if homepage:
-        cmd += ["--homepage", homepage]
+        cmd += ["-f", f"homepage={homepage}"]
 
     while True:
         result = subprocess.run(cmd, capture_output=True, text=True)
@@ -228,7 +234,7 @@ def create_repo(name: str, description: str, homepage: str,
     time.sleep(0.5)
     topic_str = " ".join(dict.fromkeys(t for t in topics if t))
     subprocess.run(
-        ["gh", "repo", "edit", f"{ORG}/{name}"] +
+        ["gh", "--hostname", "github.com", "repo", "edit", f"{ORG}/{name}"] +
         [f"--add-topic={t}" for t in topic_str.split()],
         capture_output=True
     )
