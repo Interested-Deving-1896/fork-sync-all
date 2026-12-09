@@ -24,6 +24,8 @@ set -uo pipefail
 : "${UPSTREAM_REPO:?required}"
 : "${RELEASE_TAG:?required}"
 
+source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
+
 API="https://api.github.com"
 AUTH=(-H "Authorization: token ${GH_TOKEN}" -H "Accept: application/vnd.github+json")
 FLATPAK_REPO_NAME="flatpak-repo"
