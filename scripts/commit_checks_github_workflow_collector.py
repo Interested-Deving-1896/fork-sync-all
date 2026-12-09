@@ -92,8 +92,11 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get,
     if expected_total is None or len(records) != expected_total:
         raise CollectionError("workflow-run/job pagination ended before total_count was collected")
     ids = [item.get("id") for item in records]
-    if any(value is None for value in ids) or len(ids) != len(set(ids)):
-        raise CollectionError("workflow-run/job collection contains missing or duplicate native IDs")
+    if any(not isinstance(value, (int, str)) or isinstance(value, bool) or not str(value)
+           for value in ids):
+        raise CollectionError("workflow-run/job collection contains a missing or invalid native ID")
+    if len(ids) != len(set(ids)):
+        raise CollectionError("workflow-run/job collection contains duplicate native IDs")
     return records, pages
 
 
@@ -153,6 +156,7 @@ def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: di
         raise CollectionError("repository must be owner/name")
     if not SHA_RE.fullmatch(commit_sha):
         raise CollectionError("commit_sha must be a full 40- or 64-character hexadecimal SHA")
+    commit_sha = commit_sha.lower()
     if not token:
         raise CollectionError("GitHub token is required via GH_TOKEN or GITHUB_TOKEN")
     if not isinstance(policy, dict):
