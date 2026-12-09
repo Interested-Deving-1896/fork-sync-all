@@ -132,6 +132,9 @@ def inventory(root: Path, git_entries: dict[str, dict] | None = None) -> list[di
                 kind = "file"
                 h = hashlib.sha256()
                 with path.open("rb") as stream:
+                    prefix = stream.read(200)
+                    h.update(prefix)
+                    is_lfs_pointer = prefix.startswith(b"version https://git-lfs.github.com/spec/v1")
                     for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                         h.update(chunk)
                 digest = h.hexdigest()
@@ -144,6 +147,7 @@ def inventory(root: Path, git_entries: dict[str, dict] | None = None) -> list[di
                 "mode": format(mode, "04o"),
                 "sha256": digest,
                 "size": info.st_size,
+                "git_lfs_pointer": is_lfs_pointer if kind == "file" else False,
                 **git_entries.get(rel, {}),
             })
     return sorted(records, key=lambda item: item["path"])
@@ -208,6 +212,12 @@ def build_plan(
     inventory_digest = hashlib.sha256(
         json.dumps(files, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
+    folded_paths: dict[str, list[str]] = {}
+    for item in files:
+        folded_paths.setdefault(item["path"].casefold(), []).append(item["path"])
+    casefold_collisions = [
+        sorted(paths) for paths in folded_paths.values() if len(paths) > 1
+    ]
     proposals = []
     seen_sources, seen_destinations = set(), set()
     for index, mapping in enumerate(mappings):
@@ -261,6 +271,7 @@ def build_plan(
         "policy": policy,
         "inventory_count": len(files),
         "inventory": files,
+        "path_collisions": sorted(casefold_collisions),
         "mapping_count": len(proposals),
         "proposals": proposals,
         "summary": {
@@ -269,6 +280,7 @@ def build_plan(
             "missing_sources": sum(p["status"] == "missing_source" for p in proposals),
             "inspection_only": sum(p["status"] == "inspection_only" for p in proposals),
             "already_aligned": sum(p["status"] == "already_aligned" for p in proposals),
+            "casefold_path_collisions": len(casefold_collisions),
         },
         "safety": {
             "read_only": True,
