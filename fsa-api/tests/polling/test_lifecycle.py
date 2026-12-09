@@ -1,7 +1,11 @@
+import sys
 import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core" / "polling"))
 from datetime import datetime, timedelta, timezone
 
-from fsa_api_polling_lifecycle import PollCheckpoint, PollLifecycle, plan_poll, observation_idempotency_key
+from lifecycle import PollCheckpoint, PollLifecycle, plan_poll, observation_idempotency_key
 from engine import PollPolicy
 
 
