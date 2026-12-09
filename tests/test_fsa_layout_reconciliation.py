@@ -81,3 +81,32 @@ def test_mapping_file_rejects_path_traversal(tmp_path):
         assert "inside the repository" in str(exc)
     else:
         raise AssertionError("path traversal must be rejected")
+
+
+def test_symlinked_directory_is_inventoried_without_traversal(tmp_path):
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "inside").write_text("do not traverse", encoding="utf-8")
+    link = tmp_path / "linked"
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        return
+    records = PLANNER.inventory(tmp_path)
+    by_path = {item["path"]: item for item in records}
+    assert by_path["linked"]["kind"] == "symlink"
+    assert "linked/inside" not in by_path
+
+
+def test_read_only_relationship_still_reports_destination_collision(tmp_path):
+    (tmp_path / "source").write_text("upstream", encoding="utf-8")
+    (tmp_path / "destination").write_text("local", encoding="utf-8")
+    mapping = [{
+        "source": "source",
+        "destination": "destination",
+        "ownership": "fsa_managed",
+    }]
+    for relationship in ("fsa_imported", "fsa_mirrored"):
+        plan = PLANNER.build_plan(tmp_path, relationship, mapping)
+        assert plan["proposals"][0]["status"] == "collision"
+        assert plan["proposals"][0]["mutation_permitted_by_planner"] is False
