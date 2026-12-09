@@ -68,9 +68,9 @@ def validate_document(document: Any) -> list[str]:
             errors.append(f"duplicate mapping_id: {mid}")
         else:
             seen_ids.add(mid)
-        if item.get("status") not in {"proposed", "active", "retired"}:
+        if not isinstance(item.get("status"), str) or item.get("status") not in {"proposed", "active", "retired"}:
             errors.append(f"{p}.status is invalid")
-        if item.get("authority") not in {"github", "gitlab", "joint"}:
+        if not isinstance(item.get("authority"), str) or item.get("authority") not in {"github", "gitlab", "joint"}:
             errors.append(f"{p}.authority is invalid")
         org = item.get("github_org")
         if not isinstance(org, dict):
