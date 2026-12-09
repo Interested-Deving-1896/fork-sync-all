@@ -63,10 +63,12 @@ def git_tree_entries(root: Path, commit: str, expected_tree: str) -> dict[str, d
         raise ValueError(f"cannot inspect base Git tree: {exc}") from exc
 
     entries = {}
-    for item in raw.split(b"\0"):
+    for item in raw.split(bytes([0])):
         if not item:
             continue
-        header, raw_path = item.split(b"\t", 1)
+        header, separator, raw_path = item.partition(bytes([9]))
+        if not separator:
+            raise ValueError("unexpected git ls-tree record without path separator")
         mode, object_type, object_sha = header.decode("ascii").split()
         path = os.fsdecode(raw_path)
         entries[path] = {
