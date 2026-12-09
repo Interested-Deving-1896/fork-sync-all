@@ -1,5 +1,7 @@
 """Regression coverage for managed/autonomous Sync All Forks routing."""
 
+import os
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -88,3 +90,41 @@ def test_template_sync_honors_narrow_force_update_paths() -> None:
     assert 'path_matches_any_pattern "$dest_rel" "$profile_force_updates"' in script
     assert 'FORCE="true"' in script
     assert 'FORCE="$saved_path_force"' in script
+
+
+
+def test_fsa_mode_recognizes_the_current_canonical_repository() -> None:
+    env = os.environ.copy()
+    env.update({
+        "GITHUB_REPOSITORY": "Interested-Deving-1896/fork-sync-all",
+        "REPO_OWNER": "Interested-Deving-1896",
+        "FSA_MANAGED": "",
+        "GH_TOKEN": "",
+    })
+    result = subprocess.run(
+        ["bash", "-c", 'source scripts/includes/fsa-mode.sh && fsa_is_managed'],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "Current repository is Interested-Deving-1896/fork-sync-all" in result.stderr
+
+
+def test_fsa_mode_does_not_treat_arbitrary_repositories_as_canonical() -> None:
+    env = os.environ.copy()
+    env.update({
+        "GITHUB_REPOSITORY": "Interested-Deving-1896/example-project",
+        "REPO_OWNER": "Interested-Deving-1896",
+        "FSA_MANAGED": "",
+        "GH_TOKEN": "",
+    })
+    result = subprocess.run(
+        ["bash", "-c", 'source scripts/includes/fsa-mode.sh && fsa_is_managed'],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
