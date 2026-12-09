@@ -155,6 +155,9 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
         "scripts/audit-arch-repos.sh",
         "scripts/tests/test-platform-adapter-object-format.sh",
         "scripts/merge-to-monorepo.sh",
+        "scripts/mirror-rpm.sh",
+        "scripts/mirror-flatpak.sh",
+        "scripts/sync-template.sh",
     ]
     for relative_path in paths:
         result = subprocess.run(
