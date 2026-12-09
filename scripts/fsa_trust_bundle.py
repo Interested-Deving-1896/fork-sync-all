@@ -125,7 +125,7 @@ class TrustBundle:
             if not_before >= not_after:
                 raise TrustBundleDenied("key validity window is invalid")
             state = item.get("state")
-            if state not in {"active", "retired", "revoked"}:
+            if not isinstance(state, str) or state not in {"active", "retired", "revoked"}:
                 raise TrustBundleDenied("unknown key lifecycle state")
             keys.append(TrustKeyRecord(
                 key_id, "Ed25519", public_key, not_before, not_after, state
@@ -145,6 +145,8 @@ class TrustBundle:
             if key_id not in key_by_id or key_by_id[key_id].state != "revoked":
                 raise TrustBundleDenied("revocation must refer to a revoked key")
             revoked_at = _time(item.get("revoked_at"), "revoked_at")
+            if revoked_at > generated or revoked_at < key_by_id[key_id].not_before:
+                raise TrustBundleDenied("revocation timestamp is outside the recorded key/bundle period")
             reason = _nonempty(item.get("reason"), "revocation.reason")
             revocation_sequence = item.get("sequence")
             if type(revocation_sequence) is not int or not 1 <= revocation_sequence <= sequence:
