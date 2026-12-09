@@ -129,48 +129,68 @@ print(m.get('${src}', '${MONOREPO_BRANCH}'))
 
 setup_monorepo() {
   local mono_dir="$1"
+  local expected_format="\${SOURCE_OBJECT_FORMAT:?source object-format preflight is required}"
+  local target_repo_exists=0 target_format auth_url target_owner target_name
 
   if [[ -n "$MONOREPO_URL" ]]; then
-    info "Cloning existing monorepo: ${MONOREPO_URL} ..."
-    local auth_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
-    git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
+    read -r target_owner target_name < <(python3 - "$MONOREPO_URL" <<'PY'
+import sys
+from urllib.parse import urlsplit
+u = urlsplit(sys.argv[1])
+parts = [p for p in u.path.strip("/").removesuffix(".git").split("/") if p]
+if u.scheme != "https" or u.hostname != "github.com" or len(parts) != 2 or u.username or u.password:
+    raise SystemExit(1)
+print(parts[0], parts[1])
+PY
+    ) || error "MONOREPO_URL must identify an HTTPS GitHub.com owner/repository; unsupported target provider"
+    target_format=$(gh_repo_hash_algorithm "\${target_owner}/\${target_name}") ||
+      error "Cannot verify destination Git object format; refusing monorepo import"
+    [[ "$target_format" == "$expected_format" ]] ||
+      error "Git object-format mismatch: sources=$expected_format destination=$target_format"
+    info "Cloning existing monorepo \${target_owner}/\${target_name} ..."
+    auth_url="\${MONOREPO_URL/https:\\/\\//https://\${GH_TOKEN}@}"
+    git clone "$auth_url" "$mono_dir" 2>&1 | sanitize ||
+      error "Could not clone existing monorepo destination"
   else
-    info "Auto-creating monorepo ${MONOREPO_OWNER}/${MONOREPO_NAME} ..."
-    # Resolve the exact target before any creation; fail closed on owner ambiguity.
-    local repo_json existing_full_name auth_json auth_login owner_json owner_type create_endpoint
-    repo_json=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null || true)
-    existing_full_name=$(printf "%s" "$repo_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("full_name",""))' 2>/dev/null || true)
-    if [[ -n "$existing_full_name" ]]; then
-      [[ "$existing_full_name" == "${MONOREPO_OWNER}/${MONOREPO_NAME}" ]] || error "Existing destination identity mismatch: ${existing_full_name}"
-    else
-      auth_json=$(gh_api GET "${GH_API}/user" 2>/dev/null) || error "Cannot verify authenticated GitHub identity; refusing repository creation"
-      auth_login=$(printf "%s" "$auth_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
-      [[ -n "$auth_login" ]] || error "Authenticated GitHub identity unavailable; refusing repository creation"
-      if [[ "$auth_login" == "$MONOREPO_OWNER" ]]; then
-        create_endpoint="${GH_API}/user/repos"
-      else
-        owner_json=$(gh_api GET "${GH_API}/orgs/${MONOREPO_OWNER}" 2>/dev/null) || error "Target owner is neither the authenticated user nor a verified organization"
-        owner_type=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("type",""))' 2>/dev/null || true)
-        owner_login=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
-        [[ "$owner_type" == "Organization" && "$owner_login" == "$MONOREPO_OWNER" ]] || error "Target owner is not a verified organization"
-        create_endpoint="${GH_API}/orgs/${MONOREPO_OWNER}/repos"
-      fi
-      gh_api POST "$create_endpoint" -d "{\"name\":\"${MONOREPO_NAME}\",\"private\":${MONOREPO_PRIVATE},\"auto_init\":true}" > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
-      sleep 3
-    fi
-    MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
-    local auth_url="https://${GH_TOKEN}@github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
-    git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
+    info "Preparing monorepo \${MONOREPO_OWNER}/\${MONOREPO_NAME} (\${expected_format}) ..."
+    gh_repo_exists "\${MONOREPO_OWNER}/\${MONOREPO_NAME}" || target_repo_exists=$?
+    case "$target_repo_exists" in
+      0)
+        target_format=$(gh_repo_hash_algorithm "\${MONOREPO_OWNER}/\${MONOREPO_NAME}") ||
+          error "Cannot verify existing destination Git object format"
+        [[ "$target_format" == "$expected_format" ]] ||
+          error "Git object-format mismatch: sources=$expected_format destination=$target_format"
+        ;;
+      1)
+        gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format" >/dev/null ||
+          error "Failed to create \${MONOREPO_OWNER}/\${MONOREPO_NAME} with \${expected_format}"
+        target_format=$(gh_repo_hash_algorithm "\${MONOREPO_OWNER}/\${MONOREPO_NAME}") ||
+          error "Created destination but could not verify its Git object format; refusing clone/push"
+        [[ "$target_format" == "$expected_format" ]] ||
+          error "Created destination format mismatch: expected=$expected_format actual=$target_format"
+        ;;
+      *)
+        error "Destination existence is unknown (lookup status=$target_repo_exists); refusing create"
+        ;;
+    esac
+    MONOREPO_URL="https://github.com/\${MONOREPO_OWNER}/\${MONOREPO_NAME}.git"
+    auth_url="https://\${GH_TOKEN}@github.com/\${MONOREPO_OWNER}/\${MONOREPO_NAME}.git"
+    git clone "$auth_url" "$mono_dir" 2>&1 | sanitize ||
+      error "Could not clone verified monorepo destination"
   fi
 
-  # Ensure the requested target branch is selected; do not continue on a fallback branch.
+  local cloned_format
+  cloned_format=$(git_repo_object_format "$mono_dir") ||
+    error "Cannot determine cloned monorepo's native Git object format"
+  [[ "$cloned_format" == "$expected_format" ]] ||
+    error "Cloned destination format mismatch: sources=$expected_format destination=$cloned_format"
+
   if ! git -C "$mono_dir" rev-parse --verify "$MONOREPO_BRANCH" >/dev/null 2>&1; then
-    git -C "$mono_dir" checkout -b "$MONOREPO_BRANCH" || error "Could not create target branch ${MONOREPO_BRANCH}"
+    git -C "$mono_dir" checkout -b "$MONOREPO_BRANCH" || error "Could not create target branch $MONOREPO_BRANCH"
   else
-    git -C "$mono_dir" checkout "$MONOREPO_BRANCH" || error "Could not checkout target branch ${MONOREPO_BRANCH}"
+    git -C "$mono_dir" checkout "$MONOREPO_BRANCH" || error "Could not checkout target branch $MONOREPO_BRANCH"
   fi
 
-  # Ensure a commit exists only for a genuinely empty destination.
   if ! git -C "$mono_dir" rev-parse HEAD >/dev/null 2>&1; then
     git -C "$mono_dir" commit --allow-empty -m "chore: initialise monorepo" || error "Could not initialise empty destination"
   fi
@@ -211,6 +231,17 @@ prepare_source_repo() {
     git -C "$work_dir" lfs fetch --all 2>/dev/null || { warn "  LFS transfer failed for ${url}"; return 1; }
     git -C "$work_dir" lfs fsck || { warn "  LFS integrity check failed for ${url}"; return 1; }
   fi
+
+  # Capture native storage format before any history rewriting.
+  local source_object_format
+  source_object_format=$(git_repo_object_format "$work_dir") || {
+    warn "  Cannot determine native Git object format for \${url}; refusing import"
+    return 1
+  }
+  printf '%s\n' "$source_object_format" > "\${work_dir}.object-format" || {
+    warn "  Could not persist source object-format metadata for \${url}"
+    return 1
+  }
 
   # Capture the actual default branch before git-filter-repo removes origin metadata.
   local source_default_branch
@@ -438,10 +469,9 @@ done < <(echo "$REPOS")
 total=${#urls[@]}
 (( total > 0 )) || error "No valid source repository entries were supplied; refusing destination creation"
 
-# Validate and prepare the destination only after source input is known to be non-empty.
-setup_monorepo "$mono_dir"
-
-info "Merging ${total} repos into monorepo ..."
+# Prepare every source and prove a single compatible native object format
+# before destination creation/cloning or any target-side mutation.
+info "Preparing and preflighting \${total} source repositories ..."
 echo ""
 
 merged=0
@@ -449,48 +479,66 @@ failed=0
 src_dirs=()
 
 for (( idx=0; idx<total; idx++ )); do
-  url="${urls[$idx]}"
-  subdir="${subdirs[$idx]}"
-  src_dir="${workspace}/src-${idx}"
+  url="\${urls[$idx]}"
+  subdir="\${subdirs[$idx]}"
+  src_dir="\${workspace}/src-\${idx}"
   mkdir -p "$src_dir"
 
-  info "── [$(( idx+1 ))/${total}] ${url} → ${subdir}/ ──"
-
+  info "── [$(( idx+1 ))/\${total}] \${url} → \${subdir}/ ──"
   if ! prepare_source_repo "$url" "$subdir" "$src_dir"; then
     (( failed++ ))
     continue
   fi
-
   src_dirs+=("$src_dir")
+done
 
-  if [[ "$NPARENT" != "true" ]]; then
-    if sequential_merge "$mono_dir" "$src_dir" "$subdir" "$url" "$(cat "${src_dir}.default-branch" 2>/dev/null)"; then
+(( failed == 0 && \${#src_dirs[@]} == total )) ||
+  error "Source preparation incomplete — prepared: \${#src_dirs[@]} | failed: \${failed} | expected: \${total}; destination was not created or cloned"
+
+SOURCE_OBJECT_FORMAT=""
+for src_dir in "\${src_dirs[@]}"; do
+  source_format=$(cat "\${src_dir}.object-format" 2>/dev/null) ||
+    error "Missing source object-format evidence for \${src_dir}; destination was not created"
+  case "$source_format" in
+    sha1|sha256) ;;
+    *) error "Unknown source object format '$source_format'; destination was not created" ;;
+  esac
+  if [[ -z "$SOURCE_OBJECT_FORMAT" ]]; then
+    SOURCE_OBJECT_FORMAT="$source_format"
+  elif [[ "$source_format" != "$SOURCE_OBJECT_FORMAT" ]]; then
+    error "Source repositories use incompatible native Git object formats (\${SOURCE_OBJECT_FORMAT} vs \${source_format}); destination was not created"
+  fi
+done
+info "Source-set preflight passed: \${#src_dirs[@]} repositories use \${SOURCE_OBJECT_FORMAT}"
+
+setup_monorepo "$mono_dir"
+info "Merging \${total} compatible repositories into monorepo ..."
+echo ""
+
+if [[ "$NPARENT" == "true" ]]; then
+  if nparent_merge "$mono_dir" "\${src_dirs[@]}"; then
+    merged="\${#src_dirs[@]}"
+    info "N-parent merge complete."
+  else
+    failed=1
+    warn "N-parent merge failed; no alternate merge strategy will be attempted"
+  fi
+else
+  for (( idx=0; idx<total; idx++ )); do
+    url="\${urls[$idx]}"
+    subdir="\${subdirs[$idx]}"
+    src_dir="\${src_dirs[$idx]}"
+    if sequential_merge "$mono_dir" "$src_dir" "$subdir" "$url" "$(cat "\${src_dir}.default-branch")"; then
       (( merged++ ))
     else
       (( failed++ ))
     fi
-  else
-    # In N-parent mode, just collect — merge happens after all repos are prepared
-    (( merged++ ))
-  fi
-  echo ""
-done
-
-# N-parent merge (all at once)
-if [[ "$NPARENT" == "true" && ${#src_dirs[@]} -gt 0 ]]; then
-  if nparent_merge "$mono_dir" "${src_dirs[@]}"; then
-    info "N-parent merge complete."
-  else
-    warn "N-parent merge failed; no alternate merge strategy will be attempted"
-    (( failed++ ))
-  fi
+  done
 fi
 
-# Never publish a partial or ambiguously composed target.
 if (( failed > 0 || merged != total )); then
-  error "Import incomplete — merged: ${merged} | failed: ${failed} | expected: ${total}; destination was not pushed"
+  error "Import incomplete — merged: \${merged} | failed: \${failed} | expected: \${total}; destination was not pushed"
 fi
-
 # Ordinary fast-forward push only. No force-push fallback is permitted.
 info "Pushing monorepo to GitHub ..."
 local_mono_url="${MONOREPO_URL/https:\/\//https://${GH_TOKEN}@}"
