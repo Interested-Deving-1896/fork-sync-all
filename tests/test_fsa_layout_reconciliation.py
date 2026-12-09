@@ -185,3 +185,49 @@ def test_git_bound_plan_records_blob_identity_and_validates_tree(tmp_path):
         assert "does not match" in str(exc)
     else:
         raise AssertionError("mismatched base tree must be rejected")
+
+
+def test_inventory_identifies_lfs_pointers_and_casefold_collisions(tmp_path):
+    (tmp_path / "pointer.dat").write_text(
+        "version https://git-lfs.github.com/spec/v1\\n"
+        "oid sha256:" + "a" * 64 + "\\nsize 123\\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "Readme").write_text("upper", encoding="utf-8")
+    (tmp_path / "README").write_text("lower", encoding="utf-8")
+    plan = PLANNER.build_plan(tmp_path, "fsa_managed", [])
+    pointer = next(item for item in plan["inventory"] if item["path"] == "pointer.dat")
+    assert pointer["git_lfs_pointer"] is True
+    assert plan["summary"]["casefold_path_collisions"] == 1
+    assert plan["path_collisions"] == [["README", "Readme"]]
+
+
+def test_git_submodule_is_inventoried_as_gitlink_without_traversal(tmp_path):
+    root = tmp_path / "main"
+    subrepo = tmp_path / "sub"
+    root.mkdir()
+    subrepo.mkdir()
+    for repo_path in (root, subrepo):
+        subprocess.run(["git", "init", str(repo_path)], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo_path), "config", "user.name", "FSA tests"], check=True)
+        subprocess.run(["git", "-C", str(repo_path), "config", "user.email", "fsa-tests@example.invalid"], check=True)
+    (subrepo / "nested.txt").write_text("submodule", encoding="utf-8")
+    subprocess.run(["git", "-C", str(subrepo), "add", "nested.txt"], check=True)
+    subprocess.run(["git", "-C", str(subrepo), "commit", "-m", "submodule fixture"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(root), "-c", "protocol.file.allow=always", "submodule", "add", str(subrepo), "vendor/sub"],
+        check=True, capture_output=True,
+    )
+    subprocess.run(["git", "-C", str(root), "commit", "-am", "add submodule"], check=True, capture_output=True)
+    commit = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+    tree = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD^{tree}"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+    plan = PLANNER.build_plan(root, "fsa_managed", [], base_commit=commit, base_tree=tree)
+    submodule = next(item for item in plan["inventory"] if item["path"] == "vendor/sub")
+    assert submodule["kind"] == "submodule"
+    assert submodule["git_mode"] == "160000"
+    assert submodule["git_object_type"] == "commit"
+    assert "vendor/sub/nested.txt" not in {item["path"] for item in plan["inventory"]}
