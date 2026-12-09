@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import stat
 import sys
 from pathlib import Path, PurePosixPath
@@ -122,20 +123,42 @@ def load_mappings(path: Path | None, relationship: str) -> list[dict]:
     return sorted(result, key=lambda item: (item["source"], item["destination"]))
 
 
-def build_plan(root: Path, relationship: str, mappings: list[dict]) -> dict:
+def build_plan(
+    root: Path,
+    relationship: str,
+    mappings: list[dict],
+    base_commit: str | None = None,
+    base_tree: str | None = None,
+) -> dict:
     if relationship not in RELATIONSHIPS:
         raise ValueError(f"unknown relationship: {relationship}")
+    if (base_commit is None) != (base_tree is None):
+        raise ValueError("base_commit and base_tree must be supplied together")
+    for label, value in (("base_commit", base_commit), ("base_tree", base_tree)):
+        if value is not None and not re.fullmatch(r"[0-9a-fA-F]{40}", value):
+            raise ValueError(f"{label} must be a 40-character Git SHA")
     files = inventory(root)
     by_path = {item["path"]: item for item in files}
+    inventory_digest = hashlib.sha256(
+        json.dumps(files, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     proposals = []
-    for mapping in mappings:
+    seen_sources, seen_destinations = set(), set()
+    for index, mapping in enumerate(mappings):
+        if not isinstance(mapping, dict):
+            raise ValueError(f"mapping {index} must be an object")
         # Enforce ownership at the policy boundary even when callers bypass
         # load_mappings() and supply in-memory mapping objects directly.
         if relationship == "fsa_managed" and mapping.get("ownership") != "fsa_managed":
             continue
         if relationship == "fsa_template_consumer" and mapping.get("ownership") != "fsa_template":
             continue
-        source, destination = mapping["source"], mapping["destination"]
+        source = safe_relative(mapping.get("source"), f"mapping {index} source")
+        destination = safe_relative(mapping.get("destination"), f"mapping {index} destination")
+        if source in seen_sources or destination in seen_destinations:
+            raise ValueError("mapping sources and destinations must be unique")
+        seen_sources.add(source)
+        seen_destinations.add(destination)
         if source == destination:
             status = "already_aligned" if source in by_path else "missing_source"
         elif source not in by_path:
@@ -167,6 +190,8 @@ def build_plan(root: Path, relationship: str, mappings: list[dict]) -> dict:
         "planner_version": "0.1.0",
         "relationship": relationship,
         "root": str(root.resolve()),
+        "base": {"commit": base_commit, "tree": base_tree} if base_commit else None,
+        "inventory_digest_sha256": inventory_digest,
         "policy": policy,
         "inventory_count": len(files),
         "inventory": files,
@@ -195,11 +220,19 @@ def main() -> int:
     parser.add_argument("--root", type=Path, required=True, help="repository checkout to inventory")
     parser.add_argument("--relationship", required=True, choices=sorted(RELATIONSHIPS))
     parser.add_argument("--mapping-file", type=Path, help="optional reviewed JSON path-mapping contract")
+    parser.add_argument("--base-commit", help="40-character Git commit SHA for the checkout")
+    parser.add_argument("--base-tree", help="40-character Git tree SHA for the checkout")
     parser.add_argument("--output", type=Path, help="write plan JSON to this path; default stdout")
     args = parser.parse_args()
     try:
         mappings = load_mappings(args.mapping_file, args.relationship)
-        plan = build_plan(args.root, args.relationship, mappings)
+        plan = build_plan(
+            args.root,
+            args.relationship,
+            mappings,
+            base_commit=args.base_commit,
+            base_tree=args.base_tree,
+        )
     except (OSError, ValueError) as exc:
         print(f"fsa-layout-reconciliation: {exc}", file=sys.stderr)
         return 2
