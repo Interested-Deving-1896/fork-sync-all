@@ -326,3 +326,30 @@ claims. It does not infer upstream/import/fork/generator lineage from the
 repository-level `registered-imports.json` file. Those classifications need
 file-level provenance evidence and verified source relationships. The audit
 is local, read-only, and never reads secret values.
+
+
+## GitHub Marketplace Actions evidence boundary
+
+The provider inventory now separates Marketplace *candidates* from verified
+Marketplace listings. For GitHub repositories it records root-level
+`action.yml` / `action.yaml` presence and nested action metadata paths.
+A single root metadata file is only a candidate signal; nested action files
+are recorded separately. Every record keeps Marketplace listing membership
+as `not-verified` and repository visibility as `not-queried`. It does not
+claim that an action is published merely because its source metadata exists.
+
+This distinction follows GitHub's publishing requirements: a Marketplace
+action must be in a public repository and have one root action metadata file;
+nested metadata files are permitted but are not automatically listed. The
+Marketplace REST API documentation explicitly applies to publishing apps,
+not Actions. GitHub documents Marketplace Actions discovery through the
+Marketplace search UI / Marketplace filter, rather than documenting an
+Actions-listing endpoint in that REST API. Accordingly, a future listing
+verifier must use a separately verified Marketplace listing source and must
+not treat the app subscription API or repository metadata as proof of an
+Action listing.
+
+References:
+- https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace
+- https://docs.github.com/en/apps/github-marketplace/using-the-github-marketplace-api-in-your-app/rest-endpoints-for-the-github-marketplace-api
+- https://docs.github.com/en/enterprise-cloud@latest/search-github/searching-on-github/searching-github-marketplace
