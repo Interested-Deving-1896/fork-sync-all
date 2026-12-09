@@ -88,6 +88,26 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get,
     return records, pages
 
 
+def _run_check(run: dict) -> dict:
+    return {
+        "name": f"workflow:{run.get('name') or run.get('id')}",
+        "head_sha": run.get("head_sha"),
+        "status": run.get("status") or "unknown",
+        "conclusion": run.get("conclusion"),
+        "source": "github.workflow_run",
+        "id": run.get("id"),
+        "run_id": run.get("id"),
+        "attempt": run.get("run_attempt") or 1,
+        "started_at": run.get("run_started_at"),
+        "completed_at": run.get("updated_at") if run.get("status") == "completed" else None,
+        "updated_at": run.get("updated_at") or run.get("created_at"),
+        "target_url": run.get("html_url"),
+        "workflow_name": run.get("name"),
+        "workflow_run_number": run.get("run_number"),
+        "workflow_run_attempt": run.get("run_attempt"),
+    }
+
+
 def _job(item: dict, run: dict) -> dict:
     return {
         "name": item.get("name") or "(unnamed GitHub Actions job)",
@@ -137,6 +157,7 @@ def collect_evidence(*, repository: str, commit_sha: str, token: str, policy: di
         runs, pages = collect_pages(run_path, token, api_get=api_get)
         if any(run.get("head_sha") != commit_sha for run in runs):
             raise CollectionError("workflow-run response contains a missing or different commit SHA")
+        checks.extend(_run_check(run) for run in runs)
         sources.append({"source": "github.workflow_runs", "complete": True,
                         "records_count": len(runs), "pages": pages})
     except CollectionError as exc:
