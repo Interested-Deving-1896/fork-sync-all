@@ -19,7 +19,8 @@ def fixture():
 def test_directional_engine_uses_shared_contract_and_github_source_identity():
     report = MODULE.run(fixture())
     assert report["direction"] == "github_to_gitlab"
-    assert report["status"] == "verified"
+    assert report["status"] == "unverified"
+    assert report["results"][0]["status"] == "matched_unverified"
     assert report["results"][0]["source_identity"]["id"] == 10001
     assert report["results"][0]["target_identity"]["id"] == 20001
 
