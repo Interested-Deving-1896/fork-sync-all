@@ -184,6 +184,8 @@ if source_slug + "contents/README.md" in url:
     body = {"content": canonical}
 elif dest_slug + "contents/README.md" in url and method == "GET":
     body = {"content": downstream, "sha": "dest-readme-sha"}
+elif url.endswith("/repos/" + os.environ["OSP_ORG"] + "/profile-repo/hash-algorithm"):
+    body = {"hash_algorithm": os.environ.get("DEST_OBJECT_FORMAT", "sha1")}
 elif dest_slug + "git/ref/heads/" in url:
     body = {"object": {"sha": "dest-head-sha"}}
 elif url.endswith("/git/refs") and method == "POST":
@@ -220,6 +222,9 @@ with open(os.environ["GIT_LOG"], "a") as handle:
     handle.write(json.dumps(args) + "\n")
 
 if args and args[0] == "clone":
+    raise SystemExit(0)
+if "rev-parse" in args and "--show-object-format=storage" in args:
+    print(os.environ.get("SOURCE_OBJECT_FORMAT", "sha1"))
     raise SystemExit(0)
 if "show-ref" in args:
     raise SystemExit(0)
