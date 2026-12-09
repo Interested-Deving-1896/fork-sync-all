@@ -33,7 +33,7 @@ def test_clone_org_detects_and_verifies_format_before_any_push() -> None:
     assert body.index("git clone") < body.index("git_repo_object_format")
     assert body.index("git_repo_object_format") < body.index("gh_create_repo")
     assert body.index("gh_repo_hash_algorithm") < body.index("push_branches_encoded")
-    assert "Object-format mismatch" in body
+    assert "object-format mismatch" in body.lower()
 
 
 def test_platform_adapter_does_not_assume_non_github_format_support() -> None:
