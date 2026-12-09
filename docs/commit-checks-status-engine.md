@@ -4,7 +4,7 @@ These read-only provider adapters emit the UAAPI Commit Checks & Status Engine
 evidence envelope for exact full commit SHAs. They collect evidence; they do
 not duplicate UAAPI's classifier or independently declare a commit green.
 
-## GitHub: collect one commit
+## GitHub: commit checks and legacy statuses
 
 ```bash
 export GH_TOKEN=... # or GITHUB_TOKEN; use a least-privilege read-only token
@@ -15,7 +15,25 @@ python3 scripts/commit_checks_github_collector.py \
   --output artifacts/github-commit-check-evidence.json
 ```
 
-## GitHub: collect a recent branch-history window
+## GitHub: workflow runs and jobs
+
+```bash
+python3 scripts/commit_checks_github_workflow_collector.py \
+  --repository Interested-Deving-1896/fork-sync-all \
+  --commit-sha FULL_40_OR_64_CHARACTER_SHA \
+  --policy config/commit-checks-policy.example.json \
+  --output artifacts/github-workflow-job-evidence.json
+```
+
+The workflow collector enumerates workflow runs for the exact SHA, then
+retrieves jobs using the provider's all-attempts filter. It preserves workflow
+name, run ID/number/attempt, job ID, job status/conclusion, runner metadata,
+timestamps, URLs and exact head SHA. It validates the run and job pagination
+totals and fails closed when any returned run/job is not bound to the requested
+commit. This is a separate evidence source artifact; it does not silently
+replace or merge Check Runs and legacy Commit Statuses.
+
+## GitHub: bounded branch-history window
 
 ```bash
 python3 scripts/commit_checks_branch_history.py \
@@ -54,15 +72,16 @@ The policy file must explicitly provide `required_checks` and
 `max_age_seconds`. Repository owners must define their own policy; the
 example is deliberately illustrative and is not a production policy.
 
-- Both providers require an exact full 40- or 64-character commit SHA.
+- Collectors require an exact full 40- or 64-character commit SHA.
 - Collectors follow pagination and reject unsafe or non-sequential page links.
 - Inaccessible endpoints, malformed responses, pagination gaps, or commit
   identity mismatches make the observation incomplete.
 - Empty results from failed or partial collection are never reported as
   `no_checks_reported`; only UAAPI classifies complete, fresh observations.
-- GitHub Check Runs `total_count` is verified across pages.
-- GitLab statuses request `all=true`; pipelines are SHA-filtered and jobs
-  include retried attempts.
+- GitHub Check Runs and workflow-run/job `total_count` values are verified
+  across pages.
+- GitHub workflow jobs request all attempts; GitLab statuses request
+  `all=true`, pipelines are SHA-filtered, and jobs include retried attempts.
 - Tokens are read from process environment variables and are never serialized
   into evidence.
 
@@ -72,4 +91,4 @@ Read-only API access only. No status/check writes, workflow dispatch,
 rerun/retry/cancellation, branch-protection changes, merges, deployments,
 or remediation. Live authenticated collection is not part of pull-request
 fixture CI. FSA registry and Full Pipeline binding remain governed by #1168
-and #1175; this collector PR does not introduce a second registry or dispatcher.
+and #1175; this collector work does not introduce a second registry or dispatcher.
