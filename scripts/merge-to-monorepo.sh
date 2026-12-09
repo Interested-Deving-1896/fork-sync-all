@@ -162,7 +162,7 @@ PY
           error "Git object-format mismatch: sources=$expected_format destination=$target_format"
         ;;
       1)
-        gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format" >/dev/null ||
+        gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format" "$MONOREPO_PRIVATE" >/dev/null ||
           error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME} with ${expected_format}"
         target_format=$(gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}") ||
           error "Created destination but could not verify its Git object format; refusing clone/push"
