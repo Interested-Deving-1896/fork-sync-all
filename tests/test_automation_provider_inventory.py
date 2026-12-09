@@ -381,6 +381,10 @@ class ProviderInventoryTests(unittest.TestCase):
         self.assertIn("repository-inaccessible-or-unverified", edge_schema["properties"]["resolution"]["enum"])
         self.assertIn("repository-discovered-not-inventoried", edge_schema["properties"]["resolution"]["enum"])
         self.assertIn("target_repository", edge_schema["properties"])
+        marketplace_schema = schema["properties"]["repositories"]["items"]["properties"]["marketplace_evidence"]
+        self.assertIn("marketplace_evidence", schema["properties"]["repositories"]["items"]["required"])
+        self.assertEqual(marketplace_schema["properties"]["listing_state"]["const"], "not-verified")
+        self.assertEqual(marketplace_schema["properties"]["visibility_state"]["const"], "not-queried")
 
 
 if __name__ == "__main__":
