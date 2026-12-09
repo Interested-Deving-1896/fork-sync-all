@@ -240,13 +240,6 @@
           "reason": "No workflow currently invokes and independently verifies the Appwrite Engine lifecycle against a configured disposable instance. No operational binding or Full Pipeline membership is claimed."
         }
       ],
-      "dependencies": [
-        {
-          "id": "provider.credentials.runtime-injection",
-          "kind": "capability",
-          "reason": "Proposed integration dependency only; no matching canonical manifest record exists yet, so this dependency is intentionally omitted from the validated manifest until #905 exposes its accepted capability ID."
-        }
-      ],
       "notes": "Provisional candidate on draft PR #1250 only. #905 credential/identity integration, #1168 canonical acceptance, #1175 operational binding, and #962/#1208/#1248/#1050 lifecycle/evidence composition remain outstanding. Appwrite Reviews is not registered or invoked: #1391 has not established a documented external request/result API or stable machine-readable result contract. Do not infer support from the Appwrite platform API."
     },
     {
