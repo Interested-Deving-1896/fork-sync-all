@@ -126,3 +126,29 @@ def test_checked_in_layout_contract_is_valid_yaml_with_vendor_identity():
         "fsa_imported",
         "fsa_template_consumer",
     ]
+
+
+def test_plan_records_verified_base_git_objects_and_inventory_digest(tmp_path):
+    (tmp_path / "tracked").write_text("content", encoding="utf-8")
+    plan = PLANNER.build_plan(
+        tmp_path,
+        "fsa_managed",
+        [],
+        base_commit="a" * 40,
+        base_tree="b" * 40,
+    )
+    assert plan["base"] == {"commit": "a" * 40, "tree": "b" * 40}
+    assert len(plan["inventory_digest_sha256"]) == 64
+
+
+def test_plan_rejects_incomplete_or_malformed_base_git_identity(tmp_path):
+    for kwargs in (
+        {"base_commit": "a" * 40},
+        {"base_commit": "not-a-sha", "base_tree": "b" * 40},
+    ):
+        try:
+            PLANNER.build_plan(tmp_path, "fsa_managed", [], **kwargs)
+        except ValueError as exc:
+            assert "base_" in str(exc)
+        else:
+            raise AssertionError("invalid base Git identity must be rejected")
