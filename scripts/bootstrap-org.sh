@@ -6,7 +6,7 @@
 #
 # Stages:
 #   1. Resolve inputs + defaults from config/bootstrap-profile.yml
-#   2. Fork (or clone+push) fork-sync-all into the target org
+#   2. Fork fork-sync-all into the target org and verify native Git object format
 #   3. Substitute org-specific values into config files
 #   4. Commit + push the substituted config
 #   5. Set org-level secrets and variables via GitHub API
@@ -250,8 +250,8 @@ VOUCHED
 
 # ── SECTION: fork_repo ────────────────────────────────────────────────────────
 #
-# Forks the current repo into the target org, or creates a new repo and
-# pushes if the fork API is unavailable (e.g. same-user org).
+# Forks the current repo into the target org and verifies the fork's native
+# Git object format. Ambiguous/failed fork requests stop; no manual create fallback.
 
 SOURCE_ORG="${SOURCE_ORG:-Interested-Deving-1896}"
 SOURCE_REPO="${SOURCE_REPO:-fork-sync-all}"
