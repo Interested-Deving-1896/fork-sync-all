@@ -22,11 +22,13 @@ Exactly one mapping may reference a given GitHub organization identity per GitHu
 
 ## Observation and completeness
 
-Inputs contain a revision-pinned mapping set and two normalized provider observations. Each observation declares its provider instance and pagination/access completeness. Any incomplete inventory or explicit incomplete reason blocks the assessment. The evaluator does not claim freshness beyond the caller-supplied observation timestamp; a future collector must supply freshness policy and evidence.
+Inputs contain a revision-pinned mapping set and two normalized provider observations. Each observation declares its provider instance and pagination/access completeness, and each individual resource carries an explicit `accessible` boolean. An inaccessible mapped resource is reported as `resource_inaccessible`, distinct from an absent identity or incomplete inventory. Any incomplete inventory or explicit incomplete reason blocks the assessment.
+
+The observation includes a freshness policy with timezone-aware ISO-8601 `evaluation_time` and non-negative `max_age_seconds`. The evaluator computes observation age deterministically; future-dated or over-age evidence blocks assessment as incomplete. Provenance timestamps and observation timestamps must be timezone-aware ISO-8601. This policy is supplied by the caller; it is not a live provider freshness guarantee.
 
 ## Directional assessment
 
-Both directional engines use the same mapping and observation contract. Direction changes which side is labelled source and target; it does not change identity semantics. Results distinguish matched-but-unverified snapshots, mutable metadata drift, identity mismatches, missing identities, unavailable/archived resources, wrong resource type, retired mappings, and incomplete evidence. Caller-supplied offline snapshots cannot authenticate provider state, so no match is reported as verified.
+Both directional engines use the same mapping and observation contract. Direction changes which side is labelled source and target; it does not change identity semantics. Results distinguish matched-but-unverified snapshots, mutable metadata drift, identity mismatches, missing identities, inaccessible resources, unavailable/archived resources, wrong resource type, retired mappings, and incomplete/stale evidence. Caller-supplied offline snapshots cannot authenticate provider state, so no match is reported as verified.
 
 The evaluator is deterministic and read-only. A successful identity/metadata comparison is `matched_unverified`, not `verified`; external authenticated observation and freshness checks remain future integration requirements. Every result has `action: none`; the report states zero provider requests and mutations. It does not create, rename, move, delete, adopt, or synchronize anything.
 
