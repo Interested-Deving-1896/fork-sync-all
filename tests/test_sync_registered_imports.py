@@ -50,7 +50,7 @@ def test_source_is_cloned_before_missing_target_is_created() -> None:
     function_body = script.split("sync_entry() {", 1)[1].split("\n}", 1)[0]
 
     assert function_body.index("git clone --mirror") < function_body.index(
-        'ensure_gh_repo "$target_name"'
+        'ensure_gh_repo "$target_name" "$source_format"'
     )
     assert "stale registry entry" in function_body
 
