@@ -429,3 +429,16 @@ def test_registry_loader_uses_yaml_safe_load() -> None:
 
     assert "yaml.safe_load" in script
     assert not re.search(r"organization\(login:", script)
+
+
+def test_mirror_destination_creation_uses_observed_source_object_format() -> None:
+    script = MIRROR_SCRIPT.read_text()
+    mirror_body = script.split("mirror_repo() {", 1)[1].split("\\n}", 1)[0]
+    ensure_body = script.split("ensure_repo_exists() {", 1)[1].split("\\n}", 1)[0]
+
+    assert mirror_body.index('git_repo_object_format "$tmpdir/repo.git"') < mirror_body.index(
+        'ensure_repo_exists "$dst_org" "$repo" "$source_format"'
+    )
+    assert 'gh_create_repo "$org" "$repo" "$source_format"' in ensure_body
+    assert 'gh_repo_hash_algorithm "${org}/${repo}"' in ensure_body
+    assert 'created_format" == "$source_format' in ensure_body
