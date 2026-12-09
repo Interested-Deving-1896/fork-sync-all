@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/org-group-mapping.schema.json",
+  "title": "FSA GitHub Organization to GitLab Top-Level Group Mapping Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "mapping_revision", "mappings", "observations"],
+  "properties": {
+    "schema_version": {"const": 1, "type": "integer"},
+    "mapping_revision": {"type": "string", "minLength": 1},
+    "mappings": {"type": "array", "items": {"$ref": "#/$defs/mapping"}},
+    "observations": {"$ref": "#/$defs/observations"}
+  },
+  "$defs": {
+    "positive_id": {"type": "integer", "minimum": 1},
+    "github_org": {
+      "type": "object", "additionalProperties": false,
+      "required": ["instance", "id", "login"],
+      "properties": {
+        "instance": {"type": "string", "minLength": 1},
+        "id": {"$ref": "#/$defs/positive_id"},
+        "node_id": {"type": "string", "minLength": 1},
+        "login": {"type": "string", "minLength": 1}
+      }
+    },
+    "gitlab_group": {
+      "type": "object", "additionalProperties": false,
+      "required": ["instance", "id", "full_path", "parent_id"],
+      "properties": {
+        "instance": {"type": "string", "minLength": 1},
+        "id": {"$ref": "#/$defs/positive_id"},
+        "full_path": {"type": "string", "minLength": 1},
+        "parent_id": {"type": ["integer", "null"]}
+      }
+    },
+    "mapping": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mapping_id", "status", "authority", "github_org", "gitlab_group", "provenance"],
+      "properties": {
+        "mapping_id": {"type": "string", "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"},
+        "status": {"enum": ["proposed", "active", "retired"]},
+        "authority": {"enum": ["github", "gitlab", "joint"]},
+        "github_org": {"$ref": "#/$defs/github_org"},
+        "gitlab_group": {"$ref": "#/$defs/gitlab_group"},
+        "provenance": {
+          "type": "object", "additionalProperties": false,
+          "required": ["source", "reference", "recorded_at"],
+          "properties": {
+            "source": {"type": "string", "minLength": 1},
+            "reference": {"type": "string", "minLength": 1},
+            "recorded_at": {"type": "string", "format": "date-time"}
+          }
+        },
+        "loop_prevention": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "origin_operation_id": {"type": "string", "minLength": 1},
+            "last_reconciled_revision": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "object", "additionalProperties": false,
+      "required": ["observed_at", "github", "gitlab", "incomplete_reasons"],
+      "properties": {
+        "observed_at": {"type": "string", "format": "date-time"},
+        "incomplete_reasons": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "github": {
+          "type": "object", "additionalProperties": false,
+          "required": ["instance", "complete", "organizations"],
+          "properties": {
+            "instance": {"type": "string", "minLength": 1},
+            "complete": {"type": "boolean"},
+            "organizations": {"type": "array", "items": {
+              "type": "object", "additionalProperties": false,
+              "required": ["id", "login", "archived"],
+              "properties": {
+                "id": {"$ref": "#/$defs/positive_id"},
+                "node_id": {"type": "string", "minLength": 1},
+                "login": {"type": "string", "minLength": 1},
+                "archived": {"type": "boolean"}
+              }
+            }}
+          }
+        },
+        "gitlab": {
+          "type": "object", "additionalProperties": false,
+          "required": ["instance", "complete", "groups"],
+          "properties": {
+            "instance": {"type": "string", "minLength": 1},
+            "complete": {"type": "boolean"},
+            "groups": {"type": "array", "items": {
+              "type": "object", "additionalProperties": false,
+              "required": ["id", "full_path", "parent_id", "archived", "marked_for_deletion"],
+              "properties": {
+                "id": {"$ref": "#/$defs/positive_id"},
+                "full_path": {"type": "string", "minLength": 1},
+                "parent_id": {"type": ["integer", "null"]},
+                "archived": {"type": "boolean"},
+                "marked_for_deletion": {"type": "boolean"}
+              }
+            }}
+          }
+        }
+      }
+    }
+  }
+}
