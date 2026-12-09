@@ -1,4 +1,48 @@
-# Repository-specific GitHub Actions runner labels.
+# Repository-specific GitHub Actions runner labels and narrowly scoped compatibility exceptions.
 self-hosted-runner:
   labels:
     - bdfs-native
+
+# Existing dispatch forms use an explicit empty choice to mean "auto", "all",
+# or "use the documented default". Keep those semantics unchanged while
+# actionlint validates every other workflow property and expression.
+paths:
+  .github/workflows/auto-merge-prs.yml:
+    ignore:
+      - '^string should not be empty$'
+  .github/workflows/build-selfhosted.yml:
+    ignore:
+      - '^string should not be empty$'
+  .github/workflows/git-platform-sync.yml:
+    ignore:
+      - '^string should not be empty$'
+  .github/workflows/mirror-chain-dispatch.yml:
+    ignore:
+      - '^string should not be empty$'
+  .github/workflows/sync-from-gitlab.yml:
+    ignore:
+      - '^string should not be empty$'
+  .github/workflows/sync-registered-imports.yml:
+    ignore:
+      - '^string should not be empty$'
+  .github/workflows/track-agent-costs.yml:
+    ignore:
+      - '^string should not be empty$'
+  # Sentinel jobs intentionally have no dependencies. An omitted "needs"
+  # has the same execution semantics, but these legacy files retain the
+  # explicit empty list until the workflow-contract cleanup is coordinated.
+  .github/workflows/critical-deploy-all.yml:
+    ignore:
+      - '^"needs" section should not be empty$'
+  .github/workflows/critical-deploy-github-ooc.yml:
+    ignore:
+      - '^"needs" section should not be empty$'
+  .github/workflows/critical-deploy-github-osp.yml:
+    ignore:
+      - '^"needs" section should not be empty$'
+  .github/workflows/critical-deploy-gitlab.yml:
+    ignore:
+      - '^"needs" section should not be empty$'
+  .github/workflows/critical-deploy.yml:
+    ignore:
+      - '^"needs" section should not be empty$'
