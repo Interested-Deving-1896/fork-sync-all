@@ -22,8 +22,15 @@ def policy_digest(bundle: Mapping[str, Any]) -> str:
     return "sha256:" + hashlib.sha256(_canonical(bundle)).hexdigest()
 
 
-def _selection_digest(items: Sequence[str]) -> str:
-    return "sha256:" + hashlib.sha256(_canonical(sorted(items))).hexdigest()
+def _selection_digest(items: Sequence[str], source_revision: str, evidence_ref: str) -> str:
+    # Bind the selected set to the exact source revision and evidence record.
+    payload = {
+        "complete": True,
+        "items": sorted(items),
+        "source_revision": source_revision,
+        "evidence_ref": evidence_ref,
+    }
+    return "sha256:" + hashlib.sha256(_canonical(payload)).hexdigest()
 
 
 def _time(value: str) -> datetime:
@@ -98,11 +105,14 @@ def _verified_selection_matches(
         or set(items) != set(selected)
         or not isinstance(verified_selection.get("source_revision"), str)
         or not verified_selection.get("source_revision")
+        or verified_selection.get("source_revision") != request.get("source_revision")
         or not isinstance(verified_selection.get("evidence_ref"), str)
         or not verified_selection.get("evidence_ref")
     ):
         return False, "MANDATORY_SELECTION_EVIDENCE_INVALID_OR_MISMATCHED", set()
-    if verified_selection.get("digest") != _selection_digest(items):
+    if verified_selection.get("digest") != _selection_digest(
+        items, verified_selection["source_revision"], verified_selection["evidence_ref"]
+    ):
         return False, "MANDATORY_SELECTION_EVIDENCE_DIGEST_MISMATCH", set()
     return True, "", set(items)
 
@@ -251,5 +261,6 @@ def evaluate_policy(
             "action": request.get("action"),
             "plan_digest": request.get("plan_digest"),
             "operation_id": request.get("operation_id"),
+            "source_revision": request.get("source_revision"),
         },
     }
