@@ -160,6 +160,7 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
         "scripts/sync-template.sh",
         "scripts/import-repo.sh",
         "scripts/mirror-orgs.sh",
+        "scripts/sync-registered-imports.sh",
     ]
     for relative_path in paths:
         result = subprocess.run(
@@ -252,3 +253,13 @@ def test_mirror_orgs_confirms_graphql_absence_with_rest_404_before_create() -> N
     assert "destination existence is unknown" in body
     assert "destination inventory is incomplete" in body
     assert 'gh_create_repo "$org" "$repo" "$source_format"' in body
+
+
+def test_registered_imports_confirms_missing_targets_before_creation() -> None:
+    script = (ROOT / "scripts/sync-registered-imports.sh").read_text()
+    body = script.split("ensure_gh_repo() {", 1)[1].split("\n}\n\nsync_entry()", 1)[0]
+    assert 'gh_repo_exists "\${GITHUB_OWNER}/\${target_name}"' in body
+    assert "only an authoritative 404 permits repository creation" in script
+    assert "Target existence is unknown" in body
+    assert 'gh_create_repo "$GITHUB_OWNER" "$target_name" "$source_format"' in body
+    assert 'gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${target_name}"' in body
