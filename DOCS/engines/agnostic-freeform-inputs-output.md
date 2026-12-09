@@ -58,3 +58,14 @@ tests, workflow bindings, and exact-revision evidence are complete.
 ## Envelope consistency hardening
 
 The runtime validator rejects unknown top-level envelope fields to match the input JSON Schema additionalProperties=false rule. Optional encoding is bounded and type-checked. Metadata is recursively resource-bounded and passed through the same conservative key-name omission used for payload objects before it is returned. This is still not the canonical API-Key Redaction Engine: free-form text and innocuously named secret values remain outside the offline key-name detector coverage and must be handled by the canonical redaction owner before persistence or transfer.
+
+
+## Bounded CSV adapter
+
+For CSV input, retain the JSON envelope and provide the CSV document as a string payload with content_type set to text/csv (an optional media-type parameter such as charset=utf-8 is accepted). The adapter uses Python's standard-library CSV parser in strict mode, preserves cell values as strings, and converts rows to objects keyed by the unique header names. Resource limits are enforced before the normalized records are returned. Malformed input is rejected without echoing source content in diagnostics.
+
+The CSV adapter is a first format-specific input adapter, not a general parser framework. Additional formats must be added with explicit parser/dependency and resource-bound decisions, fixtures, and exact-head validation. YAML must use a safe parser; no format may interpret payload cells as commands, templates, or executable instructions.
+
+## Integration dependency
+
+The shared API-Key Redaction Engine implementation is present on draft PR #1375, not on this branch's dependency graph or the accepted default branch. AFPIO therefore retains its explicitly limited key-name redactor until that shared implementation is integrated through its owning security contract. Do not copy/fork the redaction module or claim complete secret detection.
