@@ -31,7 +31,7 @@ echo "Expected repos: $(wc -l < "$EXPECTED")"
 > "$EXISTING"
 page=1
 while true; do
-  result=$(gh api --hostname github.com "users/${USER}/repos?per_page=100&page=${page}" --jq '.[].name' 2>&1)
+  result=$(gh api --hostname github.com "orgs/${USER}/repos?per_page=100&page=${page}" --jq '.[].name' 2>&1)
   if [[ -z "$result" ]] || echo "$result" | grep -q '"message"'; then
     break
   fi
