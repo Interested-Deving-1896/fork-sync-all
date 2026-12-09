@@ -24,12 +24,19 @@ class SpecError(ValueError):
 
 
 def _platforms(operation: Mapping[str, Any]) -> list[str]:
-    extension = operation.get("x-appwrite", {})
+    """Return declared Appwrite platforms; reject malformed metadata, never guess."""
+    if "x-appwrite" not in operation:
+        return []
+    extension = operation["x-appwrite"]
     if not isinstance(extension, Mapping):
-        return []
-    platforms = extension.get("platforms", [])
-    if not isinstance(platforms, list) or any(not isinstance(x, str) for x in platforms):
-        return []
+        raise SpecError("operation x-appwrite extension must be an object")
+    if "platforms" not in extension:
+        raise SpecError("operation x-appwrite.platforms must be an array")
+    platforms = extension["platforms"]
+    if not isinstance(platforms, list) or any(
+        not isinstance(item, str) or not item.strip() for item in platforms
+    ):
+        raise SpecError("operation x-appwrite.platforms must contain non-empty strings")
     return platforms
 
 
