@@ -67,7 +67,7 @@ def test_architecture_repo_creation_requests_sha256_on_github_com() -> None:
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        return SimpleNamespace(returncode=1 if len(calls) == 1 else 0, stdout="", stderr="")
+        return SimpleNamespace(\n            returncode=1 if len(calls) == 1 else 0,\n            stdout="",\n            stderr="HTTP 404: Not Found" if len(calls) == 1 else "",\n        )
 
     with patch.object(module.subprocess, "run", side_effect=fake_run), patch.object(
         module.time, "sleep"
@@ -97,3 +97,18 @@ def test_architecture_repo_lookup_is_pinned_to_github_com() -> None:
     ) as run:
         assert module.repo_exists("demo")
     assert run.call_args.args[0][:4] == ["gh", "api", "--hostname", "github.com"]
+
+def test_architecture_repo_creation_refuses_unknown_existence_state() -> None:
+    source = ROOT / "scripts/create-arch-repos.py"
+    spec = importlib.util.spec_from_file_location("create_arch_repos_unknown_test", source)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    with patch.object(
+        module.subprocess,
+        "run",
+        return_value=SimpleNamespace(returncode=1, stdout="", stderr="HTTP 403: Forbidden"),
+    ) as run:
+        assert not module.create_repo("demo", "description", "", ["kernel"])
+    assert run.call_count == 1
