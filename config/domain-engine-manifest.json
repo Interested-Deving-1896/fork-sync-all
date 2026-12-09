@@ -210,6 +210,109 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract. Plan-only behavior and fake-provider tests exist; live provider adapters, live authorization resolution and operational workflow binding do not. Branch creation is the only intended mutation and requires fresh operation-bound #1011 authorization. No force-update, delete, push, merge, dispatch, settings change or mirror propagation."
+    },
+    {
+      "id": "agnostic-appwrite",
+      "kind": "engine",
+      "owner": "FSA #1369 — Guarded Appwrite Engine and Provider Adapter",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "appwrite.project.readonly-inspection",
+        "appwrite.openapi.offline-discovery"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/appwrite_engine.py",
+        "scope": "Implementation is proposed in separate draft PR #1370, not present on this registry branch or canonical main. The companion implementation includes offline config/capability validation, a bounded GET-only /v1/project adapter, and offline version-pinned OpenAPI discovery. It does not resolve credentials or contact a tenant during validation."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Shared Validate Config runs repository validation and the domain-engine manifest tests on this registry branch; Appwrite implementation tests are in separate draft PR #1370 and are not run by this branch's test suite.",
+          "verification": "Exact-head Validate Config evidence verifies this branch's manifest contract only; it does not establish Appwrite adapter execution or tenant read-back.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies the Appwrite Engine lifecycle against a configured disposable instance. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "provider.credentials.runtime-injection",
+          "kind": "capability",
+          "reason": "Proposed integration dependency only; no matching canonical manifest record exists yet, so this dependency is intentionally omitted from the validated manifest until #905 exposes its accepted capability ID."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. #905 credential/identity integration, #1168 canonical acceptance, #1175 operational binding, and #962/#1208/#1248/#1050 lifecycle/evidence composition remain outstanding. Appwrite Reviews is not registered or invoked: #1391 has not established a documented external request/result API or stable machine-readable result contract. Do not infer support from the Appwrite platform API."
+    },
+    {
+      "id": "appwrite.project.readonly-inspection",
+      "kind": "capability",
+      "owner": "FSA #1369 — Guarded Appwrite Engine and Provider Adapter",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Explicit Appwrite Cloud or self-hosted endpoint profile and host policy",
+          "Exact project identity and caller-injected least-privilege API key with project.read scope",
+          "Bounded timeout and response-size policy"
+        ],
+        "outputs": [
+          "Redacted bounded project metadata observation with provider/endpoint/project identity",
+          "Explicit supported, unsupported, unavailable, stale or failed result state and sanitized diagnostics",
+          "Evidence that only GET /v1/project was requested; no credential value is returned"
+        ],
+        "errors": [
+          "Invalid endpoint or unallowlisted self-hosted host",
+          "Missing or insufficient project.read credential",
+          "TLS, timeout, redirect, HTTP or response-size failure",
+          "Malformed response or secret-redaction failure",
+          "Unsupported or incompatible Appwrite API/server version"
+        ],
+        "side_effects": "read_only"
+      },
+      "implementation_engines": [
+        "agnostic-appwrite"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending because implementation currently exists only in separate draft PR #1370 and is not yet integrated with #905 credential injection, trusted evidence collectors, #1011 authorization boundaries, or a real workflow binding. No live tenant read is claimed."
+    },
+    {
+      "id": "appwrite.openapi.offline-discovery",
+      "kind": "capability",
+      "owner": "FSA #1369 — Guarded Appwrite Engine and Provider Adapter",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Locally supplied official Appwrite OpenAPI document pinned to an exact info.version",
+          "Expected Appwrite version and explicit source provenance",
+          "Input size and parser resource limits"
+        ],
+        "outputs": [
+          "Deterministic server-platform operation inventory grouped by exact API tags",
+          "Read-method candidates distinguished from operations that may mutate state",
+          "Input SHA-256 digest, exact spec version and normalized discovery report"
+        ],
+        "errors": [
+          "Missing or malformed OpenAPI document",
+          "Missing or mismatched exact version",
+          "Unsupported schema shape or malformed operation metadata",
+          "Digest/provenance mismatch or resource-limit breach"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-appwrite"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending because parser implementation and tests currently exist only in separate draft PR #1370. Discovery is offline only; it does not fetch a specification, contact an Appwrite instance, or authorize execution of discovered operations."
     }
   ]
 }
