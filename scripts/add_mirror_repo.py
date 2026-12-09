@@ -171,7 +171,7 @@ class GitHubForkChain:
                     f"Git object-format mismatch for {destination_org}/{name}: "
                     f"expected {expected_object_format}, observed {actual_format}"
                 )
-            return {"full_name": f"{destination_org}/{name}", "state": "already_exists"}
+            return {"full_name": f"{destination_org}/{name}", "state": "already_exists", "object_format": actual_format}
 
         self.request_fork(source_owner, name, destination_org)
         for attempt in range(self.poll_attempts):
@@ -189,7 +189,7 @@ class GitHubForkChain:
                         f"Git object-format mismatch for {destination_org}/{name}: "
                         f"expected {expected_object_format}, observed {actual_format}"
                     )
-                return {"full_name": f"{destination_org}/{name}", "state": "created"}
+                return {"full_name": f"{destination_org}/{name}", "state": "created", "object_format": actual_format}
             if attempt + 1 < self.poll_attempts:
                 self._sleep(self.poll_interval)
         raise ForkChainError(
