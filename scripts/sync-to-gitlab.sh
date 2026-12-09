@@ -45,6 +45,18 @@ PLATFORM=gitlab PLATFORM_TOKEN="$GITLAB_TOKEN" pa_init gitlab
 info() { echo "[sync-to-gitlab] $*" >&2; }
 warn() { echo "[warn] $*" >&2; }
 
+# GitLab native object-format creation/read-back has no verified provider
+# contract in this adapter yet. Never create or push a GitHub source into an
+# unverified GitLab destination.
+if ! pa_git_object_format_supported; then
+  if [[ "$DRY_RUN" == "true" ]]; then
+    info "DRY  blocked: GitLab native Git object-format capability is unverified; no destination writes would be attempted."
+    exit 0
+  fi
+  warn "GitLab native Git object-format capability is unverified; refusing repository creation and mirror pushes."
+  exit 1
+fi
+
 [[ "$DRY_RUN" == "true" ]] && info "Dry run — no pushes will occur."
 [[ "$FORCE"   == "true" ]] && info "Force mode — all repos will be re-pushed."
 [[ -n "$REPO_FILTER"    ]] && info "Repo filter: '${REPO_FILTER}'"
