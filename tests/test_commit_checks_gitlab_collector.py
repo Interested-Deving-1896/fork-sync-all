@@ -101,6 +101,24 @@ class GitLabCollectorTests(unittest.TestCase):
         self.assertFalse(evidence["observation"]["complete"])
         self.assertIn("different commit SHA", evidence["observation"]["sources"][1]["error"])
 
+    def test_rejects_missing_status_and_job_commit_sha(self):
+        base = "/api/v4/projects/acme%2Fapp"
+        api = FakeAPI({
+            (base + f"/repository/commits/{SHA}/statuses", "1"): (
+                [{"id": 4, "name": "missing-sha", "status": "success"}], {}),
+            (base + "/pipelines", "1"): (
+                [{"id": 8, "sha": SHA, "status": "success"}], {}),
+            (base + "/pipelines/8/jobs", "1"): (
+                [{"id": 9, "name": "missing-job-sha", "status": "success",
+                  "pipeline": {"id": 8}}], {}),
+        })
+        evidence = collect_evidence(project="acme/app", commit_sha=SHA, token=TOKEN,
+                                    policy=policy(), api_get=api)
+        self.assertFalse(evidence["observation"]["complete"])
+        self.assertFalse(evidence["observation"]["sources"][0]["complete"])
+        self.assertFalse(evidence["observation"]["sources"][2]["complete"])
+        self.assertEqual(evidence["checks"], [])
+
     def test_requires_explicit_policy_and_full_sha(self):
         with self.assertRaisesRegex(CollectionError, "full"):
             collect_evidence(project="acme/app", commit_sha="abc", token=TOKEN, policy=policy())
