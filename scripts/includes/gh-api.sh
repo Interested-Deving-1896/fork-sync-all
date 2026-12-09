@@ -257,10 +257,14 @@ git_repo_object_format() {
 # Independent new repositories default to SHA-256. Import/mirror callers MUST
 # pass the source repository's observed format to preserve object compatibility.
 gh_create_repo() {
-  local owner="$1" name="$2" object_format="${3:-sha256}"
+  local owner="$1" name="$2" object_format="${3:-sha256}" private="${4:-false}"
   case "$object_format" in
     sha1|sha256) ;;
     *) echo "[gh-api] invalid Git object format: ${object_format}" >&2; return 2 ;;
+  esac
+  case "$private" in
+    true|false) ;;
+    *) echo "[gh-api] invalid repository visibility: ${private}" >&2; return 2 ;;
   esac
 
   gh_resolve_authenticated_login || return 1
@@ -274,8 +278,8 @@ gh_create_repo() {
 
   local payload
   payload=$(python3 -c \
-    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":False,"auto_init":False,"hash_algorithm":sys.argv[2]}))' \
-    "$name" "$object_format")
+    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":sys.argv[3] == "true","auto_init":False,"hash_algorithm":sys.argv[2]}))' \
+    "$name" "$object_format" "$private")
   gh_api POST "$endpoint" \
     -H "Content-Type: application/json" \
     -d "$payload"
