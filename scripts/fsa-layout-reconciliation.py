@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Read-only, relationship-aware planner for FSA repository tree normalization.
+
+This tool inventories a checkout and emits a deterministic migration proposal.
+It never writes, moves, deletes, commits, pushes, or rewrites Git history.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import stat
+import sys
+from pathlib import Path, PurePosixPath
+
+RELATIONSHIPS = {
+    "fsa_managed",
+    "fsa_mirrored",
+    "fsa_imported",
+    "fsa_template_consumer",
+}
+READ_ONLY_RELATIONSHIPS = {"fsa_mirrored", "fsa_imported"}
+EXCLUDED_DIRS = {".git", ".hg", ".svn"}
+
+
+def safe_relative(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value or "\\" in value:
+        raise ValueError(f"{field} must be a non-empty POSIX relative path")
+    path = PurePosixPath(value)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise ValueError(f"{field} must stay inside the repository")
+    return path.as_posix()
+
+
+def inventory(root: Path) -> list[dict]:
+    records = []
+    root = root.resolve(strict=True)
+    for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS)
+        for name in sorted(files):
+            path = Path(current) / name
+            rel = path.relative_to(root).as_posix()
+            info = path.lstat()
+            mode = stat.S_IMODE(info.st_mode)
+            if stat.S_ISLNK(info.st_mode):
+                kind = "symlink"
+                digest = hashlib.sha256(os.readlink(path).encode("utf-8")).hexdigest()
+            elif stat.S_ISREG(info.st_mode):
+                kind = "file"
+                h = hashlib.sha256()
+                with path.open("rb") as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                        h.update(chunk)
+                digest = h.hexdigest()
+            else:
+                kind = "special"
+                digest = None
+            records.append({
+                "path": rel,
+                "kind": kind,
+                "mode": format(mode, "04o"),
+                "sha256": digest,
+                "size": info.st_size,
+            })
+    return sorted(records, key=lambda item: item["path"])
+
+
+def load_mappings(path: Path | None, relationship: str) -> list[dict]:
+    if path is None:
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read mapping file: {exc}") from exc
+    if not isinstance(data, dict) or data.get("schema_version") != "1.0":
+        raise ValueError("mapping file schema_version must be '1.0'")
+    entries = data.get("mappings")
+    if not isinstance(entries, list):
+        raise ValueError("mapping file must contain a mappings array")
+    seen_sources, seen_destinations, result = set(), set(), []
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise ValueError(f"mapping {index} must be an object")
+        source = safe_relative(entry.get("source"), f"mapping {index} source")
+        destination = safe_relative(entry.get("destination"), f"mapping {index} destination")
+        scopes = entry.get("relationships")
+        if not isinstance(scopes, list) or not scopes or any(item not in RELATIONSHIPS for item in scopes):
+            raise ValueError(f"mapping {index} has invalid relationships")
+        if source in seen_sources or destination in seen_destinations:
+            raise ValueError("mapping sources and destinations must be unique")
+        seen_sources.add(source)
+        seen_destinations.add(destination)
+        ownership = entry.get("ownership")
+        if relationship == "fsa_managed" and ownership != "fsa_managed":
+            continue
+        if relationship == "fsa_template_consumer" and ownership != "fsa_template":
+            continue
+        if relationship in scopes:
+            result.append({"source": source, "destination": destination, "ownership": ownership})
+    return sorted(result, key=lambda item: (item["source"], item["destination"]))
+
+
+def build_plan(root: Path, relationship: str, mappings: list[dict]) -> dict:
+    if relationship not in RELATIONSHIPS:
+        raise ValueError(f"unknown relationship: {relationship}")
+    files = inventory(root)
+    by_path = {item["path"]: item for item in files}
+    proposals = []
+    for mapping in mappings:
+        source, destination = mapping["source"], mapping["destination"]
+        if source == destination:
+            status = "already_aligned" if source in by_path else "missing_source"
+        elif source not in by_path:
+            status = "missing_source"
+        elif destination in by_path:
+            status = "collision"
+        elif relationship in READ_ONLY_RELATIONSHIPS:
+            status = "inspection_only"
+        else:
+            status = "move_candidate"
+        proposals.append({
+            **mapping,
+            "status": status,
+            "source_record": by_path.get(source),
+            "destination_record": by_path.get(destination),
+            "mutation_permitted_by_planner": False,
+        })
+    policy = {
+        "fsa_managed": "explicit FSA-owned mappings may be staged for review; unknown paths remain untouched",
+        "fsa_mirrored": "inspect canonical source only; never write directly to downstream mirrors",
+        "fsa_imported": "preserve upstream tree and provenance; inspection only",
+        "fsa_template_consumer": "only explicitly FSA-template-owned mappings are candidates; consumer-owned paths remain untouched",
+    }[relationship]
+    return {
+        "schema_version": "1.0",
+        "planner": "fsa-layout-reconciliation",
+        "planner_version": "0.1.0",
+        "relationship": relationship,
+        "root": str(root.resolve()),
+        "policy": policy,
+        "inventory_count": len(files),
+        "inventory": files,
+        "mapping_count": len(proposals),
+        "proposals": proposals,
+        "summary": {
+            "move_candidates": sum(p["status"] == "move_candidate" for p in proposals),
+            "collisions": sum(p["status"] == "collision" for p in proposals),
+            "missing_sources": sum(p["status"] == "missing_source" for p in proposals),
+            "inspection_only": sum(p["status"] == "inspection_only" for p in proposals),
+            "already_aligned": sum(p["status"] == "already_aligned" for p in proposals),
+        },
+        "safety": {
+            "read_only": True,
+            "writes_performed": False,
+            "history_rewritten": False,
+            "unknown_paths_preserved": True,
+            "target_only_paths_deleted": False,
+            "requires_review_and_authorization_before_staging": True,
+        },
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, required=True, help="repository checkout to inventory")
+    parser.add_argument("--relationship", required=True, choices=sorted(RELATIONSHIPS))
+    parser.add_argument("--mapping-file", type=Path, help="optional reviewed JSON path-mapping contract")
+    parser.add_argument("--output", type=Path, help="write plan JSON to this path; default stdout")
+    args = parser.parse_args()
+    try:
+        mappings = load_mappings(args.mapping_file, args.relationship)
+        plan = build_plan(args.root, args.relationship, mappings)
+    except (OSError, ValueError) as exc:
+        print(f"fsa-layout-reconciliation: {exc}", file=sys.stderr)
+        return 2
+    rendered = json.dumps(plan, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.write_text(rendered, encoding="utf-8")
+    else:
+        sys.stdout.write(rendered)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
