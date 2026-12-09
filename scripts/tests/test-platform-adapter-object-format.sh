@@ -14,6 +14,30 @@ pa_api_get() {
 }
 [[ "$(pa_repo_object_format example demo)" == "sha256" ]]
 
+MOCK_REPO_LOOKUP=present
+pa_api_get() {
+  case "$MOCK_REPO_LOOKUP" in
+    present) PA_LAST_HTTP_CODE=200; printf '%s' '{"id":1}'; return 0 ;;
+    missing) PA_LAST_HTTP_CODE=404; printf '%s' '{"message":"Not Found"}'; return 1 ;;
+    denied) PA_LAST_HTTP_CODE=403; printf '%s' '{"message":"Forbidden"}'; return 1 ;;
+  esac
+}
+pa_repo_exists example demo
+MOCK_REPO_LOOKUP=missing
+if pa_repo_exists example demo; then
+  echo "404 repository lookup was reported as existing" >&2
+  exit 1
+else
+  [[ "$?" -eq 1 ]]
+fi
+MOCK_REPO_LOOKUP=denied
+if pa_repo_exists example demo; then
+  echo "403 repository lookup was reported as existing" >&2
+  exit 1
+else
+  [[ "$?" -eq 2 ]]
+fi
+
 PA_PLATFORM=gitlab
 PA_HOST=https://gitlab.com
 PA_API=https://gitlab.com/api/v4
