@@ -143,6 +143,23 @@ class WorkflowCollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(CollectionError, "pagination ended"):
             collect_pages(f"{jobs_path}?filter=all", TOKEN, api_get=api)
 
+    def test_rejects_changed_pagination_query_scope(self):
+        path = "/repos/acme/app/actions/runs"
+        next_url = f"https://api.github.com{path}?head_sha={'b' * 40}&per_page=100&page=2"
+        api = FakeAPI({(path, "1"): ({
+            "total_count": 101, "workflow_runs": [{"id": 1}],
+        }, {"Link": f'<{next_url}>; rel="next"'})})
+        with self.assertRaisesRegex(CollectionError, "query parameters"):
+            collect_pages(f"{path}?head_sha={SHA}", TOKEN, api_get=api)
+
+    def test_rejects_duplicate_native_ids(self):
+        path = "/repos/acme/app/actions/runs"
+        api = FakeAPI({(path, "1"): ({
+            "total_count": 2, "workflow_runs": [{"id": 17}, {"id": 17}],
+        }, {})})
+        with self.assertRaisesRegex(CollectionError, "duplicate native IDs"):
+            collect_pages(path, TOKEN, api_get=api)
+
     def test_rejects_cross_origin_next_link(self):
         run_path, _ = envelope_api()
         api = FakeAPI({(run_path, "1"): ({
