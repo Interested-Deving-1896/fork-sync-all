@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Git Platform Audit Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source_revision", "observed_at", "pagination", "repositories"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source_revision": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "pagination": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete", "pages_fetched", "pages_expected"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "pages_fetched": {"type": "integer", "minimum": 0},
+        "pages_expected": {"type": "integer", "minimum": 0}
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["platform", "host", "namespace", "name"],
+        "properties": {
+          "platform": {"type": "string", "minLength": 1},
+          "host": {"type": "string", "pattern": "^https://[^/]+$"},
+          "namespace": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "credential_health": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["credential_ref", "status", "checked_at"],
+        "properties": {
+          "credential_ref": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^(?:ref:[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}|secret://[A-Za-z0-9][A-Za-z0-9._/-]{0,127})$",
+            "not": {
+              "pattern": "(?:gh[pousr]_|github_pat_|glpat-|Bearer[ ]|eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+            }
+          },
+          "status": {"enum": ["healthy", "unhealthy", "unknown"]},
+          "checked_at": {"type": "string", "format": "date-time"}
+        }
+      }
+    }
+  }
+}
