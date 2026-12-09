@@ -35,7 +35,9 @@ class SQLiteReplayStore:
         path = Path(database_path)
         if not path.is_absolute():
             raise ValueError("replay database path must be absolute")
-        if path.exists() and path.is_symlink():
+        # Check symlinks even when dangling: exists() follows the link and
+        # returns False for a dangling target, which must not bypass this guard.
+        if path.is_symlink():
             raise ValueError("replay database must not be a symlink")
         if timeout <= 0:
             raise ValueError("timeout must be positive")
