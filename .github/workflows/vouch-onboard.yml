@@ -177,9 +177,12 @@ jobs:
       - name: Parse issue form (issue trigger)
         id: parse_issue
         if: github.event_name == 'issues'
+        env:
+          # Keep untrusted issue content out of the generated shell script.
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           # Extract fields from issue body using GitHub issue form format
-          BODY="${{ github.event.issue.body }}"
+          BODY="${ISSUE_BODY}"
           extract_field() {
             echo "$BODY" | python3 -c "import re,sys; body=sys.stdin.read(); field=sys.argv[1]; pattern=rf'### {re.escape(field)}\s*\n+([^\n#][^\n]*(?:\n(?!###)[^\n]*)*)'; m=re.search(pattern,body,re.MULTILINE); val=m.group(1).strip() if m else ''; print(val if val and val != '_No response_' else '')" "$1" 2>/dev/null || echo ""
           }
