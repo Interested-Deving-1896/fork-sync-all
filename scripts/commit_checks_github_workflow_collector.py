@@ -98,22 +98,26 @@ def collect_pages(path: str, token: str, *, api_get=github_api_get,
 
 
 def _run_check(run: dict) -> dict:
+    run_id = run.get("id")
     return {
-        "name": f"workflow:{run.get('name') or run.get('id')}",
+        "name": f"workflow:{run.get('name') or 'unnamed'}#{run_id}",
         "head_sha": run.get("head_sha"),
         "status": run.get("status") or "unknown",
         "conclusion": run.get("conclusion"),
         "source": "github.workflow_run",
-        "id": run.get("id"),
-        "run_id": run.get("id"),
+        "id": run_id,
+        "run_id": run_id,
         "attempt": run.get("run_attempt") or 1,
         "started_at": run.get("run_started_at"),
         "completed_at": run.get("updated_at") if run.get("status") == "completed" else None,
         "updated_at": run.get("updated_at") or run.get("created_at"),
         "target_url": run.get("html_url"),
         "workflow_name": run.get("name"),
+        "workflow_id": run.get("workflow_id"),
         "workflow_run_number": run.get("run_number"),
         "workflow_run_attempt": run.get("run_attempt"),
+        "event": run.get("event"),
+        "head_branch": run.get("head_branch"),
     }
 
 
@@ -132,6 +136,7 @@ def _job(item: dict, run: dict) -> dict:
         "updated_at": item.get("completed_at") or item.get("started_at"),
         "target_url": item.get("html_url"),
         "workflow_name": item.get("workflow_name") or run.get("name"),
+        "workflow_id": run.get("workflow_id"),
         "workflow_run_number": run.get("run_number"),
         "workflow_run_attempt": item.get("run_attempt") or run.get("run_attempt"),
         "workflow_run_url": item.get("run_url") or run.get("html_url"),
