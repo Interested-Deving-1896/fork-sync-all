@@ -313,6 +313,37 @@ pa_project_default_branch() {
     2>/dev/null
 }
 
+# Return the provider-reported native Git storage object format. This is
+# intentionally distinct from content-integrity digests and commit-ID length.
+# Only GitHub currently exposes a documented, dedicated hash-algorithm endpoint
+# through this adapter. Other providers are explicitly unsupported until their
+# APIs expose an authoritative equivalent; never infer from object IDs.
+pa_project_object_format() {
+  local namespace="$1" project="$2" response format encoded
+  case "$PA_PLATFORM" in
+    github)
+      response=$(pa_api_get "${PA_API}/repos/${namespace}/${project}/hash-algorithm" 2>/dev/null) || {
+        echo "unknown"
+        return 1
+      }
+      format=$(printf '%s' "$response" | python3 -c \
+        "import json,sys; print(json.load(sys.stdin).get('hash_algorithm',''))" 2>/dev/null) || format=""
+      case "$format" in
+        sha1|sha256) echo "$format"; return 0 ;;
+        *) echo "unknown"; return 1 ;;
+      esac
+      ;;
+    gitlab|gitea|forgejo|codeberg)
+      echo "unsupported"
+      return 2
+      ;;
+    *)
+      echo "unsupported"
+      return 2
+      ;;
+  esac
+}
+
 # Read a project file from its default branch and write decoded bytes to stdout.
 pa_read_project_file() {
   local namespace="$1" project="$2" path="$3" ref="${4:-}"
