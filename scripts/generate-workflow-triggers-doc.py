@@ -145,6 +145,8 @@ GROUPS = [
         "generate-sbom", "codeql-analysis", "enforce-agnostic-vendor",
         "full-audit", "audit-arch-repos", "pin-workflows",
     ]),
+    # Keep unmatched files visible until an owner assigns an explicit group.
+    ("Unclassified / Needs Owner Review", []),
     ("Utility / On-Demand", [
         "cancel-stale-runs", "clone-org",
         "fork-neon-repos", "merge-to-monorepo", "repo-manifest",
@@ -153,8 +155,6 @@ GROUPS = [
         "ci", "clear-notifications", "setup-dashboard-vars",
         "upload-asset",
     ]),
-    # Keep unmatched files visible until an owner assigns an explicit group.
-    ("Unclassified / Needs Owner Review", []),
 ]
 
 # ── Explicit sort order for groups where alphabetical is wrong ────────────────
