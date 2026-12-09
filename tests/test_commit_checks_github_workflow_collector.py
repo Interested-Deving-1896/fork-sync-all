@@ -80,6 +80,42 @@ class WorkflowCollectorTests(unittest.TestCase):
         self.assertEqual(evidence["checks"][1]["runner_name"], "linux-x64")
         self.assertTrue(any("filter=all" in call for call in api.calls))
 
+    def test_paginates_workflow_runs_and_all_attempt_jobs(self):
+        run_path = "/repos/acme/app/actions/runs"
+        jobs17 = "/repos/acme/app/actions/runs/17/jobs"
+        jobs18 = "/repos/acme/app/actions/runs/18/jobs"
+        run_page2 = f"https://api.github.com{run_path}?head_sha={SHA}&per_page=100&page=2"
+        jobs_page2 = f"https://api.github.com{jobs17}?filter=all&per_page=100&page=2"
+        api = FakeAPI({
+            (run_path, "1"): ({
+                "total_count": 2,
+                "workflow_runs": [{"id": 17, "name": "CI", "head_sha": SHA}]
+            }, {"Link": f'<{run_page2}>; rel="next"'}),
+            (run_path, "2"): ({
+                "total_count": 2,
+                "workflow_runs": [{"id": 18, "name": "Docs", "head_sha": SHA}]
+            }, {}),
+            (jobs17, "1"): ({
+                "total_count": 2,
+                "jobs": [{"id": 21, "name": "build", "head_sha": SHA, "run_id": 17,
+                          "run_attempt": 1, "status": "completed", "conclusion": "failure"}]
+            }, {"Link": f'<{jobs_page2}>; rel="next"'}),
+            (jobs17, "2"): ({
+                "total_count": 2,
+                "jobs": [{"id": 22, "name": "build", "head_sha": SHA, "run_id": 17,
+                          "run_attempt": 2, "status": "completed", "conclusion": "success"}]
+            }, {}),
+            (jobs18, "1"): ({"total_count": 0, "jobs": []}, {})
+        })
+        evidence = collect_evidence(repository="acme/app", commit_sha=SHA, token=TOKEN,
+                                    policy=policy(), api_get=api)
+        self.assertTrue(evidence["observation"]["complete"])
+        self.assertEqual(len(evidence["checks"]), 4)
+        self.assertEqual(evidence["observation"]["sources"][0]["pages"], 2)
+        self.assertEqual(evidence["observation"]["sources"][1]["pages"], 2)
+        self.assertEqual(evidence["checks"][2]["attempt"], 1)
+        self.assertEqual(evidence["checks"][3]["attempt"], 2)
+
     def test_run_without_jobs_is_not_misreported_as_no_checks(self):
         run_path, jobs_path = envelope_api()
         api = FakeAPI({
