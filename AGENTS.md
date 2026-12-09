@@ -1809,6 +1809,7 @@ Guard against double-sourcing is in place (`_PLATFORM_ADAPTER_LOADED`).
 | `pa_rate_limit_remaining` | Remaining API quota (best-effort) |
 
 The older `pa_list_repos`, `pa_repo_exists`, `pa_clone_url`, `pa_push_url`, and
+`pa_create_repo` names remain compatibility aliases. New code uses
 
 **Repository existence is tri-state.** Callers must distinguish confirmed absence (return 1)
 from unknown outcomes (return 2: transport, permission, rate-limit, malformed, or server
@@ -1824,7 +1825,6 @@ unsupported/unknown until provider-specific creation and read-back evidence is a
 Fork-chain provisioning reads the canonical format and verifies each OSP/OOC fork before
 reporting success. No existing repository is converted.
 
-`pa_create_repo` names remain compatibility aliases. New code uses
 `PLATFORM_NAMESPACE` plus the project functions above; `PLATFORM_ORG` is a
 deprecated input alias only.
 
