@@ -16,7 +16,7 @@ set -uo pipefail
 export GH_TOKEN=test-token
 source {GH_API!s}
 gh_get() {{ printf '%s' '{{"login":"alice"}}'; }}
-gh_api() {{ printf '%s\\n' "$2"; printf '%s\\n' '{{"id":1}}'; }}
+gh_api() {{ printf '%s\n' "$@"; }}
 _GH_AUTH_LOGIN=''
 gh_create_repo {owner} demo
 """
@@ -87,7 +87,7 @@ set -uo pipefail
 export GH_TOKEN=test-token
 source {GH_API!s}
 gh_get() {{ printf '%s' '{{"login":"alice"}}'; }}
-gh_api() {{ printf '%s\\n' "$2"; printf '%s\\n' '{{"id":1}}'; }}
+gh_api() {{ printf '%s\n' "$2"; printf '%s\n' '{{"id":1}}'; }}
 _GH_AUTH_LOGIN=''
 gh_create_repo alice demo
 """
@@ -124,7 +124,7 @@ gh_create_repo alice demo sha512
 
 def test_registered_import_detects_source_format_before_create_and_push() -> None:
     script = SYNC_SCRIPT.read_text()
-    function_body = script.split("sync_entry() {", 1)[1].split("\\n}", 1)[0]
+    function_body = script.split("sync_entry() {", 1)[1].split("\n}", 1)[0]
     assert function_body.index("git clone --mirror") < function_body.index(
         'git_repo_object_format "$work_dir"'
     )

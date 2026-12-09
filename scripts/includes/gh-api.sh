@@ -213,7 +213,7 @@ print(value)
     echo "[gh-api] unknown or unsupported Git object format for ${repo}" >&2
     return 1
   }
-  printf '%s\\n' "$algorithm"
+  printf '%s\n' "$algorithm"
 }
 
 # Detect the storage format of an already-cloned local repository.
@@ -221,7 +221,7 @@ git_repo_object_format() {
   local repo_dir="$1" format
   format=$(git -C "$repo_dir" rev-parse --show-object-format=storage 2>/dev/null) || return 1
   case "$format" in
-    sha1|sha256) printf '%s\\n' "$format" ;;
+    sha1|sha256) printf '%s\n' "$format" ;;
     *) echo "[gh-api] unknown or unsupported local Git object format" >&2; return 1 ;;
   esac
 }
