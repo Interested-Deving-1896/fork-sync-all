@@ -83,10 +83,7 @@
           "minLength": 1
         },
         "parent_id": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": "null"
         }
       }
     },
@@ -295,9 +292,13 @@
                     "minLength": 1
                   },
                   "parent_id": {
-                    "type": [
-                      "integer",
-                      "null"
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "$ref": "#/$defs/positive_id"
+                      }
                     ]
                   },
                   "archived": {
