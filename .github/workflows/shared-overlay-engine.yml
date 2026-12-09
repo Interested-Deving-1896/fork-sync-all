@@ -3,16 +3,20 @@ on:
   pull_request:
     paths:
       - 'scripts/shared_overlay_engine.py'
+      - 'scripts/shared_overlay_evidence.py'
       - 'schema/shared-overlay-policy.schema.json'
       - 'tests/test_shared_overlay_engine.py'
+      - 'tests/test_shared_overlay_evidence.py'
       - 'docs/bidirectional-base-overlay-engine.md'
       - '.github/workflows/shared-overlay-engine.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/shared_overlay_engine.py'
+      - 'scripts/shared_overlay_evidence.py'
       - 'schema/shared-overlay-policy.schema.json'
       - 'tests/test_shared_overlay_engine.py'
+      - 'tests/test_shared_overlay_evidence.py'
       - 'docs/bidirectional-base-overlay-engine.md'
       - '.github/workflows/shared-overlay-engine.yml'
 permissions:
@@ -28,6 +32,6 @@ jobs:
       - name: Install test runner
         run: python -m pip install --disable-pip-version-check pytest
       - name: Run shared overlay engine tests
-        run: python -m pytest -q tests/test_shared_overlay_engine.py
+        run: python -m pytest -q tests/test_shared_overlay_engine.py tests/test_shared_overlay_evidence.py
       - name: Validate policy schema JSON
         run: python -m json.tool schema/shared-overlay-policy.schema.json > /dev/null
