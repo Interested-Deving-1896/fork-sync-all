@@ -78,3 +78,58 @@ def test_force_sync_bypasses_recent_push_gate_instead_of_using_epoch_cutoff() ->
         'if [[ "$FORCE_SYNC" != "true" ]] && '
         'target_pushed_since "$target_name" "$SYNC_CUTOFF"; then'
     ) in script
+
+
+
+def test_git_object_format_helper_requests_explicit_sha256_by_default() -> None:
+    script = f"""
+set -uo pipefail
+export GH_TOKEN=test-token
+source {GH_API!s}
+gh_get() {{ printf '%s' '{{"login":"alice"}}'; }}
+gh_api() {{ printf '%s\\n' "$2"; printf '%s\\n' '{{"id":1}}'; }}
+_GH_AUTH_LOGIN=''
+gh_create_repo alice demo
+"""
+    result = subprocess.run(
+        ["bash", "-c", script],
+        cwd=ROOT,
+        env=os.environ,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert '"hash_algorithm": "sha256"' in result.stdout
+
+
+def test_git_object_format_rejects_unknown_creation_format() -> None:
+    script = f"""
+set -uo pipefail
+export GH_TOKEN=test-token
+source {GH_API!s}
+gh_create_repo alice demo sha512
+"""
+    result = subprocess.run(
+        ["bash", "-c", script],
+        cwd=ROOT,
+        env=os.environ,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert "invalid Git object format" in result.stderr
+
+
+def test_registered_import_detects_source_format_before_create_and_push() -> None:
+    script = SYNC_SCRIPT.read_text()
+    function_body = script.split("sync_entry() {", 1)[1].split("\\n}", 1)[0]
+    assert function_body.index("git clone --mirror") < function_body.index(
+        'git_repo_object_format "$work_dir"'
+    )
+    assert function_body.index('git_repo_object_format "$work_dir"') < function_body.index(
+        'ensure_gh_repo "$target_name" "$source_format"'
+    )
+    assert "gh_repo_hash_algorithm" in script
+    assert "Object-format mismatch" in script
