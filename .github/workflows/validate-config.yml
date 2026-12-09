@@ -351,8 +351,8 @@ jobs:
             ${{ runner.os }}-pip-pytest-
             ${{ runner.os }}-pip-
 
-      - name: Install pytest
-        run: pip install pytest --quiet
+      - name: Install pytest and pinned security verifier dependencies
+        run: pip install pytest -r requirements-security.txt --quiet
 
       - name: Run tests
         run: python3 -m pytest tests/ -v --tb=short

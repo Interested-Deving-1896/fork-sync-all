@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/fsa-identity-binding-policy.schema.json",
+  "title": "FSA authenticated identity binding policy",
+  "description": "Offline configuration contract for validating issuer, audience, subject, tenant, token lifetime, algorithm, key ID, nonce and context bindings. Does not contain credentials or establish a live identity provider.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "issuer", "audience", "allowed_algorithms", "max_token_age_seconds", "clock_skew_seconds", "subject_claim", "tenant_claim"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "issuer": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "audience": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "allowed_algorithms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["EdDSA", "ES256", "RS256"] }
+    },
+    "max_token_age_seconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+    "clock_skew_seconds": { "type": "integer", "minimum": 0, "maximum": 300 },
+    "subject_claim": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "tenant_claim": { "type": "string", "minLength": 1, "maxLength": 128 }
+  }
+}
