@@ -1,0 +1,83 @@
+"""Tests for the read-only FSA layout reconciliation planner."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+SPEC = importlib.util.spec_from_file_location(
+    "fsa_layout_reconciliation",
+    Path(__file__).parents[1] / "scripts" / "fsa-layout-reconciliation.py",
+)
+PLANNER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PLANNER)
+
+
+def test_managed_plan_only_proposes_explicit_owned_move(tmp_path):
+    (tmp_path / "legacy").mkdir()
+    (tmp_path / "legacy" / "a.txt").write_text("data", encoding="utf-8")
+    mappings = [{"source": "legacy/a.txt", "destination": "docs/a.txt", "ownership": "fsa_managed"}]
+    plan = PLANNER.build_plan(tmp_path, "fsa_managed", mappings)
+    assert plan["proposals"][0]["status"] == "move_candidate"
+    assert plan["safety"]["writes_performed"] is False
+    assert (tmp_path / "legacy" / "a.txt").exists()
+
+
+def test_collision_is_reported_without_overwrite(tmp_path):
+    (tmp_path / "old").mkdir()
+    (tmp_path / "new").mkdir()
+    (tmp_path / "old" / "file").write_text("old", encoding="utf-8")
+    (tmp_path / "new" / "file").write_text("new", encoding="utf-8")
+    mapping = [{"source": "old/file", "destination": "new/file", "ownership": "fsa_managed"}]
+    plan = PLANNER.build_plan(tmp_path, "fsa_managed", mapping)
+    assert plan["proposals"][0]["status"] == "collision"
+    assert (tmp_path / "new" / "file").read_text(encoding="utf-8") == "new"
+
+
+def test_imported_and_mirrored_relationships_are_inspection_only(tmp_path):
+    (tmp_path / "legacy").mkdir()
+    (tmp_path / "legacy" / "a").write_text("x", encoding="utf-8")
+    mapping = [{"source": "legacy/a", "destination": "new/a", "ownership": "fsa_managed"}]
+    for relationship in ("fsa_imported", "fsa_mirrored"):
+        plan = PLANNER.build_plan(tmp_path, relationship, mapping)
+        assert plan["proposals"][0]["status"] == "inspection_only"
+
+
+def test_template_consumer_requires_fsa_template_ownership(tmp_path):
+    (tmp_path / "legacy").mkdir()
+    (tmp_path / "legacy" / "a").write_text("x", encoding="utf-8")
+    mappings = [
+        {"source": "legacy/a", "destination": "new/a", "ownership": "consumer"},
+        {"source": "legacy/a", "destination": "new/b", "ownership": "fsa_template"},
+    ]
+    plan = PLANNER.build_plan(tmp_path, "fsa_template_consumer", mappings)
+    assert [item["destination"] for item in plan["proposals"]] == ["new/b"]
+
+
+def test_inventory_is_deterministic_and_excludes_git_metadata(tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "secret").write_text("ignored", encoding="utf-8")
+    (tmp_path / "b").write_text("2", encoding="utf-8")
+    (tmp_path / "a").write_text("1", encoding="utf-8")
+    first = PLANNER.inventory(tmp_path)
+    second = PLANNER.inventory(tmp_path)
+    assert first == second
+    assert [item["path"] for item in first] == ["a", "b"]
+
+
+def test_mapping_file_rejects_path_traversal(tmp_path):
+    path = tmp_path / "mapping.json"
+    path.write_text(json.dumps({
+        "schema_version": "1.0",
+        "mappings": [{
+            "source": "../outside",
+            "destination": "inside",
+            "relationships": ["fsa_managed"],
+            "ownership": "fsa_managed",
+        }],
+    }), encoding="utf-8")
+    try:
+        PLANNER.load_mappings(path, "fsa_managed")
+    except ValueError as exc:
+        assert "inside the repository" in str(exc)
+    else:
+        raise AssertionError("path traversal must be rejected")
