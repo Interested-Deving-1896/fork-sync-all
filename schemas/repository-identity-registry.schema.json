@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/repository-identity-registry.schema.json",
+  "title": "FSA Repository Identity Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repositories"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider", "host", "identity", "current_full_name", "role"],
+        "properties": {
+          "provider": {"type": "string", "minLength": 1},
+          "host": {"type": "string", "minLength": 1},
+          "identity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["repository_id"],
+            "properties": {
+              "repository_id": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "integer", "minimum": 1}]},
+              "node_id": {"type": "string"},
+              "native_metadata": {"type": "object"}
+            }
+          },
+          "current_full_name": {"type": "string", "minLength": 3},
+          "intended_future_full_name": {"type": ["string", "null"], "description": "Planning metadata only; never an identity key or proof of equivalence."},
+          "canonical_url": {"type": "string", "format": "uri"},
+          "clone_url": {"type": "string", "format": "uri"},
+          "default_branch": {"type": "string"},
+          "role": {"enum": ["canonical", "upstream", "fork", "mirror", "generation-backend", "control-plane", "frontend", "integration", "distribution-feed", "unknown"]},
+          "generation": {"type": ["string", "null"]},
+          "aliases": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+          "lineage": {"type": "array", "items": {"type": "object", "required": ["relation", "target"], "properties": {"relation": {"enum": ["forked-from", "mirrors", "imports-from", "supersedes", "packages-from"]}, "target": {"type": "string"}}}},
+          "evidence": {"type": "array", "items": {"type": "object", "required": ["kind", "value"], "properties": {"kind": {"type": "string"}, "value": {}, "observed_at": {"type": "string", "format": "date-time"}}}}
+        }
+      }
+    }
+  }
+}
