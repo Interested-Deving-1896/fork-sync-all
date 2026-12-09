@@ -88,6 +88,7 @@ PA_AUTH_HEADER=""
 PA_CLONE_PREFIX=""   # https://TOKEN@host
 PA_NAMESPACE=""
 PA_NAMESPACE_KIND=""
+PA_LAST_HTTP_CODE=""
 _PA_HEADER_TMP=""
 
 _pa_warn() { echo "[platform-adapter][warn] $*" >&2; }
@@ -156,6 +157,7 @@ pa_api_get() {
       -H "Accept: application/json" \
       "$url" 2>/dev/null) || true
     http_code=$(echo "$out" | tail -1)
+    PA_LAST_HTTP_CODE="$http_code"
     body=$(echo "$out" | sed '$d')
 
     if [[ "$http_code" == "429" || "$http_code" == "403" ]]; then
@@ -279,8 +281,7 @@ pa_list_project_coordinates() {
 
 # ── pa_repo_exists ────────────────────────────────────────────────────────────
 pa_repo_exists() {
-  local org="$1" repo="$2"
-  local url result
+  local org="$1" repo="$2" url result response_file api_rc=0
 
   case "$PA_PLATFORM" in
     github)          url="${PA_API}/repos/${org}/${repo}" ;;
@@ -292,10 +293,19 @@ pa_repo_exists() {
     gitea|forgejo|codeberg) url="${PA_API}/repos/${org}/${repo}" ;;
   esac
 
-  result=$(pa_api_get "$url" 2>/dev/null)
-  [[ -n "$result" && "$result" != "null" ]]
+  # Preserve the API exit status and HTTP code. A 404 is absent; transport,
+  # permission, rate-limit, malformed, and server errors are unknown (2).
+  response_file=$(mktemp) || return 2
+  pa_api_get "$url" > "$response_file" 2>/dev/null || api_rc=$?
+  result=$(cat "$response_file")
+  rm -f "$response_file"
+  if (( api_rc == 0 )); then
+    [[ -n "$result" && "$result" != "null" ]] && return 0
+    return 2
+  fi
+  [[ "$PA_LAST_HTTP_CODE" == "404" ]] && return 1
+  return 2
 }
-
 pa_project_default_branch() {
   local namespace="$1" project="$2" url encoded result
   case "$PA_PLATFORM" in
@@ -408,11 +418,21 @@ pa_create_repo() {
     object_format="sha256"
   fi
 
-  # No-op if already exists
-  if pa_repo_exists "$org" "$repo"; then
-    _pa_info "  ${org}/${repo} already exists — skipping create"
-    return 0
-  fi
+  # No-op only on a confirmed existing repository. Unknown API outcomes
+  # must never be interpreted as absence and followed by a create attempt.
+  local exists_rc=0
+  pa_repo_exists "$org" "$repo" || exists_rc=$?
+  case "$exists_rc" in
+    0)
+      _pa_info "  ${org}/${repo} already exists — skipping create"
+      return 0
+      ;;
+    1) ;;
+    *)
+      _pa_warn "Cannot determine whether ${org}/${repo} exists; refusing create"
+      return 1
+      ;;
+  esac
 
   if [[ -n "$object_format" ]]; then
     pa_git_object_format_supported || {
