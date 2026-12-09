@@ -262,3 +262,38 @@ material in references is redacted before output.
   coverage are not inferred by the source inventory.
 - No workflow dispatch, imported automation execution, provider writes,
   import/export mutation, secret access, or cross-repository propagation.
+
+
+## Source and execution observation graph
+
+The reconciliation stage joins the bounded source inventories with GitHub
+Actions and GitLab pipeline metadata without treating a declared reference as
+proof of execution:
+
+```bash
+python3 scripts/automation-observation-graph.py \
+  --source-inventory github-source.json \
+  --source-inventory gitlab-source.json \
+  --github-run-evidence github-runs.json \
+  --gitlab-run-evidence gitlab-pipelines.json \
+  --output automation-observation-graph.json
+```
+
+The output contract is
+`schema/automation-observation-graph.schema.json`. It creates repository,
+automation-asset, automation-reference, and observed-execution nodes. Static
+consumer references remain `declared-static-consumer` edges; provider run
+records remain `observed-execution-for-repository` edges. A GitHub run is
+linked to a specific workflow asset only when repository, exact source
+revision, and workflow path all match the source snapshot. Historical runs
+whose SHA differs from the currently inventoried default-branch revision are
+retained as repository-level observations, not incorrectly attached to the
+current file. GitLab pipeline observations are linked to their repository;
+this version does not infer which included YAML file caused a pipeline.
+
+The graph carries input coverage records and propagates partial or unknown
+coverage. Asset provenance remains `unknown-or-unverified`; a provider run
+conclusion is not an attestation. No provider writes, workflow execution,
+secret-value collection, log downloads, or artifact downloads occur. This is
+a deterministic reconciliation view over supplied JSON reports, not a new
+canonical operation/evidence store and not a replacement for #1237/#1248.
