@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/fsa-1011-decision-evidence-snapshot.schema.json",
+  "title": "FSA #1011 authoritative decision evidence snapshot",
+  "description": "Offline adapter contract for a complete, authenticated snapshot of the canonical FSA authorization issue and its owner-authored operation-bound decision comments. A snapshot is not itself a grant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository", "issue", "snapshot", "active_decision_refs", "comments"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["full_name", "id"],
+      "properties": {
+        "full_name": { "const": "Interested-Deving-1896/fork-sync-all" },
+        "id": { "const": 1168744302 }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "state", "updated_at"],
+      "properties": {
+        "number": { "const": 1011 },
+        "state": { "enum": ["open", "closed"] },
+        "updated_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed_at", "latest_comment_id", "policy_revision", "complete", "pagination_complete"],
+      "properties": {
+        "observed_at": { "type": "string", "format": "date-time" },
+        "latest_comment_id": { "type": "integer", "minimum": 0 },
+        "policy_revision": { "type": "string", "minLength": 1 },
+        "complete": { "const": true },
+        "pagination_complete": { "const": true }
+      }
+    },
+    "active_decision_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["comment_id", "author_id", "author_login", "created_at", "comment_url", "body_sha256", "decision_ref", "policy_revision", "decision_status", "signed_receipt"],
+        "properties": {
+          "comment_id": { "type": "integer", "minimum": 1 },
+          "author_id": { "type": "integer", "minimum": 1 },
+          "author_login": { "const": "Interested-Deving-1896" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "comment_url": { "type": "string", "format": "uri" },
+          "body_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "decision_ref": { "type": "string", "minLength": 1 },
+          "policy_revision": { "type": "string", "minLength": 1 },
+          "decision_status": { "enum": ["authorized", "denied"] },
+          "signed_receipt": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["payload", "key_id", "algorithm", "signature"],
+            "properties": {
+              "payload": { "type": "object" },
+              "key_id": { "type": "string", "minLength": 1 },
+              "algorithm": { "enum": ["Ed25519", "HMAC-SHA256"] },
+              "signature": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
