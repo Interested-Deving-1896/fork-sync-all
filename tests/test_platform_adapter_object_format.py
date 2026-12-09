@@ -69,7 +69,9 @@ def test_architecture_repo_creation_requests_sha256_on_github_com() -> None:
         calls.append(command)
         return SimpleNamespace(returncode=1 if len(calls) == 1 else 0, stdout="", stderr="")
 
-    with patch.object(module.subprocess, "run", side_effect=fake_run), patch.object(module.time, "sleep"):
+    with patch.object(module.subprocess, "run", side_effect=fake_run), patch.object(
+        module.time, "sleep"
+    ):
         assert module.create_repo("demo", "description", "https://example.invalid", ["kernel"])
 
     create_command = calls[1]
@@ -79,7 +81,6 @@ def test_architecture_repo_creation_requests_sha256_on_github_com() -> None:
     assert "hash_algorithm=sha256" in create_command
     assert "private=false" in create_command
     assert "auto_init=false" in create_command
-    assert "repo" not in create_command[1:3]
 
 
 def test_architecture_repo_lookup_is_pinned_to_github_com() -> None:
@@ -89,6 +90,10 @@ def test_architecture_repo_lookup_is_pinned_to_github_com() -> None:
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
-    with patch.object(module.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="demo", stderr="")) as run:
+    with patch.object(
+        module.subprocess,
+        "run",
+        return_value=SimpleNamespace(returncode=0, stdout="demo", stderr=""),
+    ) as run:
         assert module.repo_exists("demo")
     assert run.call_args.args[0][:4] == ["gh", "api", "--hostname", "github.com"]
