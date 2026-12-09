@@ -13,6 +13,7 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -35,8 +36,50 @@ def safe_relative(value: str, field: str) -> str:
     return path.as_posix()
 
 
-def inventory(root: Path) -> list[dict]:
+def git_tree_entries(root: Path, commit: str, expected_tree: str) -> dict[str, dict]:
+    """Return Git object identity for the exact repository root and commit."""
+    def git(*args: str) -> str:
+        result = subprocess.run(
+            ["git", "-C", str(root), *args],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return result.stdout.strip()
+
+    try:
+        top_level = Path(git("rev-parse", "--show-toplevel")).resolve(strict=True)
+        if top_level != root.resolve(strict=True):
+            raise ValueError("--root must be the Git repository top-level directory")
+        actual_tree = git("rev-parse", f"{commit}^{{tree}}")
+        if actual_tree.lower() != expected_tree.lower():
+            raise ValueError("base_tree does not match the supplied base_commit")
+        raw = subprocess.run(
+            ["git", "-C", str(root), "ls-tree", "-r", "-z", commit],
+            check=True,
+            capture_output=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError(f"cannot inspect base Git tree: {exc}") from exc
+
+    entries = {}
+    for item in raw.split(b"\\0"):
+        if not item:
+            continue
+        header, raw_path = item.split(b"\\t", 1)
+        mode, object_type, object_sha = header.decode("ascii").split()
+        path = os.fsdecode(raw_path)
+        entries[path] = {
+            "git_mode": mode,
+            "git_object_type": object_type,
+            "git_object_sha": object_sha,
+        }
+    return entries
+
+
+def inventory(root: Path, git_entries: dict[str, dict] | None = None) -> list[dict]:
     records = []
+    git_entries = git_entries or {}
     root = root.resolve(strict=True)
     for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
         # os.walk lists symlinked directories in dirs even when it does not
@@ -44,6 +87,10 @@ def inventory(root: Path) -> list[dict]:
         symlink_dirs = sorted(
             name for name in dirs
             if name not in EXCLUDED_DIRS and (Path(current) / name).is_symlink()
+        )
+        submodule_dirs = sorted(
+            name for name in dirs
+            if git_entries.get((Path(current) / name).relative_to(root).as_posix(), {}).get("git_mode") == "160000"
         )
         for name in symlink_dirs:
             path = Path(current) / name
@@ -55,10 +102,21 @@ def inventory(root: Path) -> list[dict]:
                 "mode": format(stat.S_IMODE(info.st_mode), "04o"),
                 "sha256": hashlib.sha256(os.readlink(path).encode("utf-8")).hexdigest(),
                 "size": info.st_size,
+                **git_entries.get(rel, {}),
+            })
+        for name in submodule_dirs:
+            rel = (Path(current) / name).relative_to(root).as_posix()
+            records.append({
+                "path": rel,
+                "kind": "submodule",
+                "mode": "160000",
+                "sha256": None,
+                "size": None,
+                **git_entries[rel],
             })
         dirs[:] = sorted(
             d for d in dirs
-            if d not in EXCLUDED_DIRS and d not in symlink_dirs
+            if d not in EXCLUDED_DIRS and d not in symlink_dirs and d not in submodule_dirs
         )
         for name in sorted(files):
             path = Path(current) / name
@@ -84,6 +142,7 @@ def inventory(root: Path) -> list[dict]:
                 "mode": format(mode, "04o"),
                 "sha256": digest,
                 "size": info.st_size,
+                **git_entries.get(rel, {}),
             })
     return sorted(records, key=lambda item: item["path"])
 
@@ -137,7 +196,12 @@ def build_plan(
     for label, value in (("base_commit", base_commit), ("base_tree", base_tree)):
         if value is not None and not re.fullmatch(r"[0-9a-fA-F]{40}", value):
             raise ValueError(f"{label} must be a 40-character Git SHA")
-    files = inventory(root)
+    git_entries = (
+        git_tree_entries(root, base_commit, base_tree)
+        if base_commit is not None and base_tree is not None
+        else None
+    )
+    files = inventory(root, git_entries)
     by_path = {item["path"]: item for item in files}
     inventory_digest = hashlib.sha256(
         json.dumps(files, sort_keys=True, separators=(",", ":")).encode("utf-8")
