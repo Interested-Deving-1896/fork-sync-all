@@ -27,11 +27,19 @@ python3 scripts/commit_checks_github_workflow_collector.py \
 
 The workflow collector enumerates workflow runs for the exact SHA, then
 retrieves jobs using the provider's all-attempts filter. It preserves workflow
-name, run ID/number/attempt, job ID, job status/conclusion, runner metadata,
-timestamps, URLs and exact head SHA. It validates the run and job pagination
-totals and fails closed when any returned run/job is not bound to the requested
-commit. This is a separate evidence source artifact; it does not silently
-replace or merge Check Runs and legacy Commit Statuses.
+name, run ID/number/attempt, job ID, job attempt, status/conclusion, runner
+metadata, timestamps, URLs and exact head SHA. Each run is represented as a
+separate `github.workflow_run` evidence record named `workflow:<name>`;
+individual jobs are `github.workflow_job` records named by their native job
+name. Policy can require a job name or an explicit `workflow:<name>` record.
+This also prevents a workflow run with zero jobs from being misreported as an
+observation containing no workflow evidence.
+
+The collector validates run/job pagination totals, stable query scope, unique
+native IDs, and each job's exact SHA and parent run ID. Any incomplete or
+mismatched source makes the observation incomplete. This is a separate
+evidence artifact; it does not silently merge Check Runs and legacy Commit
+Statuses.
 
 ## GitHub: bounded branch-history window
 
