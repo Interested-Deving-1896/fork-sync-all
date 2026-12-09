@@ -87,7 +87,7 @@ set -uo pipefail
 export GH_TOKEN=test-token
 source {GH_API!s}
 gh_get() {{ printf '%s' '{{"login":"alice"}}'; }}
-gh_api() {{ printf '%s\n' "$2"; printf '%s\n' '{{"id":1}}'; }}
+gh_api() {{ printf '%s\n' "$@"; }}
 _GH_AUTH_LOGIN=''
 gh_create_repo alice demo
 """
