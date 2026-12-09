@@ -17,6 +17,7 @@ class PollingPolicyTests(unittest.TestCase):
         self.assertEqual(next_delay_seconds(policy, PollState(consecutive_failures=0)), 60)
         self.assertEqual(next_delay_seconds(policy, PollState(consecutive_failures=2)), 240)
         self.assertEqual(next_delay_seconds(policy, PollState(consecutive_failures=9)), 300)
+        self.assertEqual(next_delay_seconds(PollPolicy(max_failures=0), PollState(consecutive_failures=100000)), 3600)
 
     def test_pause_suppresses_poll(self):
         self.assertIsNone(next_poll_at(PollPolicy(), PollState(paused=True)))
