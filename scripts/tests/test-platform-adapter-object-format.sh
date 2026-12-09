@@ -29,7 +29,7 @@ pa_repo_exists() { return 1; }
 curl() {
   local arg
   for arg in "$@"; do
-    [[ "$arg" == *'hash_algorithm'* && "$arg" == *'sha256'* ]] && return 0
+    [[ "$arg" == *'hash_algorithm'* && "$arg" == *'sha256'* ]] && { printf '201\\n'; return 0; }
   done
   echo "GitHub create payload omitted hash_algorithm=sha256" >&2
   return 1
