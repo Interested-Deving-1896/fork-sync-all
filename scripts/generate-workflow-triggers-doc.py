@@ -3,8 +3,9 @@
 Regenerates docs/workflow-triggers.md and docs/workflow-triggers.txt
 by parsing all workflow files in .github/workflows/.
 
-Groups are defined in GROUPS below. Any workflow not matched by a group
-is appended to the "Utility / On-Demand" section automatically.
+Groups are defined in GROUPS below. Workflows not matched by an
+explicit functional group are listed under "Unclassified / Needs Owner
+Review" until an owner assigns them.
 
 Usage:
     python3 scripts/generate-workflow-triggers-doc.py [repo-root]
