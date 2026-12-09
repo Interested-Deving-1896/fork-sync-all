@@ -221,9 +221,9 @@ def test_github_pages_repository_creation_requests_and_verifies_sha256() -> None
         ("scripts/mirror-flatpak.sh", "flatpak-repo"),
     ):
         script = (ROOT / relative_path).read_text()
-        assert f'gh_repo_exists "\${{TARGET_ORG}}/{repo_name}"' in script
+        assert f'gh_repo_exists "${{TARGET_ORG}}/{repo_name}"' in script
         assert 'hash_algorithm:"sha256"' in script
-        assert f'gh_repo_hash_algorithm "\${{TARGET_ORG}}/{repo_name}"' in script
+        assert f'gh_repo_hash_algorithm "${{TARGET_ORG}}/{repo_name}"' in script
         assert '[[ "$created_format" == "sha256" ]]' in script
         assert "repository existence is unknown" in script
         assert 'git init --object-format="$target_format"' in script
@@ -232,9 +232,9 @@ def test_github_pages_repository_creation_requests_and_verifies_sha256() -> None
 def test_template_create_mode_uses_tri_state_lookup_and_sha256_readback() -> None:
     script = (ROOT / "scripts/sync-template.sh").read_text()
     create = script.split("run_create() {", 1)[1].split("\n}\n\n# ── main", 1)[0]
-    assert 'gh_repo_exists "\${GITHUB_OWNER}/\${NEW_REPO_NAME}"' in create
+    assert 'gh_repo_exists "${GITHUB_OWNER}/${NEW_REPO_NAME}"' in create
     assert 'hash_algorithm:"sha256"' in create
-    assert 'gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${NEW_REPO_NAME}"' in create
+    assert 'gh_repo_hash_algorithm "${GITHUB_OWNER}/${NEW_REPO_NAME}"' in create
     assert '[[ "$created_format" == "sha256" ]]' in create
     assert "Repository existence is unknown" in create
     assert "Existing repo format is unknown" in create
@@ -242,10 +242,10 @@ def test_template_create_mode_uses_tri_state_lookup_and_sha256_readback() -> Non
 
 def test_import_repo_uses_tri_state_existence_for_primary_and_mirror_targets() -> None:
     script = (ROOT / "scripts/import-repo.sh").read_text()
-    assert 'gh_repo_exists "\${GITHUB_OWNER}/\${target_name}"' in script
+    assert 'gh_repo_exists "${GITHUB_OWNER}/${target_name}"' in script
     assert 'if (( existing_rc == 0 )); then' in script
     assert 'error "Target existence is unknown' in script
-    assert 'gh_repo_exists "\${org}/\${target_name}"' in script
+    assert 'gh_repo_exists "${org}/${target_name}"' in script
     assert 'elif (( org_exists_rc == 1 )); then' in script
     assert "refusing create/mirror push" in script
 
@@ -253,7 +253,7 @@ def test_import_repo_uses_tri_state_existence_for_primary_and_mirror_targets() -
 def test_mirror_orgs_confirms_graphql_absence_with_rest_404_before_create() -> None:
     script = (ROOT / "scripts/mirror-orgs.sh").read_text()
     body = script.split("ensure_repo_exists() {", 1)[1].split("\n}\n\nsync_default_branch", 1)[0]
-    assert 'gh_repo_exists "\${org}/\${repo}"' in body
+    assert 'gh_repo_exists "${org}/${repo}"' in body
     assert "destination existence is unknown" in body
     assert "destination inventory is incomplete" in body
     assert 'gh_create_repo "$org" "$repo" "$source_format"' in body
@@ -262,11 +262,11 @@ def test_mirror_orgs_confirms_graphql_absence_with_rest_404_before_create() -> N
 def test_registered_imports_confirms_missing_targets_before_creation() -> None:
     script = (ROOT / "scripts/sync-registered-imports.sh").read_text()
     body = script.split("ensure_gh_repo() {", 1)[1].split("\n}\n\nsync_entry()", 1)[0]
-    assert 'gh_repo_exists "\${GITHUB_OWNER}/\${target_name}"' in body
+    assert 'gh_repo_exists "${GITHUB_OWNER}/${target_name}"' in body
     assert "only an authoritative 404 permits repository creation" in script
     assert "Target existence is unknown" in body
     assert 'gh_create_repo "$GITHUB_OWNER" "$target_name" "$source_format"' in body
-    assert 'gh_repo_hash_algorithm "\${GITHUB_OWNER}/\${target_name}"' in body
+    assert 'gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}"' in body
 
 
 def test_gitlab_destination_writers_fail_closed_without_native_format_contract() -> None:
