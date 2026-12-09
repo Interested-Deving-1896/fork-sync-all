@@ -49,17 +49,36 @@ echo "  Downloading: $bundle_name"
 curl --disable --silent -L -H "Authorization: token ${GH_TOKEN}" \
   -o "/tmp/${bundle_name}" "$bundle_url"
 
-# 2. Ensure flatpak-repo exists in TARGET_ORG (create if missing)
-repo_check=$(api_get "${API}/repos/${TARGET_ORG}/${FLATPAK_REPO_NAME}")
-if echo "$repo_check" | jq -e '.id' > /dev/null 2>&1; then
-  echo "  flatpak-repo exists in ${TARGET_ORG}"
-else
-  echo "  Creating ${TARGET_ORG}/${FLATPAK_REPO_NAME}..."
-  curl --disable --silent -X POST \
-    "${AUTH[@]}" -H "Content-Type: application/json" \
-    "${API}/orgs/${TARGET_ORG}/repos" \
-    -d "{\"name\":\"${FLATPAK_REPO_NAME}\",\"description\":\"Self-hosted Flatpak repository for ${TARGET_ORG}\",\"has_pages\":true,\"auto_init\":true}"
-fi
+# 2. Ensure repository existence is known before deciding to create.
+target_exists_rc=0
+gh_repo_exists "\${TARGET_ORG}/flatpak-repo" || target_exists_rc=$?
+case "$target_exists_rc" in
+  0)
+    echo "  flatpak-repo exists in \${TARGET_ORG}"
+    ;;
+  1)
+    echo "  Creating \${TARGET_ORG}/flatpak-repo with Git object format sha256..."
+    payload=$(jq -n --arg name "flatpak-repo" --arg desc "Self-hosted Flatpak repository for \${TARGET_ORG}" \
+      '{name:$name,description:$desc,private:false,has_pages:true,auto_init:true,hash_algorithm:"sha256"}')
+    gh_api POST "\${API}/orgs/\${TARGET_ORG}/repos" \
+      -H "Content-Type: application/json" -d "$payload" >/dev/null || {
+      echo "ERROR: repository creation failed" >&2
+      exit 1
+    }
+    created_format=$(gh_repo_hash_algorithm "\${TARGET_ORG}/flatpak-repo") || {
+      echo "ERROR: created repository format could not be verified" >&2
+      exit 1
+    }
+    [[ "$created_format" == "sha256" ]] || {
+      echo "ERROR: created repository format mismatch: expected sha256, got $created_format" >&2
+      exit 1
+    }
+    ;;
+  *)
+    echo "ERROR: repository existence is unknown (lookup status=$target_exists_rc); refusing create" >&2
+    exit 1
+    ;;
+esac
 
 # 3. Clone or init the ostree repo from gh-pages
 tmpdir=$(mktemp -d)
