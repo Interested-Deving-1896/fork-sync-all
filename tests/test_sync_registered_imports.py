@@ -148,3 +148,20 @@ def test_manual_import_clones_and_detects_source_format_before_creating_target()
     assert 'gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}"' in script
     assert 'Object-format mismatch' in script
     assert 'gh_create_repo "$org" "$target_name" "$source_format"' in script
+
+
+
+def test_mirror_writers_preflight_source_and_destination_object_formats() -> None:
+    mirror_to_osp = (ROOT / "scripts/mirror-to-osp.sh").read_text()
+    mirror_orgs = (ROOT / "scripts/mirror-orgs.sh").read_text()
+    for script in (mirror_to_osp, mirror_orgs):
+        assert "git_repo_object_format" in script
+        assert "gh_repo_hash_algorithm" in script
+        assert "object-format mismatch" in script.lower()
+
+
+def test_rpm_and_flatpak_orphan_repos_match_destination_object_format() -> None:
+    for name in ("mirror-rpm.sh", "mirror-flatpak.sh"):
+        script = (ROOT / "scripts" / name).read_text()
+        assert "gh_repo_hash_algorithm" in script
+        assert 'git init --object-format="$target_format"' in script
