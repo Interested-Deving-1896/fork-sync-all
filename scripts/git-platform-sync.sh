@@ -119,16 +119,18 @@ _sync_repo() {
   local to_url
   to_url=$(pa_push_url "$to_org" "$repo")
 
-  # Create dest repo if needed
-  if [[ "$create_missing" == "true" ]]; then
-    pa_create_repo "$to_org" "$repo" "Mirror of ${from_platform}/${from_org}/${repo}" 2>/dev/null || true
-  fi
-
   info "  Cloning ${from_platform}/${from_org}/${repo} ..."
   if ! git clone --bare --quiet "$from_url" "$tmpdir/repo.git" 2>/dev/null; then
     warn "  Clone failed for ${from_org}/${repo} — skipping"
     return 1
   fi
+
+  local source_format
+  source_format=$(pa_local_git_object_format "$tmpdir/repo.git") || {
+    warn "  Cannot determine source Git object format for ${from_org}/${repo} — refusing sync"
+    return 1
+  }
+  info "  Source Git object format: ${source_format}"
 
   pushd "$tmpdir/repo.git" > /dev/null
 
@@ -144,6 +146,46 @@ _sync_repo() {
   fi
 
   git remote add dest "$to_url" 2>/dev/null || git remote set-url dest "$to_url"
+
+  # Verify or create the destination only after observing the source format.
+  # Unknown provider capability or format mismatch blocks before any push.
+  local target_format
+  if pa_repo_exists "$to_org" "$repo" 2>/dev/null; then
+    target_format=$(pa_repo_object_format "$to_org" "$repo") || {
+      warn "  Cannot verify destination Git object format for ${to_org}/${repo} — refusing sync"
+      popd > /dev/null
+      return 1
+    }
+    if [[ "$target_format" != "$source_format" ]]; then
+      warn "  Git object-format mismatch: source=${source_format}, destination=${target_format} — refusing sync"
+      popd > /dev/null
+      return 1
+    fi
+  elif [[ "$create_missing" == "true" ]]; then
+    if [[ "$DRY_RUN" == "true" ]]; then
+      dry "would create ${to_platform}/${to_org}/${repo} with source Git object format ${source_format}; creation deferred"
+    else
+      pa_create_repo "$to_org" "$repo" "Mirror of ${from_platform}/${from_org}/${repo}" "$source_format" || {
+        warn "  Destination creation failed or provider format is unsupported — refusing sync"
+        popd > /dev/null
+        return 1
+      }
+      target_format=$(pa_repo_object_format "$to_org" "$repo") || {
+        warn "  Created destination but cannot verify its Git object format — refusing push"
+        popd > /dev/null
+        return 1
+      }
+      if [[ "$target_format" != "$source_format" ]]; then
+        warn "  Created destination format mismatch: source=${source_format}, destination=${target_format} — refusing push"
+        popd > /dev/null
+        return 1
+      fi
+    fi
+  else
+    warn "  Destination ${to_org}/${repo} does not exist and creation is disabled"
+    popd > /dev/null
+    return 1
+  fi
 
   # Build refspecs — force-push branches, regular push tags
   local refspecs=()
