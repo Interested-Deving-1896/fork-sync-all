@@ -184,7 +184,7 @@ def load_mappings(path: Path | None, relationship: str) -> list[dict]:
         if relationship == "fsa_template_consumer" and ownership != "fsa_template":
             continue
         if relationship in scopes:
-            result.append({"source": source, "destination": destination, "ownership": ownership})
+            result.append({"source": source, "destination": destination, "ownership": ownership, "relationships": sorted(scopes)})
     return sorted(result, key=lambda item: (item["source"], item["destination"]))
 
 
@@ -223,8 +223,17 @@ def build_plan(
     for index, mapping in enumerate(mappings):
         if not isinstance(mapping, dict):
             raise ValueError(f"mapping {index} must be an object")
-        # Enforce ownership at the policy boundary even when callers bypass
-        # load_mappings() and supply in-memory mapping objects directly.
+        # Enforce relationship scope and ownership at the policy boundary even
+        # when callers bypass load_mappings() and supply in-memory mappings.
+        scopes = mapping.get("relationships")
+        if (
+            not isinstance(scopes, list)
+            or not scopes
+            or any(item not in RELATIONSHIPS for item in scopes)
+        ):
+            raise ValueError(f"mapping {index} has invalid relationships")
+        if relationship not in scopes:
+            continue
         if relationship == "fsa_managed" and mapping.get("ownership") != "fsa_managed":
             continue
         if relationship == "fsa_template_consumer" and mapping.get("ownership") != "fsa_template":
