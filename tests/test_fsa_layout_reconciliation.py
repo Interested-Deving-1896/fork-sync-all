@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
@@ -152,3 +153,41 @@ def test_plan_rejects_incomplete_or_malformed_base_git_identity(tmp_path):
             assert "base_" in str(exc)
         else:
             raise AssertionError("invalid base Git identity must be rejected")
+
+
+def test_git_bound_plan_records_blob_identity_and_validates_tree(tmp_path):
+    (tmp_path / "tracked.txt").write_text("tracked content", encoding="utf-8")
+    subprocess.run(["git", "init", str(tmp_path)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.name", "FSA tests"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.email", "fsa-tests@example.invalid"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "tracked.txt"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "fixture"], check=True, capture_output=True)
+    commit = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    tree = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD^{tree}"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    blob = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD:tracked.txt"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
+    plan = PLANNER.build_plan(
+        tmp_path, "fsa_managed", [], base_commit=commit, base_tree=tree
+    )
+    tracked = next(item for item in plan["inventory"] if item["path"] == "tracked.txt")
+    assert tracked["git_object_sha"] == blob
+    assert tracked["git_object_type"] == "blob"
+    assert tracked["git_mode"] == "100644"
+
+    try:
+        PLANNER.build_plan(
+            tmp_path, "fsa_managed", [], base_commit=commit, base_tree="0" * 40
+        )
+    except ValueError as exc:
+        assert "does not match" in str(exc)
+    else:
+        raise AssertionError("mismatched base tree must be rejected")
