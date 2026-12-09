@@ -46,6 +46,8 @@ def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str,
                                    "target": target, "evidence": evidence, **extra})
 
     source_index: dict[tuple[str, str], dict[str, Any]] = {}
+    asset_ids_by_repo_path: dict[tuple[str, str, str], str] = {}
+    pending_static_edges: list[tuple[str, str, dict[str, Any]]] = []
     for report in source_inputs:
         provider = report.get("provider")
         namespace = report.get("namespace")
@@ -79,28 +81,36 @@ def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str,
                                      "repository_revision": revision,
                                      "object_id": asset.get("object_id"),
                                      "provenance": "unknown-or-unverified"})
+                asset_ids_by_repo_path[(provider, repo_name, path)] = asset_id
                 add_edge("asset-present-in-repository", asset_id, repo_id,
                          "pinned-source-inventory", revision=revision)
             for ref in repository.get("consumer_edges", []):
                 consumer_path = ref.get("consumer_path")
                 if not isinstance(consumer_path, str):
                     continue
-                consumer_id = stable_id("asset", provider, repo_name, revision, consumer_path)
-                if consumer_id not in nodes:
-                    consumer_id = add_node({"id": consumer_id, "type": "automation-reference",
-                                             "provider": provider, "repository": repo_name,
-                                             "path": consumer_path, "repository_revision": revision,
+                consumer_id = asset_ids_by_repo_path.get((provider, repo_name, consumer_path))
+                if consumer_id is None:
+                    consumer_id = add_node({"id": stable_id("reference-source", provider, repo_name,
+                                                             revision, consumer_path),
+                                             "type": "automation-reference", "provider": provider,
+                                             "repository": repo_name, "path": consumer_path,
+                                             "repository_revision": revision,
                                              "provenance": "unknown-or-unverified"})
-                target_repo = ref.get("target_repository") or repo_name
-                target_path = ref.get("target_path")
-                target_id = stable_id("asset", provider, target_repo, revision, target_path,
-                                      ref.get("target_object_id")) if target_path else None
-                if target_id and target_id not in nodes:
-                    target_id = None
-                add_edge("declared-static-consumer", consumer_id, target_id or
-                         stable_id("unresolved-reference", provider, repo_name, ref.get("target")),
-                         "source-reference", resolution=ref.get("resolution", "unknown"),
-                         reference=ref.get("reference"), target=ref.get("target"))
+                pending_static_edges.append((provider, repo_name, {**ref, "_consumer_id": consumer_id}))
+
+    for provider, repo_name, ref in pending_static_edges:
+        target_repo = ref.get("target_repository") or repo_name
+        target_path = ref.get("target_path")
+        target_id = asset_ids_by_repo_path.get((provider, target_repo, target_path)) if target_path else None
+        if target_id is None:
+            target_id = add_node({"id": stable_id("unresolved-reference", provider, repo_name,
+                                                  ref.get("target")),
+                                  "type": "automation-reference", "provider": provider,
+                                  "repository": target_repo, "path": target_path,
+                                  "provenance": "unknown-or-unverified"})
+        add_edge("declared-static-consumer", ref["_consumer_id"], target_id,
+                 "source-reference", resolution=ref.get("resolution", "unknown"),
+                 reference=ref.get("reference"), target=ref.get("target"))
 
     observed_count = 0
     for provider, reports, collection_key in (
