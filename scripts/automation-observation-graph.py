@@ -110,7 +110,7 @@ def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str,
                                   "provenance": "unknown-or-unverified"})
         add_edge("declared-static-consumer", ref["_consumer_id"], target_id,
                  "source-reference", resolution=ref.get("resolution", "unknown"),
-                 reference=ref.get("reference"), target=ref.get("target"))
+                 reference=ref.get("reference"), declared_target=ref.get("target"))
 
     observed_count = 0
     for provider, reports, collection_key in (
