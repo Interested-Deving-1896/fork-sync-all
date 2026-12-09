@@ -51,21 +51,21 @@ curl --disable --silent -L -H "Authorization: token ${GH_TOKEN}" \
 
 # 2. Ensure repository existence is known before deciding to create.
 target_exists_rc=0
-gh_repo_exists "\${TARGET_ORG}/flatpak-repo" || target_exists_rc=$?
+gh_repo_exists "${TARGET_ORG}/flatpak-repo" || target_exists_rc=$?
 case "$target_exists_rc" in
   0)
-    echo "  flatpak-repo exists in \${TARGET_ORG}"
+    echo "  flatpak-repo exists in ${TARGET_ORG}"
     ;;
   1)
-    echo "  Creating \${TARGET_ORG}/flatpak-repo with Git object format sha256..."
-    payload=$(jq -n --arg name "flatpak-repo" --arg desc "Self-hosted Flatpak repository for \${TARGET_ORG}" \
+    echo "  Creating ${TARGET_ORG}/flatpak-repo with Git object format sha256..."
+    payload=$(jq -n --arg name "flatpak-repo" --arg desc "Self-hosted Flatpak repository for ${TARGET_ORG}" \
       '{name:$name,description:$desc,private:false,has_pages:true,auto_init:true,hash_algorithm:"sha256"}')
-    gh_api POST "\${API}/orgs/\${TARGET_ORG}/repos" \
+    gh_api POST "${API}/orgs/${TARGET_ORG}/repos" \
       -H "Content-Type: application/json" -d "$payload" >/dev/null || {
       echo "ERROR: repository creation failed" >&2
       exit 1
     }
-    created_format=$(gh_repo_hash_algorithm "\${TARGET_ORG}/flatpak-repo") || {
+    created_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/flatpak-repo") || {
       echo "ERROR: created repository format could not be verified" >&2
       exit 1
     }
