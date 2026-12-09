@@ -26,6 +26,9 @@ set -uo pipefail
 
 : "${GH_TOKEN:?GH_TOKEN is required}"
 
+# Shared native Git object-format observation helpers.
+source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
+
 UPSTREAM_OWNER="${UPSTREAM_OWNER:-Interested-Deving-1896}"
 OSP_ORG="${OSP_ORG:-OpenOS-Project-OSP}"
 OOC_ORG="${OOC_ORG:-OpenOS-Project-Ecosystem-OOC}"
@@ -397,7 +400,21 @@ mirror_repo() {
     return 1
   fi
 
-  echo "  Pushing → ${dst_org}/${repo}..."
+  local source_format target_format
+  source_format=$(git_repo_object_format "$tmpdir/repo.git") || {
+    echo "  FAIL unknown source Git object format: ${src_org}/${repo}" >&2
+    return 1
+  }
+  target_format=$(gh_repo_hash_algorithm "${dst_org}/${repo}") || {
+    echo "  FAIL unknown destination Git object format: ${dst_org}/${repo}" >&2
+    return 1
+  }
+  if [[ "$source_format" != "$target_format" ]]; then
+    echo "  BLOCK object-format mismatch for ${dst_org}/${repo}: source=${source_format}, target=${target_format}" >&2
+    return 1
+  fi
+
+  echo "  Pushing → ${dst_org}/${repo} (Git object format: ${source_format})..."
   if ! git -C "$tmpdir/repo.git" push --mirror --quiet "$dst_url" 2>&1; then
     # --mirror uses forced refspecs. A protected default branch can reject
     # that refspec even when the actual update is a valid fast-forward, so
