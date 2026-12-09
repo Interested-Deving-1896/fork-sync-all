@@ -67,7 +67,11 @@ def test_architecture_repo_creation_requests_sha256_on_github_com() -> None:
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        return SimpleNamespace(\n            returncode=1 if len(calls) == 1 else 0,\n            stdout="",\n            stderr="HTTP 404: Not Found" if len(calls) == 1 else "",\n        )
+        return SimpleNamespace(
+            returncode=1 if len(calls) == 1 else 0,
+            stdout="",
+            stderr="HTTP 404: Not Found" if len(calls) == 1 else "",
+        )
 
     with patch.object(module.subprocess, "run", side_effect=fake_run), patch.object(
         module.time, "sleep"
