@@ -10,6 +10,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,18 @@ class ContractError(ValueError):
 
 def _positive_id(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _parse_timestamp(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed.astimezone(timezone.utc)
 
 
 def validate_document(document: Any) -> list[str]:
@@ -96,6 +109,8 @@ def validate_document(document: Any) -> list[str]:
             for field in ("source", "reference", "recorded_at"):
                 if not isinstance(provenance.get(field), str) or not provenance.get(field, "").strip():
                     errors.append(f"{p}.provenance.{field} is required")
+            if provenance.get("recorded_at") and _parse_timestamp(provenance["recorded_at"]) is None:
+                errors.append(f"{p}.provenance.recorded_at must be timezone-aware ISO-8601")
         loop = item.get("loop_prevention", {})
         if not isinstance(loop, dict):
             errors.append(f"{p}.loop_prevention must be an object")
@@ -115,8 +130,16 @@ def validate_document(document: Any) -> list[str]:
     if not isinstance(observations, dict):
         errors.append("observations must be an object")
         return errors
-    if not isinstance(observations.get("observed_at"), str) or not observations.get("observed_at", "").strip():
-        errors.append("observations.observed_at is required")
+    if _parse_timestamp(observations.get("observed_at")) is None:
+        errors.append("observations.observed_at must be timezone-aware ISO-8601")
+    policy = observations.get("freshness_policy")
+    if not isinstance(policy, dict):
+        errors.append("observations.freshness_policy must be an object")
+    else:
+        if _parse_timestamp(policy.get("evaluation_time")) is None:
+            errors.append("observations.freshness_policy.evaluation_time must be timezone-aware ISO-8601")
+        if type(policy.get("max_age_seconds")) is not int or policy.get("max_age_seconds", -1) < 0:
+            errors.append("observations.freshness_policy.max_age_seconds must be a non-negative integer")
     reasons = observations.get("incomplete_reasons")
     if not isinstance(reasons, list) or any(not isinstance(x, str) or not x.strip() for x in reasons):
         errors.append("observations.incomplete_reasons must be an array of non-empty strings")
@@ -152,12 +175,14 @@ def validate_document(document: Any) -> list[str]:
                     errors.append(f"{rp}.node_id is required")
                 if type(resource.get("archived")) is not bool:
                     errors.append(f"{rp}.archived must be boolean")
+                if type(resource.get("accessible")) is not bool:
+                    errors.append(f"{rp}.accessible must be boolean")
             else:
                 if not isinstance(resource.get("full_path"), str) or not resource.get("full_path", "").strip():
                     errors.append(f"{rp}.full_path is required")
                 if resource.get("parent_id") is not None and not _positive_id(resource.get("parent_id")):
                     errors.append(f"{rp}.parent_id must be null or a positive integer")
-                for field in ("archived", "marked_for_deletion"):
+                for field in ("archived", "marked_for_deletion", "accessible"):
                     if type(resource.get(field)) is not bool:
                         errors.append(f"{rp}.{field} must be boolean")
     return sorted(set(errors))
@@ -172,6 +197,14 @@ def assess(document: dict[str, Any], direction: str) -> dict[str, Any]:
     obs = document["observations"]
     gh, gl = obs["github"], obs["gitlab"]
     incomplete = sorted(set(obs["incomplete_reasons"]))
+    observed_at = _parse_timestamp(obs["observed_at"])
+    policy = obs["freshness_policy"]
+    evaluation_time = _parse_timestamp(policy["evaluation_time"])
+    age_seconds = (evaluation_time - observed_at).total_seconds()
+    if age_seconds < 0:
+        incomplete.append("observation timestamp is later than evaluation time")
+    elif age_seconds > policy["max_age_seconds"]:
+        incomplete.append("provider observations exceed the configured maximum age")
     if not gh["complete"]:
         incomplete.append("GitHub organization pagination/access is incomplete")
     if not gl["complete"]:
@@ -198,6 +231,9 @@ def assess(document: dict[str, Any], direction: str) -> dict[str, Any]:
         elif group is None:
             status = "group_not_observed"
             reasons.append("mapped GitLab group identity was not present in the complete observation")
+        elif not org["accessible"] or not group["accessible"]:
+            status = "resource_inaccessible"
+            reasons.append("one or both mapped resources were inaccessible during observation")
         elif org["node_id"] != mapping["github_org"]["node_id"]:
             status = "identity_mismatch"
             reasons.append("GitHub GraphQL node ID does not match the pinned mapping identity")
@@ -238,6 +274,11 @@ def assess(document: dict[str, Any], direction: str) -> dict[str, Any]:
         "direction": direction,
         "mapping_revision": document["mapping_revision"],
         "observed_at": obs["observed_at"],
+        "freshness": {
+            "evaluation_time": policy["evaluation_time"],
+            "max_age_seconds": policy["max_age_seconds"],
+            "age_seconds": age_seconds,
+        },
         "status": "incomplete" if incomplete else (
             "blocked" if any(x["status"] not in {"matched_unverified", "metadata_drift", "retired"} for x in results)
             else "review_required" if any(x["status"] == "metadata_drift" for x in results)
