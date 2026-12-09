@@ -12,6 +12,7 @@ evidence is a denial.
 ## Implemented offline contract
 
 - Versioned signed-receipt envelope schema: `schemas/uaapi-route-authorization-signed-decision.schema.json`.
+- Strict deterministic JSON canonicalization rejects NaN and positive/negative infinity before signature verification.
 - Exact request/receipt binding for authority issue, actor, tenant, scope, route,
   method, target, mutation class, credential class, canonical input digest,
   preconditions, expiry, operation ID and opaque decision reference.
