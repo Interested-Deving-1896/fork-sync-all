@@ -56,7 +56,7 @@ class PullRequestWorkflowSecurityTests(unittest.TestCase):
 
     def test_accessibility_gate_is_read_only(self):
         text = read_workflow("a11y-pr-gate.yml")
-        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|checks):\\s*write")
+        self.assertNotRegex(text, r"(?m)^\s*(contents|pull-requests|checks):\s*write")
         self.assertNotIn("actions/github-script", text)
 
     def test_secret_bearing_workflows_do_not_run_on_pull_request(self):
@@ -70,18 +70,18 @@ class PullRequestWorkflowSecurityTests(unittest.TestCase):
         self.assertIn("pull_request:", text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("persist-credentials: true", text)
-        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues):\\s*write")
+        self.assertNotRegex(text, r"(?m)^\s*(contents|pull-requests|issues):\s*write")
 
     def test_xnulinux_pr_tests_are_credential_free(self):
         text = read_workflow("xnulinux-evidence-gate-pr-tests.yml")
         self.assertIn("pull_request:", text)
         self.assertNotIn("secrets.", text)
-        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues):\\s*write")
+        self.assertNotRegex(text, r"(?m)^\s*(contents|pull-requests|issues):\s*write")
 
     def test_checks_workflow_has_no_secret_reference_or_write_permissions(self):
         text = read_workflow("checks.yml")
         self.assertNotIn("secrets.", text)
-        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues|checks):\\s*write")
+        self.assertNotRegex(text, r"(?m)^\s*(contents|pull-requests|issues|checks):\s*write")
 
 
     def test_pr_validation_workflows_use_read_only_permissions(self):
@@ -93,9 +93,9 @@ class PullRequestWorkflowSecurityTests(unittest.TestCase):
         )
         for name in paths:
             text = read_workflow(name)
-            self.assertRegex(text, r"(?m)^permissions:\\s*\\n(?:[ \\t]+[a-z-]+: read\\s*\\n)+",
+            self.assertRegex(text, r"(?m)^permissions:\s*\n(?:[ \t]+[a-z-]+: read\s*\n)+",
                              name)
-            self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues|checks):\\s*write", name)
+            self.assertNotRegex(text, r"(?m)^\s*(contents|pull-requests|issues|checks):\s*write", name)
 
 
 if __name__ == "__main__":
