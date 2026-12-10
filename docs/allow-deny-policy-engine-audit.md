@@ -24,7 +24,7 @@ Mandatory inclusion and exclusion are expressed as specialist control arrays wit
 - Missing, malformed, incomplete, mismatched, or unverifiable selection evidence fails closed.
 - Exceptions are not implemented in this slice. Any future exception must be narrowly scoped, attributable, approved, time-limited, and subordinate to #1011's non-overridable deferrals and platform protections.
 
-The evaluator accepts a separate `verified_selection` input from a trusted read-only inventory/evidence verifier. It requires the evidence item set to match the request exactly, requires `verified_selection.source_revision` to equal the request's `source_revision`, and verifies a canonical digest over the completeness flag, sorted items, exact source revision, and evidence reference. This binds the selection evidence to a revision and evidence record, but the digest is not an authenticity signature: the evaluator does **not** authenticate the evidence source or prove freshness. A trusted verifier must establish those properties before supplying the input; caller-asserted or unverified data must never be treated as trusted selection evidence. Synthetic fixtures are used only in offline tests.
+The evaluator accepts a separate `verified_selection` input from a trusted read-only inventory/evidence verifier. It requires the evidence item set to match the request exactly, requires `verified_selection.source_revision` to equal the request's `source_revision`, and verifies a canonical digest over the completeness flag, sorted items, exact source revision, evidence reference, verification timestamp, and expiry timestamp. The evaluator rejects evidence verified in the future, expired at evaluation time, or with an invalid validity window. The digest binds the selection evidence to a revision, evidence record, and validity window, but it is not an authenticity signature: the evaluator does **not** authenticate the evidence source or prove freshness. A trusted verifier must establish those properties before supplying the input; caller-asserted or unverified data must never be treated as trusted selection evidence. Synthetic fixtures are used only in offline tests.
 
 ## Evaluation semantics
 
@@ -41,6 +41,6 @@ The initial inventory in the parent PR distinguishes template-propagation allowl
 
 ## Validation and limitations
 
-Offline tests cover default deny, deny-overrides-allow, non-overridable trusted deferrals, request binding, mandatory inclusion, mandatory exclusion, exclusion precedence, missing selection evidence, digest mismatch, and duplicate IDs. The schema remains backward-compatible with existing v1 bundles by making the new control arrays optional.
+Offline tests cover default deny, deny-overrides-allow, non-overridable trusted deferrals, request binding, mandatory inclusion, mandatory exclusion, exclusion precedence, missing selection evidence, digest mismatch, stale/future evidence, and duplicate IDs. The schema remains backward-compatible with existing v1 bundles by making the new control arrays optional.
 
 No live policy activation, provider request, dispatch, source write, mirror propagation, credential/settings change, publication, signing, deployment, installation, cancellation, or cleanup is included. Registration, production integration, enforcement wiring, and operational qualification remain pending.
