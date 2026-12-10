@@ -171,11 +171,14 @@ def verify_patch_artifacts(snapshot: dict[str, Any], root: Path) -> list[str]:
     verified: list[str] = []
     for action in report["actions"]:
         relative = _safe_relative_path(action["patch_artifact"], "patch_artifact")
-        path = (root / relative).resolve()
+        candidate = root / relative
+        if candidate.is_symlink():
+            raise ReconstructionError(f"patch artifact is a symlink: {relative}")
+        path = candidate.resolve()
         root_resolved = root.resolve()
         if root_resolved not in path.parents:
             raise ReconstructionError("patch artifact escapes the supplied artifact root")
-        if path.is_symlink() or not path.is_file():
+        if not path.is_file():
             raise ReconstructionError(f"patch artifact is missing or is a symlink: {relative}")
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest != action["patch_sha256"]:
