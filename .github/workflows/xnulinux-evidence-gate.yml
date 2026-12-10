@@ -3,8 +3,6 @@ name: xnulinux Evidence Gate
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       operation_id:
