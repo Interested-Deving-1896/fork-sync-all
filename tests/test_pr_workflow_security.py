@@ -42,7 +42,7 @@ class PullRequestWorkflowSecurityTests(unittest.TestCase):
         self.assertNotIn("pull_request_target:", text)
         self.assertIn("pull_request:", text)
         self.assertNotIn("actions/labeler", text)
-        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues):\\s*write")
+        self.assertNotRegex(text, r"(?m)^\s*(contents|pull-requests|issues):\s*write")
 
     def test_legacy_pr_automation_script_is_disabled(self):
         path = os.path.join(ROOT, "scripts", "pr-automation.sh")
