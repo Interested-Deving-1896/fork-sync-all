@@ -3,9 +3,10 @@
 ## Status
 
 The canonical engine includes an offline deterministic planner, provider-neutral
-batch evidence normalizer, and an opt-in GitHub candidate-PR adapter. The planner
-and evidence normalizer never access credentials or mutate repositories. The
-GitHub adapter defaults to dry-run and requires an explicit `--live` flag.
+batch evidence normalizer, an opt-in GitHub candidate-PR adapter, and a
+read-only PR/check auditor. The planner and evidence normalizer never access
+credentials or mutate repositories. Candidate PR creation requires explicit
+live mode; the auditor only reads GitHub state.
 
 ## Flow
 
@@ -73,11 +74,30 @@ disabled. Existing PRs are returned idempotently. A stale base, unknown
 repository, path outside the allowlist, incomplete patch, untrusted evidence,
 or API error fails closed.
 
-The adapter does not merge, update existing branches, delete files, poll target
-checks, approve reviews, or reuse build artifacts. It currently supports
-add/modify text files only. Rollback is by closing the candidate PR and deleting
-its unmerged branch through normal repository governance; the adapter never
-rewrites protected history.
+The adapter does not merge, update existing branches, delete files, approve
+reviews, or reuse build artifacts. It currently supports add/modify text files
+only. Rollback is by closing the candidate PR and deleting its unmerged branch
+through normal repository governance; the adapter never rewrites protected
+history.
+
+## Read-only PR/check auditor
+
+The auditor fetches a PR, then retrieves check runs and legacy commit statuses
+for the PR's exact current head SHA. It emits a JSON record with a SHA-256
+digest, records pending/failing/stale/missing evidence distinctly, and never
+merges or changes GitHub state.
+
+```sh
+GH_TOKEN=... python3 scripts/shared_overlay_github_audit.py \
+  --repo Interested-Deving-1896/fork-sync-all --pr 1487 \
+  --output shared-overlay-audit.json
+```
+
+Outcomes `success_review_required` and
+`complete_with_skips_review_required` still require human review. A skipped
+or neutral check is never silently treated as proof that all required gates
+passed. The output file is a local audit artifact; durable repository-side
+retention/signing is not yet implemented.
 
 ## Safety
 
@@ -93,7 +113,8 @@ candidate commits on new deterministic branches and review-required PRs.
 ```sh
 python3 -m pytest -q tests/test_shared_overlay_engine.py \
   tests/test_shared_overlay_evidence.py \
-  tests/test_shared_overlay_github_adapter.py
+  tests/test_shared_overlay_github_adapter.py \
+  tests/test_shared_overlay_github_audit.py
 python3 -m json.tool schema/shared-overlay-policy.schema.json > /dev/null
 python3 -m json.tool config/shared-overlay-github-targets.example.json > /dev/null
 ```
