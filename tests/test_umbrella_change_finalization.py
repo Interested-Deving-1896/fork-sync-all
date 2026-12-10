@@ -72,7 +72,7 @@ class UmbrellaPlanTests(unittest.TestCase):
         data = snapshot()
         data["target_incorporation"] = {
             "verified": True, "target_provider": "github", "target_repository": "org/repo",
-            "target_ref": "refs/heads/main", "target_sha": "a" * 40,
+            "target_ref": "refs/heads/main", "target_base_sha": "a" * 40, "target_sha": "e" * 40,
             "included_change_ids": ["pr-1"], "evidence_ref": "evidence:target-readback"
         }
         result = planner.build_plan(data)
@@ -83,7 +83,7 @@ class UmbrellaPlanTests(unittest.TestCase):
         data = snapshot()
         data["target_incorporation"] = {
             "verified": True, "target_provider": "github", "target_repository": "org/repo",
-            "target_ref": "refs/heads/main", "target_sha": "d" * 40,
+            "target_ref": "refs/heads/main", "target_base_sha": "a" * 40, "target_sha": "d" * 40,
             "included_change_ids": ["pr-1"], "evidence_ref": "evidence:stale"
         }
         result = planner.build_plan(data)
@@ -134,6 +134,25 @@ class UmbrellaPlanTests(unittest.TestCase):
         result = planner.build_plan(snapshot())
         self.assertEqual(result["mode"], "offline_read_only_plan")
         self.assertIs(result["writes_performed"], False)
+
+    def test_dependency_order_is_topological(self):
+        data = snapshot()
+        data["relationships"].append({
+            "from_id": "pr-1", "to_id": "commit-1", "type": "depends_on",
+            "verified": True, "evidence_ref": "evidence:dependency"
+        })
+        result = planner.build_plan(data)
+        self.assertLess(result["dependency_order"].index("commit-1"), result["dependency_order"].index("pr-1"))
+
+    def test_dependency_cycle_blocks_plan(self):
+        data = snapshot()
+        data["relationships"].extend([
+            {"from_id": "pr-1", "to_id": "commit-1", "type": "depends_on", "verified": True, "evidence_ref": "evidence:a"},
+            {"from_id": "commit-1", "to_id": "pr-1", "type": "depends_on", "verified": True, "evidence_ref": "evidence:b"}
+        ])
+        result = planner.build_plan(data)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("dependency_cycle", result["blockers"])
 
 
 if __name__ == "__main__":
