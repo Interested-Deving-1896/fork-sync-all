@@ -28,7 +28,7 @@ def test_success_is_review_required_and_bound_to_head():
 def test_pending_and_failed_checks_are_not_success():
     pending = A.build_audit("owner/repo", 12, pr(),
         {"check_runs": [{"name": "unit", "status": "in_progress", "conclusion": None, "head_sha": SHA}]},
-        {"statuses": {"statuses": []}}, "now")
+        {"statuses": []}, "now")
     assert pending["outcome"] == "pending"
     failed = A.build_audit("owner/repo", 12, pr(),
         {"check_runs": [{"name": "unit", "status": "completed", "conclusion": "failure", "head_sha": SHA}]},
