@@ -128,7 +128,7 @@ def _github(payload: Mapping[str, Any], delivery_id: str) -> PullRequestEvent:
     )
 
 
-def _gitlab(payload: Mapping[str, Any], delivery_id: str) -> PullRequestEvent:
+def _gitlab(payload: Mapping[str, Any], delivery_id: str, target_sha_override: str | None) -> PullRequestEvent:
     attrs = payload.get("object_attributes")
     project = payload.get("project")
     source = payload.get("source")
@@ -173,15 +173,21 @@ def _gitlab(payload: Mapping[str, Any], delivery_id: str) -> PullRequestEvent:
     )
 
 
-def normalize_event(provider: str, payload: Mapping[str, Any], delivery_id: str) -> PullRequestEvent:
+def normalize_event(
+    provider: str, payload: Mapping[str, Any], delivery_id: str,
+    *, target_sha: str | None = None,
+) -> PullRequestEvent:
     """Normalize a GitHub PR or GitLab MR webhook without performing I/O."""
     if not isinstance(payload, Mapping):
         raise EventValidationError("payload must be an object")
     provider = _required_text(provider, "provider").lower()
     if provider == "github":
-        return _github(payload, delivery_id)
+        event = _github(payload, delivery_id)
+        if target_sha is not None and _required_sha(target_sha, "target_sha") != event.target_sha:
+            raise EventValidationError("supplied target_sha does not match GitHub event base SHA")
+        return event
     if provider == "gitlab":
-        return _gitlab(payload, delivery_id)
+        return _gitlab(payload, delivery_id, target_sha)
     raise EventValidationError(f"unsupported provider: {provider}")
 
 
