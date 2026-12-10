@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from enum import Enum
 import hashlib
 import json
+import re
 from typing import Optional
 
 from engine import PollPolicy, PollState, next_delay_seconds
@@ -49,8 +50,8 @@ def _aware_utc(value: datetime, field: str) -> datetime:
 
 def observation_idempotency_key(target_id: str, observed_at: datetime, digest: str) -> str:
     """Stable identity for one normalized observation; contains no payload/secrets."""
-    if not target_id or not digest:
-        raise ValueError("target_id and digest are required")
+    if not target_id or not isinstance(digest, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
+        raise ValueError("target_id and a 64-character SHA-256 digest are required")
     stamp = _aware_utc(observed_at, "observed_at").isoformat()
     material = json.dumps([target_id, stamp, digest], separators=(",", ":"))
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
