@@ -76,4 +76,4 @@ def test_documentation_declares_canonical_owners_and_execution_boundary() -> Non
     for reference in ("#1168", "#1175", "#1136", "#1011", "#1237", "#962", "#1324"):
         assert reference in document
     assert "must not execute skill instructions" in document
-    assert "not a dispatch request or authorization grant" in document
+    assert "never a dispatch request or authorization grant" in document
