@@ -93,6 +93,39 @@ class PullRequestEngineTests(unittest.TestCase):
             "allow": True, "operation": "merge"
         }))
 
+
+    def test_normalizes_gitlab_merge_request_with_trusted_target_sha(self):
+        payload = {
+            "object_attributes": {
+                "iid": 8, "state": "opened", "action": "open", "draft": False,
+                "source_branch": "topic", "target_branch": "main",
+                "last_commit": {"id": SHA_A},
+            },
+            "project": {"path_with_namespace": "acme/project"},
+            "source": {"path_with_namespace": "fork/project"},
+            "target": {"path_with_namespace": "acme/project"},
+            "user": {"username": "contributor"},
+        }
+        event = normalize_event("gitlab", payload, "hook-1", target_sha=SHA_B)
+        self.assertTrue(event.is_fork)
+        self.assertEqual(event.source_sha, SHA_A)
+        self.assertEqual(event.target_sha, SHA_B)
+
+    def test_gitlab_event_without_target_sha_fails_closed(self):
+        payload = {
+            "object_attributes": {
+                "iid": 8, "state": "opened", "action": "open", "draft": False,
+                "source_branch": "topic", "target_branch": "main",
+                "last_commit": {"id": SHA_A},
+            },
+            "project": {"path_with_namespace": "acme/project"},
+            "source": {"path_with_namespace": "fork/project"},
+            "target": {"path_with_namespace": "acme/project"},
+            "user": {"username": "contributor"},
+        }
+        with self.assertRaises(EventValidationError):
+            normalize_event("gitlab", payload, "hook-1")
+
     def test_rejects_unknown_provider(self):
         with self.assertRaises(EventValidationError):
             normalize_event("gitea", github_payload(), "delivery-1")
