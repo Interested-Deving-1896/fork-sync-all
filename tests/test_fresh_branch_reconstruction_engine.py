@@ -106,6 +106,11 @@ def test_unknown_target_protection_and_cross_repo_target_block():
     assert MODULE.build_plan(value)["status"] == "blocked"
 
 
+def test_protected_target_base_is_allowed_when_its_state_is_known():
+    value = snapshot()
+    value["target_base"]["protected"] = True
+    assert MODULE.build_plan(value)["status"] == "planned"
+
 def test_duplicate_commit_is_rejected():
     value = snapshot()
     first = value["source"]["commits"][0]
