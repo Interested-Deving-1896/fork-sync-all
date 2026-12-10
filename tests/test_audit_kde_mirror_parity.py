@@ -62,3 +62,20 @@ def test_peeled_tag_refs_are_not_part_of_comparison(monkeypatch):
     assert AUDIT.remote_refs("https://invent.kde.org/example/repo.git") == {
         "refs/heads/main": "abc", "refs/tags/v1": "def"
     }
+
+def test_gitlab_group_project_enumeration_follows_pagination(monkeypatch):
+    calls = []
+
+    def fake_request(url):
+        calls.append(url)
+        if "page=1" in url:
+            return [{"id": 1}], {"X-Next-Page": "2"}
+        return [{"id": 2}], {"X-Next-Page": ""}
+
+    monkeypatch.setattr(AUDIT, "request_json", fake_request)
+    projects = AUDIT.fetch_group_projects("123", include_subgroups=True, include_archived=False)
+    assert [project["id"] for project in projects] == [1, 2]
+    assert len(calls) == 2
+    assert "include_subgroups=true" in calls[0]
+    assert "archived=false" in calls[0]
+    assert "page=2" in calls[1]
