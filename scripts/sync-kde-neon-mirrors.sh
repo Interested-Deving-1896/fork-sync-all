@@ -7,7 +7,6 @@
 
 set -euo pipefail
 
-GITLAB_API="https://gitlab.com/api/v4"
 NEON_GROUP_ID="130739746"  # openos-project/kde-ecosystem-deving/neon-deving
 KDE_BASE="https://invent.kde.org"
 DRY_RUN="${DRY_RUN:-false}"
@@ -62,7 +61,46 @@ SYNCED=0
 FAILED=0
 SKIPPED=0
 
-while IFS=$'\t' read -r pid name gl_url; do
+ # shellcheck disable=SC2034
+while IFS=
+  [ -z "${pid:-}" ] && continue
+  kde_url="${KDE_BASE}/${name}.git"
+  gl_auth_url="${gl_url/https:\/\//https://oauth2:${GITLAB_TOKEN}@}"
+
+  info "Inspecting ${name} ← ${kde_url} ..."
+  work_dir=$(mktemp -d)
+
+  # Shallow clone (--depth=50) and explicit tag fetch retain the existing
+  # bounded-history mirror behavior.
+  if git clone --bare --depth=50 --no-tags \
+        --config remote.origin.fetch='+refs/heads/*:refs/heads/*' \
+        "${kde_url}" "${work_dir}" 2>&1 | tail -1; then
+    git -C "${work_dir}" fetch --depth=1 --tags origin 2>/dev/null || true
+    if [[ "${DRY_RUN,,}" == "true" ]]; then
+      ref_count=$(git -C "${work_dir}" for-each-ref --format='%(refname)' refs/heads refs/tags | wc -l)
+      info "  DRY RUN: would push ${name} to GitLab (${ref_count} branch/tag refs); no push performed"
+      SKIPPED=$((SKIPPED + 1))
+    elif git -C "${work_dir}" push "${gl_auth_url}" \
+        "+refs/heads/*:refs/heads/*" \
+        "+refs/tags/*:refs/tags/*" 2>&1 | tail -3; then
+      info "  ✅ ${name} synced"
+      SYNCED=$((SYNCED + 1))
+    else
+      warn "  ❌ ${name} push to GitLab failed"
+      FAILED=$((FAILED + 1))
+    fi
+  else
+    warn "  ❌ ${name} clone from invent.kde.org failed"
+    FAILED=$((FAILED + 1))
+  fi
+
+  rm -rf "${work_dir}"
+done <<< "$projects"
+
+echo ""
+info "Done — synced=${SYNCED} | failed=${FAILED} | skipped=${SKIPPED}"
+[ "${FAILED}" -eq 0 ] || exit 1
+\t' read -r pid name gl_url; do
   [ -z "${pid:-}" ] && continue
   kde_url="${KDE_BASE}/${name}.git"
   gl_auth_url="${gl_url/https:\/\//https://oauth2:${GITLAB_TOKEN}@}"
