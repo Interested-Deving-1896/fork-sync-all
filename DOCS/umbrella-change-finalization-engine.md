@@ -62,7 +62,7 @@ The planner emits `writes_performed: false` in every result. It is not a provide
 A linked issue remains open by default. A closure proposal is emitted only if:
 - the issue is connected by a verified explicit `closes_issue` relationship;
 - non-empty completion criteria are supplied; and
-- an independent target-incorporation evidence object matches the exact target provider, repository, ref and SHA and names every selected change record.
+- an independent target-incorporation evidence object matches the exact target provider, repository, ref, expected pre-change base SHA and resulting target SHA, and names every selected change record. The verified relationship graph is also checked for dependency cycles; dependency order is emitted explicitly.
 
 Even then, the output is only `propose_close_after_separate_authorization`. Actual closure requires a separate exact-scope #1011 decision and the #1194 specialist writer.
 
