@@ -26,13 +26,13 @@ The existing Source-Level Baseline implementation is the first offline adapter/s
 
 ## Initial source-level observation contract
 
-The initial implementation operates on a local Git working copy without network access or credential lookup. It enumerates paths recorded in the Git index, records the checked-out commit, hashes regular-file bytes and symlink targets, and records submodule gitlink commit IDs without claiming to inventory submodule contents.
+The initial implementation operates on a local Git working copy without network access or credential lookup. It enumerates paths recorded in the exact `HEAD` commit tree, reads regular-file blobs and symlink targets from immutable Git objects, and records the checked-out commit, and records submodule gitlink commit IDs without claiming to inventory submodule contents.
 
-The builder also detects tracked worktree/index divergence from `HEAD`. Such an observation may still be emitted for diagnosis, but it is marked incomplete and cannot be treated as a clean commit-pinned baseline. The inventory remains limited to tracked/index paths; untracked and ignored files are outside this milestone.
+The builder also detects tracked worktree/index divergence from `HEAD`. Such an observation may still be emitted for diagnosis, but it is marked incomplete and cannot be treated as a clean commit-pinned baseline. Content digests always describe the immutable `HEAD` tree, never staged or modified working-tree bytes. The inventory remains limited to paths in that commit tree; untracked and ignored files are outside this milestone.
 
 Sensitive-path patterns are exclusions, not comprehensive secret detection. Sensitive contents are not emitted or hashed; their paths are classified as excluded and make the observation incomplete. Sensitive material can exist in paths that do not match the heuristic. Consumers must scope source worktrees appropriately and must not infer that unexcluded files are secret-free.
 
-The builder reports incomplete when it cannot inspect a tracked path, encounters unresolved index stages or unsupported file types, detects tracked worktree/index divergence, sees an unmaterialized Git LFS pointer, or deliberately excludes sensitive-path content. Submodules are represented by their pinned gitlink object ID; nested source must be baselined separately.
+The builder reports incomplete when it cannot inspect a tracked path, encounters unsupported Git tree object types, detects tracked worktree/index divergence, sees an unmaterialized Git LFS pointer, or deliberately excludes sensitive-path content. Submodules are represented by their pinned gitlink object ID; nested source must be baselined separately.
 
 ## Manifest and comparison
 
