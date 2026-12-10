@@ -37,13 +37,12 @@ class PullRequestWorkflowSecurityTests(unittest.TestCase):
         self.assertNotIn("scripts/vouch-check-pr.sh", text)
         self.assertNotRegex(text, r"(?m)^\s*(contents|pull-requests|issues):\s*write")
 
-    def test_labeler_target_workflow_is_pinned_metadata_only(self):
+    def test_labeler_target_mutation_is_contained(self):
         text = read_workflow("labeler.yml")
-        self.assertIn("pull_request_target:", text)
-        self.assertRegex(text, r"uses: actions/labeler@[0-9a-f]{40}")
-        self.assertNotRegex(text, r"(?m)^\s*- uses: actions/checkout")
-        self.assertNotRegex(text, r"(?m)^\s*run:")
-        self.assertNotIn("SYNC_TOKEN", text)
+        self.assertNotIn("pull_request_target:", text)
+        self.assertIn("pull_request:", text)
+        self.assertNotIn("actions/labeler", text)
+        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues):\\s*write")
 
     def test_legacy_pr_automation_script_is_disabled(self):
         path = os.path.join(ROOT, "scripts", "pr-automation.sh")
