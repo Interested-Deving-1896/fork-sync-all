@@ -1,43 +1,46 @@
-# Allow & Deny Policy Engine — initial audit and implementation boundary
+# Allow & Deny Policy Engine — implementation boundary and specialist capabilities
 
 Issue: [#1254](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1254)  
-Related engineering-assurance capabilities: [#1272](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1272)  
 Architecture owner: Global Authorization Gate [#1011](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1011)  
-Audit baseline: canonical main at fb611ec028ed664a6a572b0b31ade530ad3a22d8 (2026-11-30)
+Canonical engine registry: [#1168](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1168)
 
-## Ownership and semantic inventory (observed sources)
+## Ownership
 
-| Source | Owner / consumer | Actual meaning | Migration rule |
-|---|---|---|---|
-| scripts/validate-workflows.sh (blob 9c22d13c6bb0dc7f072e172100ba3f2f8c450745) | Template propagation validator | Static allowlist of workflow files eligible for template propagation; not execution permission | Keep validator-owned until parity tests prove equivalent propagation behavior; never reinterpret as dispatch allowlist |
-| config/ota-blocklist.yml (blob 21606836b0a46f10b98a53cd458d48b7819987e6) | OTA delivery/discovery | Default exclusions by org/namespace/profile; explicit mirror_chain_opt_in: true is an intentional override | Preserve OTA semantics and opt-in behavior; not a mandatory global security deny |
-| config/ota-registry.yml (blob bb6e62f4da7510b82f55db8355c57307b16da2f9) | OTA registration/discovery | Domain-owned registered/opted-in delivery targets; supports disabled entries | OTA remains source of truth; policy consumes typed eligibility facts, does not clone registry |
-| config/live-chain-manifest.json (blob 1db1e933f37ad27dfda05f5b4d88269b49a4092a) | Mirror-chain and README policy | Canonical source/mirror namespaces and per-project README managed/exception metadata | Chain/README owners retain authority; no generic allowlist migration |
-| FSA API codebase/sync.sh | Codebase sync adapter | Source inspection found a force=true path selecting critical-deploy-gitlab.yml; issue #1011 records a dry-run bypass concern | Treat as a high-priority writer-boundary finding; this PR does not alter the live adapter |
-| Workflow Dispatch Engine #1136 | Dispatch catalog/provider adapters | Must distinguish discovery from execution and validate provider/workflow/ref/inputs/policy | Gate dispatch through #1011; do not duplicate its registry or dispatch lifecycle |
-| Platform Connector Engine #1149 | Provider adapters and shared transport | Host allowlists belong in shared transport; capability support must be explicit | Consume provider/host trust facts from connector owner; no parallel host registry |
+The Allow & Deny Policy Engine is a deterministic, side-effect-free policy capability consumed by #1011. It is not an authorization authority. #1011 alone decides whether a protected operation is authorized. #1326 and #1352 retain enforcement, writer-boundary coverage, and independent verification ownership.
 
-This is a focused, revision-pinned initial inventory, not a claim that every repository consumer or writer has been found. Search coverage and source graph remain incomplete.
+Domain registries remain authoritative for their own facts (for example OTA opt-in, template propagation, mirror membership, and provider-host trust). The policy evaluator consumes typed facts; it does not clone those registries.
 
-## Decision model
+## Mandatory Inclusion/Exclusion specialist capability
 
-The evaluator uses two authorization effects: allow and deny. REQUIRE becomes obligations; CONSTRAIN becomes explicit constraints; OBSERVE becomes an observe_only attribute restricted to an explicit read-only action set.
+**Proposed stable capability ID:** `agnostic-mandatory-inclusion-exclusion`  
+**Lifecycle:** implementation proposal; not registered or operational pending the accepted #1168 manifest contract and exact-revision evidence.
 
-A policy match is reported as eligible; it is not automatically final authorization. The evaluator sets allowed=false when obligations or constraints remain unverified, or when an observe-only rule matches a non-read action. The Global Authorization Gate must independently verify requirements and remains the sole authority.
+Mandatory inclusion and exclusion are expressed as specialist control arrays within the existing versioned policy bundle:
 
-Mandatory global deferrals are passed as a separate trusted control-plane input. They are not accepted from the user-editable policy bundle; a bundle containing that field is rejected.
+- `mandatory_inclusions`: exact item identities that must be present when their request scope matches.
+- `mandatory_exclusions`: exact item identities that must be absent when their request scope matches.
+- Both use exact-match scope selectors; wildcard expansion and implicit inheritance are not supported.
+- A matching exclusion overrides a matching inclusion and every ordinary allow. A conflict is a denial, not a precedence ambiguity.
+- Missing, malformed, incomplete, mismatched, or unverifiable selection evidence fails closed.
+- Exceptions are not implemented in this slice. Any future exception must be narrowly scoped, attributable, approved, time-limited, and subordinate to #1011's non-overridable deferrals and platform protections.
 
-## Implemented offline contract (this PR)
+The evaluator accepts a separate `verified_selection` input from a trusted read-only inventory/evidence verifier. It requires the evidence item set to match the request exactly, requires `verified_selection.source_revision` to equal the request's `source_revision`, and verifies a canonical digest over the completeness flag, sorted items, exact source revision, evidence reference, verification timestamp, and expiry timestamp. The evaluator rejects evidence verified in the future, expired at evaluation time, or with an invalid validity window. The digest binds the selection evidence to a revision, evidence record, and validity window, but it is not an authenticity signature: the evaluator does **not** authenticate the evidence source or prove freshness. A trusted verifier must establish those properties before supplying the input; caller-asserted or unverified data must never be treated as trusted selection evidence. Synthetic fixtures are used only in offline tests.
 
-- Versioned policy-bundle JSON Schema with exact scalar selectors only.
-- Pure Python evaluator with stable policy digest, exact-match selectors, deny-overrides-allow, default deny, expiry, immutable request binding, and explainable reason codes.
-- Trusted mandatory deferrals are separate evaluator input and cannot be overridden by policy rules.
-- eligible is distinct from allowed; unmet obligations/constraints and observe-only writes cannot produce final authorization.
-- Defensive checks for malformed rules, duplicate IDs, invalid effects, timestamps, and metadata.
-- Adversarial unit tests for positive and negative behavior.
+## Evaluation semantics
 
-Selectors are deliberately exact-match only. Exceptions, provider capability inference, registry migration, and production integration are not implemented.
+- Explicit deny overrides allow; default is deny.
+- Mandatory global deferrals are trusted control-plane input, never user-editable policy-bundle data.
+- Mandatory inclusions/exclusions are obligations, not permissions. They cannot create an allow rule.
+- A policy match is eligibility, not authorization. Unmet obligations, constraints, mandatory requirements, or evidence checks keep the result denied.
+- Exact request binding includes action, plan digest, and operation ID. A changed plan or target requires a fresh evaluation.
+- Policy digests and matched control IDs are returned for auditability; no credentials or secret values are accepted or emitted.
 
-## Deliberate non-goals
+## Existing inventory and migration boundary
 
-No production activation, #1011 integration, dispatch, repository writes, mirror propagation, OTA delivery, credential or settings changes, publication, signing, deployment, installation, cancellation, or cleanup. The evaluator is an offline policy primitive pending schema-validation CI, broader adversarial review, and integration at every dispatch and writer boundary.
+The initial inventory in the parent PR distinguishes template-propagation allowlists, OTA blocklists/registries, mirror-chain manifests, dispatch catalogs, and provider-host trust. Their owners retain domain semantics. This implementation does not migrate or rewrite those sources and does not wire production dispatch or writer paths.
+
+## Validation and limitations
+
+Offline tests cover default deny, deny-overrides-allow, non-overridable trusted deferrals, request binding, mandatory inclusion, mandatory exclusion, exclusion precedence, missing selection evidence, digest mismatch, stale/future evidence, and duplicate IDs. The schema remains backward-compatible with existing v1 bundles by making the new control arrays optional.
+
+No live policy activation, provider request, dispatch, source write, mirror propagation, credential/settings change, publication, signing, deployment, installation, cancellation, or cleanup is included. Registration, production integration, enforcement wiring, and operational qualification remain pending.
