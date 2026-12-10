@@ -52,15 +52,20 @@ def test_cleanup_runs_only_after_successful_rotation_job():
     ) == (False, "post-rotation")
 
 
-def test_rotation_value_is_masked_before_third_party_actions():
-    mask = ROTATE_WORKFLOW.index("- name: Mask rotation value")
+def test_rotation_candidate_is_staged_and_masked_before_third_party_actions():
+    staged = ROTATE_WORKFLOW.index("- name: Require staged candidate secret")
     harden = ROTATE_WORKFLOW.index("- name: Harden runner")
     checkout = ROTATE_WORKFLOW.index("- name: Checkout")
-    assert mask < harden < checkout
-    assert "::add-mask::${value_line}" in ROTATE_WORKFLOW
-    assert 'pop("token_value", None)' in ROTATE_WORKFLOW
-    assert "toJSON(inputs)" not in ROTATE_WORKFLOW
+    update = ROTATE_WORKFLOW.index("- name: Update secret and validate")
+    cleanup = ROTATE_WORKFLOW.index("- name: Delete one-shot candidate secret")
 
+    assert staged < harden < checkout < update < cleanup
+    assert "TOKEN_VALUE: ${{ secrets.TOKEN_ROTATION_CANDIDATE }}" in ROTATE_WORKFLOW
+    assert "environment: token-rotation" in ROTATE_WORKFLOW
+    assert "token_value:" not in ROTATE_WORKFLOW
+    assert "inputs.token_value" not in ROTATE_WORKFLOW
+    assert "toJSON(inputs)" not in ROTATE_WORKFLOW
+    assert "gh secret delete TOKEN_ROTATION_CANDIDATE" in ROTATE_WORKFLOW
 
 def test_rotation_failures_are_visible_and_expiry_commit_is_pushed():
     assert "Failed to update ${SECRET_NAME} in ${REPO}" in ROTATE_SCRIPT
