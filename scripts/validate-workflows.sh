@@ -55,7 +55,7 @@ ALLOWED_WORKFLOWS=(
   "mirror-orgs-full.yml"        # daily full mirror sweep across all orgs
   "mirror-orgs-watchdog.yml"    # retries failed mirror runs
   "mirror-releases.yml"         # mirrors GitHub Releases across orgs
-  "mirror-artifacts.yml"        # mirrors workflow artifacts across orgs
+  "mirror-artifacts.yml"         # mirrors workflow artifacts across orgs
   "trigger-artifact-mirror.yml" # manual trigger for artifact mirror
 
   # ── Fork / import management ──────────────────────────────────────────────
@@ -121,6 +121,7 @@ ALLOWED_WORKFLOWS=(
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
   "agent-budget-governor.yml"
+  "agnostic-polling-tests.yml" # focused, read-only polling policy and contract tests
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
