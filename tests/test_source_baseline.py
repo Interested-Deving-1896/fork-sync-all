@@ -170,7 +170,7 @@ def test_baseline_hashes_head_objects_not_mutable_worktree_or_index(tmp_path):
     git(root, "add", "tracked.txt")
     manifest = baseline.build_baseline(root)
     entry = next(item for item in manifest["entries"] if item["path"] == "tracked.txt")
-    assert entry["sha256"] == baseline.sha256(b"first\\n")
+    assert entry["sha256"] == baseline.sha256(b"first\n")
     assert manifest["repository"]["commit_sha"] == before["repository"]["commit_sha"]
     assert manifest["source_scope"] == "git_head_tree_objects"
     assert manifest["complete"] is False
