@@ -6,16 +6,20 @@ on:
     paths:
       - 'fsa-api/server/fsa-start.sh'
       - 'fsa-api/server/host-guard.sh'
+      - 'fsa-api/uaa/server/start.sh'
       - 'fsa-api/README.md'
       - 'fsa-api/tests/test-server-containment.sh'
+      - 'fsa-api/tests/test-shell2http-args.sh'
       - '.github/workflows/fsa-api-containment.yml'
   push:
     branches: [main]
     paths:
       - 'fsa-api/server/fsa-start.sh'
       - 'fsa-api/server/host-guard.sh'
+      - 'fsa-api/uaa/server/start.sh'
       - 'fsa-api/README.md'
       - 'fsa-api/tests/test-server-containment.sh'
+      - 'fsa-api/tests/test-shell2http-args.sh'
       - '.github/workflows/fsa-api-containment.yml'
 
 permissions:
@@ -23,7 +27,7 @@ permissions:
 
 jobs:
   containment:
-    name: FSA API loopback containment
+    name: FSA API loopback containment and backend argv
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
@@ -33,7 +37,11 @@ jobs:
         run: |
           bash -n fsa-api/server/fsa-start.sh
           bash -n fsa-api/server/host-guard.sh
+          bash -n fsa-api/uaa/server/start.sh
           bash -n fsa-api/tests/test-server-containment.sh
-          shellcheck -S warning fsa-api/server/fsa-start.sh fsa-api/server/host-guard.sh fsa-api/tests/test-server-containment.sh
+          bash -n fsa-api/tests/test-shell2http-args.sh
+          shellcheck -S warning fsa-api/server/fsa-start.sh fsa-api/server/host-guard.sh fsa-api/uaa/server/start.sh fsa-api/tests/test-server-containment.sh fsa-api/tests/test-shell2http-args.sh
       - name: Test bind restrictions
         run: bash fsa-api/tests/test-server-containment.sh
+      - name: Test shell2http argument wiring
+        run: bash fsa-api/tests/test-shell2http-args.sh
