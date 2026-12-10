@@ -3,7 +3,7 @@
   "$id": "https://fork-sync-all.example/schema/source-baseline.schema.json",
   "title": "FSA Agnostic Baseline Manifest — Source-Level Observation",
   "$comment": "Initial source-level implementation slice of the proposed agnostic-baseline capability; canonical engine registration remains pending under FSA #1168.",
-  "description": "Read-only, versioned observation of tracked paths in a local Git working copy. The manifest_digest is SHA-256 over canonical JSON with manifest_digest omitted.",
+  "description": "Read-only, versioned observation of paths in the exact HEAD commit tree. Blob bytes are read from immutable Git objects; the manifest_digest is SHA-256 over canonical JSON with manifest_digest omitted.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -33,7 +33,7 @@
       }
     },
     "source_scope": {
-      "const": "git_index_paths_worktree_content"
+      "const": "git_head_tree_objects"
     },
     "complete": {
       "type": "boolean"
