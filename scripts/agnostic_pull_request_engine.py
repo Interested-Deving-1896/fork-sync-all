@@ -163,7 +163,7 @@ def _gitlab(payload: Mapping[str, Any], delivery_id: str, target_sha_override: s
         source_ref=_required_text(attrs.get("source_branch"), "source_branch"),
         target_ref=_required_text(attrs.get("target_branch"), "target_branch"),
         source_sha=_required_sha(attrs.get("last_commit", {}).get("id") if isinstance(attrs.get("last_commit"), Mapping) else None, "last_commit.id"),
-        target_sha=_required_sha(attrs.get("target_project_id_sha") or attrs.get("target_sha"), "target_sha"),
+        target_sha=_required_sha(target_sha_override or attrs.get("target_sha"), "target_sha"),
         actor=actor,
         is_fork=source_path.lower() != target_path.lower(),
         is_draft=draft,
