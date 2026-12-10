@@ -323,7 +323,7 @@ def test_json_schema_declares_typed_engine_dependencies_and_interfaces():
     assert properties["dependencies"]["items"]["properties"]["kind"]["enum"] == ["engine", "capability"]
     assert properties["supported_interfaces"]["items"]["type"] == "string"
     assert properties["supported_interfaces"]["items"]["minLength"] == 1
-    assert "\\S" in properties["supported_interfaces"]["items"]["pattern"]
+    assert properties["supported_interfaces"]["items"]["pattern"] == schema["$defs"]["base"]["properties"]["owner"]["pattern"]
 
 
 def test_whitespace_only_supported_interfaces_are_rejected_by_validator_and_schema():
@@ -335,6 +335,8 @@ def test_whitespace_only_supported_interfaces_are_rejected_by_validator_and_sche
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
     validator = jsonschema.Draft202012Validator(schema)
     assert list(validator.iter_errors(invalid))
+    valid = manifest(engine(provides=[], supported_interfaces=["python-api:v1", "cli:v1"]))
+    assert not list(validator.iter_errors(valid))
 
 
 def test_appwrite_candidate_remains_pending_and_read_only_until_integrated():
