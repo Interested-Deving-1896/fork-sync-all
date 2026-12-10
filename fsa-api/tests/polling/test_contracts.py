@@ -11,7 +11,7 @@ from engine import PollPolicy
 
 class PollingContractTests(unittest.TestCase):
     def test_contract_schema_ids_are_versioned_and_read_only(self):
-        root = Path(__file__).resolve().parents[2].parent / "schemas"
+        root = Path(__file__).resolve().parents[2] / "schemas"
         observation = json.loads((root / "polling-observation-v1.schema.json").read_text())
         checkpoint = json.loads((root / "polling-checkpoint-v1.schema.json").read_text())
         self.assertEqual(observation["properties"]["schema"]["const"], "agnostic-polling-observation/v1")
