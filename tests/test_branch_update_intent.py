@@ -67,3 +67,10 @@ def test_unexpected_fields_and_missing_evidence_are_rejected():
     try: MODULE.validate_intent(value)
     except MODULE.IntentError: pass
     else: raise AssertionError("unknown permission-bearing fields must be rejected")
+
+def test_source_and_target_refs_must_be_distinct():
+    value=intent()
+    value["target_ref"]=value["source_ref"]
+    try: MODULE.validate_intent(value)
+    except MODULE.IntentError as exc: assert "distinct" in str(exc)
+    else: raise AssertionError("same source and target ref must be rejected")
