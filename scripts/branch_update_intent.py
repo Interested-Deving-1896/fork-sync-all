@@ -39,6 +39,8 @@ def validate_intent(intent: object) -> dict:
         raise IntentError("provider is unsupported")
     if not re.fullmatch(r"[^/\\s]+/[^/\\s]+", intent["repository"]):
         raise IntentError("repository must be owner/name")
+    if intent["source_ref"] == intent["target_ref"]:
+        raise IntentError("source and target refs must be distinct")
     for key in ("source_ref", "target_ref"):
         if not intent[key].startswith("refs/heads/") or intent[key] == "refs/heads/":
             raise IntentError(f"{key} must be a fully qualified branch ref")
