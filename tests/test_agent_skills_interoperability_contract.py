@@ -54,6 +54,13 @@ def test_compatibility_states_preserve_unknown_and_unsupported() -> None:
     assert "evidence" in report["properties"]
 
 
+def test_agent_profile_declares_negotiable_capabilities_and_tool_semantics() -> None:
+    profile = load_schema()["$defs"]["agentProfile"]
+
+    assert "supported_capabilities" in profile["properties"]
+    assert "tool_call_semantics" in profile["properties"]
+
+
 def test_invocation_plan_is_non_executing_and_not_authorized_by_default() -> None:
     plan = load_schema()["$defs"]["invocationPlan"]
 
@@ -61,6 +68,10 @@ def test_invocation_plan_is_non_executing_and_not_authorized_by_default() -> Non
     assert plan["properties"]["dispatch"]["properties"]["state"]["const"] == "not_dispatched"
     assert plan["properties"]["dispatch"]["properties"]["owner"]["const"] == "FSA-Workflow-Dispatch"
     assert "authorization" in plan["required"]
+    assert {
+        "capability_id", "engine_id", "workflow_binding_id", "inputs",
+        "expected_outputs", "operation_id", "safety_class", "budget_class",
+    } <= set(plan["required"])
     assert plan["properties"]["authorization"]["properties"]["decision"]["enum"] == [
         "not_requested",
         "pending",
