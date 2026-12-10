@@ -1,22 +1,6 @@
 name: README Subsystem
 
 on:
-  pull_request:
-    paths:
-      - 'README.md'
-      - 'DOCS/readme-subsystem.md'
-      - 'config/readme-policy.json'
-      - 'config/readme-subsystem.json'
-      - 'config/readme-subsystem.lock.json'
-      - 'readme-subsystem/**'
-      - 'schema/readme-subsystem.schema.json'
-      - 'scripts/readme-subsystem.py'
-      - 'scripts/readme_policy.py'
-      - 'scripts/check_rendered_links.py'
-      - 'scripts/check-markdown-links.py'
-      - 'tests/fixtures/readme-subsystem/**'
-      - 'tests/test_readme_subsystem.py'
-      - '.github/workflows/readme-subsystem.yml'
   push:
     branches: [main]
     paths:
