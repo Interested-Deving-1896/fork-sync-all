@@ -226,7 +226,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -252,6 +252,30 @@ def test_requested_appstream_and_read_only_protocol_candidates_remain_pending_an
         assert engine["provides"] == [capability_id]
         assert "implementation" not in engine
         assert "workflow_bindings" not in engine
+        assert capability["lifecycle"] == "pending"
+        assert capability["safety_class"] == "read_only"
+        assert capability["contract"]["side_effects"] == "none"
+        assert capability["implementation_engines"] == [engine_id]
+
+
+def test_three_evidence_engines_are_registered_as_pending_read_only_candidates():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    candidates = (
+        ("commit-incorporation-consolidation", "git.commit-incorporation.plan", "scripts/commit_incorporation_planner.py"),
+        ("api-key-redaction", "security.api-key-redaction", "scripts/api_key_redaction.py"),
+        ("claim-calibration", "reporting.claim-calibration", "scripts/claim_calibration.py"),
+    )
+    for engine_id, capability_id, entrypoint in candidates:
+        engine = entries[engine_id]
+        capability = entries[capability_id]
+        assert engine["lifecycle"] == "pending"
+        assert engine["safety_class"] == "read_only"
+        assert engine["provides"] == [capability_id]
+        assert engine["implementation"]["entrypoint"] == entrypoint
+        assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
         assert capability["lifecycle"] == "pending"
         assert capability["safety_class"] == "read_only"
         assert capability["contract"]["side_effects"] == "none"
