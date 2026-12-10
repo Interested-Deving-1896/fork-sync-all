@@ -121,6 +121,7 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
         raise PlanInputError("relationships_must_be_array")
     adjacency: dict[str, set[str]] = {rid: set() for rid in by_id}
     verified_edges: list[dict[str, Any]] = []
+    dependency_graph: dict[str, set[str]] = {rid: set() for rid in by_id}
     for edge in relationships:
         edge = _require_object(edge, "relationship")
         source, dest, kind = edge.get("from_id"), edge.get("to_id"), edge.get("type")
@@ -135,6 +136,8 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
         if kind in {"contains_commit", "depends_on", "equivalent_to", "references_change"}:
             adjacency[source].add(dest)
             adjacency[dest].add(source)
+        if kind == "depends_on":
+            dependency_graph[source].add(dest)
         elif kind == "closes_issue":
             # An issue is attached to its referenced change, not used to pull
             # unrelated change records into the umbrella set.
@@ -157,6 +160,25 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
 
     selected_records = [by_id[rid] for rid in sorted(selected)]
     blockers: list[str] = []
+    dependency_order: list[str] = []
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit_dependency(node: str) -> None:
+        if node in visiting:
+            blockers.append("dependency_cycle")
+            return
+        if node in visited:
+            return
+        visiting.add(node)
+        for dependency in sorted(dependency_graph[node] & selected):
+            visit_dependency(dependency)
+        visiting.remove(node)
+        visited.add(node)
+        dependency_order.append(node)
+
+    for node in sorted(selected):
+        visit_dependency(node)
     unknowns: list[str] = []
     for record in selected_records:
         b, u = _readiness(record)
@@ -171,7 +193,9 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
             and target_evidence.get("target_provider") == target["provider"]
             and target_evidence.get("target_repository") == target["repository"]
             and target_evidence.get("target_ref") == target["ref"]
-            and target_evidence.get("target_sha") == target["base_sha"]
+            and target_evidence.get("target_base_sha") == target["base_sha"]
+            and isinstance(target_evidence.get("target_sha"), str)
+            and len(target_evidence.get("target_sha", "")) in {40, 64}
             and set(target_evidence.get("included_change_ids", [])) >= {
                 r["id"] for r in selected_records if r["kind"] in CHANGE_KINDS
             }
@@ -207,6 +231,7 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
         "mode": "offline_read_only_plan",
         "target": target,
         "requested_change_ids": sorted(set(requested)),
+        "dependency_order": dependency_order,
         "selected_records": [
             {"id": r["id"], "kind": r["kind"], "identity": r["identity"]}
             for r in selected_records
