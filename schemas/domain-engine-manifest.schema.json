@@ -175,7 +175,7 @@
               "items": {
                 "type": "string",
                 "minLength": 1,
-                "pattern": "^[\\\\s\\\\S]*\\\\S[\\\\s\\\\S]*$"
+                "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
               }
             }
           },
