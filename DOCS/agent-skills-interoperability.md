@@ -80,3 +80,15 @@ Do not create a second engine registry, agent directory, tool catalogue, dispatc
 ## Delivery status
 
 This contract is a design/implementation foundation only. It does not claim that all providers support the same skill semantics, that every FSA engine is registered, that every engine has a workflow binding, or that any skill can currently be invoked end-to-end. Integration with #1168 and #1175 remains pending their accepted canonical contracts and verified bindings.
+
+## Offline interoperability engine
+
+The contract is now backed by a reusable, side-effect-free Python module:
+`scripts/agent_skills_interoperability.py`.
+
+- `package_digest(record)` computes a deterministic SHA-256 over the sorted relative file inventory and file bytes, rejecting inventory paths that escape the package.
+- `normalize_skill_record(...)` converts a validated discovery record into a versioned descriptor with provenance and a pinned digest. Capabilities are taken only from explicit `metadata.capabilities` declarations and begin in `pending` state; they are never guessed or treated as registered.
+- `evaluate_compatibility(...)` compares explicit format, schema, capability, lossiness, and evidence-freshness declarations. Missing evidence remains `unknown`; unsupported declarations remain `unsupported`.
+- `build_plan(...)` creates a `plan_only` artifact only when the capability reference is canonically `resolved`, and always sets authorization to `not_requested` and dispatch to `not_dispatched`.
+
+These functions do not execute instructions, scripts, tools, workflows, or provider operations. They are currently an offline library surface; a CLI/API projection and canonical #1168/#1175 integration remain separate follow-on work.
