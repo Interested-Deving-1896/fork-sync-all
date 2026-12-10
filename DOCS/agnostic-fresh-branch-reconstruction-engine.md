@@ -27,7 +27,7 @@ The snapshot pins repository identity, target base repository/ref/SHA, source re
 
 ## Reconstruction rules
 
-- The target base must exist and its protection state must be explicitly known. The initial planner requires an unprotected target branch for a proposed branch-creation plan; protected-base workflows need a separately authorized adapter policy.
+- The target base must exist and its protection state must be explicitly known. A protected target base is acceptable because reconstruction creates a separate feature branch and never updates the base; the future executor must preserve that boundary.
 - The source commit range and changed-path inventory must be complete and terminate exactly at the pinned source head.
 - Linear commits are replay candidates. Merge commits, root commits in the replay range, discontinuous history, duplicate commits, missing inventory, or cross-repository targets block automatic planning.
 - A blocked plan contains no replay actions. Unknown or incomplete evidence is never treated as safe.
