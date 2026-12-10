@@ -78,3 +78,46 @@ def test_blocked_dependency_propagates_to_dependent_change():
     assert by_id["a"]["status"] == "blocked"
     assert by_id["b"]["status"] == "blocked"
     assert by_id["b"]["reason"] == "dependency_not_incorporable"
+
+
+def test_rejects_non_array_target_patch_inventory():
+    data = payload([change("a", "p1")])
+    data["target_patch_ids"] = "not-an-array"
+    try:
+        planner.plan(data)
+    except ValueError as exc:
+        assert "target_patch_ids" in str(exc)
+    else:
+        raise AssertionError("string target patch inventory accepted")
+
+
+def test_rejects_non_string_or_blank_dependencies():
+    for dependencies in ([" "], [None], "a"):
+        data = payload([change("a", "p1")])
+        data["changes"][0]["dependencies"] = dependencies
+        try:
+            planner.plan(data)
+        except ValueError as exc:
+            assert "dependencies" in str(exc)
+        else:
+            raise AssertionError("malformed dependencies accepted")
+
+
+def test_rejects_duplicate_dependencies():
+    data = payload([change("a", "p1"), change("b", "p2", dependencies=["a", "a"])])
+    try:
+        planner.plan(data)
+    except ValueError as exc:
+        assert "duplicates" in str(exc)
+    else:
+        raise AssertionError("duplicate dependencies accepted")
+
+
+def test_rejects_whitespace_only_paths():
+    data = payload([change("a", "p1", paths=["   "])])
+    try:
+        planner.plan(data)
+    except ValueError as exc:
+        assert "paths" in str(exc)
+    else:
+        raise AssertionError("whitespace-only path accepted")
