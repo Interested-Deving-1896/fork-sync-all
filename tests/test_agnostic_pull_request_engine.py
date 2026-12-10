@@ -58,6 +58,11 @@ class PullRequestEngineTests(unittest.TestCase):
         with self.assertRaises(EventValidationError):
             normalize_event("github", payload, "delivery-1")
 
+    def test_fingerprint_is_stable_across_duplicate_deliveries(self):
+        one = normalize_event("github", github_payload(), "delivery-1")
+        retry = normalize_event("github", github_payload(), "delivery-2")
+        self.assertEqual(one.fingerprint(), retry.fingerprint())
+
     def test_fingerprint_binds_delivery_and_revision(self):
         one = normalize_event("github", github_payload(), "delivery-1")
         two_payload = github_payload()
