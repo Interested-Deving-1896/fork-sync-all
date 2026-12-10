@@ -9,42 +9,78 @@ set -euo pipefail
 
 GITLAB_API="https://gitlab.com/api/v4"
 NEON_GROUP_ID="130739746"  # openos-project/kde-ecosystem-deving/neon-deving
-KDE_BASE="https://invent.kde.org/neon"
+KDE_BASE="https://invent.kde.org"
+DRY_RUN="${DRY_RUN:-false}"
 
 info()  { echo "[kde-neon] $*" >&2; }
 warn()  { echo "[kde-neon][warn] $*" >&2; }
 
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
 
-# Fetch all projects in the neon-deving group
-info "Fetching project list from neon-deving (id=${NEON_GROUP_ID})..."
-projects=$(curl -sf \
-  --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
-  "${GITLAB_API}/groups/${NEON_GROUP_ID}/projects?per_page=100&include_subgroups=false")
+# Enumerate every project page. GitLab's X-Next-Page header is authoritative;
+# the page-size fallback also avoids truncation if a proxy strips that header.
+info "Fetching all projects from neon-deving (id=${NEON_GROUP_ID})..."
+projects=$(python3 - <<'PY'
+import json
+import os
+import urllib.request
 
-total=$(echo "$projects" | python3 -c "import sys,json; print(len(json.load(sys.stdin)))")
+api = "https://gitlab.com/api/v4"
+group_id = "130739746"
+token = os.environ["GITLAB_TOKEN"]
+page = 1
+while True:
+    url = (
+        f"{api}/groups/{group_id}/projects"
+        f"?per_page=100&page={page}&include_subgroups=false"
+    )
+    request = urllib.request.Request(url, headers={"PRIVATE-TOKEN": token})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        batch = json.load(response)
+        next_page = response.headers.get("X-Next-Page", "")
+    if not isinstance(batch, list):
+        raise RuntimeError("GitLab returned a non-list project page")
+    for project in batch:
+        name = project.get("name", "")
+        clone_url = project.get("http_url_to_repo", "")
+        if not name or "/" in name or not clone_url:
+            raise RuntimeError(f"Invalid Neon project record: {project.get('id')}")
+        print(f"{project['id']}\t{name}\t{clone_url}")
+    if next_page:
+        page = int(next_page)
+    elif len(batch) == 100:
+        page += 1
+    else:
+        break
+PY
+)
+
+total=$(printf '%s\n' "$projects" | awk 'NF { count++ } END { print count+0 }')
 info "Found ${total} projects"
 
 SYNCED=0
 FAILED=0
 SKIPPED=0
 
-# shellcheck disable=SC2034
 while IFS=$'\t' read -r pid name gl_url; do
+  [ -z "${pid:-}" ] && continue
   kde_url="${KDE_BASE}/${name}.git"
   gl_auth_url="${gl_url/https:\/\//https://oauth2:${GITLAB_TOKEN}@}"
 
-  info "Syncing ${name} ← ${kde_url} ..."
+  info "Inspecting ${name} ← ${kde_url} ..."
   work_dir=$(mktemp -d)
 
-  # Shallow clone (--depth=50): fetches only the last 50 commits per branch.
-  # Cuts storage by ~95% vs a full mirror clone while keeping enough history
-  # for git log to be useful. Tags fetched separately to avoid deepening history.
+  # Shallow clone (--depth=50) and explicit tag fetch retain the existing
+  # bounded-history mirror behavior.
   if git clone --bare --depth=50 --no-tags \
         --config remote.origin.fetch='+refs/heads/*:refs/heads/*' \
         "${kde_url}" "${work_dir}" 2>&1 | tail -1; then
     git -C "${work_dir}" fetch --depth=1 --tags origin 2>/dev/null || true
-    if git -C "${work_dir}" push "${gl_auth_url}" \
+    if [[ "${DRY_RUN,,}" == "true" ]]; then
+      ref_count=$(git -C "${work_dir}" for-each-ref --format='%(refname)' refs/heads refs/tags | wc -l)
+      info "  DRY RUN: would push ${name} to GitLab (${ref_count} branch/tag refs); no push performed"
+      SKIPPED=$((SKIPPED + 1))
+    elif git -C "${work_dir}" push "${gl_auth_url}" \
         "+refs/heads/*:refs/heads/*" \
         "+refs/tags/*:refs/tags/*" 2>&1 | tail -3; then
       info "  ✅ ${name} synced"
@@ -59,12 +95,7 @@ while IFS=$'\t' read -r pid name gl_url; do
   fi
 
   rm -rf "${work_dir}"
-
-done < <(echo "$projects" | python3 -c "
-import sys, json
-for p in json.load(sys.stdin):
-    print(p['id'], p['name'], p['http_url_to_repo'], sep='\t')
-")
+done <<< "$projects"
 
 echo ""
 info "Done — synced=${SYNCED} | failed=${FAILED} | skipped=${SKIPPED}"
