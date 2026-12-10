@@ -25,6 +25,8 @@ import zipfile
 
 import yaml
 
+from api_key_redaction import Redactor as SharedRedactor
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config/support-bundle.yml"
@@ -60,51 +62,27 @@ def load_config(path: Path) -> dict:
 
 
 class Redactor:
-    def __init__(self, config: dict, environ: dict[str, str]) -> None:
-        redaction = config.get("redaction", {}) or {}
-        self.secret_name = re.compile(redaction.get("secret_name_regex", r"(?i)(token|secret|password)"))
-        self.patterns: list[tuple[str, re.Pattern[str], str]] = []
-        self.counts: dict[str, int] = {}
-        for item in redaction.get("patterns", []) or []:
-            name = str(item["name"])
-            self.patterns.append((name, re.compile(str(item["regex"])), str(item.get("replacement", "[REDACTED]"))))
-            self.counts[name] = 0
+    """Compatibility adapter to the shared API-Key Redaction Engine."""
 
-        self.values: list[str] = []
-        for name, value in environ.items():
-            if self.secret_name.search(name) and len(value) >= 6:
-                self.values.append(value)
-        self.values.sort(key=len, reverse=True)
-        self.counts["environment-secret-values"] = 0
+    def __init__(self, config: dict, environ: dict[str, str]) -> None:
+        defaults = config.get("defaults", {}) or {}
+        policy = config.get("redaction", {}) or {}
+        self.engine = SharedRedactor(
+            environ,
+            max_input_bytes=int(defaults.get("max_bundle_bytes", 50 * 1024 * 1024)),
+            custom_patterns=policy.get("patterns", []) or [],
+            secret_name_regex=policy.get("secret_name_regex"),
+        )
+        self.secret_name = self.engine.secret_name
 
     def text(self, value: str) -> str:
-        result = value
-        for secret in self.values:
-            occurrences = result.count(secret)
-            if occurrences:
-                result = result.replace(secret, "[REDACTED]")
-                self.counts["environment-secret-values"] += occurrences
-        for name, pattern, replacement in self.patterns:
-            result, count = pattern.subn(replacement, result)
-            self.counts[name] += count
-        return result
+        return self.engine.text(value)
 
     def structured(self, value):
-        if isinstance(value, str):
-            return self.text(value)
-        if isinstance(value, list):
-            return [self.structured(item) for item in value]
-        if isinstance(value, dict):
-            return {str(key): self.structured(item) for key, item in value.items()}
-        return value
+        return self.engine.structured(value)
 
     def report(self) -> dict:
-        return {
-            "redacted": sum(self.counts.values()),
-            "counts": dict(sorted(self.counts.items())),
-            "secret_environment_values_registered": len(self.values),
-        }
-
+        return self.engine.report()
 
 class BundleBuilder:
     def __init__(self, config: dict, profile_name: str, include_remote: bool) -> None:
@@ -563,7 +541,7 @@ def send_bundle(path: Path, transport: str, destination: str, method: str, force
         sidecar = path.with_suffix(path.suffix + ".sha256")
         if sidecar.is_file():
             shutil.copy2(sidecar, target.with_suffix(target.suffix + ".sha256"))
-        return {"ok": True, "transport": transport, "destination": str(target.resolve()), **inspection}
+        return {"ok": True, "transport": transport, "destination": SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(str(target.resolve())), **inspection}
 
     parsed = urllib.parse.urlparse(destination)
     allowed_schemes = config.get("send", {}).get("allowed_http_schemes", ["https"])
@@ -587,9 +565,9 @@ def send_bundle(path: Path, transport: str, destination: str, method: str, force
             return {
                 "ok": True,
                 "transport": transport,
-                "destination": destination,
+                "destination": SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(destination),
                 "status": response.status,
-                "response_excerpt": Redactor(config, dict(os.environ)).text(body),
+                "response_excerpt": SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(body),
                 **inspection,
             }
     except urllib.error.HTTPError as exc:
@@ -636,7 +614,13 @@ def main() -> int:
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0 if result.get("ok") else 1
     except Exception as exc:
-        print(json.dumps({"ok": False, "error": str(exc)}, sort_keys=True))
+        # Exception messages can contain echoed URLs, paths, response bodies, or
+        # credential values. Sanitize before they cross the CLI/report boundary.
+        try:
+            safe_error = SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(str(exc))
+        except Exception:
+            safe_error = "operation failed; diagnostic details withheld"
+        print(json.dumps({"ok": False, "error": safe_error}, sort_keys=True))
         return 1
 
 
