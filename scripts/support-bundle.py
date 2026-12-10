@@ -541,7 +541,7 @@ def send_bundle(path: Path, transport: str, destination: str, method: str, force
         sidecar = path.with_suffix(path.suffix + ".sha256")
         if sidecar.is_file():
             shutil.copy2(sidecar, target.with_suffix(target.suffix + ".sha256"))
-        return {"ok": True, "transport": transport, "destination": str(target.resolve()), **inspection}
+        return {"ok": True, "transport": transport, "destination": SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(str(target.resolve())), **inspection}
 
     parsed = urllib.parse.urlparse(destination)
     allowed_schemes = config.get("send", {}).get("allowed_http_schemes", ["https"])
@@ -565,9 +565,9 @@ def send_bundle(path: Path, transport: str, destination: str, method: str, force
             return {
                 "ok": True,
                 "transport": transport,
-                "destination": destination,
+                "destination": SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(destination),
                 "status": response.status,
-                "response_excerpt": Redactor(config, dict(os.environ)).text(body),
+                "response_excerpt": SharedRedactor(dict(os.environ), max_input_bytes=16 * 1024).text(body),
                 **inspection,
             }
     except urllib.error.HTTPError as exc:
