@@ -4,6 +4,10 @@
 
 FSA orchestrates cross-repository and cross-provider handoff plans. UAAPI owns the canonical versioned envelope; FSA consumes it and coordinates eligible producer/consumer adapters. Provider transport remains behind existing GitHub/GitLab API adapters.
 
+## Canonical schema pin
+
+UAAPI schema revision: `f65b1fa817ed1caf7f11d2d39d697bc16f626b8d`; schema blob SHA-1: `169b61162e462c17b7e38dd52462bb395c0d775b`. This is a proposed revision on UAAPI's open draft PR, not a released or merged dependency. Do not consume an unpinned `main` copy.
+
 ## Implemented safe slice
 
 `python3 scripts/agnostic_handoff_plan.py --envelope handoff.json --allowed-recipient BDFS/quarantine` emits a deterministic plan, evidence summary, and idempotency key. It is strictly dry-run: it does not call a provider, write a branch, dispatch a workflow, transfer an artifact, or mutate a repository.
