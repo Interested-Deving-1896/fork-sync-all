@@ -1,49 +1,19 @@
 # FSA Agnostic HandOff Engine
 
-# Agnostic HandOff Engine (AHE)
+## Purpose and ownership
 
-## Purpose
+FSA orchestrates cross-repository and cross-provider handoff plans. UAAPI owns the canonical versioned envelope; FSA consumes it and coordinates eligible producer/consumer adapters. Provider transport remains behind existing GitHub/GitLab API adapters.
 
-AHE transfers artifacts and execution context between independently implemented engines and providers through a versioned, provider-neutral contract. It is a transport/orchestration boundary, not a build system, package manager, deployment engine, or authorization bypass.
+## Implemented safe slice
 
-## Shared contract
+`python3 scripts/agnostic_handoff_plan.py --envelope handoff.json --allowed-recipient BDFS/quarantine` emits a deterministic plan, evidence summary, and idempotency key. It is strictly dry-run: it does not call a provider, write a branch, dispatch a workflow, transfer an artifact, or mutate a repository.
 
-The canonical v1 contract is maintained by UAAPI at `schemas/agnostic-handoff/v1/handoff.schema.json`. Producers and consumers must validate the envelope before accepting a handoff. The contract carries sender/recipient identity, artifact name/media type/size/SHA-256/opaque locator, immutable provenance, authorization decision/reference, compatibility requirements, lifecycle state, and timestamps.
+The planner enforces an exact destination allowlist, validates the envelope identity/version and artifact digest/size metadata, rejects denied authorization, and marks FSA Global Authorization Gate #1011 as `not_resolved`. An envelope's `approved` field is not trusted as a substitute for the live #1011 resolver.
 
-## Lifecycle
+## Authorization and action boundaries
 
-`pending → validated → staged → accepted`
+Every mutation must independently pass #1011 with the precise operation scope. Branch Updater, PR/MR, Issue, workflow, repository-creation, deployment, publication, merge, and delete operations remain separate authorized actions. A handoff plan never grants those permissions. Default behavior is deny-by-default and dry-run.
 
-Terminal alternatives are `rejected`, `expired`, and `failed`. Every transition is recorded with a stable handoff ID and an auditable result. Retries must be idempotent by handoff ID plus artifact digest. A consumer verifies the digest after retrieval and before use. A mismatch, missing provenance, expired request, unsupported schema, ambiguous destination, or denied authorization fails closed.
+## Remaining work
 
-## Security invariants
-
-- Never serialize tokens, passwords, private keys, cookies, signing material, or other secret values into an envelope, manifest, log, or artifact.
-- Use opaque, access-controlled locators; resolve credentials only through the receiving provider's approved credential mechanism.
-- Verify SHA-256, declared size, provenance, schema version, expiry, and destination compatibility before acceptance.
-- Enforce least privilege, explicit destination allowlists, bounded size/time, replay protection, and audit records.
-- No implicit install, execute, deploy, publish, merge, sign, load, boot, or destructive action. Handoff approval is not authorization to perform those downstream actions.
-- Preserve original provenance and never silently rewrite source identity or qualification status.
-
-## Direction and compatibility
-
-The envelope supports push, pull, and bidirectional negotiation, but each adapter advertises only implemented modes. Architecture, OS family, consumer version, and capabilities are explicit requirements; unknown or conflicting requirements are rejected rather than guessed.
-
-## Required tests
-
-Schema positive/negative fixtures; missing and malformed digest; size mismatch; unsupported version; expired/replayed ID; denied/missing authorization; unknown destination; unavailable locator; incompatible architecture/capability; retry idempotency; secret-redaction scan; and terminal-state immutability.
-
-## Non-goals for v1
-
-No arbitrary remote command execution, shell interpolation, automatic installation, package-manager invocation, cross-trust-domain secret transfer, or automatic privilege escalation.
-
-
-## FSA integration
-
-FSA is the cross-repository and cross-provider orchestrator. It discovers eligible producers/consumers, plans a handoff, normalizes evidence, and records each transition. Provider-specific adapters remain behind the common interface; the engine must not infer support from a provider's mere presence.
-
-Every mutating handoff must pass FSA Global Authorization Gate #1011 with an explicit policy decision and scoped approval. Read-only discovery/validation must remain read-only. Branch Updater, PR/MR, Issue, workflow, and repository-creation operations remain separate actions with their own authorization scopes; a handoff cannot grant them permission. Default to dry-run and deny-by-default. No cross-repository write, dispatch, publish, merge, deploy, or delete is implied by creating a handoff.
-
-## FSA acceptance
-
-Provide a provider-neutral CLI/API adapter, dry-run plan, evidence record, redaction, policy check, idempotency, and fixture-backed tests. The engine must use existing FSA adapters and avoid duplicating gh-api/gl-api transport logic.
+Connect the planner to the actual #1011 resolver and FSA engine registry; add authenticated producer/consumer adapters; bind provider transport through gh-api.sh/gl-api.sh; implement bounded transfer, replay protection, durable lifecycle/evidence records, and disposable cross-provider integration tests. No operational provider execution is claimed by this slice.
