@@ -29,10 +29,13 @@ def _validate(payload: Mapping[str, Any]) -> tuple[dict[str, Any], list[dict[str
         if item["change_id"] in ids:
             raise ValueError("change_id values must be unique")
         ids.add(item["change_id"])
-        if not isinstance(item.get("paths"), list) or any(not isinstance(x, str) or not x for x in item["paths"]):
+        if not isinstance(item.get("paths"), list) or any(not isinstance(x, str) or not x.strip() for x in item["paths"]):
             raise ValueError(f"{item['change_id']}.paths must be an array of non-empty strings")
-        if not isinstance(item.get("dependencies", []), list):
-            raise ValueError(f"{item['change_id']}.dependencies must be an array")
+        dependencies = item.get("dependencies", [])
+        if not isinstance(dependencies, list) or any(not isinstance(dep, str) or not dep.strip() for dep in dependencies):
+            raise ValueError(f"{item['change_id']}.dependencies must be an array of non-empty change IDs")
+        if len(dependencies) != len(set(dependencies)):
+            raise ValueError(f"{item['change_id']}.dependencies must not contain duplicates")
     return dict(target), list(changes)
 
 def _depends_on(change_id: str, other_id: str, by_id: dict[str, dict[str, Any]], seen: set[str] | None = None) -> bool:
@@ -48,9 +51,10 @@ def _depends_on(change_id: str, other_id: str, by_id: dict[str, dict[str, Any]],
 def plan(payload: Mapping[str, Any]) -> dict[str, Any]:
     target, changes = _validate(payload)
     by_id = {item["change_id"]: item for item in changes}
-    existing = set(payload.get("target_patch_ids", []))
-    if any(not isinstance(x, str) for x in existing):
-        raise ValueError("target_patch_ids must contain strings")
+    target_patch_ids = payload.get("target_patch_ids", [])
+    if not isinstance(target_patch_ids, list) or any(not isinstance(x, str) or not x.strip() for x in target_patch_ids):
+        raise ValueError("target_patch_ids must be an array of non-empty strings")
+    existing = set(target_patch_ids)
 
     results: dict[str, dict[str, Any]] = {}
     if target["expected_sha"] != target["observed_sha"]:
