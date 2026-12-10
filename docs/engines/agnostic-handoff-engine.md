@@ -18,6 +18,12 @@ The planner enforces an exact destination allowlist, validates the envelope iden
 
 Every mutation must independently pass #1011 with the precise operation scope. Branch Updater, PR/MR, Issue, workflow, repository-creation, deployment, publication, merge, and delete operations remain separate authorized actions. A handoff plan never grants those permissions. Default behavior is deny-by-default and dry-run.
 
+## Registry and global deferral status
+
+AHE is a proposed implementation candidate only; it is not registered or marked operational in the canonical FSA domain-engine manifest. Issue #1168 makes that manifest and its ownership the sole registration authority, and draft PR #1250 has not been accepted. Do not guess a second registry or promote this engine before #1168 accepts the manifest contract.
+
+Issue #1011 also keeps global write and downstream-mirror deferrals in force pending the complete dispatch/writer audit. Accordingly, this planner intentionally stops before authorization resolution or execution. A future integration must bind an immutable plan to the real #1011 decision point and re-check at each actual writer boundary.
+
 ## Remaining work
 
 Connect the planner to the actual #1011 resolver and FSA engine registry; add authenticated producer/consumer adapters; bind provider transport through gh-api.sh/gl-api.sh; implement bounded transfer, replay protection, durable lifecycle/evidence records, and disposable cross-provider integration tests. No operational provider execution is claimed by this slice.
