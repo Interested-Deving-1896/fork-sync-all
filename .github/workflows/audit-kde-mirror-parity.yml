@@ -1,0 +1,73 @@
+name: Audit KDE mirror ref parity
+
+on:
+  schedule:
+    - cron: "20 2 * * *"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Mirror family to audit"
+        type: choice
+        options:
+          - all
+          - neon
+          - groups
+        default: all
+      fail_on_drift:
+        description: "Mark the run failed when refs differ"
+        type: boolean
+        default: true
+
+concurrency:
+  group: audit-kde-mirror-parity
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+
+      - name: Run read-only parity audit
+        env:
+          SCOPE: ${{ inputs.scope || 'all' }}
+          FAIL_ON_DRIFT: ${{ inputs.fail_on_drift || 'true' }}
+        run: |
+          args=(--scope "$SCOPE" --output kde-mirror-parity.json)
+          if [[ "$FAIL_ON_DRIFT" == "true" ]]; then
+            args+=(--fail-on-drift)
+          fi
+          python3 scripts/audit-kde-mirror-parity.py "${args[@]}"
+
+      - name: Publish report summary
+        if: always()
+        run: |
+          if [[ -f kde-mirror-parity.json ]]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          report = json.load(open("kde-mirror-parity.json", encoding="utf-8"))
+          summary = report["summary"]
+          print("# KDE mirror ref parity")
+          print()
+          print(f"- Projects checked: {summary['projects']}")
+          print(f"- In sync: {summary['in_sync']}")
+          print(f"- Drift: {summary['drift']}")
+          print(f"- Errors: {summary['errors']}")
+          print()
+          print("The JSON report is attached as a workflow artifact.")
+          PY
+          fi
+
+      - name: Upload machine-readable report
+        if: always() && hashFiles('kde-mirror-parity.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kde-mirror-parity-report
+          path: kde-mirror-parity.json
+          if-no-files-found: error
+          retention-days: 30
