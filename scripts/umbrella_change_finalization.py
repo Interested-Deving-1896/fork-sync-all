@@ -86,6 +86,8 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
     for field in ("provider", "repository", "ref", "base_sha"):
         if not isinstance(target.get(field), str) or not target[field].strip():
             raise PlanInputError(f"target_{field}_required")
+    if re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", target["base_sha"]) is None:
+        raise PlanInputError("target_base_sha_invalid")
 
     inventory = _require_object(root.get("inventory"), "inventory")
     if inventory.get("complete") is not True or inventory.get("pagination_complete") is not True:
@@ -188,15 +190,19 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
     target_evidence = root.get("target_incorporation")
     verified_incorporation = False
     if isinstance(target_evidence, dict):
+        included_ids = target_evidence.get("included_change_ids")
+        result_sha = target_evidence.get("target_sha")
         verified_incorporation = (
             target_evidence.get("verified") is True
             and target_evidence.get("target_provider") == target["provider"]
             and target_evidence.get("target_repository") == target["repository"]
             and target_evidence.get("target_ref") == target["ref"]
             and target_evidence.get("target_base_sha") == target["base_sha"]
-            and isinstance(target_evidence.get("target_sha"), str)
-            and len(target_evidence.get("target_sha", "")) in {40, 64}
-            and set(target_evidence.get("included_change_ids", [])) >= {
+            and isinstance(result_sha, str)
+            and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", result_sha) is not None
+            and isinstance(included_ids, list)
+            and all(isinstance(item, str) for item in included_ids)
+            and set(included_ids) >= {
                 r["id"] for r in selected_records if r["kind"] in CHANGE_KINDS
             }
             and isinstance(target_evidence.get("evidence_ref"), str)
