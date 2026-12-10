@@ -54,5 +54,35 @@ class PullRequestWorkflowSecurityTests(unittest.TestCase):
         self.assertNotIn("enablePullRequestAutoMerge", text)
 
 
+    def test_accessibility_gate_is_read_only(self):
+        text = read_workflow("a11y-pr-gate.yml")
+        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|checks):\\s*write")
+        self.assertNotIn("actions/github-script", text)
+
+    def test_secret_bearing_workflows_do_not_run_on_pull_request(self):
+        for name in ("readme-subsystem.yml", "xnulinux-evidence-gate.yml",
+                     "sync-to-bugzilla.yml", "codeql-analysis.yml"):
+            text = read_workflow(name)
+            self.assertNotIn("pull_request:", text, name)
+
+    def test_readme_pr_validation_is_credential_free(self):
+        text = read_workflow("readme-subsystem-pr-validation.yml")
+        self.assertIn("pull_request:", text)
+        self.assertNotIn("secrets.", text)
+        self.assertNotIn("persist-credentials: true", text)
+        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues):\\s*write")
+
+    def test_xnulinux_pr_tests_are_credential_free(self):
+        text = read_workflow("xnulinux-evidence-gate-pr-tests.yml")
+        self.assertIn("pull_request:", text)
+        self.assertNotIn("secrets.", text)
+        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues):\\s*write")
+
+    def test_checks_workflow_has_no_secret_reference_or_write_permissions(self):
+        text = read_workflow("checks.yml")
+        self.assertNotIn("secrets.", text)
+        self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues|checks):\\s*write")
+
+
 if __name__ == "__main__":
     unittest.main()
