@@ -107,11 +107,15 @@ class PolicyEngineTests(unittest.TestCase):
         normalized = sorted(items)
         source_revision = "fixture-revision-1"
         evidence_ref = "fixture://selection/1"
+        verified_at = "2026-11-30T16:00:00Z"
+        expires_at = "2026-11-30T18:00:00Z"
         payload = {
             "complete": True,
             "items": normalized,
             "source_revision": source_revision,
             "evidence_ref": evidence_ref,
+            "verified_at": verified_at,
+            "expires_at": expires_at,
         }
         digest = "sha256:" + hashlib.sha256(
             json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
@@ -217,6 +221,24 @@ class PolicyEngineTests(unittest.TestCase):
         result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
         self.assertFalse(result["allowed"])
         self.assertIn("DUPLICATE_POLICY_CONTROL_ID", result["reason_codes"])
+
+    def test_stale_selection_evidence_denies_even_with_valid_digest(self):
+        bundle = self.bundle(
+            [{"id": "allow", "effect": "allow", "match": {"action": "dispatch"}}],
+            mandatory_exclusions=[{"id": "exclude", "match": {"action": "dispatch"}, "item": "path:blocked"}],
+        )
+        request = {**REQUEST, "selected_items": []}
+        evidence = self.selection_evidence([])
+        evidence["expires_at"] = "2026-11-30T16:59:59Z"
+        payload = {key: value for key, value in evidence.items() if key != "digest"}
+        import hashlib
+        import json
+        evidence["digest"] = "sha256:" + hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        result = evaluate_policy(bundle, request, now=NOW, mandatory_deferrals=[], verified_selection=evidence)
+        self.assertFalse(result["allowed"])
+        self.assertIn("MANDATORY_SELECTION_EVIDENCE_STALE_OR_NOT_YET_VALID", result["reason_codes"])
 
 
 if __name__ == "__main__":
