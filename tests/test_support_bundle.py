@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import runpy
 import zipfile
 
 import yaml
@@ -192,3 +193,41 @@ def test_cli_exception_output_redacts_environment_secret(tmp_path: Path) -> None
     assert secret not in result.stderr
     assert "[REDACTED]" in result.stdout
 
+
+
+def test_http_transport_redacts_signed_destination_in_result(tmp_path: Path, monkeypatch) -> None:
+    _, archive = create_minimal(tmp_path / "source")
+    module = runpy.run_path(str(SCRIPT))
+    signature = "signed-destination-secret-value"
+    destination = f"https://uploads.example.invalid/bundle?X-Amz-Signature={signature}&token=another-secret-value"
+
+    class FakeResponse:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit: int = -1) -> bytes:
+            return b"accepted"
+
+    class FakeOpener:
+        def open(self, _request, timeout: int):
+            assert timeout > 0
+            return FakeResponse()
+
+    monkeypatch.setattr(module["urllib"].request, "build_opener", lambda *_args: FakeOpener())
+    result = module["send_bundle"](
+        archive,
+        "http",
+        destination,
+        "PUT",
+        False,
+        {"send": {"allowed_transports": ["http"], "allowed_http_schemes": ["https"]}},
+    )
+
+    assert signature not in result["destination"]
+    assert "another-secret-value" not in result["destination"]
+    assert "[REDACTED]" in result["destination"]
