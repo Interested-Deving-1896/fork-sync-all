@@ -5,7 +5,7 @@ name: Sync to Bugzilla
 #
 # Triggers:
 #   - push to main (scans new commits)
-#   - pull_request closed+merged (scans PR title and body)
+#   - pull_request closed+merged (disabled: secret-bearing workflow cannot run from PR event context)
 #   - workflow_dispatch (manual scan with optional range)
 #
 # No-ops silently if BZ_URL / BZ_API_KEY secrets are not set.
@@ -15,9 +15,6 @@ on:
   # Enable by running onboard-bugzilla.yml and then uncommenting below.
   # push:
   #   branches: [main]
-  pull_request:
-    types: [closed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       since_sha:
