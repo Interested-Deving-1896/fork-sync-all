@@ -87,20 +87,26 @@ def test_missing_tail_commit_blocks_head_mismatch():
 
 
 def test_unsafe_patch_paths_are_rejected():
+    for unsafe in ("../outside.patch", r"\absolute.patch", r"patches\..\outside.patch"):
+        value = snapshot()
+        value["source"]["commits"][0]["patch"]["path"] = unsafe
+        try:
+            MODULE.build_plan(value)
+        except MODULE.ReconstructionError:
+            pass
+        else:
+            raise AssertionError(f"unsafe patch path must be rejected: {unsafe}")
+
+
+def test_unknown_target_protection_is_rejected_and_cross_repo_target_blocks():
     value = snapshot()
-    value["source"]["commits"][0]["patch"]["path"] = "../outside.patch"
+    value["target_base"]["protected"] = None
     try:
         MODULE.build_plan(value)
     except MODULE.ReconstructionError:
         pass
     else:
-        raise AssertionError("path traversal must be rejected")
-
-
-def test_unknown_target_protection_and_cross_repo_target_block():
-    value = snapshot()
-    value["target_base"]["protected"] = None
-    assert MODULE.build_plan(value)["status"] == "blocked"
+        raise AssertionError("unknown target protection must be rejected")
     value = snapshot()
     value["target_base"]["repository"] = "other/repo"
     assert MODULE.build_plan(value)["status"] == "blocked"
