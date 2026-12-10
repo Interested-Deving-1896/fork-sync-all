@@ -66,8 +66,8 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
     target_sha = _sha(target.get("sha"), "target_base.sha")
     if target.get("exists") is not True:
         raise ReconstructionError("target base existence must be positively verified")
-    if target.get("protected") is not False:
-        raise ReconstructionError("target base protection state must be explicitly false for a proposed branch creation")
+    if type(target.get("protected")) is not bool:
+        raise ReconstructionError("target base protection state must be explicitly known")
 
     source_ref = _required_text(source, "ref", "source")
     source_head = _sha(source.get("head_sha"), "source.head_sha")
@@ -172,8 +172,11 @@ def verify_patch_artifacts(snapshot: dict[str, Any], root: Path) -> list[str]:
     for action in report["actions"]:
         relative = _safe_relative_path(action["patch_artifact"], "patch_artifact")
         candidate = root / relative
-        if candidate.is_symlink():
-            raise ReconstructionError(f"patch artifact is a symlink: {relative}")
+        cursor = root
+        for component in relative.split("/"):
+            cursor = cursor / component
+            if cursor.is_symlink():
+                raise ReconstructionError(f"patch artifact path contains a symlink: {relative}")
         path = candidate.resolve()
         root_resolved = root.resolve()
         if root_resolved not in path.parents:
