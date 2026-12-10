@@ -14,10 +14,8 @@
 
 set -uo pipefail
 
-GITLAB_API="https://gitlab.com/api/v4"
 KDE_BASE="https://invent.kde.org"
 KDE_GROUPS_GL_ID="130743027"  # openos-project/kde-ecosystem-deving/kde-groups
-KDE_GROUPS_GL_PATH="openos-project/kde-ecosystem-deving/kde-groups"
 DRY_RUN="${DRY_RUN:-false}"
 
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
@@ -77,7 +75,45 @@ PYEOF
 total=$(printf '%s\n' "$projects_json" | awk 'NF { count++ } END { print count+0 }')
 info "Found ${total} projects to sync"
 
-while IFS=$'\t' read -r gl_url kde_path default_branch; do
+ # shellcheck disable=SC2034
+while IFS=
+    [ -z "${gl_url:-}" ] && continue
+
+    kde_url="${KDE_BASE}/${kde_path}.git"
+    gl_auth_url="${gl_url/https:\/\//https://oauth2:${GITLAB_TOKEN}@}"
+
+    info "Inspecting ${kde_path} ..."
+    work_dir=$(mktemp -d)
+
+    if git clone --bare --depth=50 --no-tags \
+            --config remote.origin.fetch='+refs/heads/*:refs/heads/*' \
+            "${kde_url}" "${work_dir}" 2>/dev/null; then
+        git -C "${work_dir}" fetch --depth=1 --tags origin 2>/dev/null || true
+        if [[ "${DRY_RUN,,}" == "true" ]]; then
+            ref_count=$(git -C "${work_dir}" for-each-ref --format='%(refname)' refs/heads refs/tags | wc -l)
+            info "  DRY RUN: would push ${kde_path} to GitLab (${ref_count} branch/tag refs); no push performed"
+            SKIPPED=$((SKIPPED + 1))
+        elif git -C "${work_dir}" push "${gl_auth_url}" \
+            "+refs/heads/*:refs/heads/*" \
+            "+refs/tags/*:refs/tags/*" 2>/dev/null; then
+            info "  ✅ ${kde_path}"
+            SYNCED=$((SYNCED + 1))
+        else
+            warn "  ❌ ${kde_path} — push failed"
+            FAILED=$((FAILED + 1))
+        fi
+    else
+        warn "  ❌ ${kde_path} — clone from invent.kde.org failed (repo may be empty or moved)"
+        FAILED=$((FAILED + 1))
+    fi
+
+    rm -rf "${work_dir}"
+done <<< "$projects_json"
+
+echo ""
+info "Done — synced=${SYNCED} | failed=${FAILED} | skipped=${SKIPPED}"
+[ "${FAILED}" -eq 0 ] || exit 1
+\t' read -r gl_url kde_path default_branch; do
     [ -z "${gl_url:-}" ] && continue
 
     kde_url="${KDE_BASE}/${kde_path}.git"
