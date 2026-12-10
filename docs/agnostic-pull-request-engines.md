@@ -7,7 +7,7 @@ FSA defines two execution capabilities over one provider-neutral event contract:
 - **Agnostic Pull Request Engine**: ordinary `pull_request` / merge-request validation, normalization, CI evidence correlation, change analysis, and reporting. It is not a privileged writer.
 - **Agnostic Pull Request Target Engine**: privileged base-context metadata operations only. It is a separate trust boundary, not a higher-permission mode of the ordinary engine.
 
-Both consume the same immutable `PullRequestEvent` identity and exact source/target revisions. The implementation in `scripts/agnostic_pull_request_engine.py` is deliberately side-effect-free and provider-neutral. It normalizes GitHub and GitLab event payloads and validates external authorization evidence for target operations. It does not dispatch workflows, call APIs, hold credentials, or perform writes.
+Both consume the same immutable `PullRequestEvent` identity and exact source/target revisions. The implementation in `scripts/agnostic_pull_request_engine.py` is deliberately side-effect-free and provider-neutral. It normalizes GitHub and GitLab event payloads and validates external authorization evidence for target operations. GitLab merge-request webhooks do not consistently carry the target branch SHA, so the trusted read-only provider adapter must supply the exact observed target SHA through the explicit `target_sha` enrichment argument; normalization fails closed if it is absent. It does not dispatch workflows, call APIs, hold credentials, or perform writes.
 
 ## Authorization and evidence
 
