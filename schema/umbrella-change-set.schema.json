@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/umbrella-change-set.schema.json",
+  "title": "FSA Umbrella Change-Set Finalization Snapshot",
+  "description": "Offline normalized input for deterministic umbrella change-set planning. It authorizes no writes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation_id", "target", "inventory", "requested_change_ids"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "operation_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "target": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "repository", "ref", "base_sha"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "repository": {"type": "string", "minLength": 1},
+        "ref": {"type": "string", "minLength": 1},
+        "base_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"}
+      }
+    },
+    "inventory": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete", "pagination_complete", "records"],
+      "properties": {
+        "complete": {"const": true},
+        "pagination_complete": {"const": true},
+        "records": {"type": "array", "items": {"$ref": "#/$defs/record"}}
+      }
+    },
+    "requested_change_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "relationships": {"type": "array", "items": {"$ref": "#/$defs/relationship"}},
+    "target_incorporation": {"$ref": "#/$defs/targetIncorporation"}
+  },
+  "$defs": {
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "repository", "id"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "repository": {"type": "string", "minLength": 1},
+        "id": {"type": "string", "minLength": 1}
+      }
+    },
+    "record": {
+      "type": "object", "additionalProperties": true,
+      "required": ["id", "kind", "identity"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["pull_request", "merge_request", "commit", "issue"]},
+        "identity": {"$ref": "#/$defs/identity"},
+        "state": {"type": "string"},
+        "mergeable": {"type": "boolean"},
+        "required_checks": {"enum": ["success", "failure", "cancelled", "timed_out", "pending", "skipped", "missing", "unknown"]},
+        "approval_required": {"type": "boolean"},
+        "approved": {"type": "boolean"},
+        "base_sha": {"type": "string"},
+        "head_sha": {"type": "string"},
+        "sha": {"type": "string"},
+        "completion_criteria": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "relationship": {
+      "type": "object", "additionalProperties": false,
+      "required": ["from_id", "to_id", "type", "verified", "evidence_ref"],
+      "properties": {
+        "from_id": {"type": "string"},
+        "to_id": {"type": "string"},
+        "type": {"enum": ["contains_commit", "closes_issue", "depends_on", "equivalent_to", "references_change"]},
+        "verified": {"type": "boolean"},
+        "evidence_ref": {"type": "string", "minLength": 1}
+      }
+    },
+    "targetIncorporation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["verified", "target_provider", "target_repository", "target_ref", "target_sha", "included_change_ids", "evidence_ref"],
+      "properties": {
+        "verified": {"type": "boolean"},
+        "target_provider": {"type": "string"},
+        "target_repository": {"type": "string"},
+        "target_ref": {"type": "string"},
+        "target_sha": {"type": "string"},
+        "included_change_ids": {"type": "array", "items": {"type": "string"}},
+        "evidence_ref": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
