@@ -71,9 +71,15 @@ def next_poll_at(policy: PollPolicy, state: PollState) -> Optional[datetime]:
 
 
 def is_due(policy: PollPolicy, state: PollState, now: datetime) -> bool:
-    deadline = next_poll_at(policy, state)
-    if deadline is None:
-        return False
+    """Check due state against the caller's clock, including first poll."""
+    policy.validate()
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
-    return now.astimezone(timezone.utc) >= deadline
+    if state.paused:
+        return False
+    # An unscheduled source is immediately due. Avoid comparing against a
+    # separately sampled wall clock in next_poll_at(), which creates a race.
+    if state.last_attempt is None:
+        return True
+    deadline = next_poll_at(policy, state)
+    return deadline is not None and now.astimezone(timezone.utc) >= deadline
