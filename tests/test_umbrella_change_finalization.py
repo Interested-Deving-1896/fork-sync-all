@@ -154,6 +154,24 @@ class UmbrellaPlanTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertIn("dependency_cycle", result["blockers"])
 
+    def test_malformed_target_evidence_fails_closed(self):
+        data = snapshot()
+        data["target_incorporation"] = {
+            "verified": True, "target_provider": "github", "target_repository": "org/repo",
+            "target_ref": "refs/heads/main", "target_base_sha": "a" * 40,
+            "target_sha": "not-a-sha", "included_change_ids": "pr-1",
+            "evidence_ref": "evidence:malformed"
+        }
+        result = planner.build_plan(data)
+        self.assertFalse(result["target_incorporation_verified"])
+        self.assertEqual(result["issue_reconciliation"][0]["action"], "keep_open")
+
+    def test_invalid_target_base_sha_rejected(self):
+        data = snapshot()
+        data["target"]["base_sha"] = "not-a-sha"
+        with self.assertRaisesRegex(planner.PlanInputError, "target_base_sha_invalid"):
+            planner.build_plan(data)
+
 
 if __name__ == "__main__":
     unittest.main()
