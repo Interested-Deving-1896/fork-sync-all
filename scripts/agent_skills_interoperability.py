@@ -43,12 +43,18 @@ def package_digest(record: dict[str, Any]) -> str:
         relative = item.get("path") if isinstance(item, dict) else None
         if not isinstance(relative, str) or not relative:
             raise InteroperabilityError("file inventory entries require relative paths")
-        candidate = (root / relative).resolve(strict=True)
+        relative_path = Path(relative)
+        if relative_path.is_absolute() or ".." in relative_path.parts:
+            raise InteroperabilityError("package inventory path escapes package root")
+        unresolved = root / relative_path
+        if unresolved.is_symlink():
+            raise InteroperabilityError("package inventory must contain regular files only")
+        candidate = unresolved.resolve(strict=True)
         try:
             candidate.relative_to(root)
         except ValueError as exc:
             raise InteroperabilityError("package inventory path escapes package root") from exc
-        if not candidate.is_file() or candidate.is_symlink():
+        if not candidate.is_file():
             raise InteroperabilityError("package inventory must contain regular files only")
         payload = candidate.read_bytes()
         digest.update(relative.encode("utf-8"))
