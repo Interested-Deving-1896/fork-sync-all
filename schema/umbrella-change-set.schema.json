@@ -16,7 +16,7 @@
         "provider": {"type": "string", "minLength": 1},
         "repository": {"type": "string", "minLength": 1},
         "ref": {"type": "string", "minLength": 1},
-        "base_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"}
+        "base_sha": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"}
       }
     },
     "inventory": {
@@ -79,7 +79,7 @@
         "target_provider": {"type": "string"},
         "target_repository": {"type": "string"},
         "target_ref": {"type": "string"},
-        "target_base_sha": {"type": "string"},
+        "target_base_sha": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"},
         "target_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"},
         "included_change_ids": {"type": "array", "items": {"type": "string"}},
         "evidence_ref": {"type": "string", "minLength": 1}
