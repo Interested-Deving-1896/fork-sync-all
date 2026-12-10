@@ -1,12 +1,10 @@
 name: Rotate Secret Token
 
-# Paste a new token value to update any named secret in this repo or in the
-# OpenOS-Project-OSP org. Platform-agnostic: works for GitHub PATs, GitLab
-# PATs, Bitbucket app passwords, Gitea tokens, or any other credential.
-#
-# The token value is a workflow input, so the first step explicitly masks every
-# non-empty line before third-party actions run. The update script never echoes
-# it and clears its shell variable immediately after the Secrets API call.
+# One-shot staged-secret rotation. Never submit credential material as a
+# workflow_dispatch input: event inputs can persist in GitHub run metadata.
+# Stage the candidate as the TOKEN_ROTATION_CANDIDATE secret in the protected
+# "token-rotation" Actions environment, then dispatch by secret name only.
+# The candidate is deleted from that environment after the rotation attempt.
 #
 # After updating, the workflow:
 #   1. Validates the new token against its platform API (where supported)
@@ -33,10 +31,6 @@ on:
           - ORG_MIRROR_OSP_TO_OOC
           - MIRROR_TOKEN
           - NOTEBOOKLM_AUTH_JSON
-      token_value:
-        description: 'New token value (masked in logs — paste here)'
-        required: true
-        type: string
       new_expiry_date:
         description: 'New expiry date (YYYY-MM-DD) — auto-detected from platform API if left blank'
         required: false
@@ -53,9 +47,8 @@ run-name: "rotate ${{ inputs.secret_name }}"
 permissions:
   contents: read
 
-# ── Security note ─────────────────────────────────────────────────────────────
-# token_value is a workflow input, not a pre-existing Actions secret. Keep the
-# masking step first and never expose this input through command arguments.
+# The token-rotation environment must have required reviewers configured.
+# Its TOKEN_ROTATION_CANDIDATE secret is a one-shot staging slot, not an input.
 
 concurrency:
   group: rotate-token
@@ -63,30 +56,21 @@ concurrency:
 
 jobs:
   rotate:
+    environment: token-rotation
     permissions:
       contents: write # commit and push tracked expiry-date updates
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # workflow_dispatch inputs are not Actions secrets. Register every line
-      # with the runner masker before any third-party action executes.
-      - name: Mask rotation value
+      - name: Require staged candidate secret
         env:
-          TOKEN_VALUE: ${{ inputs.token_value }}
+          TOKEN_VALUE: ${{ secrets.TOKEN_ROTATION_CANDIDATE }}
         run: |
-          while IFS= read -r value_line; do
-            [[ -n "$value_line" ]] && echo "::add-mask::${value_line}"
-          done <<< "$TOKEN_VALUE"
-          python3 - <<'PYEOF'
-          import json, os
-          path = os.environ.get("GITHUB_EVENT_PATH", "")
-          if path and os.path.exists(path):
-              with open(path, encoding="utf-8") as source:
-                  event = json.load(source)
-              event.get("inputs", {}).pop("token_value", None)
-              with open(path, "w", encoding="utf-8") as output:
-                  json.dump(event, output)
-          PYEOF
+          set +x
+          if [[ -z "$TOKEN_VALUE" ]]; then
+            echo "::error::TOKEN_ROTATION_CANDIDATE is not configured in the protected token-rotation environment."
+            exit 1
+          fi
 
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
@@ -104,7 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           SECRET_NAME: ${{ inputs.secret_name }}
-          TOKEN_VALUE: ${{ inputs.token_value }}
+          TOKEN_VALUE: ${{ secrets.TOKEN_ROTATION_CANDIDATE }}
           NEW_EXPIRY_DATE: ${{ inputs.new_expiry_date }}
           VALIDATE: ${{ inputs.validate }}
           REPO: ${{ github.repository }}
@@ -115,6 +99,17 @@ jobs:
           OSP_APP_PRIVATE_KEY: ${{ secrets.OSP_APP_PRIVATE_KEY || '' }}
           OSP_ADMIN_TOKEN: ${{ secrets.OSP_ADMIN_TOKEN || '' }}
         run: bash scripts/rotate-token.sh
+
+      - name: Delete one-shot candidate secret
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +x
+          if gh secret list --env token-rotation --repo "$REPO" --json name --jq '.[].name' | grep -Fxq 'TOKEN_ROTATION_CANDIDATE'; then
+            gh secret delete TOKEN_ROTATION_CANDIDATE --env token-rotation --repo "$REPO"
+          fi
 
       - name: Write summary
         if: always()
