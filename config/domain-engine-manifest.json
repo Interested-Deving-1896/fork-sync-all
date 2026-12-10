@@ -306,6 +306,170 @@
       ],
       "consumer_engines": [],
       "notes": "Pending because parser implementation and tests currently exist only in separate draft PR #1370. Discovery is offline only; it does not fetch a specification, contact an Appwrite instance, or authorize execution of discovered operations."
+    },
+    {
+      "id": "commit-incorporation-consolidation",
+      "kind": "engine",
+      "owner": "FSA #1312 — Commit Incorporation & Consolidation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "git.commit-incorporation.plan"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/commit_incorporation_planner.py",
+        "scope": "Read-only deterministic planning over supplied source/target snapshots. Initial implementation is proposed in companion draft PR #1375 and is not yet on main; trusted provider/local-Git inventory adapters and delegated write-owner/postcondition integration remain outstanding."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies this engine. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. Keep pending until #1168 accepts the canonical manifest, #1175 establishes a real workflow binding, and the companion implementation is integrated and verified."
+    },
+    {
+      "id": "git.commit-incorporation.plan",
+      "kind": "capability",
+      "owner": "FSA #1312 — Commit Incorporation & Consolidation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Revision-pinned source and target repository/branch snapshots with canonical repository identity and exact commit/ref metadata",
+          "Patch or commit identity data sufficient to detect already-incorporated and equivalent changes",
+          "Declared dependency edges and changed-path inventories for each proposed change",
+          "Explicit source-to-target direction and planning policy"
+        ],
+        "outputs": [
+          "Deterministic read-only incorporation/consolidation plan with provenance to input snapshots",
+          "Separate already-incorporated, duplicate, dependency-ordered, dependency-blocked, cycle, stale-target and path-conflict findings",
+          "Explicit unresolved/unknown inventory and verification limitations; no write or merge claim"
+        ],
+        "errors": [
+          "Malformed or incomplete snapshot envelope",
+          "Ambiguous repository identity or missing revision/digest",
+          "Invalid or duplicate commit/patch identity",
+          "Unknown dependency reference or malformed path inventory",
+          "Unsupported planning direction or policy version"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "commit-incorporation-consolidation"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. The capability plans and reports; it does not fetch refs, create commits, cherry-pick, push, merge, create repositories or authorize writes."
+    },
+    {
+      "id": "api-key-redaction",
+      "kind": "engine",
+      "owner": "FSA #1313 — API-Key Redaction Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "security.api-key-redaction"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/api_key_redaction.py",
+        "scope": "Bounded offline structured-data/text redaction. Initial implementation and support-bundle integration are proposed in companion draft PR #1375 and are not yet on main; complete log, artifact, exchange and persistence sink coverage remains outstanding."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies the redaction engine across all required sinks. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. This extends existing credential and diagnostic-evidence owners; it does not create a credential broker or secret store."
+    },
+    {
+      "id": "security.api-key-redaction",
+      "kind": "capability",
+      "owner": "FSA #1313 — API-Key Redaction Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Bounded structured or unstructured input with an explicit byte limit and content type",
+          "Optional filtered environment secret values and configured recognizer patterns supplied without logging their values",
+          "Declared redaction policy/rule-set version and source provenance"
+        ],
+        "outputs": [
+          "Redacted derivative of the supplied content with secret values omitted",
+          "Structured findings containing safe paths/offsets, rule identifiers and coverage limitations without original secret bytes",
+          "Explicit truncation, unsupported-format and incomplete-coverage indicators; clean scan is not proof of secret absence"
+        ],
+        "errors": [
+          "Input exceeds the declared byte limit",
+          "Malformed structured input or unsupported content encoding",
+          "Invalid redaction policy or recognizer configuration",
+          "Redaction failure or inability to safely produce a derivative"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "api-key-redaction"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Redaction must occur before persistence, publication, packaging or exchange and be rechecked at applicable output boundaries. Never transmit secrets to model services or external scanners."
+    },
+    {
+      "id": "claim-calibration",
+      "kind": "engine",
+      "owner": "FSA #1314 — Claim Calibration Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "reporting.claim-calibration"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/claim_calibration.py",
+        "scope": "Deterministic read-only evaluation of structured claims against revision-pinned evidence. Initial implementation is proposed in companion draft PR #1375 and is not yet on main; report-producer integration and arbitrary-prose claim extraction are not claimed."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies Claim Calibration against authoritative report producers. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. Reuses #1237 evidence provenance, #1255 reporting ownership and #1290 lifecycle vocabulary; it does not rewrite reports or mutate authoritative lifecycle state."
+    },
+    {
+      "id": "reporting.claim-calibration",
+      "kind": "capability",
+      "owner": "FSA #1314 — Claim Calibration Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Structured narrative claims with exact claim IDs, text, category and declared scope",
+          "Revision-pinned evidence references with source identity, digest, observation time, verifier, policy version and coverage",
+          "Explicit lifecycle vocabulary and evaluation policy/rule-set version"
+        ],
+        "outputs": [
+          "Deterministic supported, overstated, understated, unsupported, contradicted, ambiguous, stale or inconclusive findings",
+          "Per-finding evidence references, provenance, coverage limitations, rationale and confidence",
+          "Suggested calibrated wording kept separate from source reports; explicit distinction between fact, inference, recommendation and unknown"
+        ],
+        "errors": [
+          "Malformed claim or unsupported claim category",
+          "Missing, stale, inaccessible or scope-mismatched evidence reference",
+          "Invalid evidence provenance, timestamp or coverage metadata",
+          "Conflicting evidence that cannot be resolved under the declared policy"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "claim-calibration"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. The evaluator does not infer arbitrary prose, invent evidence, replace domain verifiers, approve mutations or silently rewrite authored reports."
     }
   ]
 }
