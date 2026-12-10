@@ -125,7 +125,7 @@ def parse_csv_payload(payload: Any) -> list[dict[str, str]]:
     if len(payload.encode("utf-8")) > MAX_INPUT_BYTES:
         raise ValueError("CSV payload exceeds the 1 MB limit")
     try:
-        reader = csv.reader(io.StringIO(payload.lstrip("\\ufeff"), newline=""), strict=True)
+        reader = csv.reader(io.StringIO(payload.lstrip("\ufeff"), newline=""), strict=True)
         headers = next(reader, None)
         if not headers:
             raise ValueError("CSV payload must include a header row")
