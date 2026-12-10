@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import runpy
+import sys
 import zipfile
 
 import yaml
@@ -197,7 +198,11 @@ def test_cli_exception_output_redacts_environment_secret(tmp_path: Path) -> None
 
 def test_http_transport_redacts_signed_destination_in_result(tmp_path: Path, monkeypatch) -> None:
     _, archive = create_minimal(tmp_path / "source")
-    module = runpy.run_path(str(SCRIPT))
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        module = runpy.run_path(str(SCRIPT))
+    finally:
+        sys.path.pop(0)
     signature = "signed-destination-secret-value"
     destination = f"https://uploads.example.invalid/bundle?X-Amz-Signature={signature}&token=another-secret-value"
 
