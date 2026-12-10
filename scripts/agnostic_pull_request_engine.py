@@ -46,7 +46,11 @@ class PullRequestEvent:
         return asdict(self)
 
     def fingerprint(self) -> str:
-        raw = json.dumps(self.identity(), sort_keys=True, separators=(",", ":"))
+        identity = self.identity()
+        # Delivery IDs are audit/deduplication metadata, not operation identity:
+        # distinct deliveries for the same exact event revision must converge.
+        identity.pop("delivery_id", None)
+        raw = json.dumps(identity, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
