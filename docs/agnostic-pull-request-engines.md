@@ -27,7 +27,7 @@ The engine is pending canonical registration. #1168 owns the sole engine registr
 
 ## Current workflow containment
 
-The legacy write-capable PR automation script is no longer invoked by an Actions workflow and is replaced with a fail-closed compatibility stub. The ordinary PR workflow performs no checkout and no writes. The vouch workflow's privileged mutation path is disabled pending integration with the canonical authorization gate. The pinned labeler remains a narrow metadata-only target workflow with read access to repository content and issue-label write permission.
+The legacy write-capable PR automation script is replaced with a disabled compatibility stub. The ordinary PR intake and PR Gate workflows are read-only and perform no checkout. The accessibility gate is read-only and no longer posts comments. The vouch workflow's privileged mutation path is disabled pending integration with the canonical authorization gate. The pinned labeler remains a narrow metadata-only target workflow with read access to repository content and issue-label write permission. Secret-bearing README cross-port, xnulinux evidence, Bugzilla, and CodeQL workflows no longer subscribe to pull-request events; separate credential-free PR validation workflows cover the README and xnulinux offline test paths.
 
 ## Validation
 
