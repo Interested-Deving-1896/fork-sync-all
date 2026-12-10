@@ -19,8 +19,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  checks: write
+  pull-requests: read
 
 jobs:
   a11y-gate:
@@ -157,66 +156,6 @@ jobs:
             --disable color-contrast \
             $HTML_FILES
         continue-on-error: true
-
-      - name: Post summary comment
-        if: always() && steps.changed.outputs.count != '0'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # ratchet:actions/github-script@v9
-        with:
-          script: |
-            const errors = parseInt('${{ steps.lint.outputs.errors }}' || '0');
-            const warnings = parseInt('${{ steps.lint.outputs.warnings }}' || '0');
-            const passed = errors === 0;
-
-            const body = [
-              `## ${passed ? '✅' : '❌'} Accessibility Gate ${passed ? 'Passed' : 'Failed'}`,
-              '',
-              `| Metric | Count |`,
-              `|--------|-------|`,
-              `| Errors | ${errors} |`,
-              `| Warnings | ${warnings} |`,
-              `| Files checked | ${{ steps.changed.outputs.count }} |`,
-              '',
-              passed
-                ? 'No blocking accessibility issues found in changed UI files.'
-                : `**${errors} error(s) must be fixed before this PR can be merged.**`,
-              '',
-              '<details><summary>Checks performed</summary>',
-              '',
-              '- Missing `alt` on `<img>` (WCAG 1.1.1)',
-              '- Positive `tabindex` values (WCAG 2.4.3)',
-              '- `<div role="button">` instead of `<button>` (semantic HTML)',
-              '- `outline: none` removing focus indicators (WCAG 2.4.7)',
-              '- Inputs missing accessible labels (WCAG 1.3.1)',
-              '- axe-core automated scan on HTML files',
-              '',
-              '</details>',
-            ].join('\n');
-
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-
-            const existing = comments.find(c =>
-              c.user.type === 'Bot' && c.body.includes('Accessibility Gate')
-            );
-
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
 
       - name: Skip gate (no UI changes)
         if: steps.changed.outputs.count == '0'

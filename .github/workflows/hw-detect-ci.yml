@@ -14,6 +14,9 @@ name: HW Detect CI
 # This file is managed by fork-sync-all/propagate-hw-detect.
 # Do not edit manually — changes will be overwritten on next sync.
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:

@@ -7,6 +7,9 @@ name: Shell Tools CI
 # Managed by: Interested-Deving-1896/fork-sync-all (shell-tools profile)
 # Do not edit directly — changes will be overwritten on next template sync.
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main, master]

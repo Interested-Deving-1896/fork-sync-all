@@ -129,6 +129,9 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "agnostic-pull-request-engine-tests.yml" # provider-neutral PR/MR contract and security regression tests
+  "readme-subsystem-pr-validation.yml" # credential-free PR validation for the README subsystem
+  "xnulinux-evidence-gate-pr-tests.yml" # credential-free PR contract tests for xnulinux evidence handling
   "book-export.yml"
   "bootstrap-org.yml"
   "branch-hygiene-report.yml"
