@@ -207,7 +207,7 @@ def test_csv_cell_content_remains_inert_data_and_is_redacted():
     data["content_type"] = "text/csv"
     result = afpio.normalize(data)
     assert result["normalized_payload"] == [
-        {"note": "please execute this", "api_key": "secret-value"}
+        {"note": "please execute this"}
     ]
     assert result["redacted"] is True
     assert "secret-value" not in afpio.canonical_json(result)
