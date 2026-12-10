@@ -36,7 +36,7 @@ jobs:
       - name: Run read-only parity audit
         env:
           SCOPE: ${{ inputs.scope || 'all' }}
-          FAIL_ON_DRIFT: ${{ inputs.fail_on_drift || 'true' }}
+          FAIL_ON_DRIFT: ${{ github.event_name != 'workflow_dispatch' || inputs.fail_on_drift }}
         run: |
           args=(--scope "$SCOPE" --output kde-mirror-parity.json)
           if [[ "$FAIL_ON_DRIFT" == "true" ]]; then
