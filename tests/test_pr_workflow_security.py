@@ -84,5 +84,19 @@ class PullRequestWorkflowSecurityTests(unittest.TestCase):
         self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues|checks):\\s*write")
 
 
+    def test_pr_validation_workflows_use_read_only_permissions(self):
+        paths = (
+            "ci.yaml", "checks.yml", "fsa-api-containment.yml",
+            "enforce-agnostic-vendor.yml", "build-arm64.yml",
+            "readme-updater-validation.yml", "build-x86.yml", "build.yml",
+            "hw-detect-ci.yml",
+        )
+        for name in paths:
+            text = read_workflow(name)
+            self.assertRegex(text, r"(?m)^permissions:\\s*\\n(?:[ \\t]+[a-z-]+: read\\s*\\n)+",
+                             name)
+            self.assertNotRegex(text, r"(?m)^\\s*(contents|pull-requests|issues|checks):\\s*write", name)
+
+
 if __name__ == "__main__":
     unittest.main()
