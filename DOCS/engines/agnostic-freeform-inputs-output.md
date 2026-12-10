@@ -62,7 +62,7 @@ The runtime validator rejects unknown top-level envelope fields to match the inp
 
 ## Bounded CSV adapter
 
-For CSV input, retain the JSON envelope and provide the CSV document as a string payload with content_type set to text/csv (an optional media-type parameter such as charset=utf-8 is accepted). The adapter uses Python's standard-library CSV parser in strict mode, preserves cell values as strings, and converts rows to objects keyed by the unique header names. Resource limits are enforced before the normalized records are returned. Malformed input is rejected without echoing source content in diagnostics.
+For CSV input, retain the JSON envelope and provide the CSV document as a string payload with content_type set to text/csv (an optional media-type parameter such as charset=utf-8 is accepted). The adapter uses Python's standard-library CSV parser in strict mode, accepts and strips a UTF-8 BOM, preserves cell values as strings, and converts rows to objects keyed by the unique header names. Resource limits are enforced before the normalized records are returned. Malformed input is rejected without echoing source content in diagnostics.
 
 The CSV adapter is a first format-specific input adapter, not a general parser framework. Additional formats must be added with explicit parser/dependency and resource-bound decisions, fixtures, and exact-head validation. YAML must use a safe parser; no format may interpret payload cells as commands, templates, or executable instructions.
 
