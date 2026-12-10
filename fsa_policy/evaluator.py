@@ -22,13 +22,18 @@ def policy_digest(bundle: Mapping[str, Any]) -> str:
     return "sha256:" + hashlib.sha256(_canonical(bundle)).hexdigest()
 
 
-def _selection_digest(items: Sequence[str], source_revision: str, evidence_ref: str) -> str:
-    # Bind the selected set to the exact source revision and evidence record.
+def _selection_digest(
+    items: Sequence[str], source_revision: str, evidence_ref: str,
+    verified_at: str, expires_at: str,
+) -> str:
+    # Bind selection, source revision, evidence reference, and validity window.
     payload = {
         "complete": True,
         "items": sorted(items),
         "source_revision": source_revision,
         "evidence_ref": evidence_ref,
+        "verified_at": verified_at,
+        "expires_at": expires_at,
     }
     return "sha256:" + hashlib.sha256(_canonical(payload)).hexdigest()
 
@@ -91,7 +96,8 @@ def _valid_mandatory_controls(bundle: Mapping[str, Any]) -> bool:
 
 
 def _verified_selection_matches(
-    request: Mapping[str, Any], verified_selection: Mapping[str, Any] | None
+    request: Mapping[str, Any], verified_selection: Mapping[str, Any] | None,
+    now: datetime,
 ) -> tuple[bool, str, set[str]]:
     selected = request.get("selected_items")
     if not isinstance(selected, list) or any(not isinstance(x, str) or not x for x in selected):
@@ -112,10 +118,20 @@ def _verified_selection_matches(
         or verified_selection.get("source_revision") != request.get("source_revision")
         or not isinstance(verified_selection.get("evidence_ref"), str)
         or not verified_selection.get("evidence_ref")
+        or not isinstance(verified_selection.get("verified_at"), str)
+        or not isinstance(verified_selection.get("expires_at"), str)
     ):
         return False, "MANDATORY_SELECTION_EVIDENCE_INVALID_OR_MISMATCHED", set()
+    try:
+        verified_at = _time(verified_selection["verified_at"])
+        expires_at = _time(verified_selection["expires_at"])
+    except (TypeError, ValueError):
+        return False, "MANDATORY_SELECTION_EVIDENCE_INVALID_OR_MISMATCHED", set()
+    if verified_at > now or expires_at <= now or expires_at <= verified_at:
+        return False, "MANDATORY_SELECTION_EVIDENCE_STALE_OR_NOT_YET_VALID", set()
     if verified_selection.get("digest") != _selection_digest(
-        items, verified_selection["source_revision"], verified_selection["evidence_ref"]
+        items, verified_selection["source_revision"], verified_selection["evidence_ref"],
+        verified_selection["verified_at"], verified_selection["expires_at"]
     ):
         return False, "MANDATORY_SELECTION_EVIDENCE_DIGEST_MISMATCH", set()
     return True, "", set(items)
@@ -212,7 +228,7 @@ def evaluate_policy(
     selected_items: set[str] = set()
 
     if applicable_inclusions or applicable_exclusions:
-        valid, evidence_reason, selected_items = _verified_selection_matches(request, verified_selection)
+        valid, evidence_reason, selected_items = _verified_selection_matches(request, verified_selection, timestamp)
         if not valid:
             mandatory_reasons.append(evidence_reason)
         else:
