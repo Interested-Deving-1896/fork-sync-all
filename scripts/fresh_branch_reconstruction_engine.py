@@ -38,9 +38,9 @@ def _sha(value: Any, context: str) -> str:
 
 
 def _safe_relative_path(value: Any, context: str) -> str:
-    if not isinstance(value, str) or not value or value.startswith(("/", "\\\\")):
+    if not isinstance(value, str) or not value or value.startswith(("/", "\\")):
         raise ReconstructionError(f"{context} must be a safe relative path")
-    parts = value.replace("\\\\", "/").split("/")
+    parts = value.replace("\\", "/").split("/")
     if any(part in ("", ".", "..") for part in parts):
         raise ReconstructionError(f"{context} contains an unsafe path component")
     return value
@@ -205,7 +205,7 @@ def main() -> int:
         print(f"fresh-branch-reconstruction: {exc}", file=sys.stderr)
         return 2
     if args.format == "json":
-        output = json.dumps(report, indent=2, sort_keys=True) + "\\n"
+        output = json.dumps(report, indent=2, sort_keys=True) + "\n"
     else:
         lines = [
             f"# Fresh-branch reconstruction — {report['repository']}", "",
@@ -219,7 +219,7 @@ def main() -> int:
         lines.extend(f"| {a['sequence']} | {a['source_commit'][:12]} | {a['patch_artifact']} | {len(a['changed_paths'])} |" for a in report["actions"])
         lines += ["", "## Blockers", ""] + ([f"- {x}" for x in report["blockers"]] or ["- None."])
         lines += ["", "No branch creation, patch application, push, rebase, force-push, merge, or mirror propagation is performed.", ""]
-        output = "\\n".join(lines)
+        output = "\n".join(lines)
     sys.stdout.write(output)
     return 0
 
