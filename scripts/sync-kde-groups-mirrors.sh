@@ -17,8 +17,8 @@ set -uo pipefail
 GITLAB_API="https://gitlab.com/api/v4"
 KDE_BASE="https://invent.kde.org"
 KDE_GROUPS_GL_ID="130743027"  # openos-project/kde-ecosystem-deving/kde-groups
-# shellcheck disable=SC2034
 KDE_GROUPS_GL_PATH="openos-project/kde-ecosystem-deving/kde-groups"
+DRY_RUN="${DRY_RUN:-false}"
 
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
 
@@ -31,68 +31,70 @@ SKIPPED=0
 
 info "Fetching all projects under kde-groups (id=${KDE_GROUPS_GL_ID})..."
 
-# Collect all projects across all pages
-projects_json=$(python3 - <<PYEOF
-import urllib.request, json, sys
+# Collect all projects across all pages. Keep the token in the environment
+# rather than interpolating it into the Python source.
+projects_json=$(python3 - <<'PYEOF'
+import json
+import os
+import urllib.request
 
-TOKEN = "${GITLAB_TOKEN}"
-API = "${GITLAB_API}"
-GROUP_ID = "${KDE_GROUPS_GL_ID}"
-
+API = "https://gitlab.com/api/v4"
+GROUP_ID = "130743027"
+TOKEN = os.environ["GITLAB_TOKEN"]
 projects = []
 page = 1
+
 while True:
     req = urllib.request.Request(
         f"{API}/groups/{GROUP_ID}/projects?include_subgroups=true&per_page=100&page={page}&archived=false",
-        headers={"PRIVATE-TOKEN": TOKEN}
+        headers={"PRIVATE-TOKEN": TOKEN},
     )
-    with urllib.request.urlopen(req, timeout=20) as r:
-        batch = json.load(r)
-    if not batch:
-        break
+    with urllib.request.urlopen(req, timeout=30) as response:
+        batch = json.load(response)
+        next_page = response.headers.get("X-Next-Page", "")
+    if not isinstance(batch, list):
+        raise RuntimeError("GitLab returned a non-list project page")
     projects.extend(batch)
-    page += 1
-
-# Emit tab-separated: gl_http_url <TAB> kde_path <TAB> default_branch
-for p in sorted(projects, key=lambda x: x["path_with_namespace"]):
-    # Derive KDE path by stripping the kde-groups prefix
-    kde_path = p["path_with_namespace"].replace(f"{GROUP_ID}/", "")
-    # Strip openos-project/kde-ecosystem-deving/kde-groups/ prefix
-    full = p["path_with_namespace"]
-    prefix = "openos-project/kde-ecosystem-deving/kde-groups/"
-    if full.startswith(prefix):
-        kde_path = full[len(prefix):]
+    if next_page:
+        page = int(next_page)
+    elif len(batch) == 100:
+        page += 1
     else:
-        kde_path = p["path"]
-    branch = p.get("default_branch") or "master"
-    print(f"{p['http_url_to_repo']}\t{kde_path}\t{branch}")
+        break
+
+prefix = "openos-project/kde-ecosystem-deving/kde-groups/"
+for project in sorted(projects, key=lambda item: item["path_with_namespace"]):
+    full_path = project["path_with_namespace"]
+    if not full_path.startswith(prefix):
+        raise RuntimeError(f"Project outside expected KDE Groups prefix: {full_path}")
+    kde_path = full_path[len(prefix):]
+    if not kde_path or ".." in kde_path.split("/"):
+        raise RuntimeError(f"Invalid KDE Groups relative path: {kde_path}")
+    print(f"{project['http_url_to_repo']}\t{kde_path}\t{project.get('default_branch') or 'master'}")
 PYEOF
 )
 
-total=$(echo "$projects_json" | wc -l)
+total=$(printf '%s\n' "$projects_json" | awk 'NF { count++ } END { print count+0 }')
 info "Found ${total} projects to sync"
 
-# shellcheck disable=SC2034
 while IFS=$'\t' read -r gl_url kde_path default_branch; do
-    [ -z "$gl_url" ] && continue
+    [ -z "${gl_url:-}" ] && continue
 
     kde_url="${KDE_BASE}/${kde_path}.git"
     gl_auth_url="${gl_url/https:\/\//https://oauth2:${GITLAB_TOKEN}@}"
 
-    info "Syncing ${kde_path} ..."
+    info "Inspecting ${kde_path} ..."
     work_dir=$(mktemp -d)
 
-    # Shallow clone (--depth=50): fetches only the last 50 commits per branch.
-    # Cuts storage by ~95% vs a full mirror clone while keeping enough history
-    # for git log to be useful. Tags are fetched separately (--no-tags on clone,
-    # then explicit fetch) so tag objects don't pull in deep history chains.
     if git clone --bare --depth=50 --no-tags \
             --config remote.origin.fetch='+refs/heads/*:refs/heads/*' \
             "${kde_url}" "${work_dir}" 2>/dev/null; then
-        # Fetch lightweight tags without deepening history
         git -C "${work_dir}" fetch --depth=1 --tags origin 2>/dev/null || true
-        # Push branches and tags to GitLab
-        if git -C "${work_dir}" push "${gl_auth_url}" \
+        if [[ "${DRY_RUN,,}" == "true" ]]; then
+            ref_count=$(git -C "${work_dir}" for-each-ref --format='%(refname)' refs/heads refs/tags | wc -l)
+            info "  DRY RUN: would push ${kde_path} to GitLab (${ref_count} branch/tag refs); no push performed"
+            SKIPPED=$((SKIPPED + 1))
+        elif git -C "${work_dir}" push "${gl_auth_url}" \
             "+refs/heads/*:refs/heads/*" \
             "+refs/tags/*:refs/tags/*" 2>/dev/null; then
             info "  ✅ ${kde_path}"
@@ -107,7 +109,6 @@ while IFS=$'\t' read -r gl_url kde_path default_branch; do
     fi
 
     rm -rf "${work_dir}"
-
 done <<< "$projects_json"
 
 echo ""
