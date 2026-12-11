@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/automation-portability-plan.schema.json",
+  "title": "FSA Automation Portability Assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plan_id", "source", "target", "compatibility", "conversion", "dry_run", "writes_performed", "automation_executed", "secret_values_collected", "requires_authorization"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "plan_id": {"type": "string", "pattern": "^fsa-portability:[a-f0-9]{24}$"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "asset_kind", "path", "sha256"],
+      "properties": {
+        "provider": {"enum": ["github_actions", "gitlab_ci"]},
+        "asset_kind": {"enum": ["action_implementation", "reusable_workflow", "workflow_template", "pipeline"]},
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider"],
+      "properties": {"provider": {"enum": ["github_actions", "gitlab_ci"]}}
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "detected_features", "reasons"],
+      "properties": {
+        "status": {"enum": ["lossless", "lossy-approved", "unsupported", "blocked"]},
+        "detected_features": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "reasons": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "conversion": {"enum": ["byte-preserving-native-export", "not-performed"]},
+    "dry_run": {"const": true},
+    "writes_performed": {"const": false},
+    "automation_executed": {"const": false},
+    "secret_values_collected": {"const": false},
+    "requires_authorization": {"const": true}
+  }
+}
