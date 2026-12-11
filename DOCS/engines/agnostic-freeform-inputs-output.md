@@ -2,7 +2,7 @@
 
 AFPIO establishes an offline-first, provider-neutral boundary for flexible input
 payloads. The initial slice validates a versioned JSON envelope, enforces
-resource bounds, removes secret-like object fields from a derivative, computes
+whole-envelope byte, nesting-depth, and node-count bounds, removes secret-like object fields from a derivative, computes
 a deterministic SHA-256 digest, and emits a normalized result.
 
 ## Initial CLI
