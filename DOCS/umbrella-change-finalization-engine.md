@@ -57,6 +57,14 @@ python scripts/umbrella_change_finalization.py < snapshot.json
 
 The planner emits `writes_performed: false` in every result. It is not a provider integration and cannot merge, create commits, update refs, mutate PR/MR state or close issues.
 
+### Fail-closed planning details
+
+- PR/MR base and head refs must be full 40- or 64-character object IDs; a source base SHA that differs from the selected target base SHA is blocked as stale.
+- Dependency edges are directional: selecting a dependent includes its verified prerequisites, but selecting a prerequisite does not pull in every downstream dependent.
+- A verified `conflicts_with` edge blocks the plan only when both conflicting records are explicitly selected.
+- Target-incorporation evidence must name exactly the selected change records (PRs/MRs and commits); extra or missing IDs do not prove the postcondition.
+- The plan digest is deterministic for canonical input. Repeating identical inputs reproduces the same digest; changing source/target evidence changes the digest. Durable replay rejection and operation-journal persistence remain owned by #1237/#1240 and are not implemented by this stateless planner.
+
 ## Issue reconciliation rule
 
 A linked issue remains open by default. A closure proposal is emitted only if:
