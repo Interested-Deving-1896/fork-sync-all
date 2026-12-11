@@ -97,7 +97,12 @@ def recall_project_context(
                 raise RecallAdapterError("verification evidence requires verifier and evidence_ref")
             if verified_at < observed:
                 raise RecallAdapterError("verification cannot predate the observed record")
-            verified = kind == "outcome"
+            if verified_at > instant:
+                raise RecallAdapterError("verification timestamp cannot be in the future")
+            quality = record.get("quality", {})
+            complete = "quality" not in record or (isinstance(quality, Mapping) and quality.get("completeness") == "complete")
+            age = max(0.0, (instant - observed).total_seconds())
+            verified = kind == "outcome" and age <= max_age_seconds and complete
         result = {
             "record": record,
             "stale": age > max_age_seconds,
@@ -109,5 +114,6 @@ def recall_project_context(
             raise RecallAdapterError("conflicting duplicate record ID")
         selected[record_id] = result
     return [selected[key] for key in sorted(selected)]
+
 
 
