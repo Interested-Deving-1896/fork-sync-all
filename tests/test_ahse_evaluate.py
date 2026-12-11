@@ -160,5 +160,5 @@ def test_json_schema_declares_the_same_control_catalog_and_strict_bundle_shape()
     item = schema["properties"]["evidence"]["items"]
     assert item["additionalProperties"] is False
     assert set(item["properties"]["control_id"]["enum"]) == set(AHSE.CONTROL_CATALOG)
-    assert item["properties"]["status"]["enum"] == sorted(AHSE.EVIDENCE_STATUSES)
+    assert set(item["properties"]["status"]["enum"]) == AHSE.EVIDENCE_STATUSES
     assert item["allOf"][0]["then"]["required"] == ["justification_ref"]
