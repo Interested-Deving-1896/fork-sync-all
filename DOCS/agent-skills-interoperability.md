@@ -92,3 +92,27 @@ The contract is now backed by a reusable, side-effect-free Python module:
 - `build_plan(...)` creates a `plan_only` artifact only when the capability reference is canonically `resolved`, and always sets authorization to `not_requested` and dispatch to `not_dispatched`.
 
 These functions do not execute instructions, scripts, tools, workflows, or provider operations. They are currently an offline library surface; a CLI/API projection and canonical #1168/#1175 integration remain separate follow-on work.
+
+
+## Interoperability CLI and read-only API projection
+
+The interoperability layer also exposes a CLI projection and a toggle-gated
+read-only API endpoint:
+
+```bash
+python3 scripts/agent-skills-interoperability.py list \
+  --provider all --observed-at 2026-12-11T12:00:00Z
+
+python3 scripts/agent-skills-interoperability.py evaluate \
+  --descriptor descriptor.json --profile agent-profile.json \
+  --evaluated-at 2026-12-11T12:01:00Z
+```
+
+The CLI reuses the existing discovery and validation command, emits
+digest-pinned descriptors, and evaluates only explicitly supplied agent
+profiles. Missing capability evidence remains `unknown`. The HTTP projection
+is `GET /api/fsa/skills/interoperability?provider=all`; it inherits the existing
+`skills` feature toggle and performs discovery/normalization only. It does not
+write files, execute skill content, invoke an agent, create an invocation plan,
+or dispatch a workflow. Its timestamp records observation time, not proof of
+agent capability or canonical engine registration.
