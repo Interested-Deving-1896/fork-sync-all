@@ -118,6 +118,11 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(repos["kport"]["artifact"]["source_revision"], XNU_SHA)
         self.assertEqual(repos["kport"]["artifact"]["kernel_release"], "fixture-kernel")
 
+    def test_accepts_both_native_git_object_id_lengths(self):
+        self.assertTrue(MODULE.GIT_OBJECT_ID.fullmatch("a" * 40))
+        self.assertTrue(MODULE.GIT_OBJECT_ID.fullmatch("b" * 64))
+        self.assertFalse(MODULE.GIT_OBJECT_ID.fullmatch("c" * 41))
+
     def test_rejects_check_from_another_commit(self):
         with self.assertRaisesRegex(MODULE.EvidenceError, "another SHA"):
             self.collect(self.api(wrong_check_head=True))
