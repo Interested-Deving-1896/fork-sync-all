@@ -135,3 +135,29 @@ def test_report_contains_no_free_form_observation_payloads():
     assert "secret" not in rendered.lower()
     assert "observed_at" not in rendered
     assert "side_effects" in rendered
+
+
+def test_unhashable_control_and_status_values_fail_as_input_errors():
+    control = sorted(AHSE.CONTROL_CATALOG)[0]
+    for row in (evidence(control_id=["not", "hashable"]),
+                evidence(control, status={"not": "hashable"})):
+        try:
+            AHSE.evaluate(bundle(row))
+        except AHSE.InputError:
+            pass
+        else:
+            raise AssertionError("malformed non-string identifier/status was accepted")
+
+
+def test_json_schema_matches_evaluator_bundle_contract():
+    import json
+    import jsonschema
+
+    schema_path = ROOT / "schemas" / "ahse-evidence-bundle.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    jsonschema.Draft202012Validator.check_schema(schema)
+    valid = bundle(*(evidence(control) for control in sorted(AHSE.CONTROL_CATALOG)))
+    assert list(validator.iter_errors(valid)) == []
+    invalid = bundle(evidence(sorted(AHSE.CONTROL_CATALOG)[0], "not-a-status"))
+    assert list(validator.iter_errors(invalid))
