@@ -353,3 +353,57 @@ References:
 - https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace
 - https://docs.github.com/en/apps/github-marketplace/using-the-github-marketplace-api-in-your-app/rest-endpoints-for-the-github-marketplace-api
 - https://docs.github.com/en/enterprise-cloud@latest/search-github/searching-on-github/searching-github-marketplace
+
+
+## Gitea / Forgejo / Codeberg Actions run evidence
+
+A third read-only collector now covers the Gitea-compatible Actions API surface
+for Gitea, Forgejo, and Codeberg. It reuses the existing provider adapter and
+collects bounded workflow-run, job, step-status, and artifact metadata:
+
+```bash
+PLATFORM_TOKEN="$FORGEJO_READ_TOKEN" python3 scripts/automation-forge-run-evidence.py \
+  --platform forgejo --host https://git.example \
+  --namespace my-organization \
+  --max-projects 25 --project-offset 0 \
+  --max-runs-per-project 20 --max-jobs-per-run 100 \
+  --max-artifacts-per-run 20 \
+  --output forgejo-actions-evidence.json
+```
+
+For Codeberg, use `--platform codeberg` and omit `--host`; for a self-hosted
+Gitea instance use `--platform gitea --host https://git.example`. The collector
+uses the provider's documented Actions run, job, and run-artifact metadata
+endpoints. It never retrieves logs, traces, artifact archives or contents, and
+does not serialize actors, runner identifiers, runner names, or step names.
+Missing endpoints, unsupported server versions, malformed responses, access
+denials, and configured limits remain explicit partial coverage.
+
+The versioned output contract is
+`schema/automation-forge-run-evidence.schema.json`. Run observations use the
+same neutral `runs` collection shape as GitHub evidence, while retaining the
+actual provider identifier. This lets the observation graph correlate a run
+with an automation asset only when the repository revision and workflow path
+match exactly; provider run metadata remains an observation, not an
+attestation.
+
+Add the report to reconciliation with:
+
+```bash
+python3 scripts/automation-observation-graph.py \
+  --source-inventory forgejo-source.json \
+  --forge-run-evidence forgejo-actions-evidence.json \
+  --output forgejo-observation-graph.json
+```
+
+The graph accepts Gitea, Forgejo, and Codeberg evidence in the same
+`--forge-run-evidence` option and preserves the report's provider identity.
+It does not infer that all three platforms expose identical API behavior:
+each instance's actual response coverage remains authoritative.
+
+References:
+- https://docs.gitea.com/api/operations/get-workflow-runs/
+- https://docs.gitea.com/api/operations/list-workflow-run-jobs/
+- https://docs.gitea.com/api/operations/get-artifacts-of-run/
+- https://forgejo.org/docs/latest/user/actions/overview/
+- https://forgejo.org/2026-10-release-v17-0/
