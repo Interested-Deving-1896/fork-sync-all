@@ -74,6 +74,17 @@ class ReconcileEvidenceTests(unittest.TestCase):
     def test_consistent_bdfs_schema_evidence_passes(self) -> None:
         self.assertEqual(MODULE.reconcile(valid_manifest()), [])
 
+    def test_accepts_sha256_native_commit_ids(self) -> None:
+        manifest = valid_manifest()
+        commits = {"xnulinux": "a" * 64, "bdfs": "b" * 64, "kport": "c" * 64}
+        for name, commit in commits.items():
+            manifest["repositories"][name]["commit"] = commit
+            for required_check in manifest["repositories"][name]["checks"]:
+                required_check["head_sha"] = commit
+        manifest["repositories"]["bdfs"]["profile"] = profile_evidence(commits["xnulinux"])
+        manifest["repositories"]["kport"]["artifact"]["source_revision"] = commits["xnulinux"]
+        self.assertEqual(MODULE.reconcile(manifest), [])
+
     def test_stale_profile_source_is_rejected(self) -> None:
         manifest = valid_manifest()
         manifest["repositories"]["bdfs"]["profile"] = profile_evidence("4" * 40)
