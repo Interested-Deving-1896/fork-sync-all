@@ -30,7 +30,8 @@ def stable_id(kind: str, *parts: Any) -> str:
 
 
 def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str, Any]],
-              gitlab_inputs: list[dict[str, Any]]) -> dict[str, Any]:
+              gitlab_inputs: list[dict[str, Any]],
+              forge_inputs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     nodes: dict[str, dict[str, Any]] = {}
     edges: dict[str, dict[str, Any]] = {}
     coverage: list[dict[str, Any]] = []
@@ -114,7 +115,11 @@ def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str,
 
     observed_count = 0
     for provider, reports, collection_key in (
-        ("github", github_inputs, "runs"), ("gitlab", gitlab_inputs, "pipelines")
+        ("github", github_inputs, "runs"),
+        ("gitlab", gitlab_inputs, "pipelines"),
+        ("gitea", forge_inputs or [], "runs"),
+        ("forgejo", forge_inputs or [], "runs"),
+        ("codeberg", forge_inputs or [], "runs"),
     ):
         for report in reports:
             namespace = report.get("namespace", "unknown")
@@ -135,7 +140,7 @@ def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str,
                                         "provider": provider, "repository": repo_name})
                 for execution in repository.get(collection_key, []):
                     execution_id_value = execution.get("id")
-                    revision = execution.get("head_sha") if provider == "github" else execution.get("sha")
+                    revision = execution.get("head_sha") if provider in {"github", "gitea", "forgejo", "codeberg"} else execution.get("sha")
                     execution_id = add_node({
                         "id": stable_id("execution", provider, repo_name, execution_id_value,
                                         execution.get("run_attempt", 1)),
@@ -154,7 +159,7 @@ def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str,
                         continue
                     if source_repo.get("revision") != revision:
                         continue
-                    if provider == "github":
+                    if provider in {"github", "gitea", "forgejo", "codeberg"}:
                         workflow_path = execution.get("path")
                         if not isinstance(workflow_path, str):
                             continue
@@ -193,12 +198,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source-inventory", action="append", type=Path, default=[])
     parser.add_argument("--github-run-evidence", action="append", type=Path, default=[])
     parser.add_argument("--gitlab-run-evidence", action="append", type=Path, default=[])
+    parser.add_argument("--forge-run-evidence", action="append", type=Path, default=[],
+                        help="Gitea, Forgejo, or Codeberg Actions evidence JSON")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         result = reconcile([load_json(p) for p in args.source_inventory],
                            [load_json(p) for p in args.github_run_evidence],
-                           [load_json(p) for p in args.gitlab_run_evidence])
+                           [load_json(p) for p in args.gitlab_run_evidence],
+                           [load_json(p) for p in args.forge_run_evidence])
     except ReconcileError as exc:
         print(f"Automation evidence reconciliation failed: {exc}", file=sys.stderr)
         return 2
