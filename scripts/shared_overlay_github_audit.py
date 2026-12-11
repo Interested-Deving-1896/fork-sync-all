@@ -83,14 +83,18 @@ def build_audit(repository: str, pr_number: int, pr: dict[str, Any],
             "target_url": item.get("target_url"),
         })
     status_items.sort(key=lambda x: (x["context"], x["target_url"] or ""))
-    stale = [x for x in normalized if x["head_sha"] not in (None, sha)]
+
+    # A check run without an explicit matching SHA is not trustworthy evidence.
+    # The endpoint is SHA-scoped, but the returned object must independently
+    # confirm that binding; missing metadata must never be treated as a match.
+    unbound_or_stale = [x for x in normalized if x["head_sha"] != sha]
     pending = [x for x in normalized if x["status"] != "completed"]
     failed = [x for x in normalized if x["status"] == "completed" and x["conclusion"] not in ("success", "neutral", "skipped")]
     status_pending = [x for x in status_items if x["state"] == "pending"]
     status_failed = [x for x in status_items if x["state"] not in ("success", "pending")]
     if pr.get("state") != "open":
         outcome = "blocked_pr_not_open"
-    elif stale:
+    elif unbound_or_stale:
         outcome = "blocked_stale_check_evidence"
     elif pending or status_pending:
         outcome = "pending"
