@@ -42,6 +42,10 @@ CATALOGUE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}$")
 LANG_RE = re.compile(r"^[a-z]{2,3}(-[A-Z]{2})?$")
 
 
+def _is_enum(value: Any, allowed: set[str]) -> bool:
+    return isinstance(value, str) and value in allowed
+
+
 def _timestamp(value: Any, field: str, errors: list[str]) -> None:
     if not isinstance(value, str):
         errors.append(f"{field}: expected ISO-8601 string")
@@ -85,7 +89,7 @@ def validate_catalogue(data: Any) -> list[str]:
         errors.append(f"catalogue: unknown fields: {', '.join(sorted(unknown_top))}")
     if missing_top:
         errors.append(f"catalogue: missing fields: {', '.join(sorted(missing_top))}")
-    if data.get("schema_version") != 1:
+    if isinstance(data.get("schema_version"), bool) or data.get("schema_version") != 1:
         errors.append("schema_version: only version 1 is supported")
     catalogue_id = data.get("catalogue_id")
     if not isinstance(catalogue_id, str) or not CATALOGUE_RE.fullmatch(catalogue_id):
@@ -120,13 +124,13 @@ def validate_catalogue(data: Any) -> list[str]:
             if not isinstance(value, str) or not value.strip() or len(value) > maximum:
                 errors.append(f"{prefix}.{field}: expected non-empty string of at most {maximum} characters")
         _https_url(item.get("canonical_url"), f"{prefix}.canonical_url", errors)
-        if item.get("resource_type") not in RESOURCE_TYPES:
+        if not _is_enum(item.get("resource_type"), RESOURCE_TYPES):
             errors.append(f"{prefix}.resource_type: unsupported resource type")
         for field, allowed in (("audiences", AUDIENCES),):
             value = item.get(field)
-            if not isinstance(value, list) or len(value) != len(set(value)) if isinstance(value, list) else True:
+            if not isinstance(value, list) or any(not isinstance(entry, str) for entry in value) or len(value) != len(set(value)):
                 errors.append(f"{prefix}.{field}: expected unique array")
-            elif any(entry not in allowed for entry in value):
+            elif any(not _is_enum(entry, allowed) for entry in value):
                 errors.append(f"{prefix}.{field}: unsupported value")
         for field in ("regions", "languages"):
             value = item.get(field)
@@ -144,11 +148,11 @@ def validate_catalogue(data: Any) -> list[str]:
         note = item.get("explicit_suitability_note")
         if note is not None and (not isinstance(note, str) or len(note) > 500):
             errors.append(f"{prefix}.explicit_suitability_note: invalid or too long")
-        if item.get("license_status") not in LICENSE_STATES:
+        if not _is_enum(item.get("license_status"), LICENSE_STATES):
             errors.append(f"{prefix}.license_status: unsupported state")
         if "license_url" in item:
             _https_url(item["license_url"], f"{prefix}.license_url", errors)
-        if item.get("source_status") not in SOURCE_STATES:
+        if not _is_enum(item.get("source_status"), SOURCE_STATES):
             errors.append(f"{prefix}.source_status: unsupported state")
         status_note = item.get("source_status_note")
         if status_note is not None and (not isinstance(status_note, str) or len(status_note) > 1000):
@@ -167,7 +171,7 @@ def validate_catalogue(data: Any) -> list[str]:
                 errors.append(f"{ep}: fields must be exactly {', '.join(sorted(PROVENANCE_FIELDS))}")
             _https_url(evidence.get("url"), f"{ep}.url", errors)
             _timestamp(evidence.get("observed_at"), f"{ep}.observed_at", errors)
-            if evidence.get("evidence_type") not in EVIDENCE_TYPES:
+            if not _is_enum(evidence.get("evidence_type"), EVIDENCE_TYPES):
                 errors.append(f"{ep}.evidence_type: unsupported evidence type")
     return errors
 
