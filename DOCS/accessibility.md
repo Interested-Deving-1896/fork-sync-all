@@ -194,3 +194,33 @@ to the `accessibility_deving` GitLab subgroup:
 - [WebAIM: Introduction to Web Accessibility](https://webaim.org/intro/)
 - [Deque University — axe-core rules](https://dequeuniversity.com/rules/axe/)
 - [NV Access](https://www.nvaccess.org/) — the non-profit behind NVDA
+
+---
+
+## Educational-resource discovery (proposed)
+
+The **Agnostic Sogi123 Engine** is a proposed, read-only resource-discovery
+capability tracked in [FSA #1535](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1535).
+It is intended to normalize metadata and provenance for public educational
+resources, initially using SOGI 123's British Columbia resource collection.
+
+This is not a replacement for the existing README/WCAG/audio/Braille checks.
+It is a resource catalogue capability that may be consumed by the existing
+Accessibility workflow group after the #1178 integration and #1175 workflow
+binding reviews. No operational workflow binding or Full Pipeline membership
+is currently claimed.
+
+Initial consumer contracts:
+- [UAAPI read-only catalogue contract](https://github.com/Interested-Deving-1896/unified-agnostic-api/pull/55)
+- [BDFS optional offline catalogue consumer](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/pull/265)
+
+The first implementation proposal is an offline-only metadata validator in
+[FSA PR #1536](https://github.com/Interested-Deving-1896/fork-sync-all/pull/1536).
+It performs no network requests and writes no files. Live discovery, source
+availability checks, and workflow integration remain unimplemented.
+
+The engine must never collect or infer personal identity, process student
+records, profile users, or republish third-party content without verified
+permission. Metadata linking is the default; unknown license/source status
+remains unknown. SOGI 123 publisher transition status and separate government
+policy statements must be attributed and dated independently.
