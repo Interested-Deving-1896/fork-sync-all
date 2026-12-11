@@ -82,8 +82,8 @@ python3 scripts/ahse_evaluate.py --input evidence-bundle.json --output ahse-repo
 ```
 
 The bundle pins provider, repository, ref, full commit SHA, evaluation time, and each
-observation to the same exact target. Evidence references are bounded identifiers;
-free-form observation payloads and secret values are not accepted. The evaluator
+observation to the same exact target. Evidence references are bounded identifiers; common GitHub, GitLab, Slack, AWS, and API-key
+prefix forms are rejected. Free-form observation payloads and credential values are not accepted. The evaluator
 uses a fixed, versioned-in-code starter control catalog and explicit freshness windows.
 Missing, duplicated, stale, inaccessible, unsupported, contradictory, or failed
 mandatory evidence never becomes a pass. Only an explicit `not_applicable` observation
