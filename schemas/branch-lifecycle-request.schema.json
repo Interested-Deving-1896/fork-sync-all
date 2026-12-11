@@ -4,74 +4,256 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema_version", "operation_id", "repository", "owner", "branch_kind",
-    "base_ref", "base_sha", "purpose", "retention"
+    "schema_version",
+    "operation_id",
+    "repository",
+    "owner",
+    "branch_kind",
+    "base_ref",
+    "base_sha",
+    "purpose",
+    "retention"
   ],
   "properties": {
-    "schema_version": { "const": 1, "type": "integer" },
-    "operation_id": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": ".*\\S.*"
+    },
     "repository": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["provider", "owner", "name"],
+      "required": [
+        "provider",
+        "owner",
+        "name"
+      ],
       "properties": {
-        "provider": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-        "owner": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
-        "name": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" }
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": ".*\\S.*"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": ".*\\S.*"
+        }
       }
     },
-    "owner": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": ".*\\S.*"
+    },
     "branch_kind": {
       "type": "string",
-      "enum": ["chore", "audit", "resolver", "verification", "live-deploy", "runtime-state", "integration", "recovery"]
+      "enum": [
+        "chore",
+        "audit",
+        "resolver",
+        "verification",
+        "live-deploy",
+        "runtime-state",
+        "integration",
+        "recovery"
+      ]
     },
     "base_ref": {
       "type": "string",
-      "pattern": "^refs/heads/[a-z0-9][a-z0-9._/-]{0,239}$"
+      "pattern": "^refs/heads/(?!.*//)(?!.*\\.\\.)(?!.*@\\{)(?!.*[\\x00-\\x20\\x7f~^:?*\\\\\\[])(?!.*(?:^|/)\\.)(?!.*(?:^|/)[^/]*\\.lock(?:/|$))(?!.*(?:^|/)[^/]*\\.$)(?!.*\\/$)[a-z0-9][a-z0-9._/-]{0,239}$"
     },
-    "base_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
-    "purpose": { "type": "string", "minLength": 1, "pattern": ".*\\S.*" },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": ".*\\S.*"
+    },
     "retention": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["policy", "expires_at"],
+      "required": [
+        "policy",
+        "expires_at"
+      ],
       "properties": {
-        "policy": { "type": "string", "enum": ["ephemeral", "standard", "long-lived"] },
-        "expires_at": { "type": "string", "format": "date-time" }
+        "policy": {
+          "type": "string",
+          "enum": [
+            "ephemeral",
+            "standard",
+            "long-lived"
+          ]
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
       }
     },
-    "branch_name": { "type": "string", "minLength": 1, "maxLength": 240 },
-    "source_revision": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
-    "evidence_refs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
-    "finding_id": { "type": "string", "minLength": 1 },
-    "candidate_revision": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
-    "runtime_state_ref": { "type": "string", "minLength": 1, "description": "Reference to a redacted declarative state artifact; raw state and secrets are forbidden." },
+    "branch_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^(?!.*//)(?!.*\\.\\.)(?!.*@\\{)(?!.*[\\x00-\\x20\\x7f~^:?*\\\\\\[])(?!.*(?:^|/)\\.)(?!.*(?:^|/)[^/]*\\.lock(?:/|$))(?!.*(?:^|/)[^/]*\\.$)(?!.*\\/$)[a-z0-9][a-z0-9._/-]{0,239}$"
+    },
+    "source_revision": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": ".*\\\\S.*"
+      },
+      "uniqueItems": true
+    },
+    "finding_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "candidate_revision": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "runtime_state_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reference to a redacted declarative state artifact; raw state and secrets are forbidden."
+    },
     "input_branches": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["ref", "sha"],
+        "required": [
+          "ref",
+          "sha"
+        ],
         "properties": {
-          "ref": { "type": "string", "pattern": "^refs/heads/[a-z0-9][a-z0-9._/-]{0,239}$" },
-          "sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+          "ref": {
+            "type": "string",
+            "pattern": "^refs/heads/(?!.*//)(?!.*\\.\\.)(?!.*@\\{)(?!.*[\\x00-\\x20\\x7f~^:?*\\\\\\[])(?!.*(?:^|/)\\.)(?!.*(?:^|/)[^/]*\\.lock(?:/|$))(?!.*(?:^|/)[^/]*\\.$)(?!.*\\/$)[a-z0-9][a-z0-9._/-]{0,239}$"
+          },
+          "sha": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+          }
         }
       }
     },
-    "incident_id": { "type": "string", "minLength": 1 },
-    "recovery_plan_ref": { "type": "string", "minLength": 1 }
+    "incident_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recovery_plan_ref": {
+      "type": "string",
+      "minLength": 1
+    }
   },
   "allOf": [
-    { "if": { "properties": { "branch_kind": { "const": "resolver" } }, "required": ["branch_kind"] },
-      "then": { "required": ["finding_id"] } },
-    { "if": { "properties": { "branch_kind": { "enum": ["verification", "live-deploy"] } }, "required": ["branch_kind"] },
-      "then": { "required": ["candidate_revision"] } },
-    { "if": { "properties": { "branch_kind": { "const": "runtime-state" } }, "required": ["branch_kind"] },
-      "then": { "required": ["runtime_state_ref"] } },
-    { "if": { "properties": { "branch_kind": { "const": "integration" } }, "required": ["branch_kind"] },
-      "then": { "required": ["input_branches"] } },
-    { "if": { "properties": { "branch_kind": { "const": "recovery" } }, "required": ["branch_kind"] },
-      "then": { "required": ["incident_id", "recovery_plan_ref"] } }
+    {
+      "if": {
+        "properties": {
+          "branch_kind": {
+            "const": "resolver"
+          }
+        },
+        "required": [
+          "branch_kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "finding_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "branch_kind": {
+            "enum": [
+              "verification",
+              "live-deploy"
+            ]
+          }
+        },
+        "required": [
+          "branch_kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "candidate_revision"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "branch_kind": {
+            "const": "runtime-state"
+          }
+        },
+        "required": [
+          "branch_kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "runtime_state_ref"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "branch_kind": {
+            "const": "integration"
+          }
+        },
+        "required": [
+          "branch_kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "input_branches"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "branch_kind": {
+            "const": "recovery"
+          }
+        },
+        "required": [
+          "branch_kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "incident_id",
+          "recovery_plan_ref"
+        ]
+      }
+    }
   ]
 }
