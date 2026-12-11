@@ -219,3 +219,42 @@ def test_csv_adapter_strips_utf8_bom_from_first_header():
     data["content_type"] = "text/csv"
     result = afpio.normalize(data)
     assert result["normalized_payload"] == [{"name": "Ada", "role": "engineer"}]
+
+def test_rejects_non_string_origin_and_trust_without_type_error():
+    for field in ("origin", "trust"):
+        data = envelope()
+        data[field] = {"unexpected": "object"}
+        errors = afpio.validate_input(data)
+        assert any(field in error for error in errors)
+
+
+def test_rejects_non_string_output_identity_and_status_without_type_error():
+    source = afpio.normalize(envelope())
+    for output_id, status, expected in (
+        ({"bad": "id"}, "generated", "output_id"),
+        ("afpio-output-0004", {"bad": "status"}, "offline output status"),
+    ):
+        try:
+            afpio.build_output(source, output_id, "application/json", {}, status)
+        except ValueError as exc:
+            assert expected in str(exc)
+        else:
+            raise AssertionError("invalid output identity/status was accepted")
+
+
+def test_enforces_serialized_size_limit_in_core_normalizer_and_output_builder():
+    oversized = "x" * (afpio.MAX_INPUT_BYTES + 1)
+    try:
+        afpio.normalize(envelope(oversized))
+    except ValueError as exc:
+        assert "1 MB limit" in str(exc)
+    else:
+        raise AssertionError("oversized direct input payload was accepted")
+
+    source = afpio.normalize(envelope())
+    try:
+        afpio.build_output(source, "afpio-output-0005", "text/plain", oversized)
+    except ValueError as exc:
+        assert "1 MB limit" in str(exc)
+    else:
+        raise AssertionError("oversized direct output payload was accepted")
