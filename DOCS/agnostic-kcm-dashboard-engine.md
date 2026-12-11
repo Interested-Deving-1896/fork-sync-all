@@ -3,7 +3,8 @@
 **Status:** staged contract, version 0.1.0  
 **Canonical owner:** `Interested-Deving-1896/fork-sync-all`  
 **Manifest:** [`config/kcm-dashboard-engine.json`](../config/kcm-dashboard-engine.json)  
-**Schema:** [`schema/kcm-dashboard-engine.schema.json`](../schema/kcm-dashboard-engine.schema.json)
+**Schema:** [`schema/kcm-dashboard-engine.schema.json`](../schema/kcm-dashboard-engine.schema.json)  
+**Snapshot adapter:** [`scripts/kcm-dashboard-snapshot.py`](../scripts/kcm-dashboard-snapshot.py)
 
 ## Purpose
 
@@ -39,7 +40,7 @@ It is not a replacement for the existing dashboard, workflow engines, FSA author
              FSA Global Authorization Gate (#1011)
 ```
 
-The engine must preserve the existing separation of concerns:
+## Ownership and boundaries
 
 - **FSA control plane:** owns policy, authorization, provider credentials, quota admission, workflow dispatch and audit evidence.
 - **Dashboard engines/workflows:** remain the source of their own domain data and operations.
@@ -62,35 +63,23 @@ The staged manifest registers these existing workflows as dashboard sources:
 
 The existing `vendor/infra-dashboard` remains the current web dashboard component. `setup-dashboard-vars.yml` only configures its Vite repository variables; it is not itself a dashboard engine. These distinctions are intentionally preserved.
 
+## Read-only snapshot adapter
+
+`scripts/kcm-dashboard-snapshot.py` calls the GitHub Actions workflow-runs read API for the six registered sources and the GitHub core rate-limit read endpoint. It emits a sanitized JSON snapshot with source workflow, latest run ID/URL, branch and head SHA; normalized state, provider conclusion, observation timestamp and stale flag; remaining core quota and reset time; and explicit capability flags showing configure and dispatch disabled.
+
+The adapter requires `GH_TOKEN` or `GITHUB_TOKEN` with read access. It never writes to GitHub, dispatches workflows, returns credentials, or passes tokens to the presentation layer. API failures and stale observations are represented as `unknown`, not healthy.
+
+```bash
+GH_TOKEN="$GH_TOKEN" python3 scripts/kcm-dashboard-snapshot.py --repository Interested-Deving-1896/fork-sync-all
+```
+
 ## KDE Union integration
 
 The KDE Union Engine is named as a target surface, not assumed to be implemented. A repository-wide search of the FSA, KDE Neon Editions and System Settings repositories did not reveal a discoverable, versioned KDE Union Engine API or adapter contract.
 
-The binding therefore remains **contract-only** until its canonical repository and interface are registered. The adapter contract must provide:
-
-1. Capability discovery and version negotiation.
-2. A sanitized read-only state snapshot with source, observation time, freshness, and evidence identifiers.
-3. A consistent action descriptor (label, risk, required permission, confirmation text, and availability).
-4. Explicit consent and a handoff to the FSA authorization gate for every write.
-5. Progress, completion, cancellation, and error reporting without bypassing the originating workflow.
-6. Accessibility, localization, and keyboard-navigation requirements for KCM presentation.
+The binding therefore remains **contract-only** until its canonical repository and interface are registered. The adapter contract must provide capability discovery/version negotiation, sanitized state snapshots, action descriptors, explicit consent and FSA authorization handoff, progress/error reporting, accessibility, localization and keyboard navigation.
 
 The KDE adapter must not directly call GitHub APIs with embedded credentials, invoke shell commands with privileged tokens, or reimplement FSA authorization.
-
-## State and evidence contract
-
-Every displayed status must be one of `healthy`, `degraded`, `failed`, `running`, `queued`, or `unknown`. A missing, stale, partial, or contradictory observation is `unknown` or `degraded`, never green by default.
-
-Every observation should carry:
-
-- source provider and source workflow/component;
-- observed-at timestamp and freshness/expiry;
-- workflow run ID and URL when applicable;
-- head commit SHA and target repository/ref when applicable;
-- normalized state plus the original provider conclusion;
-- evidence and limitations.
-
-A green workflow alone is not proof that the entire mirror chain, dashboard, KDE surface, or downstream platform is healthy.
 
 ## Action and authorization model
 
@@ -100,36 +89,18 @@ The initial engine is read-only:
 - `configure` is disabled.
 - `dispatch` is disabled.
 
-The manifest deliberately records the current workflow actions without enabling dispatch from the dashboard. A future action broker must:
+A future action broker must reuse FSA Global Authorization Gate #1011 and its current allowlist, default-deny unknown/stale/unauthorized requests, run quota preflight and workflow-specific input validation, require explicit confirmation for every write, and record actor/target/redacted inputs/authorization/run evidence. It must never expose tokens to KCM/web code or merge, deploy, rotate credentials, alter branch protection, or mirror repositories.
 
-1. Reuse FSA Global Authorization Gate #1011 and its current allowlist.
-2. Default-deny unknown, stale, unregistered, or unauthorized requests.
-3. Run quota preflight and existing workflow-specific input validation.
-4. Require explicit user confirmation for every write or dispatch.
-5. Record actor, target, inputs (redacted), authorization decision, run ID and resulting evidence.
-6. Never expose tokens/secrets to KCM or web presentation code.
-7. Never merge pull requests, change credentials, alter branch protection, mirror repositories, deploy, or perform other high-impact operations from the dashboard.
-
-No new provider mutation or live workflow dispatch is enabled by this PR.
+No provider mutation or live workflow dispatch is enabled by this PR.
 
 ## Rollout gates
 
 | Stage | Scope | Exit criteria |
 |---|---|---|
 | 0 — contract | Manifest, schema, source inventory, authorization boundaries | Schema and workflow-reference tests pass |
-| 1 — read-only aggregator | Normalize workflow, telemetry, runner, quota and README health | Fixture tests, freshness tests, no-secret tests |
+| 1 — read-only aggregator | Workflow, telemetry, runner, quota and README health snapshots | Fixture, freshness, no-secret and failure tests pass |
 | 2 — KDE Union adapter | Bind KDE Union to the versioned read-only contract | Owning repo/API registered; KCM build and desktop tests pass |
 | 3 — guarded actions | Offer allowlisted workflow actions | #1011 authorization, explicit consent, quota and audit tests |
 | 4 — production | Enable stable KDE/web/CLI surfaces | Cross-surface conformance, accessibility, security and end-to-end tests |
 
-The engine remains staged until these gates are satisfied. The manifest is a contract and registry entry; it is not a claim that the aggregator or KDE plugin is already running.
-
-## Validation
-
-Run:
-
-```bash
-python3 scripts/validate-kcm-dashboard-engine.py
-```
-
-The validator checks manifest structure, fail-closed authorization defaults, and that every registered workflow file exists.
+The engine remains staged until these gates are satisfied. The snapshot adapter is read-only infrastructure, not a production KDE plugin or an enabled action broker.
