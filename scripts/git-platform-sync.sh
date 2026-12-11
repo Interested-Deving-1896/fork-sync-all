@@ -136,6 +136,13 @@ _sync_repo() {
   local to_url target_format
   to_url=$(pa_push_url "$to_org" "$repo")
 
+  # Do not create projects on providers whose native object-format contract
+  # cannot yet be observed and verified through an authoritative API.
+  if [[ "$to_platform" != "github" ]]; then
+    warn "  Destination provider ${to_platform} has no verified native object-format API — refusing create/sync"
+    return 1
+  fi
+
   if ! pa_repo_exists "$to_org" "$repo" 2>/dev/null; then
     if [[ "$create_missing" != "true" ]]; then
       warn "  Destination ${to_platform}/${to_org}/${repo} does not exist — refusing sync"
