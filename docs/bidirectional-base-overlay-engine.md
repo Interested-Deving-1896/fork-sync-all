@@ -83,9 +83,11 @@ history.
 ## Read-only PR/check auditor
 
 The auditor fetches a PR, then retrieves check runs and legacy commit statuses
-for the PR's exact current head SHA. It emits a JSON record with a SHA-256
-digest, records pending/failing/stale/missing evidence distinctly, and never
-merges or changes GitHub state.
+for the PR's exact current head SHA. Each check-run object must itself report
+that exact SHA; missing or mismatched SHA metadata is classified as stale and
+blocks a successful audit. It emits a JSON record with a SHA-256 digest,
+records pending/failing/stale/missing evidence distinctly, and never merges or
+changes GitHub state.
 
 ```sh
 GH_TOKEN=... python3 scripts/shared_overlay_github_audit.py \
