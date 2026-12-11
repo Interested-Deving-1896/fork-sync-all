@@ -5,7 +5,9 @@ on:
     paths:
       - 'config/kcm-dashboard-engine.json'
       - 'schema/kcm-dashboard-engine.schema.json'
+      - 'scripts/kcm-dashboard-snapshot.py'
       - 'scripts/validate-kcm-dashboard-engine.py'
+      - 'tests/test_kcm_dashboard_snapshot.py'
       - 'DOCS/agnostic-kcm-dashboard-engine.md'
       - '.github/workflows/kcm-dashboard-contract.yml'
   push:
@@ -13,7 +15,9 @@ on:
     paths:
       - 'config/kcm-dashboard-engine.json'
       - 'schema/kcm-dashboard-engine.schema.json'
+      - 'scripts/kcm-dashboard-snapshot.py'
       - 'scripts/validate-kcm-dashboard-engine.py'
+      - 'tests/test_kcm_dashboard_snapshot.py'
       - 'DOCS/agnostic-kcm-dashboard-engine.md'
       - '.github/workflows/kcm-dashboard-contract.yml'
 
@@ -30,6 +34,8 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Validate manifest and workflow references
         run: python3 scripts/validate-kcm-dashboard-engine.py
+      - name: Test read-only snapshot normalization
+        run: python3 -m unittest discover -s tests -p 'test_kcm_dashboard_snapshot.py' -v
       - name: Validate JSON syntax
         run: |
           python3 -m json.tool config/kcm-dashboard-engine.json >/dev/null
