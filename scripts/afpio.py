@@ -165,8 +165,8 @@ def normalize(record: Any) -> dict[str, Any]:
     errors = validate_input(record)
     if errors:
         raise ValueError("; ".join(errors))
-    check_bounds(record["payload"])
-    check_serialized_size(record["payload"])
+    check_bounds(record)
+    check_serialized_size(record, "input envelope")
     payload = record["payload"]
     media_type = record["content_type"].split(";", 1)[0].strip().lower()
     if media_type == "text/csv":
@@ -174,8 +174,6 @@ def normalize(record: Any) -> dict[str, Any]:
         check_bounds(payload)
         check_serialized_size(payload, "normalized CSV payload")
     metadata = record.get("metadata", {})
-    check_bounds(metadata)
-    check_serialized_size(metadata, "metadata")
     safe_payload, payload_redacted = redact(payload)
     safe_metadata, metadata_redacted = redact(metadata)
     redacted = payload_redacted or metadata_redacted
