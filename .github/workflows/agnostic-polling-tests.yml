@@ -1,0 +1,31 @@
+name: Agnostic Polling Engine Tests
+
+on:
+  pull_request:
+    paths:
+      - "fsa-api/core/polling/**"
+      - "fsa-api/schemas/polling-*.schema.json"
+      - "fsa-api/tests/polling/**"
+      - ".github/workflows/agnostic-polling-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "fsa-api/core/polling/**"
+      - "fsa-api/schemas/polling-*.schema.json"
+      - "fsa-api/tests/polling/**"
+      - ".github/workflows/agnostic-polling-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Polling policy, lifecycle, and contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Run polling unit tests
+        run: python -m unittest discover -s fsa-api/tests/polling -v
