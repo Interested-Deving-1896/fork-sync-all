@@ -64,6 +64,26 @@ class Sogi123CatalogueTests(unittest.TestCase):
         data["resources"][0]["endorsement"] = "official"
         self.assertTrue(any("unknown fields" in e for e in validate_catalogue(data)))
 
+    def test_unhashable_audience_value_is_rejected_without_crashing(self):
+        data = valid_catalogue()
+        data["resources"][0]["audiences"] = [{"unexpected": "object"}]
+        errors = validate_catalogue(data)
+        self.assertTrue(any(".audiences:" in e for e in errors))
+
+    def test_unhashable_enum_values_are_rejected_without_crashing(self):
+        data = valid_catalogue()
+        data["resources"][0]["resource_type"] = {"unexpected": "object"}
+        data["resources"][0]["license_status"] = ["unknown"]
+        data["resources"][0]["source_status"] = {"active": True}
+        data["resources"][0]["provenance"][0]["evidence_type"] = []
+        errors = validate_catalogue(data)
+        self.assertGreaterEqual(len(errors), 4)
+
+    def test_boolean_schema_version_is_rejected(self):
+        data = valid_catalogue()
+        data["schema_version"] = True
+        self.assertTrue(any("schema_version" in e for e in validate_catalogue(data)))
+
     def test_unknown_source_status_is_not_green(self):
         data = valid_catalogue()
         data["resources"][0]["source_status"] = "approved"
