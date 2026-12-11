@@ -109,3 +109,4 @@ def recall_project_context(
             raise RecallAdapterError("conflicting duplicate record ID")
         selected[record_id] = result
     return [selected[key] for key in sorted(selected)]
+
