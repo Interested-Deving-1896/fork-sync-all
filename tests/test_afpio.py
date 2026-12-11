@@ -258,3 +258,14 @@ def test_enforces_serialized_size_limit_in_core_normalizer_and_output_builder():
         assert "1 MB limit" in str(exc)
     else:
         raise AssertionError("oversized direct output payload was accepted")
+
+def test_enforces_serialized_size_limit_across_the_complete_input_envelope():
+    data = envelope("x" * 600_000)
+    data["metadata"] = {"note": "y" * 500_000}
+    try:
+        afpio.normalize(data)
+    except ValueError as exc:
+        assert "input envelope" in str(exc)
+        assert "1 MB limit" in str(exc)
+    else:
+        raise AssertionError("oversized aggregate input envelope was accepted")
