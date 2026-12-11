@@ -122,6 +122,8 @@ def reconcile(source_inputs: list[dict[str, Any]], github_inputs: list[dict[str,
         ("codeberg", forge_inputs or [], "runs"),
     ):
         for report in reports:
+            if provider in {"gitea", "forgejo", "codeberg"} and report.get("provider") != provider:
+                continue
             namespace = report.get("namespace", "unknown")
             coverage.append({"kind": "execution-evidence", "provider": provider,
                              "namespace": namespace, "coverage": report.get("coverage", "unknown"),
