@@ -470,6 +470,49 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. The evaluator does not infer arbitrary prose, invent evidence, replace domain verifiers, approve mutations or silently rewrite authored reports."
+    },
+    {
+      "id": "agnostic-registry-integration",
+      "kind": "engine",
+      "owner": "FSA #1533 — Agnostic Registry Integration Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "registry.integration-reconciliation"
+      ],
+      "consumes": [],
+      "notes": "Provisional candidate for #1533 only. No implementation entrypoint or operational workflow binding is claimed. Consume the accepted #1168 canonical manifest and explicitly declared domain registry snapshots; do not create a parallel registry or write registry state."
+    },
+    {
+      "id": "registry.integration-reconciliation",
+      "kind": "capability",
+      "owner": "FSA #1533 — Agnostic Registry Integration Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Revision-pinned snapshots from explicitly allowlisted registry sources with declared owner, schema/version, authority scope and pagination/coverage evidence",
+          "Explicit stable-ID mappings and versioned compatibility policy"
+        ],
+        "outputs": [
+          "Deterministically normalized observations retaining source identity, revision, schema version and provenance",
+          "Compatibility findings and typed reconciliation proposals with exact source/target revisions; unknown and ambiguous states preserved"
+        ],
+        "errors": [
+          "Unknown or ambiguous registry authority or identity",
+          "Unsupported/incompatible schema or interface version",
+          "Incomplete source inventory, pagination or stale evidence",
+          "Duplicate/conflicting identifiers, unresolved references or dependency cycles"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-registry-integration"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Does not write canonical registries, own a dependency graph, schedule/dispatch work, authorize mutations or activate engines."
     }
   ]
 }
