@@ -16,8 +16,8 @@
     "target_ref":{"type":"string","pattern":"^refs/heads/.+","maxLength":1024},
     "target_observed_sha":{"type":"string","pattern":"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
     "target_expected_sha":{"type":"string","pattern":"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
-    "operation":{"type":"string","enum":["no_op","fast_forward_ref_update","provider_merge_update","manual_review"]},
-    "strategy":{"type":"string","enum":["none","fast_forward_only","provider_merge_only","manual"]},
+    "operation":{"type":"string","enum":["no_op","provider_merge_update","manual_review"]},
+    "strategy":{"type":"string","enum":["none","provider_merge_only","manual"]},
     "snapshot_id":{"type":"string","minLength":1,"maxLength":256},
     "observed_at":{"type":"string","format":"date-time"},
     "evidence":{
