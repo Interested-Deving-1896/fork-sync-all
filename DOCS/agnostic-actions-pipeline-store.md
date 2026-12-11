@@ -249,10 +249,11 @@ material in references is redacted before output.
 - The remote stage parses selected workflow/pipeline source in memory to build
   static consumer edges, but does not persist file contents or collect secret
   values. It does not inspect Marketplace records.
-- GitHub and GitLab run-evidence collectors record bounded run/pipeline, job,
-  step-status, and artifact metadata only. They do not fetch logs or artifact
-  archives, and metadata is not independent attestation of correctness.
-  Gitea/Forgejo/Codeberg run-evidence adapters remain outstanding.
+- GitHub, GitLab, Gitea, Forgejo, and Codeberg run-evidence collectors record
+  bounded run/pipeline, job, step-status, and artifact metadata only. They do
+  not fetch logs or artifact archives, and metadata is not independent
+  attestation of correctness. Gitea-compatible endpoint availability varies
+  by instance/server version and unsupported responses remain partial.
 - Provenance remains unknown until independent file-level authorship,
   generator, import, fork, or source-control lineage evidence is joined.
 - Provider-specific portability and lossless import/export are not yet
