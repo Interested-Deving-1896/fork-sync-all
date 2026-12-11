@@ -1,0 +1,532 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "agnostic-git-platform-tracking",
+      "kind": "engine",
+      "owner": "FSA #1410 — Agnostic Git Platform Tracking Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "git-platform.state-normalization"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/live_platform_state.py",
+        "scope": "Stateless snapshot normalization/comparison component only; #1410 tracking lifecycle, provider collection, event correlation and checkpoint integration remain incomplete."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Validation-only shared CI executes python3 -m pytest tests/ -v --tb=short on pull-request events.",
+          "verification": "The pytest job verifies offline component tests; it does not collect live provider state, execute the #1410 tracking lifecycle, or provide operational management controls.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies the live/read-only #1410 tracking lifecycle. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate record on draft PR #1250 only. Do not treat as canonical registration until #1168 accepts the manifest contract and inventory."
+    },
+    {
+      "id": "git-platform.state-normalization",
+      "kind": "capability",
+      "owner": "FSA #1410 — Agnostic Git Platform Tracking Engine",
+      "lifecycle": "partial",
+      "contract_version": "1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Versioned captured provider snapshot with provider/instance identity, observation timestamp, access state, resource coverage and pagination completeness",
+          "Optional supplied target-state resource attributes",
+          "Explicit evaluation time and maximum observation age"
+        ],
+        "outputs": [
+          "Deterministically normalized provider-native resource observations and redacted snapshot digest",
+          "Per-resource verified/divergent/stale/incomplete/unsupported/inaccessible/unknown comparison outcomes",
+          "Explicit execution_enabled=false and mutation_enabled=false"
+        ],
+        "errors": [
+          "Malformed snapshot or unsupported schema version",
+          "Missing or timezone-invalid observation timestamp",
+          "Duplicate provider-native resource identity",
+          "Invalid coverage, access state or non-finite evidence value",
+          "Malformed target input or invalid freshness policy"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-git-platform-tracking"
+      ],
+      "notes": "Stateless component only. Does not own live provider collection, canonical repository identity, checkpoints, longitudinal events, verified-current postconditions, registry or workflow management."
+    },
+    {
+      "id": "agnostic-appstream",
+      "kind": "engine",
+      "owner": "FSA #1471 — Agnostic AppStream Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "provides": [
+        "appstream.metadata-normalization"
+      ],
+      "consumes": [],
+      "notes": "Proposed shared orchestration/evidence engine. Parser/spec version pinning, deterministic metadata normalization and provenance outputs remain to be implemented. AppStream validity is not repository trust, package authorization or transaction permission. No remote asset fetching or maintainer-script execution."
+    },
+    {
+      "id": "appstream.metadata-normalization",
+      "kind": "capability",
+      "owner": "FSA #1471 — Agnostic AppStream Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Pinned AppStream XML/YAML source bytes with source URI, revision and digest",
+          "Pinned AppStream specification and parser/tool version",
+          "Explicit size, entity-expansion and resource limits"
+        ],
+        "outputs": [
+          "Validated normalized component metadata preserving identifiers, localization, licenses and releases",
+          "Deterministic validation errors and fidelity/conflict report",
+          "Source revision, input digest, parser/spec versions and provenance record"
+        ],
+        "errors": [
+          "Malformed or unsupported AppStream document",
+          "Unsafe XML entity or expansion attempt",
+          "Oversized input or resource-limit breach",
+          "Duplicate/conflicting component identity",
+          "Unsupported schema/specification or invalid metadata field"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-appstream"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Does not fetch icons/screenshots, execute package scripts, activate repositories, prove archive signatures or authorize package transactions."
+    },
+    {
+      "id": "agnostic-read-only-protocol-prototype",
+      "kind": "engine",
+      "owner": "FSA #1472 — Agnostic Read-Only Protocol Prototype Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "provides": [
+        "protocol.read-only-prototype"
+      ],
+      "consumes": [],
+      "notes": "Specialist profile/capability of existing FSA Prototype Engine #1159, not a second code-generation runtime. Implementation and workflow binding remain pending."
+    },
+    {
+      "id": "protocol.read-only-prototype",
+      "kind": "capability",
+      "owner": "FSA #1472 — Agnostic Read-Only Protocol Prototype Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Versioned protocol schema and explicit method allow-list",
+          "Bounded deterministic fixture requests and responses",
+          "Declared framing, size limits and error vocabulary"
+        ],
+        "outputs": [
+          "Schema-conformant read-only protocol prototype and fixture report",
+          "Positive/negative conformance results with exact schema version",
+          "Explicit list of excluded mutation and side-effect operations"
+        ],
+        "errors": [
+          "Malformed or oversized frame",
+          "Unknown method or unsupported protocol version",
+          "Schema-invalid request or response",
+          "Duplicate request identity or invalid pagination token",
+          "Attempted mutation method or forbidden side effect"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-read-only-protocol-prototype"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Must reuse #1159 and its provenance/offline/review gates. No listeners, credentials, arbitrary dispatch, shell execution, package manager, filesystem mutation, network side effects, D-Bus service or privileged transaction backend."
+    },
+    {
+      "id": "agnostic-dedicated-feature-branch",
+      "kind": "engine",
+      "owner": "FSA #1465 — Agnostic Dedicated Feature Branch Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "planned_mutation",
+      "provides": [
+        "git.branch.dedicated-create"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/adfb_engine.py",
+        "scope": "Offline request validation, deterministic branch naming, read-only plan generation, and injected provider/authorization interfaces with fake-provider tests are proposed in companion draft PR #1480. This registry candidate does not establish that implementation on the canonical default branch, a live GitHub/GitLab adapter, a live #1011 resolver, or live provider execution."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow on the canonical default branch currently invokes and independently verifies ADFB. PR #1480 contains offline fake-provider tests, but those tests are not part of this registry PR's validation run and do not constitute an operational provider binding. No Full Pipeline membership is claimed."
+        }
+      ],
+      "dependencies": [],
+      "notes": "Provisional candidate on draft PR #1250 only. Reuse #987 Git Reference Management semantics; do not register a duplicate Git transport. Keep pending until #1168 accepts the canonical manifest contract and ADFB's implementation, provider, authorization, workflow and exact-revision evidence meet their acceptance criteria."
+    },
+    {
+      "id": "git.branch.dedicated-create",
+      "kind": "capability",
+      "owner": "FSA #1465 — Agnostic Dedicated Feature Branch Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "planned_mutation",
+      "contract": {
+        "inputs": [
+          "Immutable operation ID and canonical provider/repository identity",
+          "Full base branch ref and exact lowercase commit SHA",
+          "Validated optional short branch name or deterministic naming inputs",
+          "Fresh #1011 authorization decision bound to the exact operation, repository, provider, base ref/SHA, target ref and mutation class"
+        ],
+        "outputs": [
+          "Deterministic read-only branch creation plan with explicit blocked reasons",
+          "Distinct denied, blocked, verified, verification-failed and ambiguous lifecycle outcomes",
+          "Exact target-ref read-back SHA and evidence sufficient to distinguish provider acceptance from verified completion"
+        ],
+        "errors": [
+          "Malformed request or unsafe Git ref",
+          "Ambiguous repository identity or unsupported provider",
+          "Stale base ref or target-ref collision",
+          "Missing, stale or mismatched #1011 authorization",
+          "Provider error, timeout, ambiguous completion or failed exact read-back"
+        ],
+        "side_effects": "declared"
+      },
+      "implementation_engines": [
+        "agnostic-dedicated-feature-branch"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract. Plan-only behavior and fake-provider tests exist; live provider adapters, live authorization resolution and operational workflow binding do not. Branch creation is the only intended mutation and requires fresh operation-bound #1011 authorization. No force-update, delete, push, merge, dispatch, settings change or mirror propagation."
+    },
+    {
+      "id": "agnostic-appwrite",
+      "kind": "engine",
+      "owner": "FSA #1369 — Guarded Appwrite Engine and Provider Adapter",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "appwrite.project.readonly-inspection",
+        "appwrite.openapi.offline-discovery"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/appwrite_engine.py",
+        "scope": "Implementation is proposed in separate draft PR #1370, not present on this registry branch or canonical main. The companion implementation includes offline config/capability validation, a bounded GET-only /v1/project adapter, and offline version-pinned OpenAPI discovery. It does not resolve credentials or contact a tenant during validation."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Shared Validate Config runs repository validation and the domain-engine manifest tests on this registry branch; Appwrite implementation tests are in separate draft PR #1370 and are not run by this branch's test suite.",
+          "verification": "Exact-head Validate Config evidence verifies this branch's manifest contract only; it does not establish Appwrite adapter execution or tenant read-back.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies the Appwrite Engine lifecycle against a configured disposable instance. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. #905 credential/identity integration, #1168 canonical acceptance, #1175 operational binding, and #962/#1208/#1248/#1050 lifecycle/evidence composition remain outstanding. Appwrite Reviews is not registered or invoked: #1391 has not established a documented external request/result API or stable machine-readable result contract. Do not infer support from the Appwrite platform API."
+    },
+    {
+      "id": "appwrite.project.readonly-inspection",
+      "kind": "capability",
+      "owner": "FSA #1369 — Guarded Appwrite Engine and Provider Adapter",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Explicit Appwrite Cloud or self-hosted endpoint profile and host policy",
+          "Exact project identity and caller-injected least-privilege API key with project.read scope",
+          "Bounded timeout and response-size policy"
+        ],
+        "outputs": [
+          "Redacted bounded project metadata observation with provider/endpoint/project identity",
+          "Explicit supported, unsupported, unavailable, stale or failed result state and sanitized diagnostics",
+          "Evidence that only GET /v1/project was requested; no credential value is returned"
+        ],
+        "errors": [
+          "Invalid endpoint or unallowlisted self-hosted host",
+          "Missing or insufficient project.read credential",
+          "TLS, timeout, redirect, HTTP or response-size failure",
+          "Malformed response or secret-redaction failure",
+          "Unsupported or incompatible Appwrite API/server version"
+        ],
+        "side_effects": "read_only"
+      },
+      "implementation_engines": [
+        "agnostic-appwrite"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending because implementation currently exists only in separate draft PR #1370 and is not yet integrated with #905 credential injection, trusted evidence collectors, #1011 authorization boundaries, or a real workflow binding. No live tenant read is claimed."
+    },
+    {
+      "id": "appwrite.openapi.offline-discovery",
+      "kind": "capability",
+      "owner": "FSA #1369 — Guarded Appwrite Engine and Provider Adapter",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Locally supplied official Appwrite OpenAPI document pinned to an exact info.version",
+          "Expected Appwrite version and explicit source provenance",
+          "Input size and parser resource limits"
+        ],
+        "outputs": [
+          "Deterministic server-platform operation inventory grouped by exact API tags",
+          "Read-method candidates distinguished from operations that may mutate state",
+          "Input SHA-256 digest, exact spec version and normalized discovery report"
+        ],
+        "errors": [
+          "Missing or malformed OpenAPI document",
+          "Missing or mismatched exact version",
+          "Unsupported schema shape or malformed operation metadata",
+          "Digest/provenance mismatch or resource-limit breach"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-appwrite"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending because parser implementation and tests currently exist only in separate draft PR #1370. Discovery is offline only; it does not fetch a specification, contact an Appwrite instance, or authorize execution of discovered operations."
+    },
+    {
+      "id": "commit-incorporation-consolidation",
+      "kind": "engine",
+      "owner": "FSA #1312 — Commit Incorporation & Consolidation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "git.commit-incorporation.plan"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/commit_incorporation_planner.py",
+        "scope": "Read-only deterministic planning over supplied source/target snapshots. Initial implementation is proposed in companion draft PR #1375 and is not yet on main; trusted provider/local-Git inventory adapters and delegated write-owner/postcondition integration remain outstanding."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies this engine. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. Keep pending until #1168 accepts the canonical manifest, #1175 establishes a real workflow binding, and the companion implementation is integrated and verified."
+    },
+    {
+      "id": "git.commit-incorporation.plan",
+      "kind": "capability",
+      "owner": "FSA #1312 — Commit Incorporation & Consolidation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Revision-pinned source and target repository/branch snapshots with canonical repository identity and exact commit/ref metadata",
+          "Patch or commit identity data sufficient to detect already-incorporated and equivalent changes",
+          "Declared dependency edges and changed-path inventories for each proposed change",
+          "Explicit source-to-target direction and planning policy"
+        ],
+        "outputs": [
+          "Deterministic read-only incorporation/consolidation plan with provenance to input snapshots",
+          "Separate already-incorporated, duplicate, dependency-ordered, dependency-blocked, cycle, stale-target and path-conflict findings",
+          "Explicit unresolved/unknown inventory and verification limitations; no write or merge claim"
+        ],
+        "errors": [
+          "Malformed or incomplete snapshot envelope",
+          "Ambiguous repository identity or missing revision/digest",
+          "Invalid or duplicate commit/patch identity",
+          "Unknown dependency reference or malformed path inventory",
+          "Unsupported planning direction or policy version"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "commit-incorporation-consolidation"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. The capability plans and reports; it does not fetch refs, create commits, cherry-pick, push, merge, create repositories or authorize writes."
+    },
+    {
+      "id": "api-key-redaction",
+      "kind": "engine",
+      "owner": "FSA #1313 — API-Key Redaction Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "security.api-key-redaction"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/api_key_redaction.py",
+        "scope": "Bounded offline structured-data/text redaction. Initial implementation and support-bundle integration are proposed in companion draft PR #1375 and are not yet on main; complete log, artifact, exchange and persistence sink coverage remains outstanding."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies the redaction engine across all required sinks. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. This extends existing credential and diagnostic-evidence owners; it does not create a credential broker or secret store."
+    },
+    {
+      "id": "security.api-key-redaction",
+      "kind": "capability",
+      "owner": "FSA #1313 — API-Key Redaction Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Bounded structured or unstructured input with an explicit byte limit and content type",
+          "Optional filtered environment secret values and configured recognizer patterns supplied without logging their values",
+          "Declared redaction policy/rule-set version and source provenance"
+        ],
+        "outputs": [
+          "Redacted derivative of the supplied content with secret values omitted",
+          "Structured findings containing safe paths/offsets, rule identifiers and coverage limitations without original secret bytes",
+          "Explicit truncation, unsupported-format and incomplete-coverage indicators; clean scan is not proof of secret absence"
+        ],
+        "errors": [
+          "Input exceeds the declared byte limit",
+          "Malformed structured input or unsupported content encoding",
+          "Invalid redaction policy or recognizer configuration",
+          "Redaction failure or inability to safely produce a derivative"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "api-key-redaction"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Redaction must occur before persistence, publication, packaging or exchange and be rechecked at applicable output boundaries. Never transmit secrets to model services or external scanners."
+    },
+    {
+      "id": "claim-calibration",
+      "kind": "engine",
+      "owner": "FSA #1314 — Claim Calibration Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "reporting.claim-calibration"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/claim_calibration.py",
+        "scope": "Deterministic read-only evaluation of structured claims against revision-pinned evidence. Initial implementation is proposed in companion draft PR #1375 and is not yet on main; report-producer integration and arbitrary-prose claim extraction are not claimed."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies Claim Calibration against authoritative report producers. No operational binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. Reuses #1237 evidence provenance, #1255 reporting ownership and #1290 lifecycle vocabulary; it does not rewrite reports or mutate authoritative lifecycle state."
+    },
+    {
+      "id": "reporting.claim-calibration",
+      "kind": "capability",
+      "owner": "FSA #1314 — Claim Calibration Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Structured narrative claims with exact claim IDs, text, category and declared scope",
+          "Revision-pinned evidence references with source identity, digest, observation time, verifier, policy version and coverage",
+          "Explicit lifecycle vocabulary and evaluation policy/rule-set version"
+        ],
+        "outputs": [
+          "Deterministic supported, overstated, understated, unsupported, contradicted, ambiguous, stale or inconclusive findings",
+          "Per-finding evidence references, provenance, coverage limitations, rationale and confidence",
+          "Suggested calibrated wording kept separate from source reports; explicit distinction between fact, inference, recommendation and unknown"
+        ],
+        "errors": [
+          "Malformed claim or unsupported claim category",
+          "Missing, stale, inaccessible or scope-mismatched evidence reference",
+          "Invalid evidence provenance, timestamp or coverage metadata",
+          "Conflicting evidence that cannot be resolved under the declared policy"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "claim-calibration"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. The evaluator does not infer arbitrary prose, invent evidence, replace domain verifiers, approve mutations or silently rewrite authored reports."
+    },
+    {
+      "id": "agnostic-sogi123",
+      "kind": "engine",
+      "owner": "FSA #1535 — Agnostic Sogi123 Resource Discovery Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "education.sogi123.resource-discovery"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No operational workflow currently invokes and independently verifies SOGI resource discovery. Existing Accessibility workflow integration is proposed through #1178; no workflow binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. The companion offline validator in draft PR #1536 is not merged or on main. Public educational-resource discovery and metadata normalization; BC is the initial region profile. Does not classify or profile people, process student data, provide curriculum/legal/clinical advice, republish third-party content, or imply SOGI 123/ARC Foundation/UBC/BC government endorsement. Keep pending until #1168 accepts the canonical manifest and #1175 verifies an operational binding.",
+      "implementation": {
+        "entrypoint": "scripts/sogi123_resource_catalog.py",
+        "scope": "Offline-only local JSON catalogue validation and deterministic report generation are proposed in companion draft PR #1536. The component performs no network requests or writes. Live source discovery, URL/redirect/DNS enforcement in a fetch adapter, source freshness checks, workflow binding and end-to-end execution remain unimplemented."
+      }
+    },
+    {
+      "id": "education.sogi123.resource-discovery",
+      "kind": "capability",
+      "owner": "FSA #1535 — Agnostic Sogi123 Resource Discovery Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Allowlisted public educational-resource source identifiers and canonical HTTPS URLs",
+          "Bounded read-only retrieval policy with host, timeout, redirect and response-size limits",
+          "Pinned metadata schema/parser version and explicit observation timestamp",
+          "Optional region/language/resource-type filters; no person-level identity attributes"
+        ],
+        "outputs": [
+          "Normalized resource metadata: stable ID, title, canonical URL, publisher, resource type, audience/region/language when explicitly stated, publication/review date, license/reuse status, source status, last-checked timestamp and provenance",
+          "Distinct discovered, metadata-validated, license-reviewed, current, stale, unavailable, unknown and human-reviewed states",
+          "Deterministic source digest and validation findings with explicit coverage limitations"
+        ],
+        "errors": [
+          "Unallowlisted or unsafe URL, redirect or resolved destination",
+          "Timeout, oversized response or malformed/untrusted source document",
+          "Missing or ambiguous provenance, license/reuse terms or publication metadata",
+          "Invalid schema/version, duplicate resource identity or conflicting canonical URL",
+          "Detected person-level sensitive data or student-record content"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-sogi123"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Metadata-first and link-out by default; no restricted scraping, content republication, user profiling, identity inference, student records, telemetry, curriculum/legal/clinical advice, source mutation or automatic publication. SOGI 123 source continuity and BC government policy status must be separately dated and attributed; unknown license/freshness/status remains unknown."
+    }
+  ]
+}
