@@ -278,7 +278,7 @@ while IFS= read -r -d '' wf_path; do
     echo "  If it does not belong here, remove it before propagating." >&2
     found_unknown=true
   fi
-done < <(find "$WORKFLOWS_DIR" -maxdepth 1 ( -name "*.yml" -o -name "*.yaml" ) -print0 | sort -z)
+done < <(find "$WORKFLOWS_DIR" -maxdepth 1 \( -name "*.yml" -o -name "*.yaml" \) -print0 | sort -z)
 
 if [[ "$found_unknown" == "true" ]]; then
   if [[ "$WARN_ONLY" == "true" ]]; then
