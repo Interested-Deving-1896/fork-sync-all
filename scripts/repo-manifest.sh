@@ -277,10 +277,34 @@ do_import() {
       continue
     fi
 
-    # Create target repo
-    gh_api POST "${GH_API}/orgs/${TARGET_ORG}/repos" \
-      -d "{\"name\":\"${name}\",\"private\":false,\"auto_init\":false}" \
-      > /dev/null 2>&1 || true
+    # Preserve the source repository's native object format at creation.
+    local source_format target_format
+    source_format=$(git_repo_object_format "$work_dir") || {
+      warn "  Cannot determine source object format; refusing destination write"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
+
+    gh_create_repo "$TARGET_ORG" "$name" "$source_format" > /dev/null 2>&1 || {
+      warn "  Failed to create target repository"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
+
+    target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${name}") || {
+      warn "  Cannot verify destination object format; refusing push"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
+    if [[ "$target_format" != "$source_format" ]]; then
+      warn "  Object-format mismatch: source=${source_format} destination=${target_format}; refusing push"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
 
     local target_url="https://${GH_TOKEN}@github.com/${TARGET_ORG}/${name}.git"
 
