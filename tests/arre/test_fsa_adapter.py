@@ -54,6 +54,19 @@ class FSARecallTests(unittest.TestCase):
         self.assertTrue(result["verified_execution"])
         self.assertEqual(result["verification"]["evidence_ref"], "fixture://proof/1")
 
+    def test_stale_outcome_is_not_promoted_to_verified(self):
+        outcome = record(id="outcome-1", kind="outcome", provenance={"source": "fixture", "observed_at": "2026-10-01T00:00:00Z"})
+        evidence = {"outcome-1": {"verifier": "fixture-verifier", "evidence_ref": "fixture://proof/1", "verified_at": NOW}}
+        result = recall([outcome], max_age_seconds=86400, verification_evidence=evidence)[0]
+        self.assertTrue(result["stale"])
+        self.assertFalse(result["verified_execution"])
+
+    def test_verification_cannot_be_in_the_future(self):
+        outcome = record(id="outcome-1", kind="outcome")
+        evidence = {"outcome-1": {"verifier": "fixture-verifier", "evidence_ref": "fixture://proof/1", "verified_at": "2026-12-12T00:00:00Z"}}
+        with self.assertRaisesRegex(RecallAdapterError, "future"):
+            recall([outcome], verification_evidence=evidence)
+
     def test_verification_cannot_predate_observation(self):
         outcome = record(id="outcome-1", kind="outcome")
         evidence = {"outcome-1": {"verifier": "fixture-verifier", "evidence_ref": "fixture://proof/1", "verified_at": "2026-12-11T10:00:00Z"}}
@@ -101,3 +114,4 @@ class FSARecallTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
