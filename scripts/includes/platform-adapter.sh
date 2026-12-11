@@ -319,7 +319,7 @@ pa_project_default_branch() {
 # through this adapter. Other providers are explicitly unsupported until their
 # APIs expose an authoritative equivalent; never infer from object IDs.
 pa_project_object_format() {
-  local namespace="$1" project="$2" response format encoded
+  local namespace="$1" project="$2" response format
   case "$PA_PLATFORM" in
     github)
       response=$(pa_api_get "${PA_API}/repos/${namespace}/${project}/hash-algorithm" 2>/dev/null) || {
@@ -384,7 +384,6 @@ pa_push_url() {
 # ── pa_create_repo ────────────────────────────────────────────────────────────
 pa_create_repo() {
   local org="$1" repo="$2" description="${3:-Mirrored repository}" object_format="${4:-}"
-  local token="${PLATFORM_TOKEN:-${GH_TOKEN:-${GITLAB_TOKEN:-}}}"
 
   # No-op if already exists
   if pa_repo_exists "$org" "$repo"; then
