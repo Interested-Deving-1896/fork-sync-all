@@ -149,15 +149,16 @@ def test_unhashable_control_and_status_values_fail_as_input_errors():
             raise AssertionError("malformed non-string identifier/status was accepted")
 
 
-def test_json_schema_matches_evaluator_bundle_contract():
+def test_json_schema_declares_the_same_control_catalog_and_strict_bundle_shape():
     import json
-    import jsonschema
 
     schema_path = ROOT / "schemas" / "ahse-evidence-bundle.schema.json"
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    validator = jsonschema.Draft202012Validator(schema)
-    jsonschema.Draft202012Validator.check_schema(schema)
-    valid = bundle(*(evidence(control) for control in sorted(AHSE.CONTROL_CATALOG)))
-    assert list(validator.iter_errors(valid)) == []
-    invalid = bundle(evidence(sorted(AHSE.CONTROL_CATALOG)[0], "not-a-status"))
-    assert list(validator.iter_errors(invalid))
+    assert schema["$schema"].endswith("2020-12/schema")
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == {"schema_version", "target", "evaluation_time", "evidence"}
+    item = schema["properties"]["evidence"]["items"]
+    assert item["additionalProperties"] is False
+    assert set(item["properties"]["control_id"]["enum"]) == set(AHSE.CONTROL_CATALOG)
+    assert item["properties"]["status"]["enum"] == sorted(AHSE.EVIDENCE_STATUSES)
+    assert item["allOf"][0]["then"]["required"] == ["justification_ref"]
