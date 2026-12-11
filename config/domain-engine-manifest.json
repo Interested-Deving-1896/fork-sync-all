@@ -488,7 +488,11 @@
           "reason": "No operational workflow currently invokes and independently verifies SOGI resource discovery. Existing Accessibility workflow integration is proposed through #1178; no workflow binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 only. Public educational-resource discovery and metadata normalization; BC is the initial region profile. Does not classify or profile people, process student data, provide curriculum/legal/clinical advice, republish third-party content, or imply SOGI 123/ARC Foundation/UBC/BC government endorsement. Keep pending until #1168 accepts the canonical manifest and #1175 verifies an operational binding."
+      "notes": "Provisional candidate on draft PR #1250 only. The companion offline validator in draft PR #1536 is not merged or on main. Public educational-resource discovery and metadata normalization; BC is the initial region profile. Does not classify or profile people, process student data, provide curriculum/legal/clinical advice, republish third-party content, or imply SOGI 123/ARC Foundation/UBC/BC government endorsement. Keep pending until #1168 accepts the canonical manifest and #1175 verifies an operational binding.",
+      "implementation": {
+        "entrypoint": "scripts/sogi123_resource_catalog.py",
+        "scope": "Offline-only local JSON catalogue validation and deterministic report generation are proposed in companion draft PR #1536. The component performs no network requests or writes. Live source discovery, URL/redirect/DNS enforcement in a fetch adapter, source freshness checks, workflow binding and end-to-end execution remain unimplemented."
+      }
     },
     {
       "id": "education.sogi123.resource-discovery",
