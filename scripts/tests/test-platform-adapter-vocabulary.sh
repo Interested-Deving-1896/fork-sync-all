@@ -16,6 +16,19 @@ pa_api_get() {
   printf '{"hash_algorithm":"sha256"}\\n'
 }
 [[ "$(pa_project_object_format group project)" == "sha256" ]]
+# New GitHub repositories must carry the source native object format.
+pa_repo_exists() { return 1; }
+captured_payload=""
+curl() {
+  while (($#)); do
+    if [[ "$1" == "-d" ]]; then captured_payload="$2"; shift 2; else shift; fi
+  done
+  printf '201'
+}
+pa_create_repo group new-project "test mirror" sha256 >/dev/null
+python3 -c "import json,sys; assert json.loads(sys.argv[1])['hash_algorithm']=='sha256'" "$captured_payload"
+curl() { return 1; }
+
 pa_api_get() { return 1; }
 if pa_project_object_format group project >/dev/null 2>&1; then
   echo "expected unknown object format to fail closed" >&2

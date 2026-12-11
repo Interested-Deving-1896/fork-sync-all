@@ -108,25 +108,53 @@ _sync_repo() {
   # nounset and turn an otherwise completed sync into a failure.
   trap "rm -rf -- '$tmpdir'" RETURN
 
-  # Initialise adapters for this direction
+  # Clone first: the local repository reports the actual native storage
+  # format and lets us preserve it when creating a GitHub destination.
   PLATFORM="$from_platform" PLATFORM_TOKEN="$from_token" \
     PLATFORM_HOST="$from_host" pa_init "$from_platform" "$from_host" 2>/dev/null
   local from_url
   from_url=$(pa_clone_url "$from_org" "$repo")
 
-  PLATFORM="$to_platform" PLATFORM_TOKEN="$to_token" \
-    PLATFORM_HOST="$to_host" pa_init "$to_platform" "$to_host" 2>/dev/null
-  local to_url
-  to_url=$(pa_push_url "$to_org" "$repo")
-
-  # Create dest repo if needed
-  if [[ "$create_missing" == "true" ]]; then
-    pa_create_repo "$to_org" "$repo" "Mirror of ${from_platform}/${from_org}/${repo}" 2>/dev/null || true
-  fi
-
   info "  Cloning ${from_platform}/${from_org}/${repo} ..."
   if ! git clone --bare --quiet "$from_url" "$tmpdir/repo.git" 2>/dev/null; then
     warn "  Clone failed for ${from_org}/${repo} — skipping"
+    return 1
+  fi
+
+  local source_format
+  source_format=$(git -C "$tmpdir/repo.git" rev-parse --show-object-format=storage 2>/dev/null) || {
+    warn "  Cannot determine source Git object format for ${from_org}/${repo} — refusing sync"
+    return 1
+  }
+  case "$source_format" in
+    sha1|sha256) ;;
+    *) warn "  Unsupported source Git object format '${source_format}' — refusing sync"; return 1 ;;
+  esac
+
+  PLATFORM="$to_platform" PLATFORM_TOKEN="$to_token" \
+    PLATFORM_HOST="$to_host" pa_init "$to_platform" "$to_host" 2>/dev/null
+  local to_url target_format
+  to_url=$(pa_push_url "$to_org" "$repo")
+
+  if ! pa_repo_exists "$to_org" "$repo" 2>/dev/null; then
+    if [[ "$create_missing" != "true" ]]; then
+      warn "  Destination ${to_platform}/${to_org}/${repo} does not exist — refusing sync"
+      return 1
+    fi
+    if ! pa_create_repo "$to_org" "$repo" "Mirror of ${from_platform}/${from_org}/${repo}" "$source_format" >/dev/null 2>&1; then
+      warn "  Could not create destination with source object format ${source_format} — refusing sync"
+      return 1
+    fi
+  fi
+
+  # Only providers with an authoritative object-format API are eligible for
+  # pushes. Unknown/unsupported means fail closed, not a best-effort push.
+  if ! target_format=$(pa_project_object_format "$to_org" "$repo" 2>/dev/null); then
+    warn "  Cannot authoritatively verify destination object format (${to_platform}) — refusing sync"
+    return 1
+  fi
+  if [[ "$target_format" != "$source_format" ]]; then
+    warn "  Git object-format mismatch: source=${source_format}, destination=${target_format} — refusing sync"
     return 1
   fi
 

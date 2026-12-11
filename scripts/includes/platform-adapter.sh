@@ -383,7 +383,7 @@ pa_push_url() {
 
 # ── pa_create_repo ────────────────────────────────────────────────────────────
 pa_create_repo() {
-  local org="$1" repo="$2" description="${3:-Mirrored repository}"
+  local org="$1" repo="$2" description="${3:-Mirrored repository}" object_format="${4:-}"
   local token="${PLATFORM_TOKEN:-${GH_TOKEN:-${GITLAB_TOKEN:-}}}"
 
   # No-op if already exists
@@ -397,7 +397,11 @@ pa_create_repo() {
   local payload http_code
   case "$PA_PLATFORM" in
     github)
-      payload=$(python3 -c "import json; print(json.dumps({'name':'${repo}','description':'${description}','private':False,'auto_init':False}))")
+      if [[ -n "$object_format" && "$object_format" != "sha1" && "$object_format" != "sha256" ]]; then
+        _pa_warn "Refusing repository creation with unknown Git object format: ${object_format}"
+        return 1
+      fi
+      payload=$(python3 -c "import json; d={'name':'${repo}','description':'${description}','private':False,'auto_init':False}; d.update({'hash_algorithm':'${object_format}'} if '${object_format}' else {}); print(json.dumps(d))")
       http_code=$(curl -sf -o /dev/null -w "%{http_code}" \
         -X POST \
         -H "$PA_AUTH_HEADER" \
