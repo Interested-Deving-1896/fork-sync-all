@@ -20,6 +20,7 @@ RELATION_KINDS = {
     "depends_on",
     "equivalent_to",
     "references_change",
+    "conflicts_with",
 }
 
 
@@ -45,7 +46,7 @@ def _identity(record: dict[str, Any]) -> tuple[str, str, str]:
     return provider, repository, native_id
 
 
-def _readiness(record: dict[str, Any]) -> tuple[list[str], list[str]]:
+def _readiness(record: dict[str, Any], target: dict[str, Any]) -> tuple[list[str], list[str]]:
     blockers: list[str] = []
     unknowns: list[str] = []
     kind = record["kind"]
@@ -66,11 +67,15 @@ def _readiness(record: dict[str, Any]) -> tuple[list[str], list[str]]:
                 f"{record['id']}:required_approval_missing_or_unknown"
             )
         for field in ("base_sha", "head_sha"):
-            if not isinstance(record.get(field), str) or not record[field].strip():
-                unknowns.append(f"{record['id']}:missing_{field}")
+            value = record.get(field)
+            if not isinstance(value, str) or re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", value) is None:
+                unknowns.append(f"{record['id']}:missing_or_invalid_{field}")
+        if isinstance(record.get("base_sha"), str) and record["base_sha"] != target["base_sha"]:
+            blockers.append(f"{record['id']}:stale_base_sha")
     elif kind == "commit":
-        if not isinstance(record.get("sha"), str) or not record["sha"].strip():
-            unknowns.append(f"{record['id']}:missing_sha")
+        value = record.get("sha")
+        if not isinstance(value, str) or re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", value) is None:
+            unknowns.append(f"{record['id']}:missing_or_invalid_sha")
     return blockers, unknowns
 
 
@@ -136,10 +141,13 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
             "from_id": source, "to_id": dest, "type": kind,
             "evidence_ref": edge["evidence_ref"], "verified": True,
         })
-        if kind in {"contains_commit", "depends_on", "equivalent_to", "references_change"}:
+        if kind in {"contains_commit", "equivalent_to", "references_change"}:
             adjacency[source].add(dest)
             adjacency[dest].add(source)
         if kind == "depends_on":
+            # Direction is dependent -> prerequisite; selecting a dependent
+            # pulls prerequisites, never unrelated downstream dependents.
+            adjacency[source].add(dest)
             dependency_graph[source].add(dest)
         elif kind == "closes_issue":
             # An issue is attached to its referenced change, not used to pull
@@ -184,9 +192,12 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
         visit_dependency(node)
     unknowns: list[str] = []
     for record in selected_records:
-        b, u = _readiness(record)
+        b, u = _readiness(record, target)
         blockers.extend(b)
         unknowns.extend(u)
+    for edge in verified_edges:
+        if edge["type"] == "conflicts_with" and edge["from_id"] in selected and edge["to_id"] in selected:
+            blockers.append(f"conflict:{edge['from_id']}:{edge['to_id']}")
 
     target_evidence = root.get("target_incorporation")
     verified_incorporation = False
@@ -203,7 +214,7 @@ def build_plan(snapshot: dict[str, Any]) -> dict[str, Any]:
             and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", result_sha) is not None
             and isinstance(included_ids, list)
             and all(isinstance(item, str) for item in included_ids)
-            and set(included_ids) >= {
+            and set(included_ids) == {
                 r["id"] for r in selected_records if r["kind"] in CHANGE_KINDS
             }
             and isinstance(target_evidence.get("evidence_ref"), str)
