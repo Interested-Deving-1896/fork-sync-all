@@ -213,6 +213,13 @@ class UmbrellaPlanTests(unittest.TestCase):
         self.assertFalse(result["target_incorporation_verified"])
         self.assertEqual(result["issue_reconciliation"][0]["action"], "keep_open")
 
+    def test_wrong_target_branch_blocks_plan(self):
+        data = snapshot()
+        data["inventory"]["records"][0]["base_ref"] = "refs/heads/release"
+        result = planner.build_plan(data)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("pr-1:incompatible_target_ref", result["blockers"])
+
 
 if __name__ == "__main__":
     unittest.main()
