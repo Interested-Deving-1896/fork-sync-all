@@ -61,10 +61,16 @@ def plan_poll(policy: PollPolicy, checkpoint: PollCheckpoint, now: datetime) -> 
     """Return a lifecycle decision without acquiring a lease or doing I/O."""
     policy.validate()
     current = _aware_utc(now, "now")
-    if not checkpoint.target_id:
+    if not isinstance(checkpoint.target_id, str) or not checkpoint.target_id.strip():
         raise ValueError("target_id is required")
-    if checkpoint.consecutive_failures < 0:
-        raise ValueError("consecutive_failures cannot be negative")
+    if isinstance(checkpoint.consecutive_failures, bool) or not isinstance(checkpoint.consecutive_failures, int) or checkpoint.consecutive_failures < 0:
+        raise ValueError("consecutive_failures must be a non-negative integer")
+    if checkpoint.cursor is not None and not isinstance(checkpoint.cursor, str):
+        raise ValueError("cursor must be an opaque string or None")
+    if checkpoint.last_attempt_at is not None:
+        _aware_utc(checkpoint.last_attempt_at, "last_attempt_at")
+    if checkpoint.lease_expires_at is not None:
+        _aware_utc(checkpoint.lease_expires_at, "lease_expires_at")
 
     key = hashlib.sha256(checkpoint.target_id.encode("utf-8")).hexdigest()
     if checkpoint.paused:
