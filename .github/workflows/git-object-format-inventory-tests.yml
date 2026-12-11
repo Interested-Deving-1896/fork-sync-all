@@ -1,0 +1,31 @@
+name: Git Object Format Inventory Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit-git-object-formats.sh"
+      - "tests/test_git_object_format_inventory.py"
+      - ".github/workflows/git-object-format-inventory-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/audit-git-object-formats.sh"
+      - "tests/test_git_object_format_inventory.py"
+      - ".github/workflows/git-object-format-inventory-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inventory-safety:
+    name: Read-only inventory safety tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - name: Validate shell syntax
+        run: bash -n scripts/audit-git-object-formats.sh
+      - name: Test read-only behavior and unknown-format reporting
+        run: python3 -m pytest -q tests/test_git_object_format_inventory.py
