@@ -7,6 +7,7 @@ It consumes a complete normalized snapshot and emits a reviewable plan only.
 from __future__ import annotations
 
 import hashlib
+import re
 import json
 from typing import Any
 
