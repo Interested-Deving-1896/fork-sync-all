@@ -16,7 +16,7 @@ from pathlib import Path
 
 API_ROOT = "https://api.github.com"
 LOGICAL_REPOS = ("xnulinux", "bdfs", "kport")
-SHA40 = re.compile(r"^[0-9a-f]{40}$")
+GIT_OBJECT_ID = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 
 
 class EvidenceError(RuntimeError):
@@ -82,8 +82,8 @@ def collect_manifest(
     if not token:
         raise EvidenceError("a GitHub token is required")
     for name, sha in commits.items():
-        if not SHA40.fullmatch(sha):
-            raise EvidenceError(f"{name}: commit must be a full lowercase 40-character Git SHA")
+        if not GIT_OBJECT_ID.fullmatch(sha):
+            raise EvidenceError(f"{name}: commit must be a full lowercase SHA-1 or SHA-256 Git object ID")
         if not isinstance(repositories.get(name), str) or "/" not in repositories[name]:
             raise EvidenceError(f"{name}: repository must be owner/name")
         if not isinstance(required_checks.get(name), list) or not required_checks[name]:
