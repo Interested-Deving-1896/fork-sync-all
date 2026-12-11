@@ -73,7 +73,7 @@ class UmbrellaPlanTests(unittest.TestCase):
         data["target_incorporation"] = {
             "verified": True, "target_provider": "github", "target_repository": "org/repo",
             "target_ref": "refs/heads/main", "target_base_sha": "a" * 40, "target_sha": "e" * 40,
-            "included_change_ids": ["pr-1"], "evidence_ref": "evidence:target-readback"
+            "included_change_ids": ["pr-1", "commit-1"], "evidence_ref": "evidence:target-readback"
         }
         result = planner.build_plan(data)
         self.assertEqual(result["issue_reconciliation"][0]["action"], "propose_close_after_separate_authorization")
