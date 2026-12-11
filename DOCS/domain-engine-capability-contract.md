@@ -56,3 +56,15 @@ The proposed canonical manifest path in this PR is `config/domain-engine-manifes
 The provisional Appwrite candidate adds one pending engine and two pending read-only capabilities. Its implementation is proposed separately in draft PR #1370; the registry candidate does not claim that code is present on this branch or on `main`. The shared Validate Config binding is validation-only, and the operational Appwrite lifecycle binding is explicitly missing. Appwrite Reviews remains outside the registry because #1391 has not established a documented external request/result interface or stable machine-readable result contract.
 
 The `pending` lifecycle is reserved for candidates awaiting implementation, binding, and evidence review; the one `partial` capability record describes only the evidenced partial contract. The canonical path becomes authoritative only when this contract is accepted into `main`; the full inventory and ownership audit remain pending under #1168.
+
+
+## Provisional ARIE candidate
+
+Draft PR #1534 adds the **Agnostic Registry Integration Engine** and its
+`registry.integration-reconciliation` capability as pending, read-only
+candidate records in the proposed manifest. The records intentionally have
+no implementation entrypoint and no workflow binding. They do not make ARIE
+operational or establish this proposal as the canonical registry; #1168 must
+accept the schema, path, authority inventory and registration first. The
+engine consumes explicitly declared registry observations and produces
+compatibility/reconciliation findings; it does not create or write a registry.
