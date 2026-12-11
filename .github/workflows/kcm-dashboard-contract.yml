@@ -1,0 +1,36 @@
+name: KCM Dashboard Contract
+
+on:
+  pull_request:
+    paths:
+      - 'config/kcm-dashboard-engine.json'
+      - 'schema/kcm-dashboard-engine.schema.json'
+      - 'scripts/validate-kcm-dashboard-engine.py'
+      - 'DOCS/agnostic-kcm-dashboard-engine.md'
+      - '.github/workflows/kcm-dashboard-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'config/kcm-dashboard-engine.json'
+      - 'schema/kcm-dashboard-engine.schema.json'
+      - 'scripts/validate-kcm-dashboard-engine.py'
+      - 'DOCS/agnostic-kcm-dashboard-engine.md'
+      - '.github/workflows/kcm-dashboard-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Validate dashboard engine contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate manifest and workflow references
+        run: python3 scripts/validate-kcm-dashboard-engine.py
+      - name: Validate JSON syntax
+        run: |
+          python3 -m json.tool config/kcm-dashboard-engine.json >/dev/null
+          python3 -m json.tool schema/kcm-dashboard-engine.schema.json >/dev/null
