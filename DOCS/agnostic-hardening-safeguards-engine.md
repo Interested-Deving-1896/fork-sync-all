@@ -65,6 +65,41 @@ discover existing evidence producers
 
 The evaluator is read-only. It must not call provider write APIs, dispatch/cancel workflows, change settings, alter refs, rotate credentials, merge, deploy, publish, or propagate mirrors.
 
+## Initial executable contract (offline only)
+
+The first implementation is intentionally a bounded evaluator, not a provider scanner.
+It consumes a caller-supplied, version-1 JSON evidence bundle and never performs network
+requests, provider writes, workflow dispatches, credential reads, or settings changes.
+
+- Evaluator: `scripts/ahse_evaluate.py`
+- Input schema: `schemas/ahse-evidence-bundle.schema.json`
+- Offline tests: `tests/test_ahse_evaluate.py`
+
+Example:
+
+```sh
+python3 scripts/ahse_evaluate.py --input evidence-bundle.json --output ahse-report.json
+```
+
+The bundle pins provider, repository, ref, full commit SHA, evaluation time, and each
+observation to the same exact target. Evidence references are bounded identifiers;
+free-form observation payloads and secret values are not accepted. The evaluator
+uses a fixed, versioned-in-code starter control catalog and explicit freshness windows.
+Missing, duplicated, stale, inaccessible, unsupported, contradictory, or failed
+mandatory evidence never becomes a pass. Only an explicit `not_applicable` observation
+with a justification reference is treated as not applicable.
+
+The initial catalog covers workflow permissions, immutable action pins, redaction
+coverage, mutation-writer coverage, dry-run dominance, repository protection,
+supply-chain provenance, and postcondition/recovery evidence. It is deliberately
+not a complete security benchmark. Provider-specific evidence adapters, broader
+control catalogs, FSA-API policy integration, and workflow bindings remain pending.
+
+The evaluator's report is deterministic for identical inputs. Its exit code is zero
+only when every catalog control is evidenced as `pass` or explicitly `not_applicable`;
+non-ready reports remain useful evidence and return a nonzero status. This local
+evaluation does not confer authorization or certify that a repository is secure.
+
 ## Required tests
 
 Offline fixtures must cover at least:
