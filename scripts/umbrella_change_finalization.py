@@ -66,6 +66,12 @@ def _readiness(record: dict[str, Any], target: dict[str, Any]) -> tuple[list[str
             (blockers if record.get("approved") is False else unknowns).append(
                 f"{record['id']}:required_approval_missing_or_unknown"
             )
+        for field in ("base_ref", "head_ref"):
+            value = record.get(field)
+            if not isinstance(value, str) or not value.strip():
+                unknowns.append(f"{record['id']}:missing_{field}")
+        if isinstance(record.get("base_ref"), str) and record["base_ref"] != target["ref"]:
+            blockers.append(f"{record['id']}:incompatible_target_ref")
         for field in ("base_sha", "head_sha"):
             value = record.get(field)
             if not isinstance(value, str) or re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", value) is None:
@@ -73,6 +79,9 @@ def _readiness(record: dict[str, Any], target: dict[str, Any]) -> tuple[list[str
         if isinstance(record.get("base_sha"), str) and record["base_sha"] != target["base_sha"]:
             blockers.append(f"{record['id']}:stale_base_sha")
     elif kind == "commit":
+        source_ref = record.get("source_ref")
+        if not isinstance(source_ref, str) or not source_ref.strip():
+            unknowns.append(f"{record['id']}:missing_source_ref")
         value = record.get("sha")
         if not isinstance(value, str) or re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", value) is None:
             unknowns.append(f"{record['id']}:missing_or_invalid_sha")
