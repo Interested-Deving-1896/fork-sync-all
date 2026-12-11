@@ -47,6 +47,13 @@ def test_skips_require_human_review_and_stale_evidence_blocks():
     assert stale["outcome"] == "blocked_stale_check_evidence"
 
 
+def test_missing_check_run_head_sha_is_unbound_and_blocks():
+    unbound = A.build_audit("owner/repo", 12, pr(),
+        {"check_runs": [{"name": "unit", "status": "completed", "conclusion": "success"}]},
+        {"statuses": []}, "now")
+    assert unbound["outcome"] == "blocked_stale_check_evidence"
+
+
 def test_closed_pr_and_missing_evidence_block():
     closed = A.build_audit("owner/repo", 12, pr(state="closed"),
         {"check_runs": [{"name": "unit", "status": "completed", "conclusion": "success", "head_sha": SHA}]},
