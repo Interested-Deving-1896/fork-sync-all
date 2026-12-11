@@ -12,7 +12,7 @@ from pathlib import Path
 
 REPOSITORIES = ("xnulinux", "bdfs", "kport")
 QUALIFIED_FOR_BUILD = {"buildable", "boot-tested", "runtime-qualified"}
-SHA40 = re.compile(r"^[0-9a-f]{40}$")
+GIT_OBJECT_ID = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -29,8 +29,8 @@ def reconcile(manifest: dict) -> list[str]:
         if not isinstance(record, dict):
             errors.append(f"missing repository evidence: {name}")
             continue
-        if not SHA40.fullmatch(str(record.get("commit", ""))):
-            errors.append(f"{name}: commit must be a full 40-character Git SHA")
+        if not GIT_OBJECT_ID.fullmatch(str(record.get("commit", ""))):
+            errors.append(f"{name}: commit must be a full 40- or 64-character Git object ID")
         checks = record.get("checks")
         if not isinstance(checks, list) or not checks:
             errors.append(f"{name}: at least one required check is required")
