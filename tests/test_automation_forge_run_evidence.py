@@ -105,7 +105,7 @@ class ForgeRunEvidenceTests(unittest.TestCase):
         with self.assertRaises(MODULE.EvidenceError):
             MODULE.inventory("org", "github")
         with self.assertRaises(MODULE.EvidenceError):
-            MODULE.inventory("org", "gitea", max_jobs_per_run=0)
+            MODULE.inventory("org", "gitea", "https://git.example", max_jobs_per_run=0)
         with self.assertRaises(MODULE.EvidenceError):
             MODULE._repo_path("nested/org/project")
 
