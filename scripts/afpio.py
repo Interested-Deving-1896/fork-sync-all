@@ -28,6 +28,16 @@ def canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
+def check_serialized_size(value: Any, label: str = "payload") -> None:
+    """Reject non-JSON values and serialized values above the shared byte limit."""
+    try:
+        size = len(canonical_json(value).encode("utf-8"))
+    except (TypeError, ValueError, UnicodeEncodeError):
+        raise ValueError(f"{label} must contain valid JSON-compatible values") from None
+    if size > MAX_INPUT_BYTES:
+        raise ValueError(f"{label} exceeds the 1 MB limit")
+
+
 def redact(value: Any) -> tuple[Any, bool]:
     """Return a safe derivative; secret-like object keys are omitted recursively."""
     changed = False
@@ -94,9 +104,11 @@ def validate_input(record: Any) -> list[str]:
     value = record.get("content_type")
     if not isinstance(value, str) or not value.strip() or len(value) > 160:
         errors.append("content_type must be a non-empty string of at most 160 characters")
-    if record.get("origin") not in ALLOWED_ORIGINS:
+    origin = record.get("origin")
+    if not isinstance(origin, str) or origin not in ALLOWED_ORIGINS:
         errors.append("origin is not supported")
-    if record.get("trust") not in ALLOWED_TRUST:
+    trust = record.get("trust")
+    if not isinstance(trust, str) or trust not in ALLOWED_TRUST:
         errors.append("trust is not supported")
     for key in ("source_ref", "schema_ref"):
         value = record.get(key)
@@ -154,13 +166,16 @@ def normalize(record: Any) -> dict[str, Any]:
     if errors:
         raise ValueError("; ".join(errors))
     check_bounds(record["payload"])
+    check_serialized_size(record["payload"])
     payload = record["payload"]
     media_type = record["content_type"].split(";", 1)[0].strip().lower()
     if media_type == "text/csv":
         payload = parse_csv_payload(payload)
         check_bounds(payload)
+        check_serialized_size(payload, "normalized CSV payload")
     metadata = record.get("metadata", {})
     check_bounds(metadata)
+    check_serialized_size(metadata, "metadata")
     safe_payload, payload_redacted = redact(payload)
     safe_metadata, metadata_redacted = redact(metadata)
     redacted = payload_redacted or metadata_redacted
@@ -201,13 +216,14 @@ def build_output(input_result: dict[str, Any], output_id: str, content_type: str
     """Build a deterministic local output envelope; it never publishes or delivers."""
     if not isinstance(input_result, dict) or not isinstance(input_result.get("input_id"), str):
         raise ValueError("a normalized input result with input_id is required")
-    if not OUTPUT_ID.fullmatch(output_id):
+    if not isinstance(output_id, str) or not OUTPUT_ID.fullmatch(output_id):
         raise ValueError("output_id must be a safe 8-200 character identifier")
     if not isinstance(content_type, str) or not content_type.strip() or len(content_type) > 160:
         raise ValueError("content_type must be a non-empty string of at most 160 characters")
-    if status not in ALLOWED_OUTPUT_STATES:
+    if not isinstance(status, str) or status not in ALLOWED_OUTPUT_STATES:
         raise ValueError("offline output status must be generated, transformed, partial, or failed")
     check_bounds(payload)
+    check_serialized_size(payload)
     safe_payload, redacted = redact(payload)
     digest = hashlib.sha256(canonical_json(safe_payload).encode("utf-8")).hexdigest()
     warnings = []
