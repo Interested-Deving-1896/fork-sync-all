@@ -59,7 +59,7 @@ The planner emits `writes_performed: false` in every result. It is not a provide
 
 ### Fail-closed planning details
 
-- PR/MR base and head refs must be full 40- or 64-character object IDs; a source base SHA that differs from the selected target base SHA is blocked as stale.
+- PR/MR records must identify exact base/head refs and 40- or 64-character base/head SHAs. The base ref must equal the selected target ref, and a source base SHA that differs from the selected target base SHA is blocked as stale. Commit records require an exact source ref and SHA.
 - Dependency edges are directional: selecting a dependent includes its verified prerequisites, but selecting a prerequisite does not pull in every downstream dependent.
 - A verified `conflicts_with` edge blocks the plan only when both conflicting records are explicitly selected.
 - Target-incorporation evidence must name exactly the selected change records (PRs/MRs and commits); extra or missing IDs do not prove the postcondition.
