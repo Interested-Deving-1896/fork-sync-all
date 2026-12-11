@@ -215,7 +215,7 @@ def test_csv_cell_content_remains_inert_data_and_is_redacted():
 
 
 def test_csv_adapter_strips_utf8_bom_from_first_header():
-    data = envelope("\\ufeffname,role\\nAda,engineer\\n")
+    data = envelope("\ufeffname,role\nAda,engineer\n")
     data["content_type"] = "text/csv"
     result = afpio.normalize(data)
     assert result["normalized_payload"] == [{"name": "Ada", "role": "engineer"}]
