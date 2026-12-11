@@ -65,9 +65,6 @@ GH_API="https://api.github.com"
 source "$(dirname "${BASH_SOURCE[0]}")/includes/budget.sh"
 budget_init
 
-# Canonical GitHub API + native object-format helpers.
-source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
-
 info()  { echo "[repo-manifest] $*" >&2; }
 warn()  { echo "[repo-manifest][warn] $*" >&2; }
 error() { echo "[repo-manifest][error] $*" >&2; exit 1; }
