@@ -1,6 +1,8 @@
 """Offline tests for the dedicated branch lifecycle planner."""
 import importlib.util
+import json
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +34,25 @@ def request(kind="chore", **changes):
 
 
 class BranchLifecycleTests(unittest.TestCase):
+    def test_json_schema_ref_patterns_match_safe_python_ref_rules(self):
+        schema = json.loads((ROOT / "schemas" / "branch-lifecycle-request.schema.json").read_text())
+        short_pattern = schema["properties"]["branch_name"]["pattern"]
+        full_pattern = schema["properties"]["base_ref"]["pattern"]
+        input_pattern = schema["properties"]["input_branches"]["items"]["properties"]["ref"]["pattern"]
+        self.assertEqual(full_pattern, input_pattern)
+        valid_refs = ("main", "feature/topic-1", "release/2027.01")
+        invalid_refs = ("a..b", "a//b", ".hidden", "name.lock", "a/")
+        for name in valid_refs:
+            self.assertRegex(name, re.compile(short_pattern))
+            self.assertTrue(MODULE._valid_ref_name(name))
+            self.assertRegex("refs/heads/" + name, re.compile(full_pattern))
+        for name in invalid_refs:
+            self.assertIsNone(re.fullmatch(short_pattern, name))
+            self.assertFalse(MODULE._valid_ref_name(name))
+            self.assertIsNone(re.fullmatch(full_pattern, "refs/heads/" + name))
+        self.assertIsNone(re.fullmatch(short_pattern, "bad//name"))
+        self.assertIsNone(re.fullmatch(schema["properties"]["evidence_refs"]["items"]["pattern"], "   "))
+
     def test_all_nine_capabilities_are_named_once(self):
         self.assertEqual(9, len(MODULE.SUPPORTED_CAPABILITIES))
         self.assertEqual(9, len(set(MODULE.SUPPORTED_CAPABILITIES)))
