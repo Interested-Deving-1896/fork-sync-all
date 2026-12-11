@@ -143,9 +143,9 @@ def evaluate(bundle: Any) -> dict[str, Any]:
         if not required <= set(item):
             raise InputError(f"{prefix} is missing required fields")
         control_id = item["control_id"]
-        if control_id not in CONTROL_CATALOG:
+        if not isinstance(control_id, str) or control_id not in CONTROL_CATALOG:
             raise InputError(f"{prefix} references an unknown control_id")
-        if item["status"] not in EVIDENCE_STATUSES:
+        if not isinstance(item["status"], str) or item["status"] not in EVIDENCE_STATUSES:
             raise InputError(f"{prefix}.status is invalid")
         if item["provider"] != target["provider"] or item["repository"] != target["repository"]:
             raise InputError(f"{prefix} target identity does not match the bundle")
@@ -206,10 +206,8 @@ def evaluate(bundle: Any) -> dict[str, Any]:
             })
 
     counts = {status: sum(1 for row in results if row["status"] == status)
-              for status in ("pass", "finding", "blocked", "unknown", "inaccessible",
+              for status in ("pass", "fail", "unknown", "inaccessible",
                              "stale", "unsupported", "not_applicable")}
-    counts["finding"] = sum(1 for row in results if row["status"] == "fail")
-    counts["blocked"] = sum(1 for row in results if row["status"] == "blocked")
     return {
         "schema_version": SCHEMA_VERSION,
         "engine": "agnostic-hardening-safeguards",
@@ -219,7 +217,8 @@ def evaluate(bundle: Any) -> dict[str, Any]:
         "summary": {
             "controls_total": len(results),
             "controls_passed": counts["pass"],
-            "findings": counts["finding"],
+            "findings": len(findings),
+            "controls_failed": counts["fail"],
             "unknown": counts["unknown"],
             "inaccessible": counts["inaccessible"],
             "stale": counts["stale"],
