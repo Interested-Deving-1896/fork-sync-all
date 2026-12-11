@@ -36,7 +36,7 @@ jobs:
         run: python3 scripts/validate-kcm-dashboard-engine.py
       - name: Test read-only snapshot normalization
         run: python3 -m unittest discover -s tests -p 'test_kcm_dashboard_snapshot.py' -v
-      - name: Validate JSON syntax
+      - name: Validate JSON Schema against manifest
         run: |
-          python3 -m json.tool config/kcm-dashboard-engine.json >/dev/null
-          python3 -m json.tool schema/kcm-dashboard-engine.schema.json >/dev/null
+          python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+          python3 -c 'import json; from jsonschema import Draft202012Validator; schema=json.load(open("schema/kcm-dashboard-engine.schema.json")); manifest=json.load(open("config/kcm-dashboard-engine.json")); Draft202012Validator.check_schema(schema); Draft202012Validator(schema).validate(manifest)'
