@@ -109,13 +109,15 @@ def test_unknown_controls_and_free_form_secret_like_fields_are_rejected():
         assert "unknown control_id" in str(exc)
     else:
         raise AssertionError("unknown control was accepted")
-    row = evidence(sorted(AHSE.CONTROL_CATALOG)[0], evidence_ref="ghp_secret-token")
-    try:
-        AHSE.evaluate(bundle(row))
-    except AHSE.InputError as exc:
-        assert "bounded identifier" in str(exc)
-    else:
-        raise AssertionError("unbounded evidence reference was accepted")
+    for token_like in ("ghp_secret-token", "xoxb-1234567890-secret",
+                       "glpat-example-secret", "github_pat_example-secret"):
+        row = evidence(sorted(AHSE.CONTROL_CATALOG)[0], evidence_ref=token_like)
+        try:
+            AHSE.evaluate(bundle(row))
+        except AHSE.InputError as exc:
+            assert "non-secret identifier" in str(exc)
+        else:
+            raise AssertionError("secret-like evidence reference was accepted")
 
 
 def test_malformed_bundle_and_timezone_naive_timestamp_are_rejected():
