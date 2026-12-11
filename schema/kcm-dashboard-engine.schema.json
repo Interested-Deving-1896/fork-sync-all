@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/kcm-dashboard-engine.schema.json",
+  "title": "Agnostic KCM Dashboard Engine manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "surfaces", "capabilities", "providers", "workflows", "authorization", "evidence"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "version", "status", "owner", "purpose"],
+      "properties": {
+        "id": { "const": "agnostic-kcm-dashboard" },
+        "name": { "const": "Agnostic KCM Dashboard Engine" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "status": { "enum": ["staged", "experimental", "production"] },
+        "owner": { "type": "string", "minLength": 1 },
+        "purpose": { "type": "string", "minLength": 1 }
+      }
+    },
+    "surfaces": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "provider", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["web", "desktop", "terminal"] },
+          "provider": { "type": "string" },
+          "status": { "enum": ["existing", "contract-only", "planned"] },
+          "repository_path": { "type": "string" },
+          "integration_note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": ["observe", "configure", "dispatch"],
+      "properties": {
+        "observe": { "$ref": "#/$defs/capability" },
+        "configure": { "$ref": "#/$defs/capability" },
+        "dispatch": { "$ref": "#/$defs/capability" }
+      },
+      "additionalProperties": false
+    },
+    "providers": { "type": "array", "items": { "type": "object" } },
+    "workflows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "file", "role", "operation", "risk", "default_action", "dispatch_enabled"],
+        "properties": {
+          "id": { "type": "string" },
+          "file": { "type": "string", "pattern": "^\\.github/workflows/.+\\.ya?ml$" },
+          "role": { "type": "string" },
+          "operation": { "type": "string" },
+          "risk": { "type": "string" },
+          "default_action": { "const": "view" },
+          "dispatch_enabled": { "const": false }
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "required": ["default", "read_only_default", "require_existing_fsa_global_authorization_gate", "require_allowlisted_workflow", "require_quota_preflight", "require_explicit_confirmation_for_writes", "never_bypass_branch_protection", "never_merge_or_deploy_from_dashboard", "never_expose_tokens_or_secrets_to_presentation_adapters"],
+      "properties": {
+        "default": { "const": "deny" },
+        "read_only_default": { "const": true },
+        "require_existing_fsa_global_authorization_gate": { "const": true },
+        "require_allowlisted_workflow": { "const": true },
+        "require_quota_preflight": { "const": true },
+        "require_explicit_confirmation_for_writes": { "const": true },
+        "never_bypass_branch_protection": { "const": true },
+        "never_merge_or_deploy_from_dashboard": { "const": true },
+        "never_expose_tokens_or_secrets_to_presentation_adapters": { "const": true }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["include_workflow_run_id", "include_workflow_run_url", "include_head_sha", "include_observed_at", "include_source_and_freshness", "unknown_or_stale_state"],
+      "properties": {
+        "include_workflow_run_id": { "const": true },
+        "include_workflow_run_url": { "const": true },
+        "include_head_sha": { "const": true },
+        "include_observed_at": { "const": true },
+        "include_source_and_freshness": { "const": true },
+        "unknown_or_stale_state": { "const": "unknown" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "description"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}
