@@ -172,6 +172,45 @@ class UmbrellaPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(planner.PlanInputError, "target_base_sha_invalid"):
             planner.build_plan(data)
 
+    def test_stale_source_base_blocks_plan(self):
+        data = snapshot()
+        data["inventory"]["records"][0]["base_sha"] = "f" * 40
+        result = planner.build_plan(data)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("pr-1:stale_base_sha", result["blockers"])
+
+    def test_selected_conflict_blocks_plan(self):
+        data = snapshot()
+        data["requested_change_ids"] = ["pr-1", "pr-unrelated"]
+        data["relationships"].append({
+            "from_id": "pr-1", "to_id": "pr-unrelated", "type": "conflicts_with",
+            "verified": True, "evidence_ref": "evidence:overlapping-patch"
+        })
+        result = planner.build_plan(data)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any(item.startswith("conflict:") for item in result["blockers"]))
+
+    def test_dependency_does_not_pull_downstream_dependent(self):
+        data = snapshot()
+        data["relationships"].append({
+            "from_id": "pr-unrelated", "to_id": "pr-1", "type": "depends_on",
+            "verified": True, "evidence_ref": "evidence:pr-stack"
+        })
+        result = planner.build_plan(data)
+        self.assertNotIn("pr-unrelated", {item["id"] for item in result["selected_records"]})
+
+    def test_target_evidence_rejects_extra_unselected_changes(self):
+        data = snapshot()
+        data["target_incorporation"] = {
+            "verified": True, "target_provider": "github", "target_repository": "org/repo",
+            "target_ref": "refs/heads/main", "target_base_sha": "a" * 40, "target_sha": "e" * 40,
+            "included_change_ids": ["pr-1", "commit-1", "pr-unrelated"],
+            "evidence_ref": "evidence:target-readback"
+        }
+        result = planner.build_plan(data)
+        self.assertFalse(result["target_incorporation_verified"])
+        self.assertEqual(result["issue_reconciliation"][0]["action"], "keep_open")
+
 
 if __name__ == "__main__":
     unittest.main()
