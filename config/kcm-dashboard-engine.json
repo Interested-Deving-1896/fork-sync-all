@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "engine": {
+    "id": "agnostic-kcm-dashboard",
+    "name": "Agnostic KCM Dashboard Engine",
+    "version": "0.1.0",
+    "status": "staged",
+    "owner": "fork-sync-all",
+    "purpose": "Unify FSA dashboard observability and authorized workflow actions behind a provider-neutral dashboard contract with KDE Union as a presentation adapter."
+  },
+  "surfaces": [
+    {
+      "id": "fsa-dashboard",
+      "kind": "web",
+      "provider": "infra-dashboard",
+      "repository_path": "vendor/infra-dashboard",
+      "status": "existing"
+    },
+    {
+      "id": "kde-union",
+      "kind": "desktop",
+      "provider": "KDE Union Engine",
+      "status": "contract-only",
+      "integration_note": "The FSA repository does not currently contain a discoverable KDE Union Engine API or adapter. Bind this surface only after its owning repository, versioned contract, and authentication boundary are registered."
+    },
+    {
+      "id": "cli-tui",
+      "kind": "terminal",
+      "provider": "FSA CLI/TUI",
+      "status": "planned"
+    }
+  ],
+  "capabilities": {
+    "observe": {
+      "enabled": true,
+      "description": "Read workflow state, run telemetry, runner capacity, quota and subsystem health."
+    },
+    "configure": {
+      "enabled": false,
+      "description": "Change dashboard variables or repository configuration only through the existing FSA authorization gate and explicit confirmation."
+    },
+    "dispatch": {
+      "enabled": false,
+      "description": "Request an existing workflow dispatch only through the existing FSA authorization gate, allowlist, quota preflight, and explicit confirmation."
+    }
+  },
+  "providers": [
+    {
+      "id": "github-actions",
+      "kind": "workflow-api",
+      "status": "primary",
+      "read_contract": "workflow-runs-jobs-artifacts-status",
+      "write_contract": "existing-authorized-workflow-dispatch-only"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "readme-subsystem-status",
+      "file": ".github/workflows/readme-subsystem-status.yml",
+      "role": "dashboard-health",
+      "operation": "observe-and-report",
+      "risk": "bounded-issue-write",
+      "default_action": "view",
+      "dispatch_enabled": false
+    },
+    {
+      "id": "pipeline-telemetry",
+      "file": ".github/workflows/pipeline-telemetry.yml",
+      "role": "pipeline-observability",
+      "operation": "read-runs-and-publish-telemetry",
+      "risk": "artifact-and-issue-write",
+      "default_action": "view",
+      "dispatch_enabled": false
+    },
+    {
+      "id": "runner-status",
+      "file": ".github/workflows/runner-status.yml",
+      "role": "runner-capacity",
+      "operation": "observe-and-publish-capacity",
+      "risk": "repository-variable-write",
+      "default_action": "view",
+      "dispatch_enabled": false
+    },
+    {
+      "id": "workflow-completion-router",
+      "file": ".github/workflows/workflow-completion-router.yml",
+      "role": "workflow-orchestration",
+      "operation": "route-completed-workflows",
+      "risk": "workflow-dispatch",
+      "default_action": "view",
+      "dispatch_enabled": false
+    },
+    {
+      "id": "quota-monitor",
+      "file": ".github/workflows/quota-monitor.yml",
+      "role": "quota-and-run-monitoring",
+      "operation": "monitor-or-explicitly-dispatch",
+      "risk": "workflow-dispatch",
+      "default_action": "view",
+      "dispatch_enabled": false
+    },
+    {
+      "id": "setup-dashboard-vars",
+      "file": ".github/workflows/setup-dashboard-vars.yml",
+      "role": "dashboard-configuration",
+      "operation": "set-dashboard-repository-variables",
+      "risk": "repository-configuration-write",
+      "default_action": "view",
+      "dispatch_enabled": false
+    }
+  ],
+  "authorization": {
+    "default": "deny",
+    "read_only_default": true,
+    "require_existing_fsa_global_authorization_gate": true,
+    "require_allowlisted_workflow": true,
+    "require_quota_preflight": true,
+    "require_explicit_confirmation_for_writes": true,
+    "never_bypass_branch_protection": true,
+    "never_merge_or_deploy_from_dashboard": true,
+    "never_expose_tokens_or_secrets_to_presentation_adapters": true
+  },
+  "evidence": {
+    "include_workflow_run_id": true,
+    "include_workflow_run_url": true,
+    "include_head_sha": true,
+    "include_observed_at": true,
+    "include_source_and_freshness": true,
+    "unknown_or_stale_state": "unknown"
+  }
+}
