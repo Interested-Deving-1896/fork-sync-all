@@ -363,3 +363,21 @@ def test_appwrite_candidate_remains_pending_and_read_only_until_integrated():
         assert capability["implementation_engines"] == ["agnostic-appwrite"]
     assert entries["appwrite.project.readonly-inspection"]["contract"]["side_effects"] == "read_only"
     assert entries["appwrite.openapi.offline-discovery"]["contract"]["side_effects"] == "none"
+
+
+def test_agnostic_registry_integration_candidate_remains_pending_and_read_only():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-registry-integration"]
+    capability = entries["registry.integration-reconciliation"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == ["registry.integration-reconciliation"]
+    assert "implementation" not in engine
+    assert "workflow_bindings" not in engine
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["implementation_engines"] == ["agnostic-registry-integration"]
