@@ -155,7 +155,9 @@ setup_monorepo() {
         [[ "$owner_type" == "Organization" && "$owner_login" == "$MONOREPO_OWNER" ]] || error "Target owner is not a verified organization"
         create_endpoint="${GH_API}/orgs/${MONOREPO_OWNER}/repos"
       fi
-      gh_api POST "$create_endpoint" -d "{\"name\":\"${MONOREPO_NAME}\",\"private\":${MONOREPO_PRIVATE},\"auto_init\":true}" > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
+      gh_api POST "$create_endpoint" -H "Content-Type: application/json" \
+        -d "{\"name\":\"${MONOREPO_NAME}\",\"private\":${MONOREPO_PRIVATE},\"auto_init\":true,\"hash_algorithm\":\"sha256\"}" \
+        > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
       sleep 3
     fi
     MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
@@ -203,6 +205,23 @@ prepare_source_repo() {
   # Skip empty repos
   if ! git -C "$work_dir" rev-parse HEAD >/dev/null 2>&1; then
     warn "  Empty repo — skipping ${url}"
+    return 1
+  fi
+
+  # Rewritten/imported histories cannot be mixed across native Git object formats.
+  # Compare the actual cloned source and destination storage formats; never infer
+  # from object-ID lengths and never attempt an implicit conversion.
+  local source_format target_format
+  source_format=$(git_repo_object_format "$work_dir") || {
+    warn "  Unknown source object format — refusing monorepo import"
+    return 1
+  }
+  target_format=$(git_repo_object_format "$mono_dir") || {
+    warn "  Unknown monorepo object format — refusing source import"
+    return 1
+  }
+  if [[ "$source_format" != "$target_format" ]]; then
+    warn "  Native object-format mismatch: source=${source_format} monorepo=${target_format}; refusing import"
     return 1
   fi
 
