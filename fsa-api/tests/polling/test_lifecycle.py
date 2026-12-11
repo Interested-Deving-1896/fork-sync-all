@@ -37,6 +37,21 @@ class PollLifecycleTests(unittest.TestCase):
         plan = plan_poll(self.policy, checkpoint, self.now + timedelta(seconds=1))
         self.assertEqual(plan.lifecycle, PollLifecycle.WAITING)
 
+    def test_checkpoint_rejects_invalid_failure_count(self):
+        for failures in (-1, 1.5, True):
+            with self.subTest(failures=failures):
+                with self.assertRaises(ValueError):
+                    plan_poll(self.policy, PollCheckpoint("x", consecutive_failures=failures), self.now)
+
+    def test_checkpoint_rejects_non_string_cursor(self):
+        with self.assertRaises(ValueError):
+            plan_poll(self.policy, PollCheckpoint("x", cursor={"secret": "not-opaque"}), self.now)
+
+    def test_checkpoint_rejects_naive_timestamps_even_when_paused(self):
+        checkpoint = PollCheckpoint("x", last_attempt_at=datetime(2026, 1, 1), paused=True)
+        with self.assertRaises(ValueError):
+            plan_poll(self.policy, checkpoint, self.now)
+
     def test_idempotency_key_is_stable_and_timezone_normalized(self):
         a = observation_idempotency_key("x", self.now, "a" * 64)
         b = observation_idempotency_key("x", self.now.astimezone(timezone(timedelta(hours=2))), "a" * 64)
