@@ -97,6 +97,33 @@ class ObservationGraphTests(unittest.TestCase):
         self.assertFalse(any(edge["kind"] == "observed-execution-matches-asset"
                              for edge in result["edges"]))
 
+
+    def test_forgejo_run_evidence_links_only_exact_revision_and_workflow_path(self):
+        source = self.source()
+        source["provider"] = "forgejo"
+        source["repositories"][0]["automation_paths"] = [
+            {"path": ".forgejo/workflows/ci.yml", "object_id": "forgejo-blob"}
+        ]
+        evidence = {
+            "provider": "forgejo", "namespace": "org",
+            "coverage": "complete-for-visible-repositories", "scope": {},
+            "repositories": [{
+                "repository": "org/repo",
+                "runs": [{
+                    "id": 77, "run_attempt": 1, "head_sha": "a" * 40,
+                    "path": ".forgejo/workflows/ci.yml",
+                    "status": "completed", "conclusion": "success"
+                }]
+            }], "failures": []
+        }
+        result = MODULE.reconcile([source], [], [], [evidence])
+        matched = [edge for edge in result["edges"]
+                   if edge["kind"] == "observed-execution-matches-asset"]
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(matched[0]["evidence"],
+                         "exact-repository-revision-and-workflow-path")
+        self.assertEqual(result["summary"]["observed_execution_count"], 1)
+
     def test_no_secret_values_or_provider_writes_semantics(self):
         result = MODULE.reconcile([self.source()], [self.github_evidence()], [])
         self.assertFalse(result["semantics"]["secret_values_collected"])
