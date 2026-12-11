@@ -81,8 +81,10 @@ class ReconcileEvidenceTests(unittest.TestCase):
             manifest["repositories"][name]["commit"] = commit
             for required_check in manifest["repositories"][name]["checks"]:
                 required_check["head_sha"] = commit
-        manifest["repositories"]["bdfs"]["profile"] = profile_evidence(commits["xnulinux"])
+        sha256_profile = profile_evidence(commits["xnulinux"])
+        manifest["repositories"]["bdfs"]["profile"] = sha256_profile
         manifest["repositories"]["kport"]["artifact"]["source_revision"] = commits["xnulinux"]
+        manifest["repositories"]["kport"]["artifact"]["profile_digest"] = sha256_profile["profile_digest"]
         self.assertEqual(MODULE.reconcile(manifest), [])
 
     def test_stale_profile_source_is_rejected(self) -> None:
