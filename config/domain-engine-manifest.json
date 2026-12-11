@@ -470,6 +470,59 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. The evaluator does not infer arbitrary prose, invent evidence, replace domain verifiers, approve mutations or silently rewrite authored reports."
+    },
+    {
+      "id": "agnostic-sogi123",
+      "kind": "engine",
+      "owner": "FSA #1535 — Agnostic Sogi123 Resource Discovery Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "education.sogi123.resource-discovery"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No operational workflow currently invokes and independently verifies SOGI resource discovery. Existing Accessibility workflow integration is proposed through #1178; no workflow binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 only. Public educational-resource discovery and metadata normalization; BC is the initial region profile. Does not classify or profile people, process student data, provide curriculum/legal/clinical advice, republish third-party content, or imply SOGI 123/ARC Foundation/UBC/BC government endorsement. Keep pending until #1168 accepts the canonical manifest and #1175 verifies an operational binding."
+    },
+    {
+      "id": "education.sogi123.resource-discovery",
+      "kind": "capability",
+      "owner": "FSA #1535 — Agnostic Sogi123 Resource Discovery Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Allowlisted public educational-resource source identifiers and canonical HTTPS URLs",
+          "Bounded read-only retrieval policy with host, timeout, redirect and response-size limits",
+          "Pinned metadata schema/parser version and explicit observation timestamp",
+          "Optional region/language/resource-type filters; no person-level identity attributes"
+        ],
+        "outputs": [
+          "Normalized resource metadata: stable ID, title, canonical URL, publisher, resource type, audience/region/language when explicitly stated, publication/review date, license/reuse status, source status, last-checked timestamp and provenance",
+          "Distinct discovered, metadata-validated, license-reviewed, current, stale, unavailable, unknown and human-reviewed states",
+          "Deterministic source digest and validation findings with explicit coverage limitations"
+        ],
+        "errors": [
+          "Unallowlisted or unsafe URL, redirect or resolved destination",
+          "Timeout, oversized response or malformed/untrusted source document",
+          "Missing or ambiguous provenance, license/reuse terms or publication metadata",
+          "Invalid schema/version, duplicate resource identity or conflicting canonical URL",
+          "Detected person-level sensitive data or student-record content"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-sogi123"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Metadata-first and link-out by default; no restricted scraping, content republication, user profiling, identity inference, student records, telemetry, curriculum/legal/clinical advice, source mutation or automatic publication. SOGI 123 source continuity and BC government policy status must be separately dated and attributed; unknown license/freshness/status remains unknown."
     }
   ]
 }
