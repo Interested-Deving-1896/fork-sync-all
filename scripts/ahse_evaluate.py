@@ -19,6 +19,7 @@ from typing import Any
 SCHEMA_VERSION = 1
 SHA_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,199}$")
+SECRET_LIKE_RE = re.compile(r"(?i)(?:gh[pousr]_|github_pat_|glpat-|xox[baprs]-|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,})")
 EVIDENCE_STATUSES = {
     "pass", "fail", "unknown", "inaccessible", "unsupported", "not_applicable"
 }
@@ -83,8 +84,9 @@ def _parse_time(value: Any, field: str) -> datetime:
 
 
 def _identifier(value: Any, field: str) -> str:
-    if not isinstance(value, str) or not IDENTIFIER_RE.fullmatch(value):
-        raise InputError(f"{field} must be a bounded identifier, not free-form content")
+    if (not isinstance(value, str) or not IDENTIFIER_RE.fullmatch(value)
+            or SECRET_LIKE_RE.search(value)):
+        raise InputError(f"{field} must be a bounded, non-secret identifier")
     return value
 
 
