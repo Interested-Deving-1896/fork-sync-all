@@ -119,6 +119,7 @@ ALLOWED_WORKFLOWS=(
   # These workflows are intentionally local to FSA or selectively exported
   # through template-manifest.yml. Keeping them explicit here prevents a new
   # workflow from silently entering any propagation path.
+  "agnostic-handoff.yml" # local read-only Agnostic HandOff planner contract tests
   "a11y-pr-gate.yml"
   "agent-budget-governor.yml"
   "audit-arch-repos.yml"
