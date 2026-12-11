@@ -28,4 +28,4 @@ jobs:
       - name: Validate shell syntax
         run: bash -n scripts/audit-git-object-formats.sh
       - name: Test read-only behavior and unknown-format reporting
-        run: python3 -m pytest -q tests/test_git_object_format_inventory.py
+        run: python3 -m unittest discover -s tests -p 'test_git_object_format_inventory.py' -v
