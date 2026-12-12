@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UAAPI Passkey MFA Evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ok",
+    "identity_assertion",
+    "mfa_evidence"
+  ],
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "identity_assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authenticated",
+        "assurance",
+        "principal",
+        "scopes",
+        "roles",
+        "mfa_verified"
+      ],
+      "properties": {
+        "authenticated": {
+          "const": true
+        },
+        "assurance": {
+          "const": "verified"
+        },
+        "principal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mfa_verified": {
+          "const": true
+        }
+      }
+    },
+    "mfa_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "assurance",
+        "factors",
+        "user_present",
+        "user_verified",
+        "rp_id",
+        "origin",
+        "credential_ref",
+        "credential_device_type",
+        "credential_backed_up",
+        "verified_at"
+      ],
+      "properties": {
+        "method": {
+          "const": "webauthn-passkey"
+        },
+        "assurance": {
+          "const": "phishing-resistant-mfa"
+        },
+        "factors": {
+          "const": [
+            "credential-possession",
+            "authenticator-user-verification"
+          ]
+        },
+        "user_present": {
+          "const": true
+        },
+        "user_verified": {
+          "const": true
+        },
+        "rp_id": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "format": "uri"
+        },
+        "credential_ref": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{24}$"
+        },
+        "credential_device_type": {
+          "enum": [
+            "single_device",
+            "multi_device"
+          ]
+        },
+        "credential_backed_up": {
+          "type": "boolean"
+        },
+        "verified_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UAAPI Passkey Registration Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ok",
+    "passkey_enrolled",
+    "user_verified",
+    "credential_ref"
+  ],
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "passkey_enrolled": {
+      "const": true
+    },
+    "user_verified": {
+      "const": true
+    },
+    "credential_ref": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  }
+}
