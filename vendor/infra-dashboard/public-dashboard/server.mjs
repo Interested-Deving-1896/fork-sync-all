@@ -120,7 +120,10 @@ async function handleFsaSnapshot(request) {
   if (!token) {
     return Response.json({error: 'read_only_provider_token_not_configured'}, {status: 503, headers: {'Cache-Control': 'no-store'}});
   }
-  const repository = process.env.FSA_DASHBOARD_REPOSITORY || 'Interested-Deving-1896/fork-sync-all';
+  const repository = process.env.FSA_DASHBOARD_REPOSITORY;
+  if (!repository) {
+    return Response.json({error: 'repository_configuration_required'}, {status: 503, headers: {'Cache-Control': 'no-store'}});
+  }
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
     return Response.json({error: 'invalid_repository_configuration'}, {status: 500, headers: {'Cache-Control': 'no-store'}});
   }
