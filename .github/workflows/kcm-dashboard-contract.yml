@@ -45,6 +45,19 @@ jobs:
           python3 -c 'import json; from jsonschema import Draft202012Validator; schema=json.load(open("schema/kcm-dashboard-engine.schema.json")); manifest=json.load(open("config/kcm-dashboard-engine.json")); Draft202012Validator.check_schema(schema); Draft202012Validator(schema).validate(manifest)'
       - name: Build the integrated public dashboard
         run: docker build --tag fsa-public-dashboard:${{ github.sha }} vendor/infra-dashboard/public-dashboard
+      - name: Verify no server credentials or Redis internals enter browser assets
+        env:
+          DASHBOARD_IMAGE: fsa-public-dashboard:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          container_id=$(docker create "$DASHBOARD_IMAGE")
+          trap 'docker rm --force "$container_id" >/dev/null 2>&1 || true' EXIT
+          mkdir -p "$RUNNER_TEMP/dashboard-client"
+          docker cp "$container_id:/app/dist/client/." "$RUNNER_TEMP/dashboard-client/"
+          if grep -R -E 'FSA_DASHBOARD_GITHUB_TOKEN|FSA_DASHBOARD_REPOSITORY|REDIS_PASSWORD|REDIS_SENTINEL_PASSWORD|shard_master0|Connecting ioredis client' "$RUNNER_TEMP/dashboard-client"; then
+            echo "Server-only configuration leaked into browser assets."
+            exit 1
+          fi
       - name: Smoke test self-hosted dashboard and fail-closed API
         env:
           DASHBOARD_IMAGE: fsa-public-dashboard:${{ github.sha }}
