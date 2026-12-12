@@ -45,6 +45,22 @@ jobs:
           python3 -c 'import json; from jsonschema import Draft202012Validator; schema=json.load(open("schema/kcm-dashboard-engine.schema.json")); manifest=json.load(open("config/kcm-dashboard-engine.json")); Draft202012Validator.check_schema(schema); Draft202012Validator(schema).validate(manifest)'
       - name: Build the integrated public dashboard
         run: docker build --tag fsa-public-dashboard:${{ github.sha }} vendor/infra-dashboard/public-dashboard
+      - name: Smoke test self-hosted dashboard and fail-closed API
+        env:
+          DASHBOARD_IMAGE: fsa-public-dashboard:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker run --detach --name fsa-dashboard-smoke --publish 127.0.0.1:3000:3000 --env FSA_DASHBOARD_REPOSITORY=sample/read-only "$DASHBOARD_IMAGE"
+          trap 'docker rm --force fsa-dashboard-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3000/fsa --output "$RUNNER_TEMP/fsa-dashboard.html"; then break; fi
+            sleep 2
+          done
+          test -s "$RUNNER_TEMP/fsa-dashboard.html"
+          grep -q 'FSA Operations' "$RUNNER_TEMP/fsa-dashboard.html"
+          api_status=$(curl --silent --output "$RUNNER_TEMP/fsa-api.json" --write-out '%{http_code}' http://127.0.0.1:3000/api/fsa/snapshot)
+          test "$api_status" = "503"
+          grep -q 'read_only_provider_token_not_configured' "$RUNNER_TEMP/fsa-api.json"
       - name: Live read-only GitHub Actions snapshot smoke test
         env:
           GH_TOKEN: ${{ github.token }}
