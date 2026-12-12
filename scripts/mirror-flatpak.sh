@@ -55,10 +55,14 @@ if echo "$repo_check" | jq -e '.id' > /dev/null 2>&1; then
   echo "  flatpak-repo exists in ${TARGET_ORG}"
 else
   echo "  Creating ${TARGET_ORG}/${FLATPAK_REPO_NAME}..."
-  curl --disable --silent -X POST \
-    "${AUTH[@]}" -H "Content-Type: application/json" \
-    "${API}/orgs/${TARGET_ORG}/repos" \
-    -d "{\"name\":\"${FLATPAK_REPO_NAME}\",\"description\":\"Self-hosted Flatpak repository for ${TARGET_ORG}\",\"has_pages\":true,\"auto_init\":true}"
+  create_payload=$(python3 -c 'import json,sys; print(json.dumps({"name":sys.argv[1],"description":sys.argv[2],"has_pages":True,"auto_init":True,"hash_algorithm":"sha256"}))' \
+    "$FLATPAK_REPO_NAME" "Self-hosted Flatpak repository for ${TARGET_ORG}")
+  gh_api POST "${API}/orgs/${TARGET_ORG}/repos" \
+    -H "Content-Type: application/json" \
+    -d "$create_payload" >/dev/null || {
+      echo "ERROR: failed to create ${TARGET_ORG}/${FLATPAK_REPO_NAME}" >&2
+      exit 1
+    }
 fi
 
 # 3. Clone or init the ostree repo from gh-pages
