@@ -136,7 +136,7 @@ def test_report_contains_no_free_form_observation_payloads():
     rendered = __import__("json").dumps(report)
     # The fixed control catalog legitimately discusses secret-bearing outputs;
     # raw observation timestamps and arbitrary caller payloads must not escape.
-    assert "secret-bearing outputs have redaction coverage" in rendered
+    assert AHSE.CONTROL_CATALOG[control]["title"] in rendered
     assert TIME not in rendered
     assert "observed_at" not in rendered
     assert "side_effects" in rendered
