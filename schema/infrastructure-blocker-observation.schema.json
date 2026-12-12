@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/infrastructure-blocker-observation.schema.json",
+  "title": "FSA Infrastructure Blocker Observation Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "inventory_completeness",
+    "sources_scanned",
+    "observations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "category",
+          "status",
+          "scope",
+          "observed_at",
+          "completeness"
+        ],
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "enum": [
+              "runner_availability",
+              "runner_capacity",
+              "runtime_availability",
+              "cpu_pressure",
+              "memory_pressure",
+              "disk_pressure",
+              "storage",
+              "network",
+              "dns",
+              "tls",
+              "service_availability",
+              "provider_quota",
+              "provider_rate_limit",
+              "artifact_registry",
+              "clock_sync",
+              "configuration_drift",
+              "compatibility",
+              "unknown"
+            ]
+          },
+          "status": {
+            "enum": [
+              "blocked",
+              "degraded",
+              "clear",
+              "unknown"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completeness": {
+            "enum": [
+              "complete",
+              "partial",
+              "unknown"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ]
+          }
+        }
+      }
+    },
+    "inventory_completeness": {
+      "enum": [
+        "complete",
+        "partial",
+        "unknown"
+      ]
+    },
+    "sources_scanned": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  }
+}
