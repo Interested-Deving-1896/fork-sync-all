@@ -251,6 +251,7 @@ ALLOWED_WORKFLOWS=(
   "vouch-check-pr.yml"
   "vouch-manage.yml"
   "vouch-onboard.yml"
+  "validate-dashboard-kde-union-contract.yml" # local schema gate for the Dashboard/KDE Union capability contract
   "vouch-sync-codeowners.yml"
   "workflow-completion-router.yml"
 )
