@@ -9,6 +9,7 @@ on:
       - 'scripts/validate-kcm-dashboard-engine.py'
       - 'tests/test_kcm_dashboard_snapshot.py'
       - 'DOCS/agnostic-kcm-dashboard-engine.md'
+      - 'vendor/infra-dashboard/public-dashboard/**'
       - '.github/workflows/kcm-dashboard-contract.yml'
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - 'scripts/validate-kcm-dashboard-engine.py'
       - 'tests/test_kcm_dashboard_snapshot.py'
       - 'DOCS/agnostic-kcm-dashboard-engine.md'
+      - 'vendor/infra-dashboard/public-dashboard/**'
       - '.github/workflows/kcm-dashboard-contract.yml'
 
 permissions:
@@ -29,7 +31,7 @@ jobs:
   contract:
     name: Validate dashboard engine contract
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
@@ -41,6 +43,8 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
           python3 -c 'import json; from jsonschema import Draft202012Validator; schema=json.load(open("schema/kcm-dashboard-engine.schema.json")); manifest=json.load(open("config/kcm-dashboard-engine.json")); Draft202012Validator.check_schema(schema); Draft202012Validator(schema).validate(manifest)'
+      - name: Build the integrated public dashboard
+        run: docker build --tag fsa-public-dashboard:${{ github.sha }} vendor/infra-dashboard/public-dashboard
       - name: Live read-only GitHub Actions snapshot smoke test
         env:
           GH_TOKEN: ${{ github.token }}
