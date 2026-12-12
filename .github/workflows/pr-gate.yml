@@ -101,6 +101,9 @@ jobs:
           fi
 
       - name: Post degraded-system comment
+        # Diagnostics must never suppress the explicit gate-failure step below.
+        # A missing comment is preferable to accidentally skipping the gate.
+        continue-on-error: true
         if: steps.health.outputs.healthy == 'false'
         continue-on-error: true
         env:
