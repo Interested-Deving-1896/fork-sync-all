@@ -22,6 +22,7 @@ on:
       - '.github/workflows/kcm-dashboard-contract.yml'
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -40,3 +41,9 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
           python3 -c 'import json; from jsonschema import Draft202012Validator; schema=json.load(open("schema/kcm-dashboard-engine.schema.json")); manifest=json.load(open("config/kcm-dashboard-engine.json")); Draft202012Validator.check_schema(schema); Draft202012Validator(schema).validate(manifest)'
+      - name: Live read-only GitHub Actions snapshot smoke test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/kcm-dashboard-snapshot.py --repository "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/kcm-dashboard-snapshot.json"
+          python3 -c 'import json, os; p=os.path.join(os.environ["RUNNER_TEMP"], "kcm-dashboard-snapshot.json"); d=json.load(open(p)); assert d["mode"] == "read-only"; assert d["capabilities"] == {"observe": True, "configure": False, "dispatch": False}; assert len(d["sources"]) == 6; assert "GH_TOKEN" not in json.dumps(d)'
