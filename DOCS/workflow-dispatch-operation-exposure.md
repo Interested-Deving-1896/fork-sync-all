@@ -45,3 +45,14 @@ The JSON Schema is
 - No claim that source-declared workflows are currently reachable, enabled, or
   authorized on a live provider.
 - No #1168 registration or #1175 workflow binding; capability remains pending.
+
+
+## Writer-boundary status
+
+The read-only audit snapshot is documented in
+\`DOCS/workflow-dispatch-writer-boundary-audit.md\`. It identifies the current
+FSA API workflow, docs, deployment and flush routes, plus additional direct
+dispatch-script search hits. Route authentication, allowlists, toggles and
+quota checks do not replace #1011's plan-bound decision at the final writer.
+Those existing writer paths remain outside this PR's code changes and must not
+be treated as cleared for live dispatch.
