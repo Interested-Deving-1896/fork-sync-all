@@ -147,6 +147,8 @@ def validate_declared_inputs(
     if not isinstance(supplied, dict):
         raise ExposureError("inputs must be a JSON object")
     by_name = {item["name"]: item for item in declarations}
+    if not all(isinstance(key, str) for key in supplied):
+        raise ExposureError("workflow input names must be strings")
     unknown = sorted(set(supplied) - set(by_name))
     if unknown:
         raise ExposureError(f"undeclared workflow inputs: {', '.join(unknown)}")
@@ -218,13 +220,11 @@ def build_plan_preview(
         "idempotency_identity": idempotency_identity,
         "expires_at": expires_at,
     }
-    canonical = json.dumps(bound, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return {
+    preview = {
         **bound,
         "inputs_sha256": hashlib.sha256(
             json.dumps(normalized_inputs, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
         ).hexdigest(),
-        "plan_sha256": hashlib.sha256(canonical.encode()).hexdigest(),
         "mode": "dry_run_preview_only",
         "execution_authorized": False,
         "authorization": {
@@ -234,6 +234,32 @@ def build_plan_preview(
             "final_writer_revalidation_required": True,
         },
     }
+    canonical = json.dumps(preview, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    preview["plan_sha256"] = hashlib.sha256(canonical.encode()).hexdigest()
+    return preview
+
+
+def verify_plan_preview(preview: dict[str, Any]) -> bool:
+    """Detect any change to a preview, including attempts to mark it authorized."""
+    if not isinstance(preview, dict) or preview.get("mode") != "dry_run_preview_only":
+        return False
+    if preview.get("execution_authorized") is not False:
+        return False
+    authorization = preview.get("authorization", {})
+    if authorization != {
+        "authority": "FSA-1011",
+        "decision": "not_requested",
+        "fresh_plan_digest_bound_decision_required": True,
+        "final_writer_revalidation_required": True,
+    }:
+        return False
+    digest = preview.get("plan_sha256")
+    if not isinstance(digest, str):
+        return False
+    unsigned = dict(preview)
+    unsigned.pop("plan_sha256", None)
+    canonical = json.dumps(unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode()).hexdigest() == digest
 
 
 def main() -> int:
