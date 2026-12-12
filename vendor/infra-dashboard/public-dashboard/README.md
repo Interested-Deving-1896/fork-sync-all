@@ -2,6 +2,21 @@
 
 SPA mirror-health and package-search dashboard. Builds to static files deployable on GitHub Pages, GitLab Pages, or any static host.
 
+## FSA Operations dashboard (self-hosted)
+
+The `/fsa` route presents the Agnostic KCM Dashboard Engine's read-only FSA workflow snapshot. It is served by the Bun runtime and calls a same-origin server endpoint; the GitHub token is never compiled into Vite assets or returned to the browser.
+
+Set these **runtime** environment variables on the dashboard container:
+
+| Variable | Required | Description |
+|---|---|---|
+| `FSA_DASHBOARD_GITHUB_TOKEN` | Yes | Fine-grained read-only GitHub token with Actions read access to the selected repository |
+| `FSA_DASHBOARD_REPOSITORY` | No | Repository to observe; defaults to `Interested-Deving-1896/fork-sync-all` |
+
+The API endpoint `GET /api/fsa/snapshot` is read-only, polls six registered FSA workflows and core API quota, and caches the sanitized response for 60 seconds. It does not dispatch workflows, change repository variables, or enable configure/dispatch controls. Stale observations are shown as unknown. Do not use a broad write token.
+
+This API route requires the Bun self-hosted server. Static GitHub Pages/GitLab Pages builds can still serve the rest of the package dashboard, but cannot expose the protected FSA snapshot endpoint; the FSA page will show a clear unavailable state there.
+
 ## Before the first deploy
 
 ### 1. Set GitHub repo variables
@@ -39,7 +54,7 @@ If the repo is mirrored to GitLab, `.gitlab-ci.yml` deploys to GitLab Pages auto
 
 ```bash
 cp .env.example .env.local
-# Fill in .env.local with your values
+# Fill in your values
 bun install
 bun run dev        # http://localhost:3000
 ```
@@ -63,7 +78,7 @@ Output goes to `dist/`.
 
 ## Environment variables
 
-All `VITE_*` variables are baked in at build time. See `.env.example` for the full list.
+All `VITE_*` variables are baked in at build time. See `.env.example` for the full list. The FSA token and repository settings above are runtime-only server variables and must never use a `VITE_` prefix.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -79,7 +94,7 @@ All `VITE_*` variables are baked in at build time. See `.env.example` for the fu
 
 ## Docker
 
-`VITE_*` vars must be passed at **build time** since Vite bakes them in:
+`VITE_*` vars must be passed at **build time** since Vite bakes them in. Set `FSA_DASHBOARD_GITHUB_TOKEN` as a runtime secret (not a build arg):
 
 ```bash
 docker build \
@@ -89,5 +104,5 @@ docker build \
   --build-arg VITE_PRIMARY_MIRROR_URL=https://mirror.example.org/repo \
   --build-arg VITE_MIRROR_REPO_PATHS=x86_64/core,x86_64/extra \
   -t public-dashboard .
-docker run -p 3000:3000 public-dashboard
+docker run -p 3000:3000 -e FSA_DASHBOARD_GITHUB_TOKEN -e FSA_DASHBOARD_REPOSITORY public-dashboard
 ```
