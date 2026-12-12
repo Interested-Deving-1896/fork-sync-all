@@ -32,7 +32,7 @@ In the repo that hosts this dashboard, go to **Settings → Secrets and variable
 | `VITE_MIRRORLIST_REPO` | Yes | Repo name containing the mirrorlist file | `my-infra` |
 | `VITE_MIRRORLIST_PATH` | No | Path to the mirrorlist file inside the repo | `mirrorlist/mirrorlist` |
 | `VITE_PRIMARY_MIRROR_URL` | Yes | Base URL of the primary/authoritative mirror | `https://mirror.example.org/repo` |
-| `VITE_MIRROR_REPO_PATHS` | Yes | Comma-separated `arch/repo` paths to check on each mirror | `x86_64/core,x86_64/extra` |
+| `VITE_MIRROR_REPO_PATHS` | Yes | Comma-separated `arch/repo` paths to check on each mirror | `x86_64/core,x86_64/extra` |\n| `VITE_PKGBUILD_REPOS` | No | Comma-separated public `owner/repo` sources used for package source links | `example/linux-packaging` |
 
 Variables with no default **must** be set or the relevant feature is disabled at runtime (mirrors page shows no data, health checks are skipped).
 
@@ -78,7 +78,7 @@ Output goes to `dist/`.
 
 ## Environment variables
 
-All `VITE_*` variables are baked in at build time. See `.env.example` for the full list. The FSA token and repository settings above are runtime-only server variables and must never use a `VITE_` prefix.
+All `VITE_*` variables are baked in at build time. See `.env.example` for the full list. The FSA token and repository settings above are runtime-only server variables and must never use a `VITE_` prefix. `VITE_PKGBUILD_REPOS` contains only public repository identifiers; source-link lookup uses unauthenticated read-only public APIs and does not import Redis/server modules into the browser.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -90,7 +90,7 @@ All `VITE_*` variables are baked in at build time. See `.env.example` for the fu
 | `VITE_MIRRORLIST_REPO` | _(empty)_ | Must be set for mirror health to work |
 | `VITE_MIRRORLIST_PATH` | `mirrorlist/mirrorlist` | Path within the mirrorlist repo |
 | `VITE_PRIMARY_MIRROR_URL` | _(empty)_ | Must be set for lag calculation |
-| `VITE_MIRROR_REPO_PATHS` | _(empty)_ | Must be set for per-repo health checks |
+| `VITE_MIRROR_REPO_PATHS` | _(empty)_ | Must be set for per-repo health checks |\n| `VITE_PKGBUILD_REPOS` | _(empty)_ | Optional public repositories used for package source links |
 
 ## Docker
 
