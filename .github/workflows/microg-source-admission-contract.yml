@@ -1,0 +1,29 @@
+name: MicroG source admission contract
+on:
+  push:
+    paths:
+      - "schema/microg-source-admission-request.schema.json"
+      - "schema/microg-source-admission-response.schema.json"
+      - "tools/validate_microg_source_admission.py"
+      - "tests/test_microg_source_admission.py"
+      - ".github/workflows/microg-source-admission-contract.yml"
+  pull_request:
+    paths:
+      - "schema/microg-source-admission-request.schema.json"
+      - "tools/validate_microg_source_admission.py"
+      - "tests/test_microg_source_admission.py"
+      - ".github/workflows/microg-source-admission-contract.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  validate-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Run negative and positive contract tests
+        run: python3 -m unittest discover -s tests -p 'test_microg_source_admission.py' -v
