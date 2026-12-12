@@ -66,6 +66,8 @@ def test_untrusted_signature_rejected():
 
 def test_expired_evidence_rejected():
     e=fixture(); e["payload"]["expires_at"]="2026-12-11T11:59:00Z"
+    unsigned=dict(e["payload"]); unsigned.pop("payload_digest")
+    e["payload"]["payload_digest"]=hashlib.sha256(v.canonical_json(unsigned)).hexdigest()
     rejected(e,expected(e),auth_ok,Replay(),"EVIDENCE_EXPIRED_OR_INVALID")
 
 def test_replay_rejected():
