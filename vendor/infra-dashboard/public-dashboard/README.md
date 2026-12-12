@@ -86,11 +86,11 @@ All `VITE_*` variables are baked in at build time. See `.env.example` for the fu
 | `VITE_APP_DESCRIPTION` | _(generic fallback)_ | PWA manifest description |
 | `VITE_APP_VERSION` | `dev` | Injected into `<meta>`; CI sets this to the commit SHA |
 | `VITE_ENDPOINT_URL` | `http://localhost:5862/api` | API backend base URL |
-| `VITE_MIRRORLIST_OWNER` | _(empty) ` | Must be set for mirror health to work |
-| `VITE_MIRRORLIST_REPO` | _(empty) ` | Must be set for mirror health to work |
+| `VITE_MIRRORLIST_OWNER` | _(empty)_ | Must be set for mirror health to work |
+| `VITE_MIRRORLIST_REPO` | _(empty)_ | Must be set for mirror health to work |
 | `VITE_MIRRORLIST_PATH` | `mirrorlist/mirrorlist` | Path within the mirrorlist repo |
-| `VITE_PRIMARY_MIRROR_URL` | _(empty) | Must be set for lag calculation |
-| `VITE_MIRROR_REPO_PATHS` | _(empty) | Must be set for per-repo health checks |
+| `VITE_PRIMARY_MIRROR_URL` | _(empty)_ | Must be set for lag calculation |
+| `VITE_MIRROR_REPO_PATHS` | _(empty)_ | Must be set for per-repo health checks |
 
 ## Docker
 
