@@ -112,6 +112,12 @@ routes:
     method: GET
     toggle: skills
 
+  - path: /api/fsa/skills/interoperability
+    script: core/adapters/skills/interoperability.sh
+    method: GET
+    toggle: skills
+    # Read-only normalized descriptors; no skill or tool execution.
+
   - path: /api/fsa/skills/validate
     script: core/adapters/skills/validate.sh
     method: POST

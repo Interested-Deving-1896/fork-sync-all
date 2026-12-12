@@ -240,6 +240,7 @@ def test_api_routes_are_toggle_gated_and_writes_require_auth() -> None:
     assert set(skills) == {
         "/api/fsa/skills",
         "/api/fsa/skills/providers",
+        "/api/fsa/skills/interoperability",
         "/api/fsa/skills/validate",
         "/api/fsa/skills/export",
         "/api/fsa/skills/:name",
