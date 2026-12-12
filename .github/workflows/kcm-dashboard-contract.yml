@@ -1,0 +1,49 @@
+name: KCM Dashboard Contract
+
+on:
+  pull_request:
+    paths:
+      - 'config/kcm-dashboard-engine.json'
+      - 'schema/kcm-dashboard-engine.schema.json'
+      - 'scripts/kcm-dashboard-snapshot.py'
+      - 'scripts/validate-kcm-dashboard-engine.py'
+      - 'tests/test_kcm_dashboard_snapshot.py'
+      - 'DOCS/agnostic-kcm-dashboard-engine.md'
+      - '.github/workflows/kcm-dashboard-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'config/kcm-dashboard-engine.json'
+      - 'schema/kcm-dashboard-engine.schema.json'
+      - 'scripts/kcm-dashboard-snapshot.py'
+      - 'scripts/validate-kcm-dashboard-engine.py'
+      - 'tests/test_kcm_dashboard_snapshot.py'
+      - 'DOCS/agnostic-kcm-dashboard-engine.md'
+      - '.github/workflows/kcm-dashboard-contract.yml'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  contract:
+    name: Validate dashboard engine contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate manifest and workflow references
+        run: python3 scripts/validate-kcm-dashboard-engine.py
+      - name: Test read-only snapshot normalization
+        run: python3 -m unittest discover -s tests -p 'test_kcm_dashboard_snapshot.py' -v
+      - name: Validate JSON Schema against manifest
+        run: |
+          python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+          python3 -c 'import json; from jsonschema import Draft202012Validator; schema=json.load(open("schema/kcm-dashboard-engine.schema.json")); manifest=json.load(open("config/kcm-dashboard-engine.json")); Draft202012Validator.check_schema(schema); Draft202012Validator(schema).validate(manifest)'
+      - name: Live read-only GitHub Actions snapshot smoke test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/kcm-dashboard-snapshot.py --repository "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/kcm-dashboard-snapshot.json"
+          python3 -c 'import json, os; p=os.path.join(os.environ["RUNNER_TEMP"], "kcm-dashboard-snapshot.json"); d=json.load(open(p)); assert d["mode"] == "read-only"; assert d["capabilities"] == {"observe": True, "configure": False, "dispatch": False}; assert len(d["sources"]) == 6; assert "GH_TOKEN" not in json.dumps(d)'
