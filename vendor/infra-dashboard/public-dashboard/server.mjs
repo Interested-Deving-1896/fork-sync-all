@@ -74,14 +74,14 @@ async function buildFsaSnapshot(repository, token) {
         latest_run: latest,
         error: null,
       };
-    } catch (error) {
+    } catch {
       return {
         id: source.id,
         role: source.role,
         source_workflow: `.github/workflows/${source.file}`,
         state: 'unknown',
         latest_run: null,
-        error: error instanceof Error ? error.message.replace(/\\d{3}/g, 'HTTP_ERROR') : 'ProviderError',
+        error: 'provider_unavailable',
       };
     }
   }));
