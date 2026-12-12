@@ -440,16 +440,16 @@ jobs:
               for e in (profile.get('include') or []):
                   all_includes.append(e)
           dc_template   = '.devcontainer/devcontainer.template.json'
-          auto_template = '.devcontainer/automations.template.yaml'
+          legacy_auto_template = '.devcontainer/automations.template.yaml'
           errors = []
           if not any(dc_template in e for e in all_includes):
               errors.append(f"UNWIRED: {dc_template} not in any profile include")
-          if not any(auto_template in e for e in all_includes):
-              errors.append(f"UNWIRED: {auto_template} not in any profile include")
+          if any(legacy_auto_template in e for e in all_includes):
+              errors.append(f"LEGACY: {legacy_auto_template} must not be propagated to consumers")
           if errors:
               for e in errors: print(e)
               sys.exit(1)
-          print("OK  devcontainer templates wired into profiles")
+          print("OK  provider-neutral devcontainer wired; legacy Ona automation excluded")
           PYEOF
 
       - name: Check 18 — onboarding dispatch_list workflows exist
