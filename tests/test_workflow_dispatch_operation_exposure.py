@@ -80,6 +80,7 @@ def test_plan_preview_binds_exact_request_and_is_not_authorized(tmp_path):
     assert plan["authorization"]["final_writer_revalidation_required"] is True
     assert len(plan["inputs_sha256"]) == 64
     assert len(plan["plan_sha256"]) == 64
+    assert EXPOSURE.verify_plan_preview(plan) is True
 
 
 def test_plan_digest_changes_when_ref_changes(tmp_path):
@@ -98,6 +99,29 @@ def test_plan_digest_changes_when_ref_changes(tmp_path):
     first = EXPOSURE.build_plan_preview(item, ref="main", **args)
     second = EXPOSURE.build_plan_preview(item, ref="release/160", **args)
     assert first["plan_sha256"] != second["plan_sha256"]
+
+
+def test_preview_integrity_rejects_mutation_of_authorization_or_plan_fields(tmp_path):
+    write_workflow(tmp_path, "build.yml", sample_workflow())
+    item = EXPOSURE.catalog_workflows(tmp_path, "owner/repo")["items"][0]
+    plan = EXPOSURE.build_plan_preview(
+        item,
+        ref="main",
+        inputs={"target": "amd64"},
+        requesting_principal="user:example",
+        credential_class_reference="github-app:installation-reference",
+        mutation_class="workflow_dispatch",
+        expected_preconditions=[],
+        idempotency_identity="request-integrity",
+        expires_at="2026-12-31T23:59:59Z",
+        operation_id="op-integrity",
+    )
+    tampered = dict(plan)
+    tampered["execution_authorized"] = True
+    assert EXPOSURE.verify_plan_preview(tampered) is False
+    tampered = dict(plan)
+    tampered["target"] = {**plan["target"], "ref": "release/160"}
+    assert EXPOSURE.verify_plan_preview(tampered) is False
 
 
 @pytest.mark.parametrize(
