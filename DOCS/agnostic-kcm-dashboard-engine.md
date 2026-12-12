@@ -75,7 +75,7 @@ The CLI adapter requires `GH_TOKEN` or `GITHUB_TOKEN` with read access. The self
 
 Both adapters are GET-only. They never write to GitHub, dispatch workflows, return credentials, or pass tokens to the presentation layer. API failures and stale observations are represented as `unknown`, not healthy.
 
-The focused `KCM Dashboard Contract` workflow grants only `actions: read` and `contents: read`. It runs manifest/schema and Python fixture tests, builds the integrated public-dashboard Docker image, starts the image without a GitHub token to verify the `/fsa` route and fail-closed `503` response from the snapshot endpoint, and performs a separate live read-only snapshot smoke test with the ephemeral `GITHUB_TOKEN`. The generated JSON is validated in the runner's temporary directory and is not published as an artifact. The workflow is registered in `scripts/validate-workflows.sh` so FSA's strict workflow allowlist remains satisfied.
+The focused `KCM Dashboard Contract` workflow grants only `actions: read` and `contents: read`. It runs manifest/schema and Python fixture tests, builds the integrated public-dashboard Docker image, scans browser assets for server-only token/Redis configuration, starts the image without a GitHub token to verify the `/fsa` route and fail-closed `503` response from the snapshot endpoint, and performs a separate live read-only snapshot smoke test with the ephemeral `GITHUB_TOKEN`. The generated JSON is validated in the runner's temporary directory and is not published as an artifact. The workflow is registered in `scripts/validate-workflows.sh` so FSA's strict workflow allowlist remains satisfied.
 
 ```bash
 GH_TOKEN="$GH_TOKEN" python3 scripts/kcm-dashboard-snapshot.py --repository "$GITHUB_REPOSITORY"
