@@ -38,17 +38,21 @@ def package_digest(record: dict[str, Any]) -> str:
     if not isinstance(raw_path, str) or not isinstance(files, list) or not files:
         raise InteroperabilityError("a package path and non-empty file inventory are required")
     root = Path(raw_path).resolve(strict=True)
+    if any(not isinstance(item, dict) for item in files):
+        raise InteroperabilityError("file inventory entries must be objects")
     digest = hashlib.sha256()
     for item in sorted(files, key=lambda entry: entry.get("path", "")):
-        relative = item.get("path") if isinstance(item, dict) else None
+        relative = item.get("path")
         if not isinstance(relative, str) or not relative:
             raise InteroperabilityError("file inventory entries require relative paths")
         relative_path = Path(relative)
         if relative_path.is_absolute() or ".." in relative_path.parts:
             raise InteroperabilityError("package inventory path escapes package root")
-        unresolved = root / relative_path
-        if unresolved.is_symlink():
-            raise InteroperabilityError("package inventory must contain regular files only")
+        unresolved = root
+        for part in relative_path.parts:
+            unresolved = unresolved / part
+            if unresolved.is_symlink():
+                raise InteroperabilityError("package inventory must contain regular files only")
         candidate = unresolved.resolve(strict=True)
         try:
             candidate.relative_to(root)
