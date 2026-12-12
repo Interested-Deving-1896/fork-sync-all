@@ -69,6 +69,8 @@ The existing `vendor/infra-dashboard` remains the current web dashboard componen
 
 The adapter requires `GH_TOKEN` or `GITHUB_TOKEN` with read access. It never writes to GitHub, dispatches workflows, returns credentials, or passes tokens to the presentation layer. API failures and stale observations are represented as `unknown`, not healthy.
 
+The focused `KCM Dashboard Contract` workflow grants only `actions: read` and `contents: read` and runs a live, read-only snapshot smoke test with the ephemeral `GITHUB_TOKEN`. The generated JSON is validated in the runner's temporary directory and is not published as an artifact; no token or provider credential is included in the snapshot. The workflow itself is registered in `scripts/validate-workflows.sh` so FSA's strict workflow allowlist remains satisfied.
+
 ```bash
 GH_TOKEN="$GH_TOKEN" python3 scripts/kcm-dashboard-snapshot.py --repository Interested-Deving-1896/fork-sync-all
 ```
