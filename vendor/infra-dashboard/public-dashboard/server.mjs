@@ -1,11 +1,10 @@
 import {existsSync, statSync} from 'node:fs';
-import {dirname, join, resolve} from 'node:path';
+import {dirname, extname, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-import handler from './dist/server/server.js';
-
 const here = dirname(fileURLToPath(import.meta.url));
-const clientDir = resolve(here, 'dist/client');
+const clientDir = resolve(here, 'dist');
+const indexFile = resolve(clientDir, 'index.html');
 const port = Number(process.env.PORT ?? 3000);
 const hostname = process.env.HOSTNAME ?? '0.0.0.0';
 const workflowSources = [
@@ -145,14 +144,24 @@ Bun.serve({
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/api/fsa/snapshot') return handleFsaSnapshot(request);
-    if (url.pathname !== '/') {
-      const filePath = join(clientDir, url.pathname);
-      if (filePath.startsWith(clientDir) && existsSync(filePath)) {
-        const stats = statSync(filePath);
-        if (stats.isFile()) return new Response(Bun.file(filePath));
-      }
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return new Response('Method Not Allowed', {status: 405, headers: {Allow: 'GET, HEAD'}});
     }
-    return handler.fetch(request);
+
+    let pathname;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      return new Response('Bad Request', {status: 400});
+    }
+    const filePath = resolve(clientDir, `.${pathname}`);
+    if ((filePath === clientDir || filePath.startsWith(`${clientDir}${sep}`)) && existsSync(filePath)) {
+      const stats = statSync(filePath);
+      if (stats.isFile()) return new Response(Bun.file(filePath));
+    }
+    if (extname(pathname)) return new Response('Not Found', {status: 404});
+    if (!existsSync(indexFile)) return new Response('Dashboard build is missing', {status: 503});
+    return new Response(Bun.file(indexFile), {headers: {'Cache-Control': 'no-cache'}});
   },
   hostname,
   port,
