@@ -4,7 +4,7 @@ import {ReactQueryDevtoolsPanel} from '@tanstack/react-query-devtools';
 import {
   createRootRouteWithContext,
   HeadContent,
-  Scripts,
+  Outlet,
 } from '@tanstack/react-router';
 import {TanStackRouterDevtoolsPanel} from '@tanstack/react-router-devtools';
 import {ThemeProvider} from 'next-themes';
@@ -14,6 +14,7 @@ import appCss from '../styles/globals.css?url';
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
+  component: RootComponent,
   head: () => ({
     links: [
       {href: appCss, rel: 'stylesheet'},
@@ -29,34 +30,28 @@ export const Route = createRootRouteWithContext<{
       {title: import.meta.env.VITE_APP_NAME || 'Package Dashboard'},
     ],
   }),
-  shellComponent: RootDocument,
 });
 
-function RootDocument({children}: {children: React.ReactNode}) {
+function RootComponent() {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body className="font-sans antialiased">
-        <ThemeProvider attribute="class" disableTransitionOnChange>
-          {children}
-        </ThemeProvider>
-        <TanStackDevtools
-          config={{position: 'bottom-right'}}
-          plugins={[
-            {
-              name: 'TanStack Router',
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-            {
-              name: 'TanStack Query',
-              render: <ReactQueryDevtoolsPanel />,
-            },
-          ]}
-        />
-        <Scripts />
-      </body>
-    </html>
+    <>
+      <HeadContent />
+      <ThemeProvider attribute="class" disableTransitionOnChange>
+        <Outlet />
+      </ThemeProvider>
+      <TanStackDevtools
+        config={{position: 'bottom-right'}}
+        plugins={[
+          {
+            name: 'TanStack Router',
+            render: <TanStackRouterDevtoolsPanel />,
+          },
+          {
+            name: 'TanStack Query',
+            render: <ReactQueryDevtoolsPanel />,
+          },
+        ]}
+      />
+    </>
   );
 }
