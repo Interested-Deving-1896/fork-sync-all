@@ -289,6 +289,6 @@ if [[ "$found_unknown" == "true" ]]; then
   exit 1
 fi
 
-echo "validate-workflows: all $(find "$WORKFLOWS_DIR" -maxdepth 1 ( -name "*.yml" -o -name "*.yaml" ) | wc -l | tr -d ' ') workflows are on the allowlist."
+echo "validate-workflows: all $(find "$WORKFLOWS_DIR" -maxdepth 1 \( -name "*.yml" -o -name "*.yaml" \) | wc -l | tr -d ' ') workflows are on the allowlist."
 budget_report
 exit 0
