@@ -91,7 +91,7 @@ The contract is now backed by a reusable, side-effect-free Python module:
 - `evaluate_compatibility(...)` compares explicit format, schema, capability, lossiness, and evidence-freshness declarations. Missing evidence remains `unknown`; unsupported declarations remain `unsupported`.
 - `build_plan(...)` creates a `plan_only` artifact only when the capability reference is canonically `resolved`, and always sets authorization to `not_requested` and dispatch to `not_dispatched`.
 
-These functions do not execute instructions, scripts, tools, workflows, or provider operations. They are currently an offline library surface; a CLI/API projection and canonical #1168/#1175 integration remain separate follow-on work.
+These functions do not execute instructions, scripts, tools, workflows, or provider operations. The CLI and read-only API projection are implemented below; canonical #1168/#1175 integration remains separate follow-on work.
 
 
 ## Interoperability CLI and read-only API projection
