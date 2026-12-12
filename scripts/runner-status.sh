@@ -75,7 +75,14 @@ if [[ "$remaining" -lt "$MIN_QUOTA" ]]; then
     echo "in_progress_total=0"
     echo "queued_total=0"
     echo "oldest_queue_age_min=0"
-    echo "healthy=true"
+    # Queue and runner health are unverified when collection is skipped.
+    # Keep the legacy boolean fail-closed; consumers should prefer the explicit
+    # status fields and must not interpret this as proof of an unhealthy host.
+    echo "healthy=false"
+    echo "queue_health=unknown"
+    echo "runner_health=unknown"
+    echo "queue_health_verified=false"
+    echo "runner_health_verified=false"
     echo "fetch_mode=skipped"
     echo "workflows_critical=none"
     echo "workflows_warning=none"
@@ -107,7 +114,13 @@ if [[ "$probe_code" != "200" ]]; then
     echo "in_progress_total=0"
     echo "queued_total=0"
     echo "oldest_queue_age_min=0"
-    echo "healthy=true"
+    # Provider visibility failed: neither queue health nor runner-host
+    # health can be verified from this observation.
+    echo "healthy=false"
+    echo "queue_health=unknown"
+    echo "runner_health=unknown"
+    echo "queue_health_verified=false"
+    echo "runner_health_verified=false"
     echo "fetch_mode=unavailable"
     echo "workflows_critical=none"
     echo "workflows_warning=none"
@@ -235,7 +248,13 @@ info "in_progress=${in_progress_total}  queued=${queued_total}  oldest=${oldest_
   echo "in_progress_total=${in_progress_total}"
   echo "queued_total=${queued_total}"
   echo "oldest_queue_age_min=${oldest_age}"
+  # This metric describes the observed queue only; it does not probe
+  # or certify the health of a runner host.
   echo "healthy=${healthy}"
+  echo "queue_health=${healthy}"
+  echo "runner_health=unknown"
+  echo "queue_health_verified=true"
+  echo "runner_health_verified=false"
   echo "fetch_mode=org"
   echo "workflows_critical=${criticals}"
   echo "workflows_warning=${warnings_list}"
