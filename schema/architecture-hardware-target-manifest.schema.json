@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/architecture-hardware-target-manifest.schema.json",
+  "title": "FSA Architecture and Hardware Target Manifest",
+  "description": "Versioned, provider-neutral declaration of build and runtime targets for PR/MR qualification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project", "source", "targets"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "name": { "type": "string", "maxLength": 256 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "head_sha"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "head_sha": { "type": "string", "pattern": "^[a-fA-F0-9]{40,64}$" },
+        "pull_request": { "type": ["integer", "string"] },
+        "merge_request": { "type": ["integer", "string"] }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "architecture", "os", "build", "runtime", "required"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "architecture": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "cpu_baseline": { "type": "string", "maxLength": 64 },
+          "os": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "abi": { "type": "string", "maxLength": 64 },
+          "libc": { "type": "string", "maxLength": 32 },
+          "endianness": { "enum": ["little", "big"] },
+          "word_size": { "enum": [16, 32, 64, 128] },
+          "build": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "strategy"],
+            "properties": {
+              "target": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "strategy": { "enum": ["native", "cross", "static"] },
+              "toolchain": { "type": "string", "maxLength": 256 }
+            }
+          },
+          "runtime": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["required", "strategy"],
+            "properties": {
+              "required": { "type": "boolean" },
+              "strategy": { "enum": ["native", "emulated", "virtualized", "device_lab", "none"] },
+              "platform": { "type": "string", "maxLength": 128 }
+            }
+          },
+          "hardware": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "cpu_features": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+              "gpu": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+              "npu": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+              "devices": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+            }
+          },
+          "required": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
