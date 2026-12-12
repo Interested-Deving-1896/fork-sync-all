@@ -134,9 +134,21 @@ def test_report_contains_no_free_form_observation_payloads():
     control = sorted(AHSE.CONTROL_CATALOG)[0]
     report = AHSE.evaluate(bundle(evidence(control, "fail")))
     rendered = __import__("json").dumps(report)
-    assert "secret" not in rendered.lower()
+    # The fixed control catalog legitimately discusses secret-bearing outputs;
+    # raw observation timestamps and arbitrary caller payloads must not escape.
+    assert "secret-bearing outputs have redaction coverage" in rendered
+    assert TIME not in rendered
     assert "observed_at" not in rendered
     assert "side_effects" in rendered
+
+    row = evidence(control, "fail")
+    row["observation_payload"] = "caller-controlled data must not be emitted"
+    try:
+        AHSE.evaluate(bundle(row))
+    except AHSE.InputError as exc:
+        assert "invalid shape" in str(exc)
+    else:
+        raise AssertionError("free-form observation payload was accepted")
 
 
 def test_unhashable_control_and_status_values_fail_as_input_errors():
