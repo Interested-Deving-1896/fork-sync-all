@@ -37,7 +37,10 @@ def package_digest(record: dict[str, Any]) -> str:
     files = record.get("files")
     if not isinstance(raw_path, str) or not isinstance(files, list) or not files:
         raise InteroperabilityError("a package path and non-empty file inventory are required")
-    root = Path(raw_path).resolve(strict=True)
+    package_root = Path(raw_path)
+    if package_root.is_symlink():
+        raise InteroperabilityError("package root must not be a symlink")
+    root = package_root.resolve(strict=True)
     if any(not isinstance(item, dict) for item in files):
         raise InteroperabilityError("file inventory entries must be objects")
     digest = hashlib.sha256()
