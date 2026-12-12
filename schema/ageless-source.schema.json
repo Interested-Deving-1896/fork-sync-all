@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/ageless-source.schema.json",
+  "title": "FSA Ageless Source Evidence Snapshot",
+  "description": "Offline, caller-captured evidence for the Ageless Linux source family. This schema does not establish authenticity or operational readiness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repositories"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "repositories": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/repository"}},
+    "store_catalog": {"$ref": "#/$defs/storeCatalog"},
+    "distro_evidence": {"type": "array", "items": {"$ref": "#/$defs/sourceEvidence"}},
+    "hardware_profiles": {"type": "array", "items": {"$ref": "#/$defs/hardwareProfile"}},
+    "policy_claims": {"type": "array", "items": {"$ref": "#/$defs/policyClaim"}}
+  },
+  "$defs": {
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository_id", "url", "revision", "lineage", "license", "build_contract"],
+      "properties": {
+        "repository_id": {"enum": ["agelesslinux.org", "agelesslinux.github.io", "agelesslinux", "store.agelesslinux.org"]},
+        "url": {"type": "string", "format": "uri"},
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "lineage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": {"enum": ["verified_fork", "verified_non_fork", "unknown"]},
+            "parent_repository": {"type": "string"}
+          }
+        },
+        "license": {"type": "object", "description": "Evidence reference and observed license metadata; do not infer absent licensing."},
+        "build_contract": {"type": "object", "description": "Observed build/test/install entrypoints and their evidence references."}
+      }
+    },
+    "storeCatalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signature"],
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["package_id", "version", "sha256"],
+            "properties": {
+              "package_id": {"type": "string", "minLength": 1},
+              "version": {"type": "string", "minLength": 1},
+              "sha256": {"type": "string", "pattern": "^(sha256:)?[0-9a-f]{64}$"},
+              "advisories": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": {"enum": ["missing", "not_checked", "verified", "invalid", "unknown"]},
+            "verification_evidence_ref": {"type": "string"},
+            "key_fingerprint": {"type": "string"},
+            "verifier": {"type": "string"}
+          }
+        }
+      }
+    },
+    "sourceEvidence": {
+      "type": "object",
+      "required": ["source_repository"],
+      "properties": {
+        "source_repository": {"type": "string"},
+        "source_ref": {"type": "string"},
+        "observed_at": {"type": "string"},
+        "evidence_ref": {"type": "string"},
+        "details": {"type": "object"}
+      }
+    },
+    "hardwareProfile": {
+      "type": "object",
+      "required": ["source_repository", "evidence_state"],
+      "properties": {
+        "source_repository": {"type": "string"},
+        "board": {"type": "string"},
+        "soc": {"type": "string"},
+        "architecture": {"type": "string"},
+        "evidence_state": {"enum": ["declared", "tested", "unverified"]},
+        "test_evidence_ref": {"type": "string"}
+      }
+    },
+    "policyClaim": {
+      "type": "object",
+      "required": ["source_repository", "claim", "source_ref", "review_state"],
+      "properties": {
+        "source_repository": {"type": "string"},
+        "claim": {"type": "string"},
+        "source_ref": {"type": "string"},
+        "jurisdiction": {"type": "string"},
+        "observed_at": {"type": "string"},
+        "review_state": {"enum": ["unreviewed", "reviewed", "superseded"]}
+      }
+    }
+  }
+}
