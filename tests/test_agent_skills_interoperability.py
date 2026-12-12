@@ -67,6 +67,26 @@ def test_digest_rejects_inventory_path_escape(tmp_path: Path) -> None:
         interop.package_digest(record)
 
 
+def test_digest_rejects_symlinked_parent_directory(tmp_path: Path) -> None:
+    record = make_record(tmp_path)
+    root = Path(record["path"])
+    (root / "real").mkdir()
+    (root / "real" / "payload.txt").write_text("payload", encoding="utf-8")
+    (root / "linked").symlink_to(root / "real", target_is_directory=True)
+    record["files"] = [{"path": "linked/payload.txt"}]
+
+    with pytest.raises(interop.InteroperabilityError, match="regular files"):
+        interop.package_digest(record)
+
+
+def test_digest_rejects_non_object_inventory_entries(tmp_path: Path) -> None:
+    record = make_record(tmp_path)
+    record["files"] = ["SKILL.md"]
+
+    with pytest.raises(interop.InteroperabilityError, match="must be objects"):
+        interop.package_digest(record)
+
+
 def test_compatibility_accepts_explicit_supported_profile(tmp_path: Path) -> None:
     descriptor = interop.normalize_skill_record(
         make_record(tmp_path), source_id="workspace:test", observed_at="2026-12-10T08:01:00Z"
