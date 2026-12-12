@@ -11,7 +11,7 @@ Set these **runtime** environment variables on the dashboard container:
 | Variable | Required | Description |
 |---|---|---|
 | `FSA_DASHBOARD_GITHUB_TOKEN` | Yes | Fine-grained read-only GitHub token with Actions read access to the selected repository |
-| `FSA_DASHBOARD_REPOSITORY` | No | Repository to observe; defaults to `Interested-Deving-1896/fork-sync-all` |
+| `FSA_DASHBOARD_REPOSITORY` | Yes | Repository to observe, in `owner/repo` form |
 
 The API endpoint `GET /api/fsa/snapshot` is read-only, polls six registered FSA workflows and core API quota, and caches the sanitized response for 60 seconds. It does not dispatch workflows, change repository variables, or enable configure/dispatch controls. Stale observations are shown as unknown. Do not use a broad write token.
 
@@ -86,15 +86,15 @@ All `VITE_*` variables are baked in at build time. See `.env.example` for the fu
 | `VITE_APP_DESCRIPTION` | _(generic fallback)_ | PWA manifest description |
 | `VITE_APP_VERSION` | `dev` | Injected into `<meta>`; CI sets this to the commit SHA |
 | `VITE_ENDPOINT_URL` | `http://localhost:5862/api` | API backend base URL |
-| `VITE_MIRRORLIST_OWNER` | _(empty)_ | Must be set for mirror health to work |
-| `VITE_MIRRORLIST_REPO` | _(empty)_ | Must be set for mirror health to work |
+| `VITE_MIRRORLIST_OWNER` | _(empty) ` | Must be set for mirror health to work |
+| `VITE_MIRRORLIST_REPO` | _(empty) ` | Must be set for mirror health to work |
 | `VITE_MIRRORLIST_PATH` | `mirrorlist/mirrorlist` | Path within the mirrorlist repo |
-| `VITE_PRIMARY_MIRROR_URL` | _(empty)_ | Must be set for lag calculation |
-| `VITE_MIRROR_REPO_PATHS` | _(empty)_ | Must be set for per-repo health checks |
+| `VITE_PRIMARY_MIRROR_URL` | _(empty) | Must be set for lag calculation |
+| `VITE_MIRROR_REPO_PATHS` | _(empty) | Must be set for per-repo health checks |
 
 ## Docker
 
-`VITE_*` vars must be passed at **build time** since Vite bakes them in. Set `FSA_DASHBOARD_GITHUB_TOKEN` as a runtime secret (not a build arg):
+`VITE_*` vars must be passed at **build time** since Vite bakes them in. Set `FSA_DASHBOARD_GITHUB_TOKEN` and `FSA_DASHBOARD_REPOSITORY` as runtime settings (not build args):
 
 ```bash
 docker build \
