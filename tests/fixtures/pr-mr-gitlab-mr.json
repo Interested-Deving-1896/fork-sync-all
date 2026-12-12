@@ -1,0 +1,28 @@
+{
+  "iid": 2,
+  "web_url": "https://gitlab.com/openos-project/ops/fork-sync-all/-/merge_requests/2",
+  "project_path": "openos-project/ops/fork-sync-all",
+  "title": "ci: make GitHub-dependent automation explicitly opt-in",
+  "description": "Fail-closed GitHub automation gates.",
+  "state": "opened",
+  "draft": false,
+  "work_in_progress": false,
+  "source_branch": "maintenance/gitlab-recovery-github-gate",
+  "target_branch": "main",
+  "sha": "47be7d7bd91d082ff5a92d36d3d6528ef44fe9ef",
+  "diff_refs": {
+    "base_sha": "d72ffd4249e9470335bc3364bd585feb4fa49348",
+    "head_sha": "47be7d7bd91d082ff5a92d36d3d6528ef44fe9ef"
+  },
+  "project_id": 83526937,
+  "source_project_id": 83526937,
+  "target_project_id": 83526937,
+  "labels": [],
+  "assignees": [],
+  "reviewers": [],
+  "milestone": null,
+  "merged_at": null,
+  "merge_commit_sha": null,
+  "merge_status": "can_be_merged",
+  "detailed_merge_status": "mergeable"
+}
