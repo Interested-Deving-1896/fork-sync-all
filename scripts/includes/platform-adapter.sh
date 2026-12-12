@@ -313,6 +313,37 @@ pa_project_default_branch() {
     2>/dev/null
 }
 
+# Return the provider-reported native Git storage object format. This is
+# intentionally distinct from content-integrity digests and commit-ID length.
+# Only GitHub currently exposes a documented, dedicated hash-algorithm endpoint
+# through this adapter. Other providers are explicitly unsupported until their
+# APIs expose an authoritative equivalent; never infer from object IDs.
+pa_project_object_format() {
+  local namespace="$1" project="$2" response format
+  case "$PA_PLATFORM" in
+    github)
+      response=$(pa_api_get "${PA_API}/repos/${namespace}/${project}/hash-algorithm" 2>/dev/null) || {
+        echo "unknown"
+        return 1
+      }
+      format=$(printf '%s' "$response" | python3 -c \
+        "import json,sys; print(json.load(sys.stdin).get('hash_algorithm',''))" 2>/dev/null) || format=""
+      case "$format" in
+        sha1|sha256) echo "$format"; return 0 ;;
+        *) echo "unknown"; return 1 ;;
+      esac
+      ;;
+    gitlab|gitea|forgejo|codeberg)
+      echo "unsupported"
+      return 2
+      ;;
+    *)
+      echo "unsupported"
+      return 2
+      ;;
+  esac
+}
+
 # Read a project file from its default branch and write decoded bytes to stdout.
 pa_read_project_file() {
   local namespace="$1" project="$2" path="$3" ref="${4:-}"
@@ -352,8 +383,7 @@ pa_push_url() {
 
 # ── pa_create_repo ────────────────────────────────────────────────────────────
 pa_create_repo() {
-  local org="$1" repo="$2" description="${3:-Mirrored repository}"
-  local token="${PLATFORM_TOKEN:-${GH_TOKEN:-${GITLAB_TOKEN:-}}}"
+  local org="$1" repo="$2" description="${3:-Mirrored repository}" object_format="${4:-}"
 
   # No-op if already exists
   if pa_repo_exists "$org" "$repo"; then
@@ -366,7 +396,11 @@ pa_create_repo() {
   local payload http_code
   case "$PA_PLATFORM" in
     github)
-      payload=$(python3 -c "import json; print(json.dumps({'name':'${repo}','description':'${description}','private':False,'auto_init':False}))")
+      if [[ -n "$object_format" && "$object_format" != "sha1" && "$object_format" != "sha256" ]]; then
+        _pa_warn "Refusing repository creation with unknown Git object format: ${object_format}"
+        return 1
+      fi
+      payload=$(python3 -c "import json; d={'name':'${repo}','description':'${description}','private':False,'auto_init':False}; d.update({'hash_algorithm':'${object_format}'} if '${object_format}' else {}); print(json.dumps(d))")
       http_code=$(curl -sf -o /dev/null -w "%{http_code}" \
         -X POST \
         -H "$PA_AUTH_HEADER" \

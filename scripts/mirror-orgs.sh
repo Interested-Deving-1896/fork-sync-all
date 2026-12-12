@@ -26,6 +26,9 @@ set -uo pipefail
 
 : "${GH_TOKEN:?GH_TOKEN is required}"
 
+# Shared native Git object-format observation helpers.
+source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
+
 UPSTREAM_OWNER="${UPSTREAM_OWNER:-Interested-Deving-1896}"
 OSP_ORG="${OSP_ORG:-OpenOS-Project-OSP}"
 OOC_ORG="${OOC_ORG:-OpenOS-Project-Ecosystem-OOC}"
@@ -264,28 +267,28 @@ prefetch_dst_existence() {
 }
 
 ensure_repo_exists() {
-  local org="$1" repo="$2" src_org="$3"
-  # Use prefetch cache — only fall back to REST on cache miss
+  local org="$1" repo="$2" source_format="$3"
+  # Create imports in the source's observed object format; never discover a
+  # mismatch only after creating an incompatible destination.
+  [[ "$source_format" == "sha1" || "$source_format" == "sha256" ]] || {
+    echo "  ERROR: unknown source object format; refusing destination creation" >&2
+    return 1
+  }
   local exists="${_DST_EXISTS["${org}/${repo}"]:-}"
-  if [[ "$exists" == "true" ]]; then
-    return 0
-  fi
-  echo "  Creating ${org}/${repo}"
+  [[ "$exists" == "true" ]] && return 0
+
+  echo "  Creating ${org}/${repo} with Git object format ${source_format}"
   if [[ "$DRY_RUN" != "true" ]]; then
-    local desc
-    desc=$(api_get "${API}/repos/${src_org}/${repo}" | jq -r '.description // ""')
-    local create_response create_code
-    create_response=$(curl --disable --silent --write-out "\n%{http_code}" -X POST "${AUTH[@]}" \
-      -H "Content-Type: application/json" \
-      "${API}/orgs/${org}/repos" \
-      -d "$(jq -n --arg name "$repo" --arg desc "$desc" \
-        '{"name":$name,"description":$desc,"private":false,"auto_init":false}')")
-    create_code=$(tail -1 <<< "$create_response")
-    if [[ "$create_code" != "201" ]]; then
-      echo "  ERROR: failed to create ${org}/${repo} (HTTP ${create_code})" >&2
-      echo "  $(head -n -1 <<< "$create_response" | jq -r '.message // empty' 2>/dev/null)" >&2
+    gh_create_repo "$org" "$repo" "$source_format" || return 1
+    local created_format
+    created_format=$(gh_repo_hash_algorithm "${org}/${repo}") || {
+      echo "  ERROR: cannot verify created destination object format" >&2
       return 1
-    fi
+    }
+    [[ "$created_format" == "$source_format" ]] || {
+      echo "  ERROR: created destination format mismatch (source=${source_format}, target=${created_format})" >&2
+      return 1
+    }
     _DST_EXISTS["${org}/${repo}"]="true"
   fi
 }
@@ -383,6 +386,9 @@ mirror_repo() {
   local dst_url="https://x-access-token:${GH_TOKEN}@github.com/${dst_org}/${repo}.git"
 
   if [[ "$DRY_RUN" == "true" ]]; then
+    if [[ "${_DST_EXISTS["${dst_org}/${repo}"]:-false}" != "true" ]]; then
+      echo "  DRY  Creating ${dst_org}/${repo} only after source-format detection"
+    fi
     echo "  DRY  push --mirror ${src_org}/${repo} → ${dst_org}/${repo}"
     return 0
   fi
@@ -397,7 +403,22 @@ mirror_repo() {
     return 1
   fi
 
-  echo "  Pushing → ${dst_org}/${repo}..."
+  local source_format target_format
+  source_format=$(git_repo_object_format "$tmpdir/repo.git") || {
+    echo "  FAIL unknown source Git object format: ${src_org}/${repo}" >&2
+    return 1
+  }
+  ensure_repo_exists "$dst_org" "$repo" "$source_format" || return 1
+  target_format=$(gh_repo_hash_algorithm "${dst_org}/${repo}") || {
+    echo "  FAIL unknown destination Git object format: ${dst_org}/${repo}" >&2
+    return 1
+  }
+  if [[ "$source_format" != "$target_format" ]]; then
+    echo "  BLOCK object-format mismatch for ${dst_org}/${repo}: source=${source_format}, target=${target_format}" >&2
+    return 1
+  fi
+
+  echo "  Pushing → ${dst_org}/${repo} (Git object format: ${source_format})..."
   if ! git -C "$tmpdir/repo.git" push --mirror --quiet "$dst_url" 2>&1; then
     # --mirror uses forced refspecs. A protected default branch can reject
     # that refspec even when the actual update is a valid fast-forward, so
@@ -506,10 +527,6 @@ for repo in "${repos[@]}"; do
   default_branch="${_default_branches[$repo]:-}"
   for dst_org in "$OSP_ORG" "$OOC_ORG"; do
     [[ "$dst_org" == "SKIP" ]] && continue
-    if ! ensure_repo_exists "$dst_org" "$repo" "$UPSTREAM_OWNER"; then
-      (( failed++ ))
-      continue
-    fi
     if mirror_repo "$UPSTREAM_OWNER" "$repo" "$dst_org" "$default_branch" && \
        sync_default_branch "$dst_org" "$repo" "$default_branch"; then
       (( synced++ ))

@@ -71,6 +71,16 @@ class TestMergeToMonorepoSafety(unittest.TestCase):
         self.assertIn("Could not create target branch ${MONOREPO_BRANCH}", self.text)
         self.assertIn("Could not checkout target branch ${MONOREPO_BRANCH}", self.text)
 
+    def test_new_monorepo_requests_sha256_native_object_format(self):
+        self.assertIn('hash_algorithm', self.text)
+        self.assertIn('sha256', self.text)
+
+    def test_source_and_destination_native_formats_must_match(self):
+        self.assertIn('source_format=$(git_repo_object_format "$work_dir")', self.text)
+        self.assertIn('target_format=$(git_repo_object_format "$mono_dir")', self.text)
+        self.assertIn('Native object-format mismatch:', self.text)
+        self.assertIn('refusing import', self.text)
+
 
 if __name__ == "__main__":
     unittest.main()

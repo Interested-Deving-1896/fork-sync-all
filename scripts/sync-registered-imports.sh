@@ -194,15 +194,28 @@ target_pushed_since() {
 # Creates the GitHub repo under GITHUB_OWNER if it does not already exist.
 # Uses pre-fetched metadata for the existence check — only calls REST to create.
 ensure_gh_repo() {
-  local target_name="$1"
+  local target_name="$1" source_format="$2"
   local exists="${_REPO_EXISTS[$target_name]:-false}"
+  [[ "$source_format" == "sha1" || "$source_format" == "sha256" ]] || {
+    warn "  Unknown source object format — refusing target creation or push"
+    return 1
+  }
 
   if [[ "$exists" == "true" ]]; then
-    return 0  # already exists — no REST call needed
+    local target_format
+    target_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || {
+      warn "  Cannot verify target object format — refusing push"
+      return 1
+    }
+    [[ "$target_format" == "$source_format" ]] || {
+      warn "  Object-format mismatch: source=$source_format target=$target_format — refusing push"
+      return 1
+    }
+    return 0
   fi
 
   if [[ "$DRY_RUN" == "true" ]]; then
-    info "  [DRY_RUN] would create ${GITHUB_OWNER}/${target_name}"
+    info "  [DRY_RUN] would create ${GITHUB_OWNER}/${target_name} with Git object format ${source_format}"
     return 0
   fi
   info "  Creating ${GITHUB_OWNER}/${target_name}..."
@@ -213,7 +226,7 @@ ensure_gh_repo() {
     return 1
   }
   local create_out create_rc=0
-  create_out=$(gh_create_repo "$GITHUB_OWNER" "$target_name") || create_rc=$?
+  create_out=$(gh_create_repo "$GITHUB_OWNER" "$target_name" "$source_format") || create_rc=$?
   if [[ $create_rc -ne 0 ]]; then
     local create_message
     create_message=$(python3 -c \
@@ -224,7 +237,16 @@ ensure_gh_repo() {
   fi
   # Mark as existing so subsequent calls in this run don't re-create
   _REPO_EXISTS["$target_name"]="true"
-  info "  Created ${GITHUB_OWNER}/${target_name}."
+  local created_format
+  created_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || {
+    warn "  Created repository but could not verify its object format — refusing push"
+    return 1
+  }
+  [[ "$created_format" == "$source_format" ]] || {
+    warn "  Created repository format mismatch: source=$source_format target=$created_format — refusing push"
+    return 1
+  }
+  info "  Created ${GITHUB_OWNER}/${target_name} (Git object format: ${created_format})."
 }
 
 sync_entry() {
@@ -249,9 +271,19 @@ sync_entry() {
     return 1
   fi
 
+  # Observe the source's actual storage format before creating or writing a target.
+  # This preserves SHA-1 imports and SHA-256 imports without guessing.
+  local source_format
+  source_format=$(git_repo_object_format "$work_dir") || {
+    warn "Cannot determine source Git object format — refusing target creation or push"
+    rm -rf "$work_dir"
+    return 1
+  }
+  info "  Source Git object format: ${source_format}"
+
   # Create the target only after the source clone succeeds. This prevents a
   # stale registry entry from leaving behind an empty repository.
-  ensure_gh_repo "$target_name" || {
+  ensure_gh_repo "$target_name" "$source_format" || {
     warn "Cannot ensure target repo — skipping"
     rm -rf "$work_dir"
     return 1

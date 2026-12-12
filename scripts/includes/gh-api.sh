@@ -192,8 +192,50 @@ gh_resolve_authenticated_login() {
   fi
 }
 
+# ── Git object-format policy ─────────────────────────────────────────────────
+# Git object format is distinct from SHA-256 content-integrity checksums.
+# GitHub exposes the repository's native format through:
+#   GET /repos/{owner}/{repo}/hash-algorithm
+# Unknown/unsupported values are never guessed from object-ID length.
+gh_repo_hash_algorithm() {
+  local repo="$1" response algorithm
+  response=$(gh_get "${_GH_API}/repos/${repo}/hash-algorithm") || return 1
+  algorithm=$(python3 -c '
+import json,sys
+try:
+    value=json.load(sys.stdin).get("hash_algorithm")
+except (ValueError, AttributeError):
+    raise SystemExit(1)
+if value not in ("sha1", "sha256"):
+    raise SystemExit(1)
+print(value)
+' <<< "$response") || {
+    echo "[gh-api] unknown or unsupported Git object format for ${repo}" >&2
+    return 1
+  }
+  printf '%s\n' "$algorithm"
+}
+
+# Detect the storage format of an already-cloned local repository.
+git_repo_object_format() {
+  local repo_dir="$1" format
+  format=$(git -C "$repo_dir" rev-parse --show-object-format=storage 2>/dev/null) || return 1
+  case "$format" in
+    sha1|sha256) printf '%s\n' "$format" ;;
+    *) echo "[gh-api] unknown or unsupported local Git object format" >&2; return 1 ;;
+  esac
+}
+
+# ── gh_create_repo ────────────────────────────────────────────────────────────
+# Usage: gh_create_repo OWNER NAME [OBJECT_FORMAT]
+# Independent new repositories default to SHA-256. Import/mirror callers MUST
+# pass the source repository's observed format to preserve object compatibility.
 gh_create_repo() {
-  local owner="$1" name="$2"
+  local owner="$1" name="$2" object_format="${3:-sha256}"
+  case "$object_format" in
+    sha1|sha256) ;;
+    *) echo "[gh-api] invalid Git object format: ${object_format}" >&2; return 2 ;;
+  esac
 
   gh_resolve_authenticated_login || return 1
 
@@ -206,8 +248,8 @@ gh_create_repo() {
 
   local payload
   payload=$(python3 -c \
-    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":False,"auto_init":False}))' \
-    "$name")
+    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":False,"auto_init":False,"hash_algorithm":sys.argv[2]}))' \
+    "$name" "$object_format")
   gh_api POST "$endpoint" \
     -H "Content-Type: application/json" \
     -d "$payload"

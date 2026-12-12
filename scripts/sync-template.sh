@@ -890,7 +890,7 @@ run_create() {
         --argjson private "$([ "$PRIVATE" == "true" ] && echo true || echo false)" \
         '{name: $name, description: $desc, private: $private,
           has_issues: true, has_projects: false, has_wiki: false,
-          auto_init: true}')
+          auto_init: true, hash_algorithm: "sha256"}')
       local response http_code
       response=$(gh_post "${API}/orgs/${GITHUB_OWNER}/repos" -d "$payload")
       http_code=$(echo "$response" | tail -1)

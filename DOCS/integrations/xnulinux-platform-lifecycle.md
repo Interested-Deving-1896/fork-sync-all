@@ -77,7 +77,7 @@ FSA remains the coordinating layer. It must consume the immutable commit/profile
 
 ## Reconciliation manifest contract
 
-The FSA offline evaluator uses the BDFS profile's actual nested schema rather than a flattened approximation. Each repository record must contain a full 40-character `commit` and a non-empty `checks` array. Every required check record must contain `status: "completed"`, `conclusion: "success"`, and `head_sha` equal to that repository record's exact commit.
+The FSA offline evaluator uses the BDFS profile's actual nested schema rather than a flattened approximation. Each repository record must contain a full lowercase Git commit object ID in the repository's native format (40 hexadecimal characters for SHA-1 or 64 for SHA-256) and a non-empty `checks` array. Every required check record must contain `status: "completed"`, `conclusion: "success"`, and `head_sha` equal to that repository record's exact commit.
 
 The BDFS profile envelope is:
 

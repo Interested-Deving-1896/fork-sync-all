@@ -22,6 +22,8 @@ set -uo pipefail
 : "${UPSTREAM_REPO:?required}"
 : "${RELEASE_TAG:?required}"
 
+source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
+
 API="https://api.github.com"
 AUTH=(-H "Authorization: token ${GH_TOKEN}" -H "Accept: application/vnd.github+json")
 RPM_REPO_NAME="rpm-repo"
@@ -56,12 +58,17 @@ fi
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
 
+target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${RPM_REPO_NAME}") || {
+  echo "ERROR: cannot verify target Git object format" >&2
+  exit 1
+}
+
 git clone --branch "$PAGES_BRANCH" --depth 1 \
   "https://x-access-token:${GH_TOKEN}@github.com/${TARGET_ORG}/${RPM_REPO_NAME}.git" \
   "${tmpdir}/pages" 2>/dev/null || {
   mkdir -p "${tmpdir}/pages"
   cd "${tmpdir}/pages" || exit 1
-  git init
+  git init --object-format="$target_format"
   git checkout --orphan "$PAGES_BRANCH"
   git config user.email "ci@github.com"
   git config user.name "CI"

@@ -24,3 +24,8 @@ def test_propagation_checks_runtime_budget():
 def test_rate_limit_pause_only_follows_real_writes():
     assert 'COMMIT_FILE_CHANGED="true"' in SCRIPT
     assert '"$write_changed" == "true"' in SCRIPT
+
+
+
+def test_new_template_consumers_request_sha256_native_git_format():
+    assert 'hash_algorithm: "sha256"' in SCRIPT
