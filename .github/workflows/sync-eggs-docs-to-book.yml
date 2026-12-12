@@ -34,7 +34,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Deprecated duplicate receiver: this legacy workflow pushes directly to the
+  # book default branch. The supported path is the software sender + book-side
+  # reviewable-PR receiver tracked in PRs #32 and #11. Keep disabled until the
+  # replacement path is verified end-to-end.
   sync-docs:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
