@@ -132,12 +132,14 @@ def test_malformed_bundle_and_timezone_naive_timestamp_are_rejected():
 
 def test_report_contains_no_free_form_observation_payloads():
     control = sorted(AHSE.CONTROL_CATALOG)[0]
-    report = AHSE.evaluate(bundle(evidence(control, "fail")))
+    observation_time = "2026-12-11T11:59:00Z"
+    report = AHSE.evaluate(bundle(evidence(control, "fail", observed_at=observation_time)))
     rendered = __import__("json").dumps(report)
-    # The fixed control catalog legitimately discusses secret-bearing outputs;
-    # raw observation timestamps and arbitrary caller payloads must not escape.
+    # The report intentionally includes its bundle-level evaluation_time.
+    # Per-observation timestamps and arbitrary caller payloads must not escape.
     assert AHSE.CONTROL_CATALOG[control]["title"] in rendered
-    assert TIME not in rendered
+    assert TIME in rendered
+    assert observation_time not in rendered
     assert "observed_at" not in rendered
     assert "side_effects" in rendered
 
