@@ -59,6 +59,17 @@ def test_normalization_is_digest_pinned_and_repeatable(tmp_path: Path) -> None:
     assert first["capabilities"] == [{"capability_id": "repo.inspect", "relationship_state": "pending"}]
 
 
+def test_digest_rejects_symlinked_package_root(tmp_path: Path) -> None:
+    record = make_record(tmp_path)
+    root = Path(record["path"])
+    linked_root = tmp_path / "linked-skill"
+    linked_root.symlink_to(root, target_is_directory=True)
+    record["path"] = str(linked_root)
+
+    with pytest.raises(interop.InteroperabilityError, match="package root must not be a symlink"):
+        interop.package_digest(record)
+
+
 def test_digest_rejects_inventory_path_escape(tmp_path: Path) -> None:
     record = make_record(tmp_path)
     record["files"] = [{"path": "../outside"}]
