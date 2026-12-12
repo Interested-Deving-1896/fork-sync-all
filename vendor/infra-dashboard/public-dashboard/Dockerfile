@@ -3,7 +3,7 @@ WORKDIR /app
 
 FROM base AS deps
 COPY package.json bun.lock* ./
-RUN bun install --no-save --frozen-lockfile
+RUN bun install --no-save
 
 FROM base AS builder
 WORKDIR /app

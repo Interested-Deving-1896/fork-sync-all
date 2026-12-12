@@ -1,5 +1,5 @@
 import {Link} from '@tanstack/react-router';
-import {Package, ServerIcon} from 'lucide-react';
+import {Activity, Package, ServerIcon} from 'lucide-react';
 import icon from '@/assets/icon.svg';
 import {ThemeToggle} from '@/components/theme-toggle';
 import {CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
@@ -46,6 +46,13 @@ export function SiteCardHeader({
               <span className="sr-only sm:not-sr-only">Packages</span>
             </Link>
           )}
+          <Link
+            className="inline-flex items-center text-base text-primary hover:underline"
+            to="/fsa"
+          >
+            <Activity className="w-5 h-5 sm:mr-2" />
+            <span className="sr-only sm:not-sr-only">FSA</span>
+          </Link>
           <ThemeToggle />
         </div>
       </div>

@@ -180,6 +180,7 @@ ALLOWED_WORKFLOWS=(
   "inject-motto.yml"
   "integrate-shell-tools.yml"
   "labeler.yml"
+  "kcm-dashboard-contract.yml" # staged Agnostic KCM Dashboard Engine contract and read-only adapter tests
   "list-active-runs.yml"
   "manage-repo-settings.yml"
   "manage-subtrees.yml"
