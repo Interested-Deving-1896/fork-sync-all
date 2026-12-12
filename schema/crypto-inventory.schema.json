@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/crypto-inventory.schema.json",
+  "title": "FSA Static Cryptographic Reference Inventory",
+  "description": "Read-only metadata inventory. It is not a cryptographic safety verdict or runtime attestation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository_revision", "inventory_scope", "coverage", "findings", "skipped_paths", "execution"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "repository_revision": {"type": "string", "minLength": 1},
+    "inventory_scope": {"const": "tracked-text-files-static-reference-scan"},
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "tracked_paths_seen", "text_files_scanned", "paths_skipped", "limitations"],
+      "properties": {
+        "status": {"enum": ["complete", "partial"]},
+        "tracked_paths_seen": {"type": "integer", "minimum": 0},
+        "text_files_scanned": {"type": "integer", "minimum": 0},
+        "paths_skipped": {"type": "integer", "minimum": 0},
+        "limitations": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["algorithm_or_protocol", "path", "line", "evidence_type"],
+        "properties": {
+          "algorithm_or_protocol": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "line": {"type": "integer", "minimum": 1},
+          "evidence_type": {"const": "static-text-reference"}
+        }
+      }
+    },
+    "skipped_paths": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["path", "reason"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "execution": {
+      "type": "object", "additionalProperties": false,
+      "required": ["network_accessed", "repository_content_mutated", "report_file_written", "key_material_emitted"],
+      "properties": {
+        "network_accessed": {"const": false},
+        "repository_content_mutated": {"const": false}, "report_file_written": {"type": "boolean"},
+        "key_material_emitted": {"const": false}
+      }
+    }
+  }
+}
