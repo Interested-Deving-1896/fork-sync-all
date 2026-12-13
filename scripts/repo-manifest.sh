@@ -310,7 +310,7 @@ do_import() {
       rm -rf "$work_dir"
       (( failed++ ))
       continue
-    }
+    fi
 
     local target_url="https://${GH_TOKEN}@github.com/${TARGET_ORG}/${name}.git"
 
