@@ -155,6 +155,12 @@ jobs:
         with:
           token: ${{ secrets.SYNC_TOKEN }}
 
+      - name: Observe GitHub App installation evidence
+        env:
+          TARGET_REPOSITORY: ${{ github.repository }}
+          PRINCIPAL: ${{ inputs.github_handle || github.actor }}
+        run: python3 scripts/github-app-onboarding-vouch-bridge.py --repository "$TARGET_REPOSITORY" --principal "$PRINCIPAL"
+
       - name: Determine mode
         id: mode
         run: |
