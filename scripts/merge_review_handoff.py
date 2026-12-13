@@ -26,6 +26,12 @@ def _required(mapping: dict[str, Any], key: str, label: str) -> Any:
     return value
 
 
+def _full_hex(value: Any, length: int, label: str) -> str:
+    if not isinstance(value, str) or len(value) != length or any(ch not in "0123456789abcdefABCDEF" for ch in value):
+        raise HandoffError(f"{label} must be a full {length}-character hexadecimal digest")
+    return value.lower()
+
+
 def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
     verdict = _required(source, "amrve_report", "input")
     pr = _required(source, "pull_request", "input")
@@ -38,9 +44,11 @@ def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
                    and item.get("number") == pr.get("number")), None)
     if result is None:
         raise HandoffError("AMRVE report does not contain the requested pull request")
-    if result.get("head_sha", "").lower() != _required(pr, "head_sha", "pull_request").lower():
+    expected_head = _full_hex(_required(pr, "head_sha", "pull_request"), 40, "pull_request.head_sha")
+    expected_base = _full_hex(_required(pr, "base_sha", "pull_request"), 40, "pull_request.base_sha")
+    if _full_hex(result.get("head_sha"), 40, "AMRVE.head_sha") != expected_head:
         raise HandoffError("PR head changed since the AMRVE assessment; regenerate evidence")
-    if result.get("base_sha", "").lower() != _required(pr, "base_sha", "pull_request").lower():
+    if _full_hex(result.get("base_sha"), 40, "AMRVE.base_sha") != expected_base:
         raise HandoffError("PR base changed since the AMRVE assessment; regenerate evidence")
     files = pr.get("changed_files")
     if not isinstance(files, list):
@@ -86,11 +94,9 @@ def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
 def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
     repository = _required(source, "repository", "input")
     number = _required(source, "pull_request", "input")
-    base_sha = _required(source, "base_sha", "input").lower()
-    head_sha = _required(source, "head_sha", "input").lower()
-    diff_sha = _required(source, "diff_sha256", "input").lower()
-    if len(base_sha) != 40 or len(head_sha) != 40 or len(diff_sha) != 64:
-        raise HandoffError("base_sha/head_sha/diff_sha256 must be full SHA-1/SHA-256 digests")
+    base_sha = _full_hex(_required(source, "base_sha", "input"), 40, "base_sha")
+    head_sha = _full_hex(_required(source, "head_sha", "input"), 40, "head_sha")
+    diff_sha = _full_hex(_required(source, "diff_sha256", "input"), 64, "diff_sha256")
     reports = source.get("agent_reports")
     if not isinstance(reports, list) or not reports:
         raise HandoffError("agent_reports must be a non-empty array")
@@ -101,11 +107,15 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
     for report in reports:
         if report.get("repository") != repository or report.get("pull_request") != number:
             raise HandoffError("agent report PR identity mismatch")
-        if report.get("base_sha", "").lower() != base_sha or report.get("head_sha", "").lower() != head_sha:
+        if _full_hex(report.get("base_sha"), 40, "agent_report.base_sha") != base_sha or _full_hex(report.get("head_sha"), 40, "agent_report.head_sha") != head_sha:
             raise HandoffError("agent report is stale or bound to a different base/head SHA")
-        if report.get("diff_sha256", "").lower() != diff_sha:
+        if _full_hex(report.get("diff_sha256"), 64, "agent_report.diff_sha256") != diff_sha:
             raise HandoffError("agent report diff digest mismatch")
+        if report.get("status") not in ("complete", "partial", "failed"):
+            raise HandoffError("agent report status must be complete, partial, or failed")
         coverage = report.get("coverage", {})
+        if not isinstance(coverage, dict):
+            raise HandoffError("agent report coverage must be an object")
         if coverage.get("complete") is not True or report.get("status") != "complete":
             complete = False
         limitations.extend(coverage.get("limitations", []))
@@ -137,6 +147,8 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
     ordered = sorted(findings.values(), key=lambda item: (
         ("critical", "high", "medium", "low", "informational").index(item["severity"]),
         item["path"], item.get("line") or 0, item["id"]))
+    if source.get("files_uninspected"):
+        complete = False
     verdict = "blocked" if critical else "findings_present" if ordered else "no_findings_within_scope" if complete else "indeterminate"
     if not complete and not critical:
         verdict = "indeterminate"
