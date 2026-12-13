@@ -92,6 +92,8 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
     _reject_secret_fields(document)
     if not isinstance(document, Mapping):
         raise ValueError("input document must be an object")
+    if document.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError(f"schema_version must equal {SCHEMA_VERSION}")
     outcome = document.get("outcome")
     if not isinstance(outcome, Mapping):
         raise ValueError("outcome object is required")
