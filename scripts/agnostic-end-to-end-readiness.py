@@ -28,6 +28,7 @@ SECRET_KEY = re.compile(
     r"(?:^|[_-])(token|secret|password|private[_-]?key|cookie|authorization[_-]?header)(?:$|[_-])",
     re.I,
 )
+UNSAFE_SOURCE_REF = re.compile(r"(?i)(?:[?&](?:access_token|token|secret|password|api_key)=|://[^/@\\s]+:[^/@\\s]+@)")
 
 
 def _timestamp(value: Any, field: str) -> datetime:
@@ -89,6 +90,8 @@ def _finding(
 
 def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
     """Evaluate a captured evidence document; never accesses providers or authorizes actions."""
+    if as_of.tzinfo is None or as_of.utcoffset() is None:
+        raise ValueError("assessment time must be timezone-aware")
     _reject_secret_fields(document)
     if not isinstance(document, Mapping):
         raise ValueError("input document must be an object")
@@ -261,6 +264,10 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
             if not isinstance(record.get("source_ref"), str) or not record["source_ref"].strip():
                 problem = ("unknown", "EVIDENCE_SOURCE_REFERENCE_MISSING",
                            "Evidence has no traceable source reference.")
+                break
+            if UNSAFE_SOURCE_REF.search(record["source_ref"]):
+                problem = ("unknown", "EVIDENCE_SOURCE_REFERENCE_UNSAFE",
+                           "Evidence source reference appears to contain embedded credentials.")
                 break
             if not isinstance(record.get("verifier"), str) or not record["verifier"].strip():
                 problem = ("unknown", "EVIDENCE_VERIFIER_MISSING",
