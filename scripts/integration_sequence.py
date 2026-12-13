@@ -114,8 +114,8 @@ def build_plan(document: Mapping[str, Any]) -> dict[str, Any]:
                 "revision": component["revision"],
                 "dependencies": sorted(component["dependencies"]),
                 "contract_versions": dict(sorted(component.get("contract_versions", {}).items())),
-                "readiness": "ready",
-                "readiness_evidence_refs": sorted(component["readiness"]["evidence_refs"]),
+                "readiness": component["readiness"]["state"],
+                "readiness_evidence_refs": sorted(component["readiness"].get("evidence_refs", [])),
                 "wave": wave_index,
             })
     plan = {
