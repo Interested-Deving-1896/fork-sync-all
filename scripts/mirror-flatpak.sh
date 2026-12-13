@@ -89,6 +89,10 @@ target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${FLATPAK_REPO_NAME}") || 
   echo "ERROR: cannot verify target Git object format" >&2
   exit 1
 }
+[[ "$target_format" == "sha256" ]] || {
+  echo "ERROR: flatpak-repo must use SHA-256 native Git object format (observed ${target_format})" >&2
+  exit 1
+}
 
 git clone --branch "$PAGES_BRANCH" --depth 1 \
   "https://x-access-token:${GH_TOKEN}@github.com/${TARGET_ORG}/${FLATPAK_REPO_NAME}.git" \
