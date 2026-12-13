@@ -1,0 +1,24 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fork-sync-all.example/schema/report-envelope.schema.json",
+  "title":"FSA Evidence-Backed Report Envelope",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","report_id","report_type","generated_at","producer","scope","evidence","result"],
+  "properties":{
+    "schema_version":{"const":"1.0"},
+    "report_id":{"type":"string","minLength":1,"maxLength":128},
+    "report_type":{"enum":["general","committed","merged"]},
+    "generated_at":{"type":"string","format":"date-time"},
+    "producer":{"type":"object","additionalProperties":false,"required":["id","version"],"properties":{"id":{"type":"string","minLength":1},"version":{"type":"string","minLength":1}}},
+    "scope":{"type":"object","additionalProperties":false,"required":["repository"],"properties":{"repository":{"type":"string","minLength":1},"revision":{"type":["string","null"]},"operation_id":{"type":["string","null"]},"run_id":{"type":["string","null"]}}},
+    "evidence":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","kind","state","source_ref"],"properties":{"id":{"type":"string","minLength":1},"kind":{"type":"string","minLength":1},"state":{"enum":["observed","verified","inconclusive","stale","inaccessible","conflicting","unsupported"]},"source_ref":{"type":"string","minLength":1},"observed_at":{"type":["string","null"],"format":"date-time"},"summary":{"type":["string","null"]}}}},
+    "result":{"type":"object","additionalProperties":false,"required":["state","claims"],"properties":{"state":{"enum":["evidenced","inconclusive"]},"claims":{"type":"array","items":{"type":"string"}}}},
+    "commit":{"type":"object","additionalProperties":false,"required":["sha","ref","verification_state"],"properties":{"sha":{"type":"string","pattern":"^[0-9a-fA-F]{40,64}$"},"ref":{"type":"string","minLength":1},"verification_state":{"enum":["verified","inconclusive"]}}},
+    "merge":{"type":"object","additionalProperties":false,"required":["change_id","target_ref","verification_state"],"properties":{"change_id":{"type":"string","minLength":1},"target_ref":{"type":"string","minLength":1},"merge_method":{"enum":["merge","squash","rebase","unknown"]},"merge_sha":{"type":["string","null"],"pattern":"^[0-9a-fA-F]{40,64}$"},"verification_state":{"enum":["verified","inconclusive"]}}},
+    "limitations":{"type":"array","items":{"type":"string"}}
+  },
+  "allOf":[
+    {"if":{"properties":{"report_type":{"const":"committed"}}},"then":{"required":["commit"]}},
+    {"if":{"properties":{"report_type":{"const":"merged"}}},"then":{"required":["merge"]}}
+  ]
+}
