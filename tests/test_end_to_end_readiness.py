@@ -237,3 +237,13 @@ def test_future_dated_observation_cannot_upgrade_to_sustained():
     )]
     report = MODULE.assess(snap(*items))
     assert report["readiness"] == "verified_end_to_end"
+
+
+def test_incomplete_coverage_does_not_hide_confirmed_blocker():
+    report = MODULE.assess(snap(
+        req("blocked", "integration", state="blocked", evidence=[]),
+        coverage={"complete": False, "inspected_sources": ["main"], "uninspected_sources": ["provider state"], "limitations": []},
+    ))
+    assert report["readiness"] == "blocked"
+    assert report["coverage"]["complete"] is False
+    assert report["gaps"][0]["state"] == "blocked"
