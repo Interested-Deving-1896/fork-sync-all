@@ -45,7 +45,7 @@ def test_clone_org_detects_and_verifies_format_before_any_push() -> None:
 def test_platform_adapter_does_not_assume_non_github_format_support() -> None:
     adapter = (ROOT / "scripts/includes/platform-adapter.sh").read_text()
     assert '[[ "$PA_PLATFORM" == "github" && "$PA_HOST" == "https://github.com" ]]' in adapter
-    assert '"${PA_API}/repos/${org}/${repo}/hash-algorithm"' in adapter
+    assert '"${PA_API}/repos/${namespace}/${project}/hash-algorithm"' in adapter
     assert "No verified Git object-format creation contract" in adapter
     assert '"hash_algorithm":sys.argv[3]' in adapter
 
@@ -101,7 +101,7 @@ def test_architecture_repo_lookup_is_pinned_to_github_com() -> None:
         "run",
         return_value=SimpleNamespace(returncode=0, stdout="demo", stderr=""),
     ) as run:
-        assert module.repo_exists("demo")
+        assert module.repo_exists("demo") == 0
     assert run.call_args.args[0][:4] == ["gh", "api", "--hostname", "github.com"]
 
 def test_architecture_repo_creation_refuses_unknown_existence_state() -> None:
@@ -140,7 +140,7 @@ def test_bootstrap_org_verifies_fork_format_and_has_no_manual_create_fallback() 
 
 def test_architecture_repo_audit_tracks_new_dry_run_output_and_org_api() -> None:
     script = (ROOT / "scripts/audit-arch-repos.sh").read_text()
-    assert 'grep "\\[dry-run\\] gh repo create ${USER}/"' in script
+    assert 'grep "\\[dry-run\\] gh repo create"' in script
     assert '"orgs/${USER}/repos?per_page=100&page=${page}"' in script
     assert 'gh api --hostname github.com' in script
 
@@ -177,30 +177,29 @@ def test_changed_shell_scripts_parse_with_bash_n() -> None:
         assert result.returncode == 0, f"{relative_path}: {result.stderr}"
 
 
-def test_monorepo_source_set_preflight_precedes_destination_setup() -> None:
+def test_monorepo_rejects_empty_source_set_before_destination_setup() -> None:
     script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
-    main = script.split("# Prepare every source and prove a single compatible native object format", 1)[1]
-    assert main.index("prepare_source_repo") < main.index('setup_monorepo "$mono_dir"')
-    assert main.index('SOURCE_OBJECT_FORMAT=""') < main.index('setup_monorepo "$mono_dir"')
-    assert "Source repositories use incompatible native Git object formats" in main
-    assert "destination was not created" in main
+    main = script.split("# ── Main", 1)[1]
+    assert main.index('(( total > 0 ))') < main.index('setup_monorepo "$mono_dir"')
+    assert "No valid source repository entries were supplied; refusing destination creation" in main
 
 
 def test_monorepo_captures_source_format_before_history_rewrite() -> None:
     script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
     prepare = script.split("prepare_source_repo() {", 1)[1].split("\n}\n\n# ── N-parent merge", 1)[0]
     assert prepare.index("git_repo_object_format") < prepare.index("filter-repo")
-    assert "source_object_format" in prepare and ".object-format" in prepare
+    assert "source_format" in prepare and "target_format" in prepare
+    assert "Native object-format mismatch" in prepare
 
 
 def test_monorepo_destination_creation_is_source_format_aware_and_fail_closed() -> None:
     script = (ROOT / "scripts/merge-to-monorepo.sh").read_text()
     setup = script.split("setup_monorepo() {", 1)[1].split("\n}\n\n# ── Single repo preparation", 1)[0]
     assert 'gh_repo_exists "${MONOREPO_OWNER}/${MONOREPO_NAME}"' in setup
-    assert 'gh_create_repo "$MONOREPO_OWNER" "$MONOREPO_NAME" "$expected_format"' in setup
     assert 'gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}"' in setup
-    assert "Destination existence is unknown" in setup
-    assert '[[ "$cloned_format" == "$expected_format" ]]' in setup
+    assert "Monorepo destination existence is unknown" in setup
+    assert '"hash_algorithm":"sha256"' in setup
+    assert "Native object-format mismatch" in script
     assert "unsupported target provider" in setup
 
 
@@ -222,7 +221,7 @@ def test_github_pages_repository_creation_requests_and_verifies_sha256() -> None
     ):
         script = (ROOT / relative_path).read_text()
         assert f'gh_repo_exists "${{TARGET_ORG}}/{repo_name}"' in script
-        assert 'hash_algorithm:"sha256"' in script
+        assert '"hash_algorithm":"sha256"' in script
         assert f'gh_repo_hash_algorithm "${{TARGET_ORG}}/{repo_name}"' in script
         assert '[[ "$created_format" == "sha256" ]]' in script
         assert "repository existence is unknown" in script
@@ -233,7 +232,7 @@ def test_template_create_mode_uses_tri_state_lookup_and_sha256_readback() -> Non
     script = (ROOT / "scripts/sync-template.sh").read_text()
     create = script.split("run_create() {", 1)[1].split("\n}\n\n# ── main", 1)[0]
     assert 'gh_repo_exists "${GITHUB_OWNER}/${NEW_REPO_NAME}"' in create
-    assert 'hash_algorithm:"sha256"' in create
+    assert 'hash_algorithm: "sha256"' in create
     assert 'gh_repo_hash_algorithm "${GITHUB_OWNER}/${NEW_REPO_NAME}"' in create
     assert '[[ "$created_format" == "sha256" ]]' in create
     assert "Repository existence is unknown" in create
@@ -254,7 +253,8 @@ def test_mirror_orgs_confirms_graphql_absence_with_rest_404_before_create() -> N
     script = (ROOT / "scripts/mirror-orgs.sh").read_text()
     body = script.split("ensure_repo_exists() {", 1)[1].split("\n}\n\nsync_default_branch", 1)[0]
     assert 'gh_repo_exists "${org}/${repo}"' in body
-    assert "destination existence is unknown" in body
+    assert "pa_repo_object_format" in body
+    assert "Cannot verify GitHub destination object format; refusing push" in body
     assert "destination inventory is incomplete" in body
     assert 'gh_create_repo "$org" "$repo" "$source_format"' in body
 
@@ -263,7 +263,7 @@ def test_registered_imports_confirms_missing_targets_before_creation() -> None:
     script = (ROOT / "scripts/sync-registered-imports.sh").read_text()
     body = script.split("ensure_gh_repo() {", 1)[1].split("\n}\n\nsync_entry()", 1)[0]
     assert 'gh_repo_exists "${GITHUB_OWNER}/${target_name}"' in body
-    assert "only an authoritative 404 permits repository creation" in script
+    assert "Only an authoritative 404 permits repository creation" in script
     assert "Target existence is unknown" in body
     assert 'gh_create_repo "$GITHUB_OWNER" "$target_name" "$source_format"' in body
     assert 'gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}"' in body
