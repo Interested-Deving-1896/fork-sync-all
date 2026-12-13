@@ -43,6 +43,7 @@ _GH_API_LOADED=1
 : "${GH_TOKEN:?GH_TOKEN must be set before sourcing gh-api.sh}"
 
 _GH_API="https://api.github.com"
+GH_API_LAST_HTTP_CODE=""
 _GH_API_HEADER_FILE=$(mktemp)
 
 # Clean up header file on exit — only if no trap is already set by the caller.
@@ -76,6 +77,7 @@ gh_api() {
       "$url" 2>/dev/null) || curl_status=$?
 
     http_code=$(echo "$response" | tail -1)
+    GH_API_LAST_HTTP_CODE="$http_code"
     body=$(echo "$response" | sed '$d')
 
     # curl transport failures can leave an empty response or HTTP 000. Never
@@ -153,6 +155,23 @@ gh_get() {
   local url="$1"
   shift
   gh_api GET "$url" "$@"
+}
+
+# ── gh_repo_exists ───────────────────────────────────────────────────────────
+# Returns 0 for confirmed present, 1 only for confirmed HTTP 404, and 2 for
+# transport, permission, rate-limit, malformed-response, and other unknown states.
+gh_repo_exists() {
+  local repo="$1" response_file body api_rc=0
+  response_file=$(mktemp) || return 2
+  gh_get "${_GH_API}/repos/${repo}" > "$response_file" || api_rc=$?
+  body=$(cat "$response_file")
+  rm -f "$response_file"
+  if (( api_rc == 0 )); then
+    python3 -c 'import json,sys; d=json.load(sys.stdin); raise SystemExit(0 if isinstance(d,dict) and d.get("full_name") else 1)' <<< "$body" 2>/dev/null && return 0
+    return 2
+  fi
+  [[ "$GH_API_LAST_HTTP_CODE" == "404" ]] && return 1
+  return 2
 }
 
 # ── gh_api_graphql ────────────────────────────────────────────────────────────
