@@ -214,7 +214,7 @@ See `DOCS/workflow-scheduling.md` for full per-workflow quota and window details
 | `mirror-to-osp` | :13 | :13 AM/PM | −4h | Every 6h | Core mirror chain start |
 | `mirror-osp-to-ooc` | :45 | :45 AM/PM | −4h | Every 6h | 32 min after mirror-to-osp |
 | `sync-in` | :37 | :37 AM/PM | −4h | Every 6h + daily 10:15 | Health check + workspace sync |
-| `auto-merge-prs` | :55 | :55 AM/PM | −4h | Every 6h | |
+| `auto-merge-prs` | — | — | — | Disabled (manual no-op) | |
 | `queue-manager` | :00/:30 | :00/:30 AM/PM | −4h | Every 30 min | Infrastructure |
 | `quota-reserve` | :00/:30 | :00/:30 AM/PM | −4h | Every 30 min | Infrastructure |
 | `mirror-releases` | 00:03 + 12:03 | 12:03 AM + 12:03 PM | 8:03 PM + 8:03 AM | Every 12h | |
