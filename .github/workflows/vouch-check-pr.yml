@@ -21,11 +21,13 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
 
 jobs:
   check:
+    # TEMPORARY FAIL-CLOSED CONTAINMENT: PR trust automation can close/comment/label.
+    if: false
     name: Vouch Check
     runs-on: ubuntu-latest
     steps:
