@@ -110,6 +110,13 @@
       "method": "live-session",
       "enabled": false,
       "writes_repository": false
+    },
+    {
+      "id": "sogi123-resource-catalog",
+      "owner": "agnostic-sogi123-engine",
+      "method": "metadata-validation",
+      "enabled": true,
+      "writes_repository": false
     }
   ],
   "evidence": {
