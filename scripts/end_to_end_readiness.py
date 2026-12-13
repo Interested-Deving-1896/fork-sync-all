@@ -191,7 +191,10 @@ def assess(data: dict[str, Any]) -> dict[str, Any]:
         elif state == "passed" and not evidence_is_qualifying(item.get("evidence"), allowed_revisions, assessed_at):
             state = "unknown"
             reasons.append("claimed pass lacks fresh, verified, exact-scope evidence on a pinned revision at or before assessment time")
-        elif state == "not_applicable" and not (nonempty(raw_rationale) and item.get("owner_confirmed_not_applicable") is True):
+        elif state == "not_applicable" and not (
+            (nonempty(raw_rationale) or isinstance(raw_rationale, list) and any(nonempty(value) for value in raw_rationale))
+            and item.get("owner_confirmed_not_applicable") is True
+        ):
             state = "unknown"
             reasons.append("not_applicable requires rationale and owner confirmation")
         evidence = item.get("evidence", [])
