@@ -30,10 +30,12 @@ class SharedPollingFixtureTests(unittest.TestCase):
                     paused=cp["paused"],
                 )
                 self.assertEqual(plan_poll(policy, checkpoint, now).lifecycle.value, case["expected"])
+                self.assertEqual(cp["schema"], fixture["contract"])
                 self.assertTrue(cp["read_only"])
         for case in fixture["invalid_cases"]:
             with self.subTest(invalid=case["name"]):
                 cp = case["checkpoint"]
+                self.assertEqual(cp["schema"], fixture["contract"])
                 if cp.get("read_only") is not True:
                     with self.assertRaises(AssertionError):
                         self.assertIs(cp.get("read_only"), True)
