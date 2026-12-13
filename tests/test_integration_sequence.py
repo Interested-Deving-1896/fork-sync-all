@@ -59,7 +59,7 @@ def test_contract_version_mismatch_blocks_plan():
     result = seq.build_plan(document([component("provider", contracts={"api": "1"}),
                                                 component("adapter", ["provider"], requires={"api": "2"})]))
     assert result["status"] == "blocked"
-    assert any("requires 2" in item for item in result["blockers"])
+    assert any("requires exactly 2" in item for item in result["blockers"])
 
 
 def test_dependency_contract_mismatch_blocks_plan():
