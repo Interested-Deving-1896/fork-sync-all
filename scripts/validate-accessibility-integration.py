@@ -54,8 +54,6 @@ def validate(contract, targets_doc, fixtures_doc):
         if media.get(key) is not expected: errors.append(f"media_policy.{key} must be {str(expected).lower()}")
     identity = {"commit_sha","workflow_run_id","target_profile_id","fixture_id","test_step_id"}
     if not identity <= set(contract.get("evidence", {}).get("required_identity", [])): errors.append("evidence identity must correlate commit/run/target/fixture/test step")
-    if not any(isinstance(x, dict) and x.get("id") for x in targets_doc.get("targets", [])): errors.append("rendering target registry is empty")
-    if not any(isinstance(x, dict) and x.get("id") for x in fixtures_doc.get("fixtures", [])): errors.append("rendering fixture registry is empty")
     policy = contract.get("status_policy", {})
     if policy.get("unknown_target_is_not_pass") is not True: errors.append("unknown target must never pass")
     if policy.get("automated_scan_does_not_claim_full_wcag_conformance") is not True: errors.append("automated scans cannot claim full WCAG conformance")

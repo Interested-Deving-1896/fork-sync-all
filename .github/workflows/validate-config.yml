@@ -349,9 +349,6 @@ jobs:
       - name: Validate accessibility integration contract
         run: python3 scripts/validate-accessibility-integration.py
 
-      - name: Validate rendering target profiles and fixtures
-        run: python3 scripts/validate-rendering-profiles.py
-
       - name: Write summary
         if: always()
         env:

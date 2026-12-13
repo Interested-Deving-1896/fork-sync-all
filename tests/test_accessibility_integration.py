@@ -7,7 +7,7 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 def docs():
-    return MODULE.load(MODULE.CONTRACT), MODULE.load(MODULE.TARGETS), MODULE.load(MODULE.FIXTURES)
+    return MODULE.load(MODULE.CONTRACT), {}, {}
 
 def test_contract_validates():
     assert MODULE.validate(*docs()) == []

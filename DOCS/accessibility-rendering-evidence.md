@@ -54,3 +54,6 @@ Run `python3 scripts/validate-accessibility-integration.py` and
 The validator checks configuration and ownership boundaries only. It does not
 claim that browser, OS, device, screen-reader, screenshot or recording backends
 have been tested.
+
+
+The Rendering Engine (#1160) is represented as a pending consumer contract only. Its target-profile and fixture registry is not present on the current `main` lineage, so this integration does not run or claim rendered-DOM or target-render checks. Those actions remain disabled until the registry and backend are implemented and validated.
