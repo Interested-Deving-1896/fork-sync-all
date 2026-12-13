@@ -349,6 +349,9 @@ jobs:
       - name: Validate accessibility integration contract
         run: python3 scripts/validate-accessibility-integration.py
 
+      - name: Validate Sogi123 offline resource catalogue fixture
+        run: python3 scripts/sogi123_resource_catalog.py fixtures/sogi123/bc-resource-catalog.json
+
       - name: Write summary
         if: always()
         env:
