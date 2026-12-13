@@ -60,3 +60,14 @@ Their machine-readable contracts are:
 - [AI review report schema](../schemas/ai-merge-review-report.schema.json)
 
 The intended flow is AMRVE evidence assessment → human review packet + independent AI analysis → human decision → separate #1011 authorization and provider operation, if explicitly permitted. AI output never substitutes for a human approval.
+
+## Executable review handoff
+
+The offline handoff implementation is in `scripts/merge_review_handoff.py`:
+
+    python scripts/merge_review_handoff.py human-packet --input human-packet-input.json
+    python scripts/merge_review_handoff.py ai-consolidate --input ai-agent-reports.json
+
+Human packet generation verifies that the AMRVE report is non-authorizing and that the PR base/head SHAs still match. AI report consolidation verifies repository/PR identity and exact base/head/diff digests, deduplicates findings, preserves severity disagreements, and returns indeterminate for incomplete coverage. Both outputs explicitly prohibit approvals and merges. See `tests/test_merge_review_handoff.py` for offline regression coverage.
+
+This is an executable offline interface, not a live collector or autonomous model launcher. It does not call GitHub, dispatch workflows, invoke an external AI provider, or execute PR code.
