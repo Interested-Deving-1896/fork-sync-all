@@ -112,3 +112,50 @@ def test_redirect_is_not_reported_as_success(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "HTTP 302" in result.stderr
+
+def _run_gh_repo_exists(tmp_path: Path, *, status: str, body: str = '{"full_name":"example/repo"}') -> subprocess.CompletedProcess[str]:
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    curl = fake_bin / "curl"
+    curl.write_text(
+        "#!/usr/bin/env bash\n"
+        f"printf '%s\\n' {body!r}\n"
+        f"printf '%s' {status!r}\n"
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    curl.chmod(0o755)
+    sleep = fake_bin / "sleep"
+    sleep.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    sleep.chmod(0o755)
+    env = os.environ.copy()
+    env["PATH"] = f"{fake_bin}:{env['PATH']}"
+    env["GH_TOKEN"] = "test-token"
+    return subprocess.run(
+        ["bash", "-c", f'source "{HELPER}"; gh_repo_exists "example/repo"'],
+        env=env,
+        text=True,
+        capture_output=True,
+        timeout=10,
+        check=False,
+    )
+
+
+def test_repo_exists_returns_zero_for_confirmed_200(tmp_path: Path) -> None:
+    result = _run_gh_repo_exists(tmp_path, status="200")
+    assert result.returncode == 0
+
+
+def test_repo_exists_returns_one_only_for_confirmed_404(tmp_path: Path) -> None:
+    result = _run_gh_repo_exists(tmp_path, status="404", body='{"message":"Not Found"}')
+    assert result.returncode == 1
+
+
+def test_repo_exists_returns_two_for_permission_errors(tmp_path: Path) -> None:
+    result = _run_gh_repo_exists(tmp_path, status="403", body='{"message":"Forbidden"}')
+    assert result.returncode == 2
+
+
+def test_repo_exists_returns_two_for_malformed_success_response(tmp_path: Path) -> None:
+    result = _run_gh_repo_exists(tmp_path, status="200", body="not-json")
+    assert result.returncode == 2
