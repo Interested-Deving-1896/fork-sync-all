@@ -47,7 +47,7 @@ The \`--as-of\` timestamp is mandatory so the same input and assessment time pro
 - #1175 remains the authority for actual workflow/API binding and management capability declarations.
 - The engine lifecycle is hard-coded to \`pending\` until canonical registration and operational binding are independently verified. An outcome assessment cannot promote the engine itself.
 
-The evaluator emits limitations with every report so a locally complete evidence set cannot be mistaken for provider-wide or project-wide completion.
+The evaluator emits limitations with every report so a locally complete evidence set cannot be mistaken for provider-wide or project-wide completion. The caller-supplied `verified` status and verifier name are not trust anchors; the accepted verifier policy, independent source authentication, and live provider read-back must be supplied by the owning evidence/verification authorities before a genuine end-to-end claim is possible.
 
 ## Input contract
 
@@ -99,4 +99,4 @@ python3 -m unittest tests/test_agnostic_end_to_end_readiness.py
 
 ## Current delivery status
 
-The evaluator, versioned input schema, offline fixtures, and this contract are proposed in the draft implementation PR for #1554. The engine is not canonically registered, not bound to a live workflow/API entrypoint, and not operational end-to-end. Passing offline tests establishes only the correctness of the local evaluator against its fixtures.
+The evaluator, versioned input schema, offline fixtures, and this contract are proposed in the draft implementation PR for #1554. The engine is not canonically registered, not bound to a live workflow/API entrypoint, and not operational end-to-end. Passing offline tests establishes only deterministic evidence classification against fixtures; it does not authenticate the evidence or prove readiness.
