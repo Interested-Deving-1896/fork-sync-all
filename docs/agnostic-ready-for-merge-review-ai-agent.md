@@ -73,3 +73,7 @@ The engine may not emit approved, merge_ready, or authorized.
 - Agent disagreement and tool failures remain visible.
 - No write-capable GitHub/provider tool is available to the review agents.
 - Tests cover prompt-injection content, stale diff, partial file coverage, critical findings, and agent disagreement.
+
+## Offline implementation boundary
+
+`scripts/merge_review_handoff.py ai-consolidate --input <file>` validates and consolidates reports produced by separately invoked review agents. It checks repository/PR identity and exact base/head/diff digests, deduplicates overlapping findings, preserves severity disagreements, and marks partial coverage indeterminate. This component does not itself launch model agents, call external AI APIs, execute PR-controlled code, or submit GitHub reviews. Output conforms to `schemas/ai-merge-review-report.schema.json` and is non-authorizing.
