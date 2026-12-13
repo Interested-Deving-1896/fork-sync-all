@@ -76,7 +76,7 @@ def test_fsa_api_dispatch_adapter_runs_engine_preflight_before_transport():
         / "fsa-api" / "core" / "adapters" / "workflows" / "run.sh"
     ).read_text()
     assert "agnostic_workflow_dispatch_engine.py" in adapter
-    assert adapter.index("agnostic_workflow_dispatch_engine.py") < adapter.index("# ── GitLab: trigger pipeline")
+    assert adapter.index("agnostic_workflow_dispatch_engine.py") < adapter.index("# ── GitLab: create a pipeline")
     assert "if ! DISPATCH_PLAN=" in adapter
 
 
@@ -90,7 +90,6 @@ def test_invalid_repository_coordinates_fail_closed(repository):
 def test_workflow_url_and_path_injection_characters_are_rejected(workflow):
     with pytest.raises(ENGINE.DispatchRequestError):
         ENGINE.normalize_request("github", "owner/repo", workflow, "main", {})
-
 
 
 def test_transport_consumes_plan_without_interpolating_untrusted_values():
