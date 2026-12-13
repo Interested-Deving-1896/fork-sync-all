@@ -44,6 +44,14 @@ if [ -z "${GITLAB_TOKEN:-}" ]; then
   exit 0
 fi
 
+# GitLab native Git object-format creation/read-back is not verified. Do not push.
+source "${SCRIPT_DIR}/includes/platform-adapter.sh"
+PLATFORM=gitlab PLATFORM_TOKEN="$GITLAB_TOKEN" pa_init gitlab
+if ! pa_git_object_format_supported; then
+  echo "[mirror-osp-to-gitlab] GitLab native Git object-format capability is unverified; refusing destination writes." >&2
+  exit 1
+fi
+
 GL_API="https://gitlab.com/api/v4"
 # shellcheck disable=SC2034
 GH_API="https://api.github.com"
