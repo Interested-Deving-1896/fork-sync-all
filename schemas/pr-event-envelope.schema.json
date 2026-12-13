@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/pr-event-envelope.schema.json",
+  "title": "FSA PR Event Envelope",
+  "description": "Normalized, non-authorizing GitHub pull-request event evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","provider","event_type","delivery_id","event_id","repository","pull_request_number","action","classification","handling","deduplication","ordering","execution_authorized","dispatch_performed","provider_write_performed"],
+  "properties": {
+    "schema_version": {"const":"1.0.0"},
+    "provider": {"const":"github"},
+    "event_type": {"enum":["pull_request","pull_request_review"]},
+    "delivery_id": {"type":"string","minLength":1},
+    "event_id": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "repository": {"type":"string","minLength":1},
+    "pull_request_number": {"type":"integer","minimum":1},
+    "action": {"type":"string","minLength":1},
+    "actor": {"type":["string","null"]},
+    "event_created_at": {"type":["string","null"]},
+    "classification": {"enum":["recognized","unsupported_action"]},
+    "handling": {"enum":["record_only","defer"]},
+    "deduplication": {"enum":["not_checked","first_in_batch","duplicate_in_batch"]},
+    "ordering": {"enum":["not_established","unverified"]},
+    "execution_authorized": {"const":false},
+    "dispatch_performed": {"const":false},
+    "provider_write_performed": {"const":false}
+  }
+}
