@@ -1,4 +1,4 @@
-""""Regression guards for bootstrap repository object-format parity."""
+"""Regression guards for bootstrap repository object-format parity."""
 from pathlib import Path
 import subprocess
 
@@ -46,4 +46,3 @@ def test_bootstrap_shell_syntax_is_valid():
         check=False,
     )
     assert result.returncode == 0, result.stderr
-"
