@@ -201,7 +201,7 @@ ensure_gh_repo() {
     return 1
   }
 
-  # Prefetched list metadata is an optimization, not proof of absence.
+  # Only an authoritative 404 permits repository creation; prefetched list metadata is an optimization, not proof of absence.
   if [[ "$exists" != "true" ]]; then
     local exists_rc=0
     gh_repo_exists "${GITHUB_OWNER}/${target_name}" || exists_rc=$?
