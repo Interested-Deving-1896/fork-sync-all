@@ -119,15 +119,15 @@ def _run_gh_repo_exists(tmp_path: Path, *, status: str, body: str = '{"full_name
     fake_bin.mkdir()
     curl = fake_bin / "curl"
     curl.write_text(
-        "#!/usr/bin/env bash\\n"
-        f"printf '%s\\\\n' {body!r}\\n"
-        f"printf '%s' {status!r}\\n"
-        "exit 0\\n",
+        "#!/usr/bin/env bash\n"
+        f"printf '%s\\n' {body!r}\n"
+        f"printf '%s' {status!r}\n"
+        "exit 0\n",
         encoding="utf-8",
     )
     curl.chmod(0o755)
     sleep = fake_bin / "sleep"
-    sleep.write_text("#!/usr/bin/env bash\\nexit 0\\n", encoding="utf-8")
+    sleep.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     sleep.chmod(0o755)
     env = os.environ.copy()
     env["PATH"] = f"{fake_bin}:{env['PATH']}"
@@ -140,7 +140,6 @@ def _run_gh_repo_exists(tmp_path: Path, *, status: str, body: str = '{"full_name
         timeout=10,
         check=False,
     )
-
 
 def test_repo_exists_returns_zero_for_confirmed_200(tmp_path: Path) -> None:
     result = _run_gh_repo_exists(tmp_path, status="200")
