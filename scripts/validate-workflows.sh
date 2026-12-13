@@ -121,6 +121,7 @@ ALLOWED_WORKFLOWS=(
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
   "ai-agent-vouch-contract.yml" # local advisory AI-agent provenance/Vouch contract
+  "genuine-e2e-operation-verification-contract.yml" # local fail-closed genuine end-to-end verification contract
   "github-app-token-management-tests.yml" # local read-only unit-test gate for GitHub App token planner
   "github-app-onboarding-vouch-contract.yml" # local read-only App installation/onboarding/vouch contract gate
   "agent-budget-governor.yml"
