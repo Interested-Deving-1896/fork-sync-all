@@ -11,17 +11,118 @@
     "backoff_factor": 2
   },
   "cases": [
-    {"name": "initial", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 0, "paused": false, "read_only": true, "cursor": "opaque-cursor"}, "expected": "due"},
-    {"name": "paused", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 0, "paused": true, "read_only": true}, "expected": "paused"},
-    {"name": "active-lease", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 0, "paused": false, "read_only": true, "lease_expires_at": "2027-01-15T12:01:00Z"}, "expected": "in_progress"},
-    {"name": "expired-lease", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 0, "paused": false, "read_only": true, "lease_expires_at": "2027-01-15T11:59:00Z"}, "expected": "due"},
-    {"name": "exhausted", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 8, "paused": false, "read_only": true}, "expected": "exhausted"},
-    {"name": "waiting", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 0, "paused": false, "read_only": true, "last_attempt_at": "2027-01-15T11:59:50Z"}, "expected": "waiting"}
+    {
+      "name": "initial",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 0,
+        "paused": false,
+        "read_only": true,
+        "cursor": "opaque-cursor",
+        "schema": "agnostic-polling-checkpoint/v1"
+      },
+      "expected": "due"
+    },
+    {
+      "name": "paused",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 0,
+        "paused": true,
+        "read_only": true,
+        "schema": "agnostic-polling-checkpoint/v1"
+      },
+      "expected": "paused"
+    },
+    {
+      "name": "active-lease",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 0,
+        "paused": false,
+        "read_only": true,
+        "lease_expires_at": "2027-01-15T12:01:00Z",
+        "schema": "agnostic-polling-checkpoint/v1"
+      },
+      "expected": "in_progress"
+    },
+    {
+      "name": "expired-lease",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 0,
+        "paused": false,
+        "read_only": true,
+        "lease_expires_at": "2027-01-15T11:59:00Z",
+        "schema": "agnostic-polling-checkpoint/v1"
+      },
+      "expected": "due"
+    },
+    {
+      "name": "exhausted",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 8,
+        "paused": false,
+        "read_only": true,
+        "schema": "agnostic-polling-checkpoint/v1"
+      },
+      "expected": "exhausted"
+    },
+    {
+      "name": "waiting",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 0,
+        "paused": false,
+        "read_only": true,
+        "last_attempt_at": "2027-01-15T11:59:50Z",
+        "schema": "agnostic-polling-checkpoint/v1"
+      },
+      "expected": "waiting"
+    }
   ],
   "invalid_cases": [
-    {"name": "negative-failures", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": -1, "paused": false, "read_only": true}},
-    {"name": "empty-target", "checkpoint": {"target_id": " ", "consecutive_failures": 0, "paused": false, "read_only": true}},
-    {"name": "write-enabled", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 0, "paused": false, "read_only": false}},
-    {"name": "non-string-cursor", "checkpoint": {"target_id": "fixture-target", "consecutive_failures": 0, "paused": false, "read_only": true, "cursor": 7}}
+    {
+      "name": "negative-failures",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": -1,
+        "paused": false,
+        "read_only": true,
+        "schema": "agnostic-polling-checkpoint/v1"
+      }
+    },
+    {
+      "name": "empty-target",
+      "checkpoint": {
+        "target_id": " ",
+        "consecutive_failures": 0,
+        "paused": false,
+        "read_only": true,
+        "schema": "agnostic-polling-checkpoint/v1"
+      }
+    },
+    {
+      "name": "write-enabled",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 0,
+        "paused": false,
+        "read_only": false,
+        "schema": "agnostic-polling-checkpoint/v1"
+      }
+    },
+    {
+      "name": "non-string-cursor",
+      "checkpoint": {
+        "target_id": "fixture-target",
+        "consecutive_failures": 0,
+        "paused": false,
+        "read_only": true,
+        "cursor": 7,
+        "schema": "agnostic-polling-checkpoint/v1"
+      }
+    }
   ]
 }
