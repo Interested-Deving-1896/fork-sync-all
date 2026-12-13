@@ -143,16 +143,25 @@ _sync_repo() {
     return 1
   fi
 
-  if ! pa_repo_exists "$to_org" "$repo" 2>/dev/null; then
-    if [[ "$create_missing" != "true" ]]; then
-      warn "  Destination ${to_platform}/${to_org}/${repo} does not exist — refusing sync"
+  local target_exists_rc=0
+  pa_repo_exists "$to_org" "$repo" 2>/dev/null || target_exists_rc=$?
+  case "$target_exists_rc" in
+    0) ;;
+    1)
+      if [[ "$create_missing" != "true" ]]; then
+        warn "  Destination ${to_platform}/${to_org}/${repo} does not exist — refusing sync"
+        return 1
+      fi
+      if ! pa_create_repo "$to_org" "$repo" "Mirror of ${from_platform}/${from_org}/${repo}" "$source_format" >/dev/null 2>&1; then
+        warn "  Could not create destination with source object format ${source_format} — refusing sync"
+        return 1
+      fi
+      ;;
+    *)
+      warn "  Destination existence is unknown (lookup status=${target_exists_rc}) — refusing create/sync"
       return 1
-    fi
-    if ! pa_create_repo "$to_org" "$repo" "Mirror of ${from_platform}/${from_org}/${repo}" "$source_format" >/dev/null 2>&1; then
-      warn "  Could not create destination with source object format ${source_format} — refusing sync"
-      return 1
-    fi
-  fi
+      ;;
+  esac
 
   # Only providers with an authoritative object-format API are eligible for
   # pushes. Unknown/unsupported means fail closed, not a best-effort push.
