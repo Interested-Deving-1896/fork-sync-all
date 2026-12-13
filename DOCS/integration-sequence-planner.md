@@ -19,7 +19,7 @@ This is the deterministic sequencing/readiness implementation slice for #1049. I
 
 The offline input is versioned and contains a policy revision plus component descriptors. Each component has a stable ID, immutable revision, dependency IDs, declared contract versions, required contract versions, and readiness state. A component can be ready only when its readiness evidence references are non-empty and its evidence source revision exactly matches the component revision.
 
-Contract compatibility is exact-version matching in this first slice. No implicit semver coercion, inferred capabilities, guessed owners, or silent fallback is performed. Canonical manifest and evidence producers remain upstream owners.
+Contract compatibility is exact-version matching against the declared contracts of direct dependencies. Missing or conflicting providers block the plan. No implicit semver coercion, inferred capabilities, guessed owners, or silent fallback is performed. No implicit semver coercion, inferred capabilities, guessed owners, or silent fallback is performed. Canonical manifest and evidence producers remain upstream owners.
 
 ## Planning behavior
 
