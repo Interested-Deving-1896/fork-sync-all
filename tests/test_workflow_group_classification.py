@@ -1,6 +1,8 @@
 """Regression tests for explicit workflow classification and generated group totals."""
 
 import importlib.util
+
+import pytest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "generate-workflow-triggers-doc.py"
@@ -53,3 +55,36 @@ def test_readme_group_totals_count_each_workflow_once(tmp_path, monkeypatch):
     assert "| [Build]" in output and "| 2 |" in output
     assert "| [Unclassified / Needs Owner Review]" in output
     assert "| 1 | Awaiting owner review |" in output
+
+
+
+def test_current_group_definitions_have_no_duplicate_names_or_patterns():
+    MODULE.validate_group_definitions()
+
+
+def test_duplicate_patterns_are_rejected():
+    with pytest.raises(ValueError, match="Duplicate workflow classification pattern"):
+        MODULE.validate_group_definitions(
+            [("Documentation", ["sync-eggs-docs"]), ("Utility", ["sync-eggs-docs"])]
+        )
+
+
+def test_invalid_yaml_fails_closed_instead_of_disappearing(tmp_path):
+    workflow = tmp_path / "broken.yml"
+    workflow.write_text("name: [unterminated\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Unable to parse workflow"):
+        MODULE.parse_workflow(str(workflow))
+
+
+def test_non_mapping_yaml_root_fails_closed(tmp_path):
+    workflow = tmp_path / "not-a-workflow.yml"
+    workflow.write_text("- item\n- another\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="YAML mapping at its root"):
+        MODULE.parse_workflow(str(workflow))
+
+
+def test_non_mapping_trigger_declaration_fails_closed(tmp_path):
+    workflow = tmp_path / "bad-trigger.yml"
+    workflow.write_text("name: Bad Trigger\non: push\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="non-mapping trigger declaration"):
+        MODULE.parse_workflow(str(workflow))
