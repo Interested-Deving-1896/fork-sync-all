@@ -121,6 +121,7 @@ ALLOWED_WORKFLOWS=(
   # workflow from silently entering any propagation path.
   "agnostic-handoff.yml" # local read-only Agnostic HandOff planner contract tests
   "agnostic-outstanding-work.yml" # local read-only outstanding-work contract tests
+  "agnostic-validation-harness.yml" # local read-only harness and integration-harness contract tests
   "a11y-pr-gate.yml"
   "agent-budget-governor.yml"
   "audit-arch-repos.yml"
