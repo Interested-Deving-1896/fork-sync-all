@@ -35,6 +35,12 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      - name: Observe GitHub App installation evidence
+        env:
+          TARGET_REPOSITORY: ${{ github.repository }}
+          PRINCIPAL: ${{ github.event.pull_request.user.login }}
+        run: python3 scripts/github-app-onboarding-vouch-bridge.py --repository "$TARGET_REPOSITORY" --principal "$PRINCIPAL"
+
       - name: Run vouch check
         id: vouch
         env:
