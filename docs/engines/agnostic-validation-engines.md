@@ -36,10 +36,24 @@ evidence references, and downgrades a claimed completion when evidence is
 missing or blockers remain. It does not query GitHub/GitLab or mutate provider
 state. Its tests are in `tests/test_agnostic_outstanding_work.py`.
 
-The Harness and Integration-Harness contracts are specified here but are not
-yet registered or claimed as executable FSA engines. Their next implementation
-slice is a declarative, no-shell harness runner and a pinned-revision integration
-runner with disposable fixtures and explicit read-only defaults.
+`scripts/agnostic_harness.py` implements a declarative argv runner. It accepts
+only `python3` and `pytest` executables, rejects shell-evaluated command strings,
+requires a 40-character immutable component commit SHA, confines the workspace
+under an explicit root, caps each step timeout at 300 seconds, and truncates
+reported output. Plan-only is the default; `--execute` is an explicit opt-in for
+trusted manifests. It performs no provider reads/writes or workflow dispatch.
+Its tests are in `tests/test_agnostic_harness.py`.
+
+`scripts/agnostic_integration_harness.py` composes local harness manifests in
+declared dependency order, verifies each harness component pin against the
+integration manifest, and emits per-harness evidence with exact commit SHAs.
+It does not fetch or check out components; callers must provide already-present
+trusted fixtures. Plan-only is the default; `--execute` is explicit. Its tests
+are in `tests/test_agnostic_integration_harness.py`.
+
+These are executable local validation slices, not registered or operational
+provider engines. Manifests and test programs are trusted inputs; the runner's
+allowlist and no-shell mode are not a sandbox for hostile code.
 
 ## Engine registration and governance
 
