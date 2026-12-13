@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/workflow-dispatch-operation-exposure.schema.json",
+  "title": "FSA Workflow Dispatch Operation Exposure",
+  "oneOf": [
+    { "$ref": "#/$defs/catalog" },
+    { "$ref": "#/$defs/planPreview" }
+  ],
+  "$defs": {
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "mode", "repository", "provider", "count", "items"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "mode": { "const": "read_only_catalog" },
+        "repository": { "type": "string", "minLength": 3 },
+        "provider": { "const": "github-actions" },
+        "count": { "type": "integer", "minimum": 0 },
+        "items": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "planPreview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "operation_id", "target", "normalized_inputs",
+        "requesting_principal", "credential_class_reference", "mutation_class",
+        "expected_preconditions", "idempotency_identity", "expires_at",
+        "inputs_sha256", "plan_sha256", "mode", "execution_authorized", "authorization"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "operation_id": { "type": "string", "minLength": 1 },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "repository", "workflow", "ref"],
+          "properties": {
+            "provider": { "const": "github-actions" },
+            "repository": { "type": "string", "minLength": 3 },
+            "workflow": { "type": "string", "minLength": 1 },
+            "ref": { "type": "string", "minLength": 1 }
+          }
+        },
+        "normalized_inputs": { "type": "object" },
+        "requesting_principal": { "type": "string", "minLength": 1 },
+        "credential_class_reference": { "type": "string", "minLength": 1 },
+        "mutation_class": { "const": "workflow_dispatch" },
+        "expected_preconditions": { "type": "array", "items": { "type": "object" } },
+        "idempotency_identity": { "type": "string", "minLength": 1 },
+        "expires_at": { "type": "string", "format": "date-time" },
+        "inputs_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "plan_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "mode": { "const": "dry_run_preview_only" },
+        "execution_authorized": { "const": false },
+        "authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "authority", "decision",
+            "fresh_plan_digest_bound_decision_required",
+            "final_writer_revalidation_required"
+          ],
+          "properties": {
+            "authority": { "const": "FSA-1011" },
+            "decision": { "const": "not_requested" },
+            "fresh_plan_digest_bound_decision_required": { "const": true },
+            "final_writer_revalidation_required": { "const": true }
+          }
+        }
+      }
+    }
+  }
+}
