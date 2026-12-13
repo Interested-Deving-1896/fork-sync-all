@@ -36,7 +36,7 @@
           "base": {"type": "object", "required": ["ref", "sha"], "properties": {"ref": {"type": "string"}, "sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40}$"}}},
           "head": {"type": "object", "required": ["ref", "sha"], "properties": {"ref": {"type": "string"}, "sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40}$"}}},
           "mergeability": {
-            "type": "object", "required": ["state", "observed_head_sha", "observed_at"],
+            "type": "object", "required": ["state", "observed_head_sha", "observed_at", "evidence_ref"],
             "properties": {
               "state": {"enum": ["mergeable", "conflicting", "unknown"]},
               "observed_head_sha": {"type": "string"},
@@ -48,7 +48,7 @@
             "type": "object", "required": ["coverage_complete", "head_sha", "items"],
             "properties": {
               "coverage_complete": {"type": "boolean"}, "head_sha": {"type": "string"},
-              "items": {"type": "array", "items": {"type": "object", "required": ["name", "status", "required", "observed_at"], "properties": {
+              "items": {"type": "array", "items": {"type": "object", "required": ["name", "status", "required", "observed_at", "head_sha", "evidence_ref"], "properties": {
                 "name": {"type": "string"}, "status": {"enum": ["success", "failure", "pending", "skipped", "cancelled", "unknown"]},
                 "required": {"type": "boolean"}, "observed_at": {"type": "string", "format": "date-time"},
                 "head_sha": {"type": "string"}, "evidence_ref": {"type": "string"}
@@ -56,7 +56,7 @@
             }
           },
           "reviews": {
-            "type": "object", "required": ["coverage_complete", "required_approvals", "approvals", "changes_requested", "unresolved_threads"],
+            "type": "object", "required": ["coverage_complete", "required_approvals", "approvals", "changes_requested", "unresolved_threads", "observed_at", "evidence_ref"],
             "properties": {
               "coverage_complete": {"type": "boolean"}, "required_approvals": {"type": ["integer", "null"], "minimum": 0},
               "approvals": {"type": "integer", "minimum": 0}, "changes_requested": {"type": "boolean"},
@@ -65,7 +65,7 @@
             }
           },
           "policy": {
-            "type": "object", "required": ["status"],
+            "type": "object", "required": ["status", "observed_at", "evidence_ref"],
             "properties": {"status": {"enum": ["satisfied", "unsatisfied", "unknown"]}, "observed_at": {"type": "string", "format": "date-time"}, "evidence_ref": {"type": "string"}}
           },
           "dependency_blockers": {"type": "array", "items": {"type": "string"}}
