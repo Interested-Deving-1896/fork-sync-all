@@ -58,7 +58,7 @@ Steer, resume, stop, archive, approve, and reject are represented as requested i
 
 Run:
 ~~~sh
-python3 -m unittest discover -s tests -p 'test_agent_session_engine.py' -v
+python3 -m pytest -q tests/test_agent_session_engine.py
 python3 -m py_compile scripts/agent_session_engine.py
 python3 -m json.tool schemas/agent-session-snapshot.schema.json >/dev/null
 ~~~
