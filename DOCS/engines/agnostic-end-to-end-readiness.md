@@ -12,30 +12,30 @@ It is deliberately separate from provider inventory, operation identity/proof, w
 
 Every input declares all eight stages:
 
-1. \`specification\`
-2. \`implementation\`
-3. \`registration\`
-4. \`binding\`
-5. \`prerequisites\`
-6. \`authorization\`
-7. \`execution\`
-8. \`postconditions\`
+1. `specification`
+2. `implementation`
+3. `registration`
+4. `binding`
+5. `prerequisites`
+6. `authorization`
+7. `execution`
+8. `postconditions`
 
 Each stage identifies whether it is required, the evidence references, owner, authority, optional dependency, and resolution criterion. Evidence records carry a stable ID, verification status, observation time, source reference, scope, optional revision/expiry, and verifier.
 
-The evaluator only returns \`end_to_end_ready=true\` when every required stage has evidence that is verified, fresh, correctly scoped, and bound to the exact outcome revision wherever \`revision_required=true\`.
+The evaluator reports `evidence_complete=true` when every required stage has declared evidence that is marked verified, fresh, correctly scoped, and bound to the exact outcome revision wherever `revision_required=true`. It deliberately always returns `end_to_end_ready=false` in this offline phase: verifier identity and evidence authenticity are caller-supplied and are not authenticated by this evaluator. Evidence completeness is not genuine operational proof.
 
 ## Classifications and fail-closed behavior
 
-- \`blocking\`: required evidence is missing, failed, denied, skipped, pending, stale, expired, or mismatched.
-- \`unknown\`: evidence is unavailable, unverified, missing by reference, from the future, lacks provenance/verifier details, or is contradictory.
-- \`warning\`: a non-required stage has no evidence and no accepted limitation.
-- \`accepted-limitation\`: a non-required stage has an explicit accepting authority and rationale.
-- \`resolved\`: every referenced evidence item passes the stage's freshness, scope, revision, and verification requirements.
+- `blocking`: required evidence is missing, failed, denied, skipped, pending, stale, expired, or mismatched.
+- `unknown`: evidence is unavailable, unverified, missing by reference, from the future, lacks provenance/verifier details, or is contradictory.
+- `warning`: a non-required stage has no evidence and no accepted limitation.
+- `accepted-limitation`: a non-required stage has an explicit accepting authority and rationale.
+- `resolved`: every referenced evidence item is declared verified and passes the stage's freshness, scope, revision, and structural provenance-reference requirements; the offline evaluator does not authenticate the verifier.
 
 A skipped check is never a pass. An optional limitation without separately verified acceptance evidence is not classified as accepted. Workflow definition without an invocation is not execution evidence. An invocation is not proof of postconditions. Missing evidence never becomes success. Contradictory verified/failed observations remain unknown until reconciled.
 
-The \`--as-of\` timestamp is mandatory so the same input and assessment time produce deterministic results. Timestamps must include a timezone. A stage can set \`max_age_seconds\` and an evidence item can set \`expires_at\`.
+The `--as-of` timestamp is mandatory so the same input and assessment time produce deterministic results. Timestamps must include a timezone. A stage can set `max_age_seconds` and an evidence item can set `expires_at`.
 
 ## Safety and authority boundaries
 
@@ -45,17 +45,17 @@ The \`--as-of\` timestamp is mandatory so the same input and assessment time pro
 - The engine cannot grant authorization. #1011 remains the sole global authorization authority; a denied or pending decision remains a blocker.
 - #1168 remains the sole canonical engine-registration authority.
 - #1175 remains the authority for actual workflow/API binding and management capability declarations.
-- The engine lifecycle is hard-coded to \`pending\` until canonical registration and operational binding are independently verified. An outcome assessment cannot promote the engine itself.
+- The engine lifecycle is hard-coded to `pending` until canonical registration and operational binding are independently verified. An outcome assessment cannot promote the engine itself.
 
 The evaluator emits limitations with every report so a locally complete evidence set cannot be mistaken for provider-wide or project-wide completion. The caller-supplied `verified` status and verifier name are not trust anchors; the accepted verifier policy, independent source authentication, and live provider read-back must be supplied by the owning evidence/verification authorities before a genuine end-to-end claim is possible.
 
 ## Input contract
 
-The versioned input contract is [\`schema/end-to-end-readiness.schema.json\`](../../schema/end-to-end-readiness.schema.json). All eight stage records are required in the input, even when a stage is marked optional for a particular outcome.
+The versioned input contract is [`schema/end-to-end-readiness.schema.json`](../../schema/end-to-end-readiness.schema.json). All eight stage records are required in the input, even when a stage is marked optional for a particular outcome.
 
 A minimal stage record resembles:
 
-\`\`\`json
+```json
 {
   "stage_id": "implementation",
   "required": true,
@@ -66,26 +66,26 @@ A minimal stage record resembles:
   "resolution_criterion": "Verify implementation at the declared revision.",
   "evidence_refs": ["implementation-checks"]
 }
-\`\`\`
+```
 
-A verified evidence record must include \`evidence_id\`, \`status: "verified"\`, timezone-aware \`observed_at\`, \`source_ref\`, \`scope\`, and \`verifier\`. If the stage requires a revision, \`revision\` must equal \`outcome.revision\`.
+A verified evidence record must include `evidence_id`, `status: "verified"`, timezone-aware `observed_at`, `source_ref`, `scope`, and `verifier`. If the stage requires a revision, `revision` must equal `outcome.revision`.
 
 ## Running locally
 
-\`\`\`sh
+```sh
 python3 scripts/agnostic-end-to-end-readiness.py \\
   --input readiness-input.json \\
   --as-of 2026-12-13T18:00:00Z \\
   --output readiness-report.json
-\`\`\`
+```
 
-Exit codes: \`0\` means all required stages are proven for the declared scope/revision/time; \`1\` means the assessment is blocked or unproven; \`2\` means the input or invocation is invalid.
+Exit codes: `0` means all required stages have evidence-complete findings for the declared scope/revision/time (not that the outcome is operationally proven); `1` means the assessment is blocked or unproven; `2` means the input or invocation is invalid.
 
 Run the offline regression suite with:
 
-\`\`\`sh
+```sh
 python3 -m unittest tests/test_agnostic_end_to_end_readiness.py
-\`\`\`
+```
 
 ## Integration sequence
 
