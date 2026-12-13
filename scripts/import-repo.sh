@@ -211,14 +211,21 @@ echo ""
 # ── 4. Create repo in Interested-Deving-1896 if missing ──────────────────────
 
 info "Checking ${GITHUB_OWNER}/${target_name}..."
-existing=$(gh_api_get "${GH_API}/repos/${GITHUB_OWNER}/${target_name}" 2>/dev/null \
-  | grep -o '"name":"[^"]*"' | head -1 | sed 's/"name":"//;s/"//' || echo "")
-
-if [ -n "$existing" ]; then
-  info "  Target exists; its Git object format will be checked after source inspection."
-else
-  info "  Target does not exist; it will be created only after source clone and format detection."
-fi
+local_exists_rc=0
+gh_repo_exists "${GITHUB_OWNER}/${target_name}" || local_exists_rc=$?
+case "$local_exists_rc" in
+  0)
+    existing="$target_name"
+    info "  Target exists; its Git object format will be checked after source inspection."
+    ;;
+  1)
+    existing=""
+    info "  Target is confirmed absent; it will be created only after source clone and format detection."
+    ;;
+  *)
+    error "Target existence is unknown (lookup status=${local_exists_rc}); refusing import."
+    ;;
+esac
 echo ""
 
 # ── 5. Bare clone from source and push to Interested-Deving-1896 ─────────────
@@ -325,8 +332,13 @@ if [ "$MIRROR_TO_OSP_OOC" = "true" ]; then
   osp_ready=false
   for org in "$OSP_ORG" "$OOC_ORG"; do
     info "  Checking ${org}/${target_name}..."
-    org_existing=$(gh_api_get "${GH_API}/repos/${org}/${target_name}" 2>/dev/null \
-      | grep -o '"name":"[^"]*"' | head -1 | sed 's/"name":"//;s/"//' || echo "")
+    org_exists_rc=0
+    gh_repo_exists "${org}/${target_name}" || org_exists_rc=$?
+    case "$org_exists_rc" in
+      0) org_existing="$target_name" ;;
+      1) org_existing="" ;;
+      *) warn "Cannot verify ${org}/${target_name} existence (lookup status=${org_exists_rc}); refusing mirror create/push"; continue ;;
+    esac
 
     if [ -n "$org_existing" ]; then
       org_format=$(gh_repo_hash_algorithm "${org}/${target_name}") || {
