@@ -43,7 +43,7 @@ def valid_document() -> dict:
             "observed_at": "2026-12-13T17:00:00Z",
             "source_ref": f"https://example.invalid/evidence/{stage_id}",
             "scope": SCOPE,
-            "revision": REVISION if revision_required else None,
+            **({"revision": REVISION} if revision_required else {}),
             "verifier": "offline-fixture-verifier/v1",
         })
     return {
