@@ -11,7 +11,7 @@ CONTRACT = ROOT / "config/accessibility/integration-contract.json"
 TARGETS = ROOT / "config/rendering/presentation-targets.json"
 FIXTURES = ROOT / "config/rendering/fixtures.json"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-METHODS = {"static", "rendered-dom", "derived-output", "target-render", "capture", "live-session"}
+METHODS = {"static", "rendered-dom", "derived-output", "target-render", "capture", "live-session", "metadata-validation"}
 LIVE_GATES = {"explicit_consent", "authenticated_viewer", "visible_indicator", "expiry", "revocation", "audit_event"}
 
 def load(path):
@@ -44,8 +44,12 @@ def validate(contract, targets_doc, fixtures_doc):
         seen.add(aid)
         if action.get("method") not in METHODS: errors.append(f"actions[{i}] has unsupported method")
         if action.get("writes_repository") is not False: errors.append(f"actions[{i}] must not write to repository")
-    required = {"codeowners-audit","readme-structure","html-wcag-pa11y","axe-core","audio-overview","braille-output","rendering-compatibility","visual-screenshot","visual-recording","live-visual-session"}
+    required = {"codeowners-audit","readme-structure","html-wcag-pa11y","axe-core","audio-overview","braille-output","rendering-compatibility","visual-screenshot","visual-recording","live-visual-session","sogi123-resource-catalog"}
     for missing in sorted(required - seen): errors.append(f"missing action declaration: {missing}")
+    sogi = next((a for a in actions if isinstance(a, dict) and a.get("id") == "sogi123-resource-catalog"), None)
+    if sogi and (sogi.get("owner") != "agnostic-sogi123-engine" or sogi.get("method") != "metadata-validation" or sogi.get("enabled") is not True): errors.append("Sogi123 action must be enabled as metadata-only validation")
+    if not (ROOT / "scripts/sogi123_resource_catalog.py").is_file(): errors.append("Sogi123 offline validator is missing")
+    if not (ROOT / "fixtures/sogi123/bc-resource-catalog.json").is_file(): errors.append("Sogi123 offline fixture is missing")
     for aid in ("visual-screenshot","visual-recording","live-visual-session"):
         item = next((a for a in actions if isinstance(a, dict) and a.get("id") == aid), None)
         if item and item.get("enabled") is not False: errors.append(f"{aid} must remain disabled until verified")
