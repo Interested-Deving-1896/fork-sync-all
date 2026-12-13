@@ -21,7 +21,7 @@ def test_bootstrap_verifies_fork_and_fallback_repository_format():
     body = text.split("fork_or_push_repo() {", 1)[1].split("\n}", 1)[0]
     assert 'gh_repo_hash_algorithm "${target_org}/${target_repo}"' in body
     assert '"hash_algorithm": sys.argv[3]' in body
-    assert '"$BOOTSTRAP_DESCRIPTION" "$source_format")' in body
+    assert '' "$target_repo" "$BOOTSTRAP_DESCRIPTION" "$source_format")' in body
     assert 'Created repo object-format mismatch:' in body
 
 
