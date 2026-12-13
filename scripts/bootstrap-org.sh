@@ -275,7 +275,17 @@ fork_or_push_repo() {
     return 0
   fi
 
-  info "Forking ${SOURCE_ORG}/${SOURCE_REPO} → ${target_org}/${target_repo}..."
+  # A fork preserves the source repository's native object format. The
+  # fallback repository must use that same observed format before any push.
+  local source_format checkout_format target_format
+  source_format=$(gh_repo_hash_algorithm "${SOURCE_ORG}/${SOURCE_REPO}") || \
+    die "Cannot verify source Git object format; refusing bootstrap."
+  checkout_format=$(git_repo_object_format "$REPO_ROOT") || \
+    die "Cannot determine local checkout Git object format; refusing bootstrap."
+  [[ "$checkout_format" == "$source_format" ]] || \
+    die "Local checkout format ${checkout_format} differs from source ${source_format}; refusing bootstrap."
+
+  info "Forking ${SOURCE_ORG}/${SOURCE_REPO} → ${target_org}/${target_repo} (Git object format: ${source_format})..."
 
   # Try GitHub fork API first
   local fork_result
@@ -289,18 +299,34 @@ fork_or_push_repo() {
   if echo "$fork_result" | python3 -c "import sys,json; d=json.load(sys.stdin); exit(0 if d.get('id') else 1)" 2>/dev/null; then
     info "Fork created — waiting for GitHub to complete fork operation..."
     sleep 10
+    target_format=$(gh_repo_hash_algorithm "${target_org}/${target_repo}") || \
+      die "Fork created but its Git object format cannot be verified."
+    [[ "$target_format" == "$source_format" ]] || \
+      die "Fork object-format mismatch: source=${source_format}, target=${target_format}."
     return 0
   fi
 
-  # Fork API failed — create repo and push manually
+  # Fork API failed — create a matching-format repo and push manually.
   warn "Fork API failed; creating repo and pushing manually"
-
-  curl -sf -X POST \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
+  local create_payload
+  create_payload=$(python3 -c '
+import json,sys
+print(json.dumps({
+    "name": sys.argv[1],
+    "description": sys.argv[2],
+    "private": False,
+    "auto_init": False,
+    "hash_algorithm": sys.argv[3],
+}))
+' "$target_repo" "$BOOTSTRAP_DESCRIPTION" "$source_format")
+  gh_api POST "${API}/orgs/${target_org}/repos" \
     -H "Content-Type: application/json" \
-    -d "{\"name\":\"${target_repo}\",\"description\":\"${BOOTSTRAP_DESCRIPTION}\",\"private\":false,\"auto_init\":false}" \
-    "${API}/orgs/${target_org}/repos" >/dev/null 2>&1 || die "Failed to create repo ${target_org}/${target_repo}"
+    -d "$create_payload" >/dev/null || die "Failed to create repo ${target_org}/${target_repo}"
+
+  target_format=$(gh_repo_hash_algorithm "${target_org}/${target_repo}") || \
+    die "Created repo but its Git object format cannot be verified."
+  [[ "$target_format" == "$source_format" ]] || \
+    die "Created repo object-format mismatch: source=${source_format}, target=${target_format}."
 
   local push_url="https://${GH_TOKEN}@github.com/${target_org}/${target_repo}.git"
   git -C "$REPO_ROOT" remote add bootstrap-target "$push_url" 2>/dev/null || \
