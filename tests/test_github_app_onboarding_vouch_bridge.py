@@ -64,7 +64,7 @@ class GitHubAppOnboardingVouchBridgeTests(unittest.TestCase):
             }),
             "stderr": ""
         })()
-        with patch("scripts.github_app_onboarding_vouch_bridge.subprocess.run", return_value=completed):
+        with patch.object(BRIDGE.subprocess, "run", return_value=completed):
             result = evaluate("owner/repo", "contributor", self.root)
         self.assertEqual(result["installation_evidence_state"], "candidate_structurally_valid_unverified")
         self.assertTrue(result["target_repository_binding_present"])
@@ -89,7 +89,7 @@ class GitHubAppOnboardingVouchBridgeTests(unittest.TestCase):
             "stdout": json.dumps({"signature_status": "not_cryptographically_verified"}),
             "stderr": ""
         })()
-        with patch("scripts.github_app_onboarding_vouch_bridge.subprocess.run", return_value=completed):
+        with patch.object(BRIDGE.subprocess, "run", return_value=completed):
             result = evaluate("owner/repo", None, self.root)
         self.assertEqual(result["installation_evidence_state"], "target_not_in_candidate_attestation")
         self.assertFalse(result["target_repository_binding_present"])
@@ -98,7 +98,7 @@ class GitHubAppOnboardingVouchBridgeTests(unittest.TestCase):
     def test_invalid_attestation_fails_closed(self):
         (self.root / "config/attestation.json").write_text("{}")
         completed = type("Completed", (), {"returncode": 2, "stdout": "", "stderr": "invalid"})()
-        with patch("scripts.github_app_onboarding_vouch_bridge.subprocess.run", return_value=completed):
+        with patch.object(BRIDGE.subprocess, "run", return_value=completed):
             result = evaluate("owner/repo", None, self.root)
         self.assertEqual(result["installation_evidence_state"], "invalid")
         self.assertFalse(result["authorization_granted"])
