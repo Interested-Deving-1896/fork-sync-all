@@ -99,19 +99,19 @@ def evaluate(snapshot: dict[str, Any]) -> dict[str, Any]:
             stale.append(f"required_check_revision_mismatch:{name}")
 
     if len(by_name) != len(checks):
-        # Malformed entries were already recorded; this is intentionally not treated as green.
         unknowns.append("required_check_inventory_inconsistent")
 
-    for field in (
-        "protection_state_known", "rulesets_state_known",
-        "required_reviews_satisfied", "codeowners_satisfied",
-        "mergeability_known", "mergeable", "is_open", "is_draft",
-    ):
+    known_state_fields = ("protection_state_known", "rulesets_state_known", "mergeability_known")
+    satisfied_fields = ("required_reviews_satisfied", "codeowners_satisfied")
+    for field in known_state_fields + satisfied_fields + ("mergeable", "is_open", "is_draft"):
         if field not in snapshot or not isinstance(snapshot[field], bool):
             unknowns.append(f"missing_or_invalid:{field}")
 
-    for field in ("protection_state_known", "rulesets_state_known",
-                  "required_reviews_satisfied", "codeowners_satisfied"):
+    # A false "known" flag means the provider state is unknown, not that policy is satisfied.
+    for field in known_state_fields:
+        if snapshot.get(field) is False:
+            unknowns.append(f"state_not_known:{field}")
+    for field in satisfied_fields:
         if snapshot.get(field) is False:
             blockers.append(f"policy_gate_not_satisfied:{field}")
     if snapshot.get("mergeability_known") is True and snapshot.get("mergeable") is False:
@@ -121,7 +121,6 @@ def evaluate(snapshot: dict[str, Any]) -> dict[str, Any]:
     if snapshot.get("is_draft") is True:
         blockers.append("draft_request")
 
-    # Staleness takes precedence over other decision labels: evidence must be recollected.
     if stale:
         decision = "stale"
     elif unknowns:
