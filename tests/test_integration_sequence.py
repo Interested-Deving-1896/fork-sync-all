@@ -23,9 +23,8 @@ def component(cid, dependencies=(), *, state="ready", revision=None, contracts=N
 def document(components=None):
     return {"schema_version": "1.0", "policy_revision": "policy-sha-123",
             "components": components or [
-                component("core"),
-                component("adapter", ["core"], contracts={"provider-api": "2.0"},
-                          requires={"provider-api": "2.0"}),
+                component("core", contracts={"provider-api": "2.0"}),
+                component("adapter", ["core"], requires={"provider-api": "2.0"}),
                 component("ui", ["core"]),
             ]}
 
@@ -61,6 +60,25 @@ def test_contract_version_mismatch_blocks_plan():
                                                 requires={"api": "2"})]))
     assert result["status"] == "blocked"
     assert any("requires 2" in item for item in result["blockers"])
+
+
+def test_dependency_contract_mismatch_blocks_plan():
+    result = seq.build_plan(document([
+        component("provider", contracts={"api": "1.0"}),
+        component("consumer", ["provider"], requires={"api": "2.0"}),
+    ]))
+    assert result["status"] == "blocked"
+    assert any("dependency contract api requires exactly 2.0" in item for item in result["blockers"])
+
+
+def test_conflicting_dependency_contract_versions_block_plan():
+    result = seq.build_plan(document([
+        component("provider-a", contracts={"api": "2.0"}),
+        component("provider-b", contracts={"api": "3.0"}),
+        component("consumer", ["provider-a", "provider-b"], requires={"api": "2.0"}),
+    ]))
+    assert result["status"] == "blocked"
+    assert any("found 2.0, 3.0" in item for item in result["blockers"])
 
 
 def test_unknown_readiness_blocks_plan():
