@@ -26,7 +26,22 @@
       "items": {
         "type": "object", "additionalProperties": false,
         "required": ["id", "expected_state"],
-        "properties": {"id": {"type": "string", "minLength": 1}, "expected_state": {"type": "string", "minLength": 1}}
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "expected_state": {"type": "string", "minLength": 1},
+          "applicability": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "rule_id", "rule_version", "owner", "rationale"],
+            "properties": {
+              "status": {"const": "not_applicable"},
+              "rule_id": {"type": "string", "minLength": 1},
+              "rule_version": {"type": "string", "minLength": 1},
+              "owner": {"type": "string", "minLength": 1},
+              "rationale": {"type": "string", "minLength": 1}
+            }
+          }
+        }
       }
     },
     "observations": {
