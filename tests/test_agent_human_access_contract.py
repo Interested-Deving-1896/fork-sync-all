@@ -87,3 +87,64 @@ def test_read_requests_carry_explicit_scope_and_evidence_provenance() -> None:
         "unknown",
         "conflicting",
     ]
+
+
+def test_all_six_engine_principal_tier_pairs_share_the_same_bounded_contract() -> None:
+    schema = load_schema()
+    principal = schema["$defs"]["principal"]["properties"]
+    assert principal["principal_class"]["enum"] == ["ai_agent", "human"]
+    assert principal["tier"]["enum"] == ["admin", "management", "guest_read_only"]
+
+    expected = {
+        ("ai_agent", "admin"),
+        ("human", "admin"),
+        ("ai_agent", "management"),
+        ("human", "management"),
+        ("ai_agent", "guest_read_only"),
+        ("human", "guest_read_only"),
+    }
+    declared = {
+        (principal_class, tier)
+        for principal_class in principal["principal_class"]["enum"]
+        for tier in principal["tier"]["enum"]
+    }
+    assert declared == expected
+
+
+def test_read_scope_is_bounded_and_requires_a_nonempty_field_allowlist() -> None:
+    schema = load_schema()
+    request = schema["$defs"]["request"]
+    scope = request["properties"]["resource_scope"]
+    allowlist = request["properties"]["field_allowlist"]
+    assert scope["minItems"] == 1
+    assert scope["maxItems"] == 100
+    assert scope["uniqueItems"] is True
+    assert allowlist["uniqueItems"] is True
+    read_rule = next(
+        rule for rule in request["allOf"]
+        if rule["if"]["properties"]["capability"]["const"] == "read"
+    )
+    assert read_rule["then"]["properties"]["field_allowlist"]["minItems"] == 1
+
+
+def test_principal_and_evidence_expiry_and_freshness_are_explicit() -> None:
+    schema = load_schema()
+    principal = schema["$defs"]["principal"]["properties"]
+    evidence = schema["$defs"]["evidence"]["properties"]
+    assert principal["expires_at"]["format"] == "date-time"
+    assert evidence["observed_at"]["format"] == "date-time"
+    assert evidence["freshness"]["enum"] == [
+        "current", "stale", "unknown", "conflicting"
+    ]
+
+
+def test_contract_capabilities_never_name_direct_mutation_operations() -> None:
+    schema = load_schema()
+    capabilities = schema["$defs"]["request"]["properties"]["capability"]["enum"]
+    assert set(capabilities) == {
+        "read", "propose_operation", "coordinate_work", "propose_admin_change"
+    }
+    assert not {
+        "write", "delete", "merge", "deploy", "dispatch", "provision",
+        "rotate_credentials", "grant_permissions",
+    }.intersection(capabilities)
