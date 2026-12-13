@@ -33,11 +33,11 @@ A `dry_run_eligible` decision is not authorization or permission to merge. It on
 ## Decision semantics
 
 - `stale`: expected and observed revisions differ, or CI evidence is bound to a different head/base SHA. Recollect all mutable evidence.
-- `unknown`: required evidence is missing, malformed, incomplete, inaccessible as represented by the adapter, or uses an unrecognized state.
-- `blocked`: a known prerequisite is not satisfied (non-success required check, unsatisfied review/CODEOWNERS, unknown protection/ruleset reported as explicitly false, conflict, draft, or closed request).
+- `unknown`: required evidence is missing, malformed, incomplete, inaccessible as represented by the adapter, or uses an unrecognized state. Unknown protection/ruleset/mergeability state also produces `unknown`.
+- `blocked`: a known prerequisite is not satisfied (non-success required check, unsatisfied review/CODEOWNERS, conflict, draft, or closed request).
 - `dry_run_eligible`: all supplied gates are known and satisfied for the exact revisions. No live merge is possible through this component.
 
-Every required check named in the inventory must occur exactly once and conclude `success` for the exact observed head and base SHAs. Pending, queued, in-progress, failed, cancelled, timed-out, neutral, skipped, and action-required checks never count as green. Incomplete check discovery and unrecognized conclusions fail closed.
+Every required check named in the inventory must occur exactly once and conclude `success` for the exact observed head and base SHAs. The observed check inventory must match the declared required-check names exactly; missing, duplicated, or unexpected entries fail closed. Pending, queued, in-progress, failed, cancelled, timed-out, neutral, skipped, and action-required checks never count as green. Incomplete check discovery and unrecognized conclusions fail closed.
 
 ## Composition and future integration gates
 
