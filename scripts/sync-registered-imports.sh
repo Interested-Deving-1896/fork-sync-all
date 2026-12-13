@@ -201,6 +201,17 @@ ensure_gh_repo() {
     return 1
   }
 
+  # Prefetched list metadata is an optimization, not proof of absence.
+  if [[ "$exists" != "true" ]]; then
+    local exists_rc=0
+    gh_repo_exists "${GITHUB_OWNER}/${target_name}" || exists_rc=$?
+    case "$exists_rc" in
+      0) exists="true"; _REPO_EXISTS["$target_name"]="true" ;;
+      1) exists="false" ;;
+      *) warn "  Target existence is unknown — refusing create/push"; return 1 ;;
+    esac
+  fi
+
   if [[ "$exists" == "true" ]]; then
     local target_format
     target_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || {
