@@ -7,48 +7,82 @@ provider-neutral request contract for starting CI workflows and pipelines.
 It separates request validation and dispatch planning from provider transport,
 credentials, run correlation, and execution policy.
 
-The first implementation is an offline contract/planner at
-`scripts/agnostic_workflow_dispatch_engine.py`. It is deliberately
-side-effect-free: it does not read credentials, make network requests, or
-start workflows. The FSA API's existing provider adapters remain the transport
-and execution boundary.
+The implementation consists of:
+- `scripts/agnostic_workflow_dispatch_engine.py`: deterministic, credential-free
+  request validation and provider request planning.
+- `fsa-api/core/adapters/workflows/run.sh`: provider transports that consume the
+  normalized plan instead of independently rebuilding request payloads.
+- `tests/test_agnostic_workflow_dispatch_engine.py`: offline contract and
+  transport-boundary regression tests.
 
-## Provider adapter contract
+The planner itself is side-effect-free. The API adapter performs live dispatch
+only when its caller reaches this write endpoint and the existing API/platform
+authorization, workflow toggle, quota, and provider credential gates permit it.
 
-| Provider | Native operation | Request mapping | Result correlation |
+## Provider adapter contract and current implementation
+
+| Provider | Native operation | Request mapping | Current response evidence |
 |---|---|---|---|
-| GitHub Actions | Workflow dispatch | `ref` + typed `inputs` | GitHub returns HTTP 204; a run ID must be correlated afterward, never guessed from the latest run |
-| GitLab CI | Create pipeline | `ref` + string variables | Pipeline ID and URL from response |
-| Gitea Actions | Workflow dispatch | `ref` + `inputs` | Provider-specific run discovery |
-| Forgejo Actions | Workflow dispatch | `ref` + `inputs` | Provider-specific run discovery |
-| Codeberg | Forgejo-compatible workflow dispatch | `ref` + `inputs` | Provider-specific run discovery |
+| GitHub Actions | Workflow dispatch | Planned endpoint, `ref`, typed `inputs` | Accepted (HTTP 204); exact run correlation remains pending |
+| GitLab CI | Create pipeline | Planned `ref` and string variables, including reserved workflow selector | Pipeline ID and URL from response |
+| Gitea Actions | Workflow dispatch | Planned endpoint, `ref`, typed `inputs` | Dispatch accepted; provider run discovery remains pending |
+| Forgejo Actions | Workflow dispatch | Planned endpoint, `ref`, typed `inputs` | Dispatch accepted; provider run discovery remains pending |
+| Codeberg | Forgejo-compatible workflow dispatch | Planned endpoint, `ref`, typed `inputs` | Dispatch accepted; provider run discovery remains pending |
 
-GitLab does not dispatch a named workflow file. The plan carries the requested
-workflow selector in the reserved `FSA_DISPATCH_WORKFLOW` pipeline variable;
-the target project's CI configuration must explicitly consume that variable
-if it wants to route pipeline behavior by selector. GitLab inputs are normalized
-to strings, while GitHub and Forgejo-family workflow inputs retain scalar types.
+GitLab does not dispatch a named workflow file. The planner carries the
+requested workflow selector in the reserved `FSA_DISPATCH_WORKFLOW` pipeline
+variable; the target project's CI configuration must explicitly consume that
+variable if it wants to route pipeline behavior by selector. GitLab input values
+are normalized to strings, while GitHub and Forgejo-family inputs retain scalar
+types. The transport serializes the planner's body directly.
 
 Gitea/Forgejo/Codeberg support is conditional on the deployed server version
-exposing the Actions workflow-dispatch endpoint. Capability discovery must be
-performed before live dispatch; the engine must not infer support merely from
-a provider label.
+exposing the Actions workflow-dispatch endpoint. Version-aware capability
+discovery is not yet implemented; do not infer support merely from a provider
+label or treat a successful HTTP response as proof of run completion.
 
-## Safety requirements
+## Transport safety
 
-- Validate provider, repository coordinate, workflow identifier, Git ref, and
-  input object before any provider request.
-- Reject malformed input rather than silently replacing it with an empty object.
-- Keep credentials outside request plans, logs, and returned evidence.
-- Require the caller's authorization and provider-specific write permission
-  before the transport adapter performs a live dispatch.
-- Default new integrations to plan/dry-run; dispatch must be an explicit action.
-- Preserve exact provider, repository, workflow, ref, input, and returned run or
-  pipeline identifiers in evidence.
-- Do not treat HTTP acceptance as successful workflow completion.
-- Do not infer a GitHub run ID from an unrelated or merely newest workflow run.
-- Keep dispatch, run monitoring, cancellation, retry, and capacity admission as
-  separate capabilities with explicit policy gates.
+- The API adapter passes request values as quoted process arguments to the
+  planner; untrusted values are not interpolated into Python source code.
+- Provider transports read the serialized plan and credentials from environment
+  variables, then JSON-serialize request bodies.
+- The GitLab transport uses the planned request body, preserving the reserved
+  workflow selector.
+- Provider credentials are never included in the plan or response evidence.
+- GitHub HTTP 204 is reported as accepted with `correlation: pending`. The
+  adapter deliberately does not sleep and select the newest workflow run,
+  because that could misattribute an unrelated concurrent dispatch.
+- Provider dispatch acceptance is not workflow completion. Monitoring,
+  cancellation, retries, and capacity admission remain separate capabilities.
+
+## Validation
+
+Run:
+
+```sh
+python3 -m pytest -q tests/test_agnostic_workflow_dispatch_engine.py
+bash -n fsa-api/core/adapters/workflows/run.sh
+```
+
+The tests cover provider-specific request mapping, typed inputs, GitLab's
+pipeline-variable semantics, invalid refs and inputs, reserved selectors,
+preflight ordering, and the transport boundary's plan consumption and
+non-interpolating heredocs.
+
+## Remaining end-to-end gates
+
+1. Add version-aware, authenticated-but-read-only capability probes for
+   Gitea/Forgejo/Codeberg, with version fixtures and explicit unsupported states.
+2. Implement exact run correlation for GitHub's 204 response and provider
+   discovery for Gitea/Forgejo/Codeberg. Until then, responses remain accepted
+   or correlation-pending, not completed.
+3. Add isolated fake-server transport tests that exercise each provider's
+   actual HTTP request, malicious quote/newline/backtick inputs, HTTP errors,
+   timeouts, and missing credentials without contacting live providers.
+4. Keep live dispatch, cancellation, retries, and capacity admission behind
+   separate authorization/policy gates. No live provider dispatch is performed
+   by the offline tests.
 
 ## CLI
 
@@ -61,23 +95,5 @@ python3 scripts/agnostic_workflow_dispatch_engine.py \
   --inputs-json '{"target":"reven","dry_run":true}'
 ```
 
-The command prints a credential-free JSON dispatch plan. It performs no
-network activity and cannot start a workflow.
-
-## Tests
-
-Run:
-
-```sh
-python3 -m pytest -q tests/test_agnostic_workflow_dispatch_engine.py
-```
-
-The tests cover provider-specific request mapping, typed inputs, GitLab's
-pipeline-variable semantics, invalid refs and inputs, and reserved selectors.
-
-## Follow-up integration
-
-The planner is the common contract for the existing FSA API dispatch adapters.
-The next integration increment should make each adapter consume this plan,
-add version-aware capability probes for Forgejo-family servers, and implement
-exact run correlation for providers whose dispatch response omits a run ID.
+The command prints a credential-free JSON dispatch plan and performs no
+network activity.
