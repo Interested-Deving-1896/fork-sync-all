@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -77,6 +78,21 @@ class EndToEndReadinessTests(unittest.TestCase):
         self.assertEqual(result["resolved_required_stage_count"], 8)
         self.assertEqual(result["blocking_finding_count"], 0)
         self.assertEqual(result["unknown_finding_count"], 0)
+
+    def test_versioned_report_schema_pins_lifecycle_and_claim_boundary(self) -> None:
+        schema_path = ROOT / "schema/end-to-end-readiness-report.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        properties = schema["properties"]
+        self.assertEqual(properties["engine"]["properties"]["lifecycle"]["const"], "pending")
+        self.assertEqual(properties["assessment"]["properties"]["end_to_end_ready"]["const"], False)
+        self.assertIn("accepted-limitation", properties["assessment"]["properties"]["findings"]["items"]["properties"]["classification"]["enum"])
+
+    def test_assessment_output_matches_report_envelope(self) -> None:
+        report = MODULE.assess(valid_document(), AS_OF)
+        self.assertEqual(report["schema_version"], "1.0.0")
+        self.assertEqual(report["engine"]["execution_mode"], "offline-read-only")
+        self.assertEqual(report["assessment"]["outcome_status"], "evidence-complete-untrusted")
+        self.assertFalse(report["assessment"]["end_to_end_ready"])
 
     def test_engine_lifecycle_stays_pending_without_canonical_authorities(self) -> None:
         report = MODULE.assess(valid_document(), AS_OF)
