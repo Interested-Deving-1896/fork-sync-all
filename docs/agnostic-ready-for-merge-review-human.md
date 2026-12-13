@@ -53,3 +53,7 @@ The human is responsible for reading the diff and deciding whether the change is
 - Explicit distinction between facts, inferences, and unanswered questions.
 - No GitHub write scopes or provider mutation code in the engine.
 - Tests cover changed-head invalidation, incomplete evidence, skipped checks, unresolved threads, and all five human decision states.
+
+## Offline implementation
+
+`scripts/merge_review_handoff.py human-packet --input <file>` builds the packet from an AMRVE report plus a revision-pinned PR snapshot. It rejects a changed base/head SHA and refuses an AMRVE report that claims authorization or a performed merge. Output conforms to `schemas/human-merge-review-packet.schema.json`; the decision remains null until a human maintainer acts outside this read-only packet generator.
