@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -247,3 +248,16 @@ def test_incomplete_coverage_does_not_hide_confirmed_blocker():
     assert report["readiness"] == "blocked"
     assert report["coverage"]["complete"] is False
     assert report["gaps"][0]["state"] == "blocked"
+
+
+def test_revision_pinned_workflow_dispatch_example_preserves_known_gates():
+    fixture_path = ROOT / "examples" / "end-to-end-readiness" / "workflow-dispatch-exposure.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    report = MODULE.assess(fixture)
+    assert report["readiness"] == "blocked"
+    assert report["coverage"]["complete"] is False
+    gap_ids = {gap["requirement_id"] for gap in report["gaps"]}
+    assert {"registry", "workflow-binding", "authorization-enforcement", "execution",
+            "independent-verification", "recovery"} <= gap_ids
+    assert report["authorization_granted"] is False
+    assert report["writes_performed"] is False
