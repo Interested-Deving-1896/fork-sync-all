@@ -21,7 +21,7 @@ class ImportantNextStageTests(unittest.TestCase):
     def test_selects_highest_priority_dependency_ready_stage(self):
         payload = {"operation_id": "op-1", "stages": [
             stage("blocked", 100, ["later"]),
-            {"id": "later", "title": "Later", "status": "completed", "priority": 10,
+            {"id": "later", "title": "Later", "status": "pending", "priority": 10,
              "depends_on": [], "risk": "low", "evidence_refs": ["receipt:1"]},
             stage("best", 80), stage("other", 40)
         ]}
