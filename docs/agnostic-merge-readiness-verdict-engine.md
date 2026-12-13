@@ -46,3 +46,17 @@ Exit code 0 means the snapshot was evaluated, not that any PR is ready. Exit cod
 - No registry registration or workflow binding is included.
 - No approval, review request, PR update, merge, auto-merge, ref write, dispatch, credential access, deployment, release, or mirror propagation is implemented.
 - The 453 open-PR count shown in the GitHub mobile repository view is a user-provided point-in-time observation, not a scan result from this evaluator. A complete assessment of that population requires a pagination-complete read-only collector and coverage evidence.
+
+
+## Review handoff engines
+
+AMRVE is the evidence verdict foundation. Two downstream review capabilities consume its output without creating a second authorization authority:
+
+- [Agnostic Ready For Merge Review By Human](agnostic-ready-for-merge-review-human.md) prepares a revision-pinned evidence packet and decision checklist for a human maintainer. It does not submit a review or count as an approval.
+- [Agnostic Ready For Merge Review By AI Agent](agnostic-ready-for-merge-review-ai-agent.md) runs bounded, read-only analysis against an exact diff and emits cited findings, coverage, limitations, and agent metadata. It cannot approve, request changes, or merge.
+
+Their machine-readable contracts are:
+- [Human review packet schema](../schemas/human-merge-review-packet.schema.json)
+- [AI review report schema](../schemas/ai-merge-review-report.schema.json)
+
+The intended flow is AMRVE evidence assessment → human review packet + independent AI analysis → human decision → separate #1011 authorization and provider operation, if explicitly permitted. AI output never substitutes for a human approval.
