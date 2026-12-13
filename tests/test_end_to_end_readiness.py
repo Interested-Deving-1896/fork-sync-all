@@ -161,7 +161,7 @@ def test_invalid_dependency_and_empty_closure_criteria_rejected():
 def test_markdown_is_deterministic_and_non_authorizing():
     report = MODULE.assess(snap(req("i", "implementation", state="missing", evidence=[])))
     assert MODULE.render_markdown(report) == MODULE.render_markdown(report)
-    assert "no authorization was granted" in MODULE.render_markdown(report)
+    assert "no authorization was granted" in MODULE.render_markdown(report).lower()
     assert report["report_sha256"] == MODULE.canonical_digest({k: v for k, v in report.items() if k != "report_sha256"})
 
 
