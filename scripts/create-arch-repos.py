@@ -186,14 +186,20 @@ def create_repo(name: str, description: str, homepage: str,
         print(f"  ↩ exists: {name}")
         return True
 
-    # Use gh repo create CLI (handles auth correctly for org repos)
+    # Use the GitHub repository API so native Git object format is explicit.
+    # These are independent FSA-created repositories, so SHA-256 is the
+    # canonical default. Source-preserving imports must instead pass their
+    # observed source format through the dedicated import helpers.
     cmd = [
-        "gh", "repo", "create", f"{ORG}/{name}",
-        "--public",
-        "--description", description,
+        "gh", "api", "--method", "POST", f"orgs/{ORG}/repos",
+        "-f", f"name={name}",
+        "-F", "private=false",
+        "-F", "auto_init=false",
+        "-f", f"description={description}",
+        "-f", "hash_algorithm=sha256",
     ]
     if homepage:
-        cmd += ["--homepage", homepage]
+        cmd += ["-f", f"homepage={homepage}"]
 
     while True:
         result = subprocess.run(cmd, capture_output=True, text=True)
