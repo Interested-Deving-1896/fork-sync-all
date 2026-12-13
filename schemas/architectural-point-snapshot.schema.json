@@ -1,0 +1,21 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fsa.invalid/schemas/architectural-point-snapshot.schema.json",
+  "title":"FSA Architectural Point Snapshot","type":"object","additionalProperties":false,
+  "required":["schema_version","scope","assessed_at","points"],
+  "properties":{"schema_version":{"const":"1.0.0"},"scope":{"type":"string","minLength":1},
+    "assessed_at":{"type":"string","format":"date-time"},"points":{"type":"array","items":{"$ref":"#/$defs/point"}}},
+  "$defs":{
+    "evidence":{"type":"object","additionalProperties":false,"required":["ref","revision","kind"],
+      "properties":{"ref":{"type":"string","minLength":1},"revision":{"type":"string","minLength":1},
+        "kind":{"enum":["verified_source","supplied_source","inferred","unverified"]}}},
+    "point":{"type":"object","additionalProperties":false,
+      "required":["point_id","category","kind","subject","statement","evidence"],
+      "properties":{"point_id":{"type":"string","minLength":1},
+        "category":{"enum":["invariant","boundary","dependency","decision","compatibility_constraint","security_property","lifecycle_contract","risk","trade_off","assumption","unresolved_question","migration_constraint"]},
+        "kind":{"enum":["authoritative","proposal","inference","recommendation"]},
+        "subject":{"type":"string","minLength":1},"statement":{"type":"string","minLength":1},
+        "rationale":{"type":"string"},"impact":{},"owner":{"type":"string"},
+        "evidence":{"type":"array","items":{"$ref":"#/$defs/evidence"}}}}
+  }
+}
