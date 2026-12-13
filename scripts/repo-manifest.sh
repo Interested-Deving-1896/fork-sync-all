@@ -248,16 +248,22 @@ do_import() {
       continue
     fi
 
-    # Check if already exists
-    local exists
-    exists=$(gh_api GET "${GH_API}/repos/${TARGET_ORG}/${name}" 2>/dev/null \
-      | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
-
-    if [[ -n "$exists" ]]; then
-      info "  Already exists — skipping"
-      (( skipped++ ))
-      continue
-    fi
+    # Only a confirmed 404 permits creation; unknown lookup outcomes fail closed.
+    local exists_rc=0
+    gh_repo_exists "${TARGET_ORG}/${name}" || exists_rc=$?
+    case "$exists_rc" in
+      0)
+        info "  Already exists — skipping"
+        (( skipped++ ))
+        continue
+        ;;
+      1) ;;
+      *)
+        warn "  Target existence is unknown (lookup status=${exists_rc}); refusing create/push"
+        (( failed++ ))
+        continue
+        ;;
+    esac
 
     local work_dir
     work_dir=$(mktemp -d)
