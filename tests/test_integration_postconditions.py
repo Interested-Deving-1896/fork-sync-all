@@ -1,0 +1,127 @@
+import copy
+import importlib.util
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE = ROOT / "scripts" / "integration_postconditions.py"
+spec = importlib.util.spec_from_file_location("integration_postconditions", MODULE)
+ip = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ip)
+
+NOW = datetime(2026, 12, 13, 12, 0, tzinfo=timezone.utc)
+
+
+def record():
+    plan = {
+        "provider": "github",
+        "instance": "github.com",
+        "target_id": "repo:Interested-Deving-1896/fork-sync-all",
+        "operation_id": "fsa-op-integration-test-0001",
+        "plan_digest": "a" * 64,
+        "component_revisions": {"fsa": "1" * 40, "adapter": "2" * 40},
+    }
+    observation = {
+        "postcondition_id": "workflow-binding-present",
+        **copy.deepcopy(plan),
+        "observed_state": "present",
+        "observed_at": "2026-12-13T11:45:00Z",
+        "coverage_complete": True,
+        "pagination_complete": True,
+        "collector_id": "github-readonly-observer",
+        "collector_version": "1.2.0",
+        "collector_read_only": True,
+        "collector_independent": True,
+        "evidence_id": "evidence:integration:1",
+        "evidence_digest": "b" * 64,
+    }
+    return {
+        "schema_version": "1.0",
+        "plan": plan,
+        "required_postconditions": [{"id": "workflow-binding-present", "expected_state": "present"}],
+        "observations": [observation],
+    }
+
+
+def test_exact_fresh_independent_observation_verifies():
+    result = ip.evaluate(record(), now=NOW)
+    assert result["outcome"] == "verified"
+    assert result["verified_count"] == 1
+
+
+def test_wrong_target_is_ambiguous():
+    data = record()
+    data["observations"][0]["target_id"] = "repo:wrong/target"
+    assert ip.evaluate(data, now=NOW)["outcome"] == "ambiguous"
+
+
+def test_wrong_component_revision_is_ambiguous():
+    data = record()
+    data["observations"][0]["component_revisions"]["fsa"] = "3" * 40
+    assert ip.evaluate(data, now=NOW)["outcome"] == "ambiguous"
+
+
+def test_stale_observation_is_not_verified():
+    data = record()
+    data["observations"][0]["observed_at"] = "2026-12-12T00:00:00Z"
+    assert ip.evaluate(data, now=NOW, max_age_seconds=3600)["outcome"] == "stale"
+
+
+def test_incomplete_pagination_is_partial():
+    data = record()
+    data["observations"][0]["pagination_complete"] = False
+    assert ip.evaluate(data, now=NOW)["outcome"] == "partial"
+
+
+def test_writer_reported_state_is_not_independent_verification():
+    data = record()
+    data["observations"][0]["collector_independent"] = False
+    assert ip.evaluate(data, now=NOW)["outcome"] == "unverifiable"
+
+
+def test_missing_evidence_digest_is_unverifiable():
+    data = record()
+    data["observations"][0]["evidence_digest"] = "not-a-digest"
+    assert ip.evaluate(data, now=NOW)["outcome"] == "unverifiable"
+
+
+def test_missing_required_observation_is_unverifiable():
+    data = record()
+    data["observations"] = []
+    assert ip.evaluate(data, now=NOW)["outcome"] == "unverifiable"
+
+
+def test_mismatched_observed_state_fails():
+    data = record()
+    data["observations"][0]["observed_state"] = "absent"
+    assert ip.evaluate(data, now=NOW)["outcome"] == "failed"
+
+
+def test_duplicate_observations_are_ambiguous():
+    data = record()
+    data["observations"].append(dict(data["observations"][0]))
+    assert ip.evaluate(data, now=NOW)["outcome"] == "ambiguous"
+
+
+def test_unrecognized_schema_fails_closed():
+    data = record()
+    data["schema_version"] = "future"
+    assert ip.evaluate(data, now=NOW)["outcome"] == "unverifiable"
+
+
+def test_future_timestamp_is_ambiguous():
+    data = record()
+    data["observations"][0]["observed_at"] = "2026-12-13T13:00:00Z"
+    assert ip.evaluate(data, now=NOW)["outcome"] == "ambiguous"
+
+
+def test_inaccessible_provider_state_is_preserved():
+    data = record()
+    data["observations"][0]["collection_status"] = "inaccessible"
+    assert ip.evaluate(data, now=NOW)["outcome"] == "inaccessible"
+
+
+def test_unsupported_provider_state_is_preserved():
+    data = record()
+    data["observations"][0]["collection_status"] = "unsupported"
+    assert ip.evaluate(data, now=NOW)["outcome"] == "unsupported"
