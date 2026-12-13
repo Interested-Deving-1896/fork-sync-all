@@ -199,7 +199,16 @@ class EndToEndReadinessTests(unittest.TestCase):
         stage["accepted_limitation"] = {
             "accepted_by": "#1319",
             "rationale": "This optional provider is outside the declared outcome scope.",
+            "acceptance_evidence_ref": "acceptance-prerequisites",
         }
+        document["evidence"].append({
+            "evidence_id": "acceptance-prerequisites",
+            "status": "verified",
+            "observed_at": "2026-12-13T17:00:00Z",
+            "source_ref": "https://example.invalid/acceptance/prerequisites",
+            "scope": SCOPE,
+            "verifier": "acceptance-evidence-verifier/v1",
+        })
         result = self.assess(document)
         finding = next(x for x in result["findings"] if x["stage_id"] == "prerequisites")
         self.assertEqual(finding["classification"], "accepted-limitation")
