@@ -70,13 +70,15 @@ def evaluate(snapshot: dict[str, Any]) -> dict[str, Any]:
     ):
         unknowns.append("required_check_names_unknown")
         required_names = []
+    elif len(set(required_names)) != len(required_names):
+        unknowns.append("required_check_names_duplicated")
     if not isinstance(checks, list):
         unknowns.append("required_checks_evidence_missing")
         checks = []
 
     by_name: dict[str, list[dict[str, Any]]] = {}
     for item in checks:
-        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip():
             unknowns.append("malformed_required_check_evidence")
             continue
         by_name.setdefault(item["name"], []).append(item)
@@ -100,6 +102,8 @@ def evaluate(snapshot: dict[str, Any]) -> dict[str, Any]:
 
     if len(by_name) != len(checks):
         unknowns.append("required_check_inventory_inconsistent")
+    if set(by_name) != set(required_names):
+        unknowns.append("required_check_inventory_does_not_match_required_names")
 
     known_state_fields = ("protection_state_known", "rulesets_state_known", "mergeability_known")
     satisfied_fields = ("required_reviews_satisfied", "codeowners_satisfied")
