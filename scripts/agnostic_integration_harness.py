@@ -34,16 +34,16 @@ def validate_integration(document: object) -> dict:
     for entry in harnesses:
         if not isinstance(entry,dict) or not isinstance(entry.get("id"),str) or entry["id"] in seen:
             raise IntegrationError("harness ids must be unique")
-        seen.add(entry["id"])
         if entry.get("component_id") not in component_ids:
             raise IntegrationError("harness references an unknown component")
         deps=entry.get("depends_on",[])
         if not isinstance(deps,list) or not all(isinstance(x,str) for x in deps):
             raise IntegrationError("depends_on must be a string array")
-        if any(dep not in seen for dep in deps):
-            raise IntegrationError("harnesses must be declared in dependency order")
-        if not isinstance(entry.get("manifest"),str) or not entry["manifest"]:
-            raise IntegrationError("harness manifest path is required")
+        if entry["id"] in deps or any(dep not in seen for dep in deps):
+            raise IntegrationError("harnesses must be declared in dependency order without self-dependencies")
+        if not isinstance(entry.get("manifest"),str) or not entry["manifest"] or Path(entry["manifest"]).is_absolute():
+            raise IntegrationError("harness manifest path must be relative")
+        seen.add(entry["id"])
         ordered.append(entry)
     return {"components":components,"harnesses":ordered}
 
@@ -58,8 +58,11 @@ def run_integration(document: object, root: Path, execute: bool=False) -> dict:
             results.append({"id":entry["id"],"status":"blocked","reason":"dependency did not pass"})
             failed.add(entry["id"])
             continue
-        path=(base/entry["manifest"]).resolve()
-        if base not in path.parents or path.is_symlink() or not path.is_file():
+        lexical=base/entry["manifest"]
+        if lexical.is_symlink():
+            raise IntegrationError("harness manifest must not be a symlink")
+        path=lexical.resolve()
+        if base not in path.parents or not path.is_file():
             raise IntegrationError("harness manifest must be an existing non-symlink file under root")
         try:
             manifest=json.loads(path.read_text(encoding="utf-8"))
