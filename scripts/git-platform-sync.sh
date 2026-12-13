@@ -122,7 +122,7 @@ _sync_repo() {
   fi
 
   local source_format
-  source_format=$(git -C "$tmpdir/repo.git" rev-parse --show-object-format=storage 2>/dev/null) || {
+  source_format=$(pa_local_git_object_format "$tmpdir/repo.git") || {
     warn "  Cannot determine source Git object format for ${from_org}/${repo} — refusing sync"
     return 1
   }
@@ -138,7 +138,7 @@ _sync_repo() {
 
   # Do not create projects on providers whose native object-format contract
   # cannot yet be observed and verified through an authoritative API.
-  if [[ "$to_platform" != "github" ]]; then
+  if ! pa_git_object_format_supported; then
     warn "  Destination provider ${to_platform} has no verified native object-format API — refusing create/sync"
     return 1
   fi
@@ -165,7 +165,7 @@ _sync_repo() {
 
   # Only providers with an authoritative object-format API are eligible for
   # pushes. Unknown/unsupported means fail closed, not a best-effort push.
-  if ! target_format=$(pa_project_object_format "$to_org" "$repo" 2>/dev/null); then
+  if ! target_format=$(pa_repo_object_format "$to_org" "$repo" 2>/dev/null); then
     warn "  Cannot authoritatively verify destination object format (${to_platform}) — refusing sync"
     return 1
   fi
