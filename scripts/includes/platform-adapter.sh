@@ -156,6 +156,7 @@ pa_api_get() {
       -H "Accept: application/json" \
       "$url" 2>/dev/null) || true
     http_code=$(echo "$out" | tail -1)
+    PA_LAST_HTTP_CODE="$http_code"
     body=$(echo "$out" | sed '$d')
 
     if [[ "$http_code" == "429" || "$http_code" == "403" ]]; then
@@ -280,7 +281,7 @@ pa_list_project_coordinates() {
 # ── pa_repo_exists ────────────────────────────────────────────────────────────
 pa_repo_exists() {
   local org="$1" repo="$2"
-  local url result
+  local url result response_file api_rc=0
 
   case "$PA_PLATFORM" in
     github)          url="${PA_API}/repos/${org}/${repo}" ;;
@@ -290,12 +291,21 @@ pa_repo_exists() {
       url="${PA_API}/projects/${encoded}"
       ;;
     gitea|forgejo|codeberg) url="${PA_API}/repos/${org}/${repo}" ;;
+    *) return 2 ;;
   esac
 
-  result=$(pa_api_get "$url" 2>/dev/null)
-  [[ -n "$result" && "$result" != "null" ]]
+  # Preserve API status: confirmed 404 means absent; all other failures are unknown.
+  response_file=$(mktemp) || return 2
+  pa_api_get "$url" > "$response_file" 2>/dev/null || api_rc=$?
+  result=$(cat "$response_file")
+  rm -f "$response_file"
+  if (( api_rc == 0 )); then
+    [[ -n "$result" && "$result" != "null" ]] && return 0
+    return 2
+  fi
+  [[ "$PA_LAST_HTTP_CODE" == "404" ]] && return 1
+  return 2
 }
-
 pa_project_default_branch() {
   local namespace="$1" project="$2" url encoded result
   case "$PA_PLATFORM" in
@@ -385,11 +395,17 @@ pa_push_url() {
 pa_create_repo() {
   local org="$1" repo="$2" description="${3:-Mirrored repository}" object_format="${4:-}"
 
-  # No-op if already exists
-  if pa_repo_exists "$org" "$repo"; then
-    _pa_info "  ${org}/${repo} already exists — skipping create"
-    return 0
-  fi
+  # Only a confirmed 404 permits creation; unknown is never absence.
+  local exists_rc=0
+  pa_repo_exists "$org" "$repo" || exists_rc=$?
+  case "$exists_rc" in
+    0)
+      _pa_info "  ${org}/${repo} already exists — skipping create"
+      return 0
+      ;;
+    1) ;;
+    *) _pa_warn "Cannot verify whether ${org}/${repo} exists; refusing create"; return 1 ;;
+  esac
 
   _pa_info "  Creating ${org}/${repo} on ${PA_PLATFORM}"
 
