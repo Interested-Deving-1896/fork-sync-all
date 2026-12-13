@@ -133,10 +133,26 @@ def full_requirements():
     return items
 
 
-def test_verified_end_to_end_needs_execution_and_independent_verification():
+def test_verified_end_to_end_with_execution_and_independent_verification():
     report = MODULE.assess(snap(*full_requirements()))
-    assert report["readiness"] == "evidence_incomplete"
+    assert report["readiness"] == "verified_end_to_end"
     assert report["authorization_granted"] is False
+
+
+def test_verified_end_to_end_is_blocked_without_execution_evidence():
+    items = full_requirements()
+    execution = next(item for item in items if item["dimension"] == "execution")
+    execution.update(state="unknown", evidence=[])
+    report = MODULE.assess(snap(*items))
+    assert report["readiness"] == "evidence_incomplete"
+
+
+def test_verified_end_to_end_is_blocked_without_independent_verification():
+    items = full_requirements()
+    verification = next(item for item in items if item["dimension"] == "independent_verification")
+    verification.update(state="unknown", evidence=[])
+    report = MODULE.assess(snap(*items))
+    assert report["readiness"] == "evidence_incomplete"
 
 
 def test_sustained_operation_needs_observation_window():
