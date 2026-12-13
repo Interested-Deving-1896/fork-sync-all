@@ -90,3 +90,29 @@ def test_invalid_repository_coordinates_fail_closed(repository):
 def test_workflow_url_and_path_injection_characters_are_rejected(workflow):
     with pytest.raises(ENGINE.DispatchRequestError):
         ENGINE.normalize_request("github", "owner/repo", workflow, "main", {})
+
+
+
+def test_transport_consumes_plan_without_interpolating_untrusted_values():
+    adapter = (
+        Path(__file__).resolve().parents[1]
+        / "fsa-api" / "core" / "adapters" / "workflows" / "run.sh"
+    ).read_text()
+    assert 'json.loads(os.environ["DISPATCH_PLAN"])' in adapter
+    assert "python3 - <<'PY'" in adapter
+    assert "python3 - << GLEOF" not in adapter
+    assert "python3 - << GTEOF" not in adapter
+    assert "${gitlab_token}" not in adapter
+    assert "${gitea_token}" not in adapter
+    assert "sleep 2" not in adapter
+    assert "per_page=1" not in adapter
+    assert '"correlation": "pending"' in adapter
+
+
+def test_gitlab_transport_serializes_the_planned_body():
+    adapter = (
+        Path(__file__).resolve().parents[1]
+        / "fsa-api" / "core" / "adapters" / "workflows" / "run.sh"
+    ).read_text()
+    assert 'payload = json.dumps(plan["body"], separators=(",", ":")).encode()' in adapter
+    assert "FSA_DISPATCH_WORKFLOW" not in adapter  # selector is owned by the planner
