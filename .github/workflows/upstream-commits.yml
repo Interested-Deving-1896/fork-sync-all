@@ -12,8 +12,6 @@ name: Upstream Direct Commits from OSP + OOC
 
 on:
   schedule:
-    # TEMPORARY FAIL-CLOSED CONTAINMENT: provider-writing automation disabled pending #1011 gate audit.
-    if: false
     - cron: "47 4 * * *" # Daily at 04:47 UTC — moved from 03:47 to spread the 03:xx cluster
   workflow_run:
     workflows: ["Mirror Interested-Deving-1896 → OSP"]
@@ -56,6 +54,8 @@ concurrency:
 
 jobs:
   upstream-commits:
+    # Fail closed: upstream PR creation is disabled pending separate #1011 scope.
+    if: false
     name: Upstream direct commits → Interested-Deving-1896
     # Skip when triggered by workflow_run during a flush — the flush pipeline
     # dispatches this explicitly at stage 16b, so the workflow_run trigger
