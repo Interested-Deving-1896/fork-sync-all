@@ -873,34 +873,40 @@ run_create() {
   profile_excludes=$(echo "$filter_output" | sed '1,/^---SENTINEL---$/d')
   profile_force_updates=$(resolve_profile_force_updates "$PROFILE")
 
-  # 1. Create the repo if it doesn't exist
-  local existing
-  existing=$(gh_get "${API}/repos/${GITHUB_OWNER}/${NEW_REPO_NAME}" 2>/dev/null) || true
-  if [[ -n "$existing" && "$(echo "$existing" | jq -r '.name // empty')" == "$NEW_REPO_NAME" ]]; then
-    info "Repo already exists — skipping creation, proceeding to template sync."
-  else
-    info "Creating ${GITHUB_OWNER}/${NEW_REPO_NAME}..."
-    if [[ "$DRY_RUN" == "true" ]]; then
-      info "  [DRY_RUN] would create repo"
-    else
-      local payload
-      payload=$(jq -n \
-        --arg name "$NEW_REPO_NAME" \
-        --arg desc "${DESCRIPTION:-Managed by fork-sync-all}" \
-        --argjson private "$([ "$PRIVATE" == "true" ] && echo true || echo false)" \
-        '{name: $name, description: $desc, private: $private,
-          has_issues: true, has_projects: false, has_wiki: false,
-          auto_init: true, hash_algorithm: "sha256"}')
-      local response http_code
-      response=$(gh_post "${API}/orgs/${GITHUB_OWNER}/repos" -d "$payload")
-      http_code=$(echo "$response" | tail -1)
-      if [[ "$http_code" != "201" ]]; then
-        error "Failed to create repo (HTTP ${http_code}): $(echo "$response" | sed '$d' | jq -r '.message // .' 2>/dev/null)"
+  # 1. Only a confirmed 404 permits creation; unknown is not absence.
+  local exists_rc=0
+  gh_repo_exists "${GITHUB_OWNER}/${NEW_REPO_NAME}" || exists_rc=$?
+  case "$exists_rc" in
+    0)
+      info "Repo already exists — skipping creation, proceeding to template sync."
+      ;;
+    1)
+      info "Creating ${GITHUB_OWNER}/${NEW_REPO_NAME}..."
+      if [[ "$DRY_RUN" == "true" ]]; then
+        info "  [DRY_RUN] would create repo"
+      else
+        local payload
+        payload=$(jq -n \
+          --arg name "$NEW_REPO_NAME" \
+          --arg desc "${DESCRIPTION:-Managed by fork-sync-all}" \
+          --argjson private "$([ "$PRIVATE" == "true" ] && echo true || echo false)" \
+          '{name: $name, description: $desc, private: $private,
+            has_issues: true, has_projects: false, has_wiki: false,
+            auto_init: true, hash_algorithm: "sha256"}')
+        local response http_code
+        response=$(gh_post "${API}/orgs/${GITHUB_OWNER}/repos" -d "$payload")
+        http_code=$(echo "$response" | tail -1)
+        if [[ "$http_code" != "201" ]]; then
+          error "Failed to create repo (HTTP ${http_code}): $(echo "$response" | sed '$d' | jq -r '.message // .' 2>/dev/null)"
+        fi
+        info "  Created (HTTP ${http_code}). Waiting for GitHub to initialise..."
+        sleep 5
       fi
-      info "  Created (HTTP ${http_code}). Waiting for GitHub to initialise..."
-      sleep 5
-    fi
-  fi
+      ;;
+    *)
+      error "Repository existence is unknown (lookup status=${exists_rc}); refusing create/template sync."
+      ;;
+  esac
   echo ""
 
   # 2. Sync template files
