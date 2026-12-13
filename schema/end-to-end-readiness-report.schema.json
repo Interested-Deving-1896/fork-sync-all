@@ -56,7 +56,7 @@
             "additionalProperties": false,
             "required": [
               "finding_id", "stage_id", "classification", "code", "severity",
-              "message", "owner", "authority", "dependency", "evidence_refs",
+              "message", "owner", "authority", "dependency", "evidence_refs", "evidence_freshness",
               "resolution_criterion"
             ],
             "properties": {
@@ -77,6 +77,22 @@
                 "type": "array",
                 "uniqueItems": true,
                 "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+              },
+              "evidence_freshness": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["evidence_id", "status", "observed_at", "scope"],
+                  "properties": {
+                    "evidence_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+                    "status": { "enum": ["verified", "failed", "unverified", "skipped", "pending", "denied", "unavailable", "conflicting"] },
+                    "observed_at": { "type": "string", "format": "date-time" },
+                    "expires_at": { "type": "string", "format": "date-time" },
+                    "revision": { "type": "string", "minLength": 1, "maxLength": 200 },
+                    "scope": { "type": "string", "minLength": 1, "maxLength": 500 }
+                  }
+                }
               },
               "resolution_criterion": { "type": "string", "minLength": 1, "maxLength": 1000 }
             }
