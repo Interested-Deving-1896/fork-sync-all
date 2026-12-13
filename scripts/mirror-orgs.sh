@@ -274,8 +274,32 @@ ensure_repo_exists() {
     echo "  ERROR: unknown source object format; refusing destination creation" >&2
     return 1
   }
-  local exists="${_DST_EXISTS["${org}/${repo}"]:-}"
-  [[ "$exists" == "true" ]] && return 0
+  local exists="${_DST_EXISTS["${org}/${repo}"]:-}" exists_rc=0
+  case "$exists" in
+    true)
+      return 0
+      ;;
+    false)
+      # GraphQL null/NOT_FOUND can also mean inaccessible. Confirm a REST 404
+      # before treating the target as absent and attempting repository creation.
+      gh_repo_exists "${org}/${repo}" || exists_rc=$?
+      case "$exists_rc" in
+        0)
+          _DST_EXISTS["${org}/${repo}"]="true"
+          return 0
+          ;;
+        1) ;;
+        *)
+          echo "  ERROR: destination existence is unknown for ${org}/${repo}; refusing create" >&2
+          return 1
+          ;;
+      esac
+      ;;
+    *)
+      echo "  ERROR: destination inventory is incomplete for ${org}/${repo}; refusing create" >&2
+      return 1
+      ;;
+  esac
 
   echo "  Creating ${org}/${repo} with Git object format ${source_format}"
   if [[ "$DRY_RUN" != "true" ]]; then
