@@ -9,6 +9,8 @@ name: Cleanup Stale Branches
 
 on:
   schedule:
+    # TEMPORARY FAIL-CLOSED CONTAINMENT: provider-writing automation disabled pending #1011 gate audit.
+    if: false
     - cron: '29 4 1 * *' # Monthly fallback
   workflow_run:
     workflows: ["Sync All Forks"]
