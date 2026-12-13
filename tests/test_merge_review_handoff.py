@@ -135,6 +135,21 @@ class ReviewHandoffTests(unittest.TestCase):
             consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
                 "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "agent_reports": []})
 
+    def test_ai_uninspected_files_force_indeterminate(self):
+        clean = agent_report()
+        clean["findings"] = []
+        report = consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
+            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF,
+            "files_uninspected": ["src/secret.py"], "agent_reports": [clean]})
+        self.assertEqual(report["verdict"], "indeterminate")
+        self.assertFalse(report["coverage"]["complete"])
+
+    def test_ai_malformed_digest_is_rejected(self):
+        with self.assertRaises(HandoffError):
+            consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
+                "base_sha": "not-a-sha", "head_sha": SHA, "diff_sha256": DIFF,
+                "agent_reports": [agent_report()]})
+
 
 if __name__ == "__main__":
     unittest.main()
