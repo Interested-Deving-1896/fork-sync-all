@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+import sys
 from unittest.mock import patch
 
 
@@ -10,6 +11,7 @@ SPEC = importlib.util.spec_from_file_location(
     "create_arch_repos", ROOT / "scripts" / "create-arch-repos.py"
 )
 MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 
 
