@@ -1,0 +1,24 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fsa.invalid/schemas/workflow-trigger-snapshot.schema.json",
+  "title":"FSA Workflow Trigger Snapshot","type":"object","additionalProperties":false,
+  "required":["schema_version","provider","repository","source_revision","collected_at","coverage","workflows"],
+  "properties":{
+    "schema_version":{"const":"1.0.0"},"provider":{"enum":["github","gitlab","gitea","forgejo"]},
+    "repository":{"type":"string","minLength":1},"source_revision":{"type":"string","minLength":1},
+    "collected_at":{"type":"string","format":"date-time"},"coverage":{"enum":["complete","partial","unknown"]},
+    "workflows":{"type":"array","items":{"$ref":"#/$defs/workflow"}}
+  },
+  "$defs":{
+    "workflow":{"type":"object","additionalProperties":false,"required":["workflow_id","source_revision","triggers"],
+      "properties":{"workflow_id":{"type":"string","minLength":1},"source_revision":{"type":"string","minLength":1},
+        "reusable_workflow_refs":{"type":"array","items":{"type":"string"}},
+        "triggers":{"type":"array","items":{"$ref":"#/$defs/trigger"}}}},
+    "trigger":{"type":"object","additionalProperties":true,"required":["trigger_id"],
+      "properties":{"trigger_id":{"type":"string","minLength":1},"workflow_id":{"type":"string"},
+        "source_revision":{"type":"string"},"event_type":{"type":["string","array"]},
+        "action":{"type":["string","array"]},"branch":{"type":["string","array"]},
+        "tag":{"type":["string","array"]},"paths":{"type":"array","items":{"type":"string"}},
+        "inputs":{"type":"object"},"dynamic":{"type":"boolean"}}}
+  }
+}
