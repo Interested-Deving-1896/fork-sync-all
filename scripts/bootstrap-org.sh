@@ -301,7 +301,7 @@ fork_or_push_repo() {
   case "$fork_status" in
     201|202) info "Fork request accepted (HTTP ${fork_status}); verifying destination..." ;;
     422) info "Fork request returned HTTP 422; checking whether the fork already exists..." ;;
-    *) die "Fork API returned HTTP ${fork_status}; refusing manual create/push fallback." ;;
+    *) die "Fork API returned HTTP ${fork_status}; refusing manual create fallback or push." ;;
   esac
 
   local attempt target_exists_rc
