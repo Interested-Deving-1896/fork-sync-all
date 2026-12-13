@@ -75,6 +75,12 @@ class MergeReadinessVerdictTests(unittest.TestCase):
         report = evaluate(data)
         self.assertEqual([p["verdict"] for p in report["pull_requests"]], ["ready_for_merge_review", "blocked"])
 
+    def test_contradictory_complete_coverage_is_rejected(self):
+        data = sample()
+        data["coverage"]["uninspected_sources"] = ["unread-source"]
+        with self.assertRaises(AssessmentError):
+            evaluate(data)
+
     def test_duplicate_identity_is_rejected(self):
         data = sample(); data["pull_requests"].append(copy.deepcopy(data["pull_requests"][0]))
         with self.assertRaises(AssessmentError): evaluate(data)
