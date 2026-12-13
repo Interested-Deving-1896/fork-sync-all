@@ -36,15 +36,11 @@ concurrency:
 
 jobs:
   automate:
-    # TEMPORARY FAIL-CLOSED CONTAINMENT: PR event automation is disabled until
-    # every provider-write callsite is governed by the canonical #1011 gate.
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Skip bot-authored PRs (Dependabot, github-actions[bot], etc.)
-    if: >
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.pull_request.user.login != 'github-actions[bot]'
+    # Fail closed: do not execute PR-event automation until the complete writer boundary
+    # has been independently reviewed and accepted under #1011.
+    if: false
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
