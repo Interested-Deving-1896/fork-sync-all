@@ -2,7 +2,7 @@
 """Emit a redacted, explicitly unverified AI-agent context record for Vouch."""
 from __future__ import annotations
 import argparse, json, os, re, sys
-IDENT=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$")
+IDENT=re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._:/@+-]{0,127}$")
 REPOSITORY=re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 def build_record(args):
     for field in ("agent","principal","workflow"):
