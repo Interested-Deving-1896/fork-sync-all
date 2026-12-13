@@ -232,6 +232,13 @@ class EndToEndReadinessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "secret-bearing field"):
             self.assess(document)
 
+    def test_credential_bearing_source_reference_is_rejected_as_unknown(self) -> None:
+        document = valid_document()
+        self.evidence(document, "evidence-specification")["source_ref"] = "https://example.invalid/report?access_token=do-not-copy"
+        finding = next(x for x in self.assess(document)["findings"] if x["stage_id"] == "specification")
+        self.assertEqual(finding["code"], "EVIDENCE_SOURCE_REFERENCE_UNSAFE")
+        self.assertNotIn("do-not-copy", str(finding))
+
     def test_naive_timestamp_is_rejected(self) -> None:
         document = valid_document()
         self.evidence(document, "evidence-specification")["observed_at"] = "2026-12-13T17:00:00"
