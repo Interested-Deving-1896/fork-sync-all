@@ -263,22 +263,27 @@ clone_and_push() {
   fi
 
   # Detect the source's actual native object format before any destination write.
-  local source_format target_format exists
+  local source_format target_format exists_rc=0
   source_format=$(git_repo_object_format "$work_dir") || {
     warn "  Cannot determine source object format for ${name}; refusing destination write"
     return 1
   }
 
-  exists=$(gh_api GET "${GH_API}/repos/${TARGET_ORG}/${name}" 2>/dev/null \
-    | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
-
-  if [[ -z "$exists" ]]; then
-    info "  Creating ${TARGET_ORG}/${name} on GitHub (format=${source_format}) ..."
-    gh_create_repo "$TARGET_ORG" "$name" "$source_format" > /dev/null || {
-      warn "  Failed to create ${TARGET_ORG}/${name}"
+  gh_repo_exists "${TARGET_ORG}/${name}" || exists_rc=$?
+  case "$exists_rc" in
+    0) ;;
+    1)
+      info "  Creating ${TARGET_ORG}/${name} on GitHub (format=${source_format}) ..."
+      gh_create_repo "$TARGET_ORG" "$name" "$source_format" > /dev/null || {
+        warn "  Failed to create ${TARGET_ORG}/${name}"
+        return 1
+      }
+      ;;
+    *)
+      warn "  Cannot verify whether ${TARGET_ORG}/${name} exists (lookup status=${exists_rc}); refusing create/push"
       return 1
-    }
-  fi
+      ;;
+  esac
 
   target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${name}") || {
     warn "  Cannot verify destination object format for ${TARGET_ORG}/${name}; refusing push"
