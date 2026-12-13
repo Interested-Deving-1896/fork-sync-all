@@ -55,6 +55,12 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Observe GitHub App installation evidence
+        env:
+          TARGET_REPOSITORY: ${{ github.repository }}
+          PRINCIPAL: ${{ github.event.comment.user.login || github.actor }}
+        run: python3 scripts/github-app-onboarding-vouch-bridge.py --repository "$TARGET_REPOSITORY" --principal "$PRINCIPAL"
+
       - name: Check commenter permissions
         id: perms
         env:
