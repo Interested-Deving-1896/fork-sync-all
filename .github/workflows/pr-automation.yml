@@ -27,8 +27,8 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
 
 concurrency:
   group: pr-automation-${{ github.event.pull_request.number }}
@@ -36,6 +36,9 @@ concurrency:
 
 jobs:
   automate:
+    # TEMPORARY FAIL-CLOSED CONTAINMENT: PR event automation is disabled until
+    # every provider-write callsite is governed by the canonical #1011 gate.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Skip bot-authored PRs (Dependabot, github-actions[bot], etc.)
