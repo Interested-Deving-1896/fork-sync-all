@@ -17,7 +17,7 @@ SPEC.loader.exec_module(MODULE)
 
 def test_new_architecture_repositories_request_sha256():
     completed = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
-    missing = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="not found")
+    missing = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="HTTP 404: Not Found")
     with patch.object(MODULE.subprocess, "run", side_effect=[missing, completed, completed]) as run:
         with patch.object(MODULE.time, "sleep"):
             assert MODULE.create_repo(
@@ -28,10 +28,10 @@ def test_new_architecture_repositories_request_sha256():
             )
 
     create_command = run.call_args_list[1].args[0]
-    assert create_command[:5] == [
-        "gh", "api", "--method", "POST",
-        f"orgs/{MODULE.ORG}/repos",
+    assert create_command[:6] == [
+        "gh", "api", "--hostname", "github.com", "--method", "POST",
     ]
+    assert f"orgs/{MODULE.ORG}/repos" in create_command
     assert "-f" in create_command
     assert "hash_algorithm=sha256" in create_command
     assert "private=false" in create_command
