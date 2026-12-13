@@ -27,4 +27,4 @@ jobs:
             echo "This workflow did not inspect, update, queue, or merge pull requests."
             echo "Any future merge requires separate explicit authorization."
           } >> "$GITHUB_STEP_SUMMARY"
-          printf '%s\\n' "Auto-merge is disabled; no PR operations were performed."
+          printf '%s\n' "Auto-merge is disabled; no PR operations were performed."
