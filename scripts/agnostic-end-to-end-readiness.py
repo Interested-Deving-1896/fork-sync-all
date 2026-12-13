@@ -130,6 +130,9 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
             raise ValueError(f"{stage_id}.evidence_refs must be an array")
         stage_by_id[stage_id] = stage
 
+    if not any(stage["required"] for stage in stage_by_id.values()):
+        raise ValueError("at least one lifecycle stage must be required")
+
     missing_stages = [stage_id for stage_id in STAGES if stage_id not in stage_by_id]
     if missing_stages:
         raise ValueError("all lifecycle stages must be declared: " + ", ".join(missing_stages))
@@ -357,7 +360,7 @@ def main() -> int:
         args.output.write_text(rendered, encoding="utf-8")
     else:
         sys.stdout.write(rendered)
-    return 0 if report["assessment"]["end_to_end_ready"] else 1
+    return 0 if report["assessment"]["evidence_complete"] else 1
 
 
 if __name__ == "__main__":
