@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "fixture-session-001",
+  "observed_at": "2026-12-13T20:00:00Z",
+  "provider": "github-copilot",
+  "account": "example-account",
+  "repository": "example-owner/example-repo",
+  "workspace": "cloud-workspace-01",
+  "session_id": "session-abc123",
+  "parent_operation_id": "task-42",
+  "correlation_ids": [
+    "issue-1562",
+    "task-42"
+  ],
+  "base_revision": "0123456789abcdef0123456789abcdef01234567",
+  "agent_id": "copilot-coding-agent",
+  "model_id": "provider-model-id",
+  "harness_id": "github-copilot-app",
+  "runner_profile_id": "cloud-ephemeral",
+  "session_mode": "autopilot",
+  "tool_approval_mode": "manual",
+  "state": "active",
+  "capabilities": {
+    "list_sessions": "unknown",
+    "start_session": "unknown",
+    "read_session_metadata": "unknown",
+    "read_session_logs": "human_mediated",
+    "steer_session": "unknown",
+    "resume_session": "unknown",
+    "stop_session": "unknown",
+    "archive_session": "unknown",
+    "read_usage": "unknown"
+  },
+  "events": [
+    {
+      "event_id": "delivery-001",
+      "event_type": "session.created",
+      "occurred_at": "2026-12-13T19:55:00Z",
+      "sequence": 1,
+      "reported_state": "created"
+    },
+    {
+      "event_id": "delivery-002",
+      "event_type": "session.started",
+      "occurred_at": "2026-12-13T19:56:00Z",
+      "sequence": 2,
+      "reported_state": "active"
+    }
+  ],
+  "requested_intents": [
+    {
+      "intent": "stop",
+      "capability": "stop_session"
+    }
+  ],
+  "provenance": {
+    "source": "illustrative_fixture",
+    "source_revision": "fixture-v1"
+  }
+}
