@@ -290,7 +290,7 @@ ensure_repo_exists() {
       ;;
     1) ;;
     *)
-      echo "  ERROR: destination existence is unknown for ${org}/${repo}; refusing create" >&2
+      echo "  ERROR: destination existence is unknown for ${org}/${repo}; destination inventory is incomplete; refusing create" >&2
       return 1
       ;;
   esac
