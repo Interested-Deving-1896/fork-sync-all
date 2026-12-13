@@ -21,7 +21,7 @@
       "id": {"type": "string"}, "severity": {"enum": ["critical", "high", "medium", "low", "informational"]},
       "confidence": {"enum": ["high", "medium", "low"]}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 1},
       "description": {"type": "string"}, "impact": {"type": "string"}, "evidence": {"type": "string"}, "agent": {"type": "string"}
-    }}},
+    }}} ,
     "agents": {"type": "array", "items": {"type": "object", "required": ["role", "model_version", "prompt_version", "status"], "properties": {
       "role": {"type": "string"}, "model_version": {"type": "string"}, "prompt_version": {"type": "string"},
       "status": {"enum": ["complete", "partial", "failed"]}, "limitations": {"type": "array", "items": {"type": "string"}}
@@ -29,6 +29,7 @@
     "read_only": {"const": true},
     "approval_granted": {"const": false},
     "github_review_submitted": {"const": false},
-    "merge_performed": {"const": false},\n    "report_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    "merge_performed": {"const": false},
+    "report_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
   }
 }
