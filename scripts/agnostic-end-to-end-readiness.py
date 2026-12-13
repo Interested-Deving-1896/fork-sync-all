@@ -161,27 +161,46 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
         if not refs:
             accepted = stage.get("accepted_limitation")
             if not stage["required"] and isinstance(accepted, Mapping):
+                accepted_ref = accepted.get("acceptance_evidence_ref")
+                acceptance = evidence_by_id.get(accepted_ref) if isinstance(accepted_ref, str) else None
                 accepted_by = accepted.get("accepted_by")
                 rationale = accepted.get("rationale")
-                if isinstance(accepted_by, str) and accepted_by.strip() and isinstance(rationale, str) and rationale.strip():
-                    findings.append(_finding(
-                        outcome_id, stage, "accepted-limitation", "OPTIONAL_STAGE_LIMITATION_ACCEPTED",
-                        "Optional stage limitation is explicitly accepted: " + rationale,
-                        [],
-                    ))
-                    continue
+                if (
+                    isinstance(accepted_by, str) and accepted_by.strip()
+                    and isinstance(rationale, str) and rationale.strip()
+                    and isinstance(acceptance, Mapping)
+                    and acceptance.get("status") == "verified"
+                    and acceptance.get("scope") == stage.get("expected_scope", outcome["scope"])
+                    and isinstance(acceptance.get("source_ref"), str) and acceptance["source_ref"].strip()
+                    and isinstance(acceptance.get("verifier"), str) and acceptance["verifier"].strip()
+                ):
+                    accepted_at = _timestamp(
+                        acceptance.get("observed_at"),
+                        f"{accepted_ref}.observed_at",
+                    )
+                    accepted_expiry = acceptance.get("expires_at")
+                    if accepted_at <= as_of and (
+                        accepted_expiry is None
+                        or _timestamp(accepted_expiry, f"{accepted_ref}.expires_at") > as_of
+                    ):
+                        findings.append(_finding(
+                            outcome_id, stage, "accepted-limitation", "OPTIONAL_STAGE_LIMITATION_ACCEPTED",
+                            "Optional stage limitation is accepted by " + accepted_by + ": " + rationale,
+                            [accepted_ref],
+                        ))
+                        continue
             classification = "blocking" if stage["required"] else "warning"
             code = "REQUIRED_EVIDENCE_MISSING" if stage["required"] else "OPTIONAL_EVIDENCE_MISSING"
             findings.append(_finding(
                 outcome_id, stage, classification, code,
-                "No evidence was supplied for this stage; absence is not proof of completion.",
+                "No stage evidence was supplied; an optional limitation is accepted only with separately verified acceptance evidence.",
                 [],
             ))
             continue
 
         records = [evidence_by_id[ref] for ref in refs]
         statuses = [record.get("status") for record in records]
-        if any(status not in {"verified", "failed", "unverified", "skipped", "pending", "denied", "unavailable", "conflicting"} for status in statuses):
+        if any(not isinstance(status, str) or status not in {"verified", "failed", "unverified", "skipped", "pending", "denied", "unavailable", "conflicting"} for status in statuses):
             raise ValueError(f"{stage_id} contains an unsupported evidence status")
 
         if "conflicting" in statuses or ("verified" in statuses and any(s in {"failed", "denied"} for s in statuses)):
