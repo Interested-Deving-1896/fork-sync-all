@@ -125,7 +125,7 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
                 raise HandoffError("finding confidence is invalid")
             key = (finding["path"], finding.get("line"), finding["description"].strip().casefold())
             if key not in findings:
-                findings[key] = {**finding, "agents": [report["role"]], "severity_disagreement": False}
+                findings[key] = {**finding, "agent": report["role"], "agents": [report["role"]], "severity_disagreement": False}
             else:
                 prior = findings[key]
                 prior["agents"].append(report["role"])
