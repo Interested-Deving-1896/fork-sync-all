@@ -1,0 +1,36 @@
+"""Regression tests for SHA-256 defaults in independent architecture repo creation."""
+import importlib.util
+from pathlib import Path
+import subprocess
+from unittest.mock import patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "create_arch_repos", ROOT / "scripts" / "create-arch-repos.py"
+)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def test_new_architecture_repositories_request_sha256():
+    completed = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+    missing = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="not found")
+    with patch.object(MODULE.subprocess, "run", side_effect=[missing, completed, completed]) as run:
+        with patch.object(MODULE.time, "sleep"):
+            assert MODULE.create_repo(
+                name="debian-linux-amd64-trixie",
+                description="Debian architecture test",
+                homepage="https://example.invalid/upstream",
+                topics=["debian", "amd64"],
+            )
+
+    create_command = run.call_args_list[1].args[0]
+    assert create_command[:5] == [
+        "gh", "api", "--method", "POST",
+        f"orgs/{MODULE.ORG}/repos",
+    ]
+    assert "-f" in create_command
+    assert "hash_algorithm=sha256" in create_command
+    assert "private=false" in create_command
+    assert "auto_init=false" in create_command
