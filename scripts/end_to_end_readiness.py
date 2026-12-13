@@ -17,9 +17,10 @@ class AssessmentError(ValueError):
 def nonempty(x: Any) -> bool:
     return isinstance(x,str) and bool(x.strip())
 
-def valid_evidence(items: Any) -> bool:
+def valid_evidence(items: Any, allowed_revisions: set[str]) -> bool:
     return isinstance(items,list) and any(
         isinstance(e,dict) and all(nonempty(e.get(k)) for k in ("reference","source_revision","observed_at"))
+        and e.get("source_revision") in allowed_revisions
         and e.get("verified") is True and e.get("exact_scope") is True and e.get("fresh") is True
         for e in items
     )
@@ -79,17 +80,23 @@ def assess(data: dict[str,Any]) -> dict[str,Any]:
     for rid,x in reqs.items():
         state=x["state"]; reasons=list(x.get("rationale",[])) if isinstance(x.get("rationale",[]),list) else []
         if rid in cycles: state="blocked"; reasons.append("dependency cycle detected")
-        elif state=="passed" and not valid_evidence(x.get("evidence")):
+        elif state=="passed" and not valid_evidence(x.get("evidence"), set(revisions.values())):
             state="unknown"; reasons.append("claimed pass lacks fresh, verified, exact-scope evidence")
         elif state=="not_applicable" and not (nonempty(x.get("rationale")) and x.get("owner_confirmed_not_applicable") is True):
             state="unknown"; reasons.append("not_applicable requires rationale and owner confirmation")
         out[rid]={"id":rid,"dimension":x["dimension"],"owner":x["owner"],"mandatory":x["mandatory"],
             "state":state,"dependencies":sorted(x.get("dependencies",[])),"closure_criteria":x["closure_criteria"],
             "evidence":x.get("evidence",[]),"rationale":sorted(set(str(y) for y in reasons if nonempty(y)))}
-    for rid,x in out.items():
-        if x["state"]=="passed":
-            bad=[d for d in x["dependencies"] if out[d]["state"] not in ("passed","not_applicable")]
-            if bad: x["state"]="blocked"; x["rationale"].append("unresolved prerequisites: "+", ".join(bad))
+    changed=True
+    while changed:
+        changed=False
+        for rid,x in out.items():
+            if x["state"]=="passed":
+                bad=[d for d in x["dependencies"] if out[d]["state"] not in ("passed","not_applicable")]
+                if bad:
+                    x["state"]="blocked"
+                    x["rationale"].append("unresolved prerequisites: "+", ".join(bad))
+                    changed=True
     mandatory=[x for x in out.values() if x["mandatory"]]
     dimstates={}
     for dim in sorted(DIMS):
