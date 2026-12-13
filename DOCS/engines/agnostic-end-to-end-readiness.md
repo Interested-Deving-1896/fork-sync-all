@@ -68,14 +68,14 @@ A minimal stage record resembles:
 }
 ```
 
-A verified evidence record must include `evidence_id`, `status: "verified"`, timezone-aware `observed_at`, `source_ref`, `scope`, and `verifier`. If the stage requires a revision, `revision` must equal `outcome.revision`.
+A caller-declared verified evidence record must include `evidence_id`, `status: "verified"`, timezone-aware `observed_at`, `source_ref`, `scope`, and `verifier`. If the stage requires a revision, `revision` must equal `outcome.revision`.
 
 ## Running locally
 
 ```sh
-python3 scripts/agnostic-end-to-end-readiness.py \\
-  --input readiness-input.json \\
-  --as-of 2026-12-13T18:00:00Z \\
+python3 scripts/agnostic-end-to-end-readiness.py \
+  --input readiness-input.json \
+  --as-of 2026-12-13T18:00:00Z \
   --output readiness-report.json
 ```
 
