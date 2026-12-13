@@ -229,7 +229,7 @@
       "state": "unknown",
       "severity": "high",
       "impact": "Source-declared workflow availability does not establish runtime provider capability or credentialed access.",
-      "next_verification_source": "Agno​​stic Git Platform Connector owner and approved read-only capability evidence",
+      "next_verification_source": "Agnostic Git Platform Connector owner and approved read-only capability evidence",
       "closure_criteria": [
         "Verify provider/server capability and credentialed read access for the exact provider and repository without exposing credentials."
       ],
