@@ -58,7 +58,11 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     elif not _fresh(mergeability.get("observed_at"), evaluated_at, max_age, f"{identity}.mergeability.observed_at"):
         uncertain = True
         gaps.append("mergeability evidence is stale")
-    if mergeability.get("evidence_ref"): evidence.append(mergeability["evidence_ref"])
+    if mergeability.get("evidence_ref"):
+        evidence.append(mergeability["evidence_ref"])
+    else:
+        uncertain = True
+        gaps.append("mergeability evidence reference is missing")
     if mergeability.get("state") == "conflicting": blockers.append("GitHub reports a merge conflict")
     elif mergeability.get("state") != "mergeable":
         uncertain = True
@@ -83,7 +87,11 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
         if not _fresh(check.get("observed_at"), evaluated_at, max_age, f"{identity}.checks.{name}.observed_at"):
             uncertain = True
             gaps.append(f"{name}: check evidence is stale")
-        if check.get("evidence_ref"): evidence.append(check["evidence_ref"])
+        if check.get("evidence_ref"):
+            evidence.append(check["evidence_ref"])
+        else:
+            uncertain = True
+            gaps.append(f"{name}: evidence reference is missing")
         status = check.get("status")
         if status in ("failure", "cancelled"): blockers.append(f"{name}: required check {status}")
         elif status != "success":
@@ -104,19 +112,33 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
         uncertain = True
         gaps.append("unresolved review-thread inventory is unknown")
     elif unresolved > 0: blockers.append(f"{unresolved} unresolved review thread(s)")
-    if reviews.get("observed_at") and not _fresh(reviews["observed_at"], evaluated_at, max_age, f"{identity}.reviews.observed_at"):
+    if not reviews.get("observed_at"):
+        uncertain = True
+        gaps.append("review evidence timestamp is missing")
+    elif not _fresh(reviews["observed_at"], evaluated_at, max_age, f"{identity}.reviews.observed_at"):
         uncertain = True
         gaps.append("review evidence is stale")
-    if reviews.get("evidence_ref"): evidence.append(reviews["evidence_ref"])
+    if reviews.get("evidence_ref"):
+        evidence.append(reviews["evidence_ref"])
+    else:
+        uncertain = True
+        gaps.append("review evidence reference is missing")
     policy = pr.get("policy", {})
     if policy.get("status") == "unsatisfied": blockers.append("supplied branch-protection/ruleset policy is unsatisfied")
     elif policy.get("status") != "satisfied":
         uncertain = True
         gaps.append("branch-protection/ruleset evidence is unknown")
-    elif policy.get("observed_at") and not _fresh(policy["observed_at"], evaluated_at, max_age, f"{identity}.policy.observed_at"):
+    elif not policy.get("observed_at"):
+        uncertain = True
+        gaps.append("branch-protection/ruleset evidence timestamp is missing")
+    elif not _fresh(policy["observed_at"], evaluated_at, max_age, f"{identity}.policy.observed_at"):
         uncertain = True
         gaps.append("branch-protection/ruleset evidence is stale")
-    if policy.get("evidence_ref"): evidence.append(policy["evidence_ref"])
+    if policy.get("evidence_ref"):
+        evidence.append(policy["evidence_ref"])
+    else:
+        uncertain = True
+        gaps.append("branch-protection/ruleset evidence reference is missing")
     blockers.extend("dependency: " + item for item in pr.get("dependency_blockers", []))
     verdict = "blocked" if blockers else "indeterminate" if uncertain else "not_ready" if gaps else "ready_for_merge_review"
     return {"repository": repository, "number": number, "url": pr.get("url"), "base_sha": base_sha, "head_sha": head_sha,
