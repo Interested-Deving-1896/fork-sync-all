@@ -41,7 +41,7 @@ class GitReportingAdapterTests(unittest.TestCase):
 
     def test_existing_but_unreachable_commit_is_inconclusive(self):
         run(self.repo, "checkout", "--orphan", "unrelated")
-        run(self.repo, "rm", "-q", "tracked.txt")
+        (self.repo / "tracked.txt").unlink(missing_ok=True)
         (self.repo / "other.txt").write_text("other\n", encoding="utf-8")
         run(self.repo, "add", "other.txt")
         run(self.repo, "commit", "-qm", "unrelated root")
