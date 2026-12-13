@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/end-to-end-readiness.schema.json",
+  "title": "FSA Agnostic End-to-End Readiness Input",
+  "description": "Versioned captured evidence input for the offline, read-only Remaining Blockers To Genuine End-To-End Operation evaluator. This schema does not confer authority or operational status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "outcome", "stages", "evidence"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome_id", "title", "scope"],
+      "properties": {
+        "outcome_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "revision": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stage_id", "required", "evidence_refs", "owner", "authority", "resolution_criterion"],
+        "properties": {
+          "stage_id": {
+            "enum": ["specification", "implementation", "registration", "binding", "prerequisites", "authorization", "execution", "postconditions"]
+          },
+          "required": { "type": "boolean" },
+          "revision_required": { "type": "boolean", "default": false },
+          "expected_scope": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "max_age_seconds": { "type": "integer", "minimum": 0 },
+          "owner": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "authority": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "dependency": { "type": ["string", "null"], "maxLength": 500 },
+          "resolution_criterion": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "evidence_refs": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          "accepted_limitation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["accepted_by", "rationale", "acceptance_evidence_ref"],
+            "properties": {
+              "accepted_by": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "rationale": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "acceptance_evidence_ref": { "type": "string", "minLength": 1, "maxLength": 200 }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evidence_id", "status", "observed_at", "source_ref", "scope", "verifier"],
+        "properties": {
+          "evidence_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "kind": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "status": {
+            "enum": ["verified", "failed", "unverified", "skipped", "pending", "denied", "unavailable", "conflicting"]
+          },
+          "observed_at": { "type": "string", "format": "date-time" },
+          "expires_at": { "type": "string", "format": "date-time" },
+          "source_ref": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "scope": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "revision": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "verifier": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      }
+    }
+  }
+}
