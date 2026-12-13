@@ -1,0 +1,32 @@
+name: Agnostic Harness Engine Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_harness.py'
+      - 'scripts/agnostic_integration_harness.py'
+      - 'tests/test_agnostic_harness.py'
+      - 'tests/test_agnostic_integration_harness.py'
+      - '.github/workflows/agnostic-validation-harness.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_harness.py'
+      - 'scripts/agnostic_integration_harness.py'
+      - 'tests/test_agnostic_harness.py'
+      - 'tests/test_agnostic_integration_harness.py'
+      - '.github/workflows/agnostic-validation-harness.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  harness-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run harness engine contract tests
+        run: python3 -m unittest discover -s tests -p 'test_agnostic_harness.py' -v
+      - name: Run integration-harness contract tests
+        run: python3 -m unittest discover -s tests -p 'test_agnostic_integration_harness.py' -v
