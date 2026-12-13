@@ -20,7 +20,10 @@ class HarnessError(ValueError):
 def _confined_path(root: Path, value: str) -> Path:
     if not isinstance(value, str) or not value or Path(value).is_absolute():
         raise HarnessError("workspace and manifest paths must be non-empty relative paths")
-    candidate = (root / value).resolve()
+    lexical = root / value
+    if lexical.is_symlink():
+        raise HarnessError("symlink paths are not accepted")
+    candidate = lexical.resolve()
     base = root.resolve()
     if candidate != base and base not in candidate.parents:
         raise HarnessError("path escapes the declared root")
