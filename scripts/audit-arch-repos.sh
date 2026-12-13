@@ -22,7 +22,7 @@ echo "Started: $(date -u)"
 # Generate expected list via dry-run (no API calls)
 python3 "$SCRIPT_DIR/create-arch-repos.py" --dry-run \
   --arch amd64 arm64 armhf riscv64 s390x armel ppc64el mips64el loong64 i686 \
-  2>&1 | grep "\[dry-run\] gh repo create" \
+  2>&1 | grep "\[dry-run\] create ${USER}/" \
        | sed "s|.*${USER}/||" \
        | sort > "$EXPECTED"
 echo "Expected repos: $(wc -l < "$EXPECTED")"
@@ -31,7 +31,7 @@ echo "Expected repos: $(wc -l < "$EXPECTED")"
 > "$EXISTING"
 page=1
 while true; do
-  result=$(gh api "users/${USER}/repos?per_page=100&page=${page}" --jq '.[].name' 2>&1)
+  result=$(gh api --hostname github.com "orgs/${USER}/repos?per_page=100&page=${page}" --jq '.[].name' 2>&1)
   if [[ -z "$result" ]] || echo "$result" | grep -q '"message"'; then
     break
   fi
