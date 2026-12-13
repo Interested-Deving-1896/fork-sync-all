@@ -56,3 +56,10 @@ The proposed canonical manifest path in this PR is `config/domain-engine-manifes
 The provisional Appwrite candidate adds one pending engine and two pending read-only capabilities. Its implementation is proposed separately in draft PR #1370; the registry candidate does not claim that code is present on this branch or on `main`. The shared Validate Config binding is validation-only, and the operational Appwrite lifecycle binding is explicitly missing. Appwrite Reviews remains outside the registry because #1391 has not established a documented external request/result interface or stable machine-readable result contract.
 
 The `pending` lifecycle is reserved for candidates awaiting implementation, binding, and evidence review; the one `partial` capability record describes only the evidenced partial contract. The canonical path becomes authoritative only when this contract is accepted into `main`; the full inventory and ownership audit remain pending under #1168.
+
+
+## Provisional Agnostic Registry Manager candidate
+
+Draft PR #1544 proposes `agnostic-registry-manager` and the reusable `registry.instance-management` capability as pending, read-only candidates for #1543. The initial scope is registry declaration/configuration validation, inventory and lifecycle/status auditing, and deterministic administrative planning. It adds no implementation entrypoint, workflow binding, provider writer, credential handling or canonical registry authority.
+
+ARME is distinct from ARIE (#1533): ARME manages governed registry-instance metadata and lifecycle proposals; ARIE reads explicitly declared registries and performs cross-registry normalization, compatibility analysis and reconciliation planning. #1168 remains the sole canonical FSA engine/capability registry authority. This candidate is provisional until #1168 accepts the canonical schema/path and ownership model; no operational status or live administrative action is claimed.
