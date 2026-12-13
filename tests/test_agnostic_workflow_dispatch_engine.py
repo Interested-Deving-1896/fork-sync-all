@@ -119,7 +119,7 @@ def test_gitlab_transport_serializes_the_planned_body():
 
 @pytest.mark.parametrize("platform", ["github", "gitea", "forgejo", "codeberg"])
 def test_hostile_scalar_values_remain_data_in_provider_plan(platform):
-    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\\nsecond-line"
+    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\nsecond-line"
     plan = ENGINE.normalize_request(
         platform, "owner/repo", "build.yml", "feature/test",
         {"payload": hostile, "enabled": True, "attempt": 2},
@@ -133,7 +133,7 @@ def test_hostile_scalar_values_remain_data_in_provider_plan(platform):
 
 
 def test_gitlab_hostile_values_are_serialized_as_pipeline_variables():
-    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\\nsecond-line"
+    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\nsecond-line"
     plan = ENGINE.normalize_request(
         "gitlab", "group/subgroup/project", "build", "main",
         {"PAYLOAD": hostile},
