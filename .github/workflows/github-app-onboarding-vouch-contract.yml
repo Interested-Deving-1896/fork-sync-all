@@ -25,7 +25,7 @@ jobs:
           python3 -m json.tool config/github-app-onboarding-vouch-bridge.json >/dev/null
           python3 -m json.tool config/github-app-profile-fsa-candidate.json >/dev/null
       - name: Run bridge tests
-        run: python3 -m unittest tests.test_github_app_onboarding_vouch_bridge -v
+        run: python3 -m unittest discover -s tests -p 'test_github_app_onboarding_vouch_bridge.py' -v
       - name: Verify workflow consumers and safety boundary
         run: |
           python3 - <<'PY'
