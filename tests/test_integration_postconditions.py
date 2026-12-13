@@ -125,3 +125,44 @@ def test_unsupported_provider_state_is_preserved():
     data = record()
     data["observations"][0]["collection_status"] = "unsupported"
     assert ip.evaluate(data, now=NOW)["outcome"] == "unsupported"
+
+
+def test_not_applicable_requires_versioned_owned_rule():
+    data = record()
+    data["required_postconditions"][0]["applicability"] = {
+        "status": "not_applicable",
+        "rule_id": "rule:optional-binding",
+        "rule_version": "1.0",
+        "owner": "integration-contract-owner",
+        "rationale": "This provider has no workflow binding concept for this target class.",
+    }
+    data["observations"] = []
+    assert ip.evaluate(data, now=NOW)["outcome"] == "not_applicable"
+
+
+def test_not_applicable_without_complete_rule_is_unverifiable():
+    data = record()
+    data["required_postconditions"][0]["applicability"] = {
+        "status": "not_applicable",
+        "rule_id": "rule:optional-binding",
+    }
+    assert ip.evaluate(data, now=NOW)["outcome"] == "unverifiable"
+
+
+def test_verified_and_not_applicable_requirements_aggregate_to_verified():
+    data = record()
+    data["required_postconditions"].append({
+        "id": "provider-specific-optional-check",
+        "expected_state": "present",
+        "applicability": {
+            "status": "not_applicable",
+            "rule_id": "rule:provider-optional",
+            "rule_version": "2.1",
+            "owner": "provider-adapter-owner",
+            "rationale": "The provider does not expose this capability.",
+        },
+    })
+    result = ip.evaluate(data, now=NOW)
+    assert result["outcome"] == "verified"
+    assert result["verified_count"] == 1
+    assert result["required_count"] == 2
