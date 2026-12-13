@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "bridge_id": "fsa.ai-agent.vouch",
+  "bridge_version": "1.0.0",
+  "status": "candidate",
+  "purpose": "Attach attributable AI-agent execution context to existing Vouch review flows without granting trust or authority.",
+  "consumers": {
+    "agent_opencode": ".github/workflows/opencode.yml",
+    "agent_budget_governor": ".github/workflows/agent-budget-governor.yml",
+    "agent_cost_recording": ".github/workflows/track-agent-costs.yml",
+    "human_vouch_onboarding": ".github/workflows/vouch-onboard.yml",
+    "human_vouch_management": ".github/workflows/vouch-manage.yml",
+    "contributor_vouch_gate": ".github/workflows/vouch-check-pr.yml"
+  },
+  "evidence_contract": {
+    "records_agent_id": true,
+    "records_human_sponsor": true,
+    "records_repository": true,
+    "records_workflow_and_run": true,
+    "authenticates_agent_identity": false,
+    "verifies_agent_attestation": false,
+    "verifies_human_sponsor": false,
+    "treats_agent_output_as_human_vouch": false,
+    "assigns_trust_tier": false,
+    "grants_authority": false
+  },
+  "policy": {
+    "agent_identity_is_distinct_from_human_identity": true,
+    "agent_recommendation_is_advisory": true,
+    "human_vouch_remains_independent": true,
+    "#1011_is_sole_authorization_authority": true,
+    "fail_closed_on_missing_or_malformed_context": true
+  },
+  "execution": {
+    "observe": true,
+    "mutate_registry": false,
+    "change_trust": false,
+    "mint_tokens": false,
+    "dispatch": false,
+    "authorize_operations": false
+  }
+}
