@@ -5,6 +5,8 @@ name: Merge Ready PRs
 
 on:
   workflow_dispatch:
+    # TEMPORARY FAIL-CLOSED CONTAINMENT: provider-writing automation disabled pending #1011 gate audit.
+    if: false
     inputs:
       dry_run:
         description: 'Report which PRs would be merged — do not merge'
@@ -20,8 +22,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 
 jobs:
   merge:
