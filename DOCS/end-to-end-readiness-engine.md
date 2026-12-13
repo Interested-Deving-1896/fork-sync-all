@@ -46,6 +46,10 @@ The report includes source revisions, collection coverage, limitations, per-dime
 
 No percentage is used; the weakest mandatory prerequisite remains visible. A readiness label is an assessment result, not an authorization grant or an assertion that this evaluator itself has performed execution.
 
+## Example assessment
+
+A revision-pinned, read-only example for the current workflow-dispatch exposure workstream is provided at `examples/end-to-end-readiness/workflow-dispatch-exposure.json`. It deliberately reports known registry, workflow-binding and final-writer blockers, preserves the PR-event test evidence as a narrower completed dimension, and marks uninspected provider/operational sources as incomplete. It is an illustrative snapshot, not live provider telemetry.
+
 ## Usage
 
     python scripts/end_to_end_readiness.py --input assessment.json
