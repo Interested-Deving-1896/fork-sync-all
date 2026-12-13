@@ -140,7 +140,7 @@ def test_bootstrap_org_verifies_fork_format_and_has_no_manual_create_fallback() 
 
 def test_architecture_repo_audit_tracks_new_dry_run_output_and_org_api() -> None:
     script = (ROOT / "scripts/audit-arch-repos.sh").read_text()
-    assert 'grep "\\[dry-run\\] create ${USER}/"' in script
+    assert 'grep "\\[dry-run\\] gh repo create ${USER}/"' in script
     assert '"orgs/${USER}/repos?per_page=100&page=${page}"' in script
     assert 'gh api --hostname github.com' in script
 
