@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/integration-postconditions.schema.json",
+  "title": "FSA Integration Postconditions Evidence Envelope",
+  "description": "Offline-evaluable, revision-pinned integration postconditions. This contract grants no execution or authorization capability.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plan", "required_postconditions", "observations"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "instance", "target_id", "operation_id", "plan_digest", "component_revisions"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "instance": {"type": "string", "minLength": 1},
+        "target_id": {"type": "string", "minLength": 1},
+        "operation_id": {"type": "string", "minLength": 1},
+        "plan_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+        "component_revisions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}}
+      }
+    },
+    "required_postconditions": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "expected_state"],
+        "properties": {"id": {"type": "string", "minLength": 1}, "expected_state": {"type": "string", "minLength": 1}}
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["postcondition_id", "provider", "instance", "target_id", "operation_id", "plan_digest", "component_revisions", "observed_state", "observed_at", "coverage_complete", "pagination_complete", "collector_id", "collector_version", "collector_read_only", "collector_independent", "evidence_id", "evidence_digest"],
+        "properties": {
+          "postcondition_id": {"type": "string", "minLength": 1},
+          "provider": {"type": "string", "minLength": 1},
+          "instance": {"type": "string", "minLength": 1},
+          "target_id": {"type": "string", "minLength": 1},
+          "operation_id": {"type": "string", "minLength": 1},
+          "plan_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "component_revisions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}},
+          "observed_state": {"type": "string", "minLength": 1},
+          "observed_at": {"type": "string", "format": "date-time"},
+          "coverage_complete": {"type": "boolean"},
+          "pagination_complete": {"type": "boolean"},
+          "collector_id": {"type": "string", "minLength": 1},
+          "collector_version": {"type": "string", "minLength": 1},
+          "collector_read_only": {"const": true},
+          "collector_independent": {"const": true},
+          "evidence_id": {"type": "string", "minLength": 1},
+          "evidence_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "collection_status": {"enum": ["inaccessible", "unsupported"]}
+        }
+      }
+    }
+  }
+}
