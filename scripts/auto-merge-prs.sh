@@ -7,7 +7,7 @@
 # Any future merge must use a separately scoped, explicitly authorized path.
 #
 set -euo pipefail
-printf '%s\\n' \
+printf '%s\n' \
   '[auto-merge-prs] disabled: no PRs were inspected, queued, updated, or merged.' \
   '[auto-merge-prs] no provider API requests were made.'
 exit 0
