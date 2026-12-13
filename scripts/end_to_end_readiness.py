@@ -243,10 +243,10 @@ def assess(data: dict[str, Any]) -> dict[str, Any]:
     states = {item["state"] for item in mandatory}
     if not mandatory:
         readiness = "not_assessed"
-    elif not coverage["complete"] or coverage["uninspected_sources"]:
-        readiness = "evidence_incomplete"
     elif states & {"blocked", "failed", "unsupported"}:
         readiness = "blocked"
+    elif not coverage["complete"] or coverage["uninspected_sources"]:
+        readiness = "evidence_incomplete"
     elif states & {"unknown", "stale", "inaccessible"}:
         readiness = "evidence_incomplete"
     elif states & {"missing", "partial"}:
