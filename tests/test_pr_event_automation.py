@@ -9,7 +9,7 @@ SPEC.loader.exec_module(ENGINE)
 
 def payload(action="opened",number=12):
     return {"action":action,"repository":{"full_name":"Owner/Repo"},
-        "pull_request":{"number":number},"sender":{"login":"contributor"},
+        "pull_request":{"number":number,"user":{"login":"author"},"base":{"repo":{"full_name":"Owner/Repo"},"ref":"main","sha":"base-sha"},"head":{"repo":{"full_name":"Owner/Repo"},"ref":"feature","sha":"head-sha"}},"sender":{"login":"contributor"},
         "created_at":"2026-12-13T12:00:00Z"}
 
 def test_normalization_is_read_only_and_binds_delivery_identity():
@@ -77,3 +77,16 @@ def test_summary_is_read_only_and_deterministic():
     assert result["execution_authorized"] is False
     assert result["dispatch_performed"] is False
     assert result["provider_write_performed"] is False
+
+
+def test_normalization_preserves_exact_base_and_head_revisions():
+    event=ENGINE.normalize_event("pull_request","delivery-revisions",payload())
+    assert event["base_repository"]=="Owner/Repo" and event["base_ref"]=="main" and event["base_sha"]=="base-sha"
+    assert event["head_repository"]=="Owner/Repo" and event["head_ref"]=="feature" and event["head_sha"]=="head-sha"
+    assert event["pull_request_author"]=="author" and event["revision_binding"]=="complete"
+
+def test_missing_revision_binding_is_deferred():
+    body=payload(); body["pull_request"].pop("head")
+    event=ENGINE.normalize_event("pull_request","delivery-missing-head",body)
+    assert event["revision_binding"]=="incomplete" and event["handling"]=="defer"
+    assert event["head_sha"] is None and event["execution_authorized"] is False
