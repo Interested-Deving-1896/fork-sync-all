@@ -85,7 +85,9 @@ class EndToEndReadinessTests(unittest.TestCase):
         properties = schema["properties"]
         self.assertEqual(properties["engine"]["properties"]["lifecycle"]["const"], "pending")
         self.assertEqual(properties["assessment"]["properties"]["end_to_end_ready"]["const"], False)
-        self.assertIn("accepted-limitation", properties["assessment"]["properties"]["findings"]["items"]["properties"]["classification"]["enum"])
+        finding_schema = properties["assessment"]["properties"]["findings"]["items"]["properties"]
+        self.assertIn("accepted-limitation", finding_schema["classification"]["enum"])
+        self.assertIn("evidence_freshness", finding_schema)
 
     def test_assessment_output_matches_report_envelope(self) -> None:
         report = MODULE.assess(valid_document(), AS_OF)
@@ -93,6 +95,18 @@ class EndToEndReadinessTests(unittest.TestCase):
         self.assertEqual(report["engine"]["execution_mode"], "offline-read-only")
         self.assertEqual(report["assessment"]["outcome_status"], "evidence-complete-untrusted")
         self.assertFalse(report["assessment"]["end_to_end_ready"])
+
+    def test_findings_retain_evidence_revision_and_freshness_metadata(self) -> None:
+        report = MODULE.assess(valid_document(), AS_OF)
+        finding = next(
+            item for item in report["assessment"]["findings"]
+            if item["stage_id"] == "implementation"
+        )
+        freshness = finding["evidence_freshness"][0]
+        self.assertEqual(freshness["evidence_id"], "evidence-implementation")
+        self.assertEqual(freshness["revision"], REVISION)
+        self.assertEqual(freshness["observed_at"], "2026-12-13T17:00:00Z")
+        self.assertEqual(freshness["scope"], SCOPE)
 
     def test_engine_lifecycle_stays_pending_without_canonical_authorities(self) -> None:
         report = MODULE.assess(valid_document(), AS_OF)
