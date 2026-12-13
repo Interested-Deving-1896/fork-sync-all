@@ -391,11 +391,47 @@ pa_push_url() {
   pa_clone_url "$org" "$repo"
 }
 
+# ── Git object-format capability ──────────────────────────────────────────────
+# Only GitHub.com currently has an enabled, verified native object-format
+# creation and read-back contract. Enterprise and other providers fail closed.
+pa_git_object_format_supported() {
+  [[ "$PA_PLATFORM" == "github" && "$PA_HOST" == "https://github.com" ]]
+}
+
+pa_repo_object_format() {
+  local org="$1" repo="$2"
+  pa_git_object_format_supported || {
+    _pa_warn "No verified Git object-format read-back contract for ${PA_PLATFORM} at ${PA_HOST}"
+    return 1
+  }
+  pa_project_object_format "$org" "$repo"
+}
+
+pa_local_git_object_format() {
+  local repo_dir="$1" format
+  format=$(git -C "$repo_dir" rev-parse --show-object-format=storage 2>/dev/null) || return 1
+  case "$format" in
+    sha1|sha256) printf '%s\n' "$format" ;;
+    *) _pa_warn "Unknown or unsupported local Git object format"; return 1 ;;
+  esac
+}
+
 # ── pa_create_repo ────────────────────────────────────────────────────────────
 pa_create_repo() {
-  local org="$1" repo="$2" description="${3:-Mirrored repository}" object_format="${4:-}"
+  local org="$1" repo="$2" description="${3:-Mirrored repository}"
+  local object_format="${4:-}"
 
-  # Only a confirmed 404 permits creation; unknown is never absence.
+  if [[ -n "$object_format" ]]; then
+    case "$object_format" in
+      sha1|sha256) ;;
+      *) _pa_warn "Invalid Git object format: ${object_format}"; return 2 ;;
+    esac
+  elif [[ "$PA_PLATFORM" == "github" && "$PA_HOST" == "https://github.com" ]]; then
+    object_format="sha256"
+  fi
+
+  # No-op only on a confirmed existing repository; unknown API outcomes
+  # must never be interpreted as absence and followed by a create attempt.
   local exists_rc=0
   pa_repo_exists "$org" "$repo" || exists_rc=$?
   case "$exists_rc" in
@@ -404,62 +440,45 @@ pa_create_repo() {
       return 0
       ;;
     1) ;;
-    *) _pa_warn "Cannot verify whether ${org}/${repo} exists; refusing create"; return 1 ;;
+    *)
+      _pa_warn "Cannot determine whether ${org}/${repo} exists; refusing create"
+      return 1
+      ;;
   esac
 
-  _pa_info "  Creating ${org}/${repo} on ${PA_PLATFORM}"
+  if [[ -n "$object_format" ]]; then
+    pa_git_object_format_supported || {
+      _pa_warn "Cannot create ${PA_PLATFORM} repository with a verified Git object format"
+      return 1
+    }
+  else
+    _pa_warn "No verified Git object-format creation contract for ${PA_PLATFORM} at ${PA_HOST}"
+    return 1
+  fi
 
+  _pa_info "  Creating ${org}/${repo} on ${PA_PLATFORM}"
   local payload http_code
   case "$PA_PLATFORM" in
     github)
-      if [[ -n "$object_format" && "$object_format" != "sha1" && "$object_format" != "sha256" ]]; then
-        _pa_warn "Refusing repository creation with unknown Git object format: ${object_format}"
-        return 1
-      fi
-      payload=$(python3 -c "import json; d={'name':'${repo}','description':'${description}','private':False,'auto_init':False}; d.update({'hash_algorithm':'${object_format}'} if '${object_format}' else {}); print(json.dumps(d))")
+      payload=$(python3 -c 'import json,sys; print(json.dumps({"name":sys.argv[1],"description":sys.argv[2],"private":False,"auto_init":False,"hash_algorithm":sys.argv[3]}))' "$repo" "$description" "$object_format")
       http_code=$(curl -sf -o /dev/null -w "%{http_code}" \
-        -X POST \
-        -H "$PA_AUTH_HEADER" \
-        -H "Accept: application/vnd.github+json" \
-        -H "Content-Type: application/json" \
-        -d "$payload" \
+        -X POST -H "$PA_AUTH_HEADER" -H "Accept: application/vnd.github+json" \
+        -H "Content-Type: application/json" -d "$payload" \
         "${PA_API}/orgs/${org}/repos" 2>/dev/null || echo "0")
       ;;
-    gitlab)
-      local encoded_org
-      encoded_org=$(python3 -c "import urllib.parse; print(urllib.parse.quote('${org}',safe=''))")
-      local ns_id
-      ns_id=$(pa_api_get "${PA_API}/groups/${encoded_org}" 2>/dev/null | \
-        python3 -c "import sys,json; print(json.load(sys.stdin).get('id',''))" 2>/dev/null || echo "")
-      [[ -z "$ns_id" ]] && { _pa_warn "Could not resolve GitLab namespace ID for ${org}"; return 1; }
-      payload=$(python3 -c "import json; print(json.dumps({'name':'${repo}','path':'${repo}','namespace_id':${ns_id},'visibility':'public','description':'${description}','initialize_with_readme':False}))")
-      http_code=$(curl -sf -o /dev/null -w "%{http_code}" \
-        -X POST \
-        -H "$PA_AUTH_HEADER" \
-        -H "Content-Type: application/json" \
-        -d "$payload" \
-        "${PA_API}/projects" 2>/dev/null || echo "0")
-      ;;
-    gitea|forgejo|codeberg)
-      payload=$(python3 -c "import json; print(json.dumps({'name':'${repo}','description':'${description}','private':False,'auto_init':False}))")
-      http_code=$(curl -sf -o /dev/null -w "%{http_code}" \
-        -X POST \
-        -H "$PA_AUTH_HEADER" \
-        -H "Content-Type: application/json" \
-        -d "$payload" \
-        "${PA_API}/orgs/${org}/repos" 2>/dev/null || echo "0")
+    *)
+      _pa_warn "No verified Git object-format creation contract for ${PA_PLATFORM} at ${PA_HOST}"
+      return 1
       ;;
   esac
 
   if [[ "$http_code" =~ ^2 ]]; then
     _pa_info "  Created ${org}/${repo}"
     return 0
-  else
-    _pa_warn "  Failed to create ${org}/${repo} (HTTP ${http_code})"
-    return 1
   fi
+  _pa_warn "  Failed to create ${org}/${repo} (HTTP ${http_code})"
+  return 1
 }
-
 # ── pa_rate_limit_remaining ───────────────────────────────────────────────────
 pa_rate_limit_remaining() {
   local remaining="unknown"
