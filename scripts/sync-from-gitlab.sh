@@ -173,6 +173,30 @@ sync_repo() {
     return 1
   }
 
+  # The GitLab source has no verified provider read-back contract, so
+  # inspect the actual cloned storage format and verify GitHub before pushing.
+  local source_format target_format
+  source_format=$(pa_local_git_object_format "$work_dir") || {
+    warn "  Cannot determine GitLab source object format; refusing push"
+    rm -rf "$work_dir"
+    return 1
+  }
+  pa_git_object_format_supported || {
+    warn "  GitHub destination object-format contract is unavailable; refusing push"
+    rm -rf "$work_dir"
+    return 1
+  }
+  target_format=$(pa_repo_object_format "$GITHUB_OWNER" "$gh_name") || {
+    warn "  Cannot verify GitHub destination object format; refusing push"
+    rm -rf "$work_dir"
+    return 1
+  }
+  if [[ "$target_format" != "$source_format" ]]; then
+    warn "  Git object-format mismatch: source=${source_format}, destination=${target_format}; refusing push"
+    rm -rf "$work_dir"
+    return 1
+  fi
+
   cd "$work_dir" || exit 1
 
   local push_ok=true
