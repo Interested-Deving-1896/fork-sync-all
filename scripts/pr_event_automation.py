@@ -51,10 +51,24 @@ def normalize_event(event_type: str, delivery_id: str, payload: Mapping[str, Any
     number = pull_request.get("number")
     if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
         raise EventEnvelopeError("payload.pull_request.number must be a positive integer")
+    base = pull_request.get("base")
+    head = pull_request.get("head")
+    base = base if isinstance(base, Mapping) else {}
+    head = head if isinstance(head, Mapping) else {}
+    base_repo = base.get("repo")
+    head_repo = head.get("repo")
+    base_repo_name = base_repo.get("full_name") if isinstance(base_repo, Mapping) else None
+    head_repo_name = head_repo.get("full_name") if isinstance(head_repo, Mapping) else None
+    base_ref, base_sha = base.get("ref"), base.get("sha")
+    head_ref, head_sha = head.get("ref"), head.get("sha")
+    revision_fields = (base_repo_name, head_repo_name, base_ref, base_sha, head_ref, head_sha)
+    revision_binding = "complete" if all(isinstance(v, str) and v.strip() for v in revision_fields) else "incomplete"
     action = _required_text(payload.get("action"), "payload.action")
     action_supported = action in SUPPORTED_ACTIONS[event_type]
     sender = payload.get("sender")
     actor = sender.get("login") if isinstance(sender, Mapping) else None
+    author = pull_request.get("user")
+    author_login = author.get("login") if isinstance(author, Mapping) else None
     created_at = payload.get("created_at")
     if created_at is None and event_type == "pull_request_review":
         review = payload.get("review")
@@ -68,9 +82,18 @@ def normalize_event(event_type: str, delivery_id: str, payload: Mapping[str, Any
         "schema_version": SCHEMA_VERSION, "provider": PROVIDER, "event_type": event_type,
         "delivery_id": delivery_id, "event_id": event_id, "repository": repository_name,
         "pull_request_number": number, "action": action,
-        "actor": actor if isinstance(actor, str) else None, "event_created_at": created_at,
+        "actor": actor if isinstance(actor, str) else None,
+        "pull_request_author": author_login if isinstance(author_login, str) else None,
+        "base_repository": base_repo_name if isinstance(base_repo_name, str) else None,
+        "base_ref": base_ref if isinstance(base_ref, str) else None,
+        "base_sha": base_sha if isinstance(base_sha, str) else None,
+        "head_repository": head_repo_name if isinstance(head_repo_name, str) else None,
+        "head_ref": head_ref if isinstance(head_ref, str) else None,
+        "head_sha": head_sha if isinstance(head_sha, str) else None,
+        "revision_binding": revision_binding,
+        "event_created_at": created_at,
         "classification": "recognized" if action_supported else "unsupported_action",
-        "handling": "record_only" if action_supported else "defer",
+        "handling": "record_only" if action_supported and revision_binding == "complete" else "defer",
         "deduplication": "not_checked", "ordering": "not_established",
         "execution_authorized": False, "dispatch_performed": False,
         "provider_write_performed": False,
