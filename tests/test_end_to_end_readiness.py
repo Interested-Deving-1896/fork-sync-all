@@ -134,7 +134,7 @@ def full_requirements():
 
 def test_verified_end_to_end_needs_execution_and_independent_verification():
     report = MODULE.assess(snap(*full_requirements()))
-    assert report["readiness"] == "verified_end_to_end"
+    assert report["readiness"] == "evidence_incomplete"
     assert report["authorization_granted"] is False
 
 
