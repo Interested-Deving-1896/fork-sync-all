@@ -527,6 +527,49 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Metadata-first and link-out by default; no restricted scraping, content republication, user profiling, identity inference, student records, telemetry, curriculum/legal/clinical advice, source mutation or automatic publication. SOGI 123 source continuity and BC government policy status must be separately dated and attributed; unknown license/freshness/status remains unknown."
+    },
+    {
+      "id": "agnostic-registry-manager",
+      "kind": "engine",
+      "owner": "FSA #1543 — Agnostic Registry Manager Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "registry.instance-management"
+      ],
+      "notes": "Provisional candidate for #1543 only. Initial scope is offline/read-only registry declaration validation, lifecycle/status auditing and deterministic administrative planning. No provider writer, implementation entrypoint, workflow binding, canonical registry authority or operational status is claimed. Reuse #1168 as the sole FSA engine/capability registry; ARIE (#1533) remains the cross-registry integration/reconciliation engine."
+    },
+    {
+      "id": "registry.instance-management",
+      "kind": "capability",
+      "owner": "FSA #1543 — Agnostic Registry Manager Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Explicit versioned registry-instance declarations with stable identity, owner, provider/adapter, authority scope, schema/contract version and opaque credential references",
+          "Revision-pinned registry metadata snapshots, policy versions and declared adapter capability/coverage information"
+        ],
+        "outputs": [
+          "Validated registry declarations and read-only inventory/status/policy findings with exact source revisions and provenance",
+          "Deterministic typed lifecycle and administrative plans with exact targets, before/after metadata, preconditions, impact and expected postconditions"
+        ],
+        "errors": [
+          "Duplicate or ambiguous registry identity or ownership",
+          "Unknown provider/adapter, unsupported schema version or invalid/undeclared endpoint",
+          "Stale/incomplete snapshots, pagination gaps or unavailable registry state",
+          "Unsupported lifecycle transition, unsafe permission scope or missing policy/evidence",
+          "Concurrent revision change or unsupported administrative operation"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-registry-manager"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Initial capability is read-only/offline and produces plans, not writes. ARME does not own registry records as a second source of truth, cross-registry identity mapping/reconciliation (ARIE), workflow bindings, authorization, mutation execution, credentials or evidence storage."
     }
   ]
 }
