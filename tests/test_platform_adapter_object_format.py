@@ -243,11 +243,11 @@ def test_template_create_mode_uses_tri_state_lookup_and_sha256_readback() -> Non
 def test_import_repo_uses_tri_state_existence_for_primary_and_mirror_targets() -> None:
     script = (ROOT / "scripts/import-repo.sh").read_text()
     assert 'gh_repo_exists "${GITHUB_OWNER}/${target_name}"' in script
-    assert 'if (( existing_rc == 0 )); then' in script
+    assert 'case "$local_exists_rc" in' in script
     assert 'error "Target existence is unknown' in script
     assert 'gh_repo_exists "${org}/${target_name}"' in script
-    assert 'elif (( org_exists_rc == 1 )); then' in script
-    assert "refusing create/mirror push" in script
+    assert 'case "$org_exists_rc" in' in script
+    assert "refusing mirror create/push" in script
 
 
 def test_mirror_orgs_confirms_graphql_absence_with_rest_404_before_create() -> None:
