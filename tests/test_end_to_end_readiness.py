@@ -77,3 +77,15 @@ def test_markdown_is_deterministic_and_non_authorizing():
     r=MODULE.assess(snap(req("i","implementation",state="missing",evidence=[])))
     assert MODULE.render_markdown(r)==MODULE.render_markdown(r)
     assert "no authorization was granted" in MODULE.render_markdown(r)
+
+def test_evidence_from_unpinned_revision_cannot_close_requirement():
+    r=MODULE.assess(snap(req("i","implementation",evidence=[ev(source_revision="other-revision")])))
+    assert r["requirements"][0]["state"]=="unknown"
+
+def test_dependency_blockers_propagate_through_multiple_levels():
+    r=MODULE.assess(snap(
+        req("a-root","implementation",state="missing",evidence=[]),
+        req("b-middle","integration",dependencies=["a-root"]),
+        req("c-leaf","workflow_bindings",dependencies=["b-middle"]),
+    ))
+    assert next(x for x in r["requirements"] if x["id"]=="c-leaf")["state"]=="blocked"
