@@ -5,8 +5,6 @@ name: Merge Ready PRs
 
 on:
   workflow_dispatch:
-    # TEMPORARY FAIL-CLOSED CONTAINMENT: provider-writing automation disabled pending #1011 gate audit.
-    if: false
     inputs:
       dry_run:
         description: 'Report which PRs would be merged — do not merge'
@@ -27,6 +25,8 @@ permissions:
 
 jobs:
   merge:
+    # Fail closed: merge automation remains disabled under #1011.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
