@@ -195,32 +195,48 @@ target_pushed_since() {
 # Uses pre-fetched metadata for the existence check — only calls REST to create.
 ensure_gh_repo() {
   local target_name="$1" source_format="$2"
-  local exists="${_REPO_EXISTS[$target_name]:-false}"
+  local cached_exists="${_REPO_EXISTS[$target_name]:-unknown}" exists_rc=0
   [[ "$source_format" == "sha1" || "$source_format" == "sha256" ]] || {
     warn "  Unknown source object format — refusing target creation or push"
     return 1
   }
 
-  if [[ "$exists" == "true" ]]; then
-    local target_format
-    target_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || {
-      warn "  Cannot verify target object format — refusing push"
-      return 1
-    }
-    [[ "$target_format" == "$source_format" ]] || {
-      warn "  Object-format mismatch: source=$source_format target=$target_format — refusing push"
-      return 1
-    }
-    return 0
+  # A positive complete GraphQL observation proves presence. A null, missing,
+  # or failed prefetch is not proof of absence: confirm it through the REST
+  # endpoint, where only an authoritative 404 permits repository creation.
+  if [[ "$cached_exists" == "true" ]]; then
+    exists_rc=0
+  else
+    gh_repo_exists "${GITHUB_OWNER}/${target_name}" || exists_rc=$?
   fi
+
+  case "$exists_rc" in
+    0)
+      local target_format
+      target_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || {
+        warn "  Cannot verify target object format — refusing push"
+        return 1
+      }
+      [[ "$target_format" == "$source_format" ]] || {
+        warn "  Object-format mismatch: source=$source_format target=$target_format — refusing push"
+        return 1
+      }
+      _REPO_EXISTS["$target_name"]="true"
+      return 0
+      ;;
+    1)
+      ;;
+    *)
+      warn "  Target existence is unknown (lookup status=$exists_rc) — refusing create or push"
+      return 1
+      ;;
+  esac
 
   if [[ "$DRY_RUN" == "true" ]]; then
     info "  [DRY_RUN] would create ${GITHUB_OWNER}/${target_name} with Git object format ${source_format}"
     return 0
   fi
   info "  Creating ${GITHUB_OWNER}/${target_name}..."
-  # Resolve outside the command substitution below so the cached login remains
-  # available to subsequent repository creations in this process.
   gh_resolve_authenticated_login || {
     warn "  Failed to resolve the authenticated GitHub account"
     return 1
@@ -235,8 +251,6 @@ ensure_gh_repo() {
     warn "  Failed to create ${GITHUB_OWNER}/${target_name}: ${create_message}"
     return 1
   fi
-  # Mark as existing so subsequent calls in this run don't re-create
-  _REPO_EXISTS["$target_name"]="true"
   local created_format
   created_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${target_name}") || {
     warn "  Created repository but could not verify its object format — refusing push"
@@ -246,6 +260,7 @@ ensure_gh_repo() {
     warn "  Created repository format mismatch: source=$source_format target=$created_format — refusing push"
     return 1
   }
+  _REPO_EXISTS["$target_name"]="true"
   info "  Created ${GITHUB_OWNER}/${target_name} (Git object format: ${created_format})."
 }
 
