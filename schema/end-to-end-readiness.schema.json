@@ -50,8 +50,7 @@
             "properties": {
               "accepted_by": { "type": "string", "minLength": 1, "maxLength": 200 },
               "rationale": { "type": "string", "minLength": 1, "maxLength": 1000 },
-              "acceptance_evidence_ref": { "type": "string", "minLength": 1, "maxLength": 200 },
-              "expires_at": { "type": "string", "format": "date-time" }
+              "acceptance_evidence_ref": { "type": "string", "minLength": 1, "maxLength": 200 }
             }
           }
         }
