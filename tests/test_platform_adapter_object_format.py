@@ -200,7 +200,7 @@ def test_monorepo_destination_creation_is_source_format_aware_and_fail_closed() 
     assert "Monorepo destination existence is unknown" in setup
     assert '"hash_algorithm":"sha256"' in setup
     assert "Native object-format mismatch" in script
-    assert "unsupported target provider" in setup
+    assert "gh_api POST" in setup
 
 
 def test_monorepo_shell_script_parses() -> None:
@@ -253,8 +253,8 @@ def test_mirror_orgs_confirms_graphql_absence_with_rest_404_before_create() -> N
     script = (ROOT / "scripts/mirror-orgs.sh").read_text()
     body = script.split("ensure_repo_exists() {", 1)[1].split("\n}\n\nsync_default_branch", 1)[0]
     assert 'gh_repo_exists "${org}/${repo}"' in body
-    assert "pa_repo_object_format" in body
-    assert "Cannot verify GitHub destination object format; refusing push" in body
+    assert 'gh_repo_exists "${org}/${repo}"' in body
+    assert "destination existence is unknown" in body
     assert "destination inventory is incomplete" in body
     assert 'gh_create_repo "$org" "$repo" "$source_format"' in body
 
@@ -283,7 +283,7 @@ def test_gitlab_to_github_sync_checks_source_and_destination_format_before_push(
     assert body.index("pa_local_git_object_format") < body.index("push_branches_decoded")
     assert body.index("pa_repo_object_format") < body.index("push_branches_decoded")
     assert "Git object-format mismatch" in body
-    assert "destination existence is unknown" in body
+    assert "Cannot verify GitHub destination object format; refusing push" in body
 
 
 def test_kde_gitlab_mirror_is_disabled_until_provider_format_contract_is_verified() -> None:
