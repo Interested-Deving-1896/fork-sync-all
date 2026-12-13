@@ -31,3 +31,10 @@ def test_live_view_security_gates_are_required():
     contract, targets, fixtures = docs()
     contract["consumers"]["capture"]["live_view_requires"].remove("explicit_consent")
     assert any("missing security gates" in e for e in MODULE.validate(contract, targets, fixtures))
+
+
+def test_sogi123_is_declared_as_offline_metadata_validation():
+    contract, targets, fixtures = docs()
+    action = next(a for a in contract["actions"] if a["id"] == "sogi123-resource-catalog")
+    assert action["method"] == "metadata-validation"
+    assert action["writes_repository"] is False
