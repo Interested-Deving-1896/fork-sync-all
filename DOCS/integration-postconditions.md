@@ -31,7 +31,7 @@ The evaluator in scripts/integration_postconditions.py is offline and determinis
 - stale: evidence exceeds the configured freshness window.
 - inaccessible / unsupported: the collector explicitly reports that limitation.
 - unverifiable: required evidence, provenance, timestamp, collector declarations, or structure is missing/invalid.
-- not_applicable: reserved in the shared vocabulary; this initial evaluator does not infer applicability or emit it. A future owner-approved applicability rule must be versioned, owned, and justified before this can be accepted.
+- not_applicable: emitted only when the requirement carries a versioned applicability rule with a non-empty rule ID, rule version, owner, and rationale. The evaluator does not infer applicability.
 
 No missing, skipped, partial, stale, mismatched, contradictory, or unauthenticated evidence can yield verified. A digest is an integrity reference, not proof of origin or authenticity. Collector declarations are inputs, not trust anchors.
 
