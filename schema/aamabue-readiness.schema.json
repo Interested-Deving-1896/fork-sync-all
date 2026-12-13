@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/aamabue-readiness.schema.json",
+  "title": "AAMABUE Readiness Snapshot",
+  "description": "Normalized, revision-pinned evidence input for the read-only Agnostic Auto-Merge After Branch Update Engine evaluator. This schema grants no merge authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "operation_id", "repository", "request_id", "event_type",
+    "source_ref", "target_ref", "update_completed", "expected_head_sha",
+    "observed_head_sha", "expected_base_sha", "observed_base_sha",
+    "checks_discovery_complete", "required_check_names", "required_checks",
+    "protection_state_known", "rulesets_state_known",
+    "required_reviews_satisfied", "codeowners_satisfied",
+    "mergeability_known", "mergeable", "is_open", "is_draft"
+  ],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "operation_id": { "type": "string", "minLength": 1 },
+    "repository": { "type": "string", "minLength": 1 },
+    "request_id": { "type": "string", "minLength": 1 },
+    "event_type": { "const": "branch_updated" },
+    "source_ref": { "type": "string", "minLength": 1 },
+    "target_ref": { "type": "string", "minLength": 1 },
+    "update_completed": { "type": "boolean" },
+    "expected_head_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "observed_head_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "expected_base_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "observed_base_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "checks_discovery_complete": { "type": "boolean" },
+    "required_check_names": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "required_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "conclusion", "head_sha", "base_sha"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "conclusion": { "type": "string", "minLength": 1 },
+          "head_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+          "base_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+        }
+      }
+    },
+    "protection_state_known": { "type": "boolean" },
+    "rulesets_state_known": { "type": "boolean" },
+    "required_reviews_satisfied": { "type": "boolean" },
+    "codeowners_satisfied": { "type": "boolean" },
+    "mergeability_known": { "type": "boolean" },
+    "mergeable": { "type": "boolean" },
+    "is_open": { "type": "boolean" },
+    "is_draft": { "type": "boolean" }
+  }
+}
