@@ -244,7 +244,7 @@ class EndToEndReadinessTests(unittest.TestCase):
     def test_naive_timestamp_is_rejected(self) -> None:
         document = valid_document()
         self.evidence(document, "evidence-specification")["observed_at"] = "2026-12-13T17:00:00"
-        with self.assertRaisesRegex(ValueError, "timezone-aware"):
+        with self.assertRaisesRegex(ValueError, "include a timezone"):
             self.assess(document)
 
 
