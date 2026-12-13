@@ -258,9 +258,14 @@ def assess(data: dict[str, Any]) -> dict[str, Any]:
     elif not EXECUTION.issubset({dim for dim, state in dimension_states.items() if state == "passed"}):
         readiness = "integration_ready"
     else:
-        all_done = all(item["state"] in ("passed", "not_applicable") for item in mandatory)
+        # Operational observation upgrades verified completion to sustained operation;
+        # its absence or staleness must not erase otherwise-proven end-to-end execution.
+        completion_requirements = [
+            item for item in mandatory if item["dimension"] != "operational_observation"
+        ]
+        all_done = all(item["state"] in ("passed", "not_applicable") for item in completion_requirements)
         independent = any(
-            item["dimension"] == "independent_verification" and any(
+            item["dimension"] == "independent_verification" and item["state"] == "passed" and any(
                 evidence_record_qualifies(e, allowed_revisions, assessed_at) and e.get("independent") is True
                 for e in item["evidence"]
             ) for item in mandatory
@@ -268,7 +273,7 @@ def assess(data: dict[str, Any]) -> dict[str, Any]:
         execution_proven = any(item["dimension"] == "execution" and item["state"] == "passed" for item in mandatory)
         if all_done and independent and execution_proven:
             sustained = any(
-                item["dimension"] == "operational_observation" and any(
+                item["dimension"] == "operational_observation" and item["state"] == "passed" and any(
                     evidence_record_qualifies(e, allowed_revisions, assessed_at)
                     and nonempty(e.get("observation_window"))
                     for e in item["evidence"]
