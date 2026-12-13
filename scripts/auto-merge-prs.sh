@@ -9,5 +9,5 @@
 set -euo pipefail
 printf '%s\n' \
   '[auto-merge-prs] disabled: no PRs were inspected, queued, updated, or merged.' \
-  '[auto-merge-prs] no provider API requests were made.'
+  '[auto-merge-prs] no provider API requests were made.' >&2
 exit 0
