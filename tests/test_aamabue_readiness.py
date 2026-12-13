@@ -14,32 +14,19 @@ BASE = "b" * 40
 
 def snapshot(**updates):
     item = {
-        "schema_version": "1",
-        "operation_id": "op-001",
-        "repository": "owner/repo",
-        "request_id": "42",
-        "event_type": "branch_updated",
-        "source_ref": "feature",
-        "target_ref": "main",
-        "update_completed": True,
-        "expected_head_sha": HEAD,
-        "observed_head_sha": HEAD,
-        "expected_base_sha": BASE,
-        "observed_base_sha": BASE,
-        "checks_discovery_complete": True,
-        "required_check_names": ["unit", "lint"],
+        "schema_version": "1", "operation_id": "op-001", "repository": "owner/repo",
+        "request_id": "42", "event_type": "branch_updated", "source_ref": "feature",
+        "target_ref": "main", "update_completed": True,
+        "expected_head_sha": HEAD, "observed_head_sha": HEAD,
+        "expected_base_sha": BASE, "observed_base_sha": BASE,
+        "checks_discovery_complete": True, "required_check_names": ["unit", "lint"],
         "required_checks": [
             {"name": "unit", "conclusion": "success", "head_sha": HEAD, "base_sha": BASE},
             {"name": "lint", "conclusion": "success", "head_sha": HEAD, "base_sha": BASE},
         ],
-        "protection_state_known": True,
-        "rulesets_state_known": True,
-        "required_reviews_satisfied": True,
-        "codeowners_satisfied": True,
-        "mergeability_known": True,
-        "mergeable": True,
-        "is_open": True,
-        "is_draft": False,
+        "protection_state_known": True, "rulesets_state_known": True,
+        "required_reviews_satisfied": True, "codeowners_satisfied": True,
+        "mergeability_known": True, "mergeable": True, "is_open": True, "is_draft": False,
     }
     item.update(updates)
     return item
@@ -54,23 +41,15 @@ class ReadinessTests(unittest.TestCase):
         self.assertFalse(result["write_capability"])
         self.assertFalse(result["merge_performed"])
 
-    def test_head_sha_mismatch_is_stale(self):
-        result = engine.evaluate(snapshot(observed_head_sha="c" * 40))
-        self.assertEqual(result["decision"], "stale")
+    def test_head_and_base_sha_mismatch_are_stale(self):
+        for field in ("observed_head_sha", "observed_base_sha"):
+            self.assertEqual(engine.evaluate(snapshot(**{field: "c" * 40}))["decision"], "stale")
 
-    def test_base_sha_mismatch_is_stale(self):
-        result = engine.evaluate(snapshot(observed_base_sha="d" * 40))
-        self.assertEqual(result["decision"], "stale")
-
-    def test_check_evidence_for_old_head_is_stale(self):
-        checks = snapshot()["required_checks"]
-        checks[0]["head_sha"] = "c" * 40
-        self.assertEqual(engine.evaluate(snapshot(required_checks=checks))["decision"], "stale")
-
-    def test_check_evidence_for_old_base_is_stale(self):
-        checks = snapshot()["required_checks"]
-        checks[0]["base_sha"] = "c" * 40
-        self.assertEqual(engine.evaluate(snapshot(required_checks=checks))["decision"], "stale")
+    def test_check_evidence_for_old_head_or_base_is_stale(self):
+        for field in ("head_sha", "base_sha"):
+            checks = snapshot()["required_checks"]
+            checks[0][field] = "c" * 40
+            self.assertEqual(engine.evaluate(snapshot(required_checks=checks))["decision"], "stale")
 
     def test_every_non_success_required_conclusion_blocks(self):
         for conclusion in ("pending", "queued", "in_progress", "failure", "cancelled",
@@ -78,8 +57,7 @@ class ReadinessTests(unittest.TestCase):
             with self.subTest(conclusion=conclusion):
                 checks = snapshot()["required_checks"]
                 checks[0]["conclusion"] = conclusion
-                result = engine.evaluate(snapshot(required_checks=checks))
-                self.assertEqual(result["decision"], "blocked")
+                self.assertEqual(engine.evaluate(snapshot(required_checks=checks))["decision"], "blocked")
 
     def test_unknown_conclusion_is_unknown_not_green(self):
         checks = snapshot()["required_checks"]
@@ -95,17 +73,14 @@ class ReadinessTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 self.assertEqual(engine.evaluate(snapshot(**changes))["decision"], "unknown")
 
-    def test_unknown_protection_or_rulesets_blocks_as_unknown(self):
-        for field in ("protection_state_known", "rulesets_state_known"):
-            self.assertEqual(engine.evaluate(snapshot(**{field: None}))["decision"], "unknown")
+    def test_unknown_protection_rulesets_and_mergeability_are_unknown(self):
+        for field in ("protection_state_known", "rulesets_state_known", "mergeability_known"):
+            with self.subTest(field=field):
+                self.assertEqual(engine.evaluate(snapshot(**{field: False}))["decision"], "unknown")
 
     def test_unsatisfied_reviews_and_codeowners_block(self):
         for field in ("required_reviews_satisfied", "codeowners_satisfied"):
-            result = engine.evaluate(snapshot(**{field: False}))
-            self.assertEqual(result["decision"], "blocked")
-
-    def test_unknown_mergeability_is_unknown(self):
-        self.assertEqual(engine.evaluate(snapshot(mergeability_known=False))["decision"], "unknown")
+            self.assertEqual(engine.evaluate(snapshot(**{field: False}))["decision"], "blocked")
 
     def test_conflict_draft_or_closed_request_blocks(self):
         for changes in ({"mergeable": False}, {"is_draft": True}, {"is_open": False}):
