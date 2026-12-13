@@ -878,7 +878,10 @@ run_create() {
   gh_repo_exists "${GITHUB_OWNER}/${NEW_REPO_NAME}" || exists_rc=$?
   case "$exists_rc" in
     0)
-      info "Repo already exists — skipping creation, proceeding to template sync."
+      local existing_format
+      existing_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${NEW_REPO_NAME}") || error "Existing repo format is unknown; refusing template sync."
+      [[ "$existing_format" == "sha256" ]] || error "Existing repo format mismatch (${existing_format}); expected sha256."
+      info "Repo already exists with verified sha256 format — proceeding to template sync."
       ;;
     1)
       info "Creating ${GITHUB_OWNER}/${NEW_REPO_NAME}..."
@@ -899,7 +902,10 @@ run_create() {
         if [[ "$http_code" != "201" ]]; then
           error "Failed to create repo (HTTP ${http_code}): $(echo "$response" | sed '$d' | jq -r '.message // .' 2>/dev/null)"
         fi
-        info "  Created (HTTP ${http_code}). Waiting for GitHub to initialise..."
+        local created_format
+        created_format=$(gh_repo_hash_algorithm "${GITHUB_OWNER}/${NEW_REPO_NAME}") || error "Created repo format is unknown; refusing template sync."
+        [[ "$created_format" == "sha256" ]] || error "Created repo format mismatch (${created_format}); expected sha256."
+        info "  Created and verified sha256 (HTTP ${http_code}). Waiting for GitHub to initialise..."
         sleep 5
       fi
       ;;
