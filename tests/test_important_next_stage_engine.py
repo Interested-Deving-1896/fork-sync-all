@@ -1,5 +1,12 @@
+import importlib.util
 import unittest
-from scripts.important_next_stage_engine import evaluate
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "important-next-stage-engine.py"
+SPEC = importlib.util.spec_from_file_location("important_next_stage_engine", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+evaluate = MODULE.evaluate
 
 
 def stage(sid, priority, deps=None, **extra):
