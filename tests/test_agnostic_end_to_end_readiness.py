@@ -47,6 +47,7 @@ def valid_document() -> dict:
             "verifier": "offline-fixture-verifier/v1",
         })
     return {
+        "schema_version": MODULE.SCHEMA_VERSION,
         "outcome": {
             "outcome_id": "fsa-engine-acceptance",
             "title": "FSA engine is operational end-to-end",
