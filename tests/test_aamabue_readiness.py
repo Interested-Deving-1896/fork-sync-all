@@ -73,6 +73,15 @@ class ReadinessTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 self.assertEqual(engine.evaluate(snapshot(**changes))["decision"], "unknown")
 
+    def test_extra_or_duplicate_required_check_names_are_unknown(self):
+        extra = snapshot()["required_checks"] + [
+            {"name": "unexpected", "conclusion": "success", "head_sha": HEAD, "base_sha": BASE}
+        ]
+        self.assertEqual(engine.evaluate(snapshot(required_checks=extra))["decision"], "unknown")
+        self.assertEqual(
+            engine.evaluate(snapshot(required_check_names=["unit", "unit"]))["decision"], "unknown"
+        )
+
     def test_unknown_protection_rulesets_and_mergeability_are_unknown(self):
         for field in ("protection_state_known", "rulesets_state_known", "mergeability_known"):
             with self.subTest(field=field):
