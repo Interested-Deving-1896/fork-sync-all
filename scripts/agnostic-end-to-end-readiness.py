@@ -28,7 +28,7 @@ SECRET_KEY = re.compile(
     r"(?:^|[_-])(token|secret|password|private[_-]?key|cookie|authorization[_-]?header)(?:$|[_-])",
     re.I,
 )
-UNSAFE_SOURCE_REF = re.compile(r"(?i)(?:[?&](?:access_token|token|secret|password|api_key)=|://[^/@\\s]+:[^/@\\s]+@)")
+UNSAFE_SOURCE_REF = re.compile(r"(?i)(?:[?&](?:access_token|token|secret|password|api_key)=|://[^/@\s]+:[^/@\s]+@)")
 
 
 def _timestamp(value: Any, field: str) -> datetime:
