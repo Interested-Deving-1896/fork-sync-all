@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agent-session-snapshot.schema.json",
+  "title": "Agnostic Agent Session Engine input snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "observed_at",
+    "provider",
+    "account",
+    "session_id",
+    "state"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "workspace": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent_operation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "correlation_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "base_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "agent_id": {
+      "type": "string"
+    },
+    "model_id": {
+      "type": "string"
+    },
+    "harness_id": {
+      "type": "string"
+    },
+    "runner_profile_id": {
+      "type": "string"
+    },
+    "session_mode": {
+      "type": "string"
+    },
+    "tool_approval_mode": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "created",
+        "queued",
+        "active",
+        "waiting_for_input",
+        "completed",
+        "failed",
+        "cancelled",
+        "stopped",
+        "archived",
+        "stale",
+        "unknown",
+        "unsupported"
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "supported",
+          "unsupported",
+          "unknown",
+          "human_mediated"
+        ]
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "occurred_at"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reported_state": {
+            "type": "string"
+          },
+          "source_revision": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "requested_intents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "intent",
+          "capability"
+        ],
+        "properties": {
+          "intent": {
+            "enum": [
+              "steer",
+              "resume",
+              "stop",
+              "archive",
+              "approve",
+              "reject"
+            ]
+          },
+          "capability": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "source_revision": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
