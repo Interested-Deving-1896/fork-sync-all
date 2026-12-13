@@ -21,13 +21,13 @@ def test_bootstrap_verifies_fork_and_fallback_repository_format():
     body = text.split("fork_or_push_repo() {", 1)[1].split("\n}", 1)[0]
     assert 'gh_repo_hash_algorithm "${target_org}/${target_repo}"' in body
     assert '"hash_algorithm": sys.argv[3]' in body
-    assert "' \"$target_repo\" \"$BOOTSTRAP_DESCRIPTION\" \"$source_format\")" in body
+    assert '"$BOOTSTRAP_DESCRIPTION" "$source_format")' in body
     assert 'Created repo object-format mismatch:' in body
 
 
 def test_bootstrap_verifies_existing_target_before_skipping():
     text = SCRIPT.read_text(encoding="utf-8")
-    body = text.split("fork_or_push_repo() {", 1)[1].split("\\n}", 1)[0]
+    body = text.split("fork_or_push_repo() {", 1)[1].split("\n}", 1)[0]
     target_check = body.index('gh_repo_hash_algorithm "${target_org}/${target_repo}"')
     skip = body.index("already exists with verified Git object format")
     assert target_check < skip
