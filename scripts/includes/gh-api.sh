@@ -43,6 +43,7 @@ _GH_API_LOADED=1
 : "${GH_TOKEN:?GH_TOKEN must be set before sourcing gh-api.sh}"
 
 _GH_API="https://api.github.com"
+GH_API_LAST_HTTP_CODE=""
 _GH_API_HEADER_FILE=$(mktemp)
 
 # Clean up header file on exit — only if no trap is already set by the caller.
@@ -76,6 +77,7 @@ gh_api() {
       "$url" 2>/dev/null) || curl_status=$?
 
     http_code=$(echo "$response" | tail -1)
+    GH_API_LAST_HTTP_CODE="$http_code"
     body=$(echo "$response" | sed '$d')
 
     # curl transport failures can leave an empty response or HTTP 000. Never
@@ -154,6 +156,30 @@ gh_get() {
   shift
   gh_api GET "$url" "$@"
 }
+# ── gh_repo_exists ───────────────────────────────────────────────────────────
+# Usage: gh_repo_exists OWNER/NAME
+# Returns 0 for a confirmed 200, 1 for a confirmed 404, and 2 for every
+# unknown outcome (transport, permissions, rate limits, malformed JSON, etc.).
+gh_repo_exists() {
+  local repo="$1" response_file body api_rc=0
+  response_file=$(mktemp) || return 2
+  gh_get "${_GH_API}/repos/${repo}" > "$response_file" || api_rc=$?
+  body=$(cat "$response_file")
+  rm -f "$response_file"
+  if (( api_rc == 0 )); then
+    python3 -c '
+import json,sys
+try:
+    data=json.load(sys.stdin)
+except (ValueError, TypeError):
+    raise SystemExit(1)
+raise SystemExit(0 if isinstance(data,dict) and data.get("full_name") else 1)
+' <<< "$body" && return 0
+    return 2
+  fi
+  [[ "$GH_API_LAST_HTTP_CODE" == "404" ]] && return 1
+  return 2
+}
 
 # ── gh_api_graphql ────────────────────────────────────────────────────────────
 # Usage: gh_api_graphql QUERY_STRING
@@ -168,7 +194,7 @@ gh_api_graphql() {
 }
 
 # ── gh_create_repo ───────────────────────────────────────────────────────────
-# Usage: gh_create_repo OWNER NAME
+# Usage: gh_create_repo OWNER NAME [OBJECT_FORMAT] [PRIVATE]
 # GitHub uses /user/repos for repositories owned by the authenticated user and
 # /orgs/{org}/repos for organization repositories. Selecting the wrong endpoint
 # returns a misleading 404, so resolve the authenticated login once and cache it.
@@ -231,10 +257,14 @@ git_repo_object_format() {
 # Independent new repositories default to SHA-256. Import/mirror callers MUST
 # pass the source repository's observed format to preserve object compatibility.
 gh_create_repo() {
-  local owner="$1" name="$2" object_format="${3:-sha256}"
+  local owner="$1" name="$2" object_format="${3:-sha256}" private="${4:-false}"
   case "$object_format" in
     sha1|sha256) ;;
     *) echo "[gh-api] invalid Git object format: ${object_format}" >&2; return 2 ;;
+  esac
+  case "$private" in
+    true|false) ;;
+    *) echo "[gh-api] invalid repository visibility: ${private}" >&2; return 2 ;;
   esac
 
   gh_resolve_authenticated_login || return 1
@@ -248,8 +278,8 @@ gh_create_repo() {
 
   local payload
   payload=$(python3 -c \
-    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":False,"auto_init":False,"hash_algorithm":sys.argv[2]}))' \
-    "$name" "$object_format")
+    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":sys.argv[3] == "true","auto_init":False,"hash_algorithm":sys.argv[2]}))' \
+    "$name" "$object_format" "$private")
   gh_api POST "$endpoint" \
     -H "Content-Type: application/json" \
     -d "$payload"
