@@ -47,7 +47,7 @@ The `--as-of` timestamp is mandatory so the same input and assessment time produ
 - #1175 remains the authority for actual workflow/API binding and management capability declarations.
 - The engine lifecycle is hard-coded to `pending` until canonical registration and operational binding are independently verified. An outcome assessment cannot promote the engine itself.
 
-The evaluator emits limitations with every report so a locally complete evidence set cannot be mistaken for provider-wide or project-wide completion. The caller-supplied `verified` status and verifier name are not trust anchors; the accepted verifier policy, independent source authentication, and live provider read-back must be supplied by the owning evidence/verification authorities before a genuine end-to-end claim is possible.
+Each finding retains its evidence IDs and per-record freshness metadata (`status`, `observed_at`, optional `expires_at`, exact `revision`, and `scope`) so a reviewer can inspect why evidence is fresh, stale, expired, or mismatched. The evaluator emits limitations with every report so a locally complete evidence set cannot be mistaken for provider-wide or project-wide completion. The caller-supplied `verified` status and verifier name are not trust anchors; the accepted verifier policy, independent source authentication, and live provider read-back must be supplied by the owning evidence/verification authorities before a genuine end-to-end claim is possible.
 
 ## Input contract
 
