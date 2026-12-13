@@ -275,7 +275,25 @@ ensure_repo_exists() {
     return 1
   }
   local exists="${_DST_EXISTS["${org}/${repo}"]:-}"
-  [[ "$exists" == "true" ]] && return 0
+  if [[ "$exists" == "true" ]]; then
+    return 0
+  fi
+
+  # GraphQL null is not sufficient proof of absence. Confirm with REST: only
+  # HTTP 404 permits creation; 200 means present and all other states are unknown.
+  local exists_rc=0
+  gh_repo_exists "${org}/${repo}" || exists_rc=$?
+  case "$exists_rc" in
+    0)
+      _DST_EXISTS["${org}/${repo}"]="true"
+      return 0
+      ;;
+    1) ;;
+    *)
+      echo "  ERROR: destination existence is unknown for ${org}/${repo}; refusing create" >&2
+      return 1
+      ;;
+  esac
 
   echo "  Creating ${org}/${repo} with Git object format ${source_format}"
   if [[ "$DRY_RUN" != "true" ]]; then
