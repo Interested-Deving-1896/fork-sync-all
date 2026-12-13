@@ -69,10 +69,11 @@ class EndToEndReadinessTests(unittest.TestCase):
     def evidence(self, document: dict, evidence_id: str) -> dict:
         return next(item for item in document["evidence"] if item["evidence_id"] == evidence_id)
 
-    def test_fully_verified_exact_scope_and_revision_is_ready(self) -> None:
+    def test_fully_verified_exact_scope_and_revision_is_evidence_complete_but_untrusted(self) -> None:
         result = self.assess(valid_document())
-        self.assertTrue(result["end_to_end_ready"])
-        self.assertEqual(result["outcome_status"], "end-to-end-ready")
+        self.assertTrue(result["evidence_complete"])
+        self.assertFalse(result["end_to_end_ready"])
+        self.assertEqual(result["outcome_status"], "evidence-complete-untrusted")
         self.assertEqual(result["resolved_required_stage_count"], 8)
         self.assertEqual(result["blocking_finding_count"], 0)
         self.assertEqual(result["unknown_finding_count"], 0)
@@ -212,7 +213,8 @@ class EndToEndReadinessTests(unittest.TestCase):
         result = self.assess(document)
         finding = next(x for x in result["findings"] if x["stage_id"] == "prerequisites")
         self.assertEqual(finding["classification"], "accepted-limitation")
-        self.assertTrue(result["end_to_end_ready"])
+        self.assertTrue(result["evidence_complete"])
+        self.assertFalse(result["end_to_end_ready"])
 
     def test_missing_evidence_reference_is_unknown(self) -> None:
         document = valid_document()
