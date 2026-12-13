@@ -93,8 +93,9 @@ python3 -m unittest tests/test_agnostic_end_to_end_readiness.py
 2. After #1168 accepts the canonical engine record, consume that manifest without creating a second registry.
 3. After #1175 accepts a real entrypoint and binding contract, add binding evidence from actual invocation and exact-revision postconditions.
 4. Consume #1011 decisions as evidence only; never duplicate or override its authority.
-5. Reuse the shared operation/evidence and provenance contracts (#1237/#1314, #1318) and existing lifecycle/continuation capabilities (#1248/#1319) when their schemas are accepted.
-6. Add provider collectors only through existing read-only adapters, with pagination, freshness, redaction, and exact-revision tests. Do not add network access to this offline evaluator.
+5. Consume the revision-pinned postcondition evidence contract/evaluator proposed in [#1558](https://github.com/Interested-Deving-1896/fork-sync-all/pull/1558), under the broader integration capability tracked by #1557. Do not reimplement its postcondition evaluator; translate its verified/failed/partial/ambiguous/stale/inaccessible/unsupported/unverifiable outcomes into the `postconditions` stage evidence contract without losing distinctions.
+6. Reuse the shared operation/evidence and provenance contracts (#1237/#1314, #1318) and existing lifecycle/continuation capabilities (#1248/#1319) when their schemas are accepted.
+7. Add provider collectors only through existing read-only adapters, with pagination, freshness, redaction, and exact-revision tests. Do not add network access to this offline evaluator.
 
 ## Current delivery status
 
