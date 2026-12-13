@@ -175,6 +175,7 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
                     and acceptance.get("status") == "verified"
                     and acceptance.get("scope") == stage.get("expected_scope", outcome["scope"])
                     and isinstance(acceptance.get("source_ref"), str) and acceptance["source_ref"].strip()
+                    and not UNSAFE_SOURCE_REF.search(acceptance["source_ref"])
                     and isinstance(acceptance.get("verifier"), str) and acceptance["verifier"].strip()
                 ):
                     accepted_at = _timestamp(
