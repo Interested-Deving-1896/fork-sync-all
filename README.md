@@ -287,7 +287,7 @@ Workflows are the core of the project, enabling tasks like repository synchroniz
 - **`mirror-orgs-full.yml`**: Mirrors all repositories in an organization across platforms. Requires `GH_TOKEN` and `MIRROR_TOKEN` secrets.
 - **`update-readmes.yml`**: Automates README generation and updates. Requires `GH_TOKEN` secret.
 - **`pr-gate.yml`**: Validates pull requests with tests and linting before merge. No secrets required.
-- **`auto-merge-prs.yml`**: Automatically merges pull requests meeting predefined criteria. Requires `GH_TOKEN` secret.
+- **`auto-merge-prs.yml`**: Disabled manual-only, read-only placeholder; automatic PR merging is off and no credential is required.
 - **`cleanup-branches.yml`**: Deletes stale branches from repositories. Requires `GH_TOKEN` secret.
 - **`validate-config.yml`**: Validates configuration files for syntax and schema compliance. No secrets required.
 - **`mirror-releases.yml`**: Mirrors release assets across platforms. Requires `GH_TOKEN` and `MIRROR_TOKEN` secrets.
