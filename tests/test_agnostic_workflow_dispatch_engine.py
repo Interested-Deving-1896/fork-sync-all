@@ -99,8 +99,8 @@ def test_transport_consumes_plan_without_interpolating_untrusted_values():
     ).read_text()
     assert 'json.loads(os.environ["DISPATCH_PLAN"])' in adapter
     assert "python3 - <<'PY'" in adapter
-    assert "python3 - << GLEOF" not in adapter
-    assert "python3 - << GTEOF" not in adapter
+    assert "python3 -<< GLEOF" not in adapter
+    assert "python3 -<< GTEOF" not in adapter
     assert "${gitlab_token}" not in adapter
     assert "${gitea_token}" not in adapter
     assert "sleep 2" not in adapter
@@ -117,10 +117,9 @@ def test_gitlab_transport_serializes_the_planned_body():
     assert "FSA_DISPATCH_WORKFLOW" not in adapter  # selector is owned by the planner
 
 
-
 @pytest.mark.parametrize("platform", ["github", "gitea", "forgejo", "codeberg"])
 def test_hostile_scalar_values_remain_data_in_provider_plan(platform):
-    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\nsecond-line"
+    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\\nsecond-line"
     plan = ENGINE.normalize_request(
         platform, "owner/repo", "build.yml", "feature/test",
         {"payload": hostile, "enabled": True, "attempt": 2},
@@ -134,7 +133,7 @@ def test_hostile_scalar_values_remain_data_in_provider_plan(platform):
 
 
 def test_gitlab_hostile_values_are_serialized_as_pipeline_variables():
-    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\nsecond-line"
+    hostile = "quote' \"double\" " + chr(96) + "backtick" + chr(96) + " newline\\nsecond-line"
     plan = ENGINE.normalize_request(
         "gitlab", "group/subgroup/project", "build", "main",
         {"PAYLOAD": hostile},
@@ -162,3 +161,16 @@ def test_workflow_nested_path_is_rejected_for_provider_filename_contract():
     for platform in ("github", "gitea", "forgejo", "codeberg"):
         with pytest.raises(ENGINE.DispatchRequestError, match="filename"):
             ENGINE.normalize_request(platform, "owner/repo", "nested/build.yml", "main", {})
+
+
+def test_github_dispatch_acceptance_requires_a_successful_http_status():
+    adapter = (
+        Path(__file__).resolve().parents[1]
+        / "fsa-api" / "core" / "adapters" / "workflows" / "run.sh"
+    ).read_text()
+    github_transport = adapter.split("# ── GitHub Actions", 1)[1]
+    assert 'curl -sS -o "$response_file" -w \'%{http_code}\'' in github_transport
+    assert 'if [[ "$http_status" =~ ^2[0-9][0-9]$ ]]; then' in github_transport
+    assert 'if [[ "$curl_status" -ne 0 ]]; then' in github_transport
+    assert "fsa_api_post" not in github_transport
+    assert "GitHub rejected the workflow dispatch" in github_transport
