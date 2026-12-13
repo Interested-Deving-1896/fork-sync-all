@@ -260,13 +260,27 @@ fork_or_push_repo() {
   local target_org="$BOOTSTRAP_GITHUB_ORG"
   local target_repo="$BOOTSTRAP_REPO_NAME"
 
-  # Check if repo already exists in target org
-  local exists
+  # A fork preserves the source repository's native object format. Verify
+  # source and local evidence before either skipping an existing target or
+  # creating a new fork/fallback repository.
+  local source_format checkout_format target_format exists
+  source_format=$(gh_repo_hash_algorithm "${SOURCE_ORG}/${SOURCE_REPO}") || \
+    die "Cannot verify source Git object format; refusing bootstrap."
+  checkout_format=$(git_repo_object_format "$REPO_ROOT") || \
+    die "Cannot determine local checkout Git object format; refusing bootstrap."
+  [[ "$checkout_format" == "$source_format" ]] || \
+    die "Local checkout format ${checkout_format} differs from source ${source_format}; refusing bootstrap."
+
+  # Check if repo already exists in target org.
   exists=$(gh_get "${API}/repos/${target_org}/${target_repo}" \
     | python3 -c "import sys,json; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
 
   if [[ -n "$exists" ]]; then
-    info "Repo ${target_org}/${target_repo} already exists — skipping fork/push"
+    target_format=$(gh_repo_hash_algorithm "${target_org}/${target_repo}") || \
+      die "Existing target Git object format cannot be verified; refusing bootstrap."
+    [[ "$target_format" == "$source_format" ]] || \
+      die "Existing target object-format mismatch: source=${source_format}, target=${target_format}; refusing bootstrap."
+    info "Repo ${target_org}/${target_repo} already exists with verified Git object format ${target_format} — skipping fork/push"
     return 0
   fi
 
@@ -274,16 +288,6 @@ fork_or_push_repo() {
     dry "Would fork ${SOURCE_ORG}/${SOURCE_REPO} → ${target_org}/${target_repo}"
     return 0
   fi
-
-  # A fork preserves the source repository's native object format. The
-  # fallback repository must use that same observed format before any push.
-  local source_format checkout_format target_format
-  source_format=$(gh_repo_hash_algorithm "${SOURCE_ORG}/${SOURCE_REPO}") || \
-    die "Cannot verify source Git object format; refusing bootstrap."
-  checkout_format=$(git_repo_object_format "$REPO_ROOT") || \
-    die "Cannot determine local checkout Git object format; refusing bootstrap."
-  [[ "$checkout_format" == "$source_format" ]] || \
-    die "Local checkout format ${checkout_format} differs from source ${source_format}; refusing bootstrap."
 
   info "Forking ${SOURCE_ORG}/${SOURCE_REPO} → ${target_org}/${target_repo} (Git object format: ${source_format})..."
 
