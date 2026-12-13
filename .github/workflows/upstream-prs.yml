@@ -8,6 +8,8 @@ name: Upstream PRs from OSP + OOC
 
 on:
   schedule:
+    # TEMPORARY FAIL-CLOSED CONTAINMENT: provider-writing automation disabled pending #1011 gate audit.
+    if: false
     - cron: "37 4 * * *" # Daily at 04:37 UTC — moved from 03:33 to spread the 03:xx cluster
   workflow_run:
     workflows: ["Mirror Interested-Deving-1896 → OSP"]
@@ -29,8 +31,8 @@ on:
         default: ""
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
