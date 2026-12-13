@@ -15,7 +15,6 @@ on:
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
       - config/accessibility/**
-      - config/accessibility/**
       - config/workflow-priority-tiers.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
@@ -51,6 +50,7 @@ on:
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
+      - config/accessibility/**
       - config/workflow-priority-tiers.yml
       - config/workflow-quota-costs.yml
       - config/template-manifest.yml
