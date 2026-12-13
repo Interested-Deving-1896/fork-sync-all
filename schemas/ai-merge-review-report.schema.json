@@ -29,6 +29,6 @@
     "read_only": {"const": true},
     "approval_granted": {"const": false},
     "github_review_submitted": {"const": false},
-    "merge_performed": {"const": false}
+    "merge_performed": {"const": false},\n    "report_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
   }
 }
