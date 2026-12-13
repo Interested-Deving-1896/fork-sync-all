@@ -4,7 +4,7 @@
   "title": "AI Agent Merge Review Report",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "repository", "pull_request", "base_sha", "head_sha", "diff_sha256", "verdict", "coverage", "findings", "agents", "read_only", "approval_granted"],
+  "required": ["schema_version", "repository", "pull_request", "base_sha", "head_sha", "diff_sha256", "verdict", "coverage", "findings", "agents", "read_only", "approval_granted", "github_review_submitted", "merge_performed", "report_sha256"],
   "properties": {
     "schema_version": {"const": 1},
     "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$"},
