@@ -293,7 +293,7 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
     }
     blocking = sum(1 for item in findings if item["classification"] == "blocking" and item["stage_id"] in required_stages)
     unknown = sum(1 for item in findings if item["classification"] == "unknown" and item["stage_id"] in required_stages)
-    ready = len(resolved_required) == len(required_stages) and blocking == 0 and unknown == 0
+    evidence_complete = len(resolved_required) == len(required_stages) and blocking == 0 and unknown == 0
     return {
         "schema_version": SCHEMA_VERSION,
         "engine": {
@@ -307,8 +307,9 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
         "outcome": dict(outcome),
         "assessment": {
             "assessed_at": as_of.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-            "outcome_status": "end-to-end-ready" if ready else "blocked-or-unproven",
-            "end_to_end_ready": ready,
+            "outcome_status": "evidence-complete-untrusted" if evidence_complete else "blocked-or-unproven",
+            "evidence_complete": evidence_complete,
+            "end_to_end_ready": False,
             "required_stage_count": len(required_stages),
             "resolved_required_stage_count": len(resolved_required),
             "blocking_finding_count": blocking,
@@ -330,7 +331,9 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
                 "This evaluator consumes captured evidence only; it does not collect provider state.",
                 "It cannot authorize, dispatch, remediate, merge, publish, deploy, or mutate providers.",
                 "The engine lifecycle remains pending until canonical #1168 registration and #1175 binding are verified.",
-                "A ready outcome applies only to the declared scope, revision, evidence set, and assessment time.",
+                "Evidence status and verifier identity are caller-supplied and are not authenticated by this offline evaluator.",
+                "Evidence completeness is not genuine operational proof; trusted verifier policy and independent provider read-back remain required.",
+                "Any later readiness claim must be bounded to the declared scope, revision, evidence set, and assessment time.",
             ],
         },
     }
