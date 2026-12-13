@@ -47,13 +47,16 @@ fi
 # 2. Ensure rpm-repo exists in TARGET_ORG
 repo_check=$(api_get "${API}/repos/${TARGET_ORG}/${RPM_REPO_NAME}")
 if ! echo "$repo_check" | jq -e '.id' > /dev/null 2>&1; then
-  echo "  Creating ${TARGET_ORG}/${RPM_REPO_NAME}..."
-  curl --disable --silent -X POST \
-    "${AUTH[@]}" -H "Content-Type: application/json" \
-    "${API}/orgs/${TARGET_ORG}/repos" \
-    -d "{\"name\":\"${RPM_REPO_NAME}\",\"description\":\"Self-hosted RPM repository for ${TARGET_ORG}\",\"has_pages\":true,\"auto_init\":true}"
+  echo "  Creating ${TARGET_ORG}/${RPM_REPO_NAME} with SHA-256 native Git object format..."
+  create_payload=$(python3 -c 'import json,sys; print(json.dumps({"name":sys.argv[1],"description":sys.argv[2],"has_pages":True,"auto_init":True,"hash_algorithm":"sha256"}))' \
+    "$RPM_REPO_NAME" "Self-hosted RPM repository for ${TARGET_ORG}")
+  gh_api POST "${API}/orgs/${TARGET_ORG}/repos" \
+    -H "Content-Type: application/json" \
+    -d "$create_payload" >/dev/null || {
+      echo "ERROR: failed to create ${TARGET_ORG}/${RPM_REPO_NAME}" >&2
+      exit 1
+    }
 fi
-
 # 3. Clone gh-pages
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
