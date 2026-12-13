@@ -19,6 +19,38 @@ if [[ -n "$PLATFORM_OVERRIDE" ]]; then
 fi
 
 ACTIVE_PLATFORM="${PA_PLATFORM:-github}"
+
+# Preserve GitHub's existing display-name lookup while resolving only to a
+# repository-local workflow filename before the common planner runs.
+if [[ "$ACTIVE_PLATFORM" == "github" ]]; then
+  WORKFLOW_NAME=$(WORKFLOW_NAME="$WORKFLOW_NAME" WORKFLOWS_DIR="${_FSA_ROOT}/.github/workflows" python3 - <<'PY'
+import os, pathlib, sys
+try:
+    import yaml
+except Exception:
+    print(os.environ["WORKFLOW_NAME"])
+    raise SystemExit(0)
+name = os.environ["WORKFLOW_NAME"]
+root = pathlib.Path(os.environ["WORKFLOWS_DIR"])
+for path in sorted((*root.glob("*.yml"), *root.glob("*.yaml"))):
+    if path.name == name or path.stem == name:
+        print(path.name)
+        raise SystemExit(0)
+    try:
+        data = yaml.safe_load(path.read_text()) or {}
+    except Exception:
+        continue
+    if isinstance(data, dict) and data.get("name") == name:
+        print(path.name)
+        raise SystemExit(0)
+print("")
+PY
+)
+  if [[ -z "$WORKFLOW_NAME" ]]; then
+    fsa_error "workflow not found" 404
+    exit 0
+  fi
+fi
 case "$ACTIVE_PLATFORM" in
   gitlab)
     DISPATCH_REPOSITORY="${FSA_GITLAB_GROUP:-openos-project/ops}/${FSA_REPO##*/}"
