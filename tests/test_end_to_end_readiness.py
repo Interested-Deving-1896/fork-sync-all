@@ -209,3 +209,31 @@ def test_rationale_accepts_string_or_string_array():
         report = MODULE.assess(snap(req("na", "operational_acceptance", state="not_applicable",
             evidence=[], rationale=rationale, owner_confirmed_not_applicable=True)))
         assert report["requirements"][0]["state"] == "not_applicable"
+
+
+def test_complete_coverage_requires_at_least_one_inspected_source():
+    data = snap(req("i", "implementation"))
+    data["coverage"]["inspected_sources"] = []
+    try:
+        MODULE.assess(data)
+    except MODULE.AssessmentError:
+        pass
+    else:
+        raise AssertionError("empty complete coverage accepted")
+
+
+def test_future_dated_independent_evidence_cannot_upgrade_readiness():
+    items = full_requirements()
+    verification = next(item for item in items if item["dimension"] == "independent_verification")
+    verification["evidence"] = [ev("future-proof", independent=True, observed_at="2026-12-13T00:00:00Z")]
+    report = MODULE.assess(snap(*items))
+    assert report["readiness"] == "evidence_incomplete"
+
+
+def test_future_dated_observation_cannot_upgrade_to_sustained():
+    items = full_requirements() + [req(
+        "observe", "operational_observation",
+        evidence=[ev("future-observation", observation_window="7d", observed_at="2026-12-13T00:00:00Z")],
+    )]
+    report = MODULE.assess(snap(*items))
+    assert report["readiness"] == "verified_end_to_end"
