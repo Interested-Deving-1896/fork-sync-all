@@ -78,10 +78,16 @@ def build_plan(document: Mapping[str, Any]) -> dict[str, Any]:
         for dep in component["dependencies"]:
             if dep not in by_id:
                 blockers.append(f"{cid}: missing dependency {dep}")
+        provided: dict[str, set[str]] = {}
+        for dep in component["dependencies"]:
+            if dep in by_id:
+                for contract, version in by_id[dep].get("contract_versions", {}).items():
+                    provided.setdefault(contract, set()).add(version)
         for contract, required in component.get("requires_contracts", {}).items():
-            actual = component.get("contract_versions", {}).get(contract)
-            if actual != required:
-                blockers.append(f"{cid}: contract {contract} requires {required}, found {actual or 'missing'}")
+            actual_versions = provided.get(contract, set())
+            if actual_versions != {required}:
+                actual = ", ".join(sorted(actual_versions)) if actual_versions else "missing"
+                blockers.append(f"{cid}: dependency contract {contract} requires exactly {required}, found {actual}")
         state = component["readiness"]["state"]
         if state != "ready":
             blockers.append(f"{cid}: readiness is {state}")
