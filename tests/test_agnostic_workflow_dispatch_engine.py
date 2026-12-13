@@ -115,3 +115,50 @@ def test_gitlab_transport_serializes_the_planned_body():
     ).read_text()
     assert 'payload = json.dumps(plan["body"], separators=(",", ":")).encode()' in adapter
     assert "FSA_DISPATCH_WORKFLOW" not in adapter  # selector is owned by the planner
+
+
+
+@pytest.mark.parametrize("platform", ["github", "gitea", "forgejo", "codeberg"])
+def test_hostile_scalar_values_remain_data_in_provider_plan(platform):
+    hostile = "quote' \"double\" \`backtick\` newline\\nsecond-line"
+    plan = ENGINE.normalize_request(
+        platform, "owner/repo", "build.yml", "feature/test",
+        {"payload": hostile, "enabled": True, "attempt": 2},
+    )
+    encoded = __import__("json").dumps(plan, ensure_ascii=False)
+    decoded = __import__("json").loads(encoded)
+    assert decoded["body"]["inputs"]["payload"] == hostile
+    assert decoded["body"]["inputs"]["enabled"] is True
+    assert decoded["body"]["inputs"]["attempt"] == 2
+    assert plan["method"] == "POST"
+
+
+def test_gitlab_hostile_values_are_serialized_as_pipeline_variables():
+    hostile = "quote' \"double\" \`backtick\` newline\\nsecond-line"
+    plan = ENGINE.normalize_request(
+        "gitlab", "group/subgroup/project", "build", "main",
+        {"PAYLOAD": hostile},
+    )
+    encoded = __import__("json").dumps(plan["body"], ensure_ascii=False)
+    decoded = __import__("json").loads(encoded)
+    assert {"key": "PAYLOAD", "value": hostile} in decoded["variables"]
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_numeric_inputs_fail_closed(value):
+    with pytest.raises(ENGINE.DispatchRequestError, match="finite"):
+        ENGINE.normalize_request("github", "owner/repo", "build.yml", "main", {"value": value})
+
+
+def test_input_payload_size_limit_is_enforced():
+    with pytest.raises(ENGINE.DispatchRequestError, match="64 KiB"):
+        ENGINE.normalize_request(
+            "github", "owner/repo", "build.yml", "main",
+            {"payload": "x" * 65536},
+        )
+
+
+def test_workflow_nested_path_is_rejected_for_provider_filename_contract():
+    for platform in ("github", "gitea", "forgejo", "codeberg"):
+        with pytest.raises(ENGINE.DispatchRequestError, match="filename"):
+            ENGINE.normalize_request(platform, "owner/repo", "nested/build.yml", "main", {})
