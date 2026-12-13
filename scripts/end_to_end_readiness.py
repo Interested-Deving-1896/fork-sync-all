@@ -38,25 +38,25 @@ def parse_timestamp(value: Any, field: str) -> datetime:
     return parsed
 
 
-def evidence_is_qualifying(items: Any, allowed_revisions: set[str], assessed_at: datetime) -> bool:
-    if not isinstance(items, list):
+def evidence_record_qualifies(evidence: Any, allowed_revisions: set[str], assessed_at: datetime) -> bool:
+    if not isinstance(evidence, dict):
         return False
-    for evidence in items:
-        if not isinstance(evidence, dict):
-            continue
-        if not all(nonempty(evidence.get(k)) for k in ("reference", "source_revision", "observed_at")):
-            continue
-        if evidence.get("source_revision") not in allowed_revisions:
-            continue
-        if evidence.get("verified") is not True or evidence.get("exact_scope") is not True or evidence.get("fresh") is not True:
-            continue
-        try:
-            evidence_at = parse_timestamp(evidence["observed_at"], "evidence.observed_at")
-        except AssessmentError:
-            continue
-        if evidence_at <= assessed_at:
-            return True
-    return False
+    if not all(nonempty(evidence.get(key)) for key in ("reference", "source_revision", "observed_at")):
+        return False
+    if evidence.get("source_revision") not in allowed_revisions:
+        return False
+    if evidence.get("verified") is not True or evidence.get("exact_scope") is not True or evidence.get("fresh") is not True:
+        return False
+    try:
+        return parse_timestamp(evidence["observed_at"], "evidence.observed_at") <= assessed_at
+    except AssessmentError:
+        return False
+
+
+def evidence_is_qualifying(items: Any, allowed_revisions: set[str], assessed_at: datetime) -> bool:
+    return isinstance(items, list) and any(
+        evidence_record_qualifies(evidence, allowed_revisions, assessed_at) for evidence in items
+    )
 
 
 def evidence_freshness(items: list[Any], allowed_revisions: set[str], assessed_at: datetime) -> str:
@@ -135,6 +135,8 @@ def assess(data: dict[str, Any]) -> dict[str, Any]:
             raise AssessmentError(f"coverage.{key} must be a string array")
     if coverage["complete"] and coverage["uninspected_sources"]:
         raise AssessmentError("coverage cannot be complete while uninspected_sources is non-empty")
+    if coverage["complete"] and not coverage["inspected_sources"]:
+        raise AssessmentError("coverage cannot be complete without inspected_sources")
 
     raw = data.get("requirements")
     if not isinstance(raw, list) or not raw:
@@ -256,9 +258,7 @@ def assess(data: dict[str, Any]) -> dict[str, Any]:
         all_done = all(item["state"] in ("passed", "not_applicable") for item in mandatory)
         independent = any(
             item["dimension"] == "independent_verification" and any(
-                isinstance(e, dict) and e.get("verified") is True and e.get("exact_scope") is True
-                and e.get("fresh") is True and e.get("independent") is True
-                and e.get("source_revision") in allowed_revisions
+                evidence_record_qualifies(e, allowed_revisions, assessed_at) and e.get("independent") is True
                 for e in item["evidence"]
             ) for item in mandatory
         )
@@ -266,8 +266,7 @@ def assess(data: dict[str, Any]) -> dict[str, Any]:
         if all_done and independent and execution_proven:
             sustained = any(
                 item["dimension"] == "operational_observation" and any(
-                    isinstance(e, dict) and e.get("verified") is True and e.get("exact_scope") is True
-                    and e.get("fresh") is True and e.get("source_revision") in allowed_revisions
+                    evidence_record_qualifies(e, allowed_revisions, assessed_at)
                     and nonempty(e.get("observation_window"))
                     for e in item["evidence"]
                 ) for item in mandatory
