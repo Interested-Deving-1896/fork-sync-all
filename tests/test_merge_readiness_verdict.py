@@ -79,6 +79,16 @@ class MergeReadinessVerdictTests(unittest.TestCase):
         data = sample(); data["pull_requests"].append(copy.deepcopy(data["pull_requests"][0]))
         with self.assertRaises(AssessmentError): evaluate(data)
 
+    def test_missing_policy_provenance_is_indeterminate(self):
+        data = sample()
+        data["pull_requests"][0]["policy"].pop("evidence_ref")
+        self.assertEqual(self.verdict(data), "indeterminate")
+
+    def test_missing_review_timestamp_is_indeterminate(self):
+        data = sample()
+        data["pull_requests"][0]["reviews"].pop("observed_at")
+        self.assertEqual(self.verdict(data), "indeterminate")
+
     def test_unknown_mergeability_never_passes(self):
         data = sample(); data["pull_requests"][0]["mergeability"]["state"] = "unknown"
         self.assertEqual(self.verdict(data), "indeterminate")
