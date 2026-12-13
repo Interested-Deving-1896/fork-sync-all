@@ -81,7 +81,7 @@ For trigger details and schedules see [Workflow Triggers](../workflow-triggers.m
 
 | Workflow | Synopsis | Schedule | min_quota | Low | Mid | High |
 |---|---|---|---|---|---|---|
-| [Auto-merge PRs](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/auto-merge-prs.yml) | Merges open PRs once required checks pass. Hybrid auto-detection per PR: scope (label/bot/all), strategy (rebase/squash/merge), mechanism (native auto-merge vs poll). | Every 6h at :55 | 300 | 5 | 30 | 80 |
+| [Auto-merge PRs (Disabled)](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/auto-merge-prs.yml) | Manual-only, read-only no-op; automatic PR merging is disabled. | Manual only | 0 | 0 | 0 | 0 |
 | [BDFS Dev Workspace](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/bdfs-dev.yml) | Creates and manages mutable dev workspaces on top of immutable filesystem roots using the bdfs framework (btrfs, overlay, or dwarfs backends). Actions: create, drop, list, commit, status. | Manual | 0 | 0 | 0 | 0 |
 | [BDFS Dev — BTRFS Backend](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/bdfs-dev-btrfs.yml) | Creates a writable BTRFS snapshot of a source subvolume as a bdfs dev workspace. Source must be on a BTRFS filesystem. | Manual | 0 | 0 | 0 | 0 |
 | [BDFS Dev — DwarFS Backend](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/bdfs-dev-dwarfs.yml) | Mounts a DwarFS image read-only as the lower layer of an overlayfs workspace, with a writable upper layer (BTRFS subvolume or tmpfs). | Manual | 0 | 0 | 0 | 0 |
