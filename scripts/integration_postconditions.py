@@ -69,6 +69,18 @@ def validate_envelope(record: Mapping[str, Any]) -> list[str]:
 def _classify_one(requirement: Mapping[str, Any], observations: list[Mapping[str, Any]],
                   plan: Mapping[str, Any], now: datetime, max_age_seconds: int) -> dict[str, Any]:
     pid = requirement["id"]
+    applicability = requirement.get("applicability")
+    if applicability is not None:
+        required_rule_fields = ("rule_id", "rule_version", "owner", "rationale")
+        if (not isinstance(applicability, dict)
+                or applicability.get("status") != "not_applicable"
+                or any(not _is_nonempty(applicability.get(field)) for field in required_rule_fields)):
+            return {"postcondition_id": pid, "outcome": "unverifiable",
+                    "reason": "not_applicable requires a versioned rule ID, rule version, owner, and rationale.",
+                    "evidence_id": None}
+        return {"postcondition_id": pid, "outcome": "not_applicable",
+                "reason": "A declared owner-approved applicability rule excludes this postcondition.",
+                "evidence_id": None}
     matches = [item for item in observations if item.get("postcondition_id") == pid]
     if not matches:
         return {"postcondition_id": pid, "outcome": "unverifiable",
@@ -142,7 +154,9 @@ def evaluate(record: Mapping[str, Any], *, now: datetime | None = None,
     results = [_classify_one(req, record["observations"], plan, now, max_age_seconds)
                for req in record["required_postconditions"]]
     outcomes = {item["outcome"] for item in results}
-    if outcomes == {"verified"}:
+    if outcomes == {"not_applicable"}:
+        overall = "not_applicable"
+    elif outcomes.issubset({"verified", "not_applicable"}):
         overall = "verified"
     elif "ambiguous" in outcomes:
         overall = "ambiguous"
