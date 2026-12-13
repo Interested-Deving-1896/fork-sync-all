@@ -33,7 +33,7 @@ The evaluator only returns \`end_to_end_ready=true\` when every required stage h
 - \`accepted-limitation\`: a non-required stage has an explicit accepting authority and rationale.
 - \`resolved\`: every referenced evidence item passes the stage's freshness, scope, revision, and verification requirements.
 
-A skipped check is never a pass. Workflow definition without an invocation is not execution evidence. An invocation is not proof of postconditions. Missing evidence never becomes success. Contradictory verified/failed observations remain unknown until reconciled.
+A skipped check is never a pass. An optional limitation without separately verified acceptance evidence is not classified as accepted. Workflow definition without an invocation is not execution evidence. An invocation is not proof of postconditions. Missing evidence never becomes success. Contradictory verified/failed observations remain unknown until reconciled.
 
 The \`--as-of\` timestamp is mandatory so the same input and assessment time produce deterministic results. Timestamps must include a timezone. A stage can set \`max_age_seconds\` and an evidence item can set \`expires_at\`.
 
