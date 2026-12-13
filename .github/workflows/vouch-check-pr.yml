@@ -35,6 +35,18 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      - name: Observe GitHub App installation evidence
+        env:
+          TARGET_REPOSITORY: ${{ github.repository }}
+          PRINCIPAL: ${{ github.event.pull_request.user.login }}
+        run: python3 scripts/github-app-onboarding-vouch-bridge.py --repository "$TARGET_REPOSITORY" --principal "$PRINCIPAL"
+
+      - name: Record advisory AI-agent provenance for Vouch
+        env:
+          FSA_AGENT_ID: ${{ github.workflow }}
+          FSA_AGENT_SPONSOR: ${{ github.actor }}
+        run: python3 scripts/ai-agent-vouch-bridge.py
+
       - name: Run vouch check
         id: vouch
         env:

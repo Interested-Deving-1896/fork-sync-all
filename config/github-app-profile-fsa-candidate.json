@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "fsa.github-app.control-plane",
+  "profile_version": 3,
+  "status": "candidate",
+  "app_identity": {
+    "app_id": 6079928,
+    "slug": "fork-sync-all-control-plane",
+    "display_name": "Fork-Sync-All Control Plane"
+  },
+  "ownership": {
+    "owner_account": "Interested-Deving-1896",
+    "owner_type": "user"
+  },
+  "vendor_binding": {
+    "vendor_id": "fsa.vendor.fork-sync-all",
+    "vendor_version": "1.0.0",
+    "authority": "Interested-Deving-1896/fork-sync-all",
+    "contract_issue": 1205,
+    "layout_contract": "fsa.repository"
+  },
+  "installation_policy": {
+    "allowed_repository_classes": ["fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer", "uaapi_downstream"],
+    "repository_selection": "selected",
+    "deny_unregistered_repositories": true,
+    "require_per_installation_attestation": true
+  },
+  "permissions": {
+    "metadata": "read",
+    "contents": "read",
+    "actions": "read",
+    "checks": "read",
+    "pull_requests": "read"
+  },
+  "events": [],
+  "features": {
+    "oauth": false,
+    "device_flow": false,
+    "webhook": false
+  },
+  "verification_policy": {
+    "require_github_metadata_readback": true,
+    "require_owner_identity_check": true,
+    "require_permission_diff_review": true,
+    "require_webhook_endpoint_challenge": true,
+    "require_private_key_presence_check": true,
+    "require_signed_installation_attestation": true
+  },
+  "human_actions": [
+    {
+      "id": "confirm-app-owner",
+      "reason": "GitHub App ownership and organization/user context cannot be inferred from an installation snapshot.",
+      "owner_role": "app_owner",
+      "completion_evidence": "GitHub App owner identity confirmed through an authenticated GitHub control-plane read."
+    },
+    {
+      "id": "verify-private-key-custody",
+      "reason": "Private-key material and custody controls are not visible to the repository connector and must never be uploaded to source control.",
+      "owner_role": "app_owner",
+      "completion_evidence": "Private key generated and stored in an approved secret manager; only a non-secret credential reference and key fingerprint are recorded."
+    },
+    {
+      "id": "verify-webhook-receiver",
+      "reason": "A webhook is not enabled in this candidate profile until a real receiver is deployed and challenge-verified.",
+      "owner_role": "security_reviewer",
+      "completion_evidence": "Receiver URL, TLS validation, challenge result, subscribed events, and delivery verification recorded without exposing the webhook secret."
+    },
+    {
+      "id": "approve-installation-scope",
+      "reason": "Each installation owner must approve the exact selected repository set; profile membership does not install or grant access.",
+      "owner_role": "installation_owner",
+      "completion_evidence": "Installation ID, owner, selected repository IDs, repository relationship classes, and approval evidence captured in a signed installation attestation."
+    },
+    {
+      "id": "approve-uaapi-downstream-installation",
+      "reason": "OSP and OOC are independent organization owners. UAAPI downstream classification does not grant access or authorize an installation.",
+      "owner_role": "installation_owner",
+      "completion_evidence": "Each organization independently installs or authorizes the same App, selects only its exact UAAPI repository, and supplies a signed attestation binding the installation ID, owner, and repository ID."
+    }
+  ]
+}

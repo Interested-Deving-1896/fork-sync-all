@@ -1,0 +1,46 @@
+name: GitHub App Onboarding and Vouch Bridge Contract
+
+on:
+  pull_request:
+    paths:
+      - "config/github-app-*.json"
+      - "scripts/github-app-onboarding-vouch-bridge.py"
+      - "scripts/validate-github-app-installation-attestation.py"
+      - "tests/test_github_app_onboarding_vouch_bridge.py"
+      - ".github/workflows/onboard-repo.yml"
+      - ".github/workflows/vouch-*.yml"
+      - "docs/github-app-onboarding-vouch-integration.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate bridge manifest and profile
+        run: |
+          python3 -m json.tool config/github-app-onboarding-vouch-bridge.json >/dev/null
+          python3 -m json.tool config/github-app-profile-fsa-candidate.json >/dev/null
+      - name: Run bridge tests
+        run: python3 -m unittest discover -s tests -p 'test_github_app_onboarding_vouch_bridge.py' -v
+      - name: Verify workflow consumers and safety boundary
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          bridge = json.loads(Path("config/github-app-onboarding-vouch-bridge.json").read_text())
+          assert set(bridge["consumers"]) == {
+              "repository_onboarding", "human_vouch_onboarding",
+              "human_vouch_management", "pull_request_vouch_gate"
+          }
+          assert bridge["separation_of_concerns"]["installation_evidence_is_not_human_vouch"] is True
+          assert bridge["separation_of_concerns"]["installation_evidence_does_not_assign_trust_tier"] is True
+          assert bridge["execution"]["mint_tokens"] is False
+          assert bridge["execution"]["dispatch"] is False
+          assert bridge["execution"]["authorization_granted"] is False
+          for path in bridge["consumers"].values():
+              assert Path(path).is_file(), path
+          PY

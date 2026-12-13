@@ -1,0 +1,34 @@
+name: Genuine End-to-End Operation Verification Contract
+on:
+  pull_request:
+    paths:
+      - "config/genuine-e2e-operation-verification.json"
+      - "scripts/genuine-e2e-operation-verification.py"
+      - "tests/test_genuine_e2e_operation_verification.py"
+      - "docs/genuine-e2e-operation-verification.md"
+      - ".github/workflows/genuine-e2e-operation-verification-contract.yml"
+      - "scripts/validate-workflows.sh"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate engine manifest
+        run: python3 -m json.tool config/genuine-e2e-operation-verification.json >/dev/null
+      - name: Run contract tests
+        run: python3 -m unittest discover -s tests -p 'test_genuine_e2e_operation_verification.py' -v
+      - name: Assert fail-closed execution boundary
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("config/genuine-e2e-operation-verification.json").read_text())
+          assert m["policy"]["fail_closed"] is True
+          assert m["policy"]["#1011_is_sole_authorization_authority"] is True
+          assert all(v is False for v in m["execution"].values())
+          s=Path("scripts/genuine-e2e-operation-verification.py").read_text()
+          assert "trusted_verifier_attestation_missing_or_unbound" in s
+          PY

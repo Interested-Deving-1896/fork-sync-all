@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "app_id": 6079928,
+  "installation_id": 1,
+  "account": "Interested-Deving-1896",
+  "repository_selection": "selected",
+  "repositories": ["fork-sync-all"],
+  "permissions": {
+    "metadata": "read",
+    "contents": "read",
+    "actions": "read",
+    "checks": "read",
+    "pull_requests": "read"
+  },
+  "events": [],
+  "features": {
+    "oauth": false,
+    "device_flow": false,
+    "webhook": false
+  },
+  "credential_refs": []
+}

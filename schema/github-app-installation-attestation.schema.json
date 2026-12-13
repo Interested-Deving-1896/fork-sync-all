@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA GitHub App Installation Attestation Envelope",
+  "description": "Per-installation evidence envelope. Structural validation is not signature verification, installation verification, or authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "attestation_id", "status", "signed_payload", "signature"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "attestation_id": {"type": "string", "minLength": 8, "maxLength": 128},
+    "status": {"const": "candidate"},
+    "signed_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile_binding", "vendor_binding", "app_identity", "app_owner", "installation", "observed_state", "evidence", "approvals", "issued_at", "expires_at"],
+      "properties": {
+        "profile_binding": {
+          "type": "object", "additionalProperties": false,
+          "required": ["profile_id", "profile_version", "profile_sha256"],
+          "properties": {
+            "profile_id": {"type": "string"},
+            "profile_version": {"type": "integer", "minimum": 1},
+            "profile_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "vendor_binding": {\n          "type": "object", "additionalProperties": false,\n          "required": ["vendor_id", "vendor_version", "authority", "layout_contract"],\n          "properties": {\n            "vendor_id": {"const": "fsa.vendor.fork-sync-all"},\n            "vendor_version": {"type": "string", "minLength": 1},\n            "authority": {"const": "Interested-Deving-1896/fork-sync-all"},\n            "layout_contract": {"const": "fsa.repository"}\n          }\n        },\n        "app_identity": {
+          "type": "object", "additionalProperties": false,
+          "required": ["app_id", "slug"],
+          "properties": {"app_id": {"type": "integer", "minimum": 1}, "slug": {"type": "string", "minLength": 2}}
+        },
+        "app_owner": {
+          "type": "object", "additionalProperties": false,
+          "required": ["account", "account_type"],
+          "properties": {"account": {"type": "string", "minLength": 1}, "account_type": {"enum": ["user", "organization"]}}
+        },
+        "installation": {
+          "type": "object", "additionalProperties": false,
+          "required": ["installation_id", "account", "account_type", "repository_selection", "repository_ids", "repository_relationships"],
+          "properties": {
+            "installation_id": {"type": "integer", "minimum": 1},
+            "account": {"type": "string", "minLength": 1},
+            "account_type": {"enum": ["user", "organization"]},
+            "repository_selection": {"const": "selected"},
+            "repository_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},\n            "repository_relationships": {\n              "type": "array", "minItems": 1, "uniqueItems": true,\n              "items": {\n                "type": "object", "additionalProperties": false,\n                "required": ["repository_id", "relationship_class", "canonical_source", "provenance_ref"],\n                "properties": {\n                  "repository_id": {"type": "integer", "minimum": 1},\n                  "relationship_class": {"enum": ["fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer", "uaapi_downstream"]},\n                  "canonical_source": {"type": "string", "minLength": 1},\n                  "provenance_ref": {"type": "string", "minLength": 1}\n                }\n              }\n            }
+          }
+        },
+        "observed_state": {
+          "type": "object", "additionalProperties": false,
+          "required": ["permissions", "events", "features", "observed_at"],
+          "properties": {
+            "permissions": {"type": "object", "minProperties": 1, "additionalProperties": {"enum": ["none", "read", "write"]}},
+            "events": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+            "features": {
+              "type": "object", "additionalProperties": false,
+              "required": ["oauth", "device_flow", "webhook"],
+              "properties": {"oauth": {"type": "boolean"}, "device_flow": {"type": "boolean"}, "webhook": {"type": "boolean"}}
+            },
+            "observed_at": {"type": "string", "format": "date-time"}
+          }
+        },
+        "evidence": {
+          "type": "object", "additionalProperties": false,
+          "required": ["metadata_readback", "owner_identity", "permission_review", "private_key_custody"],
+          "properties": {
+            "metadata_readback": {
+              "type": "object", "additionalProperties": false,
+              "required": ["source", "collected_at", "pagination_complete"],
+              "properties": {"source": {"const": "github_authenticated_api"}, "collected_at": {"type": "string", "format": "date-time"}, "pagination_complete": {"const": true}}
+            },
+            "owner_identity": {
+              "type": "object", "additionalProperties": false,
+              "required": ["verified", "verified_at", "evidence_ref"],
+              "properties": {"verified": {"const": true}, "verified_at": {"type": "string", "format": "date-time"}, "evidence_ref": {"type": "string", "minLength": 1}}
+            },
+            "permission_review": {
+              "type": "object", "additionalProperties": false,
+              "required": ["approved", "reviewed_at", "reviewer"],
+              "properties": {"approved": {"const": true}, "reviewed_at": {"type": "string", "format": "date-time"}, "reviewer": {"type": "string", "minLength": 1}}
+            },
+            "private_key_custody": {
+              "type": "object", "additionalProperties": false,
+              "required": ["present", "custody_reference", "public_fingerprint"],
+              "properties": {"present": {"const": true}, "custody_reference": {"type": "string", "minLength": 1}, "public_fingerprint": {"type": "string", "pattern": "^[a-fA-F0-9:]{32,128}$"}}
+            },
+            "webhook_challenge": {
+              "type": "object", "additionalProperties": false,
+              "required": ["verified", "verified_at", "receiver_ref"],
+              "properties": {"verified": {"const": true}, "verified_at": {"type": "string", "format": "date-time"}, "receiver_ref": {"type": "string", "minLength": 1}}
+            }
+          }
+        },
+        "approvals": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["role", "account", "approved_at", "evidence_ref"],
+            "properties": {
+              "role": {"enum": ["installation_owner", "app_owner", "security_reviewer"]},
+              "account": {"type": "string", "minLength": 1},
+              "approved_at": {"type": "string", "format": "date-time"},
+              "evidence_ref": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "issued_at": {"type": "string", "format": "date-time"},
+        "expires_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "signature": {
+      "type": "object", "additionalProperties": false,
+      "required": ["algorithm", "key_id", "payload_sha256", "value"],
+      "properties": {
+        "algorithm": {"const": "Ed25519"},
+        "key_id": {"type": "string", "minLength": 1},
+        "payload_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "value": {"type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$"}
+      }
+    }
+  }
+}

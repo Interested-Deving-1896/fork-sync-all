@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "engine_id": "fsa.agnostic.important_next_stage",
+  "display_name": "Agnostic Important Next Stage Engine",
+  "purpose": "Select and explain the highest-priority dependency-ready next lifecycle stage without executing it.",
+  "inputs": {
+    "required": [
+      "operation_id",
+      "stages"
+    ],
+    "optional": [
+      "authorization_decision",
+      "context"
+    ]
+  },
+  "stage_contract": {
+    "required": [
+      "id",
+      "title",
+      "status",
+      "priority",
+      "depends_on",
+      "risk"
+    ],
+    "statuses": [
+      "pending",
+      "in_progress",
+      "completed",
+      "blocked",
+      "skipped"
+    ],
+    "risks": [
+      "low",
+      "medium",
+      "high",
+      "critical"
+    ],
+    "priority_range": [
+      0,
+      100
+    ]
+  },
+  "selection": {
+    "eligible_status": "pending",
+    "dependencies_must_be": "completed",
+    "ordering": [
+      "priority_descending",
+      "input_order_ascending",
+      "id_ascending"
+    ],
+    "blocked_candidates_are_not_selected": true
+  },
+  "policy": {
+    "fail_closed": true,
+    "advisory_only": true,
+    "never_infer_completion": true,
+    "skipped_is_not_completed": true,
+    "failed_or_missing_evidence_blocks_readiness": true,
+    "#1011_is_sole_authorization_authority": true,
+    "high_or_critical_risk_requires_human_review": true
+  },
+  "authorization": {
+    "required_for_execution": true,
+    "decision_must_bind_operation_and_stage": true,
+    "engine_never_executes": true
+  },
+  "outputs": [
+    "recommended_next_stage",
+    "reasoning",
+    "blocked_stages",
+    "handoff_requirements",
+    "authorization_state"
+  ],
+  "execution": {
+    "provider_mutations": false,
+    "credential_access": false,
+    "workflow_dispatch": false,
+    "merge": false,
+    "deployment": false,
+    "mirror_propagation": false,
+    "trust_mutation": false,
+    "stage_execution": false
+  }
+}

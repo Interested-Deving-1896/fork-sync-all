@@ -120,6 +120,11 @@ ALLOWED_WORKFLOWS=(
   # through template-manifest.yml. Keeping them explicit here prevents a new
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
+  "ai-agent-vouch-contract.yml" # local advisory AI-agent provenance/Vouch contract
+  "genuine-e2e-operation-verification-contract.yml" # local fail-closed genuine end-to-end verification contract
+  "important-next-stage-engine-contract.yml" # local advisory next-stage selection contract
+  "github-app-token-management-tests.yml" # local read-only unit-test gate for GitHub App token planner
+  "github-app-onboarding-vouch-contract.yml" # local read-only App installation/onboarding/vouch contract gate
   "agent-budget-governor.yml"
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"

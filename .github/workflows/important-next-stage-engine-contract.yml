@@ -1,0 +1,33 @@
+name: Important Next Stage Engine Contract
+on:
+  pull_request:
+    paths:
+      - "config/important-next-stage-engine.json"
+      - "scripts/important-next-stage-engine.py"
+      - "tests/test_important_next_stage_engine.py"
+      - "docs/important-next-stage-engine.md"
+      - ".github/workflows/important-next-stage-engine-contract.yml"
+      - "scripts/validate-workflows.sh"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate manifest
+        run: python3 -m json.tool config/important-next-stage-engine.json >/dev/null
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -p 'test_important_next_stage_engine.py' -v
+      - name: Assert fail-closed advisory boundary
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("config/important-next-stage-engine.json").read_text())
+          assert manifest["policy"]["fail_closed"] is True
+          assert manifest["policy"]["advisory_only"] is True
+          assert manifest["policy"]["#1011_is_sole_authorization_authority"] is True
+          assert all(value is False for value in manifest["execution"].values())
+          PY
