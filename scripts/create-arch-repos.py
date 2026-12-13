@@ -119,7 +119,7 @@ def gh_api(method: str, path: str, data: Optional[dict] = None,
         print(f"  [dry-run] {method} {path}" + (f" {data}" if data else ""))
         return {"html_url": f"https://github.com/{ORG}/dry-run-repo"}
 
-    cmd = ["gh", "api", "--method", method, path]
+    cmd = ["gh", "api", "--hostname", "github.com", "--method", method, path]
     if data:
         for k, v in data.items():
             cmd += ["-f", f"{k}={v}"]
@@ -136,7 +136,7 @@ def gh_api(method: str, path: str, data: Optional[dict] = None,
         if "rate limit" in result.stdout.lower() or "403" in result.stderr:
             # Get reset time
             rate = subprocess.run(
-                ["gh", "api", "rate_limit"],
+                ["gh", "api", "--hostname", "github.com", "rate_limit"],
                 capture_output=True, text=True
             )
             try:
@@ -165,13 +165,17 @@ def gh_api(method: str, path: str, data: Optional[dict] = None,
         return None
 
 
-def repo_exists(name: str) -> bool:
-    """Check if a repo already exists in the org."""
+def repo_exists(name: str) -> int:
+    """Return 0 if present, 1 only for confirmed HTTP 404, otherwise 2."""
     result = subprocess.run(
-        ["gh", "api", f"repos/{ORG}/{name}", "--jq", ".name"],
+        ["gh", "api", "--hostname", "github.com", f"repos/{ORG}/{name}", "--jq", ".name"],
         capture_output=True, text=True
     )
-    return result.returncode == 0
+    if result.returncode == 0:
+        return 0
+    if "HTTP 404" in result.stderr or "HTTP 404" in result.stdout:
+        return 1
+    return 2
 
 
 def create_repo(name: str, description: str, homepage: str,
@@ -182,16 +186,20 @@ def create_repo(name: str, description: str, homepage: str,
         print(f"  ✓ created: {name}")
         return True
 
-    if repo_exists(name):
+    exists_rc = repo_exists(name)
+    if exists_rc == 0:
         print(f"  ↩ exists: {name}")
         return True
+    if exists_rc != 1:
+        print(f"  ✗ cannot verify {name}: repository existence is unknown")
+        return False
 
     # Use the GitHub repository API so native Git object format is explicit.
     # These are independent FSA-created repositories, so SHA-256 is the
     # canonical default. Source-preserving imports must instead pass their
     # observed source format through the dedicated import helpers.
     cmd = [
-        "gh", "api", "--method", "POST", f"orgs/{ORG}/repos",
+        "gh", "api", "--hostname", "github.com", "--method", "POST", f"orgs/{ORG}/repos",
         "-f", f"name={name}",
         "-F", "private=false",
         "-F", "auto_init=false",
@@ -207,7 +215,7 @@ def create_repo(name: str, description: str, homepage: str,
             print(f"  ✓ created: {name}")
             break
         if "rate limit" in result.stderr.lower() or "403" in result.stderr:
-            rate = subprocess.run(["gh", "api", "rate_limit"],
+            rate = subprocess.run(["gh", "api", "--hostname", "github.com", "rate_limit"],
                                   capture_output=True, text=True)
             try:
                 rd = json.loads(rate.stdout)
