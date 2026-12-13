@@ -151,7 +151,7 @@ GROUPS = [
     ("Utility / On-Demand", [
         "cancel-stale-runs", "clone-org",
         "fork-neon-repos", "merge-to-monorepo", "repo-manifest",
-        "sync-eggs-docs", "shallow-reclone", "gl-storage-scan",
+        "shallow-reclone", "gl-storage-scan",
         "list-chromium", "setup-gitlab-schedules", "trigger-artifact",
         "ci", "clear-notifications", "setup-dashboard-vars",
         "upload-asset",
@@ -405,16 +405,21 @@ def cron_to_human(cron: str) -> str:
 
 # ── Parse a single workflow file ──────────────────────────────────────────────
 def parse_workflow(path: str) -> dict:
+    """Parse one workflow or fail visibly; invalid files must not vanish from inventory."""
     try:
-        data = yaml.safe_load(open(path))
-    except Exception:
-        return {}
-    if not data:
-        return {}
+        with open(path, encoding="utf-8") as stream:
+            data = yaml.safe_load(stream)
+    except (OSError, yaml.YAMLError) as exc:
+        raise ValueError(
+            f"Unable to parse workflow {path}: {type(exc).__name__}"
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise ValueError(f"Workflow {path} must contain a YAML mapping at its root")
 
     on = data.get(True) or data.get("on") or {}
     if not isinstance(on, dict):
-        return {}
+        raise ValueError(f"Workflow {path} has a non-mapping trigger declaration")
 
     fname = os.path.basename(path)
     name  = data.get("name", fname)
@@ -455,6 +460,24 @@ def parse_workflow(path: str) -> dict:
         "dispatch":     dispatch,
         "workflow_run": workflow_run,
     }
+
+
+def validate_group_definitions(groups=None) -> None:
+    """Reject duplicate group names and exact patterns before generating output."""
+    groups = GROUPS if groups is None else groups
+    seen_groups = set()
+    seen_patterns = {}
+    for group_name, patterns in groups:
+        if group_name in seen_groups:
+            raise ValueError(f"Duplicate workflow group name: {group_name}")
+        seen_groups.add(group_name)
+        for pattern in patterns:
+            if pattern in seen_patterns:
+                raise ValueError(
+                    f"Duplicate workflow classification pattern {pattern!r}: "
+                    f"{seen_patterns[pattern]} and {group_name}"
+                )
+            seen_patterns[pattern] = group_name
 
 
 # ── Assign workflow to a group ────────────────────────────────────────────────
@@ -856,6 +879,7 @@ def update_readme_counts(repo_root: str, counts: dict, now: str) -> bool:
 def main():
     repo_root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..")
     repo_root = os.path.abspath(repo_root)
+    validate_group_definitions()
     wf_dir    = os.path.join(repo_root, ".github", "workflows")
     docs_dir  = os.path.join(repo_root, "docs")
     os.makedirs(docs_dir, exist_ok=True)
@@ -870,7 +894,7 @@ def main():
         glob.glob(os.path.join(wf_dir, "*.yml")) +
         glob.glob(os.path.join(wf_dir, "*.yaml"))
     )
-    all_wfs = [w for w in (parse_workflow(p) for p in paths) if w]
+    all_wfs = [parse_workflow(p) for p in paths]
 
     # Group them
     grouped: dict[str, list] = {g[0]: [] for g in GROUPS}
