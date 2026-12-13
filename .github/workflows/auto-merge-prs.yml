@@ -83,16 +83,11 @@ permissions:
 
 jobs:
   auto-merge:
-    # TEMPORARY FAIL-CLOSED CONTAINMENT: independent merge automation disabled.
-    if: false
     name: Auto-merge open PRs
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # Only run when triggered manually, on schedule, or when CI passed
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    # Fail closed: automatic merging remains disabled under #1011.
+    if: false
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
