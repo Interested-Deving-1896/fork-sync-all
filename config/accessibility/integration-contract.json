@@ -1,0 +1,24 @@
+{
+  "$schema":"./integration-contract.schema.json",
+  "schema_version":"1.0.0",
+  "mode":"read-only",
+  "orchestrator":{"workflow_group":"accessibility","workflow":".github/workflows/check-accessibility.yml","policy_owner":"accessibility-workflow","report_format":"fsa-accessibility-evidence/1"},
+  "consumers":{
+    "rendering":{"issue":1160,"registry":"config/rendering/presentation-targets.json","fixtures":"config/rendering/fixtures.json","owner":"rendering-engine"},
+    "capture":{"issue":1174,"owner":"visual-capture-session-evidence","capabilities":["screenshot","recording","live-view","audio"],"defaults":{"screenshot":false,"recording":false,"live_view":false,"audio":false},"live_view_requires":["explicit_consent","authenticated_viewer","visible_indicator","expiry","revocation","audit_event"]}
+  },
+  "actions":[
+    {"id":"codeowners-audit","owner":"accessibility-engine","method":"static","enabled":true,"writes_repository":false},
+    {"id":"readme-structure","owner":"accessibility-engine","method":"static","enabled":true,"writes_repository":false},
+    {"id":"html-wcag-pa11y","owner":"accessibility-engine","method":"rendered-dom","enabled":true,"writes_repository":false},
+    {"id":"axe-core","owner":"accessibility-engine","method":"rendered-dom","enabled":true,"writes_repository":false},
+    {"id":"audio-overview","owner":"accessibility-derived-artifact","method":"derived-output","enabled":true,"writes_repository":false},
+    {"id":"braille-output","owner":"accessibility-derived-artifact","method":"derived-output","enabled":true,"writes_repository":false},
+    {"id":"rendering-compatibility","owner":"rendering-engine","method":"target-render","enabled":true,"writes_repository":false},
+    {"id":"visual-screenshot","owner":"visual-capture-session-evidence","method":"capture","enabled":false,"writes_repository":false},
+    {"id":"visual-recording","owner":"visual-capture-session-evidence","method":"capture","enabled":false,"writes_repository":false},
+    {"id":"live-visual-session","owner":"visual-capture-session-evidence","method":"live-session","enabled":false,"writes_repository":false}
+  ],
+  "evidence":{"finding_classes":["static","rendered-dom","visual","assistive-technology","human-observation"],"confidence_levels":["measured","observed","heuristic","unknown"],"required_identity":["commit_sha","workflow_run_id","target_profile_id","fixture_id","test_step_id"],"media_policy":{"private_by_default":true,"redaction_required_before_sharing":true,"public_upload":false,"unbounded_recording":false,"baseline_auto_update":false}},
+  "status_policy":{"unknown_target_is_not_pass":true,"unsupported_capability_is_skipped_with_reason":true,"automated_scan_does_not_claim_full_wcag_conformance":true}
+}
