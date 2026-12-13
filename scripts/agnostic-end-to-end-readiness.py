@@ -288,6 +288,23 @@ def assess(document: Mapping[str, Any], as_of: datetime) -> dict[str, Any]:
                 refs,
             ))
 
+    for finding in findings:
+        freshness_records = []
+        for evidence_ref in finding["evidence_refs"]:
+            record = evidence_by_id.get(evidence_ref)
+            if not isinstance(record, Mapping):
+                continue
+            detail = {
+                field: record[field]
+                for field in ("evidence_id", "status", "observed_at", "scope")
+                if field in record
+            }
+            for field in ("expires_at", "revision"):
+                if field in record:
+                    detail[field] = record[field]
+            freshness_records.append(detail)
+        finding["evidence_freshness"] = freshness_records
+
     findings.sort(key=lambda item: (STAGES.index(item["stage_id"]), item["finding_id"]))
     required_stages = [stage_id for stage_id in STAGES if stage_by_id[stage_id]["required"]]
     resolved_required = {
