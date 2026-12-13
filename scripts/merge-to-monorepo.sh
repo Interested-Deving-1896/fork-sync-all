@@ -159,9 +159,10 @@ setup_monorepo() {
           [[ "$owner_type" == "Organization" && "$owner_login" == "$MONOREPO_OWNER" ]] || error "Target owner is not a verified organization"
           create_endpoint="${GH_API}/orgs/${MONOREPO_OWNER}/repos"
         fi
+        local create_payload
+        create_payload=$(python3 -c 'import json,sys; print(json.dumps({"name":sys.argv[1],"private":sys.argv[2]=="true","auto_init":True,"hash_algorithm":"sha256"}))' "$MONOREPO_NAME" "$MONOREPO_PRIVATE")
         gh_api POST "$create_endpoint" -H "Content-Type: application/json" \
-          -d "{\\"name\\":\\"$MONOREPO_NAME\\",\\"private\\":$MONOREPO_PRIVATE,\\"auto_init\\":true,\\"hash_algorithm\\":\\"sha256\\"}" \
-          > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
+          -d "$create_payload" > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
         existing_format=$(gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}") ||
           error "Created monorepo Git object format is unknown; refusing import."
         [[ "$existing_format" == "sha256" ]] ||
