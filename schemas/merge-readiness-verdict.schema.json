@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/merge-readiness-verdict.schema.json",
+  "title": "Agnostic Merge-Readiness Verdict Assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "assessment_id", "evaluated_at", "evaluator_version", "coverage", "pull_requests"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "assessment_id": {"type": "string", "minLength": 1},
+    "evaluated_at": {"type": "string", "format": "date-time"},
+    "evaluator_version": {"type": "string", "minLength": 1},
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["complete", "inspected_sources", "uninspected_sources", "limitations"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "inspected_sources": {"type": "array", "items": {"type": "string"}},
+        "uninspected_sources": {"type": "array", "items": {"type": "string"}},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "pull_requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repository", "number", "url", "state", "draft", "base", "head", "mergeability", "checks", "reviews", "policy", "dependency_blockers"],
+        "properties": {
+          "repository": {"type": "string", "minLength": 3},
+          "number": {"type": "integer", "minimum": 1},
+          "url": {"type": "string", "format": "uri"},
+          "state": {"enum": ["open", "closed"]},
+          "draft": {"type": "boolean"},
+          "base": {"type": "object", "required": ["ref", "sha"], "properties": {"ref": {"type": "string"}, "sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40}$"}}},
+          "head": {"type": "object", "required": ["ref", "sha"], "properties": {"ref": {"type": "string"}, "sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40}$"}}},
+          "mergeability": {
+            "type": "object", "required": ["state", "observed_head_sha", "observed_at"],
+            "properties": {
+              "state": {"enum": ["mergeable", "conflicting", "unknown"]},
+              "observed_head_sha": {"type": "string"},
+              "observed_at": {"type": "string", "format": "date-time"},
+              "evidence_ref": {"type": "string"}
+            }
+          },
+          "checks": {
+            "type": "object", "required": ["coverage_complete", "head_sha", "items"],
+            "properties": {
+              "coverage_complete": {"type": "boolean"}, "head_sha": {"type": "string"},
+              "items": {"type": "array", "items": {"type": "object", "required": ["name", "status", "required", "observed_at"], "properties": {
+                "name": {"type": "string"}, "status": {"enum": ["success", "failure", "pending", "skipped", "cancelled", "unknown"]},
+                "required": {"type": "boolean"}, "observed_at": {"type": "string", "format": "date-time"},
+                "head_sha": {"type": "string"}, "evidence_ref": {"type": "string"}
+              }}}
+            }
+          },
+          "reviews": {
+            "type": "object", "required": ["coverage_complete", "required_approvals", "approvals", "changes_requested", "unresolved_threads"],
+            "properties": {
+              "coverage_complete": {"type": "boolean"}, "required_approvals": {"type": ["integer", "null"], "minimum": 0},
+              "approvals": {"type": "integer", "minimum": 0}, "changes_requested": {"type": "boolean"},
+              "unresolved_threads": {"type": ["integer", "null"], "minimum": 0},
+              "observed_at": {"type": "string", "format": "date-time"}, "evidence_ref": {"type": "string"}
+            }
+          },
+          "policy": {
+            "type": "object", "required": ["status"],
+            "properties": {"status": {"enum": ["satisfied", "unsatisfied", "unknown"]}, "observed_at": {"type": "string", "format": "date-time"}, "evidence_ref": {"type": "string"}}
+          },
+          "dependency_blockers": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}
