@@ -38,7 +38,7 @@ def test_clone_org_detects_and_verifies_format_before_any_push() -> None:
     assert body.index("git_repo_object_format") < body.index("gh_create_repo")
     assert body.index("gh_repo_hash_algorithm") < body.index("push_branches_encoded")
     assert body.index("gh_repo_exists") < body.index("gh_create_repo")
-    assert "exists_rc == 1" in body and "lookup status" in body
+    assert 'case "$exists_rc" in' in body and "lookup status" in body
     assert "object-format mismatch" in body.lower()
 
 
