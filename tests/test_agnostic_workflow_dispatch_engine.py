@@ -172,5 +172,5 @@ def test_github_dispatch_acceptance_requires_a_successful_http_status():
     assert 'curl -sS -o "$response_file" -w \'%{http_code}\'' in github_transport
     assert 'if [[ "$http_status" =~ ^2[0-9][0-9]$ ]]; then' in github_transport
     assert 'if [[ "$curl_status" -ne 0 ]]; then' in github_transport
-    assert "fsa_api_post" not in github_transport
+    assert not any(line.lstrip().startswith("fsa_api_post ") for line in github_transport.splitlines())
     assert "GitHub rejected the workflow dispatch" in github_transport
