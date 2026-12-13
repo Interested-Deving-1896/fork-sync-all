@@ -152,6 +152,8 @@ def evaluate(snapshot: dict[str, Any], max_age_seconds: int = 86400) -> dict[str
     coverage = snapshot.get("coverage")
     if not isinstance(coverage, dict) or not isinstance(coverage.get("complete"), bool):
         raise AssessmentError("coverage.complete must be a boolean")
+    if coverage["complete"] and coverage.get("uninspected_sources"):
+        raise AssessmentError("coverage cannot be complete while uninspected_sources is non-empty")
     prs = snapshot.get("pull_requests")
     if not isinstance(prs, list) or not prs: raise AssessmentError("pull_requests must be a non-empty array")
     seen, results = set(), []
