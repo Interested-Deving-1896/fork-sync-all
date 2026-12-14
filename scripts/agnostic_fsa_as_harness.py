@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Run FSA's own trusted validation harness against an exact FSA source revision."""
+"""Run FSA's trusted validation harness against the exact current FSA checkout."""
 from __future__ import annotations
 
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -37,7 +38,6 @@ def validate_fsa_manifest(document: object) -> dict:
     normalized = dict(harness)
     normalized["harness_id"] = "fsa-" + str(normalized.get("harness_id", ""))
     try:
-        # Reuse the generic contract validator before any harness execution.
         from scripts.agnostic_harness import validate_manifest
         validate_manifest(normalized)
     except HarnessError as exc:
@@ -45,15 +45,42 @@ def validate_fsa_manifest(document: object) -> dict:
     return {"fsa_revision": revision, "harness": normalized}
 
 
+def verify_fsa_checkout(root: Path, expected_revision: str) -> str:
+    """Prove the supplied local checkout HEAD equals the manifest's FSA pin."""
+    if not root.exists() or not root.is_dir():
+        raise FSAHarnessError("FSA harness root must be an existing directory")
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root.resolve()), "rev-parse", "--verify", "HEAD^{commit}"],
+            capture_output=True, text=True, check=False, timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise FSAHarnessError(f"unable to verify local FSA checkout: {exc}") from exc
+    actual = result.stdout.strip().lower()
+    if result.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", actual):
+        raise FSAHarnessError("root must be inside a Git checkout with a verifiable HEAD commit")
+    if actual != expected_revision:
+        raise FSAHarnessError(
+            f"local FSA checkout HEAD {actual} does not match manifest fsa_revision {expected_revision}"
+        )
+    return actual
+
+
 def run_fsa_harness(document: object, root: Path, execute: bool = False) -> dict:
     spec = validate_fsa_manifest(document)
+    verified_revision = verify_fsa_checkout(root, spec["fsa_revision"])
     report = run_harness(spec["harness"], root, execute=execute)
     failed = report["summary"]["failed"] > 0 or report["summary"]["timed_out"] > 0
     return {
         "report_version": "1.0.0",
         "engine": "agnostic-fsa-as-harness",
         "mode": report["mode"],
-        "target": {"repository": FSA_REPOSITORY, "revision": spec["fsa_revision"]},
+        "target": {
+            "repository": FSA_REPOSITORY,
+            "revision": spec["fsa_revision"],
+            "verified_checkout_head": verified_revision,
+            "checkout_revision_verified": True,
+        },
         "harness_report": report,
         "status": "planned" if not execute else ("failed" if failed else "passed"),
         "execution": {
