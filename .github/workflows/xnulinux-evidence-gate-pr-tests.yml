@@ -1,0 +1,27 @@
+name: xnulinux Evidence Gate PR Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/xnulinux/**'
+      - 'tests/test_xnulinux_*.py'
+      - 'config/xnulinux-required-checks.json'
+      - '.github/workflows/xnulinux-evidence-gate-pr-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-gate-tests:
+    name: Offline evidence reconciliation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - name: Run collector and reconciliation regression tests
+        run: python3 -m unittest discover -s tests -p 'test_xnulinux_*.py' -v

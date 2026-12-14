@@ -135,8 +135,8 @@ Changes there have broad impact.
   and Codeberg. See [Platform adapter](#platform-adapter-platform-adaptersh) below.
 - `fsa-node-identity.sh` — extends `fsa-mode.sh` with a chain position layer.
   See [Node identity](#node-identity-fsa-node-identitysh) below.
-- `auto-merge-prs.sh` — standalone script (not an include); see
-  [Auto-merge PRs](#auto-merge-prs) below.
+- `auto-merge-prs.sh` — disabled compatibility entrypoint; it performs no API
+  requests or merges. Any future merge requires separate explicit authorization.
 
 ### `gh_get` / `gh_api` consolidation (complete)
 
@@ -1912,52 +1912,14 @@ wasn't set at environment creation time. Check with `echo ${#GITLAB_TOKEN}`.
 
 ## Auto-merge PRs
 
-`scripts/auto-merge-prs.sh` merges open PRs once their required checks pass.
-Three hybrid detections run per PR at runtime — no static configuration needed.
+Automatic PR merging is disabled.
 
-### Scope detection (which PRs to merge)
+- `.github/workflows/auto-merge-prs.yml` is a manual-only, read-only no-op.
+- `scripts/auto-merge-prs.sh` is a disabled compatibility entrypoint. It makes no provider API requests and cannot queue or merge PRs.
+- The former scheduled and `workflow_run` triggers, write permissions, credential injection, checkout, and merge-script invocation are removed on the containment branch.
+- Do not restore automatic merging or queue requests. Any future merge must be separately scoped, explicitly authorized, and independently verified.
+- Other merge-capable scripts/workflows are separate writer paths and must not be assumed contained by this change.
 
-Priority order — first match wins:
-1. Label `auto-merge` present → merge (explicit opt-in)
-2. PR author login ends in `[bot]`, or matches the SYNC_TOKEN owner → merge (automation output)
-3. `AUTO_MERGE_ALL=true` env var → merge all open PRs
-4. Default → skip (human PRs require explicit opt-in)
-
-Bot detection uses the token owner resolved via `GET /user` at startup (1 API call,
-cached for the run). Any login matching `*[bot]` is also treated as a bot regardless
-of token ownership.
-
-### Strategy detection (how to merge)
-
-Per-PR, based on commit history (`GET /repos/{repo}/pulls/{n}/commits`):
-- Single commit → `rebase` (linear history, no merge commit)
-- Multiple commits, single author → `squash` (clean history)
-- Multiple commits, multiple authors → `merge` (preserves attribution)
-
-Override with `MERGE_STRATEGY=squash|rebase|merge`.
-
-### Mechanism detection (when to fire)
-
-Detected once per run via `GET /repos/{repo}/branches/{base}/protection`:
-- Required status checks configured → **native auto-merge** (`gh pr merge --auto`).
-  GitHub queues the merge and fires it exactly when checks pass. Zero polling,
-  no runner time consumed waiting.
-- No branch protection / no required checks → **poll** `mergeable_state` until
-  `clean`, then merge directly. Polls every `POLL_INTERVAL_SEC` (default 30s)
-  up to `POLL_TIMEOUT_MIN` (default 5min), subject to the total
-  `MAX_RUN_DURATION_MIN` run budget (default 35min).
-
-Override with `MERGE_MECHANISM=native|poll`.
-
-### Workflow trigger
-
-`auto-merge-prs.yml` fires on:
-- `workflow_run` completion of `Validate Config` with `conclusion == success`
-  (primary — fires immediately after CI passes on any PR)
-- Schedule every 2h at :55 (fallback for PRs already green before the workflow existed)
-- `workflow_dispatch` with optional `pr_filter` (comma-separated PR numbers)
-
-Registered: tier 3 MEDIUM, `min_quota: 300`.
 
 ---
 

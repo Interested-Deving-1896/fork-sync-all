@@ -63,8 +63,13 @@ def test_pre_flush_protects_control_plane_and_checks_pr_details() -> None:
     assert '[[ "$run_id" == "$this_run_id"' in script
     assert 'entry.get(\'tier\') == 1' in script
     assert 'protected_names=(["Flush Lifecycle Manager"]=1)' in script
-    assert 'pulls/${pr_num}' in script
-    assert "if not runs: print('no-checks')" in script
+    merge_start = script.index('cmd_merge_ready_prs()')
+    merge_end = script.index('# ── quota_gate', merge_start)
+    merge_command = script[merge_start:merge_end]
+    assert 'disabled' in merge_command.lower()
+    assert '/pulls/' not in merge_command
+    assert 'gh_put' not in merge_command
+    assert "if not runs: print('no-checks')" not in script
 
 
 def test_canonical_repo_runs_control_plane_but_managed_consumer_does_not() -> None:

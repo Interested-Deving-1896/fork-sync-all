@@ -4,6 +4,9 @@ name: Build x86-64
 # Runs ONLY on tag pushes, manual dispatch, or PRs touching build-affecting files.
 # For routine PRs (docs, profiles, packaging), lint.yml runs instead.
 
+permissions:
+  contents: read
+
 on:
   push:
     tags: ['v*']

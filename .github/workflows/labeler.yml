@@ -1,17 +1,22 @@
-name: "PR Labeler"
+name: PR Labeler (Authorization Deferred)
 
+# Label writes are deferred until the canonical #1011 authorization decision
+# and writer-boundary enforcement are integrated. Do not use pull_request_target
+# as a privileged bypass for metadata mutations.
 on:
-  - pull_request_target
+  pull_request:
+    types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
 
 jobs:
-  triage:
+  contained:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # ratchet:actions/labeler@v6
-        with:
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Report label automation containment
+        run: |
+          echo "Automatic PR label mutations are disabled."
+          echo "Labeling may be restored only through the #1011 authorization gate."

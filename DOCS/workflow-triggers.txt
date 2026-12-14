@@ -594,10 +594,9 @@ Track Agent Costs  (track-agent-costs.yml)
 UTILITY / ON-DEMAND
 -------------------
 
-Auto-merge PRs  (auto-merge-prs.yml)
-  Merges open PRs once required checks pass. Hybrid auto-detection per PR:
-  scope (label/bot/all), strategy (rebase/squash/merge), mechanism (native
-  auto-merge vs poll).
+Auto-merge PRs (disabled)  (auto-merge-prs.yml)
+  Manual-only, read-only no-op. No PRs are inspected, queued, updated, or merged.
+  Any future merge requires a separately scoped, explicit authorization.
   schedule   Every 6h at :55  (55 */6 * * *)
   workflow_run  Validate Config
   dispatch
@@ -1025,7 +1024,7 @@ Daily 03:05                    Sync Registry Sources
 Daily 09:05                    Check CI Status
 Daily 01:50                    Sync to GitLab Variant
 50 5 */2 * *                   Reconcile Org References
-Every 6h at :55                Auto-merge PRs
+Disabled                        Auto-merge PRs (manual no-op)
 Daily 04:55                    Sync Registered Imports
 Weekly Mon 06:06               Upstream Workflow Proposal
 Daily 01:07                    Sync pieroproietti Forks

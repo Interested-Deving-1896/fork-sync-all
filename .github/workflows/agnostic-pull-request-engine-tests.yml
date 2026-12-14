@@ -1,0 +1,46 @@
+name: Agnostic Pull Request Engine Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_pull_request_engine.py'
+      - 'scripts/pr-automation.sh'
+      - 'tests/test_agnostic_pull_request_engine.py'
+      - 'tests/test_pr_workflow_security.py'
+      - 'schemas/agnostic-pull-request-event.schema.json'
+      - 'docs/agnostic-pull-request-engines.md'
+      - '.github/workflows/pr-automation.yml'
+      - '.github/workflows/pr-gate.yml'
+      - '.github/workflows/vouch-check-pr.yml'
+      - '.github/workflows/labeler.yml'
+      - '.github/workflows/a11y-pr-gate.yml'
+      - '.github/workflows/readme-subsystem.yml'
+      - '.github/workflows/readme-subsystem-pr-validation.yml'
+      - '.github/workflows/xnulinux-evidence-gate.yml'
+      - '.github/workflows/xnulinux-evidence-gate-pr-tests.yml'
+      - '.github/workflows/checks.yml'
+      - '.github/workflows/sync-to-bugzilla.yml'
+      - '.github/workflows/codeql-analysis.yml'
+      - '.github/workflows/agnostic-pull-request-engine-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract-and-security-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout candidate revision without persisted credentials
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - name: Compile Python sources
+        run: python3 -m py_compile scripts/agnostic_pull_request_engine.py tests/test_agnostic_pull_request_engine.py tests/test_pr_workflow_security.py
+      - name: Run provider-neutral contract tests
+        run: python3 tests/test_agnostic_pull_request_engine.py
+      - name: Run workflow security regression tests
+        run: python3 tests/test_pr_workflow_security.py
+      - name: Validate event schema
+        run: python3 -m json.tool schemas/agnostic-pull-request-event.schema.json > /dev/null

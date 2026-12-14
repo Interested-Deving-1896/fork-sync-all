@@ -1,0 +1,54 @@
+name: README Subsystem PR Validation
+
+on:
+  pull_request:
+    paths:
+      - 'README.md'
+      - 'DOCS/readme-subsystem.md'
+      - 'config/readme-policy.json'
+      - 'config/readme-subsystem.json'
+      - 'config/readme-subsystem.lock.json'
+      - 'readme-subsystem/**'
+      - 'schema/readme-subsystem.schema.json'
+      - 'scripts/readme-subsystem.py'
+      - 'scripts/readme_policy.py'
+      - 'scripts/check_rendered_links.py'
+      - 'scripts/check-markdown-links.py'
+      - 'tests/fixtures/readme-subsystem/**'
+      - 'tests/test_readme_subsystem.py'
+      - '.github/workflows/readme-subsystem-pr-validation.yml'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate:
+    name: Validate README subsystem (untrusted PR context)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout candidate revision without persisted credentials
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
+      - name: Validate contract and provenance
+        run: |
+          python3 scripts/readme-subsystem.py validate
+          python3 scripts/readme-subsystem.py lock --check
+      - name: Run subsystem tests
+        run: python3 -m unittest discover -s tests -p 'test_readme_subsystem.py'
+      - name: Validate local README action
+        uses: ./readme-subsystem
+        with:
+          readme: README.md
+          policy: config/readme-policy.json
+          report: readme-report.json
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: readme-subsystem-pr-${{ github.event.pull_request.number }}
+          path: readme-report.json
+          retention-days: 7
+          if-no-files-found: warn
