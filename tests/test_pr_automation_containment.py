@@ -8,6 +8,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CONTAINED_WORKFLOWS = (
     ".github/workflows/pr-automation.yml",
+    ".github/workflows/pre-flush-prep.yml",
+    ".github/workflows/sync-fsa-forks.yml",
     ".github/workflows/auto-merge-prs.yml",
     ".github/workflows/cleanup-branches.yml",
     ".github/workflows/labeler.yml",
@@ -141,3 +143,19 @@ def test_pr_automation_quarantine_has_no_checkout_secrets_or_provider_script():
     assert "actions/checkout" not in content
     assert "secrets." not in content
     assert "scripts/pr-automation.sh" not in content
+
+
+def test_pre_flush_and_fork_sync_workflows_are_credential_free_quarantines():
+    for path in (
+        ".github/workflows/pre-flush-prep.yml",
+        ".github/workflows/sync-fsa-forks.yml",
+    ):
+        workflow = load_workflow(path)
+        assert all(job.get("if") is False for job in workflow["jobs"].values()), path
+        assert all(
+            value == "none"
+            for value in workflow.get("permissions", {}).values()
+        ), path
+        content = (ROOT / path).read_text()
+        assert "secrets." not in content, path
+        assert "actions/checkout" not in content, path
