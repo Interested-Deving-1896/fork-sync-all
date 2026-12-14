@@ -74,7 +74,7 @@ def test_disabled_merge_ready_script_runs_without_credentials():
     )
     assert result.returncode == 0, result.stderr
     assert "disabled" in result.stderr.lower()
-    assert "no provider API requests were made" in result.stderr.lower()
+    assert "no provider api requests were made" in result.stderr.lower()
 
 
 def test_changed_shell_scripts_have_valid_syntax():
