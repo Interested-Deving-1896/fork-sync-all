@@ -212,3 +212,13 @@ def test_arme_and_arie_null_collections_fail_closed():
     assert any(item["code"] == "invalid_declaration" for item in audit["findings"])
     assert integrated["summary"]["snapshots"] == 1
     assert any(item["code"] == "invalid_snapshot" for item in integrated["findings"])
+
+
+def test_arme_rejects_raw_credential_metadata_but_allows_opaque_reference():
+    errors = MODULE.validate_declaration(
+        declaration(credential="plain-text-secret"),
+        {"fixture"},
+    )
+    assert any(item["code"] == "sensitive_field" for item in errors)
+    clean = MODULE.validate_declaration(declaration(), {"fixture"})
+    assert not any(item["code"] == "sensitive_field" for item in clean)
