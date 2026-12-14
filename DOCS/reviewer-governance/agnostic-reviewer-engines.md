@@ -26,7 +26,7 @@ AI evidence records structured findings with severity, confidence, location, rat
 
 ## Readiness projection
 
-`scripts/reviewer_evidence.py` validates evidence and emits a deterministic report-only readiness object. Missing, malformed, stale, or incomplete evidence is visible and fails closed. The projection explicitly returns `authorization: not_evaluated`, `approval_granted: false`, and `merge_permitted: false`. It makes no provider calls or writes.
+`schemas/reviewer-evidence.schema.json` defines the evidence envelope; `schemas/reviewer-readiness-policy.schema.json` defines conservative policy inputs. `scripts/reviewer_evidence.py` validates evidence and emits a deterministic report-only readiness object. The caller supplies known contributor identities so a contributor cannot be counted as independent even when a self-review record is absent. Missing, malformed, stale, or incomplete evidence is visible and fails closed. The projection explicitly returns `authorization: not_evaluated`, `approval_granted: false`, and `merge_permitted: false`. It makes no provider calls or writes.
 
 ## Validation
 
