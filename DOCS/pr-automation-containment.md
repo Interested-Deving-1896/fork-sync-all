@@ -3,38 +3,42 @@
 ## Status
 
 This branch contains a temporary quarantine of the identified PR-related and
-provider-writing automation entrypoints. It is not yet installed on the default
+provider-writing automation entrypoints. It is not installed on the default
 branch and does not establish that the repository is globally safe.
 
 Every listed workflow job is disabled with a job-level `if: false` condition.
-Trigger declarations are retained as event metadata; they are not themselves a
-security control. The jobs must remain disabled until the relevant execution
-and writer boundaries have been independently reviewed and accepted under the
-canonical FSA #1011 authorization gate.
+Trigger declarations are retained only where useful for audit visibility;
+triggers are not security controls. Jobs remain disabled until the relevant
+execution and writer boundaries are independently reviewed and accepted under
+the canonical FSA #1011 authorization gate.
 
 ## Quarantined workflow entrypoints
 
-- `.github/workflows/pr-automation.yml`: PR-event automation.
+- `.github/workflows/pr-automation.yml`: PR-event automation; no checkout,
+  script execution, secrets, or provider permissions.
 - `.github/workflows/auto-merge-prs.yml`: scheduled, workflow-run, and manual
-  merge path.
-- `.github/workflows/merge-ready-prs.yml`: separate manual merge path.
-- `.github/workflows/labeler.yml` and `.github/workflows/vouch-check-pr.yml`:
-  `pull_request_target` paths.
+  merge entrypoint; now has no executable steps, checkout, secrets, or provider
+  permissions.
+- `.github/workflows/merge-ready-prs.yml`: manual merge entrypoint; now has
+  no executable steps, checkout, secrets, or provider permissions.
+- `.github/workflows/labeler.yml` and
+  `.github/workflows/vouch-check-pr.yml`: `pull_request_target` paths.
 - `.github/workflows/rebase-prs.yml`: branch update and conflict-comment path.
 - `.github/workflows/upstream-prs.yml`: upstream PR creation and former
   auto-merge path.
 - `.github/workflows/upstream-commits.yml`: upstream PR creation from direct
   mirror commits.
 - `.github/workflows/cleanup-branches.yml`: branch deletion path.
-- `.github/workflows/pre-flush-prep.yml`: former merge, cleanup, and child-dispatch
-  orchestration path; the candidate now removes its credential-bearing steps.
-- `.github/workflows/sync-fsa-forks.yml`: fork PR creation/auto-merge path; the
-  candidate now removes its token-bearing steps and provider permissions.
+- `.github/workflows/pre-flush-prep.yml`: former merge, cleanup, and
+  child-dispatch orchestration path; credential-bearing steps removed.
+- `.github/workflows/sync-fsa-forks.yml`: fork PR creation/auto-merge path;
+  token-bearing steps and provider permissions removed.
 
 ## Disabled writer scripts
 
-The following standalone writer entrypoints now terminate immediately with a nonzero exit status, before
-credential checks, helper sourcing, or provider/API calls:
+The following standalone writer entrypoints terminate immediately with a
+nonzero exit status, before credential checks, helper sourcing, or provider/API
+calls:
 
 - `scripts/pr-automation.sh`
 - `scripts/auto-merge-prs.sh`
@@ -48,8 +52,7 @@ credential checks, helper sourcing, or provider/API calls:
 - `scripts/sync-fsa-forks.sh`
 - `scripts/mirror-orgs.sh`
 
-These are deliberately inert compatibility entrypoints. This is a temporary
-fail-closed measure, not an implementation of a live authorization service.
+These are inert compatibility entrypoints, not a live authorization service.
 No script may resume provider writes merely because a dry-run flag is set or a
 workflow is manually dispatched.
 
@@ -65,26 +68,27 @@ workflow is manually dispatched.
 
 Automatic merging remains disabled. This branch does not authorize or enable
 GitHub native auto-merge, merge queues, scheduled merges, workflow-driven
-merges, or unattended merge behavior. Any future activation requires a new,
-separate, operation-scoped #1011 authorization and independent review.
+merges, or unattended merge behavior. Any future activation requires separate
+operation-scoped #1011 authorization and independent review.
 
 ## Validation and limitations
 
 `tests/test_pr_automation_containment.py` checks duplicate-key-safe YAML
 parsing, job-level fail-closed conditions, absence of misplaced trigger-level
-quarantine conditions, permission-none/credential-free quarantine for the
-pre-flush and fork-sync workflows, read-only permissions on retained PR checks,
-and credential-free execution of every disabled writer script. The script tests
-assert that each file is exactly the inert entrypoint and runs it without
+quarantine conditions, no latent steps/secrets/checkout in the two merge
+workflows, permission-none/credential-free quarantine for pre-flush and
+fork-sync workflows, read-only permissions on retained PR checks, and
+credential-free execution of every disabled writer script. The script tests
+assert that each file is exactly the inert entrypoint and run it without
 credentials. The branch-push workflow runs only this offline suite.
 
 This is structural regression evidence, not a security proof. The default
 branch still contains the original workflows and writer scripts until a
-reviewed containment change is safely accepted there. Opening a PR before
-the base-branch PR-event path is contained can invoke unsafe base-branch
-automation. Do not expose a PR event until the acceptance route is independently
-confirmed safe.
+reviewed containment change is safely accepted there. Opening a PR before the
+base-branch PR-event path is contained can invoke unsafe base-branch automation.
+Do not expose a PR event until the acceptance route is independently confirmed
+safe.
 
 The wider repository still requires a complete inventory of reusable
-workflows, dispatch chains, token-bearing jobs, indirect writer callsites,
-and non-shell writers. No claim of repository-wide containment is made.
+workflows, dispatch chains, token-bearing jobs, indirect writer callsites, and
+non-shell writers. No claim of repository-wide containment is made.
