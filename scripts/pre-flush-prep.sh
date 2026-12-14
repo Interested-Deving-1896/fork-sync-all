@@ -5,7 +5,7 @@
 # Called by .github/workflows/pre-flush-prep.yml with a single command argument:
 #
 #   cancel_stale      — cancel queued/in-progress runs older than STALE_MIN
-#   merge_ready_prs   — squash-merge open green non-draft PRs into main
+#   merge_ready_prs   — report disabled PR-merge step (no provider write)
 #   quota_gate        — wait up to QUOTA_WAIT_MIN for quota >= QUOTA_FLOOR;
 #                       sets GITHUB_OUTPUT ready=true|false
 #
