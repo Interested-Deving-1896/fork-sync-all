@@ -48,11 +48,15 @@ def record():
         "revision": revision,
         "locator": "plan:" + plan["plan_digest"],
     }]
-    from operation_lifecycle import evaluate_preflight
-    preflight = evaluate_preflight(operation, preflight_evidence)
+    preflight = ip.operation_lifecycle.evaluate_preflight(operation, preflight_evidence)
     observation = {
         "postcondition_id": "workflow-binding-present",
-        **copy.deepcopy(plan),
+        "provider": plan["provider"],
+        "instance": plan["instance"],
+        "target_id": plan["target_id"],
+        "operation_id": plan["operation_id"],
+        "plan_digest": plan["plan_digest"],
+        "component_revisions": copy.deepcopy(plan["component_revisions"]),
         "observed_state": "present",
         "observed_at": "2026-12-13T11:45:00Z",
         "coverage_complete": True,
