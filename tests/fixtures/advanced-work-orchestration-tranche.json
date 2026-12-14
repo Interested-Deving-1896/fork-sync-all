@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "plan_digest": "d4f4a5a4d0e8e6c1b6f3e1a8c9d0b7a6f5e4d3c2b1a09876543210fedcba9876",
+  "limits": { "max_items": 2, "max_cost_units": 5 },
+  "work_items": [
+    {
+      "item_id": "work-a",
+      "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "repository",
+      "depends_on": [],
+      "priority": 10,
+      "cost_units": 2
+    },
+    {
+      "item_id": "work-b",
+      "source_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "scope": "repository",
+      "depends_on": ["work-a"],
+      "priority": 5,
+      "cost_units": 3
+    },
+    {
+      "item_id": "work-c",
+      "source_revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scope": "repository",
+      "depends_on": [],
+      "priority": 0,
+      "cost_units": 2
+    }
+  ],
+  "evidence_by_item": {
+    "work-a": {
+      "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "eligible": true,
+      "evidence_digest": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "work-b": {
+      "source_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "eligible": true,
+      "evidence_digest": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "work-c": {
+      "source_revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "eligible": false,
+      "evidence_digest": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  }
+}
