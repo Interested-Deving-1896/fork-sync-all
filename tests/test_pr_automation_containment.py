@@ -127,3 +127,17 @@ def test_writer_scripts_are_exact_credential_free_noop_entrypoints():
         assert result.stdout == "", path
         assert "disabled" in result.stderr.lower(), path
         assert "no provider operations" in result.stderr.lower(), path
+
+
+def test_pr_automation_quarantine_has_no_checkout_secrets_or_provider_script():
+    path = ".github/workflows/pr-automation.yml"
+    workflow = load_workflow(path)
+    assert all(job.get("if") is False for job in workflow["jobs"].values())
+    assert all(
+        value == "none"
+        for value in workflow.get("permissions", {}).values()
+    )
+    content = (ROOT / path).read_text()
+    assert "actions/checkout" not in content
+    assert "secrets." not in content
+    assert "scripts/pr-automation.sh" not in content
