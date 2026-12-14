@@ -15,6 +15,10 @@ CONTAINED_WORKFLOWS = (
     ".github/workflows/upstream-prs.yml",
     ".github/workflows/vouch-check-pr.yml",
 )
+READ_ONLY_PR_WORKFLOWS = (
+    ".github/workflows/pr-gate.yml",
+    ".github/workflows/a11y-pr-gate.yml",
+)
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -71,3 +75,14 @@ def test_automatic_merge_entrypoints_remain_disabled():
             permission == "write"
             for permission in workflow.get("permissions", {}).values()
         ), path
+
+
+def test_remaining_pr_checks_have_no_write_permissions_or_secrets():
+    for path in READ_ONLY_PR_WORKFLOWS:
+        workflow = load_workflow(path)
+        permissions = workflow.get("permissions", {})
+        assert all(value != "write" for value in permissions.values()), path
+        content = (ROOT / path).read_text()
+        assert "secrets." not in content, path
+        if path.endswith("a11y-pr-gate.yml"):
+            assert "persist-credentials: false" in content
