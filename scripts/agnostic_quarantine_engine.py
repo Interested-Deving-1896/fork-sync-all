@@ -64,8 +64,8 @@ def _evidence(subject: dict[str, Any], now: datetime, max_age_seconds: int) -> t
                 blockers.append(f"evidence[{index}] missing {key}")
         digest = item.get("digest")
         valid_digest = isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdefABCDEF" for c in digest)
-        if isinstance(digest, str) and not valid_digest:
-            blockers.append(f"evidence[{index}] digest is not SHA-256")
+        if not valid_digest:
+            blockers.append(f"evidence[{index}] digest is not a valid SHA-256 string")
         if item.get("verified") is not True:
             blockers.append(f"evidence[{index}] is not independently verified")
         if item.get("source_revision") != revision:
