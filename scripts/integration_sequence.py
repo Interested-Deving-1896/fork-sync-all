@@ -11,6 +11,15 @@ import json
 from typing import Any, Mapping
 
 
+_LIFECYCLE_GATES = {
+    "source_integration": "not_started",
+    "runtime_deployment": "not_started",
+    "workflow_activation": "not_started",
+    "writer_activation": "not_started",
+    "downstream_propagation": "not_started",
+}
+
+
 def _canonical(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                       allow_nan=False).encode("utf-8")
@@ -18,6 +27,22 @@ def _canonical(value: Any) -> bytes:
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _blocked_result(blockers: list[str], policy_revision: Any = None) -> dict[str, Any]:
+    """Return the same schema-shaped envelope for every invalid input."""
+    return {
+        "schema_version": "1.0",
+        "policy_revision": policy_revision if _text(policy_revision) else None,
+        "status": "blocked",
+        "waves": [],
+        "components": [],
+        "blockers": sorted(set(blockers)),
+        "lifecycle_gates": dict(_LIFECYCLE_GATES),
+        "execution": "not_performed",
+        "authorization": "not_requested",
+        "plan_digest": None,
+    }
 
 
 def _component_errors(component: Any) -> list[str]:
@@ -51,10 +76,11 @@ def _component_errors(component: Any) -> list[str]:
 def build_plan(document: Mapping[str, Any]) -> dict[str, Any]:
     """Build a stable dependency plan; any uncertainty blocks the plan."""
     if not isinstance(document, Mapping) or document.get("schema_version") != "1.0":
-        return {"schema_version": "1.0", "status": "blocked", "plan_digest": None,
-                "waves": [], "components": [], "blockers": ["unsupported or missing schema_version"]}
+        return _blocked_result(["unsupported or missing schema_version"])
+
     errors: list[str] = []
-    if not _text(document.get("policy_revision")):
+    policy_revision = document.get("policy_revision")
+    if not _text(policy_revision):
         errors.append("policy_revision must be a non-empty string")
     raw = document.get("components")
     if not isinstance(raw, list) or not raw:
@@ -70,8 +96,7 @@ def build_plan(document: Mapping[str, Any]) -> dict[str, Any]:
             else:
                 by_id[cid] = component
     if errors:
-        return {"schema_version": "1.0", "status": "blocked", "plan_digest": None,
-                "waves": [], "components": [], "blockers": sorted(set(errors))}
+        return _blocked_result(errors, policy_revision)
 
     blockers: list[str] = []
     for cid, component in by_id.items():
@@ -105,33 +130,27 @@ def build_plan(document: Mapping[str, Any]) -> dict[str, Any]:
         completed.update(wave)
         remaining.difference_update(wave)
 
+    wave_by_id = {cid: wave_index for wave_index, wave in enumerate(waves) for cid in wave}
     ordered = []
-    for wave_index, wave in enumerate(waves):
-        for cid in wave:
-            component = by_id[cid]
-            ordered.append({
-                "id": cid,
-                "revision": component["revision"],
-                "dependencies": sorted(component["dependencies"]),
-                "contract_versions": dict(sorted(component.get("contract_versions", {}).items())),
-                "readiness": component["readiness"]["state"],
-                "readiness_evidence_refs": sorted(component["readiness"].get("evidence_refs", [])),
-                "wave": wave_index,
-            })
+    for cid in sorted(by_id, key=lambda item: (wave_by_id.get(item, len(waves)), item)):
+        component = by_id[cid]
+        ordered.append({
+            "id": cid,
+            "revision": component["revision"],
+            "dependencies": sorted(component["dependencies"]),
+            "contract_versions": dict(sorted(component.get("contract_versions", {}).items())),
+            "readiness": component["readiness"]["state"],
+            "readiness_evidence_refs": sorted(component["readiness"].get("evidence_refs", [])),
+            "wave": wave_by_id.get(cid),
+        })
     plan = {
         "schema_version": "1.0",
-        "policy_revision": document["policy_revision"],
+        "policy_revision": policy_revision,
         "status": "ready_to_validate" if not blockers else "blocked",
         "waves": waves,
         "components": ordered,
         "blockers": sorted(set(blockers)),
-        "lifecycle_gates": {
-            "source_integration": "not_started",
-            "runtime_deployment": "not_started",
-            "workflow_activation": "not_started",
-            "writer_activation": "not_started",
-            "downstream_propagation": "not_started",
-        },
+        "lifecycle_gates": dict(_LIFECYCLE_GATES),
         "execution": "not_performed",
         "authorization": "not_requested",
     }
