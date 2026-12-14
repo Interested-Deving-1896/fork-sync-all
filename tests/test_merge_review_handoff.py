@@ -11,7 +11,11 @@ DIFF = "c" * 64
 
 
 def _seal_amrve(data):
-    return _seal_amrve(data)
+    report = data["amrve_report"]
+    canonical = json.dumps({k: v for k, v in report.items() if k != "sha256"},
+                           sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    report["sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return data
 
 
 def human_input():
