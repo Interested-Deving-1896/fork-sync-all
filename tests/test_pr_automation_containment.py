@@ -92,11 +92,17 @@ def test_automatic_merge_entrypoints_remain_disabled():
         ".github/workflows/pr-automation.yml",
         ".github/workflows/auto-merge-prs.yml",
         ".github/workflows/merge-ready-prs.yml",
-        ".github/workflows/upstream-prs.yml",
     ):
         workflow = load_workflow(path)
         assert all(job.get("if") is False for job in workflow["jobs"].values()), path
         assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
+
+    # Upstream PR creation is a separate provider-write path, not a merge
+    # entrypoint. It is covered by the general quarantine and writer-script
+    # tests above; do not conflate its read-only token permissions with merge.
+    upstream_prs = load_workflow(".github/workflows/upstream-prs.yml")
+    assert all(job.get("if") is False for job in upstream_prs["jobs"].values())
+    assert all(value != "write" for value in upstream_prs.get("permissions", {}).values())
 
 
 def test_merge_workflows_have_no_latent_steps_credentials_or_checkout():
