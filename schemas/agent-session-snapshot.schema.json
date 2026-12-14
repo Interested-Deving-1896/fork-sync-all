@@ -14,6 +14,7 @@
   ],
   "properties": {
     "schema_version": {
+      "type": "integer",
       "const": 1
     },
     "snapshot_id": {
@@ -36,12 +37,30 @@
       "type": [
         "string",
         "null"
+      ],
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "workspace": {
       "type": [
         "string",
         "null"
+      ],
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "session_id": {
@@ -52,6 +71,15 @@
       "type": [
         "string",
         "null"
+      ],
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "correlation_ids": {
@@ -65,25 +93,40 @@
       "type": [
         "string",
         "null"
+      ],
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "agent_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "model_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "harness_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "runner_profile_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "session_mode": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "tool_approval_mode": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "state": {
       "enum": [
@@ -123,10 +166,12 @@
         ],
         "properties": {
           "event_id": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "event_type": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "occurred_at": {
             "type": "string",
@@ -140,7 +185,8 @@
             "type": "string"
           },
           "source_revision": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false
@@ -166,7 +212,8 @@
             ]
           },
           "capability": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false
@@ -176,12 +223,15 @@
       "type": "object",
       "properties": {
         "source": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "source_revision": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         }
-      }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
