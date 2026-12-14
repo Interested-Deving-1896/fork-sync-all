@@ -135,3 +135,11 @@ def test_boolean_schema_version_is_rejected():
     try: MODULE.assess(subject(schema_version=True), now=NOW)
     except MODULE.ContractError: pass
     else: raise AssertionError("boolean is not an integer schema version")
+
+def test_non_string_evidence_digest_fails_closed():
+    value = subject()
+    value["evidence"][0]["digest"] = 12345
+    report = MODULE.assess(value, now=NOW)
+    assert report["status"] == "blocked"
+    assert any("valid SHA-256 string" in item for item in report["blockers"])
+\n
