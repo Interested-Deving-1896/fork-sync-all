@@ -11,7 +11,7 @@ import re
 from typing import Any, Iterable
 
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
-ALGORITHM_VERSION = "fsa-tranche-first-fit-topological-v1"
+ALGORITHM_VERSION = "fsa-tranche-sequential-topological-pack-v1"
 ITEM_STATES = {
     "pending", "eligible", "blocked", "deferred", "running", "completed",
     "failed", "partial", "unknown", "stale", "cancelled", "not_applicable",
