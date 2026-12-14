@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fsa.example/schemas/reviewer-evidence.schema.json",
+  "$id": "urn:fsa:schema:reviewer-evidence:1.0",
   "title": "FSA Reviewer Evidence",
   "type": "object",
   "additionalProperties": false,
@@ -79,7 +79,7 @@
     {"if": {"properties": {"evidence_class": {"const": "contributor_self_review"}},"required": ["evidence_class"]},
      "then": {"required": ["attestation"], "properties": {"reviewer": {"properties": {"type": {"const": "human"}}}}}},
     {"if": {"properties": {"evidence_class": {"const": "ai_agent_review"}},"required": ["evidence_class"]},
-     "then": {"properties": {"reviewer": {"properties": {"type": {"const": "agent"}}},"decision": {"enum": ["comment", "request_changes", "recommend_approve", "none"]}}}},
+     "then": {"required": ["prompt_version", "input_digest", "output_digest"], "properties": {"reviewer": {"required": ["provider", "model", "adapter_version"], "properties": {"type": {"const": "agent"}}},"decision": {"enum": ["comment", "request_changes", "recommend_approve", "none"]}}}},
     {"if": {"properties": {"evidence_class": {"const": "human_review"}},"required": ["evidence_class"]},
      "then": {"properties": {"reviewer": {"properties": {"type": {"const": "human"}}}}}}
   ],
