@@ -8,15 +8,23 @@ engine, collector, authorization gate, or mutation lifecycle.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Mapping
 
 try:
     from . import operation_lifecycle
 except ImportError:  # direct script/test loading
-    import operation_lifecycle
+    _spec = importlib.util.spec_from_file_location(
+        "fsa_operation_lifecycle", Path(__file__).resolve().with_name("operation_lifecycle.py")
+    )
+    if _spec is None or _spec.loader is None:
+        raise ImportError("canonical operation_lifecycle.py is unavailable")
+    operation_lifecycle = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(operation_lifecycle)
 
 _SHA256 = re.compile(r"^[a-fA-F0-9]{64}$")
 _EXECUTION_STATES = {"completed", "ambiguous", "partial", "failed", "unknown"}
@@ -86,7 +94,7 @@ def validate_envelope(record: Mapping[str, Any]) -> list[str]:
     if (not isinstance(revisions, Mapping) or not revisions
             or any(not _nonempty(k) or not _nonempty(v) for k, v in revisions.items())):
         errors.append("plan.component_revisions must be a non-empty component-to-revision map")
-    if plan.get("execution_status") not in _EXECUTION_STATES:
+    if plan.get("execution_status") not in ("completed", "ambiguous", "partial", "failed", "unknown"):
         errors.append("plan.execution_status must be completed, ambiguous, partial, failed, or unknown")
 
     preflight = record.get("preflight")
@@ -99,10 +107,15 @@ def validate_envelope(record: Mapping[str, Any]) -> list[str]:
             errors.append("preflight target does not match provider/instance/target identity")
         if isinstance(revisions, Mapping) and preflight.get("revision") != _revision_identity(revisions):
             errors.append("preflight revision does not match component revision map")
-        if preflight.get("status") not in {"ready", "ready_with_warnings"}:
+        if preflight.get("status") not in ("ready", "ready_with_warnings"):
             errors.append("preflight status is not execution-ready")
         if not _nonempty(preflight.get("result_digest")) or not _SHA256.fullmatch(str(preflight.get("result_digest", ""))):
             errors.append("preflight result_digest must be a SHA-256 hex digest")
+        authority = preflight.get("authority")
+        if (not isinstance(authority, Mapping) or authority.get("read_only") is not True
+                or authority.get("operation_authorized") is not False
+                or authority.get("mutation_performed") is not False):
+            errors.append("preflight must retain the canonical read-only/no-authorization authority declaration")
 
     required = record.get("required_postconditions")
     if not isinstance(required, list) or not required:
@@ -162,7 +175,7 @@ def _classify_observation(requirement: Mapping[str, Any], observations: list[Map
                  "evidence_id": evidence_id}, None)
 
     special = obs.get("collection_status")
-    if special in {"inaccessible", "unsupported"}:
+    if special in ("inaccessible", "unsupported"):
         return ({"postcondition_id": pid, "outcome": special,
                  "reason": f"Read-only observation reports {special}.",
                  "evidence_id": evidence_id}, None)
