@@ -1,0 +1,70 @@
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTAINED_WORKFLOWS = (
+    ".github/workflows/pr-automation.yml",
+    ".github/workflows/auto-merge-prs.yml",
+    ".github/workflows/cleanup-branches.yml",
+    ".github/workflows/labeler.yml",
+    ".github/workflows/merge-ready-prs.yml",
+    ".github/workflows/rebase-prs.yml",
+    ".github/workflows/upstream-commits.yml",
+    ".github/workflows/upstream-prs.yml",
+    ".github/workflows/vouch-check-pr.yml",
+)
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        mapping = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in mapping:
+                raise ValueError(f"duplicate YAML key: {key!r}")
+            mapping[key] = self.construct_object(value_node, deep=deep)
+        return mapping
+
+
+def load_workflow(path: str) -> dict:
+    return yaml.load((ROOT / path).read_text(), Loader=UniqueKeyLoader)
+
+
+def test_containment_workflows_parse_without_duplicate_keys():
+    for path in CONTAINED_WORKFLOWS:
+        workflow = load_workflow(path)
+        assert isinstance(workflow, dict), path
+        assert isinstance(workflow.get("jobs"), dict), path
+
+
+def test_every_contained_workflow_job_is_disabled():
+    for path in CONTAINED_WORKFLOWS:
+        jobs = load_workflow(path)["jobs"]
+        assert jobs, path
+        for job_id, job in jobs.items():
+            assert job.get("if") is False, f"{path}: {job_id} must remain fail-closed"
+
+
+def test_no_trigger_level_if_conditions_are_used_as_quarantine():
+    for path in CONTAINED_WORKFLOWS:
+        workflow = load_workflow(path)
+        triggers = workflow.get("on", workflow.get(True, {}))
+        assert isinstance(triggers, dict), path
+        assert all("if" not in event for event in triggers.values() if isinstance(event, dict)), path
+
+
+def test_automatic_merge_entrypoints_remain_disabled():
+    for path in (
+        ".github/workflows/pr-automation.yml",
+        ".github/workflows/auto-merge-prs.yml",
+        ".github/workflows/merge-ready-prs.yml",
+        ".github/workflows/upstream-prs.yml",
+    ):
+        workflow = load_workflow(path)
+        assert all(job.get("if") is False for job in workflow["jobs"].values()), path
+        assert not any(
+            permission == "write"
+            for permission in workflow.get("permissions", {}).values()
+        ), path
