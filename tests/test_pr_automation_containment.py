@@ -114,7 +114,18 @@ def test_merge_workflows_have_no_latent_steps_credentials_or_checkout():
         content = (ROOT / path).read_text()
         assert "secrets." not in content, path
         assert "actions/checkout" not in content, path
-        assert all(not job.get("steps") for job in workflow["jobs"].values()), path
+        assert all(job.get("if") is False for job in workflow["jobs"].values()), path
+        for job in workflow["jobs"].values():
+            assert job.get("steps") == [
+                {
+                    "name": "Inert quarantine placeholder",
+                    "run": (
+                        'echo "FSA #1011: automatic merge is disabled."'
+                        if path.endswith("auto-merge-prs.yml")
+                        else 'echo "FSA #1011: merge-ready automation is disabled."'
+                    ),
+                }
+            ], path
         assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
 
 
