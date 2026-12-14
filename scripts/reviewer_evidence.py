@@ -24,6 +24,8 @@ def _nonempty(value: Any) -> bool:
 def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = None) -> list[str]:
     """Return stable validation errors; an empty list means locally valid evidence."""
     errors: list[str] = []
+    if not isinstance(record, dict):
+        return ["invalid:record"]
     required = (
         "schema_version", "evidence_id", "evidence_class", "repository", "change",
         "reviewer", "scope", "policy_version", "observed_at", "status",
@@ -85,10 +87,11 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
         for key in ("repository", "change", "policy_version"):
             if key in expected and record.get(key) != expected[key]:
                 errors.append(f"binding_mismatch:{key}")
-        if expected.get("head_sha") and change.get("head_sha") != expected["head_sha"]:
-            errors.append("stale:head_sha")
-        if expected.get("base_sha") and change.get("base_sha") != expected["base_sha"]:
-            errors.append("stale:base_sha")
+        if isinstance(change, dict):
+            if expected.get("head_sha") and change.get("head_sha") != expected["head_sha"]:
+                errors.append("stale:head_sha")
+            if expected.get("base_sha") and change.get("base_sha") != expected["base_sha"]:
+                errors.append("stale:base_sha")
     return sorted(set(errors))
 
 
@@ -107,7 +110,8 @@ def review_readiness(
         else:
             valid.append(record)
 
-    contributors = set(expected.get("contributor_ids", []))
+    contributor_ids = expected.get("contributor_ids", [])
+    contributors = {value for value in contributor_ids if _nonempty(value)} if isinstance(contributor_ids, list) else set()
     contributors.update(
         r["reviewer"]["id"] for r in valid
         if r["evidence_class"] == "contributor_self_review"
