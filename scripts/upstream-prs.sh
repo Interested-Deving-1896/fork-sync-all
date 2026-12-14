@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Collect open PRs from OSP and OOC mirror orgs and open matching PRs in
-# Interested-Deving-1896 (the source of truth), then enable auto-merge so
-# they land automatically once CI passes.
+# Interested-Deving-1896 (the source of truth), then leave them open for
+# independent review; automatic merging is disabled.
 #
 # Flow:
 #   OpenOS-Project-OSP  ──┐
@@ -14,7 +14,7 @@
 #   2. Skip if a PR for the same branch already exists upstream.
 #   3. Push the PR's head branch into the upstream repo.
 #   4. Open a PR upstream referencing the origin.
-#   5. Enable auto-merge (squash) on the upstream PR.
+#   5. Leave the upstream PR open for independent review.
 #
 # Requires:
 #   GH_TOKEN        — PAT with repo + workflow + pull_request scopes on all three owners
