@@ -29,7 +29,7 @@ Verdicts:
 - draft: the PR is explicitly draft.
 - indeterminate: coverage, required-check inventory, review policy, mergeability, evidence freshness, exact-head binding, or policy evidence is unknown/incomplete/stale.
 
-A missing required-check set, unknown approval requirement, unknown unresolved-thread count, or unknown branch-protection/ruleset evidence cannot produce a positive verdict. Skipped checks are not passes. A green check or GitHub mergeable flag alone is insufficient.
+A missing required-check set, unknown approval requirement, unknown unresolved-thread count, review inventory not bound to the exact head SHA, missing per-check head SHA, or unknown branch-protection/ruleset evidence cannot produce a positive verdict. Skipped checks are not passes. A green check or GitHub mergeable flag alone is insufficient.
 
 ## Usage
 
