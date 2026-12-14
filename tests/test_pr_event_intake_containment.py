@@ -33,7 +33,7 @@ class PrEventIntakeContainmentTests(unittest.TestCase):
             marker = Path(temp) / "curl-called"
             fake_curl = Path(temp) / "curl"
             fake_curl.write_text(
-                "#!/usr/bin/env sh\\nprintf called > \"$CURL_MARKER\"\\nexit 99\\n",
+                "#!/usr/bin/env sh\nprintf called > \"$CURL_MARKER\"\nexit 99\n",
                 encoding="utf-8",
             )
             fake_curl.chmod(0o755)
