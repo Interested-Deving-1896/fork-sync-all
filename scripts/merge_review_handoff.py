@@ -19,6 +19,18 @@ def _digest(value: dict[str, Any]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def _object(value: Any, label: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise HandoffError(f"{label} must be an object")
+    return value
+
+
+def _strings(value: Any, label: str) -> list[str]:
+    if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        raise HandoffError(f"{label} must be an array of strings")
+    return value
+
+
 def _required(mapping: dict[str, Any], key: str, label: str) -> Any:
     value = mapping.get(key)
     if value is None or value == "":
@@ -33,13 +45,22 @@ def _full_hex(value: Any, length: int, label: str) -> str:
 
 
 def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
-    verdict = _required(source, "amrve_report", "input")
-    pr = _required(source, "pull_request", "input")
+    source = _object(source, "input")
+    verdict = _object(_required(source, "amrve_report", "input"), "amrve_report")
+    pr = _object(_required(source, "pull_request", "input"), "pull_request")
+    claimed_digest = _full_hex(_required(verdict, "sha256", "amrve_report"), 64, "amrve_report.sha256")
+    unsigned_report = dict(verdict)
+    unsigned_report.pop("sha256", None)
+    if _digest(unsigned_report) != claimed_digest:
+        raise HandoffError("AMRVE report digest mismatch; report content is not integrity-bound")
     if verdict.get("read_only") is not True or verdict.get("authorization_granted") is not False:
         raise HandoffError("AMRVE report must explicitly be read-only and non-authorizing")
     if verdict.get("merge_performed") is not False:
         raise HandoffError("AMRVE report must explicitly state that no merge was performed")
-    result = next((item for item in verdict.get("pull_requests", [])
+    report_prs = verdict.get("pull_requests")
+    if not isinstance(report_prs, list) or any(not isinstance(item, dict) for item in report_prs):
+        raise HandoffError("AMRVE pull_requests must be an array of objects")
+    result = next((item for item in report_prs
                    if item.get("repository") == pr.get("repository")
                    and item.get("number") == pr.get("number")), None)
     if result is None:
@@ -50,10 +71,28 @@ def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
         raise HandoffError("PR head changed since the AMRVE assessment; regenerate evidence")
     if _full_hex(result.get("base_sha"), 40, "AMRVE.base_sha") != expected_base:
         raise HandoffError("PR base changed since the AMRVE assessment; regenerate evidence")
-    files = pr.get("changed_files")
-    if not isinstance(files, list):
-        raise HandoffError("pull_request.changed_files must be a complete array")
-    evidence = source.get("evidence", {})
+    if not isinstance(pr.get("repository"), str) or "/" not in pr["repository"]:
+        raise HandoffError("pull_request.repository must be owner/name")
+    number = pr.get("number")
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+        raise HandoffError("pull_request.number must be a positive integer")
+    files = _strings(pr.get("changed_files"), "pull_request.changed_files")
+    evidence = _object(source.get("evidence", {}), "evidence")
+    checks = evidence.get("checks", [])
+    if not isinstance(checks, list) or any(not isinstance(item, dict) for item in checks):
+        raise HandoffError("evidence.checks must be an array of objects")
+    reviews = _object(evidence.get("reviews", {}), "evidence.reviews")
+    policy = _object(evidence.get("policy", {"status": "unknown"}), "evidence.policy")
+    dependencies = evidence.get("dependencies", [])
+    if not isinstance(dependencies, list) or any(not isinstance(item, dict) for item in dependencies):
+        raise HandoffError("evidence.dependencies must be an array of objects")
+    risk_prompts = _strings(source.get("risk_prompts", [
+        "Correctness and regression risk", "Security and trust-boundary impact",
+        "API/schema compatibility", "Data-loss or migration risk",
+        "Reliability and operational impact", "Test coverage and rollback strategy"
+    ]), "risk_prompts")
+    questions = _strings(source.get("questions", []), "questions")
+    provenance = _object(source.get("provenance", {}), "provenance")
     packet = {
         "schema_version": 1,
         "packet_type": "human_merge_review",
@@ -63,24 +102,20 @@ def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
         "base_sha": pr["base_sha"],
         "head_sha": pr["head_sha"],
         "amrve_assessment_id": verdict.get("assessment_id"),
-        "amrve_report_sha256": verdict.get("sha256"),
+        "amrve_report_sha256": claimed_digest,
         "amrve_verdict": result["verdict"],
         "blockers": list(result.get("blockers", [])),
         "missing_evidence": list(result.get("missing_evidence", [])),
         "changed_files": sorted(set(files)),
-        "checks": evidence.get("checks", []),
-        "reviews": evidence.get("reviews", {}),
-        "policy": evidence.get("policy", {"status": "unknown"}),
-        "dependencies": evidence.get("dependencies", []),
-        "risk_prompts": source.get("risk_prompts", [
-            "Correctness and regression risk", "Security and trust-boundary impact",
-            "API/schema compatibility", "Data-loss or migration risk",
-            "Reliability and operational impact", "Test coverage and rollback strategy"
-        ]),
-        "questions": source.get("questions", []),
+        "checks": checks,
+        "reviews": reviews,
+        "policy": policy,
+        "dependencies": dependencies,
+        "risk_prompts": risk_prompts,
+        "questions": questions,
         "decision_options": ["approve", "request_changes", "comment", "defer", "decline"],
         "decision": None,
-        "provenance": source.get("provenance", {}),
+        "provenance": provenance,
         "read_only": True,
         "approval_submitted": False,
         "github_review_submitted": False,
@@ -92,14 +127,24 @@ def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
 
 
 def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
+    source = _object(source, "input")
     repository = _required(source, "repository", "input")
     number = _required(source, "pull_request", "input")
+    if not isinstance(repository, str) or "/" not in repository:
+        raise HandoffError("repository must be owner/name")
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+        raise HandoffError("pull_request must be a positive integer")
     base_sha = _full_hex(_required(source, "base_sha", "input"), 40, "base_sha")
     head_sha = _full_hex(_required(source, "head_sha", "input"), 40, "head_sha")
     diff_sha = _full_hex(_required(source, "diff_sha256", "input"), 64, "diff_sha256")
     reports = source.get("agent_reports")
     if not isinstance(reports, list) or not reports:
         raise HandoffError("agent_reports must be a non-empty array")
+    if any(not isinstance(report, dict) for report in reports):
+        raise HandoffError("each agent report must be an object")
+    inspected_files = _strings(source.get("files_inspected", []), "files_inspected")
+    uninspected_files = _strings(source.get("files_uninspected", []), "files_uninspected")
+    source_limitations = _strings(source.get("limitations", []), "limitations")
     findings: dict[tuple[str, int | None, str], dict[str, Any]] = {}
     agents, limitations = [], []
     complete = True
@@ -116,24 +161,38 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
         coverage = report.get("coverage", {})
         if not isinstance(coverage, dict):
             raise HandoffError("agent report coverage must be an object")
+        coverage_limitations = _strings(coverage.get("limitations", []), "agent_report.coverage.limitations")
+        report_limitations = _strings(report.get("limitations", []), "agent_report.limitations")
+        report_findings = report.get("findings", [])
+        if not isinstance(report_findings, list) or any(not isinstance(item, dict) for item in report_findings):
+            raise HandoffError("agent_report.findings must be an array of objects")
         if coverage.get("complete") is not True or report.get("status") != "complete":
             complete = False
-        limitations.extend(coverage.get("limitations", []))
+        limitations.extend(coverage_limitations)
         agents.append({
             "role": _required(report, "role", "agent_report"),
             "model_version": _required(report, "model_version", "agent_report"),
             "prompt_version": _required(report, "prompt_version", "agent_report"),
             "status": report.get("status", "failed"),
-            "limitations": report.get("limitations", [])
+            "limitations": report_limitations
         })
-        for finding in report.get("findings", []):
+        for finding in report_findings:
             for field in ("id", "severity", "confidence", "path", "description", "evidence"):
                 _required(finding, field, "finding")
             if finding["severity"] not in ("critical", "high", "medium", "low", "informational"):
                 raise HandoffError("finding severity is invalid")
             if finding["confidence"] not in ("high", "medium", "low"):
                 raise HandoffError("finding confidence is invalid")
-            key = (finding["path"], finding.get("line"), finding["description"].strip().casefold())
+            if not isinstance(finding["path"], str) or not finding["path"]:
+                raise HandoffError("finding path must be a non-empty string")
+            if not isinstance(finding["description"], str) or not finding["description"].strip():
+                raise HandoffError("finding description must be a non-empty string")
+            if not isinstance(finding["evidence"], str) or not finding["evidence"].strip():
+                raise HandoffError("finding evidence must be a non-empty string")
+            line = finding.get("line")
+            if line is not None and (isinstance(line, bool) or not isinstance(line, int) or line < 1):
+                raise HandoffError("finding line must be a positive integer when supplied")
+            key = (finding["path"], line, finding["description"].strip().casefold())
             if key not in findings:
                 findings[key] = {**finding, "agent": report["role"], "agents": [report["role"]], "severity_disagreement": False}
             else:
@@ -147,7 +206,7 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
     ordered = sorted(findings.values(), key=lambda item: (
         ("critical", "high", "medium", "low", "informational").index(item["severity"]),
         item["path"], item.get("line") or 0, item["id"]))
-    if source.get("files_uninspected"):
+    if uninspected_files:
         complete = False
     verdict = "blocked" if critical else "findings_present" if ordered else "no_findings_within_scope" if complete else "indeterminate"
     if not complete and not critical:
@@ -156,9 +215,9 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
         "schema_version": 1, "repository": repository, "pull_request": number,
         "base_sha": base_sha, "head_sha": head_sha, "diff_sha256": diff_sha,
         "verdict": verdict,
-        "coverage": {"complete": complete, "files_inspected": sorted(set(source.get("files_inspected", []))),
-                     "files_uninspected": sorted(set(source.get("files_uninspected", []))),
-                     "limitations": sorted(set(limitations + source.get("limitations", [])))},
+        "coverage": {"complete": complete, "files_inspected": sorted(set(inspected_files)),
+                     "files_uninspected": sorted(set(uninspected_files)),
+                     "limitations": sorted(set(limitations + source_limitations))},
         "findings": ordered, "agents": agents,
         "read_only": True, "approval_granted": False,
         "github_review_submitted": False, "merge_performed": False
