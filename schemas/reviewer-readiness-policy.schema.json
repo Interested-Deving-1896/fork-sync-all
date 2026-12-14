@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Reviewer Readiness Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy_version"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "policy_version": {"type": "string", "minLength": 1},
+    "required_independent_human_reviews": {"type": "integer", "minimum": 0, "default": 1},
+    "required_ai_reviews": {"type": "integer", "minimum": 0, "default": 0},
+    "required_self_review": {"type": "boolean", "default": true},
+    "sensitive_path_globs": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "required_reviewer_teams": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "waiver_policy": {"enum": ["disabled", "explicit_provenance_required"], "default": "disabled"}
+  }
+}
