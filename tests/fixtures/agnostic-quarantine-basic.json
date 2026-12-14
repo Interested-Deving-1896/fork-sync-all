@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "quarantine_id": "q-fixture-001",
+  "subject": {"kind": "repository", "provider": "github", "host": "github.com", "namespace": "example-owner", "resource_id": "example-repository", "revision": "fixture-commit-sha"},
+  "provider": {"id": "github:github.com", "capability_snapshot_id": "fixture-capabilities-v1", "isolation_capabilities": ["disable_actions", "restrict_access"]},
+  "reason": "Offline fixture for policy-trigger assessment",
+  "classification": "high",
+  "policy": {"policy_id": "fixture-policy", "version": "1.0.0", "required_controls": ["disable_actions"]},
+  "evidence": [{"evidence_id": "fixture-evidence-1", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "observed_at": "2026-12-14T12:00:00Z", "source_revision": "fixture-commit-sha", "verified": true}],
+  "observed_at": "2026-12-14T12:00:00Z",
+  "review": {"owner": "fixture-reviewer", "deadline": "2026-12-15T12:00:00Z"}
+}
