@@ -24,4 +24,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Inert quarantine placeholder
-        run: echo "FSA #1011: automatic merge is disabled."
+        run: 'echo "FSA #1011: automatic merge is disabled."'
