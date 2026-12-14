@@ -51,8 +51,11 @@ def test_no_trigger_level_if_conditions_are_used_as_quarantine():
     for path in CONTAINED_WORKFLOWS:
         workflow = load_workflow(path)
         triggers = workflow.get("on", workflow.get(True, {}))
-        assert isinstance(triggers, dict), path
-        assert all("if" not in event for event in triggers.values() if isinstance(event, dict)), path
+        if isinstance(triggers, dict):
+            assert all("if" not in event for event in triggers.values() if isinstance(event, dict)), path
+        else:
+            assert isinstance(triggers, list), path
+            assert all(not (isinstance(event, dict) and "if" in event) for event in triggers), path
 
 
 def test_automatic_merge_entrypoints_remain_disabled():
