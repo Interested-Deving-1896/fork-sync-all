@@ -9,7 +9,7 @@ candidate engines with separate responsibilities and outputs.
 |---|---|---|---|
 | Agnostic Harness Engine | Reusable, provider-neutral harness contracts, fixtures, assertions, and bounded test execution | Versioned harness manifest and disposable fixtures | Per-check results and evidence references |
 | Agnostic Integration-Harness Engine | Compose component harnesses across repository boundaries and verify their pinned interfaces | Integration manifest, immutable component revisions, fixture set | Ordered integration result with exact revision pins |
-| Agnostic FSA As Harness Engine | Make FSA itself a revision-pinned harness host/consumer for its own validation contracts | FSA-as-Harness manifest embedding a generic harness | FSA-targeted validation report with exact source revision and safety declarations |
+| Agnostic FSA As Harness Engine | Make FSA itself a revision-pinned harness host/consumer for its own validation contracts | FSA-as-Harness manifest embedding a generic harness | FSA-targeted validation report with verified checkout HEAD and safety declarations |
 | Agnostic Outstanding-Work Engine | Normalize explicitly supplied work items, expose blockers, and report evidence-backed completion | Versioned work-item records and evidence references | Deterministic read-only outstanding-work report |
 
 ## Separation of responsibilities
@@ -24,10 +24,12 @@ candidate engines with separate responsibilities and outputs.
    FSA repository. It requires an immutable `fsa_revision`, requires the
    embedded harness repository to be exactly
    `Interested-Deving-1896/fork-sync-all`, and requires the embedded component
-   revision to match the FSA revision. It reuses the generic runner rather
-   than creating another executor, workflow dispatcher, registry, or policy
-   authority. Plan-only is the default; explicit execution is for trusted local
-   validation code only.
+   revision to match the FSA revision. Before planning or execution it runs
+   read-only `git rev-parse --verify HEAD^{commit}` in the supplied root and
+   fails closed unless the actual local checkout HEAD exactly matches the
+   manifest SHA. It reuses the generic runner rather than creating another
+   executor, workflow dispatcher, registry, or policy authority. Plan-only is
+   the default; explicit execution is for trusted local validation code only.
 4. Outstanding-Work Engine reports only supplied, attributable work records.
    It must not infer completion from absence of failures, auto-close issues,
    dispatch workflows, alter priorities, or bypass authorization gates.
@@ -57,12 +59,13 @@ are in `tests/test_agnostic_integration_harness.py`.
 
 `scripts/agnostic_fsa_as_harness.py` validates an FSA-specific wrapper
 manifest, pins the target to the canonical FSA repository and exact commit SHA,
-then delegates execution to `agnostic_harness.py`. It reports plan/execute
-status and explicit no-provider-read/write, no-dispatch, no-registration,
-no-authorization-bypass, no-self-mutation, and no-network-fetch declarations.
-It does not discover remote state, check out revisions, or prove that the
-current local checkout actually equals the declared SHA; the caller/CI must
-supply the correct checkout. Its tests are in
+verifies the current local Git checkout HEAD against that SHA, then delegates
+execution to `agnostic_harness.py`. It reports plan/execute status, the
+verified checkout SHA, and explicit no-provider-read/write, no-dispatch,
+no-registration, no-authorization-bypass, no-self-mutation, and no-network-fetch
+declarations. It does not discover remote state or check out revisions. Its
+tests cover matching and mismatching checkout heads, non-Git roots, plan-only,
+and explicit local execution; see
 `tests/test_agnostic_fsa_as_harness.py`.
 
 All executable harnesses operate on trusted local manifests and test programs.
