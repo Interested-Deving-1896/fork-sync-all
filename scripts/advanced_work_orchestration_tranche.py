@@ -189,7 +189,6 @@ def partition_work_items(
     tranches: list[dict[str, Any]] = []
     current: list[dict[str, Any]] = []
     current_cost = 0
-    assigned: set[str] = set()
 
     def flush() -> None:
         nonlocal current, current_cost
@@ -212,10 +211,8 @@ def partition_work_items(
     for item in ordered:
         if item["cost_units"] > normalized_limits["max_cost_units"]:
             raise TrancheError(f"{item['item_id']} exceeds max_cost_units")
-        dependencies_in_current = set(item["depends_on"]) & {
-            entry["item_id"] for entry in current
-        }
-        del dependencies_in_current  # dependency order is preserved by topological traversal
+        # Topological traversal preserves prerequisites, including those sealed
+        # in earlier tranches.
         if current and (
             len(current) >= normalized_limits["max_items"]
             or current_cost + item["cost_units"] > normalized_limits["max_cost_units"]
@@ -223,7 +220,6 @@ def partition_work_items(
             flush()
         current.append(item)
         current_cost += item["cost_units"]
-        assigned.add(item["item_id"])
     flush()
     return {
         "schema_version": "1.0",
@@ -257,6 +253,8 @@ def seal_tranche(
         raise TrancheError("tranche exceeds max_items")
     if sum(item["cost_units"] for item in items) > normalized_limits["max_cost_units"]:
         raise TrancheError("tranche exceeds max_cost_units")
+    if not items:
+        raise TrancheError("a sealed tranche must contain at least one work item")
     members = [
         {
             "item_id": item["item_id"],
@@ -287,7 +285,7 @@ def seal_tranche(
 
 
 def validate_seal(manifest: dict[str, Any]) -> bool:
-    if not isinstance(manifest, dict):
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("effects"), dict):
         return False
     claimed = manifest.get("manifest_digest")
     if not isinstance(claimed, str) or not SHA256_RE.fullmatch(claimed):
@@ -349,13 +347,17 @@ def reconcile_tranche(
         if not isinstance(event_id, str) or not event_id:
             errors.append(f"event_{position}:missing_event_id")
             continue
-        digest = sha256_hex(event)
+        try:
+            digest = sha256_hex(event)
+        except (TypeError, ValueError):
+            errors.append(f"event_{position}:non_canonical_json")
+            continue
         if event_id in event_ids:
             if event_ids[event_id] != digest:
                 errors.append(f"duplicate_event_conflict:{event_id}")
             continue
         event_ids[event_id] = digest
-        if item_id not in members:
+        if not isinstance(item_id, str) or item_id not in members:
             errors.append(f"unknown_item:{item_id}")
             continue
         member = members[item_id]
@@ -364,7 +366,7 @@ def reconcile_tranche(
             continue
         state = event.get("state")
         sequence = event.get("sequence")
-        if state not in ITEM_STATES:
+        if not isinstance(state, str) or state not in ITEM_STATES:
             errors.append(f"invalid_state:{item_id}")
             continue
         if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
