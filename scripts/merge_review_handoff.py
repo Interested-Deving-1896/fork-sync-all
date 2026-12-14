@@ -146,8 +146,10 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
         raise HandoffError("agent_reports must be a non-empty array")
     if any(not isinstance(report, dict) for report in reports):
         raise HandoffError("each agent report must be an object")
-    inspected_files = _strings(source.get("files_inspected", []), "files_inspected")
+    inspected_files = _strings(source.get("files_inspected"), "files_inspected")
     uninspected_files = _strings(source.get("files_uninspected", []), "files_uninspected")
+    if not inspected_files:
+        raise HandoffError("files_inspected must identify at least one reviewed file")
     source_limitations = _strings(source.get("limitations", []), "limitations")
     findings: dict[tuple[str, int | None, str], dict[str, Any]] = {}
     agents, limitations = [], []
@@ -167,7 +169,7 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
             raise HandoffError("agent report coverage must be an object")
         coverage_limitations = _strings(coverage.get("limitations", []), "agent_report.coverage.limitations")
         report_limitations = _strings(report.get("limitations", []), "agent_report.limitations")
-        report_findings = report.get("findings", [])
+        report_findings = report.get("findings")
         if not isinstance(report_findings, list) or any(not isinstance(item, dict) for item in report_findings):
             raise HandoffError("agent_report.findings must be an array of objects")
         if coverage.get("complete") is not True or report.get("status") != "complete":
