@@ -4,12 +4,11 @@
   "title": "Agnostic Merge-Readiness Verdict Assessment",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "assessment_id", "evaluated_at", "evaluator_version", "coverage", "pull_requests"],
+  "required": ["schema_version", "assessment_id", "evaluated_at", "coverage", "pull_requests"],
   "properties": {
     "schema_version": {"const": 1},
     "assessment_id": {"type": "string", "minLength": 1},
     "evaluated_at": {"type": "string", "format": "date-time"},
-    "evaluator_version": {"type": "string", "minLength": 1},
     "coverage": {
       "type": "object",
       "additionalProperties": false,
@@ -39,7 +38,7 @@
             "type": "object", "required": ["state", "observed_head_sha", "observed_at", "evidence_ref"],
             "properties": {
               "state": {"enum": ["mergeable", "conflicting", "unknown"]},
-              "observed_head_sha": {"type": "string"},
+              "observed_head_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40}$"},
               "observed_at": {"type": "string", "format": "date-time"},
               "evidence_ref": {"type": "string"}
             }
@@ -51,16 +50,17 @@
               "items": {"type": "array", "items": {"type": "object", "required": ["name", "status", "required", "observed_at", "head_sha", "evidence_ref"], "properties": {
                 "name": {"type": "string"}, "status": {"enum": ["success", "failure", "pending", "skipped", "cancelled", "unknown"]},
                 "required": {"type": "boolean"}, "observed_at": {"type": "string", "format": "date-time"},
-                "head_sha": {"type": "string"}, "evidence_ref": {"type": "string"}
+                "head_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40}$"}, "evidence_ref": {"type": "string"}
               }}}
             }
           },
           "reviews": {
-            "type": "object", "required": ["coverage_complete", "required_approvals", "approvals", "changes_requested", "unresolved_threads", "observed_at", "evidence_ref"],
+            "type": "object", "required": ["coverage_complete", "required_approvals", "approvals", "changes_requested", "unresolved_threads", "observed_head_sha", "observed_at", "evidence_ref"],
             "properties": {
               "coverage_complete": {"type": "boolean"}, "required_approvals": {"type": ["integer", "null"], "minimum": 0},
               "approvals": {"type": "integer", "minimum": 0}, "changes_requested": {"type": "boolean"},
               "unresolved_threads": {"type": ["integer", "null"], "minimum": 0},
+              "observed_head_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40}$"},
               "observed_at": {"type": "string", "format": "date-time"}, "evidence_ref": {"type": "string"}
             }
           },
