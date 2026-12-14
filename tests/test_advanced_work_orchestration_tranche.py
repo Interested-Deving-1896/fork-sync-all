@@ -1,0 +1,132 @@
+"""Offline regression tests for the tranche sub-capability."""
+import copy
+import hashlib
+import json
+import unittest
+
+from scripts.advanced_work_orchestration_tranche import (
+    TrancheError, partition_work_items, qualify_work_items, reconcile_tranche,
+    seal_drift_reasons, seal_tranche, validate_seal,
+)
+
+REV_A = hashlib.sha256(b"revision-a").hexdigest()
+REV_B = hashlib.sha256(b"revision-b").hexdigest()
+EVIDENCE_A = hashlib.sha256(b"evidence-a").hexdigest()
+EVIDENCE_B = hashlib.sha256(b"evidence-b").hexdigest()
+PLAN = hashlib.sha256(b"plan-v1").hexdigest()
+LIMITS = {"max_items": 2, "max_cost_units": 5}
+
+
+def item(item_id, revision=REV_A, deps=None, cost=2, priority=0):
+    return {
+        "item_id": item_id, "source_revision": revision, "scope": "repo",
+        "depends_on": deps or [], "priority": priority, "cost_units": cost,
+    }
+
+
+class TrancheContractTests(unittest.TestCase):
+    def setUp(self):
+        self.items = [item("a"), item("b", deps=["a"]), item("c", REV_B)]
+
+    def test_partition_is_byte_deterministic_and_bounded(self):
+        first = partition_work_items(self.items, LIMITS)
+        second = partition_work_items(list(reversed(self.items)), LIMITS)
+        self.assertEqual(first, second)
+        self.assertTrue(all(len(t["item_ids"]) <= 2 for t in first["tranches"]))
+        self.assertTrue(all(t["cost_units"] <= 5 for t in first["tranches"]))
+        self.assertLess(
+            first["tranches"].index(next(t for t in first["tranches"] if "a" in t["item_ids"])),
+            first["tranches"].index(next(t for t in first["tranches"] if "b" in t["item_ids"])),
+        )
+
+    def test_dependency_cycle_and_missing_dependency_fail_closed(self):
+        with self.assertRaisesRegex(TrancheError, "cycle"):
+            partition_work_items([item("a", deps=["b"]), item("b", deps=["a"])], LIMITS)
+        with self.assertRaisesRegex(TrancheError, "missing dependencies"):
+            partition_work_items([item("a", deps=["missing"])], LIMITS)
+
+    def test_limits_reject_boolean_and_oversize_item(self):
+        with self.assertRaises(TrancheError):
+            partition_work_items(self.items, {"max_items": True, "max_cost_units": 5})
+        with self.assertRaisesRegex(TrancheError, "exceeds max_cost_units"):
+            partition_work_items([item("large", cost=6)], LIMITS)
+
+    def test_qualification_requires_revision_bound_evidence_and_scope(self):
+        evidence = {
+            "a": {"source_revision": REV_A, "eligible": True, "evidence_digest": EVIDENCE_A},
+            "b": {"source_revision": REV_B, "eligible": True, "evidence_digest": EVIDENCE_B},
+            "c": {"source_revision": REV_B, "eligible": True, "evidence_digest": EVIDENCE_B},
+        }
+        report = qualify_work_items(self.items, evidence, allowed_scopes=["repo"])
+        self.assertEqual(report["blocked_item_ids"], ["b"])
+        self.assertIn("evidence_revision_mismatch", report["results"][1]["reasons"])
+        report = qualify_work_items(self.items, evidence, allowed_scopes=["other"])
+        self.assertEqual(len(report["blocked_item_ids"]), 3)
+
+    def test_missing_and_malformed_evidence_never_qualifies(self):
+        report = qualify_work_items(self.items, {}, allowed_scopes=["repo"])
+        self.assertEqual(report["eligible_item_ids"], [])
+        bad = {"a": {"source_revision": REV_A, "eligible": True, "evidence_digest": "bad"}}
+        report = qualify_work_items([self.items[0]], bad, allowed_scopes=["repo"])
+        self.assertIn("evidence_digest_invalid", report["results"][0]["reasons"])
+
+    def test_seal_digest_and_drift_invalidation(self):
+        manifest = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
+        self.assertTrue(validate_seal(manifest))
+        self.assertEqual(seal_drift_reasons(manifest, self.items[:2], LIMITS, current_plan_digest=PLAN), [])
+        changed = [self.items[0], item("b", REV_B, deps=["a"])]
+        self.assertIn("membership_or_source_revision_drift", seal_drift_reasons(
+            manifest, changed, LIMITS, current_plan_digest=PLAN
+        ))
+        self.assertIn("plan_drift", seal_drift_reasons(
+            manifest, self.items[:2], LIMITS, current_plan_digest=EVIDENCE_A
+        ))
+        tampered = copy.deepcopy(manifest)
+        tampered["members"][0]["item_id"] = "tampered"
+        self.assertFalse(validate_seal(tampered))
+
+    def test_seal_rejects_effect_authority_and_over_limit(self):
+        manifest = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
+        manifest["effects"]["dispatch"] = True
+        self.assertFalse(validate_seal(manifest))
+        with self.assertRaises(TrancheError):
+            seal_tranche("too-large", self.items, {"max_items": 2, "max_cost_units": 3}, plan_digest=PLAN)
+
+    def test_reconciliation_preserves_partial_and_unknown_states(self):
+        manifest = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
+        events = [
+            {"event_id": "e1", "item_id": "a", "source_revision": REV_A, "state": "completed", "sequence": 1},
+            {"event_id": "e2", "item_id": "b", "source_revision": REV_A, "state": "running", "sequence": 2},
+        ]
+        result = reconcile_tranche(manifest, events)
+        self.assertEqual(result["aggregate_state"], "partial")
+        self.assertFalse(result["execution_performed"])
+        self.assertEqual(result["items"][1]["state"], "running")
+
+    def test_duplicate_conflict_stale_and_unknown_items_block_aggregate(self):
+        manifest = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
+        events = [
+            {"event_id": "same", "item_id": "a", "source_revision": REV_A, "state": "completed", "sequence": 1},
+            {"event_id": "same", "item_id": "a", "source_revision": REV_A, "state": "failed", "sequence": 1},
+            {"event_id": "stale", "item_id": "b", "source_revision": REV_B, "state": "completed", "sequence": 3},
+            {"event_id": "other", "item_id": "missing", "source_revision": REV_A, "state": "completed", "sequence": 1},
+        ]
+        result = reconcile_tranche(manifest, events)
+        self.assertEqual(result["aggregate_state"], "blocked_or_ambiguous")
+        self.assertTrue(any("duplicate_event_conflict" in e for e in result["errors"]))
+        self.assertTrue(any("stale_event" in e for e in result["errors"]))
+        self.assertTrue(any("unknown_item" in e for e in result["errors"]))
+
+    def test_out_of_order_events_are_reported_not_silently_reordered(self):
+        manifest = seal_tranche("tranche-0001", self.items[:1], LIMITS, plan_digest=PLAN)
+        events = [
+            {"event_id": "new", "item_id": "a", "source_revision": REV_A, "state": "completed", "sequence": 2},
+            {"event_id": "old", "item_id": "a", "source_revision": REV_A, "state": "running", "sequence": 1},
+        ]
+        result = reconcile_tranche(manifest, events)
+        self.assertIn("out_of_order_event:a", result["errors"])
+        self.assertEqual(result["aggregate_state"], "blocked_or_ambiguous")
+
+
+if __name__ == "__main__":
+    unittest.main()
