@@ -57,7 +57,7 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     uncertain = not batch_complete
     if not isinstance(repository, str) or "/" not in repository:
         raise AssessmentError(f"{identity}: repository must be owner/name")
-    if not isinstance(number, int) or number < 1:
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
         raise AssessmentError(f"{identity}: number must be a positive integer")
     if pr.get("state") != "open":
         blockers.append("pull request is not open")
@@ -67,13 +67,14 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     base_sha = _sha(_object(pr.get("base"), f"{identity}.base").get("sha"), f"{identity}.base.sha")
     head_sha = _sha(_object(pr.get("head"), f"{identity}.head").get("sha"), f"{identity}.head.sha")
     mergeability = _object(pr.get("mergeability"), f"{identity}.mergeability")
-    if mergeability.get("observed_head_sha", "").lower() != head_sha:
+    mergeability_head = mergeability.get("observed_head_sha")
+    if not isinstance(mergeability_head, str) or mergeability_head.lower() != head_sha:
         uncertain = True
         gaps.append("mergeability observation is not bound to current head SHA")
     elif not _fresh(mergeability.get("observed_at"), evaluated_at, max_age, f"{identity}.mergeability.observed_at"):
         uncertain = True
         gaps.append("mergeability evidence is stale")
-    if mergeability.get("evidence_ref"):
+    if isinstance(mergeability.get("evidence_ref"), str) and mergeability["evidence_ref"]:
         evidence.append(mergeability["evidence_ref"])
     else:
         uncertain = True
@@ -107,7 +108,7 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
         if not _fresh(check.get("observed_at"), evaluated_at, max_age, f"{identity}.checks.{name}.observed_at"):
             uncertain = True
             gaps.append(f"{name}: check evidence is stale")
-        if check.get("evidence_ref"):
+        if isinstance(check.get("evidence_ref"), str) and check["evidence_ref"]:
             evidence.append(check["evidence_ref"])
         else:
             uncertain = True
@@ -125,7 +126,9 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     if reviews.get("coverage_complete") is not True:
         uncertain = True
         gaps.append("review inventory is incomplete")
-    if reviews.get("changes_requested") is True: blockers.append("a review requests changes")
+    if not isinstance(reviews.get("changes_requested"), bool):
+        raise AssessmentError(f"{identity}.reviews.changes_requested must be a boolean")
+    if reviews["changes_requested"]: blockers.append("a review requests changes")
     required_approvals, approvals = reviews.get("required_approvals"), reviews.get("approvals", 0)
     approvals = _nonnegative_int(approvals, f"{identity}.reviews.approvals")
     if required_approvals is None:
@@ -147,7 +150,7 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     elif not _fresh(reviews["observed_at"], evaluated_at, max_age, f"{identity}.reviews.observed_at"):
         uncertain = True
         gaps.append("review evidence is stale")
-    if reviews.get("evidence_ref"):
+    if isinstance(reviews.get("evidence_ref"), str) and reviews["evidence_ref"]:
         evidence.append(reviews["evidence_ref"])
     else:
         uncertain = True
@@ -163,7 +166,7 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     elif not _fresh(policy["observed_at"], evaluated_at, max_age, f"{identity}.policy.observed_at"):
         uncertain = True
         gaps.append("branch-protection/ruleset evidence is stale")
-    if policy.get("evidence_ref"):
+    if isinstance(policy.get("evidence_ref"), str) and policy["evidence_ref"]:
         evidence.append(policy["evidence_ref"])
     else:
         uncertain = True
