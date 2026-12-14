@@ -193,3 +193,22 @@ def test_arie_malformed_mapping_table_and_snapshot_revision_fail_without_crashin
     codes = {item["code"] for item in report["findings"]}
     assert {"invalid_mapping_table", "invalid_snapshot_identity"} <= codes
     assert report["source_revisions"] == []
+
+
+def test_arie_invalid_mapping_target_type_fails_without_crashing():
+    report = MODULE.integrate_snapshots(
+        [snapshot()], {"provider.one:external-a": ["not", "an", "id"]},
+        canonical_ids={"engine.alpha"}, evaluated_at="2026-12-13T12:30:00Z",
+        max_age_seconds=3600, expected_schema_version="1",
+    )
+    assert any(item["code"] == "invalid_mapping_target" for item in report["findings"])
+
+def test_arme_and_arie_null_collections_fail_closed():
+    audit = MODULE.audit_instances(None, None, allowed_providers={"fixture"})
+    integrated = MODULE.integrate_snapshots(
+        None, {}, canonical_ids=set(), evaluated_at="2026-12-13T12:30:00Z",
+        max_age_seconds=3600, expected_schema_version="1",
+    )
+    assert any(item["code"] == "invalid_declaration" for item in audit["findings"])
+    assert integrated["summary"]["snapshots"] == 1
+    assert any(item["code"] == "invalid_snapshot" for item in integrated["findings"])
