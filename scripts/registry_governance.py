@@ -83,9 +83,9 @@ def validate_declaration(item: Any, allowed_providers: set[str]) -> list[dict[st
             errors.append(_finding("missing_field", str(identity), "error", f"Required field is missing: {field}.", field))
     if "id" in item and (not isinstance(item["id"], str) or not ID_RE.fullmatch(item["id"])):
         errors.append(_finding("invalid_id", str(identity), "error", "Registry ID must be a stable lowercase identifier."))
-    if "provider" in item and item["provider"] not in allowed_providers:
+    if "provider" in item and (not isinstance(item["provider"], str) or item["provider"] not in allowed_providers):
         errors.append(_finding("unknown_provider", str(identity), "error", "Provider is not explicitly allowlisted.", item.get("provider")))
-    if "lifecycle" in item and item["lifecycle"] not in REGISTRY_STATES:
+    if "lifecycle" in item and (not isinstance(item["lifecycle"], str) or item["lifecycle"] not in REGISTRY_STATES):
         errors.append(_finding("invalid_lifecycle", str(identity), "error", "Registry lifecycle state is unsupported.", item.get("lifecycle")))
     if "schema_version" in item and (not isinstance(item["schema_version"], str) or not item["schema_version"].strip()):
         errors.append(_finding("invalid_schema_version", str(identity), "error", "Schema version must be a non-empty string."))
@@ -112,7 +112,7 @@ def audit_instances(
     findings: list[dict[str, Any]] = []
     inventory: list[dict[str, Any]] = []
     seen: set[str] = set()
-    observed = {row.get("registry_id"): row for row in (observations or []) if isinstance(row, dict)}
+    observed = {row.get("registry_id"): row for row in (observations if isinstance(observations, list) else []) if isinstance(row, dict)}
     for item in declarations:
         findings.extend(validate_declaration(item, providers))
         if not isinstance(item, dict):
@@ -166,7 +166,7 @@ def plan_transition(
     errors: list[str] = []
     if declaration.get("revision") != expected_revision:
         errors.append("stale_revision")
-    if current not in REGISTRY_STATES or target_state not in REGISTRY_STATES:
+    if not isinstance(current, str) or current not in REGISTRY_STATES or not isinstance(target_state, str) or target_state not in REGISTRY_STATES:
         errors.append("unknown_lifecycle_state")
     elif target_state not in TRANSITIONS.get(current, set()):
         errors.append("unsupported_transition")
@@ -181,7 +181,7 @@ def plan_transition(
         "from_state": current,
         "to_state": target_state,
         "policy_version": policy_version,
-        "evidence_refs": sorted(set(evidence_refs)) if isinstance(evidence_refs, list) else [],
+        "evidence_refs": sorted({value for value in evidence_refs if isinstance(value, str) and value.strip()}) if isinstance(evidence_refs, list) else [],
         "preconditions": ["target revision must still match", "transition policy must be re-evaluated at execution"],
         "postconditions": ["independent read-back confirms target lifecycle state and new revision"],
         "execution_enabled": False,
@@ -206,6 +206,10 @@ def integrate_snapshots(
     findings: list[dict[str, Any]] = []
     normalized: list[dict[str, Any]] = []
     seen: dict[str, str] = {}
+    if not isinstance(mappings, dict):
+        findings.append(_finding("invalid_mapping_table", "integration", "error", "Explicit identity mappings must be an object."))
+        mappings = {}
+    known_canonical_ids = {value for value in canonical_ids if isinstance(value, str)}
     try:
         now = datetime.fromisoformat(evaluated_at.replace("Z", "+00:00"))
         if now.tzinfo is None:
@@ -254,7 +258,7 @@ def integrate_snapshots(
             if canonical_id is None:
                 findings.append(_finding("unmapped_identity", map_key, "warning", "No explicit source-record to canonical-ID mapping exists."))
                 continue
-            if canonical_id not in canonical_ids:
+            if canonical_id not in known_canonical_ids:
                 findings.append(_finding("unknown_canonical_identity", map_key, "error", "Mapping points to an undeclared canonical ID.", canonical_id))
                 continue
             if record.get("schema_version") != expected_schema_version:
@@ -283,7 +287,7 @@ def integrate_snapshots(
         "findings": findings,
         "source_revisions": sorted({
             (row.get("source_id"), row.get("source_revision"))
-            for row in snapshots if isinstance(row, dict) and isinstance(row.get("source_id"), str)
+            for row in snapshots if isinstance(row, dict) and isinstance(row.get("source_id"), str) and isinstance(row.get("source_revision"), str)
         }),
         "summary": {"snapshots": len(snapshots), "records": len(normalized), "findings": len(findings)},
     }
@@ -308,6 +312,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--schema-version", default="1")
     args = parser.parse_args(argv)
     data = _load(args.input)
+    if not isinstance(data, dict):
+        parser.error("input JSON root must be an object")
     if args.mode == "audit":
         result = audit_instances(data.get("declarations", []), data.get("observations", []),
                                  allowed_providers=set(args.allowed_provider))
