@@ -165,3 +165,19 @@ def test_all_outputs_have_schema_shape_for_validation_errors():
     result = seq.build_plan({"schema_version": "1.0", "policy_revision": "policy", "components": "not-an-array"})
     assert result["status"] == "blocked"
     assert_schema_valid(result)
+
+
+def test_unhashable_readiness_state_fails_closed():
+    item = component("core")
+    item["readiness"]["state"] = []
+    result = seq.build_plan(document([item]))
+    assert result["status"] == "blocked"
+    assert_schema_valid(result)
+
+
+def test_malformed_nonready_evidence_refs_fail_closed():
+    item = component("core", state="unknown")
+    item["readiness"]["evidence_refs"] = [1]
+    result = seq.build_plan(document([item]))
+    assert result["status"] == "blocked"
+    assert_schema_valid(result)
