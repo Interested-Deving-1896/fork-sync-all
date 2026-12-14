@@ -70,6 +70,12 @@ class ReviewerEvidenceTests(unittest.TestCase):
         self.assertEqual(report["independent_human_review_count"], 0)
         self.assertIn("independent_human_review", report["missing_obligations"])
 
+    def test_required_contributor_self_review_is_reported(self):
+        report = review_readiness([BASE], dict(EXPECTED, contributor_ids=["author"]),
+                                  {"required_independent_human_reviews": 1,
+                                   "required_self_review": True})
+        self.assertIn("contributor_self_review", report["missing_obligations"])
+
     def test_invalid_policy_fails_closed(self):
         report = review_readiness([BASE], EXPECTED,
                                   {"required_independent_human_reviews": "one"})
