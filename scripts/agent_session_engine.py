@@ -86,7 +86,7 @@ def normalize_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
         raise SnapshotError("missing required fields: " + ", ".join(missing))
 
     observed_at = parse_time(snapshot["observed_at"], "observed_at")
-    if snapshot["state"] not in STATES:
+    if not isinstance(snapshot["state"], str) or snapshot["state"] not in STATES:
         raise SnapshotError("unrecognized normalized session state")
 
     for key in ("repository", "workspace", "parent_operation_id", "base_revision", "agent_id", "model_id", "harness_id", "runner_profile_id"):
@@ -148,7 +148,7 @@ def normalize_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
             "event_type": event_type,
             "occurred_at": event["occurred_at"],
             "sequence": sequence,
-            "reported_state": reported_state if reported_state in STATES else "unknown",
+            "reported_state": reported_state if isinstance(reported_state, str) and reported_state in STATES else "unknown",
             "source_revision": source_revision,
         })
 
@@ -160,7 +160,7 @@ def normalize_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
         require_object(intent_record, "requested intent")
         reject_unknown_fields(intent_record, INTENT_FIELDS, "requested intent")
         intent, capability = intent_record.get("intent"), intent_record.get("capability")
-        if intent not in INTENTS or not nonempty(capability):
+        if not isinstance(intent, str) or intent not in INTENTS or not nonempty(capability):
             raise SnapshotError("invalid requested intent")
         intents.append({
             "intent": intent,
