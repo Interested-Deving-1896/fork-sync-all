@@ -19,7 +19,7 @@ def sample():
                 {"name": "CI Required", "status": "success", "required": True, "head_sha": SHA,
                  "observed_at": "2026-12-13T01:59:00Z", "evidence_ref": "fixture:ci"}]},
             "reviews": {"coverage_complete": True, "required_approvals": 1, "approvals": 1, "changes_requested": False,
-                        "unresolved_threads": 0, "observed_at": "2026-12-13T01:59:00Z", "evidence_ref": "fixture:reviews"},
+                        "unresolved_threads": 0, "observed_head_sha": SHA, "observed_at": "2026-12-13T01:59:00Z", "evidence_ref": "fixture:reviews"},
             "policy": {"status": "satisfied", "observed_at": "2026-12-13T01:59:00Z", "evidence_ref": "fixture:rules"},
             "dependency_blockers": []
         }]
@@ -94,6 +94,28 @@ class MergeReadinessVerdictTests(unittest.TestCase):
         data = sample()
         data["pull_requests"][0]["reviews"].pop("observed_at")
         self.assertEqual(self.verdict(data), "indeterminate")
+
+    def test_review_inventory_for_an_older_head_is_indeterminate(self):
+        data = sample()
+        data["pull_requests"][0]["reviews"]["observed_head_sha"] = "c" * 40
+        self.assertEqual(self.verdict(data), "indeterminate")
+
+    def test_missing_per_check_head_sha_is_indeterminate(self):
+        data = sample()
+        data["pull_requests"][0]["checks"]["items"][0].pop("head_sha")
+        self.assertEqual(self.verdict(data), "indeterminate")
+
+    def test_malformed_nested_evidence_is_a_domain_error(self):
+        data = sample()
+        data["pull_requests"][0]["checks"] = []
+        with self.assertRaises(AssessmentError):
+            evaluate(data)
+
+    def test_invalid_approval_count_is_a_domain_error(self):
+        data = sample()
+        data["pull_requests"][0]["reviews"]["approvals"] = "one"
+        with self.assertRaises(AssessmentError):
+            evaluate(data)
 
     def test_unknown_mergeability_never_passes(self):
         data = sample(); data["pull_requests"][0]["mergeability"]["state"] = "unknown"
