@@ -87,11 +87,20 @@ class TrancheContractTests(unittest.TestCase):
 
     def test_seal_supports_dependency_from_an_earlier_tranche(self):
         dependent_only = [item("later", deps=["earlier"])]
+        with self.assertRaisesRegex(TrancheError, "dependency_snapshots"):
+            seal_tranche("tranche-0002", dependent_only, LIMITS, plan_digest=PLAN)
         manifest = seal_tranche(
-            "tranche-0002", dependent_only, LIMITS, plan_digest=PLAN
+            "tranche-0002", dependent_only, LIMITS, plan_digest=PLAN,
+            dependency_snapshots={"earlier": REV_A},
         )
         self.assertTrue(validate_seal(manifest))
         self.assertEqual(manifest["members"][0]["depends_on"], ["earlier"])
+        self.assertEqual(manifest["external_dependencies"][0]["source_revision"], REV_A)
+        drift = seal_drift_reasons(
+            manifest, dependent_only, LIMITS, current_plan_digest=PLAN,
+            current_dependency_snapshots={"earlier": REV_B},
+        )
+        self.assertIn("membership_or_source_revision_drift", drift)
 
     def test_invalid_prerequisite_digest_blocks_dependent(self):
         evidence = {
@@ -135,6 +144,15 @@ class TrancheContractTests(unittest.TestCase):
         self.assertTrue(any("duplicate_event_conflict" in e for e in result["errors"]))
         self.assertTrue(any("stale_event" in e for e in result["errors"]))
         self.assertTrue(any("unknown_item" in e for e in result["errors"]))
+
+    def test_fixture_and_schema_are_valid_json_contract_inputs(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        fixture = json.loads((root / "tests/fixtures/advanced-work-orchestration-tranche.json").read_text())
+        schema = json.loads((root / "schema/advanced-work-orchestration-tranche.schema.json").read_text())
+        self.assertEqual(fixture["schema_version"], "1.0")
+        self.assertEqual(len(fixture["work_items"]), 3)
+        self.assertIn("sealedManifest", schema["$defs"])
 
     def test_out_of_order_events_are_reported_not_silently_reordered(self):
         manifest = seal_tranche("tranche-0001", self.items[:1], LIMITS, plan_digest=PLAN)
