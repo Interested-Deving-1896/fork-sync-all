@@ -180,7 +180,8 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
 def evaluate(snapshot: dict[str, Any], max_age_seconds: int = 86400) -> dict[str, Any]:
     snapshot = _object(snapshot, "input")
     if snapshot.get("schema_version") != 1: raise AssessmentError("schema_version must be 1")
-    if max_age_seconds < 0: raise AssessmentError("max_age_seconds must not be negative")
+    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int) or max_age_seconds < 0:
+        raise AssessmentError("max_age_seconds must be a non-negative integer")
     evaluated_at = _time(snapshot.get("evaluated_at"), "evaluated_at")
     coverage = snapshot.get("coverage")
     if not isinstance(coverage, dict) or not isinstance(coverage.get("complete"), bool):
@@ -195,7 +196,10 @@ def evaluate(snapshot: dict[str, Any], max_age_seconds: int = 86400) -> dict[str
     seen, results = set(), []
     for pr in prs:
         if not isinstance(pr, dict): raise AssessmentError("each pull request entry must be an object")
-        key = (str(pr.get("repository", "")), pr.get("number"))
+        candidate_number = pr.get("number")
+        if isinstance(candidate_number, bool) or not isinstance(candidate_number, int) or candidate_number < 1:
+            raise AssessmentError("pull request number must be a positive integer")
+        key = (str(pr.get("repository", "")), candidate_number)
         if key in seen: raise AssessmentError(f"duplicate pull request identity: {key[0]}#{key[1]}")
         seen.add(key)
         results.append(_assess_one(pr, coverage["complete"], evaluated_at, max_age_seconds))
