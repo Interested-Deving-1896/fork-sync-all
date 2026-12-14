@@ -33,7 +33,7 @@ canonical FSA #1011 authorization gate.
 
 ## Disabled writer scripts
 
-The following standalone writer entrypoints now terminate immediately, before
+The following standalone writer entrypoints now terminate immediately with a nonzero exit status, before
 credential checks, helper sourcing, or provider/API calls:
 
 - `scripts/pr-automation.sh`
