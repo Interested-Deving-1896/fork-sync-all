@@ -20,7 +20,7 @@ The positive verdict is ready_for_merge_review: supplied evidence supports prese
 
 ## Inputs and verdicts
 
-Input is a JSON snapshot described by schemas/merge-readiness-verdict.schema.json. Each PR is assessed independently and is bound to repository identity, PR number, base/head refs and full commit SHAs, evaluation time, and evidence provenance.
+Input is a JSON snapshot described by schemas/merge-readiness-verdict.schema.json; the emitted report is described by schemas/merge-readiness-verdict-report.schema.json. Each PR is assessed independently and is bound to repository identity, PR number, base/head refs and full commit SHAs, evaluation time, and evidence provenance. Required-check items and the review inventory must each carry the exact assessed head SHA; absent or mismatched per-item provenance is indeterminate, never inferred from the enclosing snapshot.
 
 Verdicts:
 - ready_for_merge_review: every required criterion in the supplied complete snapshot is satisfied by fresh, exact-head evidence.
