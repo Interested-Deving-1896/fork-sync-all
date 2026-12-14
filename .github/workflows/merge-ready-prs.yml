@@ -18,4 +18,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Inert quarantine placeholder
-        run: echo "FSA #1011: merge-ready automation is disabled."
+        run: 'echo "FSA #1011: merge-ready automation is disabled."'
