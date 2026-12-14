@@ -164,3 +164,32 @@ def test_arie_finding_ids_and_report_order_are_stable():
 
 def test_finding_id_is_content_addressed():
     assert MODULE.stable_finding_id("x", "y", {"b": 2, "a": 1}) == MODULE.stable_finding_id("x", "y", {"a": 1, "b": 2})
+
+
+def test_arme_malformed_provider_and_lifecycle_types_fail_without_crashing():
+    errors = MODULE.validate_declaration(
+        declaration(provider={"unhashable": True}, lifecycle=["available"]),
+        {"fixture"},
+    )
+    assert any(item["code"] == "unknown_provider" for item in errors)
+    assert any(item["code"] == "invalid_lifecycle" for item in errors)
+
+def test_arme_malformed_transition_types_fail_closed():
+    plan = MODULE.plan_transition(
+        declaration(lifecycle=[]), [], expected_revision="rev-a",
+        policy_version="policy-1", evidence_refs=[{"not": "a string"}],
+    )
+    assert plan["status"] == "blocked"
+    assert "unknown_lifecycle_state" in plan["errors"]
+    assert plan["evidence_refs"] == []
+
+def test_arie_malformed_mapping_table_and_snapshot_revision_fail_without_crashing():
+    source = snapshot(revision=["bad", "revision"])
+    report = MODULE.integrate_snapshots(
+        [source], None, canonical_ids={"engine.alpha"},
+        evaluated_at="2026-12-13T12:30:00Z", max_age_seconds=3600,
+        expected_schema_version="1",
+    )
+    codes = {item["code"] for item in report["findings"]}
+    assert {"invalid_mapping_table", "invalid_snapshot_identity"} <= codes
+    assert report["source_revisions"] == []
