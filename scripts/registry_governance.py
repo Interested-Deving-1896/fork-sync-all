@@ -17,7 +17,7 @@ from typing import Any
 
 ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")
 SECRET_REF_RE = re.compile(r"^secret://[A-Za-z0-9._/-]+$")
-SENSITIVE_KEY_RE = re.compile(r"(?:token|password|secret|private.?key|authorization|credential.?value)", re.I)
+SENSITIVE_KEY_RE = re.compile(r"(?:token|password|secret|private.?key|authorization|credential(?!_ref))", re.I)
 REGISTRY_STATES = {
     "proposed", "registered", "validating", "available", "degraded",
     "suspended", "deprecated", "retired", "unknown",
