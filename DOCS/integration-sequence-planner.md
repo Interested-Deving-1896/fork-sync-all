@@ -23,7 +23,9 @@ Contract compatibility is exact-version matching against the declared contracts 
 
 ## Planning behavior
 
-The planner validates descriptors, rejects duplicate IDs/dependencies and malformed readiness, checks missing dependencies and contract-version mismatches, and uses deterministic Kahn layers to produce safe parallel waves. Cycles and unresolved dependency chains block the plan. Component and evidence ordering is normalized so identical inputs produce the same plan digest independent of input ordering.
+The planner validates descriptors, rejects duplicate IDs/dependencies and malformed readiness, checks missing dependencies and contract-version mismatches, and uses deterministic Kahn layers to produce safe parallel waves. Cycles and unresolved dependency chains block the plan. Every identified component remains in the output, including cycle members whose wave is explicitly null; no component silently disappears from a blocked plan.
+
+Every result, including malformed-input and blocked results, follows the versioned output envelope. The schema permits an absent plan digest only when validation cannot establish a valid input plan. A blocked dependency/readiness plan still receives a deterministic digest. Schema tests cover successful, blocked, cycle, and malformed-input results.
 
 The plan includes distinct, untouched lifecycle gates for source integration, runtime deployment, workflow activation, writer activation, and downstream propagation. These are not inferred from one another. Planning reports ready_to_validate only; it never reports integrated, activated, deployed, enabled, or propagated.
 
