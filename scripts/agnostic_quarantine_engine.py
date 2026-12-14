@@ -197,6 +197,8 @@ def monitor_quarantined(state: dict[str, Any], *, now: str) -> dict[str, Any]:
     due_at, overdue = review.get("due_at"), False
     if due_at:
         overdue = _timestamp(due_at, "review.due_at") < now_dt
+    if overdue:
+        blockers.append("review deadline is overdue")
     release_conditions = state.get("release_conditions", [])
     if not isinstance(release_conditions, list):
         raise ContractError("release_conditions must be an array")
