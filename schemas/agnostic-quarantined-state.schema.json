@@ -1,17 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-quarantined-state.schema.json",
-  "title": "Agnostic Quarantined State Observation",
+  "title": "Agnostic Quarantined State Observation Input",
   "type": "object",
-  "required": ["schema_version", "quarantine_id", "subject_revision", "state", "verified_controls", "unverified_controls", "observed_at", "review", "release"],
+  "required": ["schema_version", "quarantine_id", "subject_revision", "state", "verified_controls", "unverified_controls", "required_controls", "observed_at", "review", "release_conditions", "release_conditions_verified"],
   "properties": {
     "schema_version": {"const": 1}, "quarantine_id": {"type": "string", "minLength": 1}, "subject_revision": {"type": "string", "minLength": 1},
     "state": {"type": "string", "enum": ["proposed", "authorized", "applying", "applied_unverified", "quarantined_verified", "partially_quarantined", "failed", "blocked", "unknown", "stale", "conflicting", "release_proposed", "release_authorized", "released_verified", "escalation_required"]},
     "verified_controls": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
     "unverified_controls": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "required_controls": {"type": "array", "minItems": 1, "items": {"type": "string"}, "uniqueItems": true},
     "observed_at": {"type": "string", "format": "date-time"},
-    "review": {"type": "object", "required": ["owner", "due_at", "overdue"], "properties": {"owner": {"type": ["string", "null"]}, "due_at": {"type": ["string", "null"]}, "overdue": {"type": "boolean"}}, "additionalProperties": false},
-    "release": {"type": "object", "required": ["eligible", "proposal_only", "reasons"], "properties": {"eligible": {"type": "boolean"}, "proposal_only": {"const": true}, "reasons": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}
+    "max_observation_age_seconds": {"type": "integer", "minimum": 0, "default": 3600},
+    "review": {"type": "object", "required": ["owner", "due_at"], "properties": {"owner": {"type": ["string", "null"]}, "due_at": {"type": ["string", "null"]}}, "additionalProperties": false},
+    "release_conditions": {"type": "array", "items": {"type": "string"}},
+    "release_conditions_verified": {"type": "boolean"}
   },
   "additionalProperties": false
 }
