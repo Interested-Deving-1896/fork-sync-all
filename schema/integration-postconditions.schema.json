@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/integration-postconditions.schema.json",
+  "title": "FSA Integration Postconditions Evidence Envelope",
+  "description": "Integration-specific evidence envelope validated by an adapter over the canonical #1060 Postflight evaluator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plan", "preflight", "required_postconditions", "observations"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "instance", "target_id", "operation_id", "plan_digest", "component_revisions", "execution_status"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "instance": {"type": "string", "minLength": 1},
+        "target_id": {"type": "string", "minLength": 1},
+        "operation_id": {"type": "string", "minLength": 1},
+        "plan_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+        "component_revisions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}},
+        "execution_status": {"enum": ["completed", "ambiguous", "partial", "failed", "unknown"]}
+      }
+    },
+    "preflight": {
+      "type": "object",
+      "required": ["operation_id", "target", "revision", "status", "result_digest"],
+      "properties": {
+        "operation_id": {"type": "string", "minLength": 1},
+        "target": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "status": {"enum": ["ready", "ready_with_warnings"]},
+        "result_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
+      }
+    },
+    "required_postconditions": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "expected_state"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "expected_state": {"type": "string", "minLength": 1},
+          "applicability": {
+            "type": "object", "additionalProperties": false,
+            "required": ["status", "rule_id", "rule_version", "owner", "rationale"],
+            "properties": {
+              "status": {"const": "not_applicable"},
+              "rule_id": {"type": "string", "minLength": 1},
+              "rule_version": {"type": "string", "minLength": 1},
+              "owner": {"type": "string", "minLength": 1},
+              "rationale": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["postcondition_id", "provider", "instance", "target_id", "operation_id", "plan_digest", "component_revisions", "observed_state", "observed_at", "coverage_complete", "pagination_complete", "collector_id", "collector_version", "collector_read_only", "collector_independent", "evidence_id", "evidence_digest"],
+        "properties": {
+          "postcondition_id": {"type": "string", "minLength": 1},
+          "provider": {"type": "string", "minLength": 1},
+          "instance": {"type": "string", "minLength": 1},
+          "target_id": {"type": "string", "minLength": 1},
+          "operation_id": {"type": "string", "minLength": 1},
+          "plan_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "component_revisions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}},
+          "observed_state": {"type": "string", "minLength": 1},
+          "observed_at": {"type": "string", "format": "date-time"},
+          "coverage_complete": {"type": "boolean"},
+          "pagination_complete": {"type": "boolean"},
+          "collector_id": {"type": "string", "minLength": 1},
+          "collector_version": {"type": "string", "minLength": 1},
+          "collector_read_only": {"const": true},
+          "collector_independent": {"const": true},
+          "evidence_id": {"type": "string", "minLength": 1},
+          "evidence_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "collection_status": {"enum": ["inaccessible", "unsupported"]}
+        }
+      }
+    }
+  }
+}
