@@ -10,7 +10,7 @@ The tranche evaluator consumes already-defined work packages. It does not create
 
 A work item has a stable `item_id`, immutable source revision (lowercase SHA-256), scope, explicit dependencies, integer priority and positive cost units. Limits are explicit positive integers for maximum item count and total cost units.
 
-The deterministic algorithm is `fsa-tranche-first-fit-topological-v1`:
+The deterministic algorithm is `fsa-tranche-sequential-topological-pack-v1`:
 
 1. Validate unique identities, revision digests, scopes, costs and dependency references.
 2. Reject missing dependencies and cycles.
