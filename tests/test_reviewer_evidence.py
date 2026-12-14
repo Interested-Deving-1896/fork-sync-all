@@ -64,6 +64,18 @@ class ReviewerEvidenceTests(unittest.TestCase):
         self.assertFalse(report["approval_granted"])
         self.assertFalse(report["merge_permitted"])
 
+    def test_declared_contributor_is_not_independent(self):
+        report = review_readiness([BASE], dict(EXPECTED, contributor_ids=["reviewer-1"]),
+                                  {"required_independent_human_reviews": 1})
+        self.assertEqual(report["independent_human_review_count"], 0)
+        self.assertIn("independent_human_review", report["missing_obligations"])
+
+    def test_invalid_policy_fails_closed(self):
+        report = review_readiness([BASE], EXPECTED,
+                                  {"required_independent_human_reviews": "one"})
+        self.assertIn("invalid_review_policy", report["missing_obligations"])
+        self.assertFalse(report["approval_granted"])
+
     def test_report_is_explicitly_non_authorizing(self):
         report = review_readiness([BASE], EXPECTED,
                                   {"required_independent_human_reviews": 1})
