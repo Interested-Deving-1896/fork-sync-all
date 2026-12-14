@@ -7,7 +7,7 @@
 # read-only PR event intake and the #1011 authorization-gated writer contract.
 #
 set -euo pipefail
-printf '%s\\n' \
+printf '%s\n' \
   '[pr-automation] disabled: legacy privileged PR automation is contained.' \
   '[pr-automation] no API requests, labels, comments, reviewer requests, or merges were performed.'
 exit 0
