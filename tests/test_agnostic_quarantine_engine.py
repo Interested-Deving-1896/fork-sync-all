@@ -52,6 +52,13 @@ def test_unknown_provider_capability_blocks_plan():
     assert report["status"] == "blocked" and any("freeze_deployments" in x for x in report["blockers"])
 
 
+def test_empty_control_set_is_rejected():
+    value = subject(); value["policy"]["required_controls"] = []
+    try: MODULE.assess(value, now=NOW)
+    except MODULE.ContractError: pass
+    else: raise AssertionError("empty isolation control set must fail")
+
+
 def test_missing_exact_subject_revision_is_rejected():
     value = subject(); value["subject"].pop("revision")
     try: MODULE.assess(value, now=NOW)
