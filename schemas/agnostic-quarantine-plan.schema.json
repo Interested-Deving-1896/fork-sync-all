@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-quarantine-plan.schema.json",
+  "title": "Agnostic Quarantine Assessment and Plan",
+  "type": "object",
+  "required": ["schema_version", "engine", "plan_id", "quarantine_id", "subject_identity", "policy", "evidence_digests", "controls", "status", "authorization", "execution"],
+  "properties": {
+    "schema_version": {"const": 1}, "engine": {"const": "agnostic-quarantine"},
+    "plan_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "quarantine_id": {"type": "string", "minLength": 1},
+    "subject_identity": {"type": "object", "required": ["kind", "provider", "host", "namespace", "resource_id", "revision"], "properties": {
+      "kind": {"type": "string"}, "provider": {"type": "string"}, "host": {"type": "string"}, "namespace": {"type": "string"}, "resource_id": {"type": "string"}, "revision": {"type": "string"}
+    }, "additionalProperties": false},
+    "policy": {"type": "object", "required": ["policy_id", "version"], "properties": {"policy_id": {"type": "string"}, "version": {"type": "string"}}, "additionalProperties": false},
+    "evidence_digests": {"type": "array", "items": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}, "uniqueItems": true},
+    "controls": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "status": {"type": "string", "enum": ["blocked", "proposed", "authorization_required"]},
+    "authorization": {"type": "object", "required": ["authority", "decision"], "properties": {"authority": {"const": "#1011"}, "decision": {"const": "not_requested"}}, "additionalProperties": false},
+    "execution": {"const": "none"}
+  },
+  "additionalProperties": false
+}
