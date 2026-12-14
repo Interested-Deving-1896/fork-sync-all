@@ -1,7 +1,8 @@
 name: Merge Ready PRs (Quarantined)
 
 # The manual entrypoint is retained only as inert workflow metadata.
-# No checkout, credentials, provider permissions, or merge path is present.
+# The job is unconditionally skipped; its inert step exists only to keep
+# the workflow structurally valid for GitHub Actions.
 on:
   workflow_dispatch:
 
@@ -15,4 +16,6 @@ jobs:
     name: Merge-ready automation quarantined pending separate authorization
     if: false
     runs-on: ubuntu-latest
-    steps: []
+    steps:
+      - name: Inert quarantine placeholder
+        run: echo "FSA #1011: merge-ready automation is disabled."
