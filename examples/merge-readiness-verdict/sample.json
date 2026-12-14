@@ -2,7 +2,6 @@
   "schema_version": 1,
   "assessment_id": "fsa-sample-pr-2026-12-13",
   "evaluated_at": "2026-12-13T02:00:00Z",
-  "evaluator_version": "0.1.0",
   "coverage": {
     "complete": true,
     "inspected_sources": ["synthetic-fixture"],
@@ -41,6 +40,7 @@
       "approvals": 1,
       "changes_requested": false,
       "unresolved_threads": 0,
+      "observed_head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "observed_at": "2026-12-13T01:59:00Z",
       "evidence_ref": "synthetic:reviews"
     },
