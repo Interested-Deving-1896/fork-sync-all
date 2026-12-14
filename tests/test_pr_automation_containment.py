@@ -96,10 +96,20 @@ def test_automatic_merge_entrypoints_remain_disabled():
     ):
         workflow = load_workflow(path)
         assert all(job.get("if") is False for job in workflow["jobs"].values()), path
-        assert not any(
-            permission == "write"
-            for permission in workflow.get("permissions", {}).values()
-        ), path
+        assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
+
+
+def test_merge_workflows_have_no_latent_steps_credentials_or_checkout():
+    for path in (
+        ".github/workflows/auto-merge-prs.yml",
+        ".github/workflows/merge-ready-prs.yml",
+    ):
+        workflow = load_workflow(path)
+        content = (ROOT / path).read_text()
+        assert "secrets." not in content, path
+        assert "actions/checkout" not in content, path
+        assert all(not job.get("steps") for job in workflow["jobs"].values()), path
+        assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
 
 
 def test_remaining_pr_checks_have_no_write_permissions_or_secrets():
@@ -135,10 +145,7 @@ def test_pr_automation_quarantine_has_no_checkout_secrets_or_provider_script():
     path = ".github/workflows/pr-automation.yml"
     workflow = load_workflow(path)
     assert all(job.get("if") is False for job in workflow["jobs"].values())
-    assert all(
-        value == "none"
-        for value in workflow.get("permissions", {}).values()
-    )
+    assert all(value == "none" for value in workflow.get("permissions", {}).values())
     content = (ROOT / path).read_text()
     assert "actions/checkout" not in content
     assert "secrets." not in content
@@ -152,10 +159,7 @@ def test_pre_flush_and_fork_sync_workflows_are_credential_free_quarantines():
     ):
         workflow = load_workflow(path)
         assert all(job.get("if") is False for job in workflow["jobs"].values()), path
-        assert all(
-            value == "none"
-            for value in workflow.get("permissions", {}).values()
-        ), path
+        assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
         content = (ROOT / path).read_text()
         assert "secrets." not in content, path
         assert "actions/checkout" not in content, path
