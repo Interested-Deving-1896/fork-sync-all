@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 import unittest
 
 from scripts.merge_review_handoff import HandoffError, build_human_packet, consolidate_ai_reports
@@ -9,9 +11,9 @@ DIFF = "c" * 64
 
 
 def human_input():
-    return {
+    data = {
         "amrve_report": {
-            "assessment_id": "batch-1", "sha256": DIFF,
+            "assessment_id": "batch-1", "sha256": "",
             "read_only": True, "authorization_granted": False, "merge_performed": False,
             "pull_requests": [{
                 "repository": "owner/repo", "number": 12, "base_sha": BASE, "head_sha": SHA,
@@ -26,6 +28,11 @@ def human_input():
                      "reviews": {"approvals": 1}, "policy": {"status": "satisfied"}},
         "provenance": {"source": "fixture"}
     }
+    report = data["amrve_report"]
+    canonical = json.dumps({k: v for k, v in report.items() if k != "sha256"},
+                           sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    report["sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return data
 
 
 def agent_report(role="security", severity="high"):
@@ -60,6 +67,18 @@ class ReviewHandoffTests(unittest.TestCase):
     def test_human_packet_rejects_authorizing_amrve(self):
         data = human_input()
         data["amrve_report"]["authorization_granted"] = True
+        with self.assertRaises(HandoffError):
+            build_human_packet(data)
+
+    def test_human_packet_rejects_tampered_amrve_report(self):
+        data = human_input()
+        data["amrve_report"]["pull_requests"][0]["verdict"] = "blocked"
+        with self.assertRaises(HandoffError):
+            build_human_packet(data)
+
+    def test_human_packet_rejects_malformed_nested_evidence(self):
+        data = human_input()
+        data["evidence"]["checks"] = "CI passed"
         with self.assertRaises(HandoffError):
             build_human_packet(data)
 
@@ -134,6 +153,18 @@ class ReviewHandoffTests(unittest.TestCase):
         with self.assertRaises(HandoffError):
             consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
                 "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "agent_reports": []})
+
+    def test_ai_rejects_non_object_agent_report(self):
+        with self.assertRaises(HandoffError):
+            consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
+                "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "agent_reports": ["untrusted"]})
+
+    def test_ai_rejects_string_coverage_limitations(self):
+        malformed = agent_report()
+        malformed["coverage"]["limitations"] = "not an array"
+        with self.assertRaises(HandoffError):
+            consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
+                "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "agent_reports": [malformed]})
 
     def test_ai_uninspected_files_force_indeterminate(self):
         clean = agent_report()
