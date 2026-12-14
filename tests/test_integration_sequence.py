@@ -1,11 +1,20 @@
 import importlib.util
+import json
 from pathlib import Path
+
+import jsonschema
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "scripts" / "integration_sequence.py"
+SCHEMA = ROOT / "schema" / "integration-sequence-plan.schema.json"
 spec = importlib.util.spec_from_file_location("integration_sequence", MODULE)
 seq = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seq)
+PLAN_SCHEMA = json.loads(SCHEMA.read_text(encoding="utf-8"))
+
+
+def assert_schema_valid(plan):
+    jsonschema.validate(plan, PLAN_SCHEMA)
 
 
 def component(cid, dependencies=(), *, state="ready", revision=None, contracts=None, requires=None):
@@ -35,6 +44,7 @@ def test_builds_deterministic_topological_waves_and_identity():
     assert first["waves"] == [["core"], ["adapter", "ui"]]
     assert first == seq.build_plan(document())
     assert seq.validate_plan_identity(first)
+    assert_schema_valid(first)
 
 
 def test_component_input_order_does_not_change_plan():
@@ -47,19 +57,24 @@ def test_missing_dependency_blocks_plan():
     result = seq.build_plan(document([component("core", ["absent"])]))
     assert result["status"] == "blocked"
     assert any("missing dependency absent" in item for item in result["blockers"])
+    assert_schema_valid(result)
 
 
-def test_cycle_blocks_plan_without_inventing_order():
+def test_cycle_blocks_plan_and_retains_every_component():
     result = seq.build_plan(document([component("a", ["b"]), component("b", ["a"])]))
     assert result["status"] == "blocked"
     assert any("dependency cycle" in item for item in result["blockers"])
+    assert {item["id"] for item in result["components"]} == {"a", "b"}
+    assert all(item["wave"] is None for item in result["components"])
+    assert_schema_valid(result)
 
 
 def test_contract_version_mismatch_blocks_plan():
     result = seq.build_plan(document([component("provider", contracts={"api": "1"}),
-                                                component("adapter", ["provider"], requires={"api": "2"})]))
+                                      component("adapter", ["provider"], requires={"api": "2"})]))
     assert result["status"] == "blocked"
     assert any("requires exactly 2" in item for item in result["blockers"])
+    assert_schema_valid(result)
 
 
 def test_dependency_contract_mismatch_blocks_plan():
@@ -82,11 +97,15 @@ def test_conflicting_dependency_contract_versions_block_plan():
 
 
 def test_unknown_readiness_blocks_plan():
-    assert seq.build_plan(document([component("core", state="unknown")]))["status"] == "blocked"
+    result = seq.build_plan(document([component("core", state="unknown")]))
+    assert result["status"] == "blocked"
+    assert_schema_valid(result)
 
 
 def test_blocked_readiness_blocks_plan():
-    assert seq.build_plan(document([component("core", state="blocked")]))["status"] == "blocked"
+    result = seq.build_plan(document([component("core", state="blocked")]))
+    assert result["status"] == "blocked"
+    assert_schema_valid(result)
 
 
 def test_ready_evidence_must_pin_exact_component_revision():
@@ -95,23 +114,34 @@ def test_ready_evidence_must_pin_exact_component_revision():
     result = seq.build_plan(document([item]))
     assert result["status"] == "blocked"
     assert any("exact source_revision" in item for item in result["blockers"])
+    assert_schema_valid(result)
 
 
 def test_duplicate_component_ids_block_plan():
     result = seq.build_plan(document([component("core"), component("core")]))
     assert result["status"] == "blocked"
     assert any("duplicate component id" in item for item in result["blockers"])
+    assert_schema_valid(result)
 
 
 def test_duplicate_dependencies_block_plan():
     result = seq.build_plan(document([component("core"), component("ui", ["core", "core"])]))
     assert result["status"] == "blocked"
+    assert_schema_valid(result)
 
 
-def test_invalid_document_fails_closed():
+def test_invalid_document_fails_closed_with_schema_shaped_result():
     result = seq.build_plan({"schema_version": "2.0", "components": []})
     assert result["status"] == "blocked"
     assert result["plan_digest"] is None
+    assert_schema_valid(result)
+
+
+def test_missing_policy_revision_returns_schema_valid_blocker():
+    result = seq.build_plan({"schema_version": "1.0", "components": [component("core")]})
+    assert result["status"] == "blocked"
+    assert result["policy_revision"] is None
+    assert_schema_valid(result)
 
 
 def test_plan_identity_detects_tampering():
@@ -129,3 +159,9 @@ def test_lifecycle_domains_are_not_conflated_or_activated():
     assert set(result["lifecycle_gates"].values()) == {"not_started"}
     assert result["execution"] == "not_performed"
     assert result["authorization"] == "not_requested"
+
+
+def test_all_outputs_have_schema_shape_for_validation_errors():
+    result = seq.build_plan({"schema_version": "1.0", "policy_revision": "policy", "components": "not-an-array"})
+    assert result["status"] == "blocked"
+    assert_schema_valid(result)
