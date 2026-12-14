@@ -106,7 +106,7 @@ class ReviewHandoffTests(unittest.TestCase):
 
     def test_ai_report_consolidates_findings(self):
         report = consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
-            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF,
+            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "files_inspected": ["src/a.py"],
             "agent_reports": [agent_report("security"), agent_report("correctness", "medium")]})
         self.assertEqual(report["verdict"], "findings_present")
         self.assertEqual(len(report["findings"]), 1)
@@ -188,7 +188,7 @@ class ReviewHandoffTests(unittest.TestCase):
     def test_ai_malformed_digest_is_rejected(self):
         with self.assertRaises(HandoffError):
             consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
-                "base_sha": "not-a-sha", "head_sha": SHA, "diff_sha256": DIFF,
+                "base_sha": "not-a-sha", "head_sha": SHA, "diff_sha256": DIFF, "files_inspected": ["src/a.py"],
                 "agent_reports": [agent_report()]})
 
 
