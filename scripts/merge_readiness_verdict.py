@@ -35,6 +35,21 @@ def _sha(value: Any, field: str) -> str:
         raise AssessmentError(f"{field} must be a full 40-character commit SHA")
     return value.lower()
 
+def _object(value: Any, field: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise AssessmentError(f"{field} must be an object")
+    return value
+
+def _string_list(value: Any, field: str) -> list[str]:
+    if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        raise AssessmentError(f"{field} must be an array of strings")
+    return value
+
+def _nonnegative_int(value: Any, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise AssessmentError(f"{field} must be a non-negative integer")
+    return value
+
 def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime, max_age: int) -> dict[str, Any]:
     repository, number = pr.get("repository"), pr.get("number")
     identity = f"{repository or '?'}#{number or '?'}"
@@ -49,9 +64,9 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     if pr.get("draft") is True:
         return {"repository": repository, "number": number, "url": pr.get("url"), "verdict": "draft",
                 "blockers": ["pull request is draft"], "missing_evidence": gaps, "evidence_refs": evidence}
-    base_sha = _sha(pr.get("base", {}).get("sha"), f"{identity}.base.sha")
-    head_sha = _sha(pr.get("head", {}).get("sha"), f"{identity}.head.sha")
-    mergeability = pr.get("mergeability", {})
+    base_sha = _sha(_object(pr.get("base"), f"{identity}.base").get("sha"), f"{identity}.base.sha")
+    head_sha = _sha(_object(pr.get("head"), f"{identity}.head").get("sha"), f"{identity}.head.sha")
+    mergeability = _object(pr.get("mergeability"), f"{identity}.mergeability")
     if mergeability.get("observed_head_sha", "").lower() != head_sha:
         uncertain = True
         gaps.append("mergeability observation is not bound to current head SHA")
@@ -67,20 +82,25 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     elif mergeability.get("state") != "mergeable":
         uncertain = True
         gaps.append("mergeability is unknown")
-    checks = pr.get("checks", {})
-    if checks.get("head_sha", "").lower() != head_sha:
+    checks = _object(pr.get("checks"), f"{identity}.checks")
+    check_head = checks.get("head_sha")
+    if not isinstance(check_head, str) or check_head.lower() != head_sha:
         uncertain = True
         gaps.append("check inventory is not bound to current head SHA")
     if checks.get("coverage_complete") is not True:
         uncertain = True
         gaps.append("required-check inventory is incomplete")
-    required_checks = [item for item in checks.get("items", []) if item.get("required") is True]
+    check_items = checks.get("items")
+    if not isinstance(check_items, list) or any(not isinstance(item, dict) for item in check_items):
+        raise AssessmentError(f"{identity}.checks.items must be an array of objects")
+    required_checks = [item for item in check_items if item.get("required") is True]
     if not required_checks:
         uncertain = True
         gaps.append("authoritative required-check set was not supplied")
     for check in required_checks:
         name = check.get("name") or "unnamed required check"
-        if check.get("head_sha", head_sha).lower() != head_sha:
+        item_head = check.get("head_sha")
+        if not isinstance(item_head, str) or item_head.lower() != head_sha:
             uncertain = True
             gaps.append(f"{name}: evidence is for a different head SHA")
             continue
@@ -97,21 +117,30 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
         elif status != "success":
             gaps.append(f"{name}: required check is {status or 'unknown'}")
             if status in (None, "unknown"): uncertain = True
-    reviews = pr.get("reviews", {})
+    reviews = _object(pr.get("reviews"), f"{identity}.reviews")
+    review_head = reviews.get("observed_head_sha")
+    if not isinstance(review_head, str) or review_head.lower() != head_sha:
+        uncertain = True
+        gaps.append("review inventory is not bound to current head SHA")
     if reviews.get("coverage_complete") is not True:
         uncertain = True
         gaps.append("review inventory is incomplete")
     if reviews.get("changes_requested") is True: blockers.append("a review requests changes")
     required_approvals, approvals = reviews.get("required_approvals"), reviews.get("approvals", 0)
+    approvals = _nonnegative_int(approvals, f"{identity}.reviews.approvals")
     if required_approvals is None:
         uncertain = True
         gaps.append("required approval policy is unknown")
-    elif approvals < required_approvals: gaps.append(f"approval threshold not met ({approvals}/{required_approvals})")
+    else:
+        required_approvals = _nonnegative_int(required_approvals, f"{identity}.reviews.required_approvals")
+        if approvals < required_approvals: gaps.append(f"approval threshold not met ({approvals}/{required_approvals})")
     unresolved = reviews.get("unresolved_threads")
     if unresolved is None:
         uncertain = True
         gaps.append("unresolved review-thread inventory is unknown")
-    elif unresolved > 0: blockers.append(f"{unresolved} unresolved review thread(s)")
+    else:
+        unresolved = _nonnegative_int(unresolved, f"{identity}.reviews.unresolved_threads")
+        if unresolved > 0: blockers.append(f"{unresolved} unresolved review thread(s)")
     if not reviews.get("observed_at"):
         uncertain = True
         gaps.append("review evidence timestamp is missing")
@@ -123,7 +152,7 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     else:
         uncertain = True
         gaps.append("review evidence reference is missing")
-    policy = pr.get("policy", {})
+    policy = _object(pr.get("policy"), f"{identity}.policy")
     if policy.get("status") == "unsatisfied": blockers.append("supplied branch-protection/ruleset policy is unsatisfied")
     elif policy.get("status") != "satisfied":
         uncertain = True
@@ -139,20 +168,24 @@ def _assess_one(pr: dict[str, Any], batch_complete: bool, evaluated_at: datetime
     else:
         uncertain = True
         gaps.append("branch-protection/ruleset evidence reference is missing")
-    blockers.extend("dependency: " + item for item in pr.get("dependency_blockers", []))
+    blockers.extend("dependency: " + item for item in _string_list(pr.get("dependency_blockers", []), f"{identity}.dependency_blockers"))
     verdict = "blocked" if blockers else "indeterminate" if uncertain else "not_ready" if gaps else "ready_for_merge_review"
     return {"repository": repository, "number": number, "url": pr.get("url"), "base_sha": base_sha, "head_sha": head_sha,
             "verdict": verdict, "blockers": sorted(set(blockers)), "missing_evidence": sorted(set(gaps)),
             "evidence_refs": sorted(set(evidence))}
 
 def evaluate(snapshot: dict[str, Any], max_age_seconds: int = 86400) -> dict[str, Any]:
+    snapshot = _object(snapshot, "input")
     if snapshot.get("schema_version") != 1: raise AssessmentError("schema_version must be 1")
     if max_age_seconds < 0: raise AssessmentError("max_age_seconds must not be negative")
     evaluated_at = _time(snapshot.get("evaluated_at"), "evaluated_at")
     coverage = snapshot.get("coverage")
     if not isinstance(coverage, dict) or not isinstance(coverage.get("complete"), bool):
         raise AssessmentError("coverage.complete must be a boolean")
-    if coverage["complete"] and coverage.get("uninspected_sources"):
+    inspected = _string_list(coverage.get("inspected_sources"), "coverage.inspected_sources")
+    uninspected = _string_list(coverage.get("uninspected_sources"), "coverage.uninspected_sources")
+    _string_list(coverage.get("limitations"), "coverage.limitations")
+    if coverage["complete"] and uninspected:
         raise AssessmentError("coverage cannot be complete while uninspected_sources is non-empty")
     prs = snapshot.get("pull_requests")
     if not isinstance(prs, list) or not prs: raise AssessmentError("pull_requests must be a non-empty array")
