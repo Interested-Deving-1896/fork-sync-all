@@ -55,7 +55,9 @@ def validate_limits(limits: dict[str, Any]) -> dict[str, int]:
     return {key: _positive_int(limits[key], key) for key in sorted(allowed)}
 
 
-def validate_work_items(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+def validate_work_items(
+    items: Iterable[dict[str, Any]], *, allow_external_dependencies: bool = False
+) -> list[dict[str, Any]]:
     if not isinstance(items, (list, tuple)):
         raise TrancheError("work_items must be a list")
     normalized: list[dict[str, Any]] = []
@@ -97,7 +99,7 @@ def validate_work_items(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]
     by_id = {item["item_id"]: item for item in normalized}
     for item in normalized:
         missing = sorted(set(item["depends_on"]) - by_id.keys())
-        if missing:
+        if missing and not allow_external_dependencies:
             raise TrancheError(f"{item['item_id']} has missing dependencies: {missing}")
     _topological_order(normalized)
     return normalized
@@ -105,7 +107,7 @@ def validate_work_items(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]
 
 def _topological_order(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     by_id = {item["item_id"]: item for item in items}
-    remaining = {key: set(item["depends_on"]) for key, item in by_id.items()}
+    remaining = {key: set(item["depends_on"]) & by_id.keys() for key, item in by_id.items()}
     ordered: list[dict[str, Any]] = []
     while remaining:
         ready = [key for key, deps in remaining.items() if not deps]
@@ -157,6 +159,8 @@ def qualify_work_items(
             if not isinstance(dep_evidence, dict) or (
                 dep_evidence.get("source_revision") != dep_item["source_revision"]
                 or dep_evidence.get("eligible") is not True
+                or not isinstance(dep_evidence.get("evidence_digest"), str)
+                or not SHA256_RE.fullmatch(dep_evidence.get("evidence_digest", ""))
             ):
                 reasons.append(f"dependency_not_qualified:{dependency}")
         results.append({
@@ -247,7 +251,7 @@ def seal_tranche(
         raise TrancheError("tranche_id must be a non-empty string")
     if not isinstance(plan_digest, str) or not SHA256_RE.fullmatch(plan_digest):
         raise TrancheError("plan_digest must be a lowercase SHA-256")
-    items = validate_work_items(work_items)
+    items = validate_work_items(work_items, allow_external_dependencies=True)
     normalized_limits = validate_limits(limits)
     if len(items) > normalized_limits["max_items"]:
         raise TrancheError("tranche exceeds max_items")
