@@ -112,10 +112,11 @@ def review_readiness(
 
     contributor_ids = expected.get("contributor_ids", [])
     contributors = {value for value in contributor_ids if _nonempty(value)} if isinstance(contributor_ids, list) else set()
-    contributors.update(
+    self_reviewers = {
         r["reviewer"]["id"] for r in valid
         if r["evidence_class"] == "contributor_self_review"
-    )
+    }
+    contributors.update(self_reviewers)
     independent_humans = {
         r["reviewer"]["id"] for r in valid
         if r["evidence_class"] == "human_review"
@@ -132,6 +133,9 @@ def review_readiness(
         required_humans = required_ai = 0
     else:
         missing = []
+    if policy.get("required_self_review", True) and contributors:
+        if not contributors.issubset(self_reviewers):
+            missing.append("contributor_self_review")
     if len(independent_humans) < required_humans:
         missing.append("independent_human_review")
     if len(ai_reviews) < required_ai:
