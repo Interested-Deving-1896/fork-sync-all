@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/advanced-work-orchestration-tranche.schema.json",
+  "title": "FSA Advanced Work Orchestration Tranche Contracts",
+  "description": "Offline-only bounded tranche inputs, sealed manifests, qualification reports and reconciliation projections. This schema grants no execution authority.",
+  "oneOf": [
+    { "$ref": "#/$defs/workItem" },
+    { "$ref": "#/$defs/sealedManifest" },
+    { "$ref": "#/$defs/qualificationReport" },
+    { "$ref": "#/$defs/reconciliationProjection" }
+  ],
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "limits": {
+      "type": "object", "additionalProperties": false,
+      "required": ["max_items", "max_cost_units"],
+      "properties": {
+        "max_items": { "type": "integer", "minimum": 1 },
+        "max_cost_units": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "workItem": {
+      "type": "object", "additionalProperties": false,
+      "required": ["item_id", "source_revision", "scope", "depends_on", "priority", "cost_units"],
+      "properties": {
+        "item_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "source_revision": { "$ref": "#/$defs/sha256" },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "depends_on": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "priority": { "type": "integer" },
+        "cost_units": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "member": {
+      "type": "object", "additionalProperties": false,
+      "required": ["item_id", "source_revision", "scope", "depends_on", "cost_units"],
+      "properties": {
+        "item_id": { "type": "string", "minLength": 1 },
+        "source_revision": { "$ref": "#/$defs/sha256" },
+        "scope": { "type": "string", "minLength": 1 },
+        "depends_on": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "cost_units": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "effects": {
+      "type": "object", "additionalProperties": false,
+      "required": ["authorize", "dispatch", "provider_write", "queue_mutation", "merge", "publish", "deploy", "release", "workflow_activation", "registry_activation", "mirror_propagation"],
+      "properties": {
+        "authorize": { "const": false }, "dispatch": { "const": false },
+        "provider_write": { "const": false }, "queue_mutation": { "const": false },
+        "merge": { "const": false }, "publish": { "const": false },
+        "deploy": { "const": false }, "release": { "const": false },
+        "workflow_activation": { "const": false }, "registry_activation": { "const": false },
+        "mirror_propagation": { "const": false }
+      }
+    },
+    "sealedManifest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "tranche_id", "algorithm_version", "plan_digest", "limits", "members", "membership_digest", "effects", "manifest_digest"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "tranche_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "algorithm_version": { "type": "string", "minLength": 1 },
+        "plan_digest": { "$ref": "#/$defs/sha256" },
+        "limits": { "$ref": "#/$defs/limits" },
+        "members": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/member" } },
+        "membership_digest": { "$ref": "#/$defs/sha256" },
+        "effects": { "$ref": "#/$defs/effects" },
+        "manifest_digest": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "qualificationReport": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "qualification_algorithm", "results", "eligible_item_ids", "blocked_item_ids"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "qualification_algorithm": { "type": "string" },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["item_id", "source_revision", "status", "reasons"],
+            "properties": {
+              "item_id": { "type": "string" }, "source_revision": { "$ref": "#/$defs/sha256" },
+              "status": { "enum": ["eligible", "blocked"] },
+              "reasons": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "eligible_item_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "blocked_item_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+      }
+    },
+    "reconciliationProjection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "tranche_id", "manifest_digest", "aggregate_state", "items", "errors", "execution_performed"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "tranche_id": { "type": "string" },
+        "manifest_digest": { "$ref": "#/$defs/sha256" },
+        "aggregate_state": { "enum": ["completed", "partial", "incomplete", "blocked_or_ambiguous", "not_applicable"] },
+        "items": { "type": "array", "items": { "type": "object", "required": ["item_id", "state", "sequence"], "properties": {
+          "item_id": { "type": "string" }, "state": { "enum": ["pending", "eligible", "blocked", "deferred", "running", "completed", "failed", "partial", "unknown", "stale", "cancelled", "not_applicable"] },
+          "sequence": { "type": ["integer", "null"], "minimum": 0 }
+        } } },
+        "errors": { "type": "array", "items": { "type": "string" } },
+        "execution_performed": { "const": false }
+      }
+    }
+  }
+}
