@@ -97,8 +97,8 @@ def assess(subject: dict[str, Any], *, now: str, max_age_seconds: int = 3600) ->
     capabilities, controls = provider.get("isolation_capabilities"), policy.get("required_controls")
     if not isinstance(capabilities, list) or any(not isinstance(x, str) or not x for x in capabilities):
         raise ContractError("provider.isolation_capabilities must be strings")
-    if not isinstance(controls, list) or any(not isinstance(x, str) or not x for x in controls):
-        raise ContractError("policy.required_controls must be strings")
+    if not isinstance(controls, list) or not controls or any(not isinstance(x, str) or not x for x in controls):
+        raise ContractError("policy.required_controls must be a non-empty array of strings")
     policy_id, policy_version = _required_string(policy, "policy_id", "policy."), _required_string(policy, "version", "policy.")
     observed_at, now_dt = _timestamp(subject.get("observed_at"), "observed_at"), _timestamp(now, "now")
     if not isinstance(max_age_seconds, int) or isinstance(max_age_seconds, bool) or max_age_seconds < 0:
