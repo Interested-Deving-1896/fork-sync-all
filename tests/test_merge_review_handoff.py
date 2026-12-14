@@ -10,6 +10,10 @@ BASE = "b" * 40
 DIFF = "c" * 64
 
 
+def _seal_amrve(data):
+    return _seal_amrve(data)
+
+
 def human_input():
     data = {
         "amrve_report": {
@@ -67,6 +71,7 @@ class ReviewHandoffTests(unittest.TestCase):
     def test_human_packet_rejects_authorizing_amrve(self):
         data = human_input()
         data["amrve_report"]["authorization_granted"] = True
+        _seal_amrve(data)
         with self.assertRaises(HandoffError):
             build_human_packet(data)
 
@@ -91,6 +96,7 @@ class ReviewHandoffTests(unittest.TestCase):
     def test_human_packet_requires_matching_pr_in_verdict(self):
         data = human_input()
         data["amrve_report"]["pull_requests"][0]["number"] = 13
+        _seal_amrve(data)
         with self.assertRaises(HandoffError):
             build_human_packet(data)
 
