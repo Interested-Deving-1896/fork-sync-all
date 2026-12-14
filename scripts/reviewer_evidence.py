@@ -107,17 +107,27 @@ def review_readiness(
         else:
             valid.append(record)
 
-    contributors = {r["reviewer"]["id"] for r in valid if r["evidence_class"] == "contributor_self_review"}
+    contributors = set(expected.get("contributor_ids", []))
+    contributors.update(
+        r["reviewer"]["id"] for r in valid
+        if r["evidence_class"] == "contributor_self_review"
+    )
     independent_humans = {
         r["reviewer"]["id"] for r in valid
         if r["evidence_class"] == "human_review"
-        and r["decision"] in {"approve", "comment", "request_changes"}
+        and r.get("decision", "none") in {"approve", "comment", "request_changes"}
         and r["reviewer"]["id"] not in contributors
     }
     ai_reviews = [r for r in valid if r["evidence_class"] == "ai_agent_review"]
-    required_humans = int(policy.get("required_independent_human_reviews", 1))
-    required_ai = int(policy.get("required_ai_reviews", 0))
-    missing = []
+    required_humans = policy.get("required_independent_human_reviews", 1)
+    required_ai = policy.get("required_ai_reviews", 0)
+    if (not isinstance(required_humans, int) or isinstance(required_humans, bool)
+            or required_humans < 0 or not isinstance(required_ai, int)
+            or isinstance(required_ai, bool) or required_ai < 0):
+        missing = ["invalid_review_policy"]
+        required_humans = required_ai = 0
+    else:
+        missing = []
     if len(independent_humans) < required_humans:
         missing.append("independent_human_review")
     if len(ai_reviews) < required_ai:
