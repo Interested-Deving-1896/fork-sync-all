@@ -28,6 +28,16 @@ and accepted under the canonical FSA #1011 authorization gate.
   mirror commits.
 - `.github/workflows/cleanup-branches.yml`: branch deletion path.
 
+## Read-only PR checks retained
+
+- `.github/workflows/pr-gate.yml` retains its quota/health gate but no longer
+  has issue or pull-request write permissions or posts comments.
+- `.github/workflows/a11y-pr-gate.yml` retains its accessibility validation,
+  disables checkout credential persistence, and no longer posts PR comments or
+  requests write permissions.
+
+The retained PR checks are intentionally limited to read-only credentials.
+
 ## Automatic merge decision
 
 Automatic merging remains disabled. This branch does not authorize or enable
@@ -38,8 +48,9 @@ separate, operation-scoped #1011 authorization and independent review.
 ## Validation and limitations
 
 `tests/test_pr_automation_containment.py` checks YAML parsing with duplicate
-key rejection, job-level fail-closed conditions, and the absence of misplaced
-trigger-level quarantine conditions. This is an offline structural test, not
+key rejection, job-level fail-closed conditions, the absence of misplaced
+trigger-level quarantine conditions, and read-only permissions on the retained
+PR checks. This is an offline structural test, not
 a security proof.
 
 The default branch still contains the original PR-event workflow and scripts
