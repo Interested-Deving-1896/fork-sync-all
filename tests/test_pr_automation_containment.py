@@ -125,7 +125,7 @@ def test_writer_scripts_are_exact_credential_free_noop_entrypoints():
             text=True,
             check=False,
         )
-        assert result.returncode == 0, path
+        assert result.returncode == 1, path
         assert result.stdout == "", path
         assert "disabled" in result.stderr.lower(), path
         assert "no provider operations" in result.stderr.lower(), path
