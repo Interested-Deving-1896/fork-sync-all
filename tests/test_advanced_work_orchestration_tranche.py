@@ -85,6 +85,25 @@ class TrancheContractTests(unittest.TestCase):
         tampered["members"][0]["item_id"] = "tampered"
         self.assertFalse(validate_seal(tampered))
 
+    def test_seal_supports_dependency_from_an_earlier_tranche(self):
+        dependent_only = [item("later", deps=["earlier"])]
+        manifest = seal_tranche(
+            "tranche-0002", dependent_only, LIMITS, plan_digest=PLAN
+        )
+        self.assertTrue(validate_seal(manifest))
+        self.assertEqual(manifest["members"][0]["depends_on"], ["earlier"])
+
+    def test_invalid_prerequisite_digest_blocks_dependent(self):
+        evidence = {
+            "a": {"source_revision": REV_A, "eligible": True, "evidence_digest": "invalid"},
+            "b": {"source_revision": REV_A, "eligible": True, "evidence_digest": EVIDENCE_B},
+        }
+        report = qualify_work_items(
+            [item("a"), item("b", deps=["a"])], evidence, allowed_scopes=["repo"]
+        )
+        self.assertEqual(report["eligible_item_ids"], [])
+        self.assertIn("dependency_not_qualified:a", report["results"][1]["reasons"])
+
     def test_seal_rejects_effect_authority_and_over_limit(self):
         manifest = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
         manifest["effects"]["dispatch"] = True
