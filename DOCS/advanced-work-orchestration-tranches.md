@@ -19,7 +19,7 @@ The deterministic algorithm is `fsa-tranche-first-fit-topological-v1`:
 
 Qualification requires explicit evidence for each item, matching its exact source revision, a valid SHA-256 evidence digest, an affirmative eligibility result, and an allowed scope. Missing, malformed, stale, or negative evidence blocks qualification. Dependency evidence must also qualify.
 
-A sealed manifest pins exact membership, item revisions, scope, dependencies, costs, algorithm version, limits and plan digest. SHA-256 is calculated over canonical UTF-8 JSON (sorted keys, compact separators, no NaN). Any material membership, source revision, limit or plan drift invalidates the seal and requires requalification.
+A sealed manifest pins exact membership, item revisions, scope, dependencies, costs, algorithm version, limits and plan digest. When a tranche depends on work sealed elsewhere, the manifest also requires exact SHA-256 revision snapshots for every external prerequisite; omission or drift blocks sealing/revalidation. SHA-256 is calculated over canonical UTF-8 JSON (sorted keys, compact separators, no NaN). Any material membership, source revision, limit or plan drift invalidates the seal and requires requalification.
 
 Reconciliation is a projection over caller-supplied events; it does not persist events. Each event carries a stable event ID, item ID, exact source revision, state and non-negative sequence. Duplicate conflicts, stale revisions, unknown items, invalid states and out-of-order evidence remain visible and force a blocked/ambiguous aggregate. Successful siblings never mask failed, blocked, unknown or stale members.
 
@@ -40,7 +40,7 @@ The sealed manifest explicitly fixes all of the following to false: authorizatio
 Run from the repository root:
 
 ```bash
-python3 -m unittest tests.test_advanced_work_orchestration_tranche -v
+python3 -m unittest discover -s tests -p 'test_advanced_work_orchestration_tranche.py' -v
 python3 -m json.tool schema/advanced-work-orchestration-tranche.schema.json >/dev/null
 python3 -m json.tool tests/fixtures/advanced-work-orchestration-tranche.json >/dev/null
 ```
