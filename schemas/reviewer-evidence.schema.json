@@ -77,7 +77,7 @@
   },
   "allOf": [
     {"if": {"properties": {"evidence_class": {"const": "contributor_self_review"}},"required": ["evidence_class"]},
-     "then": {"properties": {"reviewer": {"properties": {"type": {"const": "human"}}},"attestation": {"$ref": "#/$defs/not-used"}}}},
+     "then": {"required": ["attestation"], "properties": {"reviewer": {"properties": {"type": {"const": "human"}}}}}},
     {"if": {"properties": {"evidence_class": {"const": "ai_agent_review"}},"required": ["evidence_class"]},
      "then": {"properties": {"reviewer": {"properties": {"type": {"const": "agent"}}},"decision": {"enum": ["comment", "request_changes", "recommend_approve", "none"]}}}},
     {"if": {"properties": {"evidence_class": {"const": "human_review"}},"required": ["evidence_class"]},
