@@ -52,6 +52,12 @@ def test_unknown_provider_capability_blocks_plan():
     assert report["status"] == "blocked" and any("freeze_deployments" in x for x in report["blockers"])
 
 
+def test_unknown_classification_fails_closed():
+    report = MODULE.assess(subject(classification="maybe"), now=NOW)
+    assert report["status"] == "blocked"
+    assert any("classification is unknown or unsupported" in x for x in report["blockers"])
+
+
 def test_empty_control_set_is_rejected():
     value = subject(); value["policy"]["required_controls"] = []
     try: MODULE.assess(value, now=NOW)
@@ -95,6 +101,15 @@ def test_partial_quarantine_never_becomes_release_eligible():
     report = MODULE.monitor_quarantined(state, now=NOW)
     assert report["status"] == "review_required" and report["release"]["eligible"] is False
     assert report["release"]["proposal_only"] is True and report["release_performed"] is False
+
+
+def test_empty_required_state_controls_are_rejected():
+    state = {"schema_version": 1, "quarantine_id": "q-001", "subject_revision": "sha-123", "state": "quarantined_verified",
+             "verified_controls": [], "unverified_controls": [], "required_controls": [], "observed_at": NOW,
+             "review": {"owner": None, "due_at": None}, "release_conditions": ["approval"], "release_conditions_verified": True}
+    try: MODULE.monitor_quarantined(state, now=NOW)
+    except MODULE.ContractError: pass
+    else: raise AssertionError("empty required control set must fail")
 
 
 def test_expiry_never_automatically_releases_quarantine():
