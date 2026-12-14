@@ -104,8 +104,8 @@ def assess(subject: dict[str, Any], *, now: str, max_age_seconds: int = 3600) ->
     if not isinstance(max_age_seconds, int) or isinstance(max_age_seconds, bool) or max_age_seconds < 0:
         raise ContractError("max_age_seconds must be a non-negative integer")
     blockers: list[str] = []
-    if subject.get("classification") in (None, "unknown"):
-        blockers.append("classification is unknown")
+    if subject.get("classification") not in {"informational", "low", "moderate", "high", "critical"}:
+        blockers.append("classification is unknown or unsupported")
     if not isinstance(subject.get("reason"), str) or not subject["reason"].strip():
         blockers.append("reason is missing")
     if observed_at > now_dt:
@@ -176,6 +176,8 @@ def monitor_quarantined(state: dict[str, Any], *, now: str) -> dict[str, Any]:
     verified, unverified, required = state.get("verified_controls", []), state.get("unverified_controls", []), state.get("required_controls", [])
     if any(not isinstance(x, list) for x in (verified, unverified, required)):
         raise ContractError("control collections must be arrays")
+    if not required or any(not isinstance(item, str) or not item for item in required + verified + unverified):
+        raise ContractError("required, verified, and unverified controls must contain non-empty strings; required controls cannot be empty")
     review = state.get("review", {})
     if not isinstance(review, dict):
         raise ContractError("review must be an object")
