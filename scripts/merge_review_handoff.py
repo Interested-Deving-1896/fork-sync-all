@@ -71,6 +71,10 @@ def build_human_packet(source: dict[str, Any]) -> dict[str, Any]:
         raise HandoffError("PR head changed since the AMRVE assessment; regenerate evidence")
     if _full_hex(result.get("base_sha"), 40, "AMRVE.base_sha") != expected_base:
         raise HandoffError("PR base changed since the AMRVE assessment; regenerate evidence")
+    if result.get("verdict") not in ("ready_for_merge_review", "not_ready", "blocked", "draft", "indeterminate"):
+        raise HandoffError("AMRVE verdict is invalid")
+    _strings(result.get("blockers"), "AMRVE.blockers")
+    _strings(result.get("missing_evidence"), "AMRVE.missing_evidence")
     if not isinstance(pr.get("repository"), str) or "/" not in pr["repository"]:
         raise HandoffError("pull_request.repository must be owner/name")
     number = pr.get("number")
@@ -169,16 +173,23 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
         if coverage.get("complete") is not True or report.get("status") != "complete":
             complete = False
         limitations.extend(coverage_limitations)
+        role = _required(report, "role", "agent_report")
+        model_version = _required(report, "model_version", "agent_report")
+        prompt_version = _required(report, "prompt_version", "agent_report")
+        if not all(isinstance(value, str) for value in (role, model_version, prompt_version)):
+            raise HandoffError("agent role, model_version, and prompt_version must be strings")
         agents.append({
-            "role": _required(report, "role", "agent_report"),
-            "model_version": _required(report, "model_version", "agent_report"),
-            "prompt_version": _required(report, "prompt_version", "agent_report"),
+            "role": role,
+            "model_version": model_version,
+            "prompt_version": prompt_version,
             "status": report.get("status", "failed"),
             "limitations": report_limitations
         })
         for finding in report_findings:
             for field in ("id", "severity", "confidence", "path", "description", "evidence"):
                 _required(finding, field, "finding")
+            if not isinstance(finding["id"], str):
+                raise HandoffError("finding id must be a string")
             if finding["severity"] not in ("critical", "high", "medium", "low", "informational"):
                 raise HandoffError("finding severity is invalid")
             if finding["confidence"] not in ("high", "medium", "low"):
@@ -194,10 +205,10 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
                 raise HandoffError("finding line must be a positive integer when supplied")
             key = (finding["path"], line, finding["description"].strip().casefold())
             if key not in findings:
-                findings[key] = {**finding, "agent": report["role"], "agents": [report["role"]], "severity_disagreement": False}
+                findings[key] = {**finding, "agent": role, "agents": [role], "severity_disagreement": False}
             else:
                 prior = findings[key]
-                prior["agents"].append(report["role"])
+                prior["agents"].append(role)
                 prior["severity_disagreement"] |= prior["severity"] != finding["severity"]
                 if ("critical", "high", "medium", "low", "informational").index(finding["severity"]) < ("critical", "high", "medium", "low", "informational").index(prior["severity"]):
                     prior["severity"] = finding["severity"]
