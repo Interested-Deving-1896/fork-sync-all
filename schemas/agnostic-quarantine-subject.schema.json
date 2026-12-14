@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-quarantine-subject.schema.json",
+  "title": "Agnostic Quarantine Subject",
+  "type": "object",
+  "required": ["schema_version", "quarantine_id", "subject", "provider", "reason", "classification", "policy", "evidence", "observed_at"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "quarantine_id": {"type": "string", "minLength": 1},
+    "subject": {"type": "object", "required": ["kind", "provider", "host", "namespace", "resource_id", "revision"], "properties": {
+      "kind": {"type": "string", "enum": ["repository", "branch", "commit", "artifact", "package", "workflow", "workflow_run", "integration", "imported_source", "support_bundle", "credential_reference", "downstream_target", "other"]},
+      "provider": {"type": "string", "minLength": 1}, "host": {"type": "string", "minLength": 1},
+      "namespace": {"type": "string", "minLength": 1}, "resource_id": {"type": "string", "minLength": 1},
+      "revision": {"type": "string", "minLength": 1}, "credential_reference": {"type": ["string", "null"]}
+    }, "additionalProperties": false},
+    "provider": {"type": "object", "required": ["id", "capability_snapshot_id", "isolation_capabilities"], "properties": {
+      "id": {"type": "string", "minLength": 1}, "capability_snapshot_id": {"type": "string", "minLength": 1},
+      "isolation_capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+    }, "additionalProperties": false},
+    "reason": {"type": "string", "minLength": 1},
+    "classification": {"type": "string", "enum": ["informational", "low", "moderate", "high", "critical", "unknown"]},
+    "policy": {"type": "object", "required": ["policy_id", "version", "required_controls"], "properties": {
+      "policy_id": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1},
+      "required_controls": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+    }, "additionalProperties": false},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["evidence_id", "digest", "observed_at", "source_revision", "verified"], "properties": {
+      "evidence_id": {"type": "string", "minLength": 1}, "digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+      "observed_at": {"type": "string", "format": "date-time"}, "source_revision": {"type": "string", "minLength": 1},
+      "verified": {"type": "boolean"}
+    }, "additionalProperties": false}},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "review": {"type": "object", "properties": {"owner": {"type": ["string", "null"]}, "deadline": {"type": ["string", "null"]}}, "additionalProperties": false}
+  },
+  "additionalProperties": false
+}
