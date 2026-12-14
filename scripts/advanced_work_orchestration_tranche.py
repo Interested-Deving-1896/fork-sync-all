@@ -311,8 +311,14 @@ def validate_seal(manifest: dict[str, Any]) -> bool:
     if not isinstance(claimed, str) or not SHA256_RE.fullmatch(claimed):
         return False
     payload = {key: value for key, value in manifest.items() if key != "manifest_digest"}
-    return sha256_hex(payload) == claimed and all(
-        manifest.get("effects", {}).get(effect) is False for effect in FORBIDDEN_EFFECTS
+    expected_membership = sha256_hex({
+        "members": manifest.get("members"),
+        "external_dependencies": manifest.get("external_dependencies"),
+    })
+    return (
+        sha256_hex(payload) == claimed
+        and manifest.get("membership_digest") == expected_membership
+        and all(manifest.get("effects", {}).get(effect) is False for effect in FORBIDDEN_EFFECTS)
     )
 
 
@@ -377,6 +383,12 @@ def reconcile_tranche(
         if event_id in event_ids:
             if event_ids[event_id] != digest:
                 errors.append(f"duplicate_event_conflict:{event_id}")
+                if isinstance(item_id, str) and item_id in members:
+                    previous = latest.get(item_id, {})
+                    latest[item_id] = {
+                        "state": "unknown", "sequence": previous.get("sequence"),
+                        "digest": digest,
+                    }
             continue
         event_ids[event_id] = digest
         if not isinstance(item_id, str) or item_id not in members:
@@ -385,14 +397,17 @@ def reconcile_tranche(
         member = members[item_id]
         if event.get("source_revision") != member["source_revision"]:
             errors.append(f"stale_event:{item_id}")
+            latest[item_id] = {"state": "stale", "sequence": None, "digest": digest}
             continue
         state = event.get("state")
         sequence = event.get("sequence")
         if not isinstance(state, str) or state not in ITEM_STATES:
             errors.append(f"invalid_state:{item_id}")
+            latest[item_id] = {"state": "unknown", "sequence": None, "digest": digest}
             continue
         if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
             errors.append(f"invalid_sequence:{item_id}")
+            latest[item_id] = {"state": "unknown", "sequence": None, "digest": digest}
             continue
         previous = latest.get(item_id)
         if previous and sequence == previous["sequence"] and digest != previous["digest"]:
@@ -400,6 +415,7 @@ def reconcile_tranche(
             latest[item_id] = {"state": "unknown", "sequence": sequence, "digest": digest}
         elif previous and sequence < previous["sequence"]:
             errors.append(f"out_of_order_event:{item_id}")
+            latest[item_id] = {"state": "unknown", "sequence": sequence, "digest": digest}
         elif not previous or sequence > previous["sequence"]:
             latest[item_id] = {"state": state, "sequence": sequence, "digest": digest}
 
