@@ -44,3 +44,57 @@ def test_fixture_keeps_live_controls_unknown():
  f=json.loads((ROOT/"tests"/"fixtures"/"agent-session-basic.json").read_text()); r=M.normalize_snapshot(f); assert r["capabilities"]["start_session"]=="unknown" and r["capabilities"]["stop_session"]=="unknown" and not r["privacy"]["transcripts_ingested"] and not r["side_effects"]["network_calls"]
 def test_event_identity_is_session_scoped():
  a=M.normalize_snapshot(snap()); b=M.normalize_snapshot(snap(session_id="session-2")); assert a["events"][0]["normalized_event_id"]!=b["events"][0]["normalized_event_id"]
+
+def test_timezone_offsets_are_compared_as_instants():
+    events = [
+        {"event_id": "e1", "event_type": "first", "occurred_at": "2026-12-13T20:00:00+02:00"},
+        {"event_id": "e2", "event_type": "second", "occurred_at": "2026-12-13T18:30:00Z"},
+    ]
+    assert M.normalize_snapshot(snap(events=events))["event_ordering"] == "unverified"
+
+
+def test_naive_timestamps_are_rejected():
+    try:
+        M.normalize_snapshot(snap(observed_at="2026-12-13T20:00:00"))
+    except M.SnapshotError as e:
+        assert "UTC offset" in str(e)
+    else:
+        raise AssertionError("naive timestamp accepted")
+
+
+def test_unknown_fields_are_rejected_at_all_contract_levels():
+    cases = [
+        snap(unexpected="value"),
+        snap(events=[{"event_id": "e", "event_type": "x", "occurred_at": "2026-12-13T19:00:00Z", "extra": True}]),
+        snap(requested_intents=[{"intent": "stop", "capability": "stop_session", "payload": "x"}]),
+        snap(provenance={"source": "test", "private": "x"}),
+    ]
+    for case in cases:
+        try:
+            M.normalize_snapshot(case)
+        except M.SnapshotError as e:
+            assert "unknown fields" in str(e)
+        else:
+            raise AssertionError("unknown field accepted")
+
+
+def test_malformed_unhashable_enum_values_raise_snapshot_error():
+    for case in (snap(state=[]), snap(requested_intents=[{"intent": [], "capability": "stop_session"}]),
+                 snap(events=[{"event_id": "e", "event_type": "x", "occurred_at": "2026-12-13T19:00:00Z", "reported_state": []}])):
+        try:
+            M.normalize_snapshot(case)
+        except M.SnapshotError:
+            pass
+        else:
+            raise AssertionError("malformed enum value accepted")
+
+
+def test_optional_identity_fields_reject_empty_values():
+    for key in ("parent_operation_id", "agent_id", "model_id", "harness_id", "runner_profile_id"):
+        try:
+            M.normalize_snapshot(snap(**{key: ""}))
+        except M.SnapshotError:
+            pass
+        else:
+            raise AssertionError(f"empty {key} accepted")
+
