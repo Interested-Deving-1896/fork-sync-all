@@ -1,4 +1,6 @@
 from pathlib import Path
+import os
+import subprocess
 
 import yaml
 
@@ -19,6 +21,27 @@ READ_ONLY_PR_WORKFLOWS = (
     ".github/workflows/pr-gate.yml",
     ".github/workflows/a11y-pr-gate.yml",
 )
+DISABLED_WRITER_SCRIPTS = (
+    "scripts/pr-automation.sh",
+    "scripts/auto-merge-prs.sh",
+    "scripts/merge-ready-prs.sh",
+    "scripts/rebase-prs.sh",
+    "scripts/vouch-check-pr.sh",
+    "scripts/upstream-prs.sh",
+    "scripts/upstream-commits.sh",
+    "scripts/cleanup-branches.sh",
+    "scripts/pre-flush-prep.sh",
+    "scripts/sync-fsa-forks.sh",
+    "scripts/mirror-orgs.sh",
+)
+DISABLED_SCRIPT_CONTENT = """#!/usr/bin/env bash
+# TEMPORARY FAIL-CLOSED CONTAINMENT:
+# Provider mutations are disabled pending independent review and an operation-bound
+# authorization decision under FSA #1011. This guard intentionally precedes all
+# environment checks, token handling, helper sourcing, and provider/API calls.
+printf '%s\\n' '[FSA #1011] This writer entrypoint is disabled; no provider operations were performed.' >&2
+exit 0
+"""
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -86,3 +109,21 @@ def test_remaining_pr_checks_have_no_write_permissions_or_secrets():
         assert "secrets." not in content, path
         if path.endswith("a11y-pr-gate.yml"):
             assert "persist-credentials: false" in content
+
+
+def test_writer_scripts_are_exact_credential_free_noop_entrypoints():
+    for path in DISABLED_WRITER_SCRIPTS:
+        script = ROOT / path
+        assert script.read_text() == DISABLED_SCRIPT_CONTENT, path
+        result = subprocess.run(
+            ["bash", str(script)],
+            cwd=ROOT,
+            env={"PATH": os.environ.get("PATH", "")},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, path
+        assert result.stdout == "", path
+        assert "disabled" in result.stderr.lower(), path
+        assert "no provider operations" in result.stderr.lower(), path
