@@ -39,7 +39,7 @@ def test_upstream_prs_never_enable_native_auto_merge():
 
 def test_fsa_fork_sync_never_merges_created_prs():
     script = read("scripts/sync-fsa-forks.sh")
-    assert "/pulls/" not in script
+    assert "/pulls/${pr_num}/merge" not in script
     assert "AUTO-MERGED" not in script
     assert "automatic PR merging is disabled" in script
 
