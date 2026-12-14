@@ -412,7 +412,7 @@ def test_unmerged_readme_fallback_reports_failure_without_default_branch_patch(
     result = run_mirror(env)
 
     assert result.returncode != 0
-    assert "README fallback PR requires review: https://example.test/pull/17" in result.stderr
+    assert "README fallback PR requires review (automatic merge disabled): https://example.test/pull/17" in result.stderr
     assert "Done: 0 mirrors pushed, 0 oversized skipped, 1 failed" in result.stdout
     requests = read_json_lines(env["CURL_LOG"])
     assert not any(request["method"] == "PATCH" for request in requests)
