@@ -62,13 +62,19 @@ def _component_errors(component: Any) -> list[str]:
         if not isinstance(value, Mapping) or any(not _text(k) or not _text(v) for k, v in value.items()):
             errors.append(f"{key} must be a string-to-string object")
     readiness = component.get("readiness")
-    if not isinstance(readiness, Mapping) or readiness.get("state") not in {"ready", "blocked", "unknown"}:
-        errors.append("readiness.state must be ready, blocked, or unknown")
-    elif readiness.get("state") == "ready":
-        refs = readiness.get("evidence_refs")
-        if (not isinstance(refs, list) or not refs or any(not _text(x) for x in refs)
-                or not _text(readiness.get("source_revision"))
-                or readiness.get("source_revision") != component.get("revision")):
+    if not isinstance(readiness, Mapping):
+        errors.append("readiness must be an object")
+    else:
+        state = readiness.get("state")
+        if state not in ("ready", "blocked", "unknown"):
+            errors.append("readiness.state must be ready, blocked, or unknown")
+        refs = readiness.get("evidence_refs", [])
+        if not isinstance(refs, list) or any(not _text(x) for x in refs):
+            errors.append("readiness.evidence_refs must be an array of non-empty strings")
+        elif state == "ready" and (
+            not refs or not _text(readiness.get("source_revision"))
+            or readiness.get("source_revision") != component.get("revision")
+        ):
             errors.append("ready components require evidence_refs and exact source_revision")
     return errors
 
