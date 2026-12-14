@@ -12,8 +12,7 @@ name: PR Gate
 # job instead so PRs are never permanently blocked when jobs are skipped.
 #
 # Quota threshold is intentionally lower than the pipeline floor (400 vs 1000)
-# because reading PR metadata is cheap; we only need enough headroom to run
-# the vouch check and label automation, not a full sync.
+# because the gate performs only a lightweight read-only API health check, not a full sync.
 
 on:
   pull_request:
@@ -25,8 +24,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 jobs:
   gate:
@@ -98,71 +95,6 @@ jobs:
             echo "healthy=true" >> "$GITHUB_OUTPUT"
             echo "reason=ok" >> "$GITHUB_OUTPUT"
             echo "[pr-gate] Quota OK: ${remaining} remaining" >&2
-          fi
-
-      - name: Post degraded-system comment
-        if: steps.health.outputs.healthy == 'false'
-        continue-on-error: true
-        env:
-          # issues:write is granted above for best-effort PR comments.
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.repository }}
-          REASON: ${{ steps.health.outputs.reason }}
-          QUOTA_REMAINING: ${{ steps.health.outputs.quota_remaining }}
-          QUOTA_RESET: ${{ steps.health.outputs.quota_reset }}
-        run: |
-          body=$(python3 -c "
-          import json, os
-          reason = os.environ['REASON']
-          remaining = os.environ['QUOTA_REMAINING']
-          reset_at = os.environ['QUOTA_RESET']
-
-          if reason == 'quota':
-              msg = (
-                  '> [!WARNING]\n'
-                  '> **PR Gate blocked — API quota exhausted**\n'
-                  '>\n'
-                  f'> Remaining quota: **{remaining}** (threshold: 400)\n'
-                  f'> Quota resets at: **{reset_at}**\n'
-                  '>\n'
-                  '> This is an infrastructure constraint, not a problem with your PR.\n'
-                  '> Re-run the PR Gate after the quota resets; no source-code change is needed.'
-              )
-          else:
-              msg = (
-                  '> [!WARNING]\n'
-                  '> **PR Gate blocked — system degraded**\n'
-                  '>\n'
-                  '> This is an infrastructure constraint, not a problem with your PR.\n'
-                  '> Re-run the PR Gate once GitHub API access recovers; no source-code change is needed.'
-              )
-
-          print(json.dumps({'body': msg}))
-          ")
-
-          # Only post if no existing pr-gate comment (avoid spam on repeated triggers)
-          existing=$(curl -sf \
-            -H "Authorization: token ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${REPO}/issues/${PR_NUMBER}/comments?per_page=100" \
-            | python3 -c "
-          import sys, json
-          comments = json.load(sys.stdin)
-          for c in comments:
-              if 'PR Gate blocked' in c.get('body',''):
-                  print('exists')
-                  break
-          " 2>/dev/null || echo "")
-
-          if [[ "$existing" != "exists" ]]; then
-            curl -sf -X POST \
-              -H "Authorization: token ${GH_TOKEN}" \
-              -H "Accept: application/vnd.github+json" \
-              -H "Content-Type: application/json" \
-              -d "$body" \
-              "https://api.github.com/repos/${REPO}/issues/${PR_NUMBER}/comments" \
-              > /dev/null
           fi
 
       - name: Fail gate on degraded system
