@@ -35,7 +35,7 @@ Capability states are supported, unsupported, unknown, or human_mediated. Unknow
 
 States: created, queued, active, waiting_for_input, completed, failed, cancelled, stopped, archived, stale, unknown, unsupported.
 
-Provider-specific states require documented adapter evidence. Duplicate event IDs are deduplicated within a supplied snapshot and reported. Out-of-order sequence/timestamp evidence is preserved and marked unverified; events are not silently reordered. Missing exact session identity is rejected.
+Provider-specific states require documented adapter evidence. Duplicate event IDs are deduplicated within a supplied snapshot and reported. Out-of-order sequence/timestamp evidence is preserved and marked unverified; timestamp comparisons normalize explicit UTC offsets before comparing instants, and events are not silently reordered. Naive timestamps without an offset, malformed types, empty optional identifiers, and unknown fields at contract boundaries are rejected.
 
 Steer, resume, stop, archive, approve, and reject are represented as requested intents with capability status. This offline engine never executes them.
 
@@ -54,7 +54,7 @@ Steer, resume, stop, archive, approve, and reject are represented as requested i
 - scripts/agent_session_engine.py — standard-library snapshot normalizer.
 - schemas/agent-session-snapshot.schema.json — version 1 input contract.
 - tests/fixtures/agent-session-basic.json — synthetic fixture with unknown live-control capabilities.
-- tests/test_agent_session_engine.py — privacy, identity, lifecycle, capability, ordering, and non-activation tests.
+- tests/test_agent_session_engine.py — privacy, identity, lifecycle, capability, timezone-aware ordering, strict contract validation, and non-activation tests.
 
 Run:
 ~~~sh
