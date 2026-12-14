@@ -1,7 +1,8 @@
 name: Auto-merge PRs (Quarantined)
 
 # Retain event declarations for audit visibility, but expose no executable
-# steps, checkout, credentials, provider permissions, or merge path.
+# provider path. The job is unconditionally skipped; its inert step exists
+# only to keep the workflow structurally valid for GitHub Actions.
 on:
   workflow_run:
     workflows: ["Validate Config"]
@@ -21,4 +22,6 @@ jobs:
     name: Auto-merge permanently quarantined pending separate authorization
     if: false
     runs-on: ubuntu-latest
-    steps: []
+    steps:
+      - name: Inert quarantine placeholder
+        run: echo "FSA #1011: automatic merge is disabled."
