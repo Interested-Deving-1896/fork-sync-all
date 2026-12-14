@@ -241,6 +241,7 @@ def seal_tranche(
     limits: dict[str, Any],
     *,
     plan_digest: str,
+    dependency_snapshots: dict[str, str] | None = None,
     algorithm_version: str = ALGORITHM_VERSION,
 ) -> dict[str, Any]:
     if not isinstance(tranche_id, str) or not tranche_id.strip():
@@ -265,6 +266,22 @@ def seal_tranche(
         }
         for item in _topological_order(items)
     ]
+    member_ids = {item["item_id"] for item in items}
+    external_ids = sorted({
+        dependency
+        for item in items
+        for dependency in item["depends_on"]
+        if dependency not in member_ids
+    })
+    snapshots = dependency_snapshots or {}
+    if not isinstance(snapshots, dict) or set(snapshots) != set(external_ids):
+        raise TrancheError("dependency_snapshots must exactly cover external dependencies")
+    external_dependencies = []
+    for dependency in external_ids:
+        revision = snapshots[dependency]
+        if not isinstance(revision, str) or not SHA256_RE.fullmatch(revision):
+            raise TrancheError(f"external dependency {dependency} requires a SHA-256 revision")
+        external_dependencies.append({"item_id": dependency, "source_revision": revision})
     manifest = {
         "schema_version": "1.0",
         "tranche_id": tranche_id,
@@ -272,7 +289,10 @@ def seal_tranche(
         "plan_digest": plan_digest,
         "limits": normalized_limits,
         "members": members,
-        "membership_digest": sha256_hex(members),
+        "external_dependencies": external_dependencies,
+        "membership_digest": sha256_hex({
+            "members": members, "external_dependencies": external_dependencies
+        }),
         "effects": {
             "authorize": False, "dispatch": False, "provider_write": False,
             "queue_mutation": False, "merge": False, "publish": False,
@@ -302,6 +322,7 @@ def seal_drift_reasons(
     current_limits: dict[str, Any],
     *,
     current_plan_digest: str,
+    current_dependency_snapshots: dict[str, str] | None = None,
 ) -> list[str]:
     if not validate_seal(manifest):
         return ["seal_invalid_or_tampered"]
@@ -309,6 +330,7 @@ def seal_drift_reasons(
         current = seal_tranche(
             manifest["tranche_id"], current_work_items, current_limits,
             plan_digest=current_plan_digest,
+            dependency_snapshots=current_dependency_snapshots,
             algorithm_version=manifest["algorithm_version"],
         )
     except (KeyError, TrancheError):
