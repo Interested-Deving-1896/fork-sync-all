@@ -112,8 +112,9 @@ def audit_instances(
     findings: list[dict[str, Any]] = []
     inventory: list[dict[str, Any]] = []
     seen: set[str] = set()
+    declaration_rows = declarations if isinstance(declarations, list) else [declarations]
     observed = {row.get("registry_id"): row for row in (observations if isinstance(observations, list) else []) if isinstance(row, dict)}
-    for item in declarations:
+    for item in declaration_rows:
         findings.extend(validate_declaration(item, providers))
         if not isinstance(item, dict):
             continue
@@ -161,9 +162,13 @@ def plan_transition(
     evidence_refs: list[str],
 ) -> dict[str, Any]:
     """Create a deterministic transition proposal; never applies it."""
+    if not isinstance(declaration, dict):
+        declaration = {}
+        errors = ["invalid_declaration"]
+    else:
+        errors = []
     rid = str(declaration.get("id", "unknown"))
     current = declaration.get("lifecycle")
-    errors: list[str] = []
     if declaration.get("revision") != expected_revision:
         errors.append("stale_revision")
     if not isinstance(current, str) or current not in REGISTRY_STATES or not isinstance(target_state, str) or target_state not in REGISTRY_STATES:
@@ -206,10 +211,11 @@ def integrate_snapshots(
     findings: list[dict[str, Any]] = []
     normalized: list[dict[str, Any]] = []
     seen: dict[str, str] = {}
+    snapshot_rows = snapshots if isinstance(snapshots, list) else [snapshots]
     if not isinstance(mappings, dict):
         findings.append(_finding("invalid_mapping_table", "integration", "error", "Explicit identity mappings must be an object."))
         mappings = {}
-    known_canonical_ids = {value for value in canonical_ids if isinstance(value, str)}
+    known_canonical_ids = {value for value in canonical_ids if isinstance(value, str)} if isinstance(canonical_ids, (set, list, tuple)) else set()
     try:
         now = datetime.fromisoformat(evaluated_at.replace("Z", "+00:00"))
         if now.tzinfo is None:
@@ -221,7 +227,7 @@ def integrate_snapshots(
     if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int) or max_age_seconds < 0:
         findings.append(_finding("invalid_freshness_policy", "integration", "error", "Maximum age must be a non-negative integer."))
         max_age_seconds = 0
-    for snapshot in snapshots:
+    for snapshot in snapshot_rows:
         if not isinstance(snapshot, dict):
             findings.append(_finding("invalid_snapshot", "unknown", "error", "Snapshot must be an object."))
             continue
@@ -258,6 +264,9 @@ def integrate_snapshots(
             if canonical_id is None:
                 findings.append(_finding("unmapped_identity", map_key, "warning", "No explicit source-record to canonical-ID mapping exists."))
                 continue
+            if not isinstance(canonical_id, str) or not ID_RE.fullmatch(canonical_id):
+                findings.append(_finding("invalid_mapping_target", map_key, "error", "Mapping target must be a stable canonical ID.", canonical_id))
+                continue
             if canonical_id not in known_canonical_ids:
                 findings.append(_finding("unknown_canonical_identity", map_key, "error", "Mapping points to an undeclared canonical ID.", canonical_id))
                 continue
@@ -287,9 +296,9 @@ def integrate_snapshots(
         "findings": findings,
         "source_revisions": sorted({
             (row.get("source_id"), row.get("source_revision"))
-            for row in snapshots if isinstance(row, dict) and isinstance(row.get("source_id"), str) and isinstance(row.get("source_revision"), str)
+            for row in snapshot_rows if isinstance(row, dict) and isinstance(row.get("source_id"), str) and isinstance(row.get("source_revision"), str)
         }),
-        "summary": {"snapshots": len(snapshots), "records": len(normalized), "findings": len(findings)},
+        "summary": {"snapshots": len(snapshot_rows), "records": len(normalized), "findings": len(findings)},
     }
 
 
@@ -318,8 +327,10 @@ def main(argv: list[str] | None = None) -> int:
         result = audit_instances(data.get("declarations", []), data.get("observations", []),
                                  allowed_providers=set(args.allowed_provider))
     elif args.mode == "integrate":
+        raw_ids = data.get("canonical_ids", [])
+        canonical_ids = {value for value in raw_ids if isinstance(value, str)} if isinstance(raw_ids, list) else set()
         result = integrate_snapshots(data.get("snapshots", []), data.get("mappings", {}),
-                                     canonical_ids=set(data.get("canonical_ids", [])),
+                                     canonical_ids=canonical_ids,
                                      evaluated_at=args.evaluated_at or data.get("evaluated_at", ""),
                                      max_age_seconds=args.max_age_seconds,
                                      expected_schema_version=args.schema_version)
