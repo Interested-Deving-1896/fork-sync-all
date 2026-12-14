@@ -26,6 +26,10 @@ canonical FSA #1011 authorization gate.
 - `.github/workflows/upstream-commits.yml`: upstream PR creation from direct
   mirror commits.
 - `.github/workflows/cleanup-branches.yml`: branch deletion path.
+- `.github/workflows/pre-flush-prep.yml`: former merge, cleanup, and child-dispatch
+  orchestration path; the candidate now removes its credential-bearing steps.
+- `.github/workflows/sync-fsa-forks.yml`: fork PR creation/auto-merge path; the
+  candidate now removes its token-bearing steps and provider permissions.
 
 ## Disabled writer scripts
 
@@ -68,8 +72,9 @@ separate, operation-scoped #1011 authorization and independent review.
 
 `tests/test_pr_automation_containment.py` checks duplicate-key-safe YAML
 parsing, job-level fail-closed conditions, absence of misplaced trigger-level
-quarantine conditions, read-only permissions on retained PR checks, and
-credential-free execution of every disabled writer script. The script tests
+quarantine conditions, permission-none/credential-free quarantine for the
+pre-flush and fork-sync workflows, read-only permissions on retained PR checks,
+and credential-free execution of every disabled writer script. The script tests
 assert that each file is exactly the inert entrypoint and runs it without
 credentials. The branch-push workflow runs only this offline suite.
 
