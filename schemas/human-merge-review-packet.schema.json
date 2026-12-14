@@ -4,7 +4,7 @@
   "title": "Human Merge Review Packet",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "packet_type", "repository", "pull_request", "base_sha", "head_sha", "amrve_verdict", "blockers", "missing_evidence", "changed_files", "checks", "reviews", "policy", "dependencies", "risk_prompts", "questions", "decision_options", "decision", "provenance", "read_only", "approval_submitted", "github_review_submitted", "merge_performed", "authorization_granted", "packet_sha256"],
+  "required": ["schema_version", "packet_type", "repository", "pull_request", "base_sha", "head_sha", "amrve_report_sha256", "amrve_verdict", "blockers", "missing_evidence", "changed_files", "checks", "reviews", "policy", "dependencies", "risk_prompts", "questions", "decision_options", "decision", "provenance", "read_only", "approval_submitted", "github_review_submitted", "merge_performed", "authorization_granted", "packet_sha256"],
   "properties": {
     "schema_version": {"const": 1},
     "packet_type": {"const": "human_merge_review"},
