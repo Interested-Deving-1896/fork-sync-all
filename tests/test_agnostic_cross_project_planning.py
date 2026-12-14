@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -75,3 +76,30 @@ def test_unknown_evidence_status_rejected():
     data["evidence"][0]["status"] = "looks-good"
     with pytest.raises(planner.PlanError, match="unsupported evidence status"):
         planner.build_plan(data)
+
+def test_cli_reads_snapshot_and_writes_machine_readable_plan(tmp_path, capsys):
+    source = tmp_path / "snapshot.json"
+    destination = tmp_path / "plan.json"
+    source.write_text(json.dumps(snapshot()), encoding="utf-8")
+
+    assert planner.main([str(source), "--output", str(destination)]) == 0
+    assert capsys.readouterr().out == ""
+    result = json.loads(destination.read_text(encoding="utf-8"))
+    assert result["schema"] == "agnostic-cross-project-plan-result/v1"
+    assert result["project_order"] == ["fsa", "bdfs", "kport"]
+    assert result["execution_authorized"] is False
+    assert result["provider_access"] is False
+    assert result["repository_mutations"] is False
+    assert result["workflow_dispatch"] is False
+    assert result["merge_or_mirror"] is False
+
+
+def test_cli_rejects_invalid_snapshot_without_emitting_plan(tmp_path, capsys):
+    source = tmp_path / "invalid.json"
+    source.write_text(json.dumps({**snapshot(), "mode": "write"}), encoding="utf-8")
+
+    assert planner.main([str(source)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "planning-error: mode must be read-only" in captured.err
+
