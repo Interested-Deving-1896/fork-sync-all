@@ -74,9 +74,10 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
         elif any(not _nonempty(attestation.get(k)) for k in ("purpose", "rationale")):
             errors.append("incomplete_self_review_attestation")
     if kind == "ai_agent_review":
-        for key in ("provider", "model", "adapter_version"):
-            if not _nonempty(reviewer.get(key, "")):
-                errors.append(f"missing:reviewer.{key}")
+        if isinstance(reviewer, dict):
+            for key in ("provider", "model", "adapter_version"):
+                if not _nonempty(reviewer.get(key, "")):
+                    errors.append(f"missing:reviewer.{key}")
         for key in ("prompt_version", "input_digest", "output_digest"):
             if not _nonempty(record.get(key, "")):
                 errors.append(f"missing:{key}")
