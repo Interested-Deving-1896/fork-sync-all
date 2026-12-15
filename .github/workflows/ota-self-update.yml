@@ -38,14 +38,16 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: none
+  pull-requests: none
+  issues: none
 
 env:
   API: https://api.github.com
 
 jobs:
   self-update:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
