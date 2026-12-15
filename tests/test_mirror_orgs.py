@@ -348,16 +348,16 @@ def test_successful_mirror_aligns_destination_default_branch(
     assert not any("show-ref" in call for call in git_calls)
 
 
-def test_protected_branch_fallback_opens_merges_readme_pr_then_aligns_default(
+def test_protected_branch_fallback_opens_readme_pr_without_merging(
     writable_mirror_environment: dict[str, str],
 ) -> None:
     env = {**writable_mirror_environment, "GIT_SCENARIO": "protected"}
 
     result = run_mirror(env)
 
-    assert result.returncode == 0, result.stderr
-    assert "README synchronized via https://example.test/pull/17" in result.stdout
-    assert "Done: 1 mirrors pushed, 0 oversized skipped, 0 failed" in result.stdout
+    assert result.returncode == 1
+    assert "README fallback PR requires review (automatic merge disabled)" in result.stderr
+    assert "Done: 0 mirrors pushed, 0 oversized skipped, 1 failed" in result.stdout
     assert "retrying protected default branch without force" in result.stderr
     assert "trying README-only PR fallback" in result.stderr
 
@@ -395,12 +395,11 @@ def test_protected_branch_fallback_opens_merges_readme_pr_then_aligns_default(
         ),
     }
 
-    merge = next(request for request in writes if request["url"].endswith("/pulls/17/merge"))
-    assert json.loads(merge["payload"])["merge_method"] == "squash"
-    assert writes[-1]["method"] == "PATCH"
-    assert json.loads(writes[-1]["payload"]) == {"default_branch": "stable/v2"}
-
-
+    assert not any("/pulls/17/merge" in request["url"] for request in writes)
+    assert not any(
+        request["method"] == "PATCH" and request["url"].endswith("/repos/ExampleMirror/profile-repo")
+        for request in writes
+    )
 def test_unmerged_readme_fallback_reports_failure_without_default_branch_patch(
     writable_mirror_environment: dict[str, str],
 ) -> None:
@@ -413,7 +412,7 @@ def test_unmerged_readme_fallback_reports_failure_without_default_branch_patch(
     result = run_mirror(env)
 
     assert result.returncode != 0
-    assert "README fallback PR requires review: https://example.test/pull/17" in result.stderr
+    assert "README fallback PR requires review (automatic merge disabled): https://example.test/pull/17" in result.stderr
     assert "Done: 0 mirrors pushed, 0 oversized skipped, 1 failed" in result.stdout
     requests = read_json_lines(env["CURL_LOG"])
     assert not any(request["method"] == "PATCH" for request in requests)
