@@ -1,37 +1,5 @@
-name: Mirror Flatpak Repo
-
-# Builds and publishes a self-hosted Flatpak repo on GitHub Pages.
-# For each OSP/OOC repo with a Flatpak manifest, downloads the bundle
-# from the upstream release and imports it into the org's flatpak-repo.
-
-on:
-  schedule:
-    - cron: '0 5 * * *' # Daily 05:00 UTC
-  workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Report which repos would be mirrored — do not push'
-        type: boolean
-        default: false
-      repo_filter:
-        description: 'Substring filter on repo name (leave blank for all)'
-        type: string
-        default: ''
-      rate_limit_rerun:
-        description: 'Set by rate-limit-rerun — prevents re-trigger loops'
-        type: string
-        default: 'false'
-
-concurrency:
-  group: mirror-flatpak
-  cancel-in-progress: false
-
-permissions:
-  contents: write
-
-jobs:
   mirror:
-    if: inputs.rate_limit_rerun != 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
