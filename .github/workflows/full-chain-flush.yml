@@ -86,10 +86,7 @@ on:
         default: false
         type: boolean
 
-permissions:
-  actions: write
-  contents: read
-
+permissions: {}
 concurrency:
   # Standalone runs acquire FLUSH_ACTIVE and share its serialization group.
   # Lifecycle-managed children do not touch the lease and must remain runnable
@@ -115,7 +112,7 @@ jobs:
     name: Cheap plan (no execution)
     # Check both contexts: GitHub can leave REST-dispatched booleans as raw
     # strings while resolving the typed inputs context to its default.
-    if: ${{ inputs.execution_mode == 'plan' || github.event.inputs.execution_mode == 'plan' || inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -135,7 +132,7 @@ jobs:
 
   source_phase:
     name: Source preparation and first mirror
-    if: ${{ inputs.execution_mode != 'plan' && github.event.inputs.execution_mode != 'plan' && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 300
     outputs:
@@ -339,6 +336,7 @@ jobs:
               current_step: 6
 
   content_phase:
+    if: false
     name: README creation and update
     needs: source_phase
     runs-on: ubuntu-latest
@@ -376,6 +374,7 @@ jobs:
           rc=$?; [[ $rc -eq 2 ]] && { echo "Stage remained cancelled after retry — failing flush." >&2; exit 2; } || exit $rc
 
   readme_finish_phase:
+    if: false
     name: README validation, badges, and LTS normalization
     needs: [source_phase, content_phase]
     runs-on: ubuntu-latest
@@ -418,6 +417,7 @@ jobs:
           rc=$?; [[ $rc -eq 2 ]] && { echo "Stage remained cancelled after retry — failing flush." >&2; exit 2; } || exit $rc
 
   enrichment_phase:
+    if: false
     name: Content enrichment and source reconciliation
     needs: [source_phase, readme_finish_phase]
     runs-on: ubuntu-latest
@@ -511,6 +511,7 @@ jobs:
           rc=$?; [[ $rc -eq 2 ]] && { echo "Stage remained cancelled after retry — failing flush." >&2; exit 2; } || exit $rc
 
   source_mirror_phase:
+    if: false
     name: Pre-mirror gate and source-to-OSP mirror
     needs: [source_phase, enrichment_phase]
     runs-on: ubuntu-latest
@@ -585,6 +586,7 @@ jobs:
           pipeline_guard_checkpoint 800 "post-GitHub-mirror"
 
   mirror_phase:
+    if: false
     name: GitHub mirror integrity and OSP-to-OOC mirror
     needs: [source_phase, source_mirror_phase]
     runs-on: ubuntu-latest
@@ -700,6 +702,7 @@ jobs:
               current_step: 25
 
   gitlab_mirror_phase:
+    if: false
     name: CI gates and OSP-to-GitLab mirror
     needs: [source_phase, mirror_phase]
     runs-on: ubuntu-latest
@@ -804,6 +807,7 @@ jobs:
           pipeline_guard_checkpoint 500 "post-GitLab-mirror"
 
   reconcile_phase:
+    if: false
     name: GitLab reconciliation and reverse sync
     needs: [source_phase, gitlab_mirror_phase]
     runs-on: ubuntu-latest
@@ -891,6 +895,7 @@ jobs:
               current_step: 32
 
   post_reconcile_phase:
+    if: false
     name: Upstream surfacing and semantic verification
     needs: [source_phase, reconcile_phase]
     runs-on: ubuntu-latest
@@ -985,6 +990,7 @@ jobs:
           pipeline_guard_checkpoint 300 "post-core-pipeline"
 
   publish_phase:
+    if: false
     name: Build documentation artifacts
     needs: [source_phase, post_reconcile_phase]
     runs-on: ubuntu-latest
@@ -1035,6 +1041,7 @@ jobs:
           rc=$?; [[ $rc -eq 2 ]] && { echo "Stage remained cancelled after retry — failing flush." >&2; exit 2; } || exit $rc
 
   deploy_phase:
+    if: false
     name: Deploy documentation and validate outputs
     needs: [source_phase, publish_phase]
     runs-on: ubuntu-latest
@@ -1130,7 +1137,7 @@ jobs:
       - post_reconcile_phase
       - publish_phase
       - deploy_phase
-    if: ${{ always() && inputs.execution_mode != 'plan' && github.event.inputs.execution_mode != 'plan' && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
