@@ -370,9 +370,12 @@ provision:maintenance:
     - bash scripts/provision-maintenance.sh
   variables:
     DRY_RUN: "true"
-  when: manual
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    # Applying this organization-wide provisioning operation requires both
+    # explicit opt-ins; the default remains unavailable/report-only.
+    - if: '$CI_COMMIT_BRANCH == "main" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"'
+      when: manual
+    - when: never
 
 # Dry-run variant — logs what would be done without making changes
 provision:maintenance:dry-run:
@@ -380,13 +383,14 @@ provision:maintenance:dry-run:
   image: alpine:3.19
   before_script:
     - apk add --no-cache bash curl jq
+  # Force report-only mode in the command itself so a higher-precedence
+  # pipeline variable cannot turn this specifically named dry-run job live.
   script:
-    - bash scripts/provision-maintenance.sh
-  variables:
-    DRY_RUN: "true"
+    - DRY_RUN=true bash scripts/provision-maintenance.sh
   when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
 
 # ── Org-wide storage maintenance (scheduled weekly) ───────────────────────────
 # Iterates all actively developed projects under openos-project and:
