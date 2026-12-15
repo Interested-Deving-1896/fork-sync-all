@@ -1,3 +1,67 @@
+name: Critical Deploy — OSP
+
+# Fast-lane critical deploy scoped to OpenOS-Project-OSP (GitHub).
+# Use when an issue is isolated to the OSP mirror org — avoids touching
+# Interested-Deving-1896 or OOC and wastes no quota on unaffected platforms.
+#
+# Three composable phases:
+#   Phase 1 — Commit + push a file directly to OSP/fork-sync-all
+#   Phase 2 — Cancel queued/in-progress workflow runs in OSP/fork-sync-all
+#   Phase 3 — Dispatch specific workflows in OSP/fork-sync-all
+#
+# For cross-platform issues use: Critical Deploy — All
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_files:
+        description: 'Phase 1 — Space-separated file paths to commit + push to OSP'
+        type: string
+        required: false
+        default: ''
+      commit_message:
+        description: 'Commit message for Phase 1'
+        type: string
+        required: false
+        default: 'chore: critical deploy fix [skip ci]'
+      cancel_workflows:
+        description: 'Phase 2 — Workflow filenames to cancel (blank = all queued)'
+        type: string
+        required: false
+        default: ''
+      stale_queue_min:
+        description: 'Phase 2 — Cancel runs queued longer than N minutes'
+        type: string
+        required: false
+        default: '10'
+      workflows:
+        description: 'Phase 3 — Space-separated workflow filenames to dispatch'
+        type: string
+        required: false
+        default: ''
+      workflow_inputs:
+        description: 'Phase 3 — JSON inputs for dispatched workflows'
+        type: string
+        required: false
+        default: '{}'
+      dry_run:
+        description: 'Dry run — report without making changes'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: protected-pipeline-lease
+  cancel-in-progress: false
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+jobs:
   sentinel:
     if: false
     name: Runner Sentinel
