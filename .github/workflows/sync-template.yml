@@ -107,6 +107,8 @@ permissions:
   contents: none
   pull-requests: none
   issues: none
+  actions: none
+  packages: none
 
 # ── Push trigger: propagate template changes to all registered consumers ──────
 
