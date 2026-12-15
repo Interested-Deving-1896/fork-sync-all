@@ -410,7 +410,10 @@ def reconcile_tranche(
             latest[item_id] = {"state": "unknown", "sequence": None, "digest": digest}
             continue
         previous = latest.get(item_id)
-        if previous and sequence == previous["sequence"] and digest != previous["digest"]:
+        if previous and previous["sequence"] is None:
+            errors.append(f"ambiguous_prior_event:{item_id}")
+            latest[item_id] = {"state": "unknown", "sequence": None, "digest": digest}
+        elif previous and sequence == previous["sequence"] and digest != previous["digest"]:
             errors.append(f"ambiguous_order:{item_id}")
             latest[item_id] = {"state": "unknown", "sequence": sequence, "digest": digest}
         elif previous and sequence < previous["sequence"]:
