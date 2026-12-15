@@ -46,10 +46,15 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
 
 jobs:
   reconcile:
+    if: false
     name: Reconcile Identity Assets
     runs-on: ubuntu-latest
     timeout-minutes: 10
