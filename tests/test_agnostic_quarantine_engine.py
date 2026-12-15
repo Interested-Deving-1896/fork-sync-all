@@ -142,4 +142,30 @@ def test_non_string_evidence_digest_fails_closed():
     report = MODULE.assess(value, now=NOW)
     assert report["status"] == "blocked"
     assert any("valid SHA-256 string" in item for item in report["blockers"])
-\n
+
+
+def test_boolean_plan_schema_version_is_rejected():
+    plan = MODULE.assess(subject(), now=NOW)
+    plan["schema_version"] = True
+    try: MODULE.assess_quarantining(plan, None, now=NOW)
+    except MODULE.ContractError: pass
+    else: raise AssertionError("boolean plan schema version must fail")
+
+
+def test_malformed_plan_identity_and_blockers_are_rejected():
+    plan = MODULE.assess(subject(), now=NOW)
+    plan["subject_identity"].pop("revision")
+    try: MODULE.assess_quarantining(plan, None, now=NOW)
+    except MODULE.ContractError: pass
+    else: raise AssertionError("incomplete subject identity must fail")
+    plan = MODULE.assess(subject(), now=NOW)
+    plan["blockers"] = "not-an-array"
+    try: MODULE.assess_quarantining(plan, None, now=NOW)
+    except MODULE.ContractError: pass
+    else: raise AssertionError("malformed blockers must fail")
+
+
+def test_non_string_classification_fails_closed():
+    report = MODULE.assess(subject(classification=["high"]), now=NOW)
+    assert report["status"] == "blocked"
+    assert any("classification is unknown or unsupported" in item for item in report["blockers"])
