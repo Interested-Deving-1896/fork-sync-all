@@ -171,6 +171,26 @@ def test_invalid_initiation_plans_fail_closed(request, fragment):
         ENGINE.build_initiation_plan(request)
 
 
+
+def test_batch_rejects_non_sha256_event_identity():
+    event = ENGINE.normalize_push_event("github", "delivery-bad-id", payload())
+    event["event_id"] = "a" * 40
+    with pytest.raises(ENGINE.PushTriggerError, match="event.event_id must be a SHA-256"):
+        ENGINE.classify_push_batch([event])
+
+
+def test_initiation_plan_requires_sha256_input_digest():
+    request = {
+        "provider": "github", "repository": "Owner/Repo",
+        "operation": "workflow_dispatch", "ref": "refs/heads/main",
+        "expected_before_sha": SHA_A, "proposed_after_sha": SHA_B,
+        "workflow_id": "pipeline.yml", "inputs_digest": "d" * 40,
+        "reason": "plan only",
+    }
+    with pytest.raises(ENGINE.PushTriggerError, match="inputs_digest must be a SHA-256"):
+        ENGINE.build_initiation_plan(request)
+
+
 def test_batch_and_plan_never_claim_authorization_or_provider_effects():
     event = ENGINE.normalize_push_event("github", "delivery-final", payload())
     classified = ENGINE.classify_push_batch([event])
