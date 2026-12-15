@@ -29,7 +29,7 @@
       "properties": {
         "source": {"type": "string", "minLength": 1},
         "source_revision": {"type": "string", "minLength": 1},
-        "evidence_digest": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"}
+        "evidence_digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
       }
     },
     "deduplication": {"enum": ["not_checked", "first_in_batch", "duplicate_in_batch"]},
@@ -40,5 +40,23 @@
     "event_emitted": {"const": false},
     "dispatch_performed": {"const": false},
     "provider_write_performed": {"const": false}
-  }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"ref_kind": {"const": "branch"}}},
+      "then": {"properties": {"ref": {"pattern": "^refs/heads/.+"}}}
+    },
+    {
+      "if": {"properties": {"ref_kind": {"const": "tag"}}},
+      "then": {"properties": {"ref": {"pattern": "^refs/tags/.+"}}}
+    },
+    {
+      "if": {"properties": {"path_evidence": {"const": "supplied"}}},
+      "then": {"properties": {"changed_paths": {"type": "array"}}}
+    },
+    {
+      "if": {"properties": {"path_evidence": {"const": "unavailable"}}},
+      "then": {"properties": {"changed_paths": {"type": "null"}}}
+    }
+  ]
 }
