@@ -1,40 +1,5 @@
-name: Mirror RPM Repo
-
-# Mirrors RPM packages from OSP/OOC releases to a self-hosted RPM repo
-# on GitHub Pages (rpm-repo repository).
-
-on:
-  schedule:
-    - cron: '30 4 * * *' # Daily 04:30 UTC
-  workflow_dispatch:
-    inputs:
-      upstream_owner:
-        description: 'Source GitHub org/user (default: Interested-Deving-1896)'
-        type: string
-        default: 'Interested-Deving-1896'
-      target_org:
-        description: 'Target org for the rpm-repo (default: OpenOS-Project-OSP)'
-        type: string
-        default: 'OpenOS-Project-OSP'
-      dry_run:
-        description: 'Report which RPMs would be mirrored — do not push'
-        type: boolean
-        default: false
-      rate_limit_rerun:
-        description: 'Set by rate-limit-rerun — prevents re-trigger loops'
-        type: string
-        default: 'false'
-
-concurrency:
-  group: mirror-rpm
-  cancel-in-progress: false
-
-permissions:
-  contents: write
-
-jobs:
   mirror:
-    if: inputs.rate_limit_rerun != 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
