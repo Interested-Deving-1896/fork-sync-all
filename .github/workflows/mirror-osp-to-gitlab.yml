@@ -47,9 +47,7 @@ concurrency:
   group: mirror-osp-to-gitlab
   cancel-in-progress: false # Never cancel mid-mirror — let it finish
 
-permissions:
-  contents: read
-
+permissions: {}
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # GitHub REST API (SYNC_TOKEN): 5 000 req/hr — used to list OSP repos.
 #   gh_api_list() retries HTTP 403/429 with X-RateLimit-Reset sleep.
@@ -62,7 +60,7 @@ permissions:
 
 jobs:
   mirror:
-    if: inputs.rate_limit_rerun != 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
