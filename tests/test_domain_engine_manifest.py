@@ -48,7 +48,10 @@ def test_operational_engine_requires_entrypoint_and_real_binding():
 
 def test_operational_binding_requires_invocation_and_verification_fields():
     value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
-                   workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml"}])
+                   workflow_bindings=[{"status":"operational","repository":"Interested-Deving-1896/fork-sync-all",
+                                       "invocation_type":"workflow_dispatch","role":"validation_only",
+                                       "management":["discover","inspect","validate","dry_run","verify","report"],
+                                       "workflow_file":".github/workflows/audit.yml"}])
     errors = MODULE.validate_manifest(manifest(value))
     assert any("requires invocation" in e for e in errors)
     assert any("requires verification" in e for e in errors)
