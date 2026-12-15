@@ -1,56 +1,5 @@
-name: Mirror Watchdog
-
-# Triggers when any of the three mirror workflows fail.
-# Waits 5 minutes (to allow transient GitHub API issues to clear) then
-# retries once. If the retry also fails, the failure surfaces normally
-# in the Actions tab and inbox.
-#
-# Covered workflows:
-#   Mirror Interested-Deving-1896 → OSP  (mirror-to-osp.yml)        — hourly at :00
-#   Mirror Orgs                          (mirror-orgs-full.yml)      — daily at 02:00
-#   Mirror OSP → GitLab                  (mirror-osp-to-gitlab.yml)  — hourly at :30
-#   Mirror Releases                      (mirror-releases.yml)       — hourly at :00
-#   Mirror Artifacts                     (mirror-artifacts.yml)      — hourly at :00
-
-on:
-  # Mirror completions are aggregated by workflow-completion-router.yml.
-  workflow_dispatch:
-    inputs:
-      source_workflow:
-        description: "Completed mirror workflow name"
-        required: true
-        type: string
-      source_run_id:
-        description: "Completed workflow run ID"
-        required: true
-        type: string
-      source_conclusion:
-        description: "Completed workflow conclusion"
-        required: true
-        type: string
-      source_head_branch:
-        description: "Completed workflow branch"
-        required: false
-        default: "main"
-        type: string
-      source_created_at:
-        description: "Completed workflow creation time"
-        required: false
-        default: ""
-        type: string
-
-concurrency:
-  # One watchdog retry per workflow at a time — prevents retry storms when
-  # a mirror fails repeatedly. Uses the triggering workflow name as the key.
-  group: mirror-watchdog-${{ inputs.source_workflow }}
-  cancel-in-progress: true # If a newer retry is queued, cancel the older one
-
-permissions:
-  actions: write # needed to re-trigger workflows
-  contents: read
-
-jobs:
   retry:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: inputs.source_conclusion == 'failure'
