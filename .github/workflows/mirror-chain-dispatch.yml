@@ -134,12 +134,6 @@ jobs:
     name: Mirror → GitHub
     needs: detect
     if: false
-      needs.detect.outputs.skip == 'false' &&
-      (
-        contains(inputs.operations, 'mirror-github') ||
-        inputs.operations == '' ||
-        inputs.operations == null
-      )
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -227,13 +221,6 @@ jobs:
     name: Mirror → GitLab
     needs: detect
     if: false
-      needs.detect.outputs.skip == 'false' &&
-      (
-        contains(inputs.operations, 'mirror-gitlab') ||
-        inputs.operations == '' ||
-        inputs.operations == null
-      ) &&
-      needs.detect.outputs.position != 'downstream-fork'
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
@@ -308,16 +295,6 @@ jobs:
     name: Source operations
     needs: detect
     if: false
-      needs.detect.outputs.skip == 'false' &&
-      needs.detect.outputs.position != 'mirror' &&
-      (
-        contains(inputs.operations, 'readmes') ||
-        contains(inputs.operations, 'badges') ||
-        contains(inputs.operations, 'sync-forks') ||
-        contains(inputs.operations, 'templates') ||
-        inputs.operations == '' ||
-        inputs.operations == null
-      )
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -397,13 +374,6 @@ jobs:
     name: Translate docs
     needs: detect
     if: false
-      needs.detect.outputs.skip == 'false' &&
-      needs.detect.outputs.position != 'mirror' &&
-      (
-        contains(inputs.operations, 'translate') ||
-        inputs.operations == '' ||
-        inputs.operations == null
-      )
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
