@@ -32,7 +32,7 @@ http_status=$(curl --silent --show-error \
 if [[ "$curl_status" -ne 0 ]]; then
   error "GitLab project-list request failed (curl exit ${curl_status}, HTTP ${http_status:-unknown})."
   if [[ -s "$response_file" ]]; then
-    error "GitLab response: $(head -c 2000 "$response_file" | tr '\\n' ' ')"
+    error "GitLab response: $(head -c 2000 "$response_file" | tr '\n' ' ')"
   fi
   exit 1
 fi
@@ -40,7 +40,7 @@ fi
 if [[ ! "$http_status" =~ ^2[0-9][0-9]$ ]]; then
   error "GitLab project-list request returned HTTP ${http_status}."
   if [[ -s "$response_file" ]]; then
-    error "GitLab response: $(head -c 2000 "$response_file" | tr '\\n' ' ')"
+    error "GitLab response: $(head -c 2000 "$response_file" | tr '\n' ' ')"
   fi
   exit 1
 fi
@@ -54,7 +54,7 @@ if not isinstance(data, list):
 print(len(data))
 ' 2>/dev/null); then
   error "GitLab project-list response was not a valid JSON array."
-  error "Response prefix: $(head -c 2000 "$response_file" | tr '\\n' ' ')"
+  error "Response prefix: $(head -c 2000 "$response_file" | tr '\n' ' ')"
   exit 1
 fi
 info "Found ${total} mirror projects"
