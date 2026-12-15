@@ -104,7 +104,8 @@ def assess(subject: dict[str, Any], *, now: str, max_age_seconds: int = 3600) ->
     if not isinstance(max_age_seconds, int) or isinstance(max_age_seconds, bool) or max_age_seconds < 0:
         raise ContractError("max_age_seconds must be a non-negative integer")
     blockers: list[str] = []
-    if subject.get("classification") not in {"informational", "low", "moderate", "high", "critical"}:
+    classification = subject.get("classification")
+    if not isinstance(classification, str) or classification not in {"informational", "low", "moderate", "high", "critical"}:
         blockers.append("classification is unknown or unsupported")
     if not isinstance(subject.get("reason"), str) or not subject["reason"].strip():
         blockers.append("reason is missing")
@@ -134,9 +135,22 @@ def assess(subject: dict[str, Any], *, now: str, max_age_seconds: int = 3600) ->
 
 def assess_quarantining(plan: dict[str, Any], authorization: dict[str, Any] | None, *, now: str) -> dict[str, Any]:
     """Agnostic Quarantining: validate external authorization evidence, never execute."""
-    if not isinstance(plan, dict) or plan.get("engine") != "agnostic-quarantine" or plan.get("schema_version") != 1:
+    if not isinstance(plan, dict) or plan.get("engine") != "agnostic-quarantine" or type(plan.get("schema_version")) is not int or plan.get("schema_version") != 1:
         raise ContractError("a valid version-1 quarantine plan is required")
-    blockers = list(plan.get("blockers", []))
+    plan_id = plan.get("plan_id")
+    if not isinstance(plan_id, str) or len(plan_id) != 64 or any(c not in "0123456789abcdef" for c in plan_id):
+        raise ContractError("plan_id must be a canonical lowercase SHA-256 digest")
+    identity = plan.get("subject_identity")
+    identity_keys = ("kind", "provider", "host", "namespace", "resource_id", "revision")
+    if not isinstance(identity, dict) or any(not isinstance(identity.get(key), str) or not identity[key].strip() for key in identity_keys):
+        raise ContractError("plan subject_identity must bind every required non-empty identity field")
+    controls = plan.get("controls")
+    if not isinstance(controls, list) or not controls or any(not isinstance(item, str) or not item for item in controls):
+        raise ContractError("plan controls must be a non-empty array of non-empty strings")
+    raw_blockers = plan.get("blockers", [])
+    if not isinstance(raw_blockers, list) or any(not isinstance(item, str) or not item for item in raw_blockers):
+        raise ContractError("plan blockers must be an array of non-empty strings")
+    blockers = list(raw_blockers)
     if plan.get("status") != "authorization_required" or blockers:
         blockers.append("plan is not eligible for an authorization handoff")
     if not isinstance(authorization, dict):
