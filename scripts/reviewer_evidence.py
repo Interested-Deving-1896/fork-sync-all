@@ -92,7 +92,7 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
     if not _nonempty(record["evidence_id"]):
         errors.append("invalid:evidence_id")
     kind = record["evidence_class"]
-    if kind not in EVIDENCE_CLASSES:
+    if not isinstance(kind, str) or kind not in EVIDENCE_CLASSES:
         errors.append("unknown_evidence_class")
         return sorted(set(errors))
 
@@ -111,7 +111,7 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
         if not isinstance(change, dict) or not _nonempty(change.get(key)):
             errors.append(f"invalid:change.{key}")
     if isinstance(change, dict):
-        if change.get("kind") not in {"pull_request", "merge_request"}:
+        if not isinstance(change.get("kind"), str) or change.get("kind") not in {"pull_request", "merge_request"}:
             errors.append("invalid:change.kind")
         for key in ("base_sha", "head_sha"):
             value = change.get(key, "")
@@ -129,10 +129,10 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
         errors.append("invalid:policy_version")
     if not _valid_datetime(record["observed_at"]):
         errors.append("invalid:observed_at")
-    if record["status"] not in {"submitted", "completed", "failed", "stale", "incomplete"}:
+    if not isinstance(record["status"], str) or record["status"] not in {"submitted", "completed", "failed", "stale", "incomplete"}:
         errors.append("invalid:status")
     decision = record.get("decision", "none")
-    if decision not in (AI_DECISIONS if kind == "ai_agent_review" else HUMAN_DECISIONS):
+    if not isinstance(decision, str) or decision not in (AI_DECISIONS if kind == "ai_agent_review" else HUMAN_DECISIONS):
         errors.append("ai_cannot_issue_human_approval" if kind == "ai_agent_review" else "invalid:decision")
 
     if kind == "contributor_self_review":
@@ -171,7 +171,7 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
             if not isinstance(finding, dict) or set(finding) - allowed or not {"severity", "confidence", "summary"}.issubset(finding):
                 errors.append("invalid:finding")
                 continue
-            if finding.get("severity") not in {"info", "low", "medium", "high", "critical"}:
+            if not isinstance(finding.get("severity"), str) or finding.get("severity") not in {"info", "low", "medium", "high", "critical"}:
                 errors.append("invalid:finding.severity")
             confidence = finding.get("confidence")
             if not isinstance(confidence, (int, float)) or isinstance(confidence, bool) or not 0 <= confidence <= 1:
