@@ -15,7 +15,7 @@
     "expected_before_sha": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
     "proposed_after_sha": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
     "workflow_id": {"type": ["string", "null"]},
-    "inputs_digest": {"type": ["string", "null"], "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
+    "inputs_digest": {"type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$"},
     "reason": {"type": "string", "minLength": 1},
     "plan_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "mode": {"const": "offline_dry_run"},
