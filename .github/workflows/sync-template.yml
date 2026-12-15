@@ -104,13 +104,15 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: none
+  pull-requests: none
+  issues: none
 
 # ── Push trigger: propagate template changes to all registered consumers ──────
 
 jobs:
   propagate:
-    if: github.event_name == 'push'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -161,7 +163,7 @@ jobs:
         # ── Manual dispatch: validate inputs then run create or inject ────────────────
 
   validate:
-    if: github.event_name == 'workflow_dispatch'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -227,7 +229,7 @@ jobs:
         # ── Manual propagate: sync all registered consumers (dispatch trigger) ────────
 
   propagate-dispatch:
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'propagate'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     needs: validate
@@ -262,7 +264,7 @@ jobs:
         run: bash scripts/write-summary.sh
 
   sync:
-    if: github.event_name == 'workflow_dispatch' && inputs.mode != 'propagate'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: validate
