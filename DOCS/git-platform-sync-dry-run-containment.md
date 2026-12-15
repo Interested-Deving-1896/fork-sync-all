@@ -2,11 +2,11 @@
 
 ## Safety contract
 
-`scripts/git-platform-sync.sh` requires `DRY_RUN` to be explicitly set to exactly `true` or `false`. Missing, empty, malformed, mixed-case, or otherwise unknown values exit non-zero before the platform adapter is sourced or initialized.
+`scripts/git-platform-sync.sh` requires `DRY_RUN` to be explicitly set to exactly `true` or `false`. Missing, empty, malformed, mixed-case, or otherwise unknown values exit non-zero before the platform adapter is sourced or initialized. The validation runs before provider coordinates or credentials are required, so a safe dry-run does not need provider tokens.
 
 When `DRY_RUN=true`, the script exits successfully before adapter initialization, repository listing/existence checks, repository provisioning, remote cloning, ref discovery, or push preparation. This is intentionally a no-provider-interaction mode, not a simulated inventory preview. In particular, `FORCE` cannot override dry-run.
 
-The Git Platform Sync workflow pins `DRY_RUN: 'true'` for every supported event route (schedule, workflow_run, and workflow_dispatch). The former manual dry-run toggle is removed so a dispatch input cannot silently select live mode. Changing this workflow to permit live operation requires a separate, scoped #1011 authorization and writer-boundary review.
+The Git Platform Sync workflow pins `DRY_RUN: 'true'` for every supported event route (schedule, workflow_run, and workflow_dispatch), and the sync step receives no provider credentials. The former manual dry-run toggle is removed so a dispatch input cannot silently select live mode. Changing this workflow to permit live operation requires a separate, scoped #1011 authorization and writer-boundary review.
 
 ## Offline regression coverage
 
