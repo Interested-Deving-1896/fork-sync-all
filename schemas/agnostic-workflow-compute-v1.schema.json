@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/agnostic-workflow-compute-v1.schema.json",
+  "title": "FSA offline workflow review and compute lifecycle contracts",
+  "oneOf": [
+    {"$ref": "#/$defs/finding"},
+    {"$ref": "#/$defs/reviewResult"},
+    {"$ref": "#/$defs/computePlan"},
+    {"$ref": "#/$defs/recomputeAssessment"}
+  ],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "finding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rule_id", "severity", "subject", "message", "evidence_digest"],
+      "properties": {
+        "rule_id": {"type": "string", "minLength": 1},
+        "severity": {"enum": ["info", "low", "medium", "high", "critical"]},
+        "subject": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1},
+        "evidence_digest": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "reviewResult": {
+      "type": "object", "additionalProperties": false,
+      "required": ["subject_digest", "findings", "coverage_complete", "verdict", "coverage_notes"],
+      "properties": {
+        "subject_digest": {"$ref": "#/$defs/digest"},
+        "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+        "coverage_complete": {"type": "boolean"},
+        "verdict": {"enum": ["unknown", "unsafe", "review-required", "no-findings"]},
+        "coverage_notes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "computePlan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["workload_digest", "resource_id", "capability_digest", "requirements_digest", "plan_digest", "status", "reasons"],
+      "properties": {
+        "workload_digest": {"$ref": "#/$defs/digest"},
+        "resource_id": {"type": "string"},
+        "capability_digest": {"type": "string"},
+        "requirements_digest": {"$ref": "#/$defs/digest"},
+        "plan_digest": {"$ref": "#/$defs/digest"},
+        "status": {"enum": ["planned", "deferred"]},
+        "reasons": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "recomputeAssessment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["prior_result_digest", "current_input_digest", "stale", "reasons", "recompute_plan_digest"],
+      "properties": {
+        "prior_result_digest": {"$ref": "#/$defs/digest"},
+        "current_input_digest": {"$ref": "#/$defs/digest"},
+        "stale": {"type": "boolean"},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "recompute_plan_digest": {"oneOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]}
+      }
+    }
+  }
+}
