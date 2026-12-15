@@ -60,9 +60,18 @@ class WorkflowReviewTests(unittest.TestCase):
                                          "with": {"token": "${{ secrets.ACTION_TOKEN }}"}}]} }},
             source_revision="2" * 40,
         )
-        self.assertGreaterEqual(
+        self.assertEqual(
             len([item for item in result.findings if item.rule_id == "WF-SECRET-REF-001"]), 2
         )
+
+    def test_inherited_repository_permissions_are_unknown(self):
+        result = review_workflow(
+            {"name": "inherited", "on": ["push"],
+             "jobs": {"x": {"steps": [{"run": "echo safe"}]}}},
+            source_revision="5" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertTrue(any("repository defaults" in note for note in result.coverage_notes))
 
     def test_non_object_revision_is_unknown(self):
         result = review_workflow(
