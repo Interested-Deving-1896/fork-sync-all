@@ -165,6 +165,9 @@ def assess_quarantining(plan: dict[str, Any], authorization: dict[str, Any] | No
     controls = plan.get("controls")
     if not isinstance(controls, list) or not controls or any(not isinstance(item, str) or not item for item in controls):
         raise ContractError("plan controls must be a non-empty array of non-empty strings")
+    raw_blockers = plan.get("blockers", [])
+    if not isinstance(raw_blockers, list) or any(not isinstance(item, str) or not item for item in raw_blockers):
+        raise ContractError("plan blockers must be an array of non-empty strings")
     material = {"quarantine_id": plan.get("quarantine_id"), "subject_identity": identity,
                 "provider": provider_id, "capability_snapshot_id": capability_snapshot_id,
                 "policy": {"policy_id": policy_id, "version": policy_version},
@@ -172,9 +175,6 @@ def assess_quarantining(plan: dict[str, Any], authorization: dict[str, Any] | No
                 "blockers": sorted(set(raw_blockers))}
     if _canonical_digest(material) != plan_id:
         raise ContractError("plan content does not match its canonical plan_id")
-    raw_blockers = plan.get("blockers", [])
-    if not isinstance(raw_blockers, list) or any(not isinstance(item, str) or not item for item in raw_blockers):
-        raise ContractError("plan blockers must be an array of non-empty strings")
     blockers = list(raw_blockers)
     if plan.get("status") != "authorization_required" or blockers:
         blockers.append("plan is not eligible for an authorization handoff")
