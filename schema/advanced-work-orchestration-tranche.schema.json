@@ -44,10 +44,10 @@
     },
     "effects": {
       "type": "object", "additionalProperties": false,
-      "required": ["authorize", "dispatch", "provider_write", "queue_mutation", "merge", "publish", "deploy", "release", "workflow_activation", "registry_activation", "mirror_propagation"],
+      "required": ["authorize", "dispatch", "provider_write", "queue_mutation", "cancel", "merge", "publish", "deploy", "release", "workflow_activation", "registry_activation", "mirror_propagation"],
       "properties": {
         "authorize": { "const": false }, "dispatch": { "const": false },
-        "provider_write": { "const": false }, "queue_mutation": { "const": false },
+        "provider_write": { "const": false }, "queue_mutation": { "const": false }, "cancel": { "const": false },
         "merge": { "const": false }, "publish": { "const": false },
         "deploy": { "const": false }, "release": { "const": false },
         "workflow_activation": { "const": false }, "registry_activation": { "const": false },
