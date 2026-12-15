@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/push-event-envelope.schema.json",
+  "title": "FSA Push Event Envelope",
+  "description": "Provider-neutral, non-authorizing evidence for an already-observed push delivery.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "event_type", "delivery_id", "event_id", "repository", "ref", "ref_kind", "before_sha", "after_sha", "change_kind", "occurred_at", "path_evidence", "provenance", "deduplication", "ordering", "handling", "execution_authorized", "ref_write_performed", "event_emitted", "dispatch_performed", "provider_write_performed"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "provider": {"enum": ["github", "gitlab", "gitea", "forgejo"]},
+    "event_type": {"const": "push"},
+    "delivery_id": {"type": "string", "minLength": 1},
+    "event_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "repository": {"type": "string", "minLength": 1},
+    "ref": {"type": "string", "pattern": "^refs/(heads|tags)/.+$"},
+    "ref_kind": {"enum": ["branch", "tag"]},
+    "before_sha": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
+    "after_sha": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
+    "change_kind": {"enum": ["created", "updated", "deleted", "no_change_or_unverified"]},
+    "actor": {"type": ["string", "null"]},
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "changed_paths": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "path_evidence": {"enum": ["supplied", "unavailable"]},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "source_revision", "evidence_digest"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "source_revision": {"type": "string", "minLength": 1},
+        "evidence_digest": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"}
+      }
+    },
+    "deduplication": {"enum": ["not_checked", "first_in_batch", "duplicate_in_batch"]},
+    "ordering": {"enum": ["not_established", "unverified"]},
+    "handling": {"enum": ["record_only", "defer"]},
+    "execution_authorized": {"const": false},
+    "ref_write_performed": {"const": false},
+    "event_emitted": {"const": false},
+    "dispatch_performed": {"const": false},
+    "provider_write_performed": {"const": false}
+  }
+}
