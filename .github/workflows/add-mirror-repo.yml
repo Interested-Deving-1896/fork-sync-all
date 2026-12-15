@@ -1,3 +1,31 @@
+name: Add Mirror Repo
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_url:
+        description: 'Upstream repo URL (must be Interested-Deving-1896/<repo>)'
+        required: true
+        type: string
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+# ── Rate limits ──────────────────────────────────────────────────────────────
+# GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
+#   Makes a small number of API calls; unlikely to hit limits in normal use.
+#   HTTP 403/429 responses are retried up to 3 times with X-RateLimit-Reset
+#   sleep by the underlying script helpers.
+
+concurrency:
+  group: add-mirror-repo
+  cancel-in-progress: false
+
+jobs:
   add-mirror:
     if: false
     runs-on: ubuntu-latest
