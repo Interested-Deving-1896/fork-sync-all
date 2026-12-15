@@ -169,3 +169,10 @@ def test_non_string_classification_fails_closed():
     report = MODULE.assess(subject(classification=["high"]), now=NOW)
     assert report["status"] == "blocked"
     assert any("classification is unknown or unsupported" in item for item in report["blockers"])
+
+def test_tampered_plan_content_fails_canonical_integrity_check():
+    plan = MODULE.assess(subject(), now=NOW)
+    plan["policy"]["version"] = "9.9"
+    result = MODULE.assess_quarantining(plan, None, now=NOW)
+    assert result["status"] == "blocked"
+    assert any("canonical plan_id" in item for item in result["blockers"])
