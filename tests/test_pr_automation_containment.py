@@ -62,6 +62,16 @@ ADDITIONAL_WRITER_WORKFLOWS = (
     ".github/workflows/add-mirror-repo.yml",
     ".github/workflows/setup-osp-mirrors.yml",
     ".github/workflows/git-platform-sync.yml",
+    ".github/workflows/sync-ona-projects.yml",
+    ".github/workflows/sync-kde-groups-mirrors.yml",
+    ".github/workflows/sync-kde-neon-mirrors.yml",
+    ".github/workflows/sync-pieroproietti-forks.yml",
+    ".github/workflows/sync-pieroproietti-gl-forks.yml",
+    ".github/workflows/sync-shell-tools.yml",
+    ".github/workflows/sync-btrfs-devel-branches.yml",
+    ".github/workflows/reconcile-org-refs.yml",
+    ".github/workflows/reconcile-identity-assets.yml",
+    ".github/workflows/vouch-sync-codeowners.yml",
 )
 
 DISABLED_WRITER_SCRIPTS = (
