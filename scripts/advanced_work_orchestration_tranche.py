@@ -295,7 +295,7 @@ def seal_tranche(
         }),
         "effects": {
             "authorize": False, "dispatch": False, "provider_write": False,
-            "queue_mutation": False, "merge": False, "publish": False,
+            "queue_mutation": False, "cancel": False, "merge": False, "publish": False,
             "deploy": False, "release": False, "workflow_activation": False,
             "registry_activation": False, "mirror_propagation": False,
         },
