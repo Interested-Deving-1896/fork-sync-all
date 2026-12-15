@@ -44,6 +44,8 @@ permissions:
   contents: none
   pull-requests: none
   issues: none
+  actions: none
+  packages: none
 
 jobs:
   sync:
