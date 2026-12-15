@@ -94,6 +94,31 @@ def test_malformed_or_incomplete_push_evidence_fails_closed(provider, delivery, 
         ENGINE.normalize_push_event(provider, delivery, body)
 
 
+
+@pytest.mark.parametrize("ref", [
+    "refs/heads/../escape",
+    "refs/heads/bad name",
+    "refs/tags/release.lock",
+    "refs/heads/",
+])
+def test_malformed_git_refs_fail_closed(ref):
+    with pytest.raises(ENGINE.PushTriggerError, match="valid Git"):
+        ENGINE.normalize_push_event("github", "bad-ref", payload(ref=ref))
+
+
+def test_before_and_after_object_ids_must_use_same_hash_length():
+    body = payload(before=SHA_A, after="b" * 64)
+    with pytest.raises(ENGINE.PushTriggerError, match="same hash length"):
+        ENGINE.normalize_push_event("github", "mixed-object-format", body)
+
+
+def test_provenance_digest_must_be_sha256():
+    body = payload()
+    body["provenance"]["evidence_digest"] = "c" * 40
+    with pytest.raises(ENGINE.PushTriggerError, match="SHA-256"):
+        ENGINE.normalize_push_event("github", "weak-digest", body)
+
+
 def test_scope_and_delivery_identity_change_event_identity():
     a = ENGINE.normalize_push_event("github", "delivery-a", payload())
     b = ENGINE.normalize_push_event("github", "delivery-b", payload())
