@@ -1,3 +1,48 @@
+name: Rate-Limit Re-trigger
+
+# Scans recently-failed workflow runs, identifies those that failed due to
+# rate limiting, and re-triggers them after their reset epoch.
+#
+# Loop guard: runs that were themselves triggered by this workflow carry
+# RATE_LIMIT_RERUN=true in their environment. The scanner skips those runs
+# so a second rate-limit failure never causes a third attempt.
+#
+# Schedule: every 4 hours — quota resets hourly so one scan per 4h is enough
+# to catch re-trigger opportunities without burning quota on repeated scans.
+
+on:
+  schedule:
+    - cron: '5 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      lookback_hours:
+        description: "Hours of failed runs to scan"
+        required: false
+        default: "2"
+        type: string
+      dry_run:
+        description: "Scan and report without re-triggering"
+        required: false
+        default: "false"
+        type: boolean
+      reset_buffer_sec:
+        description: "Extra seconds to wait after reset epoch before re-triggering"
+        required: false
+        default: "60"
+        type: string
+
+concurrency:
+  group: rate-limit-rerun
+  cancel-in-progress: true # Runs every 2h — a newer run will catch any missed re-triggers
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+jobs:
   scan-and-rerun:
     if: false
     runs-on: ubuntu-latest
