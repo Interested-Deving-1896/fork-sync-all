@@ -45,3 +45,16 @@ The adapter has no network or provider SDK dependency and cannot perform writes,
 ## Offline tests
 
 The tests cover exact success delegated to canonical Postflight, wrong target/revision, stale evidence, incomplete pagination, writer-reported-only evidence, missing digest, missing observation, mismatched state, duplicate observations, unsupported schema, future timestamps, inaccessible/unsupported providers, governed not-applicable, preflight denial, and preservation of execution ambiguity. These are contract/evaluator tests, not live provider acceptance or proof of operational integration.
+
+## Composition with #1049 sequencing evidence
+
+The envelope may include an optional `sequence_plan` containing the exact output of the #1049 deterministic planner. When supplied, the adapter:
+
+- Requires `schema_version=1.0`, `status=ready_to_validate`, `execution=not_performed`, and `authorization=not_requested`.
+- Recomputes the planner's canonical SHA-256 digest and rejects altered or malformed plan content.
+- Extracts the exact `id → revision` mapping from every sequence component and requires equality with `plan.component_revisions`; missing, duplicate, extra, or changed components fail closed.
+- Does not reinterpret dependency waves, readiness, or contract compatibility. Those remain #1049 responsibilities.
+- Uses the bound component revisions as part of the existing target/operation/preflight/observation correlation checks before delegating to #1060.
+
+The field is optional during this additive transition so existing #1557 fixtures and consumers remain schema-compatible. A composed caller should supply it; omission means this adapter has not demonstrated a binding to a #1049 sequence plan. Even a valid `ready_to_validate` sequence plan is neither authorization nor execution evidence. This remains an offline contract; it does not create a live collector or workflow/API binding.
+
