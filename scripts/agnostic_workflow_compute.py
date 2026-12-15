@@ -83,6 +83,31 @@ def _event_names(on_value: Any) -> set[str]:
     return set()
 
 
+
+def _walk_values(value: Any, path: str = "$") -> Iterable[tuple[str, Any]]:
+    """Yield nested values without resolving secret references."""
+    yield path, value
+    if isinstance(value, Mapping):
+        for key in sorted(value, key=str):
+            yield from _walk_values(value[key], f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from _walk_values(item, f"{path}[{index}]")
+
+
+def _write_permission_scopes(permissions: Any) -> list[str]:
+    if permissions == "write-all":
+        return ["write-all"]
+    if not isinstance(permissions, Mapping):
+        return []
+    return sorted(str(key) for key, value in permissions.items()
+                  if str(value).lower() == "write")
+
+
+def _is_immutable_revision(revision: str) -> bool:
+    return bool(re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", revision))
+
+
 def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                     graph_complete: bool = True) -> ReviewResult:
     """Review a normalized workflow mapping; never executes or fetches workflow code."""
@@ -91,40 +116,69 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
     coverage: list[str] = []
     workflow_name = str(workflow.get("name", "<unnamed>"))
 
-    if not source_revision.strip():
+    if not _is_immutable_revision(source_revision):
         graph_complete = False
-        coverage.append("source revision is missing")
+        coverage.append("source revision is not an exact 40- or 64-character hexadecimal object ID")
     if not isinstance(workflow.get("jobs"), Mapping):
         graph_complete = False
         coverage.append("jobs graph is missing or malformed")
 
     permissions = workflow.get("permissions", {})
-    if permissions == "write-all":
+    write_scopes = _write_permission_scopes(permissions)
+    if "write-all" in write_scopes:
         findings.append(Finding("WF-PERM-001", "high", workflow_name,
                                 "Workflow grants write-all permissions.",
                                 digest(permissions)))
-    elif isinstance(permissions, Mapping):
-        write_scopes = sorted(k for k, v in permissions.items()
-                              if str(v).lower() == "write")
-        if write_scopes:
-            findings.append(Finding("WF-PERM-002", "medium", workflow_name,
-                                    "Workflow declares write permissions: " + ", ".join(write_scopes),
-                                    digest(permissions)))
-    elif permissions not in ({}, None):
+    elif write_scopes:
+        findings.append(Finding("WF-PERM-002", "medium", workflow_name,
+                                "Workflow declares write permissions: " + ", ".join(write_scopes),
+                                digest(permissions)))
+    elif permissions not in ({}, None) and not isinstance(permissions, Mapping):
         graph_complete = False
-        coverage.append("permissions declaration is not understood")
+        coverage.append("workflow permissions declaration is not understood")
+
+    jobs = workflow.get("jobs", {})
+    if isinstance(jobs, Mapping):
+        for job_name, job in sorted(jobs.items()):
+            if not isinstance(job, Mapping):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name} is not a mapping")
+                continue
+            job_writes = _write_permission_scopes(job.get("permissions"))
+            if "write-all" in job_writes:
+                findings.append(Finding("WF-JOB-PERM-001", "high", f"jobs.{job_name}",
+                                        "Job overrides permissions with write-all.",
+                                        digest(job.get("permissions"))))
+            elif job_writes:
+                findings.append(Finding("WF-JOB-PERM-002", "medium", f"jobs.{job_name}",
+                                        "Job declares write permissions: " + ", ".join(job_writes),
+                                        digest(job.get("permissions"))))
+            if job.get("uses"):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name} calls a reusable workflow whose transitive graph was not supplied")
 
     if "pull_request_target" in events:
         findings.append(Finding("PR-EVENT-001", "high", workflow_name,
                                 "Privileged pull_request_target trigger requires a complete trust-boundary review.",
                                 digest(sorted(events))))
 
+    # Scan every configuration field for references only; never resolve secret values.
+    for path, value in _walk_values(workflow):
+        if isinstance(value, str) and re.search(r"\\$\\{\\{\\s*secrets\\.[A-Za-z0-9_]+", value):
+            findings.append(Finding("WF-SECRET-REF-001", "medium", path,
+                                    "A secret reference exists; review exposure without reading its value.",
+                                    digest(value)))
+
+    for job_name, job in sorted(jobs.items()) if isinstance(jobs, Mapping) else []:
+        if isinstance(job, Mapping) and job.get("environment") is not None:
+            coverage.append(f"jobs.{job_name} targets an environment; protection evidence is external to this snapshot")
+
     for subject, step in _flatten_steps(workflow):
         uses = str(step.get("uses", ""))
         run = str(step.get("run", ""))
         ref = str((step.get("with") or {}).get("ref", "")) if isinstance(step.get("with"), Mapping) else ""
         env = step.get("env", {}) if isinstance(step.get("env"), Mapping) else {}
-        combined = "\n".join((uses, run, ref, canonical_json(env)))
+        combined = "\\n".join((uses, run, ref, canonical_json(env), canonical_json(step.get("with", {}))))
         if "pull_request.head.sha" in combined or "github.event.pull_request.head.ref" in combined:
             findings.append(Finding("PR-TRUST-001", "high", subject,
                                     "Step references untrusted pull-request head content; verify checkout and privilege ordering.",
@@ -144,6 +198,40 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
         if not uses and not run and not step:
             graph_complete = False
             coverage.append(f"{subject} is empty and cannot be classified")
+
+    if events.intersection({"pull_request", "pull_request_target", "pull_request_review",
+                            "issue_comment", "pull_request_review_comment"}):
+        for job_name, job in sorted(jobs.items()) if isinstance(jobs, Mapping) else []:
+            if not isinstance(job, Mapping):
+                continue
+            steps = job.get("steps", [])
+            if not isinstance(steps, list):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name}.steps is not a list")
+                continue
+            checkout_seen = False
+            for index, step in enumerate(steps):
+                if not isinstance(step, Mapping):
+                    continue
+                uses = str(step.get("uses", ""))
+                run = str(step.get("run", ""))
+                args = step.get("with", {}) if isinstance(step.get("with"), Mapping) else {}
+                if "actions/checkout@" in uses:
+                    checkout_seen = True
+                    checkout_ref = str(args.get("ref", ""))
+                    if "github.event.pull_request" in checkout_ref or "github.event.issue" in checkout_ref:
+                        findings.append(Finding("PR-CHECKOUT-001", "high",
+                                                f"jobs.{job_name}.steps[{index}]",
+                                                "Checkout selects event-controlled content in a PR-related workflow.",
+                                                digest(checkout_ref)))
+                elif run and not checkout_seen and re.search(r"\\$\\{\\{\\s*github\\.event\\.", run):
+                    findings.append(Finding("PR-ORDER-001", "high",
+                                            f"jobs.{job_name}.steps[{index}]",
+                                            "Event-controlled shell interpolation occurs before checkout.",
+                                            digest(run)))
+                if re.search(r"(gh\\s+workflow\\s+run|workflow_dispatch|/actions/workflows/.*/dispatches)", run):
+                    graph_complete = False
+                    coverage.append(f"jobs.{job_name}.steps[{index}] contains a dispatch path requiring transitive reachability analysis")
 
     findings.sort(key=lambda item: (item.rule_id, item.subject, item.evidence_digest))
     high = any(item.severity == "high" for item in findings)
