@@ -154,6 +154,18 @@ class TrancheContractTests(unittest.TestCase):
         self.assertEqual(len(fixture["work_items"]), 3)
         self.assertIn("sealedManifest", schema["$defs"])
 
+    def test_unsequenced_stale_event_followed_by_valid_event_fails_closed(self):
+        manifest = seal_tranche("tranche-0001", self.items[:1], LIMITS, plan_digest=PLAN)
+        events = [
+            {"event_id": "stale", "item_id": "a", "source_revision": REV_B, "state": "completed", "sequence": 1},
+            {"event_id": "later", "item_id": "a", "source_revision": REV_A, "state": "completed", "sequence": 2},
+        ]
+        result = reconcile_tranche(manifest, events)
+        self.assertEqual(result["aggregate_state"], "blocked_or_ambiguous")
+        self.assertIn("stale_event:a", result["errors"])
+        self.assertIn("ambiguous_prior_event:a", result["errors"])
+        self.assertEqual(result["items"][0]["state"], "unknown")
+
     def test_out_of_order_events_are_reported_not_silently_reordered(self):
         manifest = seal_tranche("tranche-0001", self.items[:1], LIMITS, plan_digest=PLAN)
         events = [
