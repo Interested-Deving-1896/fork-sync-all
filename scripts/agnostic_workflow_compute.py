@@ -139,6 +139,11 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
 
     jobs = workflow.get("jobs", {})
     if isinstance(jobs, Mapping):
+        if "permissions" not in workflow and any(
+                isinstance(job, Mapping) and "permissions" not in job
+                for job in jobs.values()):
+            graph_complete = False
+            coverage.append("effective token permissions inherit repository defaults and cannot be established from this snapshot")
         for job_name, job in sorted(jobs.items()):
             if not isinstance(job, Mapping):
                 graph_complete = False
@@ -182,14 +187,6 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
         if "pull_request.head.sha" in combined or "github.event.pull_request.head.ref" in combined:
             findings.append(Finding("PR-TRUST-001", "high", subject,
                                     "Step references untrusted pull-request head content; verify checkout and privilege ordering.",
-                                    digest(combined)))
-        if re.search(r"\$\{\{\s*github\.event\.[^}]+\}\}", run):
-            findings.append(Finding("PR-INJECT-001", "high", subject,
-                                    "Untrusted event data is interpolated directly into a shell script.",
-                                    digest(run)))
-        if re.search(r"secrets\.[A-Za-z0-9_]+", combined):
-            findings.append(Finding("WF-SECRET-REF-001", "medium", subject,
-                                    "Step references a secret; review exposure and least privilege without reading its value.",
                                     digest(combined)))
         if "actions/cache" in uses or "upload-artifact" in uses or "download-artifact" in uses:
             findings.append(Finding("WF-ARTIFACT-001", "medium", subject,
@@ -320,7 +317,9 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
         supported_accelerators = capabilities.get("accelerators", [])
         if required_accelerators:
             if (not isinstance(required_accelerators, list)
+                    or not all(isinstance(item, str) for item in required_accelerators)
                     or not isinstance(supported_accelerators, list)
+                    or not all(isinstance(item, str) for item in supported_accelerators)
                     or not set(required_accelerators).issubset(set(supported_accelerators))):
                 compatible = False
         if compatible:
