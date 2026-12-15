@@ -201,3 +201,24 @@ def test_additional_scheduled_and_dispatch_writers_are_quarantined():
             assert len(job.get("steps", [])) == 1, path
             assert "run" in job["steps"][0], path
             assert "uses" not in job["steps"][0], path
+
+
+def test_mirror_token_rotation_deploy_and_full_flush_writers_are_quarantined():
+    for path in (
+        ".github/workflows/mirror-orgs-full.yml",
+        ".github/workflows/mirror-to-osp.yml",
+        ".github/workflows/mirror-osp-to-gitlab.yml",
+        ".github/workflows/mirror-osp-to-ooc.yml",
+        ".github/workflows/mirror-chain-dispatch.yml",
+        ".github/workflows/rotate-token.yml",
+        ".github/workflows/critical-deploy-all.yml",
+        ".github/workflows/full-chain-flush.yml",
+    ):
+        workflow = load_workflow(path)
+        assert workflow.get("permissions", {}) == {}, path
+        assert workflow["jobs"], path
+        assert all(job.get("if") is False for job in workflow["jobs"].values()), path
+        assert all(job.get("permissions", {}) == {} for job in workflow["jobs"].values()), path
+        content = (ROOT / path).read_text()
+        assert "secrets." not in content, path
+        assert "actions/checkout" not in content, path
