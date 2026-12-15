@@ -1,3 +1,53 @@
+name: Sync to GitLab Variant
+
+# Pushes shared config files from fork-sync-all (GitHub) to
+# fork-sync-all-gitlab (GitLab), applying union merge for registries and
+# GitHub-wins for prose files.
+#
+# Triggers:
+#   - Push to main when shared files change (fast path)
+#   - Hourly schedule (full reconciliation)
+#   - Manual workflow_dispatch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'config/ota-registry.yml'
+      - 'config/ota-blocklist.yml'
+      - '.ota/schema.yml'
+      - 'CHANGELOG.md'
+      - 'config/template-manifest.yml'
+  schedule:
+    - cron: '50 1 * * *' # Daily at 01:50 UTC — reduced from 8h; variant sync is low-urgency
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report changes without writing"
+        required: false
+        default: false
+        type: boolean
+      direction:
+        description: "Sync direction"
+        required: false
+        default: "github-to-gitlab"
+        type: choice
+        options:
+          - github-to-gitlab
+          - both
+
+concurrency:
+  group: sync-to-gitlab-variant
+  cancel-in-progress: true
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+jobs:
   sync:
     if: false
     runs-on: ubuntu-latest
