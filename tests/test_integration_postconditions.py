@@ -264,3 +264,39 @@ def test_sequence_plan_requires_ready_components_and_evidence_refs():
     data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
     data["sequence_plan"]["components"][0]["readiness"] = "unknown"
     assert any("is not ready" in item for item in ip.validate_envelope(data))
+
+
+def _redigest_sequence_plan(plan):
+    unsigned = dict(plan)
+    unsigned.pop("plan_digest", None)
+    plan["plan_digest"] = hashlib.sha256(
+        json.dumps(unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                   allow_nan=False).encode("utf-8")
+    ).hexdigest()
+
+
+def test_sequence_plan_requires_all_lifecycle_gates_to_remain_not_started():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    data["sequence_plan"]["lifecycle_gates"]["workflow_activation"] = "activated"
+    _redigest_sequence_plan(data["sequence_plan"])
+    assert any("lifecycle_gates" in item for item in ip.validate_envelope(data))
+
+
+def test_sequence_plan_requires_wave_membership_to_match_component_wave_indexes():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    data["sequence_plan"]["waves"] = [data["sequence_plan"]["waves"][0][:-1]]
+    _redigest_sequence_plan(data["sequence_plan"])
+    assert any("waves must contain every component exactly once" in item
+               for item in ip.validate_envelope(data))
+
+
+def test_sequence_plan_rejects_dependency_in_same_or_later_wave():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    components = data["sequence_plan"]["components"]
+    components[1]["dependencies"] = [components[0]["id"]]
+    components[1]["wave"] = 0
+    _redigest_sequence_plan(data["sequence_plan"])
+    assert any("not in an earlier wave" in item for item in ip.validate_envelope(data))
