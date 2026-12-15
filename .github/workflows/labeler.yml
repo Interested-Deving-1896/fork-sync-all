@@ -1,17 +1,20 @@
-name: "PR Labeler"
+name: PR Labeler (Quarantined)
 
+# pull_request_target runs with base-repository context. Keep this trigger
+# visible, but disable all privileged behavior pending independent review.
 on:
   - pull_request_target
 
 permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+  contents: none
+  pull-requests: none
+  issues: none
 
 jobs:
   triage:
+    name: PR Labeler (Authorization Deferred)
+    if: false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # ratchet:actions/labeler@v6
-        with:
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Explain quarantined state
+        run: echo "FSA #1011: PR labeling is quarantined; no provider operations were performed."
