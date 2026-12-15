@@ -59,8 +59,8 @@ def _valid_datetime(value: Any) -> bool:
     if not _nonempty(value):
         return False
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return True
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return "T" in value and parsed.tzinfo is not None
     except (TypeError, ValueError):
         return False
 
@@ -214,7 +214,7 @@ def review_readiness(
         try:
             record_list = list(records)
             input_errors = []
-        except TypeError:
+        except Exception:
             record_list = []
             input_errors = ["invalid_evidence_collection"]
 
