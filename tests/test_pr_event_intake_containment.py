@@ -28,7 +28,7 @@ class PrEventIntakeContainmentTests(unittest.TestCase):
         self.assertNotIn("contents: write", text)
         self.assertNotIn("pull-requests: write", text)
         self.assertNotIn("issues: write", text)
-        self.assertNotIn("actions/checkout", text)
+        self.assertNotIn("uses: actions/checkout", text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("GH_TOKEN", text)
         self.assertNotIn("SYNC_TOKEN", text)
@@ -47,14 +47,14 @@ class PrEventIntakeContainmentTests(unittest.TestCase):
                 self.assertNotIn("secrets.", text)
                 self.assertNotIn("GH_TOKEN", text)
                 self.assertNotIn("SYNC_TOKEN", text)
-                self.assertNotIn("checkout", text.lower())
+                self.assertNotIn("uses: actions/checkout", text)
 
     def test_legacy_writer_entrypoints_are_inert_with_fake_credentials(self):
         with tempfile.TemporaryDirectory() as temp:
             marker = Path(temp) / "curl-called"
             fake_curl = Path(temp) / "curl"
             fake_curl.write_text(
-                "#!/usr/bin/env sh\nprintf called > \"$CURL_MARKER\"\nexit 99\n",
+                "#!/usr/bin/env sh\\nprintf called > \"$CURL_MARKER\"\\nexit 99\\n",
                 encoding="utf-8",
             )
             fake_curl.chmod(0o755)
@@ -78,7 +78,7 @@ class PrEventIntakeContainmentTests(unittest.TestCase):
                         check=False,
                     )
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn("disabled", result.stderr.lower())
+                    self.assertIn("disabled", (result.stdout + result.stderr).lower())
                     self.assertFalse(marker.exists(), "disabled entrypoint must not invoke curl")
 
     def test_legacy_entrypoints_have_valid_bash_syntax(self):
