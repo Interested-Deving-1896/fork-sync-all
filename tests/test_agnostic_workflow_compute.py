@@ -41,13 +41,59 @@ class WorkflowReviewTests(unittest.TestCase):
     def test_review_is_deterministic(self):
         workflow = {"name": "ok", "on": ["push"], "permissions": {"contents": "read"},
                     "jobs": {"x": {"steps": [{"uses": "actions/checkout@v4"}]}}}
-        self.assertEqual(review_workflow(workflow, source_revision="e").subject_digest,
+        self.assertEqual(review_workflow(workflow, source_revision="e" * 40).subject_digest,
                          review_workflow(workflow, source_revision="e").subject_digest)
+
+    def test_job_level_write_permissions_are_flagged(self):
+        result = review_workflow(
+            {"name": "job-writer", "on": ["push"], "permissions": {"contents": "read"},
+             "jobs": {"publish": {"permissions": {"packages": "write"}, "steps": []}}},
+            source_revision="1" * 40,
+        )
+        self.assertIn("WF-JOB-PERM-002", {item.rule_id for item in result.findings})
+
+    def test_workflow_and_action_input_secret_references_are_found(self):
+        result = review_workflow(
+            {"name": "secret-scan", "on": ["push"],
+             "env": {"GLOBAL_TOKEN": "${{ secrets.GLOBAL_TOKEN }}"},
+             "jobs": {"x": {"steps": [{"uses": "example/action@v1",
+                                         "with": {"token": "${{ secrets.ACTION_TOKEN }}"}}]} }},
+            source_revision="2" * 40,
+        )
+        self.assertGreaterEqual(
+            len([item for item in result.findings if item.rule_id == "WF-SECRET-REF-001"]), 2
+        )
+
+    def test_non_object_revision_is_unknown(self):
+        result = review_workflow(
+            {"name": "mutable", "on": ["push"], "jobs": {"x": {"steps": []}}},
+            source_revision="main",
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+
+    def test_reusable_workflow_without_transitive_graph_is_unknown(self):
+        result = review_workflow(
+            {"name": "caller", "on": ["push"], "jobs": {"call": {"uses": "org/repo/.github/workflows/ci.yml@main"}}},
+            source_revision="3" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertTrue(any("reusable workflow" in note for note in result.coverage_notes))
+
+    def test_event_interpolation_before_checkout_is_flagged(self):
+        result = review_workflow(
+            {"name": "pr", "on": ["pull_request"], "jobs": {"test": {"steps": [
+                {"run": "echo ${{ github.event.issue.title }}"},
+                {"uses": "actions/checkout@v4"},
+            ]}}},
+            source_revision="4" * 40,
+        )
+        self.assertIn("PR-ORDER-001", {item.rule_id for item in result.findings})
 
     def test_pr_review_uses_shared_workflow_evaluator(self):
         result = review_pr_event_paths(
             [{"name": "target", "on": ["pull_request_target"], "jobs": {"x": {"steps": []}}}],
-            source_revision="f", graph_complete=True)
+            source_revision="f" * 40, graph_complete=True)
         self.assertEqual(result.verdict, "unsafe")
 
 
