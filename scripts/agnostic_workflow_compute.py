@@ -269,10 +269,14 @@ def review_pr_event_paths(workflows: Iterable[Mapping[str, Any]], *,
 
 def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, Any]]) -> ComputePlan:
     """Select a deterministic compatible resource from an offline inventory."""
-    requirements = workload.get("requirements", {})
-    if not isinstance(requirements, Mapping):
-        requirements = {}
+    requirements = workload.get("requirements")
     workload_digest = digest(workload)
+    if not isinstance(requirements, Mapping):
+        reason = "workload requirements are missing or malformed"
+        return ComputePlan(workload_digest, "", "", digest({}),
+                           digest({"workload": workload_digest, "status": "deferred",
+                                   "reasons": [reason]}),
+                           "deferred", (reason,))
     candidates: list[tuple[str, str]] = []
     reasons: list[str] = []
     for resource in resources:
