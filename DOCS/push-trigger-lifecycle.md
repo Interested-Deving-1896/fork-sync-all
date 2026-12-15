@@ -10,7 +10,7 @@ Tracking issue: #1550. The requested **Agnostic Push-Trigger**, **Agnostic Push-
 
 ## Event evidence and trigger evaluation
 
-The event envelope preserves provider-native delivery identity and exact before/after object IDs. SHA-1 and SHA-256 object IDs are accepted. Branches and tags remain distinct. A zero object ID denotes a ref creation/deletion boundary. Changed paths are optional: absent path evidence remains unavailable and must not be interpreted as an empty path set.
+The event envelope preserves provider-native delivery identity and exact before/after object IDs. SHA-1 and SHA-256 object IDs are accepted, but each before/after pair must use the same object-ID length. Provenance evidence digests are required to be SHA-256. Branch and tag refs are checked for common invalid Git ref syntax as well as their fully qualified namespace, and branches and tags remain distinct. A zero object ID denotes a ref creation/deletion boundary. Changed paths are optional: absent path evidence remains unavailable and must not be interpreted as an empty path set.
 
 `as_trigger_event` projects a normalized push event into the existing #1550 evaluator's input shape. It does not choose a workflow or infer a dispatch target.
 
