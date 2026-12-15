@@ -18,6 +18,9 @@ CONTAINED_WORKFLOWS = (
     ".github/workflows/upstream-commits.yml",
     ".github/workflows/upstream-prs.yml",
     ".github/workflows/vouch-check-pr.yml",
+    ".github/workflows/ota-opt-in.yml",
+    ".github/workflows/pin-manager.yml",
+    ".github/workflows/ota-release.yml",
 )
 READ_ONLY_PR_WORKFLOWS = (
     ".github/workflows/pr-gate.yml",
@@ -180,3 +183,21 @@ def test_pre_flush_and_fork_sync_workflows_are_credential_free_quarantines():
         content = (ROOT / path).read_text()
         assert "secrets." not in content, path
         assert "actions/checkout" not in content, path
+
+
+def test_additional_scheduled_and_dispatch_writers_are_quarantined():
+    for path in (
+        ".github/workflows/ota-opt-in.yml",
+        ".github/workflows/pin-manager.yml",
+        ".github/workflows/ota-release.yml",
+    ):
+        workflow = load_workflow(path)
+        assert all(job.get("if") is False for job in workflow["jobs"].values()), path
+        assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
+        content = (ROOT / path).read_text()
+        assert "secrets." not in content, path
+        assert "actions/checkout" not in content, path
+        for job in workflow["jobs"].values():
+            assert len(job.get("steps", [])) == 1, path
+            assert "run" in job["steps"][0], path
+            assert "uses" not in job["steps"][0], path
