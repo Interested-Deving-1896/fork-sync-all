@@ -178,12 +178,10 @@ jobs:
           SOURCE_PLATFORM: ${{ inputs.source_platform || 'github' }}
           SOURCE_ORG: ${{ inputs.source_org || 'Interested-Deving-1896' }}
           SOURCE_HOST: ${{ inputs.source_host || '' }}
-          SOURCE_TOKEN: ${{ secrets.SYNC_TOKEN }}
           # Destination
           DEST_PLATFORM: ${{ inputs.dest_platform || 'gitlab' }}
           DEST_ORG: ${{ inputs.dest_org || 'openos-project' }}
           DEST_HOST: ${{ inputs.dest_host || '' }}
-          DEST_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}
           # Operation — use schedule-resolved direction, fall back to input, then push
           DIRECTION: ${{ steps.direction.outputs.direction || inputs.direction || 'push' }}
           REPO_FILTER: ${{ inputs.repo_filter || '' }}
