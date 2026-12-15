@@ -38,12 +38,29 @@
       "properties": {
         "workload_digest": {"$ref": "#/$defs/digest"},
         "resource_id": {"type": "string"},
-        "capability_digest": {"type": "string"},
+        "capability_digest": {"oneOf": [{"$ref": "#/$defs/digest"}, {"const": ""}]},
         "requirements_digest": {"$ref": "#/$defs/digest"},
         "plan_digest": {"$ref": "#/$defs/digest"},
         "status": {"enum": ["planned", "deferred"]},
         "reasons": {"type": "array", "items": {"type": "string"}}
-      }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "planned"}}, "required": ["status"]},
+          "then": {
+            "properties": {
+              "capability_digest": {"$ref": "#/$defs/digest"},
+              "resource_id": {"type": "string", "minLength": 1}
+            }
+          },
+          "else": {
+            "properties": {
+              "capability_digest": {"const": ""},
+              "resource_id": {"const": ""}
+            }
+          }
+        }
+      ]
     },
     "recomputeAssessment": {
       "type": "object", "additionalProperties": false,
