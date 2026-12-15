@@ -110,6 +110,22 @@ directory prefixes. No force-push, auto-merge, protected-branch writes, or
 artifact reuse is possible in the planner. The GitHub adapter only creates
 candidate commits on new deterministic branches and review-required PRs.
 
+## Consumer contract fixtures
+
+The canonical test suite includes pinned snapshots of the XnuLinux, NTLinux, and
+GKILinux overlay manifests under
+`tests/fixtures/shared-overlay-consumers/`. Each fixture records its source
+repository, PR branch, source blob SHA, and review purpose. These are offline
+contract snapshots, not live repository reads and not authorization to propagate
+changes. Tests assert the shared fail-closed invariants while preserving each
+family's independent target inventory and validation state. In particular,
+GKILinux's unresolved source pin and empty downstream overlay inventory remain
+explicit; the fixture must not be treated as approval of a source or target.
+
+Refresh a fixture only after reviewing the corresponding consumer manifest and
+recording its new blob SHA. Do not silently regenerate fixtures from mutable
+branches during CI.
+
 ## Validation
 
 ```sh
