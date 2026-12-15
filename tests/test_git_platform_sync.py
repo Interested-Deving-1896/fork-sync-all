@@ -65,8 +65,8 @@ esac
 def test_pull_leg_swaps_platform_credentials_and_hosts() -> None:
     script = SCRIPT.read_text()
     assert (
-        '_run_leg "$DEST_PLATFORM" "$DEST_ORG" "$DEST_TOKEN" "\${DEST_HOST:-}" \\\n'
-        '      "$SOURCE_PLATFORM" "$SOURCE_ORG" "$SOURCE_TOKEN" "\${SOURCE_HOST:-}" "false"'
+        '_run_leg "$DEST_PLATFORM" "$DEST_ORG" "$DEST_TOKEN" "${DEST_HOST:-}" \\\n'
+        '      "$SOURCE_PLATFORM" "$SOURCE_ORG" "$SOURCE_TOKEN" "${SOURCE_HOST:-}" "false"'
     ) in script
 
 
@@ -86,6 +86,8 @@ def test_return_trap_captures_tmpdir_before_local_scope_ends() -> None:
 def test_dry_run_skips_all_adapter_and_git_operations(tmp_path: Path) -> None:
     script, env, adapter_log = _fake_workspace(tmp_path)
     env["DRY_RUN"] = "true"
+    for key in ("SOURCE_PLATFORM", "SOURCE_ORG", "SOURCE_TOKEN", "DEST_PLATFORM", "DEST_ORG", "DEST_TOKEN"):
+        env.pop(key, None)
     result = subprocess.run(
         ["bash", str(script)], env=env, text=True, capture_output=True, check=False
     )
@@ -131,4 +133,7 @@ def test_workflow_pins_schedule_workflow_run_and_manual_paths_to_dry_run() -> No
     assert "  workflow_dispatch:" in workflow
     assert "DRY_RUN: 'true'" in workflow
     assert "inputs.dry_run" not in workflow
-    assert "DRY_RUN: \${{ inputs.dry_run" not in workflow
+    sync_step = workflow.split("      - name: Sync repos", 1)[1].split("      - name: Write summary", 1)[0]
+    assert "secrets." not in sync_step
+    assert "SOURCE_TOKEN" not in sync_step
+    assert "DEST_TOKEN" not in sync_step
