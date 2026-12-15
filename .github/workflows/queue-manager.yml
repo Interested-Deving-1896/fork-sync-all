@@ -1,3 +1,63 @@
+name: Queue Manager
+
+# Prevents quota exhaustion cascades and runner starvation by keeping the
+# GitHub Actions queue shallow.
+#
+# Two passes on every run:
+#
+#   Dedup  — for each workflow, cancel all queued runs except the newest.
+#            Eliminates backlog pile-ups where the same workflow queued 5×
+#            while quota was exhausted.
+#
+#   Evict  — cancel any queued run that has waited longer than STALE_QUEUE_MIN
+#            (default 25 min). Jobs that can't get a runner in that window will
+#            be re-queued by rate-limit-rerun or the next schedule tick.
+#
+# Protected workflows are never cancelled regardless of age:
+#   Rotate Secret Token, Cancel Stale Runs, Quota Monitor, Quota Reserve,
+#   Rate-Limit Re-trigger, Validate Config,
+#   Token Health, Critical Deploy
+#
+# Schedule: every 30 minutes — frequent enough to catch pile-ups before they
+# drain a full quota reset, infrequent enough to cost <10 API calls/hr.
+# Skips entirely when quota < 300 to avoid contributing to exhaustion cascades.
+#
+# Also fires after Rate-Limit Re-trigger completes — quota outages cause run
+# pile-ups that need immediate dedup/eviction once reruns are dispatched.
+# Also runs on manual dispatch for immediate cleanup.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_run:
+    workflows:
+      - "Rate-Limit Re-trigger"
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      stale_queue_min:
+        description: "Minutes before a queued run is considered stale"
+        required: false
+        default: "25"
+        type: string
+      dry_run:
+        description: "Report what would be cancelled without acting"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: queue-manager
+  cancel-in-progress: true # Only one instance needed at a time
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+jobs:
   manage:
     if: false
     runs-on: ubuntu-latest
