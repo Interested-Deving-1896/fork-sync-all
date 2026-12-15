@@ -80,12 +80,11 @@ concurrency:
   group: mirror-chain-dispatch-${{ github.ref }}
   cancel-in-progress: false # Never cancel mid-mirror
 
-permissions:
-  contents: read
-
+permissions: {}
 jobs:
   # ── Step 1: detect node identity ─────────────────────────────────────────
   detect:
+    if: false
     name: Detect chain position
     runs-on: ubuntu-latest
     outputs:
@@ -134,7 +133,7 @@ jobs:
   mirror-github:
     name: Mirror → GitHub
     needs: detect
-    if: |
+    if: false
       needs.detect.outputs.skip == 'false' &&
       (
         contains(inputs.operations, 'mirror-github') ||
@@ -227,7 +226,7 @@ jobs:
   mirror-gitlab:
     name: Mirror → GitLab
     needs: detect
-    if: |
+    if: false
       needs.detect.outputs.skip == 'false' &&
       (
         contains(inputs.operations, 'mirror-gitlab') ||
@@ -308,7 +307,7 @@ jobs:
   source-ops:
     name: Source operations
     needs: detect
-    if: |
+    if: false
       needs.detect.outputs.skip == 'false' &&
       needs.detect.outputs.position != 'mirror' &&
       (
@@ -397,7 +396,7 @@ jobs:
   translate:
     name: Translate docs
     needs: detect
-    if: |
+    if: false
       needs.detect.outputs.skip == 'false' &&
       needs.detect.outputs.position != 'mirror' &&
       (
