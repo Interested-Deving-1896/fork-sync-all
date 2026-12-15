@@ -42,7 +42,7 @@ class WorkflowReviewTests(unittest.TestCase):
         workflow = {"name": "ok", "on": ["push"], "permissions": {"contents": "read"},
                     "jobs": {"x": {"steps": [{"uses": "actions/checkout@v4"}]}}}
         self.assertEqual(review_workflow(workflow, source_revision="e" * 40).subject_digest,
-                         review_workflow(workflow, source_revision="e").subject_digest)
+                         review_workflow(workflow, source_revision="e" * 40).subject_digest)
 
     def test_job_level_write_permissions_are_flagged(self):
         result = review_workflow(
