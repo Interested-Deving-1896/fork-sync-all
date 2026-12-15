@@ -26,11 +26,15 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
 
 jobs:
   sync:
-    if: inputs.rate_limit_rerun != 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
