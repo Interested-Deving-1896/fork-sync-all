@@ -60,7 +60,16 @@ def test_gitlab_transport_failure_is_reported(tmp_path):
     curl = fake_bin / "curl"
     curl.write_text(
         """#!/usr/bin/env bash
-echo '{"message":"connection reset"}' > "$2"
+set -euo pipefail
+output=""
+while (($#)); do
+  case "$1" in
+    --output) output="$2"; shift 2 ;;
+    --write-out) shift 2 ;;
+    *) shift ;;
+  esac
+done
+printf '%s' '{"message":"connection reset"}' > "$output"
 exit 7
 """
     )
