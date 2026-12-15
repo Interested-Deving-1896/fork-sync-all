@@ -58,7 +58,10 @@ def test_operational_binding_requires_invocation_and_verification_fields():
 
 def test_operational_engine_accepts_complete_binding():
     value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
-                   workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml",
+                   workflow_bindings=[{"status":"operational","repository":"Interested-Deving-1896/fork-sync-all",
+                                       "invocation_type":"workflow_dispatch","role":"validation_only",
+                                       "management":["discover","inspect","validate","dry_run","verify","report"],
+                                       "workflow_file":".github/workflows/audit.yml",
                                        "invocation":"python3 scripts/audit.py --check",
                                        "verification":"assert report contains exact-head result"}])
     assert MODULE.validate_manifest(manifest(value)) == []
