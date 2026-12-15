@@ -1,24 +1,5 @@
-name: Workflow Completion Router
-
-# GitHub's workflow_run fan-in creates one downstream run for every listed
-# upstream workflow. This scheduled router replaces nine independent fan-in
-# triggers with one bounded poll and targeted workflow_dispatch calls.
-
-on:
-  schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
-  workflow_dispatch: {}
-
-concurrency:
-  group: workflow-completion-router
-  cancel-in-progress: false
-
-permissions:
-  actions: write
-  contents: read
-
-jobs:
   route:
+    if: false
     name: Route completed workflows
     runs-on: ubuntu-latest
     timeout-minutes: 10
