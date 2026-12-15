@@ -171,7 +171,7 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
 
     # Scan every configuration field for references only; never resolve secret values.
     for path, value in _walk_values(workflow):
-        if isinstance(value, str) and re.search(r"\\$\\{\\{\\s*secrets\\.[A-Za-z0-9_]+", value):
+        if isinstance(value, str) and re.search(r"\$\{\{\s*secrets\.[A-Za-z0-9_]+", value):
             findings.append(Finding("WF-SECRET-REF-001", "medium", path,
                                     "A secret reference exists; review exposure without reading its value.",
                                     digest(value)))
@@ -223,12 +223,12 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                                                 f"jobs.{job_name}.steps[{index}]",
                                                 "Checkout selects event-controlled content in a PR-related workflow.",
                                                 digest(checkout_ref)))
-                elif run and not checkout_seen and re.search(r"\\$\\{\\{\\s*github\\.event\\.", run):
+                elif run and not checkout_seen and re.search(r"\$\{\{\s*github\.event\.", run):
                     findings.append(Finding("PR-ORDER-001", "high",
                                             f"jobs.{job_name}.steps[{index}]",
                                             "Event-controlled shell interpolation occurs before checkout.",
                                             digest(run)))
-                if re.search(r"(gh\\s+workflow\\s+run|workflow_dispatch|/actions/workflows/.*/dispatches)", run):
+                if re.search(r"(gh\s+workflow\s+run|workflow_dispatch|/actions/workflows/.*/dispatches)", run):
                     graph_complete = False
                     coverage.append(f"jobs.{job_name}.steps[{index}] contains a dispatch path requiring transitive reachability analysis")
 
