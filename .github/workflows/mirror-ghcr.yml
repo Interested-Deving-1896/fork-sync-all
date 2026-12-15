@@ -1,3 +1,37 @@
+name: Mirror GHCR Images
+
+# Re-tags and pushes GHCR images from an upstream owner into OSP and OOC orgs.
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # Daily 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      upstream_owner:
+        description: 'Source GHCR owner (e.g. upstream-org)'
+        type: string
+        required: true
+      dry_run:
+        description: 'Report which images would be mirrored — do not push'
+        type: boolean
+        default: false
+      rate_limit_rerun:
+        description: 'Set by rate-limit-rerun — prevents re-trigger loops'
+        type: string
+        default: 'false'
+
+concurrency:
+  group: mirror-ghcr
+  cancel-in-progress: false
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+jobs:
   mirror:
     if: false
     runs-on: ubuntu-latest
