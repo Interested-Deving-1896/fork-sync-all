@@ -101,7 +101,7 @@ class WorkflowReviewTests(unittest.TestCase):
 
     def test_pr_review_uses_shared_workflow_evaluator(self):
         result = review_pr_event_paths(
-            [{"name": "target", "on": ["pull_request_target"], "jobs": {"x": {"steps": []}}}],
+            [{"name": "target", "on": ["pull_request_target"], "permissions": {"contents": "read"}, "jobs": {"x": {"steps": []}}}],
             source_revision="f" * 40, graph_complete=True)
         self.assertEqual(result.verdict, "unsafe")
 
