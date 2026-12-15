@@ -75,12 +75,14 @@ def _operation_for_plan(plan: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _validate_sequence_plan(sequence_plan: Any, component_revisions: Any) -> list[str]:
-    """Validate and bind an optional #1049 planner result without reimplementing planning."""
+    """Validate the complete #1049 planner envelope without reimplementing planning."""
     errors: list[str] = []
     if not isinstance(sequence_plan, Mapping):
         return ["sequence_plan must be an object when supplied"]
     if sequence_plan.get("schema_version") != "1.0":
         errors.append("sequence_plan schema_version must be '1.0'")
+    if not _nonempty(sequence_plan.get("policy_revision")):
+        errors.append("sequence_plan policy_revision must be a non-empty string")
     if sequence_plan.get("status") != "ready_to_validate":
         errors.append("sequence_plan must be ready_to_validate before postconditions can be evaluated")
     if sequence_plan.get("execution") != "not_performed" or sequence_plan.get("authorization") != "not_requested":
@@ -97,32 +99,80 @@ def _validate_sequence_plan(sequence_plan: Any, component_revisions: Any) -> lis
             expected = None
         if digest != expected:
             errors.append("sequence_plan plan_digest does not match its canonical content")
+
     blockers = sequence_plan.get("blockers")
     if not isinstance(blockers, list) or blockers:
         errors.append("sequence_plan must contain an empty blockers array")
+    gates = sequence_plan.get("lifecycle_gates")
+    expected_gates = {
+        "source_integration", "runtime_deployment", "workflow_activation",
+        "writer_activation", "downstream_propagation",
+    }
+    if (not isinstance(gates, Mapping) or set(gates) != expected_gates
+            or any(value != "not_started" for value in gates.values())):
+        errors.append("sequence_plan lifecycle_gates must keep every integration/activation gate not_started")
+
     components = sequence_plan.get("components")
+    derived: dict[str, str] = {}
+    component_by_id: dict[str, Mapping[str, Any]] = {}
     if not isinstance(components, list) or not components:
         errors.append("sequence_plan.components must be a non-empty array")
-    else:
-        derived = {}
-        for component in components:
-            if (not isinstance(component, Mapping) or not _nonempty(component.get("id"))
-                    or not _nonempty(component.get("revision"))):
-                errors.append("each sequence_plan component requires a stable id and exact revision")
-                continue
-            cid = component["id"]
-            if cid in derived:
-                errors.append(f"sequence_plan contains duplicate component id: {cid}")
-            derived[cid] = component["revision"]
-            if component.get("readiness") != "ready":
-                errors.append(f"sequence_plan component {cid} is not ready")
-            refs = component.get("readiness_evidence_refs")
-            if not isinstance(refs, list) or not refs or any(not _nonempty(ref) for ref in refs):
-                errors.append(f"sequence_plan component {cid} lacks readiness evidence references")
-        if isinstance(component_revisions, Mapping) and derived != dict(component_revisions):
-            errors.append("sequence_plan component identities/revisions do not exactly match plan.component_revisions")
-    return errors
+        components = []
+    for component in components:
+        if (not isinstance(component, Mapping) or not _nonempty(component.get("id"))
+                or not _nonempty(component.get("revision"))):
+            errors.append("each sequence_plan component requires a stable id and exact revision")
+            continue
+        cid = component["id"]
+        if cid in derived:
+            errors.append(f"sequence_plan contains duplicate component id: {cid}")
+            continue
+        derived[cid] = component["revision"]
+        component_by_id[cid] = component
+        if component.get("readiness") != "ready":
+            errors.append(f"sequence_plan component {cid} is not ready")
+        refs = component.get("readiness_evidence_refs")
+        if not isinstance(refs, list) or not refs or any(not _nonempty(ref) for ref in refs):
+            errors.append(f"sequence_plan component {cid} lacks readiness evidence references")
+        deps = component.get("dependencies")
+        if not isinstance(deps, list) or any(not _nonempty(dep) for dep in deps) or len(deps) != len(set(deps)):
+            errors.append(f"sequence_plan component {cid} has malformed dependencies")
+        contracts = component.get("contract_versions")
+        if not isinstance(contracts, Mapping) or any(not _nonempty(k) or not _nonempty(v) for k, v in contracts.items()):
+            errors.append(f"sequence_plan component {cid} has malformed contract_versions")
 
+    if isinstance(component_revisions, Mapping) and derived != dict(component_revisions):
+        errors.append("sequence_plan component identities/revisions do not exactly match plan.component_revisions")
+
+    waves = sequence_plan.get("waves")
+    wave_index: dict[str, int] = {}
+    if not isinstance(waves, list) or not waves:
+        errors.append("sequence_plan.waves must be a non-empty array")
+    else:
+        for index, wave in enumerate(waves):
+            if not isinstance(wave, list) or not wave:
+                errors.append("sequence_plan waves must contain non-empty component arrays")
+                continue
+            if any(not _nonempty(cid) for cid in wave) or len(wave) != len(set(wave)):
+                errors.append(f"sequence_plan wave {index} contains malformed or duplicate component IDs")
+                continue
+            for cid in wave:
+                if cid in wave_index:
+                    errors.append(f"sequence_plan component {cid} appears in multiple waves")
+                wave_index[cid] = index
+        if set(wave_index) != set(component_by_id):
+            errors.append("sequence_plan waves must contain every component exactly once")
+        for cid, component in component_by_id.items():
+            if component.get("wave") != wave_index.get(cid):
+                errors.append(f"sequence_plan component {cid} wave index does not match waves")
+            deps = component.get("dependencies")
+            if isinstance(deps, list):
+                for dep in deps:
+                    if dep not in component_by_id:
+                        errors.append(f"sequence_plan component {cid} references unknown dependency {dep}")
+                    elif dep in wave_index and cid in wave_index and wave_index[dep] >= wave_index[cid]:
+                        errors.append(f"sequence_plan dependency {dep} is not in an earlier wave than {cid}")
+    return errors
 
 def validate_envelope(record: Mapping[str, Any]) -> list[str]:
     """Validate integration identity before delegating to canonical postflight."""
