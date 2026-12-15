@@ -16,6 +16,7 @@ BASE = {
     "status": "completed",
     "decision": "approve",
 }
+POLICY = {"schema_version": "1.0", "policy_version": "policy-1"}
 EXPECTED = {
     "repository": BASE["repository"],
     "change": BASE["change"],
@@ -59,7 +60,7 @@ class ReviewerEvidenceTests(unittest.TestCase):
                                         "risks": [], "tests": [], "limitations": [],
                                         "follow_ups": []})
         report = review_readiness([self_review], EXPECTED,
-                                  {"required_independent_human_reviews": 1})
+                                  dict(POLICY, required_independent_human_reviews=1))
         self.assertEqual(report["independent_human_review_count"], 0)
         self.assertFalse(report["approval_granted"])
         self.assertFalse(report["merge_permitted"])
@@ -72,15 +73,48 @@ class ReviewerEvidenceTests(unittest.TestCase):
 
     def test_required_contributor_self_review_is_reported(self):
         report = review_readiness([BASE], dict(EXPECTED, contributor_ids=["author"]),
-                                  {"required_independent_human_reviews": 1,
-                                   "required_self_review": True})
+                                  dict(POLICY, required_independent_human_reviews=1,
+                                       required_self_review=True))
         self.assertIn("contributor_self_review", report["missing_obligations"])
 
     def test_invalid_policy_fails_closed(self):
         report = review_readiness([BASE], EXPECTED,
-                                  {"required_independent_human_reviews": "one"})
+                                  dict(POLICY, required_independent_human_reviews="one"))
         self.assertIn("invalid_review_policy", report["missing_obligations"])
         self.assertFalse(report["approval_granted"])
+
+
+    def test_policy_requires_versioned_contract(self):
+        report = review_readiness([BASE], EXPECTED, {"required_self_review": "false"})
+        self.assertIn("invalid_review_policy:version", report["missing_obligations"])
+        self.assertIn("invalid_review_policy:required_self_review", report["missing_obligations"])
+
+    def test_policy_rejects_unknown_fields_and_enabled_waivers(self):
+        report = review_readiness([BASE], EXPECTED,
+                                  dict(POLICY, waiver_policy="enabled", unexpected=True))
+        self.assertIn("invalid_review_policy:unknown_fields", report["missing_obligations"])
+        self.assertIn("invalid_review_policy:waiver_policy", report["missing_obligations"])
+
+    def test_malformed_inputs_fail_closed_without_exception(self):
+        report = review_readiness("not-a-record-list", None, None)
+        self.assertIn("invalid_expected_binding", report["missing_obligations"])
+        self.assertIn("invalid_review_policy", report["missing_obligations"])
+        self.assertIn("invalid_evidence_collection", report["missing_obligations"])
+        self.assertFalse(report["approval_granted"])
+
+    def test_duplicate_scope_is_rejected(self):
+        record = dict(BASE, scope=["src/", "src/"])
+        self.assertIn("invalid:scope", validate_evidence(record))
+
+    def test_invalid_timestamp_and_digest_are_rejected(self):
+        record = dict(BASE, observed_at="not-a-time")
+        self.assertIn("invalid:observed_at", validate_evidence(record))
+        ai = dict(BASE, evidence_class="ai_agent_review",
+                  reviewer={"type": "agent", "id": "agent-1", "provider": "p",
+                            "model": "m", "adapter_version": "1"},
+                  decision="comment", prompt_version="p1",
+                  input_digest="x" * 64, output_digest="e" * 64)
+        self.assertIn("invalid:input_digest", validate_evidence(ai))
 
     def test_report_is_explicitly_non_authorizing(self):
         report = review_readiness([BASE], EXPECTED,
