@@ -97,6 +97,9 @@ def _validate_sequence_plan(sequence_plan: Any, component_revisions: Any) -> lis
             expected = None
         if digest != expected:
             errors.append("sequence_plan plan_digest does not match its canonical content")
+    blockers = sequence_plan.get("blockers")
+    if not isinstance(blockers, list) or blockers:
+        errors.append("sequence_plan must contain an empty blockers array")
     components = sequence_plan.get("components")
     if not isinstance(components, list) or not components:
         errors.append("sequence_plan.components must be a non-empty array")
@@ -111,6 +114,11 @@ def _validate_sequence_plan(sequence_plan: Any, component_revisions: Any) -> lis
             if cid in derived:
                 errors.append(f"sequence_plan contains duplicate component id: {cid}")
             derived[cid] = component["revision"]
+            if component.get("readiness") != "ready":
+                errors.append(f"sequence_plan component {cid} is not ready")
+            refs = component.get("readiness_evidence_refs")
+            if not isinstance(refs, list) or not refs or any(not _nonempty(ref) for ref in refs):
+                errors.append(f"sequence_plan component {cid} lacks readiness evidence references")
         if isinstance(component_revisions, Mapping) and derived != dict(component_revisions):
             errors.append("sequence_plan component identities/revisions do not exactly match plan.component_revisions")
     return errors
