@@ -24,9 +24,7 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: read
-
+permissions: {}
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
 #   mirror-to-osp.sh retries HTTP 403/429 up to 3 times, sleeping until
@@ -42,6 +40,7 @@ concurrency:
 
 jobs:
   mirror:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
