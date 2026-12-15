@@ -52,11 +52,27 @@ set -uo pipefail
 
 DIRECTION="${DIRECTION:-push}"
 REPO_FILTER="${REPO_FILTER:-}"
-DRY_RUN="${DRY_RUN:-false}"
+: "${DRY_RUN:?DRY_RUN must be explicitly set to 'true' or 'false'}"
+case "$DRY_RUN" in
+  true|false) ;;
+  *)
+    printf '[git-platform-sync][error] Invalid DRY_RUN value; expected exactly true or false.\n' >&2
+    exit 2
+    ;;
+esac
 FORCE="${FORCE:-false}"
 BUDGET_MINUTES="${BUDGET_MINUTES:-55}"
 SUBGROUP_FILTER="${SUBGROUP_FILTER:-}"
 EXCLUDED_REPOS="${EXCLUDED_REPOS:-}"
+
+# A dry-run is deliberately a no-provider-interaction mode. In particular,
+# do not initialize adapters, list repositories, query existence, provision
+# repositories, clone remotes, or prepare ref writes. A richer preview can be
+# added later behind a separately reviewed read-only contract.
+if [[ "$DRY_RUN" == "true" ]]; then
+  printf '[git-platform-sync][dry-run] DRY_RUN=true; provider and git operations are skipped.\n' >&2
+  exit 0
+fi
 
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/includes/platform-adapter.sh
