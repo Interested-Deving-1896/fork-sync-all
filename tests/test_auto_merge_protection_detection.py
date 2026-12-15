@@ -1,4 +1,10 @@
-"""Regression tests for fail-closed auto-merge protection detection."""
+"""Regression tests for the retired auto-merge protection helpers.
+
+The production auto-merge entrypoint is intentionally disabled. These tests
+exercise the historical, pure detection/deadline helpers from a test-only
+fixture so their old fail-closed behavior remains documented without
+reintroducing an active merge path.
+"""
 
 from pathlib import Path
 import re
@@ -7,16 +13,17 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "auto-merge-prs.sh"
+FIXTURE = ROOT / "tests" / "fixtures" / "legacy_auto_merge_detection.sh"
 
 
-def run_detector(tmp_path: Path, responses: str, *, base: str = "main") -> str:
-    source = SCRIPT.read_text(encoding="utf-8")
+def run_detector(responses: str, *, base: str = "main") -> str:
+    source = FIXTURE.read_text(encoding="utf-8")
     match = re.search(
-        r"(_detect_mechanism\(\) \{.*?\n\})\n\nMECHANISM=",
+        r"(_detect_mechanism\(\) \{.*?\n\})\n\n_poll_deadline",
         source,
         flags=re.S,
     )
-    assert match, "mechanism detector function should remain extractable"
+    assert match, "legacy mechanism detector fixture should remain extractable"
     harness = f"""
 GH_API="https://api.github.com"
 REPO="owner/repo"
@@ -36,7 +43,7 @@ _detect_mechanism
     return result.stdout.strip()
 
 
-def test_active_default_branch_ruleset_selects_native_even_if_classic_api_forbidden(tmp_path):
+def test_active_default_branch_ruleset_selects_native_even_if_classic_api_forbidden():
     responses = r'''
 gh_get() {
   case "$1" in
@@ -48,10 +55,10 @@ gh_get() {
   esac
 }
 '''
-    assert run_detector(tmp_path, responses) == "native"
+    assert run_detector(responses) == "native"
 
 
-def test_unknown_protection_fails_closed_when_rulesets_are_unavailable(tmp_path):
+def test_unknown_protection_fails_closed_when_rulesets_are_unavailable():
     responses = r'''
 gh_get() {
   case "$1" in
@@ -62,10 +69,10 @@ gh_get() {
   esac
 }
 '''
-    assert run_detector(tmp_path, responses) == "unsafe"
+    assert run_detector(responses) == "unsafe"
 
 
-def test_confirmed_no_required_checks_keeps_poll_mode(tmp_path):
+def test_confirmed_no_required_checks_keeps_poll_mode():
     responses = r'''
 gh_get() {
   case "$1" in
@@ -76,13 +83,13 @@ gh_get() {
   esac
 }
 '''
-    assert run_detector(tmp_path, responses) == "poll"
+    assert run_detector(responses) == "poll"
 
 
 def run_poll_deadline(now: int, per_pr_timeout_min: int, run_deadline: str = "") -> int:
-    source = SCRIPT.read_text(encoding="utf-8")
+    source = FIXTURE.read_text(encoding="utf-8")
     match = re.search(r"(_poll_deadline\(\) \{.*?\n\})", source, flags=re.S)
-    assert match, "poll deadline helper should remain extractable"
+    assert match, "legacy poll deadline fixture should remain extractable"
     harness = f"""
 {match.group(1)}
 _poll_deadline "{now}" "{per_pr_timeout_min}" "{run_deadline}"
@@ -104,10 +111,14 @@ def test_poll_deadline_uses_per_pr_deadline_when_run_budget_is_later():
     assert run_poll_deadline(100, 5, "500") == 400
 
 
-def test_workflow_sets_short_per_pr_timeout_and_total_budget():
+def test_retired_workflow_is_disabled_instead_of_retaining_poll_settings():
     workflow = (ROOT / ".github" / "workflows" / "auto-merge-prs.yml").read_text(encoding="utf-8")
-    assert 'POLL_TIMEOUT_MIN: "5"' in workflow
-    assert 'MAX_RUN_DURATION_MIN: "35"' in workflow
+    assert "workflow_dispatch:" in workflow
+    assert "workflow_run:" not in workflow
+    assert "schedule:" not in workflow
+    assert "pull-requests: read" in workflow
+    assert 'POLL_TIMEOUT_MIN: "5"' not in workflow
+    assert 'MAX_RUN_DURATION_MIN: "35"' not in workflow
 
 
 def test_auto_merge_script_has_valid_bash_syntax() -> None:
@@ -118,3 +129,9 @@ def test_auto_merge_script_has_valid_bash_syntax() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_legacy_fixture_contains_only_pure_helpers():
+    source = FIXTURE.read_text(encoding="utf-8")
+    for forbidden in ("curl ", "gh api", "gh pr merge", "/pulls/"):
+        assert forbidden not in source
