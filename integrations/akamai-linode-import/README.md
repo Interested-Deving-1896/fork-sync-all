@@ -7,6 +7,8 @@ GitHub, Akamai, Linode, or any other provider.
 ## Files
 
 - `manifest.schema.json`: JSON Schema Draft 2020-12 contract.
+- `discover_public_orgs.py`: credential-free, read-only GitHub REST inventory for the two configured public organizations. It follows pagination links and fails closed on HTTP, response, or pagination errors; it never clones or writes to GitHub.
+- `test_discover_public_orgs.py`: mocked pagination and failure-boundary tests for discovery.
 - `manifest.example.json`: intentionally empty starter manifest; it is not an
   import allowlist.
 - `validate_manifest.py`: stdlib-only validator. It prints the SHA-256 digest
@@ -33,6 +35,7 @@ From this directory:
 
 ```sh
 python3 -m unittest -v
+python3 discover_public_orgs.py --output public-org-inventory.json
 python3 validate_manifest.py manifest.json
 ```
 
