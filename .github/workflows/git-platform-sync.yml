@@ -106,11 +106,6 @@ on:
           - infra
           - mirrors
           - ops
-      dry_run:
-        description: "Report without pushing"
-        required: false
-        default: false
-        type: boolean
       force:
         description: "Force-push even if destination has diverged"
         required: false
@@ -193,7 +188,9 @@ jobs:
           DIRECTION: ${{ steps.direction.outputs.direction || inputs.direction || 'push' }}
           REPO_FILTER: ${{ inputs.repo_filter || '' }}
           SUBGROUP_FILTER: ${{ inputs.subgroup_filter || '' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          # This workflow remains permanently dry-run until a separate #1011
+          # authorization and writer-boundary review explicitly changes it.
+          DRY_RUN: 'true'
           FORCE: ${{ inputs.force || 'false' }}
           BUDGET_MINUTES: "60"
         run: bash scripts/git-platform-sync.sh
