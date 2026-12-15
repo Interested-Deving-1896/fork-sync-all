@@ -133,7 +133,7 @@ def test_workflow_pins_schedule_workflow_run_and_manual_paths_to_dry_run() -> No
     assert "  workflow_dispatch:" in workflow
     assert "DRY_RUN: 'true'" in workflow
     assert "inputs.dry_run" not in workflow
-    sync_step = workflow.split("      - name: Sync repos", 1)[1].split("      - name: Write summary", 1)[0]
-    assert "secrets." not in sync_step
-    assert "SOURCE_TOKEN" not in sync_step
-    assert "DEST_TOKEN" not in sync_step
+    assert "secrets." not in workflow
+    assert "quota_snapshot" not in workflow
+    assert "SOURCE_TOKEN" not in workflow
+    assert "DEST_TOKEN" not in workflow
