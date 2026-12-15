@@ -1,0 +1,26 @@
+name: Agnostic HandOff Plan Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_handoff_plan.py'
+      - 'tests/test_agnostic_handoff_plan.py'
+      - '.github/workflows/agnostic-handoff.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_handoff_plan.py'
+      - 'tests/test_agnostic_handoff_plan.py'
+      - '.github/workflows/agnostic-handoff.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run FSA dry-run planner tests
+        run: python3 -m unittest discover -s tests -p 'test_agnostic_handoff_plan.py' -v
