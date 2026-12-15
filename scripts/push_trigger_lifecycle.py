@@ -36,6 +36,34 @@ def _sha(value: Any, field: str) -> str:
     return value.lower()
 
 
+def _ref(value: Any, field: str) -> str:
+    """Validate a fully qualified Git branch or tag ref without invoking Git."""
+    value = _text(value, field)
+    if not (value.startswith("refs/heads/") or value.startswith("refs/tags/")):
+        raise PushTriggerError(f"{field} must be a fully qualified refs/heads/* or refs/tags/* name")
+    name = value.split("/", 2)[2]
+    forbidden = set(" ~^:?*[\\\\")
+    if (
+        not name
+        or name == "@"
+        or ".." in name
+        or "@{" in name
+        or any(ord(char) < 32 or ord(char) == 127 or char in forbidden for char in name)
+        or any(not part or part.startswith(".") or part.endswith(".lock") for part in name.split("/"))
+        or name.endswith(("/", "."))
+    ):
+        raise PushTriggerError(f"{field} is not a valid Git branch or tag ref")
+    return value
+
+
+def _sha_pair(before: Any, after: Any, before_field: str, after_field: str) -> tuple[str, str]:
+    before_value = _sha(before, before_field)
+    after_value = _sha(after, after_field)
+    if len(before_value) != len(after_value):
+        raise PushTriggerError("before and after object IDs must use the same hash length")
+    return before_value, after_value
+
+
 def _timestamp(value: Any, field: str) -> str:
     value = _text(value, field)
     try:
@@ -62,11 +90,8 @@ def normalize_push_event(provider: str, delivery_id: str, payload: Mapping[str, 
         raise PushTriggerError("payload must be an object")
 
     repository = _text(payload.get("repository"), "repository")
-    ref = _text(payload.get("ref"), "ref")
-    if not (ref.startswith("refs/heads/") or ref.startswith("refs/tags/")):
-        raise PushTriggerError("ref must be a fully qualified refs/heads/* or refs/tags/* name")
-    before_sha = _sha(payload.get("before_sha"), "before_sha")
-    after_sha = _sha(payload.get("after_sha"), "after_sha")
+    ref = _ref(payload.get("ref"), "ref")
+    before_sha, after_sha = _sha_pair(payload.get("before_sha"), payload.get("after_sha"), "before_sha", "after_sha")
     actor = payload.get("actor")
     if actor is not None:
         actor = _text(actor, "actor")
@@ -77,6 +102,8 @@ def normalize_push_event(provider: str, delivery_id: str, payload: Mapping[str, 
     provenance_source = _text(provenance.get("source"), "provenance.source")
     provenance_revision = _text(provenance.get("source_revision"), "provenance.source_revision")
     evidence_digest = _sha(provenance.get("evidence_digest"), "provenance.evidence_digest")
+    if len(evidence_digest) != 64:
+        raise PushTriggerError("provenance.evidence_digest must be a SHA-256 digest")
 
     changed_paths = payload.get("changed_paths")
     if changed_paths is not None:
@@ -196,11 +223,8 @@ def build_initiation_plan(request: Mapping[str, Any]) -> dict[str, Any]:
     if operation not in {"git_ref_update", "native_push_delivery", "workflow_dispatch"}:
         raise PushTriggerError("operation must be git_ref_update, native_push_delivery, or workflow_dispatch")
 
-    ref = _text(request.get("ref"), "ref")
-    if not (ref.startswith("refs/heads/") or ref.startswith("refs/tags/")):
-        raise PushTriggerError("ref must be a fully qualified refs/heads/* or refs/tags/* name")
-    before_sha = _sha(request.get("expected_before_sha"), "expected_before_sha")
-    after_sha = _sha(request.get("proposed_after_sha"), "proposed_after_sha")
+    ref = _ref(request.get("ref"), "ref")
+    before_sha, after_sha = _sha_pair(request.get("expected_before_sha"), request.get("proposed_after_sha"), "expected_before_sha", "proposed_after_sha")
     if before_sha == after_sha:
         raise PushTriggerError("expected_before_sha and proposed_after_sha must differ")
     if operation == "workflow_dispatch":
