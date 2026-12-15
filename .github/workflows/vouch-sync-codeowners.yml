@@ -19,11 +19,15 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
 
 jobs:
   sync:
+    if: false
     name: Sync Codeowners → VOUCHED.td
     runs-on: ubuntu-latest
     steps:
