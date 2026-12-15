@@ -1,36 +1,5 @@
-name: Sync Upstream Mirrors (GitLab)
-
-# Syncs all upstream mirror repos in openos-project/upstream-mirrors
-# from their original GitHub sources.
-
-on:
-  schedule:
-    - cron: '0 0 * * *' # Daily 00:00 UTC
-  workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Report which repos would be synced — do not push'
-        type: boolean
-        default: false
-      repo_filter:
-        description: 'Substring filter on repo name (leave blank for all)'
-        type: string
-        default: ''
-      rate_limit_rerun:
-        description: 'Set by rate-limit-rerun — prevents re-trigger loops'
-        type: string
-        default: 'false'
-
-concurrency:
-  group: sync-upstream-mirrors
-  cancel-in-progress: false
-
-permissions:
-  contents: read
-
-jobs:
   sync:
-    if: inputs.rate_limit_rerun != 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
