@@ -112,6 +112,27 @@ class ComputeLifecycleTests(unittest.TestCase):
         self.assertEqual(plan.status, "planned")
         self.assertEqual(plan.resource_id, "cpu-01")
 
+    def test_gpu_and_storage_constraints_are_enforced(self):
+        workload = {"requirements": {"gpu_count": 2, "storage_bytes": 100,
+                                      "accelerators": ["cuda"]}}
+        resources = [
+            {"id": "small", "fresh": True, "available": True,
+             "capabilities": {"gpu_count": 1, "storage_bytes": 500,
+                              "accelerators": ["cuda"]}},
+            {"id": "fit", "fresh": True, "available": True,
+             "capabilities": {"gpu_count": 2, "storage_bytes": 500,
+                              "accelerators": ["cuda", "tensor"]}},
+        ]
+        self.assertEqual(plan_compute(workload, resources).resource_id, "fit")
+
+    def test_cost_and_network_constraints_fail_closed(self):
+        workload = {"requirements": {"max_cost": 2.5, "network_mbps": 100}}
+        resources = [{"id": "expensive", "fresh": True, "available": True,
+                      "capabilities": {"estimated_cost": 3, "network_mbps": 1000}},
+                     {"id": "slow", "fresh": True, "available": True,
+                      "capabilities": {"estimated_cost": 1, "network_mbps": 10}}]
+        self.assertEqual(plan_compute(workload, resources).status, "deferred")
+
     def test_unknown_availability_is_not_available(self):
         plan = plan_compute({"requirements": {}}, [
             {"id": "unknown", "fresh": True, "capabilities": {}}])
