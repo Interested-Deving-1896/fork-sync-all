@@ -5,7 +5,7 @@
 # Called by .github/workflows/pre-flush-prep.yml with a single command argument:
 #
 #   cancel_stale      — cancel queued/in-progress runs older than STALE_MIN
-#   merge_ready_prs   — squash-merge open green non-draft PRs into main
+#   merge_ready_prs   — report disabled PR-merge step (no provider write)
 #   quota_gate        — wait up to QUOTA_WAIT_MIN for quota >= QUOTA_FLOOR;
 #                       sets GITHUB_OUTPUT ready=true|false
 #
@@ -145,79 +145,12 @@ for r in json.load(sys.stdin).get('workflow_runs', []):
 }
 
 # ── merge_ready_prs ──────────────────────────────────────────────────────────
+# Deliberately read-only until a separately scoped FSA #1011 merge
+# authorization is enforced at the provider-write boundary.
 cmd_merge_ready_prs() {
-  info "Checking for open green non-draft PRs to merge into main..."
-
-  local merged=0 skipped=0
-
-  local prs
-  prs=$(gh_get "${GH_API}/repos/${REPO}/pulls?state=open&base=main&per_page=100")
-
-  while IFS=$'\t' read -r pr_num pr_title draft head_sha; do
-    # Skip drafts
-    if [[ "$draft" == "True" ]]; then
-      info "  #${pr_num} skipped — draft"
-      (( skipped++ )) || true
-      continue
-    fi
-
-    # The list-PR endpoint does not reliably populate mergeability. Fetch the
-    # single-PR resource and fail closed while GitHub is still computing it.
-    local merge_details mergeable mergeable_state
-    merge_details=$(gh_get "${GH_API}/repos/${REPO}/pulls/${pr_num}" || echo '{}')
-    read -r mergeable mergeable_state < <(echo "$merge_details" | python3 -c "import sys,json; d=json.load(sys.stdin); print(str(d.get('mergeable')).lower(),d.get('mergeable_state','unknown'))" 2>/dev/null || echo "unknown unknown")
-    if [[ "$mergeable" != "true" || "$mergeable_state" != "clean" ]]; then
-      info "  #${pr_num} skipped — mergeable=${mergeable}, mergeable_state=${mergeable_state}"
-      (( skipped++ )) || true
-      continue
-    fi
-
-    # Check all checks passed
-    local check_result
-    check_result=$(gh_get "${GH_API}/repos/${REPO}/commits/${head_sha}/check-runs" \
-      | python3 -c "
-import sys, json
-runs = json.load(sys.stdin).get('check_runs', [])
-failed = [r['name'] for r in runs if r['status']=='completed' and r.get('conclusion') not in ('success','skipped','neutral','')]
-pending = [r['name'] for r in runs if r['status'] != 'completed']
-if not runs: print('no-checks')
-elif failed: print('failed:' + ','.join(failed))
-elif pending: print('pending:' + ','.join(pending))
-else: print('green')
-" 2>/dev/null || echo "unknown")
-
-    if [[ "$check_result" != "green" ]]; then
-      info "  #${pr_num} skipped — checks: ${check_result}"
-      (( skipped++ )) || true
-      continue
-    fi
-
-    # Merge
-    if [[ "$DRY_RUN" == "true" ]]; then
-      dry "would squash-merge PR #${pr_num}: ${pr_title}"
-    else
-      local result
-      result=$(gh_put \
-        "${GH_API}/repos/${REPO}/pulls/${pr_num}/merge" \
-        '{"merge_method":"squash"}' 2>/dev/null || echo '{"message":"error"}')
-      local msg
-      msg=$(echo "$result" | python3 -c "import sys,json; print(json.load(sys.stdin).get('message','?'))" 2>/dev/null || echo "?")
-      if echo "$msg" | grep -qi "merged\|success"; then
-        info "  #${pr_num} merged — ${pr_title}"
-        (( merged++ )) || true
-      else
-        warn "  #${pr_num} merge failed — ${msg}"
-        (( skipped++ )) || true
-      fi
-    fi
-    sleep 2
-  done < <(echo "$prs" | python3 -c "
-import sys, json
-for pr in json.load(sys.stdin):
-    print(pr['number'], pr['title'][:60], pr['draft'], pr['head']['sha'], sep='\t')
-")
-
-  info "Done — merged=${merged} skipped=${skipped}"
+  info "PR merge step disabled: separate FSA #1011 authorization is required."
+  info "No pull-request merge API request was made."
+  return 0
 }
 
 # ── quota_gate ───────────────────────────────────────────────────────────────
