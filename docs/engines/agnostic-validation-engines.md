@@ -8,7 +8,7 @@ candidate engines with separate responsibilities and outputs.
 | Candidate engine | Responsibility | Input | Output |
 |---|---|---|---|
 | Agnostic Harness Engine | Reusable, provider-neutral harness contracts, fixtures, assertions, and bounded test execution | Versioned harness manifest and disposable fixtures | Per-check results and evidence references |
-| Agnostic Integration-Harness Engine | Compose component harnesses across repository boundaries and verify their pinned interfaces | Integration manifest, immutable component revisions, fixture set | Ordered integration result with exact revision pins |
+| Agnostic Integration-Harness Engine | Compose component harnesses across repository boundaries and verify their pinned interfaces | Integration manifest, immutable component revisions, fixture set and local checkout paths | Ordered integration result with exact revision pins and verified checkout HEADs |
 | Agnostic FSA As Harness Engine | Make FSA itself a revision-pinned harness host/consumer for its own validation contracts | FSA-as-Harness manifest embedding a generic harness | FSA-targeted validation report with verified checkout HEAD and safety declarations |
 | Agnostic Outstanding-Work Engine | Normalize explicitly supplied work items, expose blockers, and report evidence-backed completion | Versioned work-item records and evidence references | Deterministic read-only outstanding-work report |
 
@@ -18,8 +18,14 @@ candidate engines with separate responsibilities and outputs.
    are declarative argument arrays, never shell-evaluated strings. Execution
    must be bounded by timeout, output limits, and an explicit workspace root.
 2. Integration-Harness Engine composes the harness contracts in dependency
-   order. Every external component must be pinned to an immutable revision;
-   mutable branch names are not acceptable evidence of a reproducible run.
+   order. Every external component must be pinned to an immutable revision and
+   identify its local checkout with a relative `checkout` path in the component
+   record. Before any harness is planned or executed, the engine resolves each
+   checkout beneath the supplied root and runs read-only
+   `git -C <checkout> rev-parse --verify HEAD^{commit}`. Every checkout must
+   exist, be a Git worktree, and have a HEAD exactly equal to its declared SHA.
+   Missing, non-Git, symlink, escaping, or mismatched checkouts fail closed.
+   The engine does not fetch, clone, or check out remote components.
 3. FSA As Harness Engine applies the generic harness contract to the canonical
    FSA repository. It requires an immutable `fsa_revision`, requires the
    embedded harness repository to be exactly
@@ -52,10 +58,13 @@ dispatch. Its tests are in `tests/test_agnostic_harness.py`.
 
 `scripts/agnostic_integration_harness.py` composes local harness manifests in
 declared dependency order, verifies each harness component pin against the
-integration manifest, and emits per-harness evidence with exact commit SHAs.
+integration manifest, and verifies every component checkout HEAD against its
+declared immutable SHA. The report includes the verified SHA per harness.
 It does not fetch or check out components; callers must provide already-present
 trusted fixtures. Plan-only is the default; `--execute` is explicit. Its tests
-are in `tests/test_agnostic_integration_harness.py`.
+cover matching and mismatching HEADs, missing/non-Git checkouts, manifest pin
+consistency, and dependency order in
+`tests/test_agnostic_integration_harness.py`.
 
 `scripts/agnostic_fsa_as_harness.py` validates an FSA-specific wrapper
 manifest, pins the target to the canonical FSA repository and exact commit SHA,
