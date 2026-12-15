@@ -123,7 +123,8 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
         uses = str(step.get("uses", ""))
         run = str(step.get("run", ""))
         ref = str((step.get("with") or {}).get("ref", "")) if isinstance(step.get("with"), Mapping) else ""
-        combined = "\n".join((uses, run, ref))
+        env = step.get("env", {}) if isinstance(step.get("env"), Mapping) else {}
+        combined = "\n".join((uses, run, ref, canonical_json(env)))
         if "pull_request.head.sha" in combined or "github.event.pull_request.head.ref" in combined:
             findings.append(Finding("PR-TRUST-001", "high", subject,
                                     "Step references untrusted pull-request head content; verify checkout and privilege ordering.",
