@@ -34,6 +34,13 @@ the canonical FSA #1011 authorization gate.
 - `.github/workflows/sync-fsa-forks.yml`: fork PR creation/auto-merge path;
   token-bearing steps and provider permissions removed.
 
+- `.github/workflows/ota-opt-in.yml`: manual opt-in workflow previously
+  pushed configuration and opened an upstream issue.
+- `.github/workflows/pin-manager.yml`: scheduled/manual version, profile,
+  and issue pin updates.
+- `.github/workflows/ota-release.yml`: tag/manual release publication, OTA
+  delivery, PR creation, and CHANGELOG push.
+
 ## Disabled writer scripts
 
 The following standalone writer entrypoints terminate immediately with a
