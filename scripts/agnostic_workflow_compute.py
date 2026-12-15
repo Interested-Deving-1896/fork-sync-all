@@ -105,7 +105,9 @@ def _write_permission_scopes(permissions: Any) -> list[str]:
 
 
 def _is_immutable_revision(revision: str) -> bool:
-    return bool(re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", revision))
+    return isinstance(revision, str) and bool(
+        re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", revision)
+    )
 
 
 def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
