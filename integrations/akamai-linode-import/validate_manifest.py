@@ -146,7 +146,7 @@ def validate(data: object) -> list[str]:
             fail(errors, f"{prefix} is archived and requires explicit separate policy review")
         if item.get("source_visibility") != "public":
             fail(errors, f"{prefix} is not confirmed public")
-        if item.get("license_spdx") in {"NOASSERTION", "NONE", "UNLICENSED"}:
+        if isinstance(item.get("license_spdx"), str) and item.get("license_spdx") in {"NOASSERTION", "NONE", "UNLICENSED"}:
             fail(errors, f"{prefix} does not have an import-cleared license")
         if item.get("collision_check") != "clear":
             fail(errors, f"{prefix} destination collision check is not clear")
