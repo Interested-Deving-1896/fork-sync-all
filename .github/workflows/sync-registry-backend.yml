@@ -1,7 +1,111 @@
+name: Sync Registry Backend
+
+# Agnostic registry-driven upstream sync backend.
+#
+# This is the consumer-facing variant of sync-registry-sources.yml. It has
+# no hardcoded defaults and no schedule — all configuration comes from
+# repository variables (vars.AF_REGISTRY_*) or workflow_dispatch inputs.
+#
+# ── How it differs from sync-registry-sources.yml ────────────────────────────
+#
+#   sync-registry-sources.yml  — fork-sync-all's own orchestrator. Has a daily
+#     schedule, hardcoded penguins-eggs defaults, and runs centrally across all
+#     upstream-sync consumers. Not propagated to consumers.
+#
+#   sync-registry-backend.yml  — this file. No schedule, no defaults. Propagated
+#     to all upstream-sync profile consumers via the template system. Each
+#     consumer self-configures via vars.AF_REGISTRY_* repository variables.
+#     Runs only on workflow_dispatch or when triggered by fork-sync-all.
+#
+# ── Consumer setup ────────────────────────────────────────────────────────────
+#
+# Set these repository variables on each consumer repo
+# (Settings → Secrets and variables → Actions → Variables):
+#
+#   AF_REGISTRY_REPO    — owner/repo containing the registry file
+#                         e.g. Interested-Deving-1896/penguins-eggs
+#   AF_REGISTRY_BRANCH  — branch in AF_REGISTRY_REPO
+#                         e.g. all-features
+#   AF_REGISTRY_PATH    — path to the registry JSON within that branch
+#                         e.g. config/all-features-registry.json
+#
+# If none are set, the workflow exits with a clear error rather than silently
+# syncing the wrong registry.
+#
+# ── Registry file schema ──────────────────────────────────────────────────────
+#
+# See scripts/sync-registry-sources.sh for full schema documentation.
+# Minimum viable registry:
+#
+#   {
+#     "upstream_core": {
+#       "repo": "owner/upstream-repo",
+#       "branch": "main"
+#     },
+#     "projects": [
+#       { "name": "my-fork", "upstream": "owner/upstream", "branch": "main" }
+#     ]
+#   }
+
+on:
+  workflow_dispatch:
+    inputs:
+      registry_repo:
+        description: "Registry repo (owner/repo). Overrides vars.AF_REGISTRY_REPO"
+        required: false
+        default: ""
+        type: string
+      registry_branch:
+        description: "Registry branch. Overrides vars.AF_REGISTRY_BRANCH"
+        required: false
+        default: ""
+        type: string
+      registry_path:
+        description: "Registry JSON path. Overrides vars.AF_REGISTRY_PATH"
+        required: false
+        default: ""
+        type: string
+      repo_filter:
+        description: "Sync only projects whose name contains this string"
+        required: false
+        default: ""
+        type: string
+      skip_core:
+        description: "Skip syncing the upstream_core entry"
+        required: false
+        default: false
+        type: boolean
+      skip_projects:
+        description: "Skip syncing the projects list"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "Report without making changes"
+        required: false
+        default: false
+        type: boolean
+      rate_limit_rerun:
+        description: "Set by rate-limit-rerun — prevents re-trigger loops"
+        required: false
+        default: "false"
+        type: string
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+concurrency:
+  group: sync-registry-backend
+  cancel-in-progress: false
+
+jobs:
   sync:
     if: false
     name: Sync registry (backend)
-    if: inputs.rate_limit_rerun != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
