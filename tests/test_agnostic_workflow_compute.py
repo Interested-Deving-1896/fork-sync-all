@@ -142,6 +142,14 @@ class ComputeLifecycleTests(unittest.TestCase):
                       "capabilities": {"estimated_cost": 1, "network_mbps": 10}}]
         self.assertEqual(plan_compute(workload, resources).status, "deferred")
 
+    def test_missing_or_malformed_requirements_are_deferred(self):
+        for workload in ({}, {"requirements": None}, {"requirements": []}):
+            plan = plan_compute(workload, [
+                {"id": "available", "fresh": True, "available": True, "capabilities": {}}
+            ])
+            self.assertEqual(plan.status, "deferred")
+            self.assertEqual(plan.resource_id, "")
+
     def test_unknown_availability_is_not_available(self):
         plan = plan_compute({"requirements": {}}, [
             {"id": "unknown", "fresh": True, "capabilities": {}}])
