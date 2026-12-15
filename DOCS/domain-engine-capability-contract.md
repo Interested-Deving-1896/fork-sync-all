@@ -56,3 +56,11 @@ The proposed canonical manifest path in this PR is `config/domain-engine-manifes
 The provisional Appwrite candidate adds one pending engine and two pending read-only capabilities. Its implementation is proposed separately in draft PR #1370; the registry candidate does not claim that code is present on this branch or on `main`. The shared Validate Config binding is validation-only, and the operational Appwrite lifecycle binding is explicitly missing. Appwrite Reviews remains outside the registry because #1391 has not established a documented external request/result interface or stable machine-readable result contract.
 
 The `pending` lifecycle is reserved for candidates awaiting implementation, binding, and evidence review; the one `partial` capability record describes only the evidenced partial contract. The canonical path becomes authoritative only when this contract is accepted into `main`; the full inventory and ownership audit remain pending under #1168.
+
+## Workflow-binding qualification (draft contract extension)
+
+A workflow binding is a many-to-many relationship between an engine and a real workflow entrypoint. Optional metadata on non-operational candidates may describe a repository, workflow file, invocation type, role, functional group, Full Pipeline membership, and supported management actions. Existing partial and missing bindings remain valid without those fields.
+
+An engine may be marked operational only when at least one operational binding identifies its namespace/project, workflow file, actual invocation type and invocation, role, non-empty management action set, and independent postcondition verification. The management list declares supported controls; it does not grant permission to perform them. In particular, `execute`, `cancel`, and `retry` remain subject to their owning policy and #1011 authorization. `full_pipeline` is explicit membership and is never inferred from workflow group membership or dispatchability.
+
+This extension is a proposal on a draft branch stacked on PR #1250. It does not make the manifest canonical, promote any candidate, dispatch workflows, or grant execution authority.
