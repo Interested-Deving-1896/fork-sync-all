@@ -136,6 +136,58 @@
                   },
                   "verification": {
                     "type": "string"
+                  },
+                  "repository": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\s]+/[^\\s]+$"
+                  },
+                  "invocation_type": {
+                    "enum": [
+                      "workflow_dispatch",
+                      "workflow_call",
+                      "push",
+                      "pull_request",
+                      "pull_request_target",
+                      "schedule",
+                      "manual",
+                      "other"
+                    ]
+                  },
+                  "role": {
+                    "enum": [
+                      "operator",
+                      "validation_only",
+                      "evidence_only",
+                      "orchestration",
+                      "maintenance"
+                    ]
+                  },
+                  "management": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "discover",
+                        "inspect",
+                        "validate",
+                        "dry_run",
+                        "execute",
+                        "monitor",
+                        "cancel",
+                        "retry",
+                        "resume",
+                        "verify",
+                        "report"
+                      ]
+                    }
+                  },
+                  "workflow_group": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "full_pipeline": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": true
@@ -220,7 +272,11 @@
                         "status",
                         "workflow_file",
                         "invocation",
-                        "verification"
+                        "verification",
+                        "repository",
+                        "invocation_type",
+                        "role",
+                        "management"
                       ],
                       "properties": {
                         "status": {
@@ -240,6 +296,52 @@
                           "type": "string",
                           "minLength": 1,
                           "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+                        },
+                        "repository": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^[^\\s]+/[^\\s]+$"
+                        },
+                        "invocation_type": {
+                          "enum": [
+                            "workflow_dispatch",
+                            "workflow_call",
+                            "push",
+                            "pull_request",
+                            "pull_request_target",
+                            "schedule",
+                            "manual",
+                            "other"
+                          ]
+                        },
+                        "role": {
+                          "enum": [
+                            "operator",
+                            "validation_only",
+                            "evidence_only",
+                            "orchestration",
+                            "maintenance"
+                          ]
+                        },
+                        "management": {
+                          "type": "array",
+                          "minItems": 1,
+                          "uniqueItems": true,
+                          "items": {
+                            "enum": [
+                              "discover",
+                              "inspect",
+                              "validate",
+                              "dry_run",
+                              "execute",
+                              "monitor",
+                              "cancel",
+                              "retry",
+                              "resume",
+                              "verify",
+                              "report"
+                            ]
+                          }
                         }
                       }
                     }

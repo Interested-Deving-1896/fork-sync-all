@@ -91,15 +91,41 @@ def validate_manifest(data: Any) -> list[str]:
                 state = b.get("status")
                 if "status" not in b or not _in(state, BINDING_STATES):
                     errors.append(f"{bp}.status is invalid")
-                for field in ("workflow_file", "invocation", "verification"):
-                    if field in b and not isinstance(b[field], str):
-                        errors.append(f"{bp}.{field} must be a string")
+                for field in ("workflow_file", "invocation", "verification", "workflow_group"):
+                    if field in b and (not isinstance(b[field], str) or not b[field].strip()):
+                        errors.append(f"{bp}.{field} must be a non-empty string")
+                if "repository" in b and (
+                    not isinstance(b["repository"], str)
+                    or not re.fullmatch(r"[^\s]+/[^\s]+", b["repository"])
+                ):
+                    errors.append(f"{bp}.repository must be a namespace/project path")
+                invocation_types = {"workflow_dispatch", "workflow_call", "push", "pull_request",
+                                    "pull_request_target", "schedule", "manual", "other"}
+                roles = {"operator", "validation_only", "evidence_only", "orchestration", "maintenance"}
+                management_actions = {"discover", "inspect", "validate", "dry_run", "execute",
+                                      "monitor", "cancel", "retry", "resume", "verify", "report"}
+                if "invocation_type" in b and (not isinstance(b["invocation_type"], str) or b["invocation_type"] not in invocation_types):
+                    errors.append(f"{bp}.invocation_type is invalid")
+                if "role" in b and (not isinstance(b["role"], str) or b["role"] not in roles):
+                    errors.append(f"{bp}.role is invalid")
+                if "full_pipeline" in b and not isinstance(b["full_pipeline"], bool):
+                    errors.append(f"{bp}.full_pipeline must be a boolean")
+                if "management" in b:
+                    actions = b["management"]
+                    if (not isinstance(actions, list) or not actions
+                            or any(not isinstance(action, str) or action not in management_actions for action in actions)):
+                        errors.append(f"{bp}.management must be a non-empty list of supported actions")
+                    elif len(actions) != len(set(actions)):
+                        errors.append(f"{bp}.management contains duplicate actions")
                 if state == "operational":
                     found_operational = True
                     if entry.get("lifecycle") == "operational":
-                        for field in ("workflow_file", "invocation", "verification"):
+                        for field in ("repository", "workflow_file", "invocation_type", "role",
+                                      "invocation", "verification"):
                             if not isinstance(b.get(field), str) or not b.get(field, "").strip():
                                 errors.append(f"{bp}: operational binding requires {field}")
+                        if not isinstance(b.get("management"), list) or not b.get("management"):
+                            errors.append(f"{bp}: operational binding requires management actions")
             if entry.get("lifecycle") == "operational":
                 if not isinstance(impl, dict) or not isinstance(impl.get("entrypoint"), str) or not impl.get("entrypoint", "").strip():
                     errors.append(f"{p}: operational engine requires implementation.entrypoint")
