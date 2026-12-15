@@ -4,16 +4,14 @@ name: Git Platform Sync
 # sync-from-gitlab.yml with a single configurable workflow that works
 # against any combination of GitHub, GitLab, Gitea, Forgejo, or Codeberg.
 #
-# ── Default behaviour (no dispatch inputs) ───────────────────────────────────
-#   push: Interested-Deving-1896 (GitHub) → openos-project (GitLab)
-#   This matches the behaviour of the deprecated sync-to-gitlab.yml.
+# ── Current safety mode ─────────────────────────────────────────────────────
+# Every event route is intentionally pinned to DRY_RUN=true. The script exits
+# before adapter initialization, credentials, provider queries, cloning, or
+# ref writes. Direction/target inputs are retained for compatibility only;
+# they do not initiate a sync while this containment remains in place.
 #
-# ── To replace sync-from-gitlab.yml ──────────────────────────────────────────
-#   Dispatch with direction=pull (or direction=both for bidirectional).
-#
-# ── To sync to a different platform ──────────────────────────────────────────
-#   Set dest_platform=gitea, dest_org=myorg, dest_host=https://gitea.myco.com
-#   and add DEST_TOKEN to repo secrets.
+# Restoring live synchronization requires a separate #1011 authorization,
+# independent writer-boundary review, and a reviewed workflow change.
 #
 # ── Deprecation notice ───────────────────────────────────────────────────────
 #   sync-to-gitlab.yml   — superseded by this workflow (direction=push)
@@ -124,12 +122,9 @@ concurrency:
 permissions:
   contents: read
 
-# ── Rate limits ───────────────────────────────────────────────────────────────
-# GitHub REST API (SOURCE_TOKEN/DEST_TOKEN): 5 000 req/hr.
-# GitLab REST API: 2 000 req/min per token.
-# Gitea/Forgejo: varies by instance (typically 5 000 req/hr).
-# git push: retried up to 3× with linear backoff (15s, 30s, 45s).
-# No REST calls are made per-repo during the sync itself — only git operations.
+# ── Containment ───────────────────────────────────────────────────────────────
+# This workflow performs no provider API requests or Git ref writes while the
+# DRY_RUN=true policy below is in effect.
 
 jobs:
   sync:
