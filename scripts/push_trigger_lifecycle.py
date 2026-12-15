@@ -170,7 +170,9 @@ def classify_push_batch(events: Iterable[Mapping[str, Any]]) -> list[dict[str, A
     for event in events:
         if not isinstance(event, Mapping):
             raise PushTriggerError("each normalized event must be an object")
-        event_id = _text(event.get("event_id"), "event.event_id")
+        event_id = _sha(event.get("event_id"), "event.event_id")
+        if len(event_id) != 64:
+            raise PushTriggerError("event.event_id must be a SHA-256 digest")
         item = dict(event)
         if event_id in seen:
             item["deduplication"] = "duplicate_in_batch"
@@ -192,7 +194,7 @@ def as_trigger_event(event: Mapping[str, Any]) -> dict[str, Any]:
     """Project supplied push evidence into #1550's existing evaluator input shape."""
     if not isinstance(event, Mapping) or event.get("event_type") != "push":
         raise PushTriggerError("event must be a normalized push event")
-    ref = _text(event.get("ref"), "event.ref")
+    ref = _ref(event.get("ref"), "event.ref")
     result: dict[str, Any] = {
         "provider": _text(event.get("provider"), "event.provider"),
         "repository": _text(event.get("repository"), "event.repository"),
@@ -234,6 +236,8 @@ def build_initiation_plan(request: Mapping[str, Any]) -> dict[str, Any]:
     inputs_digest = request.get("inputs_digest")
     if inputs_digest is not None:
         inputs_digest = _sha(inputs_digest, "inputs_digest")
+        if len(inputs_digest) != 64:
+            raise PushTriggerError("inputs_digest must be a SHA-256 digest")
     reason = _text(request.get("reason"), "reason")
 
     plan_core = {
