@@ -1,47 +1,5 @@
-name: Vouch Manage
-
-# Manages contributor vouch status via issue/PR comments.
-#
-# Commands (maintainers with write+ access only):
-#   vouch @username    — add to VOUCHED.td, opens PR
-#   unvouch @username  — remove from VOUCHED.td, opens PR
-#   denounce @username [reason] — add denouncement, opens PR
-#
-# After a vouch PR merges, vouch-check-pr re-runs automatically on any
-# open PRs from the newly vouched contributor.
-
-on:
-  issue_comment:
-    types: [created]
-  workflow_dispatch:
-    inputs:
-      command:
-        description: 'Command to run (vouch/unvouch/denounce)'
-        required: true
-        type: choice
-        options: [vouch, unvouch, denounce]
-      username:
-        description: 'GitHub username to act on'
-        required: true
-      reason:
-        description: 'Reason (required for denounce)'
-        required: false
-      dry_run:
-        description: 'Report only, do not open PR'
-        type: boolean
-        default: false
-
-concurrency:
-  group: vouch-manage-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-
-jobs:
   manage:
+    if: false
     name: Manage Vouch
     runs-on: ubuntu-latest
     # Only run on comments containing vouch commands
