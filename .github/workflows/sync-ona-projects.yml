@@ -40,10 +40,15 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
 
 jobs:
   sync:
+    if: false
     name: Sync Ona Projects
     runs-on: ubuntu-latest
 
