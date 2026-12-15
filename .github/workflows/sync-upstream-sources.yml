@@ -1,3 +1,51 @@
+name: Sync Upstream Sources
+
+# Reads the ## Origins section of every OSP-bound Interested-Deving-1896 repo
+# and syncs each referenced external fork to its upstream HEAD.
+#
+# GitHub forks are synced via merge-upstream (fast-forward) or force-reset.
+# KDE (invent.kde.org) and GitLab origins are verified for presence only —
+# they are kept current by the existing KDE and GitLab mirror pipelines.
+#
+# Run patch-origins-sections.sh once (manually or via workflow_dispatch) to
+# add Origins sections to repos that are missing them before this workflow
+# will pick them up.
+
+on:
+  schedule:
+    # Daily at 01:30 UTC — after sync-forks (06:00) would be redundant for
+    # forks already covered there; this catches origins not in that set.
+    # Offset from sync-pieroproietti-forks (:05) and sync-forks (06:00).
+    - cron: '37 1 * * *' # staggered off :30 boundary
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Report without syncing'
+        type: boolean
+        default: false
+      rate_limit_rerun:
+        description: "Set by rate-limit-rerun workflow — prevents re-trigger loops"
+        required: false
+        default: "false"
+        type: string
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+# ── Rate limits ───────────────────────────────────────────────────────────────
+# GitHub REST API (SYNC_TOKEN): 5 000 req/hr.
+#   gh_api() retries HTTP 403/429 with X-RateLimit-Reset sleep (up to 3×).
+# merge-upstream: one POST per fork per run — well within limits for ~50 forks.
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
   sync:
     if: false
     runs-on: ubuntu-latest
@@ -29,7 +77,6 @@
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Only runs on manual dispatch — this is a one-shot operation.
-    if: github.event_name == 'workflow_dispatch'
 
     steps:
       - name: Checkout
