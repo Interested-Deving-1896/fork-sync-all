@@ -10,7 +10,7 @@ Tracking issue: #1550. The requested **Agnostic Push-Trigger**, **Agnostic Push-
 
 ## Event evidence and trigger evaluation
 
-The event envelope preserves provider-native delivery identity and exact before/after object IDs. SHA-1 and SHA-256 object IDs are accepted, but each before/after pair must use the same object-ID length. Provenance evidence digests are required to be SHA-256. Branch and tag refs are checked for common invalid Git ref syntax as well as their fully qualified namespace, and branches and tags remain distinct. A zero object ID denotes a ref creation/deletion boundary. Changed paths are optional: absent path evidence remains unavailable and must not be interpreted as an empty path set.
+The event envelope preserves provider-native delivery identity and exact before/after object IDs. SHA-1 and SHA-256 object IDs are accepted, but each before/after pair must use the same object-ID length. Event identities, provenance evidence digests, and supplied initiation input digests are required to be SHA-256. Branch and tag refs are checked for common invalid Git ref syntax as well as their fully qualified namespace, and branches and tags remain distinct. A zero object ID denotes a ref creation/deletion boundary. Changed paths are optional: absent path evidence remains unavailable and must not be interpreted as an empty path set.
 
 `as_trigger_event` projects a normalized push event into the existing #1550 evaluator's input shape. It does not choose a workflow or infer a dispatch target.
 
@@ -27,7 +27,7 @@ The event envelope preserves provider-native delivery identity and exact before/
 
 Offline/read-only only. No webhook listener, event emitter, Git ref push, workflow dispatch, provider API call, credential/secret access, schedule/permission/settings change, merge, registry activation, workflow binding, Full Pipeline activation, or mirror propagation. Every result explicitly records non-authorization and non-execution. An initiation plan is not an authorization request or execution permit.
 
-Duplicate detection covers only the supplied batch; it does not establish durable replay protection. Arrival order and timestamps do not prove causal ordering. Missing provenance, malformed revisions, unknown providers, invalid refs, and incomplete path evidence remain explicit or fail closed.
+The envelope schema requires the normalized actor and changed-path fields (the actor may be null; changed paths may be null only when unavailable) and checks consistency between ref kind/ref namespace and path-evidence state. Duplicate detection covers only the supplied batch; it does not establish durable replay protection. Arrival order and timestamps do not prove causal ordering. Missing provenance, malformed revisions, unknown providers, invalid refs, and incomplete path evidence remain explicit or fail closed.
 
 ## Validation
 
