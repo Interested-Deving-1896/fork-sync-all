@@ -1,3 +1,51 @@
+name: Mirror Releases
+
+# Mirrors GitHub Releases (and their assets) from Interested-Deving-1896 to
+# OSP and OOC mirror orgs. Runs hourly to catch new releases; can be triggered
+# manually to mirror a specific repo or tag.
+
+on:
+  schedule:
+    - cron: "3 */12 * * *" # Every 12h at :03 — reduced from 6h; releases are infrequent
+  workflow_dispatch:
+    inputs:
+      repo_filter:
+        description: "Repo name to mirror (leave blank for all)"
+        required: false
+        default: ""
+      release_tag:
+        description: "Specific release tag to mirror (leave blank for all)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run — print actions without creating releases"
+        type: boolean
+        required: false
+        default: false
+      force:
+        description: "Force re-mirror even if tag already exists at destination"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+# ── Rate limits ──────────────────────────────────────────────────────────────
+# GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
+#   mirror-releases.sh retries HTTP 403/429 up to 3 times with
+#   X-RateLimit-Reset sleep. Asset downloads/uploads are not counted against
+#   the REST API quota but are subject to bandwidth limits.
+
+concurrency:
+  group: mirror-releases
+  cancel-in-progress: false
+
+jobs:
   mirror:
     if: false
     runs-on: ubuntu-latest
