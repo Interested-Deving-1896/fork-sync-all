@@ -1,3 +1,111 @@
+name: Flush Lifecycle Manager
+
+# Coordinates the pre-flush-prep → full-chain-flush pipeline with quota
+# reservation and pause/resume at quota reset. Full Chain Flush owns its final
+# post-flush verification stage.
+#
+# Problem this solves:
+#   The three-stage flush pipeline can take 2-4 hours. If quota runs out
+#   mid-flush, the current stage fails and the pipeline is abandoned.
+#   queue-manager and quota-reserve don't know the flush is running and may
+#   cancel its queued stages.
+#
+# What this workflow does:
+#   1. RESERVE quota — checks that enough quota exists before starting.
+#      Sets FLUSH_ACTIVE=true as a repo variable so queue-manager and
+#      quota-reserve treat flush stages as protected (tier 1 equivalent).
+#   2. CLEAR queue — cancels all non-CRITICAL queued runs via flush-sentinel.sh
+#      to maximise runner availability.
+#   3. DISPATCH stages — dispatches pre-flush-prep, waits, then full-chain-flush
+#      (including its post-flush verification). Between stages, checks quota.
+#   4. PAUSE/RESUME — if quota drops below RESUME_QUOTA between stages, sleeps
+#      until the reset window (up to 65 min), then re-checks before continuing.
+#   5. RELEASE — clears FLUSH_ACTIVE on completion or failure.
+#
+# The coordinator deliberately does not start a runner sentinel. It already
+# occupies one runner while waiting for dispatched workflows, and an additional
+# sleeping job starves those children in a constrained runner pool.
+#
+# Triggers: weekly schedule or manual dispatch. A standalone Pre-Flush Prep run
+# can explicitly dispatch this workflow with skip_pre_flush=true.
+#
+# Inputs:
+#   aggressive_clear — also cancel tier 2 (HIGH) queued runs before flush
+#   dry_run          — dispatch stages in dry-run mode (no actual work)
+#   skip_pre_flush   — skip pre-flush-prep (use if already run recently)
+#   skip_post_flush  — skip post-flush-prep (use for partial flushes)
+
+on:
+  # ── Automatic: weekly full flush (Sunday 06:00 UTC, after eco-audit at 05:00)
+  schedule:
+    - cron: '0 6 * * 0'
+
+  # ── Manual: retained for on-demand use with full input control
+  workflow_dispatch:
+    inputs:
+      aggressive_clear:
+        description: "Cancel tier 2 (HIGH) queued runs before flush"
+        required: false
+        default: "false"
+        type: string
+      dry_run:
+        description: "Legacy alias for execution_mode=plan"
+        required: false
+        default: "false"
+        type: boolean
+      execution_mode:
+        description: "live executes mutations; rehearsal traverses the real DAG safely; plan is a cheap no-dispatch plan"
+        required: false
+        default: live
+        type: choice
+        options:
+          - live
+          - rehearsal
+          - plan
+      skip_pre_flush:
+        description: "Skip pre-flush-prep (already run recently)"
+        required: false
+        default: "false"
+        type: boolean
+      skip_post_flush:
+        description: "Skip post-flush-prep"
+        required: false
+        default: "false"
+        type: boolean
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+concurrency:
+  # Shared by every workflow that acquires FLUSH_ACTIVE. GitHub repository
+  # variables have no compare-and-swap operation, so lease writers must be
+  # serialized at the workflow scheduler.
+  group: protected-pipeline-lease
+  cancel-in-progress: false # never cancel a running flush lifecycle
+
+env:
+  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+  REPO: ${{ github.repository }}
+  # Flush children are critical and may use the emergency runner reservation.
+  DISPATCH_PRIORITY: "1"
+  DISPATCH_CAPACITY_WAIT: "1800"
+  # Minimum quota required to START the flush. The full pipeline costs ~800-1200
+  # REST calls. We require 1500 headroom so there is buffer for retries.
+  START_QUOTA: "1500"
+  # Minimum quota required to CONTINUE between stages. Must exceed full-chain-flush's
+  # own MIN_QUOTA=2000 pre-flight, plus buffer for runner queue delay (other workflows
+  # can drain quota between the checkpoint passing and the runner getting a slot).
+  RESUME_QUOTA: "2500"
+  # How long to sleep between quota re-checks when paused (seconds).
+  PAUSE_POLL_SECONDS: "120"
+  # Maximum time to wait for quota reset before giving up (seconds = 65 min).
+  MAX_PAUSE_SECONDS: "3900"
+
+jobs:
   # ── Job 1: Lifecycle coordinator ─────────────────────────────────────────────
   lifecycle:
     if: false
@@ -228,7 +336,6 @@
     if: false
     name: Run Full Chain Flush
     needs: lifecycle
-    if: needs.lifecycle.outputs.skip != 'true' && needs.lifecycle.outputs.execution_mode != 'plan'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -265,7 +372,6 @@
     if: false
     name: Release Flush Lease
     needs: [lifecycle, flush]
-    if: always() && needs.lifecycle.outputs.skip != 'true' && needs.lifecycle.outputs.execution_mode == 'live'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
