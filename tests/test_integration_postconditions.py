@@ -250,3 +250,17 @@ def test_blocked_or_authorized_sequence_plan_is_not_accepted_as_readiness_input(
     data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
     data["sequence_plan"]["status"] = "blocked"
     assert any("ready_to_validate" in item for item in ip.validate_envelope(data))
+
+
+def test_sequence_plan_with_blockers_is_rejected_even_if_status_claims_ready():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    data["sequence_plan"]["blockers"] = ["component: blocked"]
+    assert any("empty blockers array" in item for item in ip.validate_envelope(data))
+
+
+def test_sequence_plan_requires_ready_components_and_evidence_refs():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    data["sequence_plan"]["components"][0]["readiness"] = "unknown"
+    assert any("is not ready" in item for item in ip.validate_envelope(data))
