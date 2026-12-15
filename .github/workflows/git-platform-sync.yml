@@ -162,17 +162,7 @@ jobs:
           fi
           echo "direction=${dir:-push}" >> "$GITHUB_OUTPUT"
 
-      - name: Quota pre-flight (GitHub source/dest only)
-        id: quota
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          MIN_QUOTA: "500"
-        run: |
-          source scripts/includes/quota-snapshot.sh
-          quota_snapshot
-
       - name: Sync repos between platforms
-        if: steps.quota.outputs.skip == 'false'
         env:
           # Source
           SOURCE_PLATFORM: ${{ inputs.source_platform || 'github' }}
