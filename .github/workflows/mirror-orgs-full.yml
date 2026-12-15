@@ -42,9 +42,7 @@ on:
         default: "false"
         type: string
 
-permissions:
-  contents: read
-
+permissions: {}
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
 #   Batched GraphQL exact lookups for source/destination metadata, plus one REST
@@ -59,7 +57,7 @@ concurrency:
 
 jobs:
   mirror:
-    if: inputs.rate_limit_rerun != 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
