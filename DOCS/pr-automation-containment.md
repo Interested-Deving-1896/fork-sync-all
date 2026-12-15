@@ -41,6 +41,18 @@ the canonical FSA #1011 authorization gate.
 - `.github/workflows/ota-release.yml`: tag/manual release publication, OTA
   delivery, PR creation, and CHANGELOG push.
 
+The branch also quarantines additional source and consumer writers by
+setting every job to `if: false` and removing workflow-level token permissions:
+
+- `sync-uaa-vendor.yml`: scheduled/manual/push-triggered UAA vendor sync into
+  the canonical repository.
+- `sync-template.yml`: template propagation, repository creation, and
+  injection into managed consumers.
+- `ota-self-update.yml`: scheduled/manual OTA source application and PR
+  creation.
+- `ota-reconcile.yml`: scheduled/manual consumer reconciliation and OTA
+  stamps/PRs.
+
 The same branch also quarantines the following high-impact scheduled/manual
 writer workflows by setting every job to `if: false` and removing effective
 workflow/job token permissions (`permissions: {}`):
