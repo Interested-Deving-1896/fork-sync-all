@@ -1,0 +1,100 @@
+import unittest
+
+from scripts.agnostic_workflow_compute import (
+    assess_recompute, digest, plan_compute, review_pr_event_paths, review_workflow,
+)
+
+
+class WorkflowReviewTests(unittest.TestCase):
+    def test_write_all_and_privileged_trigger_are_flagged(self):
+        result = review_workflow(
+            {"name": "unsafe", "on": {"pull_request_target": {}},
+             "permissions": "write-all", "jobs": {"review": {"steps": []}}},
+            source_revision="a" * 40,
+        )
+        self.assertEqual(result.verdict, "unsafe")
+        self.assertIn("PR-EVENT-001", {item.rule_id for item in result.findings})
+        self.assertIn("WF-PERM-001", {item.rule_id for item in result.findings})
+
+    def test_shell_interpolation_is_flagged(self):
+        result = review_workflow(
+            {"name": "inject", "on": ["pull_request"], "jobs": {
+                "test": {"steps": [{"run": "echo ${{ github.event.issue.title }}"}]}}},
+            source_revision="b" * 40,
+        )
+        self.assertIn("PR-INJECT-001", {item.rule_id for item in result.findings})
+
+    def test_secret_values_are_never_needed(self):
+        result = review_workflow(
+            {"name": "secret-ref", "on": ["push"], "jobs": {
+                "job": {"steps": [{"run": "tool", "env": {"TOKEN": "${{ secrets.TOKEN }}"}}]}}},
+            source_revision="c" * 40,
+        )
+        self.assertIn("WF-SECRET-REF-001", {item.rule_id for item in result.findings})
+
+    def test_incomplete_graph_never_returns_clean_verdict(self):
+        result = review_workflow({"name": "partial", "on": ["push"]},
+                                 source_revision="d" * 40, graph_complete=False)
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+
+    def test_review_is_deterministic(self):
+        workflow = {"name": "ok", "on": ["push"], "permissions": {"contents": "read"},
+                    "jobs": {"x": {"steps": [{"uses": "actions/checkout@v4"}]}}}
+        self.assertEqual(review_workflow(workflow, source_revision="e").subject_digest,
+                         review_workflow(workflow, source_revision="e").subject_digest)
+
+    def test_pr_review_uses_shared_workflow_evaluator(self):
+        result = review_pr_event_paths(
+            [{"name": "target", "on": ["pull_request_target"], "jobs": {"x": {"steps": []}}}],
+            source_revision="f", graph_complete=True)
+        self.assertEqual(result.verdict, "unsafe")
+
+
+class ComputeLifecycleTests(unittest.TestCase):
+    def test_plan_uses_only_fresh_explicitly_available_compatible_resource(self):
+        workload = {"requirements": {"architecture": "x86_64", "memory_bytes": 8}}
+        resources = [
+            {"id": "stale", "fresh": False, "available": True,
+             "capabilities": {"architecture": "x86_64", "memory_bytes": 64}},
+            {"id": "arm", "fresh": True, "available": True,
+             "capabilities": {"architecture": "aarch64", "memory_bytes": 64}},
+            {"id": "cpu-01", "fresh": True, "available": True,
+             "capabilities": {"architecture": "x86_64", "memory_bytes": 64}},
+        ]
+        plan = plan_compute(workload, resources)
+        self.assertEqual(plan.status, "planned")
+        self.assertEqual(plan.resource_id, "cpu-01")
+
+    def test_unknown_availability_is_not_available(self):
+        plan = plan_compute({"requirements": {}}, [
+            {"id": "unknown", "fresh": True, "capabilities": {}}])
+        self.assertEqual(plan.status, "deferred")
+        self.assertEqual(plan.resource_id, "")
+
+    def test_resource_selection_is_deterministic(self):
+        workload = {"requirements": {}}
+        resources = [{"id": "z", "fresh": True, "available": True, "capabilities": {}},
+                     {"id": "a", "fresh": True, "available": True, "capabilities": {}}]
+        self.assertEqual(plan_compute(workload, resources).resource_id, "a")
+
+    def test_recompute_requires_matching_digest_and_verified_prior_result(self):
+        inputs = {"source": "abc", "toolchain": "v1"}
+        current_digest = digest(inputs)
+        good = assess_recompute({"input_digest": current_digest, "verified": True}, inputs)
+        self.assertFalse(good.stale)
+        self.assertIsNone(good.recompute_plan_digest)
+        changed = assess_recompute({"input_digest": current_digest, "verified": True},
+                                   {"source": "abc", "toolchain": "v2"})
+        self.assertTrue(changed.stale)
+        self.assertIsNotNone(changed.recompute_plan_digest)
+
+    def test_unverified_result_is_stale_even_when_inputs_match(self):
+        inputs = {"source": "abc"}
+        result = assess_recompute({"input_digest": digest(inputs), "verified": False}, inputs)
+        self.assertTrue(result.stale)
+        self.assertIn("prior result is not independently verified", result.reasons)
+
+
+if __name__ == "__main__":
+    unittest.main()
