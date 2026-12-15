@@ -50,9 +50,7 @@ on:
 
 run-name: "rotate ${{ inputs.secret_name }}"
 
-permissions:
-  contents: read
-
+permissions: {}
 # ── Security note ─────────────────────────────────────────────────────────────
 # token_value is a workflow input, not a pre-existing Actions secret. Keep the
 # masking step first and never expose this input through command arguments.
@@ -63,8 +61,8 @@ concurrency:
 
 jobs:
   rotate:
-    permissions:
-      contents: write # commit and push tracked expiry-date updates
+    if: false
+    permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -123,11 +121,10 @@ jobs:
         run: bash scripts/write-summary.sh
 
   cleanup:
+    if: false
     name: Post-Rotation Cleanup
     needs: rotate
-    permissions:
-      actions: write
-      contents: read
+    permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
