@@ -22,6 +22,11 @@ and [#1573](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1573)
 - It does not read secrets, credentials, provider state, or host state.
 - Unknown or stale resource capability evidence is never treated as available.
 - Incomplete workflow graph coverage produces `unknown`, never a clean verdict.
+- Workflow and job permission overrides are both inspected; inherited repository-default permissions, unresolved reusable workflows, dispatch paths and environment protection remain unknown rather than being assumed safe.
+- Secret references are located across nested workflow/job/step/action-input configuration without resolving or exposing secret values.
+- Source revisions must be immutable 40- or 64-character hexadecimal Git object IDs; branch names and mutable refs are rejected as evidence identities.
+- Compute placement checks architecture, runtime, provider, region, placement, CPU/GPU/NPU/TPU counts, memory, storage, network, accelerator sets and declared cost ceilings using only supplied capability snapshots.
+- A deferred compute plan uses empty resource/capability identifiers; a planned result requires a valid SHA-256 capability digest. Unknown or absent capability evidence cannot be represented as a successful plan.
 - A review verdict or compute plan is not authorization and cannot execute work.
 - SHA-256 over canonical JSON is used for content identities.
 - Resource choice is deterministic (lexicographically smallest compatible resource ID).
