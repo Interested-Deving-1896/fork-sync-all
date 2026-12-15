@@ -1,0 +1,27 @@
+name: PR Event Containment Offline Tests
+
+on:
+  push:
+    branches:
+      - codex/pr-event-intake-containment-narrow
+    paths:
+      - ".github/workflows/pr-automation.yml"
+      - ".github/workflows/vouch-check-pr.yml"
+      - ".github/workflows/labeler.yml"
+      - "scripts/pr-automation.sh"
+      - "scripts/vouch-check-pr.sh"
+      - "tests/test_pr_event_intake_containment.py"
+      - ".github/workflows/pr-event-intake-containment-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout authorized feature branch
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Run focused offline regression tests
+        run: python3 -m unittest discover -s tests -p 'test_pr_event_intake_containment.py' -v
