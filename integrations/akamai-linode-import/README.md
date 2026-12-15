@@ -1,8 +1,10 @@
 # Akamai / Linode import qualification (offline-only)
 
-This directory defines an evidence-only import manifest and a local validator. It
-does not clone, fetch, execute, register, publish, mirror, provision, or contact
-GitHub, Akamai, Linode, or any other provider.
+This directory defines an evidence-only import manifest, a local validator, and
+a credential-free public GitHub discovery command. Discovery performs only
+unauthenticated HTTPS GET requests to GitHub's public organization-repository
+API. Nothing here clones, executes, registers, publishes, mirrors, provisions,
+or writes to GitHub, Akamai, Linode, or any other provider.
 
 ## Files
 
@@ -40,7 +42,8 @@ python3 validate_manifest.py manifest.json
 ```
 
 The empty example is expected to fail validation until independently gathered
-evidence is added. No live network access is used by either command.
+evidence is added. The unit tests use mocked HTTP responses and make no network
+requests; the discovery command intentionally uses the live public GitHub API.
 
 ## Authorization boundary
 
