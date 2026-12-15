@@ -195,3 +195,58 @@ def test_not_applicable_without_complete_rule_is_unverifiable():
         "status": "not_applicable", "rule_id": "rule:optional-binding",
     }
     assert ip.evaluate(data, now=NOW)["outcome"] == "unverifiable"
+
+
+def sequence_plan_for(revisions):
+    unsigned = {
+        "schema_version": "1.0",
+        "policy_revision": "policy:fixture-v1",
+        "status": "ready_to_validate",
+        "waves": [sorted(revisions)],
+        "components": [
+            {"id": cid, "revision": revision, "dependencies": [], "contract_versions": {},
+             "readiness": "ready", "readiness_evidence_refs": [f"evidence:{cid}"], "wave": 0}
+            for cid, revision in sorted(revisions.items())
+        ],
+        "blockers": [],
+        "lifecycle_gates": {
+            "source_integration": "not_started", "runtime_deployment": "not_started",
+            "workflow_activation": "not_started", "writer_activation": "not_started",
+            "downstream_propagation": "not_started"
+        },
+        "execution": "not_performed",
+        "authorization": "not_requested",
+    }
+    unsigned["plan_digest"] = hashlib.sha256(
+        json.dumps(unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                   allow_nan=False).encode("utf-8")
+    ).hexdigest()
+    return unsigned
+
+
+def test_composes_exact_revision_bound_1049_sequence_plan():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    assert ip.validate_envelope(data) == []
+    assert ip.evaluate(data, now=NOW)["outcome"] == "verified"
+
+
+def test_sequence_plan_revision_mismatch_is_rejected():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    data["sequence_plan"]["components"][0]["revision"] = "f" * 40
+    assert any("do not exactly match" in item for item in ip.validate_envelope(data))
+
+
+def test_sequence_plan_digest_tampering_is_rejected():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    data["sequence_plan"]["waves"] = []
+    assert any("plan_digest does not match" in item for item in ip.validate_envelope(data))
+
+
+def test_blocked_or_authorized_sequence_plan_is_not_accepted_as_readiness_input():
+    data = record()
+    data["sequence_plan"] = sequence_plan_for(data["plan"]["component_revisions"])
+    data["sequence_plan"]["status"] = "blocked"
+    assert any("ready_to_validate" in item for item in ip.validate_envelope(data))
