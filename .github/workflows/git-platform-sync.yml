@@ -7,7 +7,7 @@ name: Git Platform Sync
 # ── Current safety mode ─────────────────────────────────────────────────────
 # Every event route is intentionally pinned to DRY_RUN=true. The script exits
 # before adapter initialization, credentials, provider queries, cloning, or
-# ref writes. Direction/target inputs are retained for compatibility only;
+# ref writes. Direction/target/force inputs are retained for compatibility only;
 # they do not initiate a sync while this containment remains in place.
 #
 # Restoring live synchronization requires a separate #1011 authorization,
