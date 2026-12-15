@@ -33,6 +33,7 @@ Credentials are represented only by references/identity. Never place token value
 - Unknown classifications, missing controls, stale/future evidence, unsupported capabilities, malformed timestamps, or incomplete evidence block the plan.
 - The planner never authorizes itself. A proposal, severity, or assessment is not an #1011 decision.
 - Authorization input must be one-time and bind the exact plan digest, subject identity, operation, controls, credential class, operation ID, expiry, and verified preconditions. This module only validates the supplied evidence; it does not mint an authorization or prove the authority's authenticity.
+- Before authorization evidence is considered, the handoff validator recomputes the canonical plan digest from the provider snapshot, policy, exact subject identity, evidence digests, controls, and blockers. A syntactically valid but altered plan is rejected; malformed blocker collections are rejected before digest computation.
 - Even a structurally valid authorization input does not execute anything. The result explicitly says `not_implemented_no_provider_writer`.
 - A quarantine is successful only after independent read-back proves every required control. Partial success remains partial.
 - Expiry, review deadlines, and release conditions never trigger automatic release. Release is a separate high-impact operation requiring its own exact #1011 authorization and independent verification.
