@@ -31,7 +31,7 @@
 #
 #   DIRECTION         — push | pull | both (default: push)
 #   REPO_FILTER       — only sync repos whose name contains this substring
-#   DRY_RUN           — "true" = report without pushing (default: false)
+#   DRY_RUN           — required; exactly "true" (no provider access) or "false" (live-capable)
 #   FORCE             — "true" = force-push even if dest has diverged (default: false)
 #   CREATE_MISSING    — "true" = create dest repo if absent (default: true for push,
 #                       false for pull — pull never creates source repos)
@@ -43,16 +43,7 @@
 
 set -uo pipefail
 
-: "${SOURCE_PLATFORM:?SOURCE_PLATFORM is required}"
-: "${SOURCE_ORG:?SOURCE_ORG is required}"
-: "${SOURCE_TOKEN:?SOURCE_TOKEN is required}"
-: "${DEST_PLATFORM:?DEST_PLATFORM is required}"
-: "${DEST_ORG:?DEST_ORG is required}"
-: "${DEST_TOKEN:?DEST_TOKEN is required}"
-
-DIRECTION="${DIRECTION:-push}"
-REPO_FILTER="${REPO_FILTER:-}"
-: "${DRY_RUN:?DRY_RUN must be explicitly set to 'true' or 'false'}"
+ : "${DRY_RUN:?DRY_RUN must be explicitly set to 'true' or 'false'}"
 case "$DRY_RUN" in
   true|false) ;;
   *)
@@ -60,10 +51,6 @@ case "$DRY_RUN" in
     exit 2
     ;;
 esac
-FORCE="${FORCE:-false}"
-BUDGET_MINUTES="${BUDGET_MINUTES:-55}"
-SUBGROUP_FILTER="${SUBGROUP_FILTER:-}"
-EXCLUDED_REPOS="${EXCLUDED_REPOS:-}"
 
 # A dry-run is deliberately a no-provider-interaction mode. In particular,
 # do not initialize adapters, list repositories, query existence, provision
@@ -73,6 +60,20 @@ if [[ "$DRY_RUN" == "true" ]]; then
   printf '[git-platform-sync][dry-run] DRY_RUN=true; provider and git operations are skipped.\n' >&2
   exit 0
 fi
+
+: "${SOURCE_PLATFORM:?SOURCE_PLATFORM is required}"
+: "${SOURCE_ORG:?SOURCE_ORG is required}"
+: "${SOURCE_TOKEN:?SOURCE_TOKEN is required}"
+: "${DEST_PLATFORM:?DEST_PLATFORM is required}"
+: "${DEST_ORG:?DEST_ORG is required}"
+: "${DEST_TOKEN:?DEST_TOKEN is required}"
+
+DIRECTION="${DIRECTION:-push}"
+REPO_FILTER="${REPO_FILTER:-}"
+FORCE="${FORCE:-false}"
+BUDGET_MINUTES="${BUDGET_MINUTES:-55}"
+SUBGROUP_FILTER="${SUBGROUP_FILTER:-}"
+EXCLUDED_REPOS="${EXCLUDED_REPOS:-}"
 
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/includes/platform-adapter.sh
