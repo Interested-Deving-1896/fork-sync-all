@@ -200,6 +200,19 @@ def test_additional_scheduled_and_dispatch_writers_are_quarantined():
             assert "uses" not in job["steps"][0], path
 
 
+def test_additional_source_template_and_ota_writers_are_quarantined():
+    for path in (
+        ".github/workflows/sync-uaa-vendor.yml",
+        ".github/workflows/sync-template.yml",
+        ".github/workflows/ota-self-update.yml",
+        ".github/workflows/ota-reconcile.yml",
+    ):
+        workflow = load_workflow(path)
+        assert workflow["jobs"], path
+        assert all(job.get("if") is False for job in workflow["jobs"].values()), path
+        assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
+
+
 def test_mirror_token_rotation_deploy_and_full_flush_writers_are_quarantined():
     for path in (
         ".github/workflows/mirror-orgs-full.yml",
