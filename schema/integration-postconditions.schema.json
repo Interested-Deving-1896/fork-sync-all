@@ -10,8 +10,7 @@
     "plan",
     "preflight",
     "required_postconditions",
-    "observations",
-    "sequence_plan"
+    "observations"
   ],
   "properties": {
     "schema_version": {
