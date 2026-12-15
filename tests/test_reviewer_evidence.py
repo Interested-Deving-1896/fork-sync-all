@@ -67,7 +67,7 @@ class ReviewerEvidenceTests(unittest.TestCase):
 
     def test_declared_contributor_is_not_independent(self):
         report = review_readiness([BASE], dict(EXPECTED, contributor_ids=["reviewer-1"]),
-                                  {"required_independent_human_reviews": 1})
+                                  dict(POLICY, required_independent_human_reviews=1))
         self.assertEqual(report["independent_human_review_count"], 0)
         self.assertIn("independent_human_review", report["missing_obligations"])
 
@@ -116,9 +116,17 @@ class ReviewerEvidenceTests(unittest.TestCase):
                   input_digest="x" * 64, output_digest="e" * 64)
         self.assertIn("invalid:input_digest", validate_evidence(ai))
 
+
+    def test_unhashable_malformed_fields_fail_closed(self):
+        for field, value in (("evidence_class", []), ("status", []), ("decision", [])):
+            record = dict(BASE, **{field: value})
+            self.assertTrue(validate_evidence(record))
+        finding = dict(BASE, findings=[{"severity": [], "confidence": 0.5, "summary": "x"}])
+        self.assertIn("invalid:finding.severity", validate_evidence(finding))
+
     def test_report_is_explicitly_non_authorizing(self):
         report = review_readiness([BASE], EXPECTED,
-                                  {"required_independent_human_reviews": 1})
+                                  dict(POLICY, required_independent_human_reviews=1))
         self.assertEqual(report["mode"], "report_only")
         self.assertEqual(report["authorization"], "not_evaluated")
         self.assertFalse(report["approval_granted"])
