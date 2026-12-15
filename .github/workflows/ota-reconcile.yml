@@ -40,10 +40,13 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: none
+  pull-requests: none
+  issues: none
 
 jobs:
   reconcile:
+    if: false
     name: OTA Reconcile
     runs-on: ubuntu-latest
     timeout-minutes: 60
