@@ -1,19 +1,151 @@
+name: Vouch Onboard
+
+# Registers new entries into the FSA vouch/trust registry.
+#
+# Modes:
+#   admin  — Tier 1 maintainer adds any entry (Tier 1/2/3) via workflow_dispatch
+#   self   — Tier 3 self-service via workflow_dispatch or issue form
+#   auto   — Scheduled scan of Tier 2 org members for new contributors
+#   seed   — Sync registry seed data → VOUCHED.td (initial setup / repair)
+#
+# After registration, VOUCHED.td is regenerated and committed.
+# vouch-sync-codeowners.yml then picks up the change and updates CODEOWNERS.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Onboarding mode"
+        required: true
+        type: choice
+        options:
+          - admin
+          - self
+          - auto
+          - seed
+        default: self
+
+      # ── Admin mode fields ──────────────────────────────────────────────────
+      handle:
+        description: "[admin] Canonical handle for the new entry"
+        required: false
+        type: string
+
+      tier:
+        description: "[admin] Trust tier (1=Creator, 2=Org, 3=Contributor)"
+        required: false
+        type: choice
+        options:
+          - "3"
+          - "2"
+          - "1"
+        default: "3"
+
+      entry_type:
+        description: "[admin] Entry type"
+        required: false
+        type: choice
+        options:
+          - individual
+          - org
+          - project
+        default: individual
+
+      role:
+        description: "[admin] Human-readable role description"
+        required: false
+        type: string
+        default: "Contributor"
+
+      # ── Shared platform fields (admin + self) ──────────────────────────────
+      github_handle:
+        description: "GitHub username or org slug"
+        required: false
+        type: string
+
+      gitlab_handles:
+        description: "GitLab handle(s), comma-separated"
+        required: false
+        type: string
+
+      codeberg_handle:
+        description: "Codeberg handle"
+        required: false
+        type: string
+
+      profile_url:
+        description: "Canonical profile URL"
+        required: false
+        type: string
+
+      # ── Verification toggles ───────────────────────────────────────────────
+      verify_bio_marker:
+        description: "Check for bio marker (vouch:fsa:HANDLE in bio)"
+        required: false
+        type: boolean
+        default: true
+
+      verify_repo_marker:
+        description: "Check for repo marker (.vouch-fsa file)"
+        required: false
+        type: boolean
+        default: true
+
+      verify_cross_link:
+        description: "Check for cross-platform profile links"
+        required: false
+        type: boolean
+        default: true
+
+      verify_org_member:
+        description: "Check for Tier 2 org membership"
+        required: false
+        type: boolean
+        default: true
+
+      skip_verify:
+        description: "[admin] Skip all verification (admin trust)"
+        required: false
+        type: boolean
+        default: false
+
+      dry_run:
+        description: "Dry run — report without writing"
+        required: false
+        type: boolean
+        default: false
+
+  issues:
+    types: [opened, reopened]
+
+  schedule:
+    # Auto-scan Tier 2 org members daily at 03:00 UTC
+    - cron: '25 2 * * *' # Daily at 02:25 UTC — moved from 03:00 to spread the 03:xx cluster
+
+concurrency:
+  group: vouch-onboard
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+  GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}
+  REPO: ${{ github.repository }}
+  REGISTRY_FILE: config/vouch-registry.yml
+
+permissions:
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
+
+jobs:
   onboard:
     if: false
     name: Vouch Onboard
     runs-on: ubuntu-latest
     # For issue triggers: only run if the issue has the 'vouch' label or title starts with 'vouch:'
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'issues' &&
-       (contains(github.event.issue.labels.*.name, 'vouch') ||
-        startsWith(github.event.issue.title, 'vouch:')))
     timeout-minutes: 15
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: read
 
     steps:
       - name: Checkout
