@@ -91,13 +91,11 @@ concurrency:
   group: protected-pipeline-lease
   cancel-in-progress: false
 
-permissions:
-  contents: read
-  actions: write
-
+permissions: {}
 jobs:
   # ── Job 0: Sentinel — holds a runner slot for the full pipeline duration ──
   sentinel:
+    if: false
     name: Runner Sentinel
     runs-on: ubuntu-latest
     needs: []
@@ -120,6 +118,7 @@ jobs:
 
   # ── Job 1: Source org (Interested-Deving-1896) ──────────────────────────
   deploy-source:
+    if: false
     name: Deploy — Interested-Deving-1896
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -175,6 +174,7 @@ jobs:
 
   # ── Job 1b: Quota checkpoint before OSP + OOC ────────────────────────────
   quota-checkpoint-1:
+    if: false
     name: Quota Checkpoint (pre-OSP/OOC)
     runs-on: ubuntu-latest
     needs: deploy-source
@@ -197,6 +197,7 @@ jobs:
 
   # ── Job 2: OSP mirror (runs after quota checkpoint) ─────────────────────
   deploy-osp:
+    if: false
     name: Deploy — OSP
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -244,6 +245,7 @@ jobs:
 
   # ── Job 3: OOC mirror (parallel with OSP, after quota checkpoint) ────────
   deploy-ooc:
+    if: false
     name: Deploy — OOC
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -291,6 +293,7 @@ jobs:
 
   # ── Job 3b: Quota checkpoint before GitLab ───────────────────────────────
   quota-checkpoint-2:
+    if: false
     name: Quota Checkpoint (pre-GitLab)
     runs-on: ubuntu-latest
     needs: [deploy-osp, deploy-ooc]
@@ -313,6 +316,7 @@ jobs:
 
   # ── Job 4: GitLab (runs after quota checkpoint 2) ────────────────────────
   deploy-gitlab:
+    if: false
     name: Deploy — GitLab
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -368,7 +372,7 @@ jobs:
       - deploy-ooc
       - quota-checkpoint-2
       - deploy-gitlab
-    if: always()
+    if: false
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
