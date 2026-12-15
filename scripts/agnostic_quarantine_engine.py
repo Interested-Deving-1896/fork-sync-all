@@ -140,6 +140,24 @@ def assess_quarantining(plan: dict[str, Any], authorization: dict[str, Any] | No
     plan_id = plan.get("plan_id")
     if not isinstance(plan_id, str) or len(plan_id) != 64 or any(c not in "0123456789abcdef" for c in plan_id):
         raise ContractError("plan_id must be a canonical lowercase SHA-256 digest")
+    # Recompute the plan digest from every field used by the planner. A syntactically
+    # valid digest is not proof that the supplied plan has not been altered.
+    provider, policy = plan.get("provider"), plan.get("policy")
+    if not isinstance(provider, dict) or not isinstance(policy, dict):
+        raise ContractError("plan provider and policy must be objects")
+    provider_id = provider.get("id")
+    capability_snapshot_id = provider.get("capability_snapshot_id")
+    policy_id, policy_version = policy.get("policy_id"), policy.get("version")
+    evidence_digests = plan.get("evidence_digests")
+    if (not isinstance(provider_id, str) or not provider_id
+            or not isinstance(capability_snapshot_id, str) or not capability_snapshot_id
+            or not isinstance(policy_id, str) or not policy_id
+            or not isinstance(policy_version, str) or not policy_version
+            or not isinstance(evidence_digests, list)
+            or any(not isinstance(item, str) or len(item) != 64
+                   or any(char not in "0123456789abcdef" for char in item)
+                   for item in evidence_digests)):
+        raise ContractError("plan provider, policy, or evidence digest fields are malformed")
     identity = plan.get("subject_identity")
     identity_keys = ("kind", "provider", "host", "namespace", "resource_id", "revision")
     if not isinstance(identity, dict) or any(not isinstance(identity.get(key), str) or not identity[key].strip() for key in identity_keys):
@@ -147,6 +165,13 @@ def assess_quarantining(plan: dict[str, Any], authorization: dict[str, Any] | No
     controls = plan.get("controls")
     if not isinstance(controls, list) or not controls or any(not isinstance(item, str) or not item for item in controls):
         raise ContractError("plan controls must be a non-empty array of non-empty strings")
+    material = {"quarantine_id": plan.get("quarantine_id"), "subject_identity": identity,
+                "provider": provider_id, "capability_snapshot_id": capability_snapshot_id,
+                "policy": {"policy_id": policy_id, "version": policy_version},
+                "evidence_digests": evidence_digests, "controls": sorted(set(controls)),
+                "blockers": sorted(set(raw_blockers))}
+    if _canonical_digest(material) != plan_id:
+        raise ContractError("plan content does not match its canonical plan_id")
     raw_blockers = plan.get("blockers", [])
     if not isinstance(raw_blockers, list) or any(not isinstance(item, str) or not item for item in raw_blockers):
         raise ContractError("plan blockers must be an array of non-empty strings")
