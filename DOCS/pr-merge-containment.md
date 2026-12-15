@@ -1,17 +1,22 @@
-# Automatic pull-request merge containment
+# Pull-request event and automatic-merge containment
 
 ## Scope
 
-This change disables automatic and batch pull-request merging at the direct
-writer entrypoints in the canonical FSA repository. Opening reviewable PRs and
-pushing their contribution branches remain separate capabilities; neither
-implies approval, auto-merge enablement, merge-queue admission, or PR merge
-execution.
+This change removes the unsafe privileged PR-automation path and disables
+automatic/batch pull-request merging at the identified direct writer
+entrypoints in the canonical FSA repository. PR event intake records only
+untrusted event metadata with read-only permissions; it does not execute
+PR-controlled code, authenticate provider state, or authorize later writes.
+
+Opening reviewable PRs and pushing their contribution branches remain
+separate capabilities. Neither implies approval, auto-merge enablement,
+merge-queue admission, or PR merge execution.
 
 ## Contained entrypoints
 
 | Entry point | Containment |
 |---|---|
+| `.github/workflows/pr-automation.yml` / `scripts/pr-automation.sh` | The pull-request workflow is read-only metadata intake with no checkout, script execution, or secrets. The legacy privileged script is a credential-free no-op. |
 | `.github/workflows/auto-merge-prs.yml` / `scripts/auto-merge-prs.sh` | Manual-only, read-only placeholder; the script exits without credentials or provider calls. |
 | `.github/workflows/merge-ready-prs.yml` / `scripts/merge-ready-prs.sh` | Manual-only, read-only placeholder; the script exits without credentials or provider calls. |
 | `.github/workflows/pre-flush-prep.yml` / `scripts/pre-flush-prep.sh` | The merge-ready step is a no-op; the workflow grants only `pull-requests: read`. Other prep capabilities are unchanged and separately gated. |
@@ -19,7 +24,12 @@ execution.
 | `scripts/sync-fsa-forks.sh` | Legacy `auto_merge: true` configuration is reported but cannot trigger a PR merge. |
 | `scripts/mirror-orgs.sh` | README fallback PRs remain open for review; the script does not claim default-branch alignment after an unmerged fallback. |
 
-## Explicitly outside this change
+## Trust boundary and separate capabilities
+
+The PR event payload is untrusted metadata, not authenticated current provider
+state and not an authorization decision. Any future writer must independently
+re-fetch authoritative provider state and obtain an operation-bound FSA #1011
+decision immediately before its write.
 
 The GitHub `POST /merge-upstream` operation updates a fork branch and is not a
 PR merge. It remains a distinct provider branch mutation. Branch pushes, PR
@@ -33,8 +43,8 @@ any protected live workflow.
 
 ## Validation
 
-The structural regression tests parse the workflow YAML, check trigger and
+The structural regression tests parse workflow YAML, check trigger and
 permission structure, inspect the pre-flush merge step, verify removal of
-known direct PR merge/auto-merge calls, execute the disabled compatibility
-scripts without credentials, and run Bash syntax checks. Skipped CI jobs are
-not passes. Exact-head CI and independent review remain required.
+known direct PR merge/auto-merge calls, execute disabled compatibility scripts
+without credentials, and run Bash syntax checks. Skipped CI jobs are not
+passes. Exact-head CI and independent review remain required.

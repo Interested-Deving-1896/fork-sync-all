@@ -1,4 +1,4 @@
-"""Structural regression tests for disabled automatic PR merge writers."""
+"""Structural regression tests for disabled PR automation and merge writers."""
 
 from pathlib import Path
 import os
@@ -16,6 +16,32 @@ def read(path: str) -> str:
 def workflow(path: str) -> dict:
     # BaseLoader preserves GitHub's "on" key as a string across YAML versions.
     return yaml.load(read(path), Loader=yaml.BaseLoader)
+
+
+def test_pr_event_intake_is_read_only_and_does_not_execute_pr_code():
+    data = workflow(".github/workflows/pr-automation.yml")
+    assert set(data["on"]) == {"pull_request"}
+    assert set(data["permissions"].values()) == {"read"}
+    assert set(data["jobs"]) == {"intake"}
+    for job in data["jobs"].values():
+        for step in job["steps"]:
+            assert "uses" not in step
+            assert "SYNC_TOKEN" not in str(step)
+            assert "GH_TOKEN" not in str(step)
+            assert "secrets." not in str(step)
+            assert "scripts/" not in step.get("run", "")
+    intake = data["jobs"]["intake"]["steps"][0]
+    assert "untrusted" in intake["name"].lower()
+    assert "PR_HEAD_SHA" in intake["env"]
+    assert "PR_BASE_SHA" in intake["env"]
+
+
+def test_legacy_pr_automation_script_is_disabled_and_credential_free():
+    script = read("scripts/pr-automation.sh")
+    assert "disabled" in script.lower()
+    assert "no API requests" in script
+    for forbidden in ("curl ", "gh api", "SYNC_TOKEN", "GH_TOKEN", "enablePullRequestAutoMerge"):
+        assert forbidden not in script
 
 
 def test_disabled_workflows_are_manual_read_only_and_have_no_writer_steps():
@@ -79,7 +105,11 @@ def test_all_other_direct_pr_merge_writers_are_removed():
 
 
 def test_disabled_compatibility_scripts_run_without_credentials():
-    for path in ("scripts/auto-merge-prs.sh", "scripts/merge-ready-prs.sh"):
+    for path in (
+        "scripts/pr-automation.sh",
+        "scripts/auto-merge-prs.sh",
+        "scripts/merge-ready-prs.sh",
+    ):
         result = subprocess.run(
             ["bash", str(ROOT / path)],
             capture_output=True,
@@ -88,12 +118,13 @@ def test_disabled_compatibility_scripts_run_without_credentials():
             env={},
         )
         assert result.returncode == 0, (path, result.stderr)
-        assert "disabled" in result.stderr.lower()
+        assert "disabled" in result.stdout.lower() + result.stderr.lower()
         assert "curl" not in result.stderr.lower()
 
 
 def test_changed_shell_scripts_have_valid_syntax():
     for path in (
+        "scripts/pr-automation.sh",
         "scripts/auto-merge-prs.sh",
         "scripts/merge-ready-prs.sh",
         "scripts/pre-flush-prep.sh",
