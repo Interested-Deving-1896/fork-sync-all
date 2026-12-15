@@ -288,15 +288,41 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
         if requested and (not isinstance(supported, list) or requested not in supported):
             continue
         compatible = True
-        for key in ("architecture", "runtime"):
+        for key in ("architecture", "runtime", "provider", "region", "placement"):
             required = requirements.get(key)
             actual = capabilities.get(key)
-            if required and actual != required:
+            if required is not None and actual != required:
                 compatible = False
-        memory = requirements.get("memory_bytes", 0)
-        capacity = capabilities.get("memory_bytes")
-        if memory and (not isinstance(capacity, int) or capacity < memory):
-            compatible = False
+
+        numeric_constraints = (
+            "cpu_cores", "gpu_count", "npu_count", "tpu_count",
+            "memory_bytes", "storage_bytes", "network_mbps",
+        )
+        for key in numeric_constraints:
+            required = requirements.get(key, 0)
+            capacity = capabilities.get(key)
+            if required:
+                if (isinstance(required, bool) or not isinstance(required, (int, float))
+                        or required < 0 or isinstance(capacity, bool)
+                        or not isinstance(capacity, (int, float)) or capacity < required):
+                    compatible = False
+
+        max_cost = requirements.get("max_cost")
+        estimated_cost = capabilities.get("estimated_cost")
+        if max_cost is not None:
+            if (isinstance(max_cost, bool) or not isinstance(max_cost, (int, float))
+                    or max_cost < 0 or isinstance(estimated_cost, bool)
+                    or not isinstance(estimated_cost, (int, float))
+                    or estimated_cost > max_cost):
+                compatible = False
+
+        required_accelerators = requirements.get("accelerators", [])
+        supported_accelerators = capabilities.get("accelerators", [])
+        if required_accelerators:
+            if (not isinstance(required_accelerators, list)
+                    or not isinstance(supported_accelerators, list)
+                    or not set(required_accelerators).issubset(set(supported_accelerators))):
+                compatible = False
         if compatible:
             candidates.append((resource_id, digest(capabilities)))
     if candidates:
