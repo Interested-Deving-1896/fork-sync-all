@@ -1,0 +1,36 @@
+name: Push-trigger offline regression tests
+
+on:
+  push:
+    branches:
+      - feat/workflow-trigger-offline
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-trigger-offline-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-regression:
+    name: Offline regression (no provider access)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact feature-branch revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test-only dependency
+        run: python -m pip install --disable-pip-version-check pytest==8.3.5
+      - name: Compile implementation
+        run: python -m py_compile scripts/workflow_trigger.py scripts/push_trigger_lifecycle.py
+      - name: Parse JSON schemas
+        run: python -c "import json, pathlib; [json.loads(p.read_text()) for p in map(pathlib.Path, ['schemas/workflow-trigger-snapshot.schema.json', 'schemas/push-event-envelope.schema.json', 'schemas/push-initiation-plan.schema.json'])]"
+      - name: Run offline regression tests
+        run: python -m pytest -q tests/test_workflow_trigger.py tests/test_push_trigger_lifecycle.py
