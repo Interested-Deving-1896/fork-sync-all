@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/push-initiation-plan.schema.json",
+  "title": "FSA Push Initiation Plan",
+  "description": "Immutable dry-run intent; never an authorization or execution request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "repository", "operation", "ref", "expected_before_sha", "proposed_after_sha", "workflow_id", "inputs_digest", "reason", "plan_digest", "mode", "authorization_state", "execution_authorized", "ref_write_performed", "event_emitted", "dispatch_performed", "provider_write_performed", "next_owner"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "provider": {"enum": ["github", "gitlab", "gitea", "forgejo"]},
+    "repository": {"type": "string", "minLength": 1},
+    "operation": {"enum": ["git_ref_update", "native_push_delivery", "workflow_dispatch"]},
+    "ref": {"type": "string", "pattern": "^refs/(heads|tags)/.+$"},
+    "expected_before_sha": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
+    "proposed_after_sha": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
+    "workflow_id": {"type": ["string", "null"]},
+    "inputs_digest": {"type": ["string", "null"], "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
+    "reason": {"type": "string", "minLength": 1},
+    "plan_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "mode": {"const": "offline_dry_run"},
+    "authorization_state": {"const": "not_requested"},
+    "execution_authorized": {"const": false},
+    "ref_write_performed": {"const": false},
+    "event_emitted": {"const": false},
+    "dispatch_performed": {"const": false},
+    "provider_write_performed": {"const": false},
+    "next_owner": {"type": "string", "minLength": 1}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"operation": {"const": "workflow_dispatch"}}},
+      "then": {"properties": {"workflow_id": {"type": "string", "minLength": 1}}}
+    },
+    {
+      "if": {"properties": {"operation": {"enum": ["git_ref_update", "native_push_delivery"]}}},
+      "then": {"properties": {"workflow_id": {"type": "null"}}}
+    }
+  ]
+}
