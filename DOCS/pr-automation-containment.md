@@ -41,6 +41,20 @@ the canonical FSA #1011 authorization gate.
 - `.github/workflows/ota-release.yml`: tag/manual release publication, OTA
   delivery, PR creation, and CHANGELOG push.
 
+The same branch also quarantines the following high-impact scheduled/manual
+writer workflows by setting every job to `if: false` and removing effective
+workflow/job token permissions (`permissions: {}`):
+
+- `mirror-orgs-full.yml`, `mirror-to-osp.yml`,
+  `mirror-osp-to-gitlab.yml`, and `mirror-osp-to-ooc.yml`: mirror pushes.
+- `mirror-chain-dispatch.yml`: cross-platform mirror orchestration.
+- `rotate-token.yml`: credential/secret rotation.
+- `critical-deploy-all.yml`: multi-platform deployment/commit/dispatch.
+- `full-chain-flush.yml`: full lifecycle flush and downstream writer chain.
+
+These branch changes are containment-only. They do not perform, authorize, or
+propagate any mirror, token, deployment, or flush operation.
+
 ## Disabled writer scripts
 
 The following standalone writer entrypoints terminate immediately with a
