@@ -74,6 +74,48 @@ def _operation_for_plan(plan: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _validate_sequence_plan(sequence_plan: Any, component_revisions: Any) -> list[str]:
+    """Validate and bind an optional #1049 planner result without reimplementing planning."""
+    errors: list[str] = []
+    if not isinstance(sequence_plan, Mapping):
+        return ["sequence_plan must be an object when supplied"]
+    if sequence_plan.get("schema_version") != "1.0":
+        errors.append("sequence_plan schema_version must be '1.0'")
+    if sequence_plan.get("status") != "ready_to_validate":
+        errors.append("sequence_plan must be ready_to_validate before postconditions can be evaluated")
+    if sequence_plan.get("execution") != "not_performed" or sequence_plan.get("authorization") != "not_requested":
+        errors.append("sequence_plan must remain non-executing and must not claim authorization")
+    digest = sequence_plan.get("plan_digest")
+    if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+        errors.append("sequence_plan.plan_digest must be a SHA-256 hex digest")
+    else:
+        unsigned = dict(sequence_plan)
+        unsigned.pop("plan_digest", None)
+        try:
+            expected = hashlib.sha256(_canonical(unsigned)).hexdigest()
+        except (TypeError, ValueError):
+            expected = None
+        if digest != expected:
+            errors.append("sequence_plan plan_digest does not match its canonical content")
+    components = sequence_plan.get("components")
+    if not isinstance(components, list) or not components:
+        errors.append("sequence_plan.components must be a non-empty array")
+    else:
+        derived = {}
+        for component in components:
+            if (not isinstance(component, Mapping) or not _nonempty(component.get("id"))
+                    or not _nonempty(component.get("revision"))):
+                errors.append("each sequence_plan component requires a stable id and exact revision")
+                continue
+            cid = component["id"]
+            if cid in derived:
+                errors.append(f"sequence_plan contains duplicate component id: {cid}")
+            derived[cid] = component["revision"]
+        if isinstance(component_revisions, Mapping) and derived != dict(component_revisions):
+            errors.append("sequence_plan component identities/revisions do not exactly match plan.component_revisions")
+    return errors
+
+
 def validate_envelope(record: Mapping[str, Any]) -> list[str]:
     """Validate integration identity before delegating to canonical postflight."""
     errors: list[str] = []
@@ -96,6 +138,9 @@ def validate_envelope(record: Mapping[str, Any]) -> list[str]:
         errors.append("plan.component_revisions must be a non-empty component-to-revision map")
     if plan.get("execution_status") not in ("completed", "ambiguous", "partial", "failed", "unknown"):
         errors.append("plan.execution_status must be completed, ambiguous, partial, failed, or unknown")
+
+    if "sequence_plan" in record:
+        errors.extend(_validate_sequence_plan(record.get("sequence_plan"), revisions))
 
     preflight = record.get("preflight")
     if not isinstance(preflight, Mapping):
