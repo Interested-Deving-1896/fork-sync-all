@@ -12,7 +12,8 @@ def load_fixture(family):
     source = payload["source"]
     assert source["repository"].endswith("/" + family)
     assert source["path"] == "overlays/manifest.json"
-    assert len(source["blob_sha"]) == 40
+    assert len(source["blob_sha"]) in {40, 64}
+    assert all(char in "0123456789abcdef" for char in source["blob_sha"])
     return payload["manifest"]
 
 
