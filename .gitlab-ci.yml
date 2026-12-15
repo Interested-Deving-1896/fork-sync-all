@@ -28,6 +28,8 @@
 #         token-health
 #
 # All jobs remain manually triggerable regardless of CADENCE.
+# GitHub-dependent jobs are fail-closed unless GITHUB_AUTOMATION_ENABLED=true is explicitly set
+# as a protected project/group CI variable. Leave unset/false while GitHub access is restricted.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Pipeline-level gate ───────────────────────────────────────────────────────
@@ -142,7 +144,7 @@ mirror-artifacts:
       echo "Mirroring artifacts for ${UPSTREAM_REPO}@${RELEASE_TAG}"
       bash scripts/mirror-artifacts.sh "${UPSTREAM_REPO}" "${RELEASE_TAG}"
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Mirror repos to Interested-Deving-1896 (scheduled) ─────────────────────────────────────
@@ -151,7 +153,7 @@ mirror-to-ospf1896:
   script:
     - bash scripts/mirror-to-osp.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Add a new mirror repo (manual, input: REPO_NAME) ─────────────────────────
@@ -161,7 +163,7 @@ add-mirror-repo:
     - bash scripts/add-mirror-repo.sh "${REPO_NAME}"
   when: manual
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $GITHUB_AUTOMATION_ENABLED == "true"'
 
 # ── Setup Interested-Deving-1896 mirrors (manual) ──────────────────────────────────────────
 setup-ospf1896-mirrors:
@@ -170,7 +172,7 @@ setup-ospf1896-mirrors:
     - bash scripts/setup-osp-mirrors.sh
   when: manual
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $GITHUB_AUTOMATION_ENABLED == "true"'
 
 # ── Reconcile org refs (scheduled) ───────────────────────────────────────────
 reconcile-org-refs:
@@ -178,7 +180,7 @@ reconcile-org-refs:
   script:
     - bash scripts/reconcile-org-refs.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Rebase LTS branches (scheduled) ──────────────────────────────────────────
@@ -187,7 +189,7 @@ rebase-lts:
   script:
     - bash scripts/rebase-lts.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Sync eggs docs to book (scheduled) ───────────────────────────────────────
@@ -213,7 +215,7 @@ sync-pieroproietti-forks:
   script:
     - bash scripts/sync-pieroproietti-forks.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Upstream PRs (scheduled) ──────────────────────────────────────────────────
@@ -222,7 +224,7 @@ upstream-prs:
   script:
     - bash scripts/upstream-prs.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Resolve failures (scheduled) ─────────────────────────────────────────────
@@ -231,7 +233,7 @@ resolve-failures:
   script:
     - bash scripts/resolve-failures.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Sync upstream mirrors (scheduled weekly) ──────────────────────────────────
@@ -246,7 +248,7 @@ sync-upstream-mirrors:
   script:
     - bash scripts/sync-upstream-mirrors.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Initial KDE groups mirror (manual one-shot) ───────────────────────────────
@@ -308,7 +310,7 @@ sync-pieroproietti-gl-forks:
   script:
     - bash scripts/sync-pieroproietti-gl-forks.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 critical-deploy-gitlab:
@@ -320,7 +322,7 @@ critical-deploy-gitlab:
     - bash scripts/critical-deploy-gitlab.sh
   variables:
     GITLAB_TOKEN: $GITLAB_MAINTENANCE_TOKEN
-    GL_PROJECT_ID: "81413316"
+    GL_PROJECT_ID: "83526937"
     GL_PROJECT_PATH: "openos-project/ops/fork-sync-all"
     GL_BRANCH: "main"
     PUSH_TO_GITLAB: ${PUSH_TO_GITLAB:-false}
@@ -330,7 +332,7 @@ critical-deploy-gitlab:
     TRIGGER_PIPELINE: ${TRIGGER_PIPELINE:-false}
     TRIGGER_CADENCE: ${TRIGGER_CADENCE:-daily}
     TRIGGER_VARS: ${TRIGGER_VARS:-}
-    DRY_RUN: ${DRY_RUN:-false}
+    DRY_RUN: ${DRY_RUN:-true}
   rules:
     - if: '$CI_PIPELINE_SOURCE == "trigger" && $CRITICAL_DEPLOY_GITLAB == "true"'
     - if: '$CI_PIPELINE_SOURCE == "web"'
@@ -367,10 +369,13 @@ provision:maintenance:
   script:
     - bash scripts/provision-maintenance.sh
   variables:
-    DRY_RUN: "false"
-  when: manual
+    DRY_RUN: "true"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    # Applying this organization-wide provisioning operation requires both
+    # explicit opt-ins; the default remains unavailable/report-only.
+    - if: '$CI_COMMIT_BRANCH == "main" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"'
+      when: manual
+    - when: never
 
 # Dry-run variant — logs what would be done without making changes
 provision:maintenance:dry-run:
@@ -378,13 +383,14 @@ provision:maintenance:dry-run:
   image: alpine:3.19
   before_script:
     - apk add --no-cache bash curl jq
+  # Force report-only mode in the command itself so a higher-precedence
+  # pipeline variable cannot turn this specifically named dry-run job live.
   script:
-    - bash scripts/provision-maintenance.sh
-  variables:
-    DRY_RUN: "true"
+    - DRY_RUN=true bash scripts/provision-maintenance.sh
   when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
 
 # ── Org-wide storage maintenance (scheduled weekly) ───────────────────────────
 # Iterates all actively developed projects under openos-project and:
@@ -405,8 +411,11 @@ maintain:storage:
   variables:
     PACKAGE_MAX_AGE_DAYS: "90"
     PACKAGE_KEEP_COUNT: "5"
-    DRY_RUN: "false"
+    DRY_RUN: "true"
   rules:
+    # Default to a report-only/dry-run pass. Applying requires BOTH explicit
+    # MAINTENANCE_APPLY=true and pipeline/schedule DRY_RUN=false.
+    - if: '$MAINTENANCE == "true" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"'
     - if: '$MAINTENANCE == "true"'
 
 # ── Notify poller — poll GitHub notifications for CI failures (every 15 min) ──
@@ -439,7 +448,7 @@ notify-poller:
           || echo "Failed to trigger resolver — will retry on next poll."
       fi
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "poller" && $NOTIFY_POLL == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "poller" && $NOTIFY_POLL == "true" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Resolve failures — AI-assisted GitHub Actions failure resolver (daily) ────
@@ -461,8 +470,8 @@ resolve-failures:
   script:
     - bash scripts/resolve-failures.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily"'
-    - if: '$CI_PIPELINE_SOURCE == "trigger" && $RESOLVE_FAILURES == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily" && $GITHUB_AUTOMATION_ENABLED == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $RESOLVE_FAILURES == "true" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Rate-limit rerun — retry GitHub Actions runs that failed due to rate limits ─
@@ -487,7 +496,7 @@ rate-limit-rerun:
       manifest=$(bash scripts/scan-rate-limit-failures.sh)
       echo "$manifest" | bash scripts/rerun-after-rate-limit.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "poller" && $RATE_LIMIT_SCAN == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "poller" && $RATE_LIMIT_SCAN == "true" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Token health — check GitHub + GitLab PAT expiry (weekly) ─────────────────
@@ -534,7 +543,7 @@ token-health:
       fi
       echo "GITLAB_TOKEN is healthy"
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Cleanup branches — delete stale branches across GitHub orgs (weekly) ──────
@@ -555,7 +564,7 @@ cleanup-branches:
   script:
     - bash scripts/cleanup-branches.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
 
 # ── Sync GitLab openos-project → GitHub Interested-Deving-1896 ───────────────
@@ -582,7 +591,7 @@ sync-from-gitlab:
     GITHUB_OWNER: "Interested-Deving-1896"
   rules:
     # Push to main only — not mirror pushes to other branches
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(main|master)$/'
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily"'
-    - if: '$CI_PIPELINE_SOURCE == "trigger" && $SYNC_FROM_GITLAB == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(main|master)$/ && $GITHUB_AUTOMATION_ENABLED == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily" && $GITHUB_AUTOMATION_ENABLED == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $SYNC_FROM_GITLAB == "true" && $GITHUB_AUTOMATION_ENABLED == "true"'
     - when: never
