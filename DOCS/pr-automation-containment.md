@@ -122,6 +122,25 @@ base-branch PR-event path is contained can invoke unsafe base-branch automation.
 Do not expose a PR event until the acceptance route is independently confirmed
 safe.
 
+Additional writer paths covered by the expanded branch quarantine include:
+
+- Platform-specific critical-deploy workflows for OOC, OSP, and GitLab, plus
+  the canonical critical-deploy workflow.
+- Stale-repository deletion and template-pollution cleanup.
+- Mirror watchdog retries and release, GHCR, Flatpak, PyPI, and RPM artifact
+  publication.
+- Queue management, quota reservation, and rate-limit re-dispatch.
+- Flush lifecycle orchestration and repository-settings enforcement.
+- GitLab variant sync, upstream mirror/source sync, fork sync, Sync-in,
+  registered-import sync, and registry-backed sync.
+- Vouch management/onboarding, workflow-completion dispatch routing, and
+  kernel-content publication.
+- Mirror-repository creation and OSP mirror setup.
+
+For these workflows every job is disabled and workflow-level permissions are
+set to `none`; job-level permission overrides are removed. This is a
+temporary fail-closed state, not a permanent removal of capabilities.
+
 The wider repository still requires a complete inventory of reusable
 workflows, dispatch chains, token-bearing jobs, indirect writer callsites, and
 non-shell writers. No claim of repository-wide containment is made.
