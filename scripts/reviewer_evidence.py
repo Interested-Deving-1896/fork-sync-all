@@ -135,19 +135,33 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
     if not isinstance(decision, str) or decision not in (AI_DECISIONS if kind == "ai_agent_review" else HUMAN_DECISIONS):
         errors.append("ai_cannot_issue_human_approval" if kind == "ai_agent_review" else "invalid:decision")
 
-    if kind == "contributor_self_review":
-        attestation = record.get("attestation")
+    attestation = record.get("attestation")
+    if kind == "contributor_self_review" and not isinstance(attestation, dict):
+        errors.append("incomplete_self_review_attestation")
+    if "attestation" in record:
         if not isinstance(attestation, dict) or set(attestation) != ATTESTATION_FIELDS:
-            errors.append("incomplete_self_review_attestation")
+            errors.append("invalid:attestation")
         else:
             for key in ("purpose", "rationale"):
                 if not _nonempty(attestation.get(key)):
-                    errors.append("incomplete_self_review_attestation")
+                    errors.append("invalid:attestation." + key)
             for key in ATTESTATION_FIELDS - {"purpose", "rationale"}:
                 if not _validate_string_array(attestation.get(key)):
                     errors.append("invalid:attestation." + key)
-    elif "attestation" in record:
-        errors.append("invalid:attestation_class")
+
+    if isinstance(reviewer, dict):
+        for key in ("provider", "model", "adapter_version"):
+            if key in reviewer and not isinstance(reviewer[key], str):
+                errors.append(f"invalid:reviewer.{key}")
+    if "prompt_version" in record and not isinstance(record["prompt_version"], str):
+        errors.append("invalid:prompt_version")
+    for key in ("input_digest", "output_digest"):
+        if key in record:
+            value = record[key]
+            if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdefABCDEF" for c in value):
+                errors.append(f"invalid:{key}")
+    if "provenance" in record and not isinstance(record["provenance"], dict):
+        errors.append("invalid:provenance")
 
     if kind == "ai_agent_review":
         if isinstance(reviewer, dict):
@@ -157,11 +171,6 @@ def validate_evidence(record: dict[str, Any], expected: dict[str, Any] | None = 
         for key in ("prompt_version", "input_digest", "output_digest"):
             if not _nonempty(record.get(key, "")):
                 errors.append(f"missing:{key}")
-        for key in ("input_digest", "output_digest"):
-            value = record.get(key)
-            if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdefABCDEF" for c in value):
-                errors.append(f"invalid:{key}")
-
     findings = record.get("findings", [])
     if not isinstance(findings, list):
         errors.append("invalid:findings")
