@@ -261,11 +261,15 @@
     },
     "sequence_plan": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": false,
       "required": [
         "schema_version",
+        "policy_revision",
         "status",
+        "waves",
         "components",
+        "blockers",
+        "lifecycle_gates",
         "execution",
         "authorization",
         "plan_digest"
@@ -274,17 +278,40 @@
         "schema_version": {
           "const": "1.0"
         },
+        "policy_revision": {
+          "type": "string",
+          "minLength": 1
+        },
         "status": {
           "const": "ready_to_validate"
+        },
+        "waves": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         },
         "components": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
+            "additionalProperties": false,
             "required": [
               "id",
-              "revision"
+              "revision",
+              "dependencies",
+              "contract_versions",
+              "readiness",
+              "readiness_evidence_refs",
+              "wave"
             ],
             "properties": {
               "id": {
@@ -294,7 +321,69 @@
               "revision": {
                 "type": "string",
                 "minLength": 1
+              },
+              "dependencies": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "contract_versions": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "readiness": {
+                "const": "ready"
+              },
+              "readiness_evidence_refs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "wave": {
+                "type": "integer",
+                "minimum": 0
               }
+            }
+          }
+        },
+        "blockers": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "lifecycle_gates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_integration",
+            "runtime_deployment",
+            "workflow_activation",
+            "writer_activation",
+            "downstream_propagation"
+          ],
+          "properties": {
+            "source_integration": {
+              "const": "not_started"
+            },
+            "runtime_deployment": {
+              "const": "not_started"
+            },
+            "workflow_activation": {
+              "const": "not_started"
+            },
+            "writer_activation": {
+              "const": "not_started"
+            },
+            "downstream_propagation": {
+              "const": "not_started"
             }
           }
         },
@@ -306,7 +395,7 @@
         },
         "plan_digest": {
           "type": "string",
-          "pattern": "^[a-fA-F0-9]{64}$"
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     }
