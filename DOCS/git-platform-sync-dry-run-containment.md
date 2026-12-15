@@ -6,7 +6,7 @@
 
 When `DRY_RUN=true`, the script exits successfully before adapter initialization, repository listing/existence checks, repository provisioning, remote cloning, ref discovery, or push preparation. This is intentionally a no-provider-interaction mode, not a simulated inventory preview. In particular, `FORCE` cannot override dry-run.
 
-The Git Platform Sync workflow pins `DRY_RUN: 'true'` for every supported event route (schedule, workflow_run, and workflow_dispatch), and the sync step receives no provider credentials. The former manual dry-run toggle is removed so a dispatch input cannot silently select live mode. Changing this workflow to permit live operation requires a separate, scoped #1011 authorization and writer-boundary review.
+The Git Platform Sync workflow pins `DRY_RUN: 'true'` for every supported event route (schedule, workflow_run, and workflow_dispatch), and receives no provider credentials or quota API preflight call. The former manual dry-run toggle is removed so a dispatch input cannot silently select live mode. Changing this workflow to permit live operation requires a separate, scoped #1011 authorization and writer-boundary review.
 
 ## Offline regression coverage
 
