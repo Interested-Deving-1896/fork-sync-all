@@ -1,92 +1,3 @@
-name: Sync-in
-
-# Manages the Sync-in server/client lifecycle for fork-sync-all and its
-# OSP-bound consumer repos.
-#
-# fork-sync-all acts as both server and client:
-#
-#   SERVER role — deploys and health-checks the Sync-in instance that
-#     provides file sync/collaboration for the org. Runs on a self-hosted
-#     runner that has Docker access to the Sync-in host, or via SSH.
-#
-#   CLIENT role — registers OSP-bound repos as Sync-in workspaces and
-#     triggers syncs. Runs on standard GitHub-hosted runners.
-#
-#   CONSUMER role — consumer repos receive a Sync-in client config via
-#     template sync (sync-template.sh). This workflow does not push to
-#     consumers directly; that is handled by sync-template.yml.
-#
-# ── Required secrets ──────────────────────────────────────────────────────────
-#   SYNC_IN_SERVER_URL    — base URL of the Sync-in instance
-#   SYNC_IN_ADMIN_TOKEN   — admin API token
-#   SYNC_TOKEN            — GitHub PAT (for client workspace registration)
-#
-# ── Optional secrets ──────────────────────────────────────────────────────────
-#   SYNC_IN_DEPLOY_SSH_KEY — SSH private key for remote deploy (server role)
-#   SYNC_IN_DEPLOY_HOST    — SSH host for remote deploy
-#   SYNC_IN_DEPLOY_USER    — SSH user for remote deploy (default: deploy)
-#
-# ── Enable/disable toggle ─────────────────────────────────────────────────────
-#   vars.SYNC_IN_ENABLED  — repo Actions variable. Controls whether the
-#     workflow runs on schedule/workflow_run triggers:
-#       'true'  — run (default when secrets are present)
-#       'false' — skip all jobs, even if secrets are set (maintenance mode)
-#       unset   — fall through to secret-presence check
-#
-#   workflow_dispatch input force_run=true bypasses the toggle and secret
-#   check entirely — useful for testing before secrets are configured.
-
-on:
-  schedule:
-    # Health check: every 6h at :37 — staggered from mirror chain
-    - cron: '37 */6 * * *'
-    # Workspace sync: daily at 10:15 UTC — after mirror chain completes
-    - cron: '15 10 * * *'
-
-  workflow_dispatch:
-    inputs:
-      role:
-        description: "Which role to run"
-        required: false
-        default: "health"
-        type: choice
-        options:
-          - health
-          - deploy
-          - register-workspaces
-          - register-peers
-          - sync-workspaces
-          - rotate-token
-          - all
-      source_org:
-        description: "GitHub org to register workspaces from (client role)"
-        required: false
-        default: "OpenOS-Project-OSP"
-        type: string
-      repo_filter:
-        description: "Limit to repos whose name contains this substring"
-        required: false
-        default: ""
-        type: string
-      dry_run:
-        description: "Report without making changes"
-        required: false
-        default: false
-        type: boolean
-      force_run:
-        description: "Bypass SYNC_IN_ENABLED toggle and secret check (for testing)"
-        required: false
-        default: false
-        type: boolean
-
-concurrency:
-  group: sync-in-${{ inputs.role || 'scheduled' }}
-  cancel-in-progress: false
-
-permissions:
-  contents: read
-
-jobs:
   # ── Pre-flight: check SYNC_IN_ENABLED toggle + secret presence ───────────
   #
   # Decision matrix:
@@ -95,6 +6,7 @@ jobs:
   #   SYNC_IN_ENABLED == 'true'   → configured=true  (explicit opt-in)
   #   SYNC_IN_ENABLED unset       → configured = secrets present?
   secrets-check:
+    if: false
     name: Secrets pre-flight
     runs-on: ubuntu-latest
     outputs:
@@ -141,6 +53,7 @@ jobs:
 
   # ── Resolve which roles to run from schedule or dispatch ──────────────────
   resolve:
+    if: false
     name: Resolve roles
     needs: secrets-check
     if: needs.secrets-check.outputs.configured == 'true'
@@ -200,6 +113,7 @@ jobs:
 
   # ── SERVER: health check ──────────────────────────────────────────────────
   health:
+    if: false
     name: Server health check
     needs: [secrets-check, resolve]
     if: needs.secrets-check.outputs.configured == 'true' && needs.resolve.outputs.run_health == 'true'
@@ -218,6 +132,7 @@ jobs:
 
   # ── SERVER: deploy / update ───────────────────────────────────────────────
   deploy:
+    if: false
     name: Deploy server
     needs: [secrets-check, resolve]
     if: needs.secrets-check.outputs.configured == 'true' && needs.resolve.outputs.run_deploy == 'true'
@@ -254,6 +169,7 @@ jobs:
 
   # ── CLIENT: register OSP-bound repos as workspaces ───────────────────────
   register-workspaces:
+    if: false
     name: Register workspaces
     needs: [secrets-check, resolve]
     if: needs.secrets-check.outputs.configured == 'true' && needs.resolve.outputs.run_register == 'true'
@@ -283,6 +199,7 @@ jobs:
 
   # ── CLIENT: register this node with mesh peers ───────────────────────────
   register-peers:
+    if: false
     name: Register with peers
     needs: [secrets-check, resolve]
     if: needs.secrets-check.outputs.configured == 'true' && needs.resolve.outputs.run_register_peers == 'true'
@@ -317,6 +234,7 @@ jobs:
 
   # ── CLIENT: trigger workspace syncs ──────────────────────────────────────
   sync-workspaces:
+    if: false
     name: Sync workspaces
     needs: [secrets-check, resolve]
     if: needs.secrets-check.outputs.configured == 'true' && needs.resolve.outputs.run_sync == 'true'
@@ -345,6 +263,7 @@ jobs:
 
   # ── SERVER: rotate admin token ────────────────────────────────────────────
   rotate-token:
+    if: false
     name: Rotate admin token
     needs: [secrets-check, resolve]
     if: needs.secrets-check.outputs.configured == 'true' && needs.resolve.outputs.run_rotate == 'true'
