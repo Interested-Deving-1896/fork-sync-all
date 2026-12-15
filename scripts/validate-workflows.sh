@@ -122,6 +122,7 @@ ALLOWED_WORKFLOWS=(
   "agnostic-handoff.yml" # local read-only Agnostic HandOff planner contract tests
   "agnostic-outstanding-work.yml" # local read-only outstanding-work contract tests
   "agnostic-validation-harness.yml" # local read-only harness and integration-harness contract tests
+  "agnostic-repository-engines.yml" # local read-only checkout, manifest, enhancement and component contract tests
   "a11y-pr-gate.yml"
   "agent-budget-governor.yml"
   "audit-arch-repos.yml"
