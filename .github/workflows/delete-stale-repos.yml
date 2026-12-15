@@ -1,43 +1,5 @@
-name: Delete Stale Repos
-
-# Deletes repos that have been superseded or renamed from any combination of
-# GitHub orgs and GitLab groups. All targets are specified via inputs so this
-# workflow is reusable for any future cleanup — no hardcoding required.
-#
-# Requires:
-#   SYNC_TOKEN        — GitHub PAT with delete_repo scope on target orgs
-#   GITLAB_SYNC_TOKEN — GitLab PAT with api + owner scope on target groups
-
-on:
-  workflow_dispatch:
-    inputs:
-      github_repos:
-        description: >
-          Space-separated list of GitHub repos to delete in owner/repo format.
-          Example: OpenOS-Project-OSP/old-repo OpenOS-Project-Ecosystem-OOC/old-repo
-        required: false
-        default: ''
-        type: string
-      gitlab_project_ids:
-        description: >
-          Space-separated list of GitLab numeric project IDs to delete.
-          Find IDs at: gitlab.com/group/subgroup/repo → Settings → General.
-          Example: 81413316 99887766
-        required: false
-        default: ''
-        type: string
-      dry_run:
-        description: 'Print what would be deleted without deleting'
-        required: false
-        default: 'true'
-        type: boolean
-
-concurrency:
-  group: delete-stale-repos
-  cancel-in-progress: false
-
-jobs:
   delete:
+    if: false
     name: Delete stale repos
     runs-on: ubuntu-latest
     steps:
