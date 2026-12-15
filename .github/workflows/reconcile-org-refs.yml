@@ -44,7 +44,11 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: none
+  pull-requests: none
+  issues: none
+  actions: none
+  packages: none
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -68,6 +72,7 @@ concurrency:
 
 jobs:
   reconcile:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
