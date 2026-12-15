@@ -190,6 +190,10 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
             findings.append(Finding("PR-TRUST-001", "high", subject,
                                     "Step references untrusted pull-request head content; verify checkout and privilege ordering.",
                                     digest(combined)))
+        if re.search(r"\$\{\{\s*github\.event\.[^}]+\}\}", run):
+            findings.append(Finding("PR-INJECT-001", "high", subject,
+                                    "Untrusted event data is interpolated directly into a shell script.",
+                                    digest(run)))
         if "actions/cache" in uses or "upload-artifact" in uses or "download-artifact" in uses:
             findings.append(Finding("WF-ARTIFACT-001", "medium", subject,
                                     "Artifact/cache boundary requires provenance and untrusted-input review.",
