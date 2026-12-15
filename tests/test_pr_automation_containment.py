@@ -26,6 +26,44 @@ READ_ONLY_PR_WORKFLOWS = (
     ".github/workflows/pr-gate.yml",
     ".github/workflows/a11y-pr-gate.yml",
 )
+
+
+ADDITIONAL_WRITER_WORKFLOWS = (
+    ".github/workflows/critical-deploy-github-ooc.yml",
+    ".github/workflows/critical-deploy-github-osp.yml",
+    ".github/workflows/critical-deploy-gitlab.yml",
+    ".github/workflows/critical-deploy.yml",
+    ".github/workflows/delete-stale-repos.yml",
+    ".github/workflows/cleanup-pollution.yml",
+    ".github/workflows/mirror-orgs-watchdog.yml",
+    ".github/workflows/mirror-artifacts.yml",
+    ".github/workflows/mirror-ghcr.yml",
+    ".github/workflows/mirror-flatpak.yml",
+    ".github/workflows/mirror-pypi.yml",
+    ".github/workflows/mirror-releases.yml",
+    ".github/workflows/mirror-rpm.yml",
+    ".github/workflows/queue-manager.yml",
+    ".github/workflows/flush-lifecycle.yml",
+    ".github/workflows/manage-repo-settings.yml",
+    ".github/workflows/sync-to-gitlab-variant.yml",
+    ".github/workflows/sync-upstream-mirrors.yml",
+    ".github/workflows/sync-upstream-sources.yml",
+    ".github/workflows/sync-forks.yml",
+    ".github/workflows/sync-in.yml",
+    ".github/workflows/sync-registered-imports.yml",
+    ".github/workflows/sync-registry-backend.yml",
+    ".github/workflows/sync-registry-sources.yml",
+    ".github/workflows/vouch-manage.yml",
+    ".github/workflows/vouch-onboard.yml",
+    ".github/workflows/quota-reserve.yml",
+    ".github/workflows/rate-limit-rerun.yml",
+    ".github/workflows/workflow-completion-router.yml",
+    ".github/workflows/push-kernel-content.yml",
+    ".github/workflows/add-mirror-repo.yml",
+    ".github/workflows/setup-osp-mirrors.yml",
+    ".github/workflows/git-platform-sync.yml",
+)
+
 DISABLED_WRITER_SCRIPTS = (
     "scripts/pr-automation.sh",
     "scripts/auto-merge-prs.sh",
@@ -230,3 +268,13 @@ def test_mirror_token_rotation_deploy_and_full_flush_writers_are_quarantined():
         assert all(job.get("if") is False for job in workflow["jobs"].values()), path
         assert all(job.get("permissions", {}) == {} for job in workflow["jobs"].values()), path
         # Disabled jobs and empty token permissions are the execution boundary.
+
+
+
+def test_additional_provider_writer_workflows_are_disabled_and_permissionless():
+    for path in ADDITIONAL_WRITER_WORKFLOWS:
+        workflow = load_workflow(path)
+        assert workflow["jobs"], path
+        assert all(job.get("if") is False for job in workflow["jobs"].values()), path
+        assert all(value == "none" for value in workflow.get("permissions", {}).values()), path
+        assert all(job.get("permissions", {}) == {} for job in workflow["jobs"].values()), path
