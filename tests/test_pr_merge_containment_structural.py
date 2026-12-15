@@ -101,7 +101,7 @@ def test_all_other_direct_pr_merge_writers_are_removed():
     start = mirror.index("sync_readme_via_pr()")
     function = mirror[start:]
     assert "automatic merge disabled" in function
-    assert "-X PUT" not in function
+    assert "merge_method" not in function
 
 
 def test_disabled_compatibility_scripts_run_without_credentials():
