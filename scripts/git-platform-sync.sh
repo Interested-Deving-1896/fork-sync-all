@@ -31,7 +31,6 @@
 #
 #   DIRECTION         — push | pull | both (default: push)
 #   REPO_FILTER       — only sync repos whose name contains this substring
-#   DRY_RUN           — required; exactly "true" (no provider access) or "false" (live-capable)
 #   FORCE             — "true" = force-push even if dest has diverged (default: false)
 #   CREATE_MISSING    — "true" = create dest repo if absent (default: true for push,
 #                       false for pull — pull never creates source repos)
@@ -41,9 +40,10 @@
 #   SUBGROUP_FILTER   — GitLab only: limit to this subgroup path under DEST_ORG/SOURCE_ORG
 #   EXCLUDED_REPOS    — space-separated repo names to never sync
 
+# DRY_RUN is intentionally required before any other environment handling.
 set -uo pipefail
 
- : "${DRY_RUN:?DRY_RUN must be explicitly set to 'true' or 'false'}"
+: "${DRY_RUN:?DRY_RUN must be explicitly set to 'true' or 'false'}"
 case "$DRY_RUN" in
   true|false) ;;
   *)
