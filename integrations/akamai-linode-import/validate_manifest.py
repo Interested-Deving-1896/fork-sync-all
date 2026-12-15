@@ -60,8 +60,8 @@ def validate(data: object) -> list[str]:
         fail(errors, "scope must contain only source_organizations, destination_owner, purpose")
     owners = scope.get("source_organizations")
     if (not isinstance(owners, list) or not owners
-            or any(owner not in ALLOWED_OWNERS for owner in owners)
-            or len(set(owners)) != len(owners)):
+            or any(not isinstance(owner, str) or owner not in ALLOWED_OWNERS for owner in owners)
+            or len({owner for owner in owners if isinstance(owner, str)}) != len(owners)):
         fail(errors, "scope.source_organizations must be a non-empty unique list of allowed organizations")
     if not isinstance(scope.get("destination_owner"), str) or not OWNER.fullmatch(scope["destination_owner"]):
         fail(errors, "scope.destination_owner is invalid")
@@ -96,7 +96,7 @@ def validate(data: object) -> list[str]:
         if item.get("source_platform") != "github":
             fail(errors, f"{prefix}.source_platform must be github")
         owner = item.get("source_owner")
-        if owner not in ALLOWED_OWNERS:
+        if not isinstance(owner, str) or owner not in ALLOWED_OWNERS:
             fail(errors, f"{prefix}.source_owner is not an allowed source organization")
         if isinstance(owners, list) and owner not in owners:
             fail(errors, f"{prefix}.source_owner is outside the declared scope")
@@ -108,7 +108,7 @@ def validate(data: object) -> list[str]:
             fail(errors, f"{prefix}.source_default_branch is invalid")
         if not isinstance(item.get("source_commit_sha"), str) or not SHA40.fullmatch(item["source_commit_sha"]):
             fail(errors, f"{prefix}.source_commit_sha must be a full 40-character lowercase SHA")
-        if item.get("source_visibility") not in {"public", "private", "internal", "unknown"}:
+        if not isinstance(item.get("source_visibility"), str) or item.get("source_visibility") not in {"public", "private", "internal", "unknown"}:
             fail(errors, f"{prefix}.source_visibility is invalid")
         for key in ("archived", "fork", "lfs_present", "submodules_present", "include_branches", "include_tags"):
             if not isinstance(item.get(key), bool):
@@ -130,9 +130,9 @@ def validate(data: object) -> list[str]:
             fail(errors, f"{prefix}.destination_repo is invalid")
         if dest_owner != scope.get("destination_owner"):
             fail(errors, f"{prefix}.destination_owner differs from scope.destination_owner")
-        if item.get("collision_check") not in {"not_checked", "clear", "collision"}:
+        if not isinstance(item.get("collision_check"), str) or item.get("collision_check") not in {"not_checked", "clear", "collision"}:
             fail(errors, f"{prefix}.collision_check is invalid")
-        if item.get("allowlist_status") not in {"not_reviewed", "approved", "rejected"}:
+        if not isinstance(item.get("allowlist_status"), str) or item.get("allowlist_status") not in {"not_reviewed", "approved", "rejected"}:
             fail(errors, f"{prefix}.allowlist_status is invalid")
         source_key = (str(owner), str(repo).lower())
         dest_key = (str(dest_owner).lower(), str(dest_repo).lower())
