@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 
 API_ROOT = "https://api.github.com"
 ORGANIZATIONS = ("akamai-developers", "linode")
-NEXT_LINK = re.compile(r'<([^>]+)>;\\s*rel="next"')
+NEXT_LINK = re.compile(r'<([^>]+)>;\s*rel="next"')
 
 
 class InventoryError(RuntimeError):
@@ -123,7 +123,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         result = build_inventory(args.organizations or ORGANIZATIONS)
-        rendered = json.dumps(result, indent=2, sort_keys=True) + "\\n"
+        rendered = json.dumps(result, indent=2, sort_keys=True) + "\n"
         if args.output:
             with open(args.output, "w", encoding="utf-8") as stream:
                 stream.write(rendered)
