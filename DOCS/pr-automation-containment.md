@@ -141,6 +141,16 @@ For these workflows every job is disabled and workflow-level permissions are
 set to `none`; job-level permission overrides are removed. This is a
 temporary fail-closed state, not a permanent removal of capabilities.
 
+The subsequent audit also identified and quarantined:
+- Ona project API reconciliation.
+- KDE Groups and KDE Neon mirror synchronization.
+- PieroProietti GitHub and GitLab fork synchronization.
+- Shell-tools vendor synchronization and Btrfs development-branch synchronization.
+- Organization-reference and identity-asset reconciliation.
+- Vouch-to-CODEOWNERS regeneration/PR creation.
+
+These ten workflows are included in the expanded regression-test inventory.
+
 The wider repository still requires a complete inventory of reusable
 workflows, dispatch chains, token-bearing jobs, indirect writer callsites, and
 non-shell writers. No claim of repository-wide containment is made.
