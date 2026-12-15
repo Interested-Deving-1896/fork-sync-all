@@ -173,6 +173,7 @@ def test_non_string_classification_fails_closed():
 def test_tampered_plan_content_fails_canonical_integrity_check():
     plan = MODULE.assess(subject(), now=NOW)
     plan["policy"]["version"] = "9.9"
-    result = MODULE.assess_quarantining(plan, None, now=NOW)
-    assert result["status"] == "blocked"
-    assert any("canonical plan_id" in item for item in result["blockers"])
+    try: MODULE.assess_quarantining(plan, None, now=NOW)
+    except MODULE.ContractError as exc:
+        assert "canonical plan_id" in str(exc)
+    else: raise AssertionError("tampered plan content must fail before authorization handoff")
