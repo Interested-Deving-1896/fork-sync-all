@@ -5,7 +5,7 @@
   "description": "Provider-neutral, non-authorizing evidence for an already-observed push delivery.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "provider", "event_type", "delivery_id", "event_id", "repository", "ref", "ref_kind", "before_sha", "after_sha", "change_kind", "occurred_at", "path_evidence", "provenance", "deduplication", "ordering", "handling", "execution_authorized", "ref_write_performed", "event_emitted", "dispatch_performed", "provider_write_performed"],
+  "required": ["schema_version", "provider", "event_type", "delivery_id", "event_id", "repository", "ref", "ref_kind", "before_sha", "after_sha", "change_kind", "actor", "occurred_at", "changed_paths", "path_evidence", "provenance", "deduplication", "ordering", "handling", "execution_authorized", "ref_write_performed", "event_emitted", "dispatch_performed", "provider_write_performed"],
   "properties": {
     "schema_version": {"const": "1.0.0"},
     "provider": {"enum": ["github", "gitlab", "gitea", "forgejo"]},
