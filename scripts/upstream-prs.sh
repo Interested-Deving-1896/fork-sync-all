@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Collect open PRs from OSP and OOC mirror orgs and open matching PRs in
-# Interested-Deving-1896 (the source of truth), then enable auto-merge so
-# they land automatically once CI passes.
+# Interested-Deving-1896 (the source of truth), then leave them open for
+# independent review; automatic merging is disabled.
 #
 # Flow:
 #   OpenOS-Project-OSP  ──┐
@@ -14,7 +14,7 @@
 #   2. Skip if a PR for the same branch already exists upstream.
 #   3. Push the PR's head branch into the upstream repo.
 #   4. Open a PR upstream referencing the origin.
-#   5. Enable auto-merge (squash) on the upstream PR.
+#   5. Leave the upstream PR open for independent review.
 #
 # Requires:
 #   GH_TOKEN        — PAT with repo + workflow + pull_request scopes on all three owners
@@ -161,26 +161,8 @@ open_upstream_pr() {
   api_post "${API}/repos/${UPSTREAM_OWNER}/${repo}/pulls" "$payload"
 }
 
-# Enable auto-merge on a PR (squash strategy)
-enable_auto_merge() {
-  local repo="$1" pr_number="$2"
-  # GraphQL is required for auto-merge
-  local pr_node_id
-  pr_node_id=$(api_get "${API}/repos/${UPSTREAM_OWNER}/${repo}/pulls/${pr_number}" | \
-    jq -r '.node_id // empty')
-  [[ -z "$pr_node_id" ]] && return 1
-
-  local query
-  query=$(jq -n --arg id "$pr_node_id" \
-    '{query: "mutation { enablePullRequestAutoMerge(input: {pullRequestId: \($id), mergeMethod: SQUASH}) { pullRequest { autoMergeRequest { mergeMethod } } } }"}')
-
-  curl --disable --silent -X POST \
-    "${AUTH[@]}" \
-    -H "Content-Type: application/json" \
-    --data "$query" \
-    "https://api.github.com/graphql" | jq -r '.data.enablePullRequestAutoMerge.pullRequest.autoMergeRequest.mergeMethod // .errors[0].message // "unknown"'
-}
-
+# Automatic merge is intentionally unavailable. Upstream PRs remain open
+# for independent human review until a separately scoped FSA #1011 approval.
 # ── main ─────────────────────────────────────────────────────────────────────
 
 # Source GraphQL helpers if available — falls back to REST pagination
@@ -317,10 +299,8 @@ print(epoch)
 
         echo "  → opened ${UPSTREAM_OWNER}/${repo}#${upstream_pr_number}"
 
-        # Enable auto-merge
-        echo "  → enabling auto-merge..."
-        merge_result=$(enable_auto_merge "$repo" "$upstream_pr_number")
-        echo "  → auto-merge: $merge_result"
+        # Keep the upstream PR open for independent review.
+        echo "  → PR left open for review; automatic merge is disabled."
 
         (( opened++ )) || true
         pr_lifecycle_done "${mirror_org}/${repo}"

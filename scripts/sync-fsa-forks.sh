@@ -170,11 +170,8 @@ print(json.dumps({
     if [[ "$pr_request_ok" == "true" && -n "$pr_num" ]]; then
       info "  OPENED PR #${pr_num}: ${pr_url}"
       if [[ "$auto_merge" == "true" ]]; then
-        info "  auto_merge=true — enabling auto-merge on PR #${pr_num}"
-        gh api "repos/${org}/${repo}/pulls/${pr_num}/merge" \
-          -X PUT -f merge_method=merge 2>/dev/null \
-          && info "  AUTO-MERGED PR #${pr_num}" \
-          || warn "  auto-merge failed for PR #${pr_num} (CI may be pending)"
+        info "  auto_merge=true is recorded, but automatic PR merging is disabled."
+        info "  PR #${pr_num} remains open for separate review and authorization."
       fi
     elif echo "$pr_err" | grep -qi "already exists"; then
       info "  PR already open for ${label} — skipping"
