@@ -114,10 +114,14 @@ def _is_immutable_revision(revision: str) -> bool:
 def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                     graph_complete: bool = True) -> ReviewResult:
     """Review a normalized workflow mapping; never executes or fetches workflow code."""
-    events = _event_names(workflow.get("on"))
+    on_value = workflow.get("on")
+    events = _event_names(on_value)
     findings: list[Finding] = []
     coverage: list[str] = []
     workflow_name = str(workflow.get("name", "<unnamed>"))
+    if not events or not isinstance(on_value, (str, list, Mapping)):
+        graph_complete = False
+        coverage.append("workflow trigger declaration is missing, empty, or malformed")
 
     if not _is_immutable_revision(source_revision):
         graph_complete = False
@@ -254,12 +258,21 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
 def review_pr_event_paths(workflows: Iterable[Mapping[str, Any]], *,
                           source_revision: str, graph_complete: bool) -> ReviewResult:
     """Specialized PR-event review over the same workflow inputs/graph."""
+    supplied_workflows = list(workflows)
     results = [review_workflow(item, source_revision=source_revision,
-                               graph_complete=graph_complete) for item in workflows]
+                               graph_complete=graph_complete)
+               for item in supplied_workflows if isinstance(item, Mapping)]
+    malformed_count = len(supplied_workflows) - len(results)
     findings = sorted((finding for result in results for finding in result.findings),
                       key=lambda item: (item.rule_id, item.subject, item.evidence_digest))
-    complete = graph_complete and all(result.coverage_complete for result in results)
-    notes = tuple(sorted({note for result in results for note in result.coverage_notes}))
+    complete = (graph_complete and bool(supplied_workflows) and malformed_count == 0
+                and all(result.coverage_complete for result in results))
+    notes_set = {note for result in results for note in result.coverage_notes}
+    if not supplied_workflows:
+        notes_set.add("PR-event workflow graph is empty; no safe verdict can be established")
+    if malformed_count:
+        notes_set.add(f"{malformed_count} supplied workflow graph entries are malformed and were not reviewed")
+    notes = tuple(sorted(notes_set))
     high = any(item.severity == "high" for item in findings)
     verdict = "unknown" if not complete else ("unsafe" if high else
               ("review-required" if findings else "no-findings"))
