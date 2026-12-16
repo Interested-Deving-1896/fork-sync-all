@@ -180,6 +180,24 @@ class ComputeLifecycleTests(unittest.TestCase):
         self.assertEqual(plan.status, "deferred")
         self.assertEqual(plan.resource_id, "")
 
+    def test_unknown_requirement_key_defers_instead_of_being_ignored(self):
+        plan = plan_compute({"requirements": {"architecture": "x86_64",
+                                               "unverified_constraint": "must-hold"}}, [
+            {"id": "available", "fresh": True, "available": True,
+             "capabilities": {"architecture": "x86_64"}}])
+        self.assertEqual(plan.status, "deferred")
+        self.assertEqual(plan.resource_id, "")
+        self.assertIn("unsupported workload requirement keys", plan.reasons[0])
+        self.assertIn("unverified_constraint", plan.reasons[0])
+
+    def test_non_string_requirement_key_defers_deterministically(self):
+        plan = plan_compute({"requirements": {7: "unknown"}}, [
+            {"id": "available", "fresh": True, "available": True,
+             "capabilities": {}}])
+        self.assertEqual(plan.status, "deferred")
+        self.assertEqual(plan.resource_id, "")
+        self.assertIn("unsupported workload requirement keys", plan.reasons[0])
+
     def test_resource_selection_is_deterministic(self):
         workload = {"requirements": {}}
         resources = [{"id": "z", "fresh": True, "available": True, "capabilities": {}},
