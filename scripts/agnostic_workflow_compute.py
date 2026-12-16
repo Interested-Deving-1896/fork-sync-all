@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 from typing import Any, Iterable, Mapping
@@ -293,7 +294,8 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
         if not isinstance(resource, Mapping):
             reasons.append(f"resource[{index}] is not a mapping; capability evidence is unusable")
             continue
-        resource_id = str(resource.get("id", ""))
+        raw_resource_id = resource.get("id")
+        resource_id = raw_resource_id.strip() if isinstance(raw_resource_id, str) else ""
         capabilities = resource.get("capabilities", {})
         if not resource_id or not isinstance(capabilities, Mapping):
             reasons.append("resource identity or capability snapshot is incomplete")
@@ -323,16 +325,18 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
             capacity = capabilities.get(key)
             if required:
                 if (isinstance(required, bool) or not isinstance(required, (int, float))
-                        or required < 0 or isinstance(capacity, bool)
-                        or not isinstance(capacity, (int, float)) or capacity < required):
+                        or not math.isfinite(required) or required < 0
+                        or isinstance(capacity, bool) or not isinstance(capacity, (int, float))
+                        or not math.isfinite(capacity) or capacity < required):
                     compatible = False
 
         max_cost = requirements.get("max_cost")
         estimated_cost = capabilities.get("estimated_cost")
         if max_cost is not None:
             if (isinstance(max_cost, bool) or not isinstance(max_cost, (int, float))
-                    or max_cost < 0 or isinstance(estimated_cost, bool)
-                    or not isinstance(estimated_cost, (int, float))
+                    or not math.isfinite(max_cost) or max_cost < 0
+                    or isinstance(estimated_cost, bool) or not isinstance(estimated_cost, (int, float))
+                    or not math.isfinite(estimated_cost) or estimated_cost < 0
                     or estimated_cost > max_cost):
                 compatible = False
 
