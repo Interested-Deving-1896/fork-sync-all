@@ -97,6 +97,26 @@ class WorkflowReviewTests(unittest.TestCase):
         self.assertEqual(result.verdict, "unknown")
         self.assertTrue(any("repository defaults" in note for note in result.coverage_notes))
 
+    def test_read_all_permissions_are_understood(self):
+        result = review_workflow(
+            {"name": "read-only", "on": ["push"], "permissions": "read-all",
+             "jobs": {"x": {"steps": []}}},
+            source_revision="a" * 40,
+        )
+        self.assertEqual(result.verdict, "no-findings")
+        self.assertTrue(result.coverage_complete)
+
+    def test_invalid_permission_scope_is_unknown(self):
+        result = review_workflow(
+            {"name": "bad-scope", "on": ["push"],
+             "permissions": {"contents": "admin"},
+             "jobs": {"x": {"steps": []}}},
+            source_revision="b" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("unsupported scope" in note for note in result.coverage_notes))
+
     def test_malformed_job_steps_are_unknown(self):
         result = review_workflow(
             {"name": "bad-steps", "on": ["push"],
