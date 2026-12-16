@@ -291,6 +291,23 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
                            digest({"workload": workload_digest, "status": "deferred",
                                    "reasons": [reason]}),
                            "deferred", (reason,))
+    allowed_requirement_keys = {
+        "architecture", "runtime", "provider", "region", "placement",
+        "cpu_cores", "gpu_count", "npu_count", "tpu_count",
+        "memory_bytes", "storage_bytes", "network_mbps",
+        "max_cost", "accelerator", "accelerators",
+    }
+    unsupported_keys = [
+        key for key in requirements
+        if not isinstance(key, str) or key not in allowed_requirement_keys
+    ]
+    if unsupported_keys:
+        labels = sorted(repr(key) for key in unsupported_keys)
+        reason = "unsupported workload requirement keys: " + ", ".join(labels)
+        return ComputePlan(workload_digest, "", "", digest(requirements),
+                           digest({"workload": workload_digest, "status": "deferred",
+                                   "reasons": [reason]}),
+                           "deferred", (reason,))
     candidates: list[tuple[str, str]] = []
     reasons: list[str] = []
     if resources is None:
