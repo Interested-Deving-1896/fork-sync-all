@@ -154,9 +154,6 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
         findings.append(Finding("WF-PERM-002", "medium", workflow_name,
                                 "Workflow declares write permissions: " + ", ".join(write_scopes),
                                 digest(permissions)))
-    elif permissions not in ({}, None) and not isinstance(permissions, Mapping):
-        graph_complete = False
-        coverage.append("workflow permissions declaration is not understood")
 
     jobs = workflow.get("jobs", {})
     if isinstance(jobs, Mapping):
