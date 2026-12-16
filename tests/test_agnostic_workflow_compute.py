@@ -32,6 +32,30 @@ class WorkflowReviewTests(unittest.TestCase):
         )
         self.assertIn("WF-SECRET-REF-001", {item.rule_id for item in result.findings})
 
+    def test_missing_or_empty_trigger_declaration_is_unknown(self):
+        for workflow in (
+            {"name": "missing-trigger", "jobs": {"x": {"steps": []}}},
+            {"name": "empty-trigger", "on": [], "jobs": {"x": {"steps": []}}},
+            {"name": "malformed-trigger", "on": 7, "jobs": {"x": {"steps": []}}},
+        ):
+            result = review_workflow(workflow, source_revision="9" * 40)
+            self.assertEqual(result.verdict, "unknown")
+            self.assertFalse(result.coverage_complete)
+
+    def test_empty_pr_event_graph_is_unknown(self):
+        result = review_pr_event_paths([], source_revision="a" * 40, graph_complete=True)
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("graph is empty" in note for note in result.coverage_notes))
+
+    def test_malformed_pr_event_graph_entry_is_unknown(self):
+        result = review_pr_event_paths(
+            [{"name": "valid", "on": ["push"], "jobs": {"x": {"steps": []}}}, None],
+            source_revision="b" * 40, graph_complete=True)
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("malformed" in note for note in result.coverage_notes))
+
     def test_incomplete_graph_never_returns_clean_verdict(self):
         result = review_workflow({"name": "partial", "on": ["push"]},
                                  source_revision="d" * 40, graph_complete=False)
