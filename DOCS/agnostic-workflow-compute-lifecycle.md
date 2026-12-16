@@ -6,7 +6,7 @@ and [#1573](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1573)
 
 ## Current offline validation scope
 
-The compute planner rejects malformed inventory entries without attempting provider access; a non-iterable inventory is deferred. Regression coverage includes both cases. The test suite is currently 22 cases; execution status must be taken from an exact-head test run, not inferred from the presence of tests.
+The compute planner rejects malformed inventory entries without attempting provider access; a non-iterable inventory is deferred. Unsupported or non-string workload requirement keys also defer the plan instead of being silently ignored. The test file currently contains 30 test methods; execution status must be taken from an exact-head test run, not inferred from the presence of tests.
 
 ## Capability mapping
 
@@ -29,7 +29,7 @@ The compute planner rejects malformed inventory entries without attempting provi
 - Workflow and job permission overrides are both inspected; inherited repository-default permissions, unresolved reusable workflows, dispatch paths and environment protection remain unknown rather than being assumed safe.
 - Secret references are located across nested workflow/job/step/action-input configuration without resolving or exposing secret values.
 - Source revisions must be immutable 40- or 64-character hexadecimal Git object IDs; branch names and mutable refs are rejected as evidence identities.
-- Compute placement checks architecture, runtime, provider, region, placement, CPU/GPU/NPU/TPU counts, memory, storage, network, accelerator sets and declared cost ceilings using only supplied capability snapshots.
+- Compute placement checks only the explicitly supported requirement keys: architecture, runtime, provider, region, placement, CPU/GPU/NPU/TPU counts, memory, storage, network, accelerator sets and declared cost ceilings. Any unknown or non-string key fails closed to a deferred plan.
 - A deferred compute plan uses empty resource/capability identifiers; a planned result requires a valid SHA-256 capability digest. Unknown or absent capability evidence cannot be represented as a successful plan.
 - A review verdict or compute plan is not authorization and cannot execute work.
 - SHA-256 over canonical JSON is used for content identities.
