@@ -279,7 +279,20 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
                            "deferred", (reason,))
     candidates: list[tuple[str, str]] = []
     reasons: list[str] = []
-    for resource in resources:
+    if resources is None:
+        resources = ()
+    try:
+        resource_iterator = iter(resources)
+    except TypeError:
+        reason = "resource inventory is not iterable"
+        return ComputePlan(workload_digest, "", "", digest(requirements),
+                           digest({"workload": workload_digest, "status": "deferred",
+                                   "reasons": [reason]}),
+                           "deferred", (reason,))
+    for index, resource in enumerate(resource_iterator):
+        if not isinstance(resource, Mapping):
+            reasons.append(f"resource[{index}] is not a mapping; capability evidence is unusable")
+            continue
         resource_id = str(resource.get("id", ""))
         capabilities = resource.get("capabilities", {})
         if not resource_id or not isinstance(capabilities, Mapping):
