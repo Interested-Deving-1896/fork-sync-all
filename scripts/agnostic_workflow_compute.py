@@ -96,6 +96,17 @@ def _walk_values(value: Any, path: str = "$") -> Iterable[tuple[str, Any]]:
             yield from _walk_values(item, f"{path}[{index}]")
 
 
+def _permissions_are_understood(permissions: Any) -> bool:
+    if permissions is None or permissions in ({},):
+        return True
+    if isinstance(permissions, str):
+        return permissions in {"read-all", "write-all"}
+    if not isinstance(permissions, Mapping):
+        return False
+    return all(isinstance(scope, str) and scope.lower() in {"read", "write", "none"}
+               for scope in permissions.values())
+
+
 def _write_permission_scopes(permissions: Any) -> list[str]:
     if permissions == "write-all":
         return ["write-all"]
@@ -131,6 +142,9 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
         coverage.append("jobs graph is missing or malformed")
 
     permissions = workflow.get("permissions", {})
+    if not _permissions_are_understood(permissions):
+        graph_complete = False
+        coverage.append("workflow permissions declaration contains an unsupported scope or shape")
     write_scopes = _write_permission_scopes(permissions)
     if "write-all" in write_scopes:
         findings.append(Finding("WF-PERM-001", "high", workflow_name,
@@ -162,6 +176,9 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                     and not isinstance(job_permissions, Mapping)):
                 graph_complete = False
                 coverage.append(f"jobs.{job_name}.permissions declaration is not understood")
+            if not _permissions_are_understood(job_permissions):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name}.permissions contains an unsupported scope or shape")
             job_writes = _write_permission_scopes(job_permissions)
             if "write-all" in job_writes:
                 findings.append(Finding("WF-JOB-PERM-001", "high", f"jobs.{job_name}",
