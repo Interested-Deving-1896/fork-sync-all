@@ -162,6 +162,20 @@ class ComputeLifecycleTests(unittest.TestCase):
                      {"id": "a", "fresh": True, "available": True, "capabilities": {}}]
         self.assertEqual(plan_compute(workload, resources).resource_id, "a")
 
+    def test_non_mapping_inventory_entries_are_deferred_not_crashing(self):
+        plan = plan_compute({"requirements": {}}, [
+            None, "not-a-resource",
+            {"id": "usable", "fresh": True, "available": True, "capabilities": {}},
+        ])
+        self.assertEqual(plan.status, "planned")
+        self.assertEqual(plan.resource_id, "usable")
+
+    def test_non_iterable_inventory_is_deferred(self):
+        plan = plan_compute({"requirements": {}}, None)
+        self.assertEqual(plan.status, "deferred")
+        self.assertEqual(plan.resource_id, "")
+        self.assertIn("not iterable", plan.reasons[0])
+
     def test_recompute_requires_matching_digest_and_verified_prior_result(self):
         inputs = {"source": "abc", "toolchain": "v1"}
         current_digest = digest(inputs)
