@@ -25,7 +25,7 @@ The compute planner rejects malformed inventory entries without attempting provi
 - Inputs are caller-supplied snapshots. The module performs no network or subprocess calls.
 - It does not read secrets, credentials, provider state, or host state.
 - Unknown or stale resource capability evidence is never treated as available.
-- Incomplete workflow graph coverage produces `unknown`, never a clean verdict.
+- Incomplete workflow graph coverage produces `unknown`, never a clean verdict. Missing/empty trigger declarations and empty or malformed PR-event workflow graphs also produce `unknown`.
 - Workflow and job permission overrides are both inspected; inherited repository-default permissions, unresolved reusable workflows, dispatch paths and environment protection remain unknown rather than being assumed safe.
 - Secret references are located across nested workflow/job/step/action-input configuration without resolving or exposing secret values.
 - Source revisions must be immutable 40- or 64-character hexadecimal Git object IDs; branch names and mutable refs are rejected as evidence identities.
