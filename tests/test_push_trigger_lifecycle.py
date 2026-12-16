@@ -159,14 +159,14 @@ def test_workflow_dispatch_plan_delegates_without_dispatching():
     assert plan["dispatch_performed"] is False
 
 
-@pytest.mark.parametrize("request,fragment", [
+@pytest.mark.parametrize("plan_request,fragment", [
     ({"provider": "github"}, "repository"),
     ({"provider": "github", "repository": "r", "operation": "other"}, "operation must"),
     ({"provider": "github", "repository": "r", "operation": "git_ref_update", "ref": "main"}, "fully qualified"),
     ({"provider": "github", "repository": "r", "operation": "git_ref_update", "ref": "refs/heads/main", "expected_before_sha": SHA_A, "proposed_after_sha": SHA_A, "reason": "x"}, "must differ"),
     ({"provider": "github", "repository": "r", "operation": "workflow_dispatch", "ref": "refs/heads/main", "expected_before_sha": SHA_A, "proposed_after_sha": SHA_B, "reason": "x"}, "workflow_id"),
 ])
-def test_invalid_initiation_plans_fail_closed(request, fragment):
+def test_invalid_initiation_plans_fail_closed(plan_request, fragment):
     with pytest.raises(ENGINE.PushTriggerError, match=fragment):
         ENGINE.build_initiation_plan(request)
 
