@@ -168,7 +168,7 @@ def test_workflow_dispatch_plan_delegates_without_dispatching():
 ])
 def test_invalid_initiation_plans_fail_closed(plan_request, fragment):
     with pytest.raises(ENGINE.PushTriggerError, match=fragment):
-        ENGINE.build_initiation_plan(request)
+        ENGINE.build_initiation_plan(plan_request)
 
 
 
