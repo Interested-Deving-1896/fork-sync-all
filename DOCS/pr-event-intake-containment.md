@@ -11,6 +11,10 @@ privileged `pull_request_target` workflows.
 - `vouch-check-pr.yml` and `labeler.yml` retain their event declarations for
   audit visibility but their jobs are unconditionally skipped, permissions
   are `none`, and no checkout, action, secret, or writer script is present.
+- `pr-gate.yml` remains a regular `pull_request` health gate. It uses only the
+  workflow-scoped token, grants `pull-requests: read` plus the narrowly needed
+  `issues: write` permission for a degraded-system PR comment, and does not
+  check out or execute pull-request code.
 - `auto-merge-prs.yml` retains its workflow-run, schedule, and manual trigger
   declarations for audit visibility, but its job is unconditionally skipped,
   permissions are `none`, and it contains no checkout, token, merge script,
@@ -40,7 +44,8 @@ Fake credential-like environment values do not change that behavior.
 ## Validation
 
 The focused tests assert the ordinary PR event boundary, quarantine of both
-privileged PR-target workflows and the privileged auto-merge workflow, absence
+privileged PR-target workflows and the privileged auto-merge workflow, least-
+privilege permissions for the PR Gate, absence
 of checkout/actions/secrets/writer references, inert behavior of compatibility
 entrypoints with a fake `curl` executable, and shell syntax. These tests do not substitute for authoritative
 GitHub Actions schema validation, independent security review, or a safe
