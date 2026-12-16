@@ -69,6 +69,21 @@ class PrEventIntakeContainmentTests(unittest.TestCase):
         self.assertNotIn("scripts/auto-merge-prs.sh", text)
         self.assertNotIn("DELETE_BRANCH", text)
 
+
+    def test_pr_gate_uses_minimal_comment_permissions(self):
+        path = ROOT / ".github" / "workflows" / "pr-gate.yml"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("pull_request:", text)
+        self.assertIn("contents: read", text)
+        self.assertIn("pull-requests: read", text)
+        self.assertIn("issues: write", text)
+        self.assertNotIn("pull-requests: write", text)
+        self.assertNotIn("contents: write", text)
+        self.assertNotIn("secrets.", text)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", text)
+        self.assertNotIn("uses: actions/checkout", text)
+
+
     def test_legacy_writer_entrypoints_are_inert_with_fake_credentials(self):
         with tempfile.TemporaryDirectory() as temp:
             marker = Path(temp) / "curl-called"
