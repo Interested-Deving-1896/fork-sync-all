@@ -156,7 +156,13 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                 graph_complete = False
                 coverage.append(f"jobs.{job_name} is not a mapping")
                 continue
-            job_writes = _write_permission_scopes(job.get("permissions"))
+            job_permissions = job.get("permissions")
+            if ("permissions" in job
+                    and job_permissions not in ({}, None)
+                    and not isinstance(job_permissions, Mapping)):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name}.permissions declaration is not understood")
+            job_writes = _write_permission_scopes(job_permissions)
             if "write-all" in job_writes:
                 findings.append(Finding("WF-JOB-PERM-001", "high", f"jobs.{job_name}",
                                         "Job overrides permissions with write-all.",
@@ -165,6 +171,13 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                 findings.append(Finding("WF-JOB-PERM-002", "medium", f"jobs.{job_name}",
                                         "Job declares write permissions: " + ", ".join(job_writes),
                                         digest(job.get("permissions"))))
+            steps_value = job.get("steps", [])
+            if not isinstance(steps_value, list):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name}.steps is not a list")
+            if job.get("environment") is not None:
+                graph_complete = False
+                coverage.append(f"jobs.{job_name} targets an environment; protection evidence is external to this snapshot")
             if job.get("uses"):
                 graph_complete = False
                 coverage.append(f"jobs.{job_name} calls a reusable workflow whose transitive graph was not supplied")
@@ -180,10 +193,6 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
             findings.append(Finding("WF-SECRET-REF-001", "medium", path,
                                     "A secret reference exists; review exposure without reading its value.",
                                     digest(value)))
-
-    for job_name, job in sorted(jobs.items()) if isinstance(jobs, Mapping) else []:
-        if isinstance(job, Mapping) and job.get("environment") is not None:
-            coverage.append(f"jobs.{job_name} targets an environment; protection evidence is external to this snapshot")
 
     for subject, step in _flatten_steps(workflow):
         uses = str(step.get("uses", ""))
