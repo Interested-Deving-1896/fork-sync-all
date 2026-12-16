@@ -120,6 +120,30 @@ class TrancheContractTests(unittest.TestCase):
         with self.assertRaises(TrancheError):
             seal_tranche("too-large", self.items, {"max_items": 2, "max_cost_units": 3}, plan_digest=PLAN)
 
+    def test_seal_rejects_unknown_effects_and_malformed_members_even_with_recomputed_digests(self):
+        manifest = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
+
+        def reseal(value):
+            value["manifest_digest"] = hashlib.sha256(json.dumps(
+                {key: item for key, item in value.items() if key != "manifest_digest"},
+                ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+            ).encode("utf-8")).hexdigest()
+
+        unknown_effect = copy.deepcopy(manifest)
+        unknown_effect["effects"]["delete"] = True
+        reseal(unknown_effect)
+        self.assertFalse(validate_seal(unknown_effect))
+
+        malformed_member = copy.deepcopy(manifest)
+        malformed_member["members"][0] = {}
+        malformed_member["membership_digest"] = hashlib.sha256(json.dumps(
+            {"members": malformed_member["members"],
+             "external_dependencies": malformed_member["external_dependencies"]},
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
+        reseal(malformed_member)
+        self.assertFalse(validate_seal(malformed_member))
+
     def test_reconciliation_preserves_partial_and_unknown_states(self):
         manifest = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
         events = [
