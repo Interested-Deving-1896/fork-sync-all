@@ -305,21 +305,89 @@ def seal_tranche(
 
 
 def validate_seal(manifest: dict[str, Any]) -> bool:
-    if not isinstance(manifest, dict) or not isinstance(manifest.get("effects"), dict):
+    """Validate both the digest and the complete closed manifest contract."""
+    if not isinstance(manifest, dict):
+        return False
+    required = {
+        "schema_version", "tranche_id", "algorithm_version", "plan_digest",
+        "limits", "members", "external_dependencies", "membership_digest",
+        "effects", "manifest_digest",
+    }
+    if set(manifest) != required or manifest.get("schema_version") != "1.0":
+        return False
+    if not isinstance(manifest.get("tranche_id"), str) or not manifest["tranche_id"].strip():
+        return False
+    if not isinstance(manifest.get("algorithm_version"), str) or not manifest["algorithm_version"]:
+        return False
+    if not isinstance(manifest.get("plan_digest"), str) or not SHA256_RE.fullmatch(manifest["plan_digest"]):
+        return False
+    try:
+        validate_limits(manifest.get("limits"))
+    except TrancheError:
+        return False
+    members = manifest.get("members")
+    if not isinstance(members, list) or not members:
+        return False
+    member_ids: set[str] = set()
+    for member in members:
+        if not isinstance(member, dict) or set(member) != {
+            "item_id", "source_revision", "scope", "depends_on", "cost_units"
+        }:
+            return False
+        item_id = member.get("item_id")
+        dependencies = member.get("depends_on")
+        if (
+            not isinstance(item_id, str) or not item_id or item_id in member_ids
+            or not isinstance(member.get("source_revision"), str)
+            or not SHA256_RE.fullmatch(member["source_revision"])
+            or not isinstance(member.get("scope"), str) or not member["scope"]
+            or not isinstance(dependencies, list)
+            or any(not isinstance(dep, str) or not dep for dep in dependencies)
+            or len(set(dependencies)) != len(dependencies)
+        ):
+            return False
+        try:
+            _positive_int(member.get("cost_units"), "cost_units")
+        except TrancheError:
+            return False
+        member_ids.add(item_id)
+    external = manifest.get("external_dependencies")
+    if not isinstance(external, list):
+        return False
+    external_ids: set[str] = set()
+    for dependency in external:
+        if not isinstance(dependency, dict) or set(dependency) != {"item_id", "source_revision"}:
+            return False
+        item_id = dependency.get("item_id")
+        revision = dependency.get("source_revision")
+        if (
+            not isinstance(item_id, str) or not item_id or item_id in member_ids
+            or item_id in external_ids or not isinstance(revision, str)
+            or not SHA256_RE.fullmatch(revision)
+        ):
+            return False
+        external_ids.add(item_id)
+    effects = manifest.get("effects")
+    if not isinstance(effects, dict) or set(effects) != FORBIDDEN_EFFECTS:
+        return False
+    if any(effects.get(effect) is not False for effect in FORBIDDEN_EFFECTS):
         return False
     claimed = manifest.get("manifest_digest")
     if not isinstance(claimed, str) or not SHA256_RE.fullmatch(claimed):
         return False
     payload = {key: value for key, value in manifest.items() if key != "manifest_digest"}
     expected_membership = sha256_hex({
-        "members": manifest.get("members"),
-        "external_dependencies": manifest.get("external_dependencies"),
+        "members": members, "external_dependencies": external,
     })
-    return (
-        sha256_hex(payload) == claimed
-        and manifest.get("membership_digest") == expected_membership
-        and all(manifest.get("effects", {}).get(effect) is False for effect in FORBIDDEN_EFFECTS)
-    )
+    try:
+        return (
+            sha256_hex(payload) == claimed
+            and manifest.get("membership_digest") == expected_membership
+            and isinstance(manifest.get("membership_digest"), str)
+            and SHA256_RE.fullmatch(manifest["membership_digest"]) is not None
+        )
+    except (TypeError, ValueError):
+        return False
 
 
 def seal_drift_reasons(
