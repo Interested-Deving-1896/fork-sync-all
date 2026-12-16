@@ -97,6 +97,40 @@ class WorkflowReviewTests(unittest.TestCase):
         self.assertEqual(result.verdict, "unknown")
         self.assertTrue(any("repository defaults" in note for note in result.coverage_notes))
 
+    def test_malformed_job_steps_are_unknown(self):
+        result = review_workflow(
+            {"name": "bad-steps", "on": ["push"],
+             "permissions": {"contents": "read"},
+             "jobs": {"x": {"steps": {"run": "echo unsafe"}}}},
+            source_revision="6" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("steps is not a list" in note for note in result.coverage_notes))
+
+    def test_malformed_job_permissions_are_unknown(self):
+        result = review_workflow(
+            {"name": "bad-permissions", "on": ["push"],
+             "permissions": {"contents": "read"},
+             "jobs": {"x": {"permissions": ["write-all"], "steps": []}}},
+            source_revision="7" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("permissions declaration" in note for note in result.coverage_notes))
+
+    def test_environment_protection_evidence_is_unknown(self):
+        result = review_workflow(
+            {"name": "environment", "on": ["push"],
+             "permissions": {"contents": "read"},
+             "jobs": {"deploy": {"environment": "production", "steps": []}}},
+            source_revision="8" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("protection evidence is external" in note
+                            for note in result.coverage_notes))
+
     def test_non_object_revision_is_unknown(self):
         result = review_workflow(
             {"name": "mutable", "on": ["push"], "jobs": {"x": {"steps": []}}},
