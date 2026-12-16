@@ -1,0 +1,41 @@
+name: Advanced Work Orchestration Tranche Offline Tests
+
+on:
+  push:
+    branches:
+      - feat/advanced-work-orchestration-tranche-offline
+    paths:
+      - "scripts/advanced_work_orchestration_tranche.py"
+      - "tests/test_advanced_work_orchestration_tranche.py"
+      - "tests/fixtures/advanced-work-orchestration-tranche.json"
+      - "schema/advanced-work-orchestration-tranche.schema.json"
+      - ".github/workflows/advanced-work-orchestration-tranche-tests.yml"
+  pull_request:
+    paths:
+      - "scripts/advanced_work_orchestration_tranche.py"
+      - "tests/test_advanced_work_orchestration_tranche.py"
+      - "tests/fixtures/advanced-work-orchestration-tranche.json"
+      - "schema/advanced-work-orchestration-tranche.schema.json"
+      - ".github/workflows/advanced-work-orchestration-tranche-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile offline module
+        run: python -m py_compile scripts/advanced_work_orchestration_tranche.py
+      - name: Run focused offline regression tests
+        run: python -m unittest discover -s tests -p 'test_advanced_work_orchestration_tranche.py' -v
+      - name: Validate schema and fixture JSON
+        run: |
+          python -m json.tool schema/advanced-work-orchestration-tranche.schema.json >/dev/null
+          python -m json.tool tests/fixtures/advanced-work-orchestration-tranche.json >/dev/null
