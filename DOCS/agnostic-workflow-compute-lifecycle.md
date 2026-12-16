@@ -4,6 +4,10 @@ This implementation slice supplies deterministic, offline contracts for the prop
 capabilities in [#1572](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1572)
 and [#1573](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1573).
 
+## Current offline validation scope
+
+The compute planner rejects malformed inventory entries without attempting provider access; a non-iterable inventory is deferred. Regression coverage includes both cases. The test suite is currently 22 cases; execution status must be taken from an exact-head test run, not inferred from the presence of tests.
+
 ## Capability mapping
 
 | Proposed capability | Implemented responsibility |
