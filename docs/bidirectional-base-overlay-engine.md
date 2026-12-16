@@ -98,8 +98,16 @@ GH_TOKEN=... python3 scripts/shared_overlay_github_audit.py \
 Outcomes `success_review_required` and
 `complete_with_skips_review_required` still require human review. A skipped
 or neutral check is never silently treated as proof that all required gates
-passed. The output file is a local audit artifact; durable repository-side
-retention/signing is not yet implemented.
+passed. The output file is a local audit artifact. Verify its digest offline with:
+
+```sh
+python3 scripts/shared_overlay_audit_verify.py shared-overlay-audit.json
+```
+
+The verifier detects payload changes relative to the embedded SHA-256 digest;
+it does not authenticate the producer or establish that observations were
+truthful. Durable repository-side retention and cryptographic signing remain
+unimplemented.
 
 ## Safety
 
