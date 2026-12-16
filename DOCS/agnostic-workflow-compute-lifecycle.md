@@ -34,6 +34,7 @@ The compute planner rejects malformed inventory entries without attempting provi
 - A review verdict or compute plan is not authorization and cannot execute work.
 - SHA-256 over canonical JSON is used for content identities.
 - Resource choice is deterministic (lexicographically smallest compatible resource ID).
+- Numeric resource requirements and capacity/cost evidence must be finite; NaN, infinity, negative cost evidence and malformed resource identities cannot produce a plan.
 - Recompute assessment preserves prior-result identity and never overwrites or launches work.
 
 ## Local verification
