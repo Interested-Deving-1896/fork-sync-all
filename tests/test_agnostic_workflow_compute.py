@@ -170,6 +170,36 @@ class ComputeLifecycleTests(unittest.TestCase):
         self.assertEqual(plan.status, "planned")
         self.assertEqual(plan.resource_id, "usable")
 
+    def test_non_finite_numeric_capacity_is_rejected(self):
+        for required, capacity in ((float("nan"), 100), (float("inf"), 100),
+                                   (10, float("nan")), (10, float("inf"))):
+            plan = plan_compute(
+                {"requirements": {"cpu_cores": required}},
+                [{"id": "candidate", "fresh": True, "available": True,
+                  "capabilities": {"cpu_cores": capacity}}],
+            )
+            self.assertEqual(plan.status, "deferred")
+
+    def test_non_finite_or_negative_cost_evidence_is_rejected(self):
+        for maximum, estimate in ((float("nan"), 1), (float("inf"), 1),
+                                  (10, float("nan")), (10, float("inf")),
+                                  (10, -1)):
+            plan = plan_compute(
+                {"requirements": {"max_cost": maximum}},
+                [{"id": "candidate", "fresh": True, "available": True,
+                  "capabilities": {"estimated_cost": estimate}}],
+            )
+            self.assertEqual(plan.status, "deferred")
+
+    def test_non_string_or_blank_resource_identity_is_rejected(self):
+        for resource_id in (None, 7, "   "):
+            plan = plan_compute(
+                {"requirements": {}},
+                [{"id": resource_id, "fresh": True, "available": True,
+                  "capabilities": {}}],
+            )
+            self.assertEqual(plan.status, "deferred")
+
     def test_non_iterable_inventory_is_deferred(self):
         plan = plan_compute({"requirements": {}}, None)
         self.assertEqual(plan.status, "deferred")
