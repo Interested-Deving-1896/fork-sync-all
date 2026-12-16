@@ -1,6 +1,6 @@
 name: Auto-merge PRs (Quarantined)
 
-# The legacy auto-merge path can merge PRs and delete branches using SYNC_TOKEN.
+# The legacy auto-merge path can merge PRs and delete branches using a privileged credential.
 # Keep its event declarations visible for auditability, but make every trigger inert
 # until a separately authorized, least-privilege merge design is reviewed.
 on:
