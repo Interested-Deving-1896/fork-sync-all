@@ -6,7 +6,7 @@ and [#1573](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1573)
 
 ## Current offline validation scope
 
-The compute planner rejects malformed top-level workload snapshots, malformed inventory entries, and non-iterable inventories without attempting provider access; these cases defer rather than raising or implying resource availability. Workflow review rejects a non-mapping top-level snapshot as unknown. Unsupported or non-string workload requirement keys also defer the plan instead of being silently ignored. Workflow review now treats malformed job step collections and non-mapping step entries, malformed job/workflow permission scopes, and environment protection evidence absent from the snapshot as incomplete coverage (`unknown`). Explicit `read-all` permissions are understood; unsupported permission values are not interpreted as read-only. The test file currently contains 38 test methods; execution status must be taken from an exact-head test run, not inferred from the presence of tests.
+The compute planner rejects malformed top-level workload snapshots, malformed inventory entries, and non-iterable inventories without attempting provider access; these cases defer rather than raising or implying resource availability. Workflow review rejects a non-mapping top-level snapshot as unknown. Unsupported or non-string workload requirement keys also defer the plan instead of being silently ignored. Workflow review now treats malformed job step collections and non-mapping step entries, malformed job/workflow permission scopes, and environment protection evidence absent from the snapshot as incomplete coverage (`unknown`). Explicit `read-all` permissions are understood; unsupported permission values are not interpreted as read-only. The test file currently contains 42 test methods; execution status must be taken from an exact-head test run, not inferred from the presence of tests.
 
 ## Capability mapping
 
@@ -25,7 +25,7 @@ The compute planner rejects malformed top-level workload snapshots, malformed in
 - Inputs are caller-supplied snapshots. The module performs no network or subprocess calls.
 - It does not read secrets, credentials, provider state, or host state.
 - Unknown or stale resource capability evidence is never treated as available.
-- Incomplete workflow graph coverage produces `unknown`, never a clean verdict. Missing/empty trigger declarations and empty or malformed PR-event workflow graphs also produce `unknown`.
+- Incomplete workflow graph coverage produces `unknown`, never a clean verdict. Missing/empty trigger declarations, trigger collections containing non-string or blank entries, empty jobs maps, and empty or malformed PR-event workflow graphs also produce `unknown`.
 - Workflow and job permission overrides are both inspected; inherited repository-default permissions, unresolved reusable workflows, dispatch paths and environment protection remain unknown rather than being assumed safe.
 - Secret references are located across nested workflow/job/step/action-input configuration without resolving or exposing secret values.
 - Source revisions must be immutable 40- or 64-character hexadecimal Git object IDs; branch names and mutable refs are rejected as evidence identities.

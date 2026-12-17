@@ -74,13 +74,29 @@ def _flatten_steps(workflow: Mapping[str, Any]) -> Iterable[tuple[str, Mapping[s
                 yield f"jobs.{job_name}.steps[{index}]", step
 
 
+def _event_declaration_is_valid(on_value: Any) -> bool:
+    if isinstance(on_value, str):
+        return bool(on_value) and on_value.strip() == on_value
+    if isinstance(on_value, list):
+        return bool(on_value) and all(
+            isinstance(item, str) and bool(item) and item.strip() == item
+            for item in on_value
+        )
+    if isinstance(on_value, Mapping):
+        return bool(on_value) and all(
+            isinstance(event, str) and bool(event) and event.strip() == event
+            for event in on_value
+        )
+    return False
+
+
 def _event_names(on_value: Any) -> set[str]:
     if isinstance(on_value, str):
-        return {on_value}
+        return {on_value} if on_value else set()
     if isinstance(on_value, list):
-        return {str(item) for item in on_value}
+        return {item for item in on_value if isinstance(item, str) and item}
     if isinstance(on_value, Mapping):
-        return {str(item) for item in on_value}
+        return {item for item in on_value if isinstance(item, str) and item}
     return set()
 
 
@@ -142,16 +158,16 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
     findings: list[Finding] = []
     coverage: list[str] = []
     workflow_name = str(workflow.get("name", "<unnamed>"))
-    if not events or not isinstance(on_value, (str, list, Mapping)):
+    if not events or not _event_declaration_is_valid(on_value):
         graph_complete = False
         coverage.append("workflow trigger declaration is missing, empty, or malformed")
 
     if not _is_immutable_revision(source_revision):
         graph_complete = False
         coverage.append("source revision is not an exact 40- or 64-character hexadecimal object ID")
-    if not isinstance(workflow.get("jobs"), Mapping):
+    if not isinstance(workflow.get("jobs"), Mapping) or not workflow.get("jobs"):
         graph_complete = False
-        coverage.append("jobs graph is missing or malformed")
+        coverage.append("jobs graph is missing, empty, or malformed")
 
     permissions = workflow.get("permissions", {})
     if not _permissions_are_understood(permissions):

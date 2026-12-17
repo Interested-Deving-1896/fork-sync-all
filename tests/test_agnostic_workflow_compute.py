@@ -42,6 +42,27 @@ class WorkflowReviewTests(unittest.TestCase):
             self.assertEqual(result.verdict, "unknown")
             self.assertFalse(result.coverage_complete)
 
+    def test_trigger_collections_with_non_string_entries_are_unknown(self):
+        for trigger in (["push", 7], {"push": None, 7: None}, ["push", ""]):
+            result = review_workflow(
+                {"name": "malformed-trigger", "on": trigger,
+                 "permissions": "read-all", "jobs": {"x": {"steps": []}}},
+                source_revision="a" * 40,
+            )
+            self.assertEqual(result.verdict, "unknown")
+            self.assertFalse(result.coverage_complete)
+
+    def test_empty_jobs_mapping_is_unknown(self):
+        result = review_workflow(
+            {"name": "empty-jobs", "on": ["push"],
+             "permissions": "read-all", "jobs": {}},
+            source_revision="b" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("jobs graph is missing, empty, or malformed"
+                            in note for note in result.coverage_notes))
+
     def test_empty_pr_event_graph_is_unknown(self):
         result = review_pr_event_paths([], source_revision="a" * 40, graph_complete=True)
         self.assertEqual(result.verdict, "unknown")
