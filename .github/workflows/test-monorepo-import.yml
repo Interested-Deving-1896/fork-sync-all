@@ -7,6 +7,10 @@ on:
     paths:
       - "scripts/merge-to-monorepo.sh"
       - "tests/test_merge_to_monorepo.py"
+      - "scripts/create-arch-repos.py"
+      - "tests/test_create_arch_repos.py"
+      - "scripts/create-arch-repos.py"
+      - "tests/test_create_arch_repos.py"
       - ".github/workflows/test-monorepo-import.yml"
   push:
     branches: ['**']
@@ -30,5 +34,11 @@ jobs:
       - name: Check Bash syntax
         run: bash -n scripts/merge-to-monorepo.sh
 
-      - name: Run focused regression tests
+      - name: Run monorepo import regression tests
         run: python3 -m unittest discover -s tests -p 'test_merge_to_monorepo.py' -v
+
+      - name: Validate architecture repository creator syntax
+        run: python3 -m py_compile scripts/create-arch-repos.py tests/test_create_arch_repos.py
+
+      - name: Run architecture repository object-format regression tests
+        run: python3 -m unittest discover -s tests -p 'test_create_arch_repos.py' -v
