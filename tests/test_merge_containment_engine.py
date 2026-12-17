@@ -12,7 +12,7 @@ BASE = {
     "writer_inventory_complete": True, "alternate_paths_accounted": True,
     "permissions_complete": True, "credential_class": "github-token",
     "observed_state": "read_only", "evidence_state": "verified",
-    "source_revision": "abc123", "observed_at": "2026-12-16T00:00:00Z"
+    "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "observed_at": "2026-12-16T00:00:00Z"
 }
 
 
@@ -32,6 +32,30 @@ class MergeContainmentTests(unittest.TestCase):
     def test_enabled_merge_route_is_exposed(self):
         route = dict(BASE, observed_state="enabled")
         self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], "exposed")
+
+    def test_only_full_immutable_source_revisions_are_accepted(self):
+        for revision in ("abc123", "z" * 40, "a" * 39, "a" * 65):
+            with self.subTest(revision=revision):
+                result = assess(dict(BASE, source_revision=revision),
+                                now="2026-12-16T01:00:00Z")
+                self.assertEqual(result["disposition"], "unknown")
+                self.assertIn("source_revision_invalid", result["reasons"])
+
+    def test_invalid_or_timezone_free_observation_time_is_unknown(self):
+        for timestamp in ("not-a-time", "2026-12-16", "2026-12-16T00:00:00"):
+            with self.subTest(timestamp=timestamp):
+                result = assess(dict(BASE, observed_at=timestamp),
+                                now="2026-12-16T01:00:00Z")
+                self.assertEqual(result["disposition"], "unknown")
+                self.assertIn("observation_time_invalid", result["reasons"])
+
+    def test_invalid_provider_route_id_and_credential_are_unknown(self):
+        route = dict(BASE, provider="custom", route_id=" ", credential_class=7)
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        self.assertEqual(result["disposition"], "unknown")
+        self.assertIn("provider_unknown_or_invalid", result["reasons"])
+        self.assertIn("route_id_invalid", result["reasons"])
+        self.assertIn("credential_class_unknown", result["reasons"])
 
     def test_every_adversarial_case_fails_closed_as_expected(self):
         data = json.loads((ROOT / "fixtures/merge-containment/adversarial.json").read_text())
@@ -65,6 +89,13 @@ class MergeContainmentTests(unittest.TestCase):
         self.assertFalse(plan["mutation_permitted"])
         self.assertFalse(plan["authorization_granted"])
 
+    def test_plan_handles_malformed_entrypoint_inventory_without_crashing(self):
+        route = dict(BASE, entrypoints=None)
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        plan = plan_containment(route, result)
+        self.assertEqual(plan["targets"]["entrypoints"], [])
+        self.assertFalse(plan["executable"])
+
     def test_incomplete_coverage_never_reports_contained(self):
         report = build_report([BASE], coverage_complete=False, now="2026-12-16T01:00:00Z")
         self.assertEqual(report["assurance"], "partial")
@@ -81,6 +112,12 @@ class MergeContainmentTests(unittest.TestCase):
         first = build_report([BASE], coverage_complete=True, now="2026-12-16T01:00:00Z")
         second = build_report([copy.deepcopy(BASE)], coverage_complete=True, now="2026-12-16T01:00:00Z")
         self.assertEqual(first, second)
+
+    def test_non_boolean_coverage_claim_is_not_accepted(self):
+        report = build_report([BASE], coverage_complete="yes",
+                              now="2026-12-16T01:00:00Z")
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["assurance"], "partial")
 
     def test_github_native_automerge_fixture_remains_exposed(self):
         data = json.loads((ROOT / "fixtures/merge-containment/github-routes.json").read_text())
