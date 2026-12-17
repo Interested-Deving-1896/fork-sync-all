@@ -100,3 +100,13 @@ def test_wrong_statute_citation_is_rejected():
     data = valid_catalogue()
     data["instrument"]["citation"] = "SBC 2020, c 44"
     assert any("citation" in error for error in MODULE.validate_catalogue(data))
+
+def test_unhashable_enum_values_are_rejected_without_crashing():
+    data = valid_catalogue()
+    data["resources"][0]["resource_type"] = {"unexpected": "object"}
+    data["resources"][0]["source_status"] = ["in_force_as_of_source_date"]
+    data["resources"][0]["provenance"][0]["evidence_type"] = []
+    errors = MODULE.validate_catalogue(data)
+    assert any("resource_type" in error for error in errors)
+    assert any("source_status" in error for error in errors)
+    assert any("evidence_type" in error for error in errors)
