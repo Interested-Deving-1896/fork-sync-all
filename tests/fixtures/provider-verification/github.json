@@ -58,7 +58,8 @@
         "id": "repo-200",
         "path": "fork-sync-all",
         "canonical_url": "https://github.com/Interested-Deving-1896/fork-sync-all"
-      }
+      },
+      "identity_key": "github|https://github.com|organization|org-100|repo-200"
     },
     "evidence_refs": [
       "fixture:github:identity",
