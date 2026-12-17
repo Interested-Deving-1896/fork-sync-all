@@ -21,6 +21,13 @@ ROUTE_CLASSES = {
 MUTATING_CLASSES = ROUTE_CLASSES - {"dispatch_orchestration", "unknown"}
 BLOCKED_STATES = {"blocked", "inert", "read_only", "proposal_only"}
 KNOWN_EVIDENCE = {"verified", "observed", "incomplete", "stale", "unknown"}
+ALLOWED_ROUTE_FIELDS = {
+    "route_id", "provider", "repository", "operation", "entrypoints", "callers",
+    "writer_inventory_complete", "alternate_paths_accounted",
+    "permissions_complete", "credential_class", "observed_state",
+    "evidence_state", "source_revision", "observed_at",
+    "evidence_expires_at", "target_ref", "authorization_ref",
+}
 
 
 def _canonical(value: Any) -> str:
@@ -56,7 +63,7 @@ def classify_route(route: dict[str, Any]) -> str:
     if not isinstance(route, dict):
         return "unknown"
     operation = route.get("operation")
-    if operation not in ROUTE_CLASSES or operation == "unknown":
+    if not isinstance(operation, str) or operation not in ROUTE_CLASSES or operation == "unknown":
         return "unknown"
     if operation == "dispatch_orchestration":
         return operation
@@ -77,14 +84,28 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
     missing = [key for key in required if key not in route]
     if missing:
         reasons.append("missing_fields:" + ",".join(missing))
+    unknown_fields = sorted(repr(key) for key in route if key not in ALLOWED_ROUTE_FIELDS)
+    if unknown_fields:
+        reasons.append("unsupported_fields:" + ",".join(unknown_fields))
     if not isinstance(route.get("route_id"), str) or not route.get("route_id", "").strip():
         reasons.append("route_id_invalid")
-    if route.get("provider") not in {"github", "gitlab", "other"}:
+    if not isinstance(route.get("provider"), str) or route.get("provider") not in {"github", "gitlab", "other"}:
         reasons.append("provider_unknown_or_invalid")
-    if route.get("evidence_state") not in KNOWN_EVIDENCE:
+    evidence_state = route.get("evidence_state")
+    if not isinstance(evidence_state, str) or evidence_state not in KNOWN_EVIDENCE:
         reasons.append("unrecognized_evidence_state")
-    if route.get("evidence_state") in {"stale", "incomplete", "unknown"}:
-        reasons.append("evidence_" + str(route.get("evidence_state")))
+    elif evidence_state in {"stale", "incomplete", "unknown"}:
+        reasons.append("evidence_" + evidence_state)
+    for field in ("entrypoints", "callers"):
+        value = route.get(field)
+        if field in route and (not isinstance(value, list)
+                               or any(not isinstance(item, str) or not item.strip()
+                                      for item in value)):
+            reasons.append(field + "_invalid")
+    for field in ("repository", "target_ref", "authorization_ref"):
+        value = route.get(field)
+        if field in route and value is not None and not isinstance(value, str):
+            reasons.append(field + "_invalid")
     if route_class == "unknown":
         reasons.append("unknown_or_unsupported_operation")
     if route.get("writer_inventory_complete") is not True:
@@ -120,9 +141,11 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
             reasons.append("evidence_expired")
 
     state = route.get("observed_state")
-    if state not in {"blocked", "inert", "read_only", "proposal_only",
-                     "enabled", "unknown", "not_applicable"}:
+    if not isinstance(state, str) or state not in {
+            "blocked", "inert", "read_only", "proposal_only",
+            "enabled", "unknown", "not_applicable"}:
         reasons.append("unrecognized_observed_state")
+        state = "unknown"
 
     if reasons:
         disposition = "unknown"
@@ -157,6 +180,10 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
 
 def plan_containment(route: dict[str, Any], assessment: dict[str, Any]) -> dict[str, Any]:
     """Emit inert recommendations only; never an executable operation."""
+    if not isinstance(route, dict):
+        route = {}
+    if not isinstance(assessment, dict):
+        assessment = {}
     disposition = assessment.get("disposition", "unknown")
     if disposition == "exposed":
         recommendation = "propose_route_specific_containment_for_independent_review"
@@ -168,16 +195,16 @@ def plan_containment(route: dict[str, Any], assessment: dict[str, Any]) -> dict[
         recommendation = "collect_missing_or_fresh_evidence_before_any_decision"
     plan = {
         "schema_version": SCHEMA_VERSION,
-        "route_id": assessment.get("route_id"),
-        "assessment_id": assessment.get("assessment_id"),
+        "route_id": assessment.get("route_id") if isinstance(assessment.get("route_id"), str) else None,
+        "assessment_id": assessment.get("assessment_id") if isinstance(assessment.get("assessment_id"), str) else None,
         "recommendation": recommendation,
         "targets": {
-            "provider": route.get("provider"),
-            "repository": route.get("repository"),
+            "provider": route.get("provider") if isinstance(route.get("provider"), str) else None,
+            "repository": route.get("repository") if isinstance(route.get("repository"), str) else None,
             "entrypoints": sorted({item for item in route.get("entrypoints", [])
                                    if isinstance(item, str)})
             if isinstance(route.get("entrypoints", []), list) else [],
-            "target_ref": route.get("target_ref"),
+            "target_ref": route.get("target_ref") if isinstance(route.get("target_ref"), str) else None,
         },
         "preconditions": ["independent_read_only_recollection", "operation_scoped_1011_decision_for_any_future_write"],
         "expected_postcondition": "route_state_reassessed_from_fresh_independent_evidence",
