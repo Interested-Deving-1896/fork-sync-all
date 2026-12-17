@@ -146,10 +146,10 @@ def validate_catalogue(data: Any) -> list[str]:
             if not isinstance(value, str) or not value.strip() or len(value) > limit:
                 errors.append(f"{prefix}.{field}: expected non-empty string of at most {limit} characters")
         _https_url(item.get("canonical_url"), f"{prefix}.canonical_url", errors)
-        if item.get("resource_type") not in RESOURCE_TYPES:
+        if not isinstance(item.get("resource_type"), str) or item.get("resource_type") not in RESOURCE_TYPES:
             errors.append(f"{prefix}.resource_type: unsupported type")
         state = item.get("source_status")
-        if state not in SOURCE_STATES:
+        if not isinstance(state, str) or state not in SOURCE_STATES:
             errors.append(f"{prefix}.source_status: unsupported state")
         else:
             statuses[state] = statuses.get(state, 0) + 1
@@ -165,7 +165,7 @@ def validate_catalogue(data: Any) -> list[str]:
                 continue
             _https_url(evidence.get("url"), f"{ep}.url", errors)
             _timestamp(evidence.get("observed_at"), f"{ep}.observed_at", errors)
-            if evidence.get("evidence_type") not in EVIDENCE_TYPES:
+            if not isinstance(evidence.get("evidence_type"), str) or evidence.get("evidence_type") not in EVIDENCE_TYPES:
                 errors.append(f"{ep}.evidence_type: unsupported type")
 
     # A repeal announcement must never be collapsed into the statute's legal status.
