@@ -69,11 +69,15 @@ def test_architecture_repo_creation_requests_sha256_on_github_com() -> None:
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        return SimpleNamespace(
-            returncode=1 if len(calls) == 1 else 0,
-            stdout="",
-            stderr="HTTP 404: Not Found" if len(calls) == 1 else "",
-        )
+        if "repos/Interested-Deving-1896/demo" in command and "--jq" in command:
+            return SimpleNamespace(returncode=1, stdout="", stderr="HTTP 404: Not Found")
+        if "--method" in command and "POST" in command:
+            return SimpleNamespace(returncode=0, stdout="{}", stderr="")
+        if "repos/Interested-Deving-1896/demo/hash-algorithm" in command:
+            return SimpleNamespace(
+                returncode=0, stdout='{"hash_algorithm":"sha256"}', stderr=""
+            )
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     with patch.object(module.subprocess, "run", side_effect=fake_run), patch.object(
         module.time, "sleep"
