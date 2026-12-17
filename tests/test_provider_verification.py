@@ -32,6 +32,21 @@ class ProviderVerificationTests(unittest.TestCase):
     def test_gitlab_subgroup_identity(self):
         self.assertEqual(pv.normalize_identity(self.fixture("gitlab"))["namespace"]["kind"], "subgroup")
 
+    def test_top_level_non_object_inputs_are_contract_errors(self):
+        with self.assertRaises(pv.ContractError):
+            pv.normalize_identity([])
+        with self.assertRaises(pv.ContractError):
+            pv.evaluate_verification([])
+        with self.assertRaises(pv.ContractError):
+            pv.compare_mirror_parity([], {}, {"edge_id": "edge-1", "required_refs": ["refs/heads/main"]})
+
+    def test_malformed_url_authority_and_idna_are_contract_errors(self):
+        data = self.fixture("github")
+        for host in ("https://[broken", "https://\\ud800.example"):
+            data["host"] = host
+            with self.assertRaises(pv.ContractError):
+                pv.normalize_identity(data)
+
     def test_name_without_stable_id_rejected(self):
         data = self.fixture("github")
         del data["repository"]["id"]
