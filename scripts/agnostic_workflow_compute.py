@@ -384,14 +384,15 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
             "memory_bytes", "storage_bytes", "network_mbps",
         )
         for key in numeric_constraints:
-            required = requirements.get(key, 0)
+            if key not in requirements:
+                continue
+            required = requirements[key]
             capacity = capabilities.get(key)
-            if required:
-                if (isinstance(required, bool) or not isinstance(required, (int, float))
-                        or not _is_finite_number(required) or required < 0
-                        or isinstance(capacity, bool) or not isinstance(capacity, (int, float))
-                        or not _is_finite_number(capacity) or capacity < required):
-                    compatible = False
+            if (not _is_finite_number(required) or required < 0):
+                compatible = False
+            elif required > 0 and (
+                    not _is_finite_number(capacity) or capacity < required):
+                compatible = False
 
         max_cost = requirements.get("max_cost")
         estimated_cost = capabilities.get("estimated_cost")
