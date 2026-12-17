@@ -144,6 +144,18 @@ def evaluate_verification(
     observation = request.get("observation", {})
     if not isinstance(observation, Mapping):
         raise ContractError("observation must be an object")
+    observation_identity_valid = False
+    try:
+        observation_identity = normalize_identity(observation.get("identity", {}))
+        observation_identity_valid = observation_identity == identity
+    except (ContractError, AttributeError, TypeError):
+        observation_identity_valid = False
+    observed_evidence = observation.get("evidence_refs", [])
+    observed_evidence_valid = (
+        isinstance(observed_evidence, list)
+        and all(isinstance(ref, str) and ref.strip() for ref in observed_evidence)
+        and len(set(observed_evidence)) == len(observed_evidence)
+    )
     freshness = request.get("freshness_seconds", 3600)
     if not isinstance(freshness, int) or isinstance(freshness, bool) or freshness <= 0:
         raise ContractError("freshness_seconds must be positive")
@@ -160,7 +172,12 @@ def evaluate_verification(
     no_evidence = [
         name for name in required
         if name in indexed
-        and (not isinstance(indexed[name].get("evidence_ref"), str) or not indexed[name]["evidence_ref"].strip())
+        and (
+            not isinstance(indexed[name].get("evidence_ref"), str)
+            or not indexed[name]["evidence_ref"].strip()
+            or not observed_evidence_valid
+            or indexed[name]["evidence_ref"] not in observed_evidence
+        )
     ]
     missing = [name for name in required if name not in indexed]
     permission = observation.get("permission_state", "unknown")
@@ -168,8 +185,14 @@ def evaluate_verification(
         status, reason = "failed", "one or more mandatory checks failed"
     elif permission != "granted":
         status, reason = "blocked", "effective provider permissions are not explicitly granted"
-    elif request.get("identity_ambiguous") is True or request.get("mapping_match") is not True:
-        status, reason = "unknown", "provider identity or repository mapping is ambiguous/unconfirmed"
+    elif (
+        request.get("identity_ambiguous") is True
+        or request.get("mapping_match") is not True
+        or not observation_identity_valid
+    ):
+        status, reason = "unknown", "provider identity, captured observation identity, or repository mapping is ambiguous/unconfirmed"
+    elif not observed_evidence_valid:
+        status, reason = "unknown", "captured observation evidence references are malformed"
     elif observed_at is None:
         status, reason = "unknown", "observation timestamp is missing or invalid"
     elif observed_at > now_utc:
