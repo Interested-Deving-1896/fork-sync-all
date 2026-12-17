@@ -27,7 +27,8 @@ bearing host/URL components and secret-like input fields are rejected.
 verifying, verified, partial, stale, blocked, failed, and unknown are lifecycle
 states, not separate engines. verified requires all declared checks to pass with
 evidence references, granted permissions, confirmed mapping, fresh timestamps,
-complete namespace coverage, and complete pagination. Missing checks remain
+complete namespace coverage, and complete pagination. Future-dated observations are
+unknown rather than fresh. Missing checks remain
 verifying; incomplete coverage is partial; stale evidence is stale; denied or
 unknown permissions are blocked; a confirmed failed check is failed; ambiguous
 identity or malformed evidence is unknown.
@@ -41,6 +42,8 @@ The parity evaluator compares exact ref values selected by an explicit edge
 policy. Tags are compared only when compare_tags is enabled. Incomplete source
 or target inventory and missing required refs yield partial; a complete inventory
 with different values yields mismatch; only a complete match yields parity.
+Observed ref and tag values must be full 40- or 64-character Git object IDs;
+short or malformed values are rejected instead of compared.
 Findings include revisions, coverage, mismatches, and a deterministic SHA-256
 digest. A mismatch is report-only; remediation_authorized is always false.
 
