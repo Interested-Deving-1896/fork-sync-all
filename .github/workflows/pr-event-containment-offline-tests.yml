@@ -1,0 +1,31 @@
+name: PR Event Containment Offline Tests
+
+on:
+  push:
+    branches:
+      - fix/pr-event-automation-fail-closed-1011
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-event-containment-offline-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    name: Offline PR-event safety regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout branch snapshot
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # ratchet:actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Run PR-event boundary tests
+        run: python3 -m unittest discover -s tests -p 'test_pr_event_safety_boundary.py' -v
+
+      - name: Check auto-merge script syntax
+        run: bash -n scripts/auto-merge-prs.sh
