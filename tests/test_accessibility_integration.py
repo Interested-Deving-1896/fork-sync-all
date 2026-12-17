@@ -38,3 +38,11 @@ def test_sogi123_is_declared_as_offline_metadata_validation():
     action = next(a for a in contract["actions"] if a["id"] == "sogi123-resource-catalog")
     assert action["method"] == "metadata-validation"
     assert action["writes_repository"] is False
+
+def test_dripa_is_declared_as_offline_metadata_validation():
+    contract, targets, fixtures = docs()
+    action = next(a for a in contract["actions"] if a["id"] == "dripa-policy-catalog")
+    assert action["owner"] == "agnostic-dripa-engine"
+    assert action["method"] == "metadata-validation"
+    assert action["enabled"] is True
+    assert action["writes_repository"] is False
