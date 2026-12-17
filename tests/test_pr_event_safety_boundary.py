@@ -102,6 +102,18 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
         self.assertNotIn("scripts/merge-ready-prs.sh", text)
         self.assertNotIn("actions/checkout", text)
 
+    def test_comment_triggered_vouch_management_is_deferred(self):
+        text = workflow_text("vouch-manage.yml")
+        self.assertIn("  workflow_dispatch:", text)
+        self.assertNotIn("issue_comment:", text)
+        self.assert_read_only_permissions(text)
+        self.assertNotIn("secrets.", text)
+        self.assertNotIn("SYNC_TOKEN", text)
+        self.assertNotIn("curl", text)
+        self.assertNotIn("gh pr create", text)
+        self.assertNotIn("git push", text)
+        self.assertNotIn("actions/checkout", text)
+
 
 if __name__ == "__main__":
     unittest.main()
