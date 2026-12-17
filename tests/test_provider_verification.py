@@ -105,6 +105,12 @@ class ProviderVerificationTests(unittest.TestCase):
         data["checks"][0]["result"] = "fail"
         self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "failed")
 
+    def test_failed_check_without_attributable_evidence_is_unknown(self):
+        data = self.request()
+        data["checks"][0]["result"] = "fail"
+        data["checks"][0]["evidence_ref"] = "fixture:not-captured"
+        self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
+
     def test_denied_permission_blocks(self):
         data = self.request()
         data["observation"]["permission_state"] = "denied"
