@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -30,8 +31,30 @@ def _id(prefix: str, value: Any) -> str:
     return prefix + "-" + hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()[:16]
 
 
+def _parse_timestamp(value: Any) -> datetime | None:
+    """Parse an ISO-8601 timestamp only when it carries an explicit UTC offset."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
+def _is_immutable_revision(value: Any) -> bool:
+    """Accept only full Git object IDs, never branch names or abbreviated SHAs."""
+    return isinstance(value, str) and re.fullmatch(
+        r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})", value
+    ) is not None
+
+
 def classify_route(route: dict[str, Any]) -> str:
     """Return a stable route class; unsupported or ambiguous input is unknown."""
+    if not isinstance(route, dict):
+        return "unknown"
     operation = route.get("operation")
     if operation not in ROUTE_CLASSES or operation == "unknown":
         return "unknown"
@@ -43,6 +66,8 @@ def classify_route(route: dict[str, Any]) -> str:
 
 def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
     """Assess one route fail-closed; timestamps must be RFC3339 UTC/offset values."""
+    if not isinstance(route, dict):
+        route = {}
     route_class = classify_route(route)
     reasons: list[str] = []
     required = ("route_id", "provider", "operation", "evidence_state",
@@ -52,6 +77,10 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
     missing = [key for key in required if key not in route]
     if missing:
         reasons.append("missing_fields:" + ",".join(missing))
+    if not isinstance(route.get("route_id"), str) or not route.get("route_id", "").strip():
+        reasons.append("route_id_invalid")
+    if route.get("provider") not in {"github", "gitlab", "other"}:
+        reasons.append("provider_unknown_or_invalid")
     if route.get("evidence_state") not in KNOWN_EVIDENCE:
         reasons.append("unrecognized_evidence_state")
     if route.get("evidence_state") in {"stale", "incomplete", "unknown"}:
@@ -64,23 +93,31 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
         reasons.append("alternate_paths_not_accounted")
     if route.get("permissions_complete") is not True:
         reasons.append("effective_permissions_not_complete")
-    if not route.get("credential_class") or route.get("credential_class") == "unknown":
+    credential_class = route.get("credential_class")
+    if (not isinstance(credential_class, str) or not credential_class.strip()
+            or credential_class == "unknown"):
         reasons.append("credential_class_unknown")
-    if not route.get("source_revision"):
+    source_revision = route.get("source_revision")
+    if source_revision is None:
         reasons.append("source_revision_missing")
-    if not route.get("observed_at"):
+    elif not _is_immutable_revision(source_revision):
+        reasons.append("source_revision_invalid")
+    if route.get("observed_at") is None:
         reasons.append("observation_time_missing")
+    elif _parse_timestamp(route.get("observed_at")) is None:
+        reasons.append("observation_time_invalid")
 
     expires = route.get("evidence_expires_at")
-    reference_now = now or datetime.now(timezone.utc).isoformat()
-    if expires:
-        try:
-            expiry = datetime.fromisoformat(expires.replace("Z", "+00:00"))
-            current = datetime.fromisoformat(reference_now.replace("Z", "+00:00"))
-            if expiry <= current:
-                reasons.append("evidence_expired")
-        except (TypeError, ValueError):
+    current = (_parse_timestamp(now) if now is not None
+               else datetime.now(timezone.utc))
+    if now is not None and current is None:
+        reasons.append("assessment_time_invalid")
+    if expires is not None:
+        expiry = _parse_timestamp(expires)
+        if expiry is None:
             reasons.append("evidence_expiry_invalid")
+        elif current is not None and expiry <= current:
+            reasons.append("evidence_expired")
 
     state = route.get("observed_state")
     if state not in {"blocked", "inert", "read_only", "proposal_only",
@@ -101,9 +138,11 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
 
     result = {
         "schema_version": SCHEMA_VERSION,
-        "route_id": route.get("route_id", "missing-route-id"),
+        "route_id": (route.get("route_id") if isinstance(route.get("route_id"), str)
+                     and route.get("route_id").strip() else "missing-route-id"),
         "route_class": route_class,
-        "provider": route.get("provider", "unknown"),
+        "provider": (route.get("provider") if route.get("provider") in {"github", "gitlab", "other"}
+                     else "unknown"),
         "disposition": disposition,
         "evidence_state": route.get("evidence_state", "unknown"),
         "source_revision": route.get("source_revision"),
@@ -135,7 +174,9 @@ def plan_containment(route: dict[str, Any], assessment: dict[str, Any]) -> dict[
         "targets": {
             "provider": route.get("provider"),
             "repository": route.get("repository"),
-            "entrypoints": sorted(set(route.get("entrypoints", []))),
+            "entrypoints": sorted({item for item in route.get("entrypoints", [])
+                                   if isinstance(item, str)})
+            if isinstance(route.get("entrypoints", []), list) else [],
             "target_ref": route.get("target_ref"),
         },
         "preconditions": ["independent_read_only_recollection", "operation_scoped_1011_decision_for_any_future_write"],
@@ -151,11 +192,15 @@ def plan_containment(route: dict[str, Any], assessment: dict[str, Any]) -> dict[
 def build_report(routes: list[dict[str, Any]], *, coverage_complete: bool,
                  now: str | None = None) -> dict[str, Any]:
     """Build a deterministic aggregate report; partial coverage can never pass."""
-    assessments = [assess(route, now=now) for route in routes]
+    valid_inventory = isinstance(routes, list)
+    coverage_complete = coverage_complete is True and valid_inventory
+    assessments = [assess(route, now=now) for route in routes] if valid_inventory else []
     counts = {key: sum(1 for item in assessments if item["disposition"] == key)
               for key in ("contained", "exposed", "unknown", "not_applicable")}
-    if not coverage_complete or not assessments or counts["unknown"] or counts["exposed"]:
-        assurance = "partial" if not coverage_complete or counts["unknown"] else "not_contained"
+    if not coverage_complete or not assessments or counts["unknown"]:
+        assurance = "partial"
+    elif counts["exposed"]:
+        assurance = "not_contained"
     else:
         assurance = "contained"
     report = {
