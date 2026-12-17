@@ -201,5 +201,43 @@ class TrancheContractTests(unittest.TestCase):
         self.assertEqual(result["aggregate_state"], "blocked_or_ambiguous")
 
 
+    def test_seal_rejects_unresolved_dependencies_order_and_bound_drift(self):
+        manifest = seal_tranche(
+            "tranche-0002", [item("later", deps=["earlier"])], LIMITS,
+            plan_digest=PLAN, dependency_snapshots={"earlier": REV_A},
+        )
+
+        def reseal(value):
+            value["membership_digest"] = hashlib.sha256(json.dumps(
+                {"members": value["members"],
+                 "external_dependencies": value["external_dependencies"]},
+                ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+            ).encode("utf-8")).hexdigest()
+            value["manifest_digest"] = hashlib.sha256(json.dumps(
+                {key: item for key, item in value.items() if key != "manifest_digest"},
+                ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+            ).encode("utf-8")).hexdigest()
+
+        missing_external = copy.deepcopy(manifest)
+        missing_external["external_dependencies"] = []
+        reseal(missing_external)
+        self.assertFalse(validate_seal(missing_external))
+
+        changed_algorithm = copy.deepcopy(manifest)
+        changed_algorithm["algorithm_version"] = "unknown-algorithm"
+        reseal(changed_algorithm)
+        self.assertFalse(validate_seal(changed_algorithm))
+
+        bounded = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
+        bounded["limits"]["max_items"] = 1
+        reseal(bounded)
+        self.assertFalse(validate_seal(bounded))
+
+        ordered = seal_tranche("tranche-0001", self.items[:2], LIMITS, plan_digest=PLAN)
+        ordered["members"].reverse()
+        reseal(ordered)
+        self.assertFalse(validate_seal(ordered))
+
+
 if __name__ == "__main__":
     unittest.main()
