@@ -35,4 +35,4 @@ jobs:
         run: python3 -m py_compile scripts/merge_readiness_verdict.py scripts/merge_review_handoff.py tests/test_merge_readiness_verdict.py tests/test_merge_review_handoff.py
 
       - name: Run focused offline tests
-        run: python3 -m unittest -v tests.test_merge_readiness_verdict tests.test_merge_review_handoff
+        run: python3 -m unittest discover -s tests -p 'test_merge_*.py' -v
