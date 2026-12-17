@@ -39,6 +39,19 @@ class TrancheContractTests(unittest.TestCase):
             first["tranches"].index(next(t for t in first["tranches"] if "b" in t["item_ids"])),
         )
 
+    def test_work_item_identity_scope_and_dependency_bounds_are_strict(self):
+        invalid_items = [
+            [item(" padded ")],
+            [item("a", deps=["   "])],
+            [item("a", deps=["x" * 129])],
+            [dict(item("a"), scope="x" * 257)],
+            [dict(item("a"), scope=" repo ")],
+        ]
+        for candidate in invalid_items:
+            with self.subTest(candidate=candidate):
+                with self.assertRaises(TrancheError):
+                    validate_work_items(candidate)
+
     def test_dependency_cycle_and_missing_dependency_fail_closed(self):
         with self.assertRaisesRegex(TrancheError, "cycle"):
             partition_work_items([item("a", deps=["b"]), item("b", deps=["a"])], LIMITS)
