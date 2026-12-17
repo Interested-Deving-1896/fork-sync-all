@@ -160,7 +160,9 @@ def build_plan(inventory: Any, policy: Any = None) -> dict[str, Any]:
                 ]
                 if not rules["allow_security_updates"]:
                     result.update(status="blocked", reason="security_updates_disabled")
-                elif not fixed:
+                elif any(item["severity"] == "unknown" for item in advisories):
+                    result.update(status="blocked", reason="security_severity_unknown")
+                elif len(fixed) != len(advisories):
                     result.update(status="blocked", reason="security_fix_version_unavailable")
                 else:
                     fixed_target = max((_semver(value, "fixed_version"), value) for value in fixed)
