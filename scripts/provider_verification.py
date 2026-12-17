@@ -278,7 +278,10 @@ def compare_mirror_parity(
         for ref in required
         if ref in source_refs and ref in target_refs and source_refs[ref] != target_refs[ref]
     ]
-    if edge_policy.get("compare_tags") is True:
+    compare_tags = edge_policy.get("compare_tags", False)
+    if not isinstance(compare_tags, bool):
+        raise ContractError("compare_tags must be a boolean when supplied")
+    if compare_tags:
         source_tags, target_tags = source.get("tags", {}), target.get("tags", {})
         if not isinstance(source_tags, Mapping) or not isinstance(target_tags, Mapping):
             raise ContractError("tags must be objects")
