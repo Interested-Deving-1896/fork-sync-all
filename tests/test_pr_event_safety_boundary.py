@@ -60,6 +60,25 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
         self.assertNotIn("secrets.", text)
         self.assertNotIn("actions/checkout", text)
 
+    def test_accessibility_gate_is_read_only(self):
+        text = workflow_text("a11y-pr-gate.yml")
+        self.assertIn("  pull_request:", text)
+        self.assert_read_only_permissions(text)
+        self.assertNotIn("pull-requests: write", text)
+        self.assertNotIn("checks: write", text)
+        self.assertNotIn("actions/github-script", text)
+        self.assertNotIn("secrets.", text)
+
+    def test_comment_triggered_ai_is_disabled_without_model_secret(self):
+        text = workflow_text("opencode.yml")
+        self.assertIn("  workflow_dispatch:", text)
+        self.assertNotIn("  issue_comment:", text)
+        self.assertNotIn("  pull_request_review_comment:", text)
+        self.assert_read_only_permissions(text)
+        self.assertNotIn("ZHIPU_API_KEY", text)
+        self.assertNotIn("anomalyco/opencode", text)
+        self.assertNotIn("id-token: write", text)
+
     def test_auto_merge_has_no_automatic_trigger_or_writer(self):
         text = workflow_text("auto-merge-prs.yml")
         self.assertRegex(text, r"(?ms)^on:\s*\n  workflow_dispatch:\s*\n\s*\n")
