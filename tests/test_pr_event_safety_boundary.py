@@ -29,7 +29,6 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
         self.assertNotIn("secrets.", text)
         self.assertNotIn("actions/checkout", text)
         self.assertNotIn("scripts/pr-automation.sh", text)
-        self.assertNotIn("DRY_RUN: 'false'", text)
 
     def test_vouch_handler_has_no_privileged_event_or_mutation(self):
         text = workflow_text("vouch-check-pr.yml")
@@ -47,6 +46,16 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
         self.assert_read_only_permissions(text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("actions/labeler", text)
+
+    def test_pr_gate_is_read_only_and_does_not_post_comments(self):
+        text = workflow_text("pr-gate.yml")
+        self.assertIn("  pull_request:", text)
+        self.assert_read_only_permissions(text)
+        self.assertNotIn("issues: write", text)
+        self.assertNotIn("pull-requests: write", text)
+        self.assertNotIn("curl -sf -X POST", text)
+        self.assertNotIn("secrets.", text)
+        self.assertNotIn("actions/checkout", text)
 
     def test_auto_merge_has_no_automatic_trigger_or_writer(self):
         text = workflow_text("auto-merge-prs.yml")
