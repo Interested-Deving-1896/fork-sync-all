@@ -47,6 +47,9 @@ class ProviderVerificationTests(unittest.TestCase):
  def test_missing_check_remains_verifying(self):
   x=self.request(); x["checks"].pop()
   self.assertEqual(pv.evaluate_verification(x,now=self.now())["status"],"verifying")
+ def test_missing_evidence_reference_is_unknown(self):
+  x=self.request(); x["checks"][0]["evidence_ref"]=""
+  self.assertEqual(pv.evaluate_verification(x,now=self.now())["status"],"unknown")
  def test_failed_check_is_failed(self):
   x=self.request(); x["checks"][0]["result"]="fail"
   self.assertEqual(pv.evaluate_verification(x,now=self.now())["status"],"failed")

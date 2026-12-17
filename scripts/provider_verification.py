@@ -79,8 +79,10 @@ def evaluate_verification(request: Mapping[str,Any], *, now: datetime|None=None)
     _safe(request)
     identity=normalize_identity(request.get("identity",{}))
     checks,required=request.get("checks",[]),request.get("required_checks",[])
-    if not isinstance(checks,list) or not isinstance(required,list) or not required or len(set(required))!=len(required):
-        raise ContractError("checks and unique non-empty required_checks are required")
+    if not isinstance(checks,list) or not isinstance(required,list) or not required:
+        raise ContractError("checks and non-empty required_checks are required")
+    if any(not isinstance(name,str) or not name.strip() for name in required) or len(set(required))!=len(required):
+        raise ContractError("required_checks must contain unique non-empty strings")
     indexed={}
     for item in checks:
         if not isinstance(item,Mapping) or not isinstance(item.get("name"),str) or item["name"] in indexed:
@@ -95,7 +97,8 @@ def evaluate_verification(request: Mapping[str,Any], *, now: datetime|None=None)
     stamp=_time(obs.get("observed_at"))
     failed=[n for n in required if n in indexed and indexed[n].get("result")=="fail"]
     malformed=[n for n in required if n in indexed and indexed[n].get("result") not in {"pass","fail"}]
-    no_evidence=[n for n in required if n in indexed and not _text(indexed[n].get("evidence_ref"),"evidence_ref")]
+    no_evidence=[n for n in required if n in indexed and
+                 (not isinstance(indexed[n].get("evidence_ref"),str) or not indexed[n]["evidence_ref"].strip())]
     missing=[n for n in required if n not in indexed]
     permission=obs.get("permission_state","unknown")
     if failed: status,reason="failed","one or more mandatory checks failed"

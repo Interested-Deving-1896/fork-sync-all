@@ -47,7 +47,7 @@ digest. A mismatch is report-only; remediation_authorized is always false.
 ## Offline checks
 
 ~~~sh
-python3 -m unittest tests.test_provider_verification
+python3 -m unittest discover -s tests -p 'test_provider_verification.py'
 python3 -m py_compile scripts/provider_verification.py
 python3 -m json.tool schema/provider-verification.schema.json >/dev/null
 python3 -m json.tool schema/mirror-parity.schema.json >/dev/null
