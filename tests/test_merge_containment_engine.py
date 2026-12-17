@@ -72,6 +72,11 @@ class MergeContainmentTests(unittest.TestCase):
         self.assertFalse(report["active"])
         self.assertFalse(report["provider_writes_available"])
 
+    def test_empty_inventory_never_proves_containment(self):
+        report = build_report([], coverage_complete=True, now="2026-12-16T01:00:00Z")
+        self.assertEqual(report["assurance"], "partial")
+        self.assertEqual(report["route_count"], 0)
+
     def test_deterministic_ids_and_report(self):
         first = build_report([BASE], coverage_complete=True, now="2026-12-16T01:00:00Z")
         second = build_report([copy.deepcopy(BASE)], coverage_complete=True, now="2026-12-16T01:00:00Z")
