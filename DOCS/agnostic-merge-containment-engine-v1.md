@@ -18,7 +18,7 @@ A dispatch/orchestration route is not itself a merge. It is recorded as a potent
 
 ## Assessment rules
 
-A route is considered contained only when the supplied evidence explicitly establishes a blocked, inert, read-only, or proposal-only state **and** writer inventory, alternate-path accounting, effective permissions, credential class, source revision, and evidence freshness are complete. Enabled mutation routes are exposed. Missing, unknown, stale, incomplete, contradictory, or unsupported evidence is unknown and fails closed.
+A route is considered contained only when the supplied evidence explicitly establishes a blocked, inert, read-only, or proposal-only state **and** writer inventory, alternate-path accounting, effective permissions, credential class, immutable full source revision (40- or 64-character hexadecimal Git object ID), timezone-qualified observation timestamp, and evidence freshness are complete. Enabled mutation routes are exposed. Missing, malformed, unknown, stale, incomplete, contradictory, or unsupported evidence is unknown and fails closed. The aggregate report also rejects non-boolean coverage claims and empty inventories as partial.
 
 Aggregate assurance is partial when coverage is incomplete or any route is unknown. Exposed routes prevent a contained result. The engine must not make repository-wide claims from a partial inventory.
 
