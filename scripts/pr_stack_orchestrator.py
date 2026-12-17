@@ -58,6 +58,10 @@ def _validate_inventory(payload: dict[str, Any]) -> tuple[dict[str, dict[str, An
             raise PlanError(f"{ident}.dependencies must be an array")
         by_id[ident] = item
     for ident, item in by_id.items():
+        if item["provider"] != target["provider"]:
+            errors.append(f"{ident}:target_provider_mismatch")
+        if item["repository"] != target["repository"]:
+            errors.append(f"{ident}:target_repository_mismatch")
         if item["target_branch"] != target["branch"]:
             errors.append(f"{ident}:target_branch_mismatch")
         if item["base_sha"] != target["base_sha"]:
@@ -115,7 +119,11 @@ def _topological_order(by_id: dict[str, dict[str, Any]]) -> tuple[list[str], boo
             if not incoming[child] and child not in order and child not in ready:
                 ready.append(child)
         ready.sort()
-    return order, len(order) != len(by_id)
+    has_cycle = len(order) != len(by_id)
+    if has_cycle:
+        # Retain every item in the blocked report; never silently omit cycle members.
+        order = sorted(by_id)
+    return order, has_cycle
 
 
 def build_plan(payload: dict[str, Any]) -> dict[str, Any]:
