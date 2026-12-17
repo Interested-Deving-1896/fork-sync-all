@@ -9,14 +9,14 @@ on:
       - "tests/test_merge_to_monorepo.py"
       - "scripts/create-arch-repos.py"
       - "tests/test_create_arch_repos.py"
-      - "scripts/create-arch-repos.py"
-      - "tests/test_create_arch_repos.py"
       - ".github/workflows/test-monorepo-import.yml"
   push:
     branches: ['**']
     paths:
       - "scripts/merge-to-monorepo.sh"
       - "tests/test_merge_to_monorepo.py"
+      - "scripts/create-arch-repos.py"
+      - "tests/test_create_arch_repos.py"
       - ".github/workflows/test-monorepo-import.yml"
 
 permissions:
