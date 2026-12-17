@@ -1,0 +1,29 @@
+# PR-event and merge automation safety containment
+
+## Status
+
+The privileged PR-event and autonomous merge entry points are deliberately contained in a read-only state pending full #1011 enforcement and independent acceptance. This is a safety remediation, not a replacement implementation of reviewer, labeler, vouch, or merge functionality.
+
+## Changed entry points
+
+- `.github/workflows/pr-automation.yml`: retains a `pull_request` informational run only. It no longer requests PR/issue write permissions, checks out code, invokes the mutating script, reads `SYNC_TOKEN`, requests reviewers, labels/comments, or enables auto-merge.
+- `.github/workflows/vouch-check-pr.yml`: removes the privileged `pull_request_target` path and `SYNC_TOKEN`. It no longer invokes the script that can comment, label, or close a PR.
+- `.github/workflows/labeler.yml`: removes the `pull_request_target` writer action and its write token.
+- `.github/workflows/auto-merge-prs.yml`: removes scheduled and `workflow_run` autonomous merge triggers. Manual invocation is a no-op report with read-only permissions.
+- `.github/workflows/merge-ready-prs.yml`: manual invocation is a no-op report with read-only permissions; cross-repository merge execution and credential use are removed.
+
+All five workflows have explicit `contents: read` permissions and no checkout, secret references, write-capable API calls, or contributor-controlled script execution. The PR-event workflows do not use `pull_request_target`.
+
+## Why functionality is deferred
+
+The former bootstrap path combined untrusted PR events with write permissions and/or `SYNC_TOKEN`; the vouch script could close PRs and write comments/labels, the PR automation script could request reviewers and enable auto-merge, and the merge workflows could merge and delete branches. Merely setting a dry-run input or marking a PR as draft is not an adequate boundary.
+
+This containment intentionally disables those features rather than preserving a partially safe writer. A future implementation must route every mutation through the canonical #1011 authorization decision and writer-boundary checks, bind authorization to immutable repository/PR/head/base/check evidence, reject stale or incomplete evidence, and require applicable human approvals and branch protections. No workflow may self-authorize.
+
+## Validation
+
+`tests/test_pr_event_safety_boundary.py` provides deterministic standard-library regression checks for the five workflow definitions. These tests are added but have not yet been executed in this environment. YAML parsing, actionlint, GitHub-hosted execution, repository ruleset verification, and end-to-end PR-event simulation remain unverified.
+
+## Explicitly not done
+
+No live workflow was dispatched; no credentials or secret values were accessed; no labels, comments, reviewer requests, PR state, merges, branch deletions, repository settings, protections, default-branch files, releases, deployments, or mirrors were changed. This branch is not merged and no PR is opened until the base-branch bootstrap is independently safe.
