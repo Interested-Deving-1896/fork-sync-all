@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.openos.dev/schemas/agnostic-dependabot-plan.schema.json",
+  "title": "FSA Agnostic Dependabot Offline Plan",
+  "description": "Deterministic read-only dependency update plan. It does not authorize or perform provider mutations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine_id", "source", "execution", "policy", "results", "counts", "plan_sha256"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "engine_id": {"const": "agnostic-dependabot"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "revision"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"}
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "provider_mutations", "dependabot_core_invoked", "pull_requests_created"],
+      "properties": {
+        "mode": {"const": "offline_plan_only"},
+        "provider_mutations": {"const": false},
+        "dependabot_core_invoked": {"const": false},
+        "pull_requests_created": {"const": false}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow_ecosystems", "ignore_ids", "max_routine_update", "allow_security_updates"],
+      "properties": {
+        "allow_ecosystems": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "ignore_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "max_routine_update": {"enum": ["none", "patch", "minor", "major"]},
+        "allow_security_updates": {"type": "boolean"}
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dependency_id", "ecosystem", "name", "current_version", "direct", "scope", "status", "reason", "update_class", "target_version", "security_advisories"],
+        "properties": {
+          "dependency_id": {"type": "string", "minLength": 1},
+          "ecosystem": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1},
+          "current_version": {"type": "string", "minLength": 1},
+          "direct": {"type": "boolean"},
+          "scope": {"type": "string", "minLength": 1},
+          "status": {"enum": ["proposed", "blocked", "current", "ignored", "unsupported"]},
+          "reason": {"type": "string"},
+          "update_class": {"type": ["string", "null"], "enum": ["security", "patch", "minor", "major", null]},
+          "target_version": {"type": ["string", "null"]},
+          "security_advisories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "severity"],
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "severity": {"enum": ["critical", "high", "moderate", "low", "unknown"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}
