@@ -1,15 +1,126 @@
 {
- "$schema":"https://json-schema.org/draft/2020-12/schema",
- "$id":"https://Interested-Deving-1896.github.io/fork-sync-all/schema/mirror-parity.schema.json",
- "title":"FSA Agnostic Mirror Parity Finding","type":"object","additionalProperties":false,
- "required":["schema_version","engine","status","edge_id","required_refs","missing_refs","mismatches","coverage","read_only","remediation_authorized"],
- "properties":{
-  "schema_version":{"const":"1.0"},"engine":{"const":"agnostic-mirror-parity"},
-  "status":{"enum":["parity","mismatch","partial"]},"edge_id":{"type":"string","minLength":1},
-  "required_refs":{"type":"array","items":{"type":"string"}},"missing_refs":{"type":"array","items":{"type":"string"}},
-  "mismatches":{"type":"array","items":{"type":"object","required":["ref","source","target"],"properties":{"ref":{"type":"string"},"source":{},"target":{}}}},
-  "source_revision":{"type":["string","null"]},"target_revision":{"type":["string","null"]},
-  "coverage":{"type":"object","required":["source_complete","target_complete","source_revision_valid","target_revision_valid"],"properties":{"source_complete":{"type":"boolean"},"target_complete":{"type":"boolean"},"source_revision_valid":{"type":"boolean"},"target_revision_valid":{"type":"boolean"}}},
-  "read_only":{"const":true},"remediation_authorized":{"const":false},"finding_digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}
- }
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/mirror-parity.schema.json",
+  "title": "FSA Agnostic Mirror Parity Finding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "engine",
+    "status",
+    "edge_id",
+    "required_refs",
+    "missing_refs",
+    "mismatches",
+    "coverage",
+    "read_only",
+    "remediation_authorized",
+    "source_revision",
+    "target_revision",
+    "finding_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "engine": {
+      "const": "agnostic-mirror-parity"
+    },
+    "status": {
+      "enum": [
+        "parity",
+        "mismatch",
+        "partial"
+      ]
+    },
+    "edge_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "required_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "missing_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "mismatches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "source",
+          "target"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "source_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "target_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "source_complete",
+        "target_complete",
+        "source_revision_valid",
+        "target_revision_valid"
+      ],
+      "properties": {
+        "source_complete": {
+          "type": "boolean"
+        },
+        "target_complete": {
+          "type": "boolean"
+        },
+        "source_revision_valid": {
+          "type": "boolean"
+        },
+        "target_revision_valid": {
+          "type": "boolean"
+        }
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "remediation_authorized": {
+      "const": false
+    },
+    "finding_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
 }
