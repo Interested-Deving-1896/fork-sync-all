@@ -146,12 +146,8 @@ def build_plan(inventory: Any, policy: Any = None) -> dict[str, Any]:
         elif state != "ready":
             result.update(status="unsupported" if state in {"unsupported", "not_applicable"} else "blocked",
                           reason=f"observation_{state}")
-        elif not isinstance(dep.get("latest_version"), str) or not dep["latest_version"].strip():
-            result.update(status="blocked", reason="latest_version_missing")
         else:
             current = _semver(dep["current_version"], f"{dep_id}.current_version")
-            target_text = _required_text(dep["latest_version"], f"{dep_id}.latest_version")
-            target = _semver(target_text, f"{dep_id}.latest_version")
             advisories = dep.get("security_advisories", [])
             if advisories:
                 fixed = [
@@ -172,6 +168,12 @@ def build_plan(inventory: Any, policy: Any = None) -> dict[str, Any]:
                         result.update(status="proposed", reason="security_remediation",
                                       update_class="security", target_version=fixed_target[1])
             else:
+                if not isinstance(dep.get("latest_version"), str) or not dep["latest_version"].strip():
+                    result.update(status="blocked", reason="latest_version_missing")
+                    outcomes.append(result)
+                    continue
+                target_text = _required_text(dep["latest_version"], f"{dep_id}.latest_version")
+                target = _semver(target_text, f"{dep_id}.latest_version")
                 kind = _update_type(current, target)
                 if kind == "no_upgrade":
                     result.update(status="current" if target == current else "blocked",
