@@ -6,6 +6,7 @@ The privileged PR-event and autonomous merge entry points are deliberately conta
 
 ## Changed entry points
 
+
 - `.github/workflows/pr-automation.yml`: retains a `pull_request` informational run only. It no longer requests PR/issue write permissions, checks out code, invokes the mutating script, reads `SYNC_TOKEN`, requests reviewers, labels/comments, or enables auto-merge.
 - `.github/workflows/vouch-check-pr.yml`: removes the privileged `pull_request_target` path and `SYNC_TOKEN`. It no longer invokes the script that can comment, label, or close a PR.
 - `.github/workflows/labeler.yml`: removes the `pull_request_target` writer action and its write token.
@@ -14,8 +15,9 @@ The privileged PR-event and autonomous merge entry points are deliberately conta
 - `.github/workflows/opencode.yml`: disables issue/review-comment-triggered AI execution, removes the model API secret and OIDC write permission pending prompt-injection review.
 - `.github/workflows/auto-merge-prs.yml`: removes scheduled and `workflow_run` autonomous merge triggers. Manual invocation is a no-op report with read-only permissions.
 - `.github/workflows/merge-ready-prs.yml`: manual invocation is a no-op report with read-only permissions; cross-repository merge execution and credential use are removed.
+- `.github/workflows/vouch-manage.yml`: disables the comment-triggered maintainer vouch writer; the manual entrypoint is a read-only deferral until the canonical #1011 writer contract is integrated.
 
-All eight workflows have explicit `contents: read` permissions. None retain GitHub write permissions, secret references, or write-capable API calls. The accessibility gate checks out the PR snapshot with credential persistence disabled and runs only inline lint commands; it does not execute repository scripts. The other seven workflows do not check out repository content. The PR-event workflows do not use `pull_request_target`.
+All nine workflows have explicit `contents: read` permissions. None retain GitHub write permissions, secret references, or write-capable API calls. The accessibility gate checks out the PR snapshot with credential persistence disabled and runs only inline lint commands; it does not execute repository scripts. The other seven workflows do not check out repository content. The PR-event workflows do not use `pull_request_target`.
 
 ## Why functionality is deferred
 
@@ -25,7 +27,7 @@ This containment intentionally disables those features rather than preserving a 
 
 ## Remaining audit surface
 
-This is not yet a complete repository-wide merge-writer audit. Search also identified separate writer-capable scripts and workflows, including `sync-fsa-forks.sh`, `upstream-prs.sh`, `upstream-commits.sh`, `pre-flush-prep.sh`, `rebase-prs.sh`, and `sync-fsa-forks.yml`. These paths can create/update/merge PRs or affect downstream repositories and require separate call-graph review against #1011; downstream mirror/propagation mutations remain deferred. The `opencode.yml` comment-triggered AI workflow is disabled pending a separate prompt-injection and external-secret review.
+This is not yet a complete repository-wide merge-writer audit. Search also identified separate writer-capable scripts and workflows, including `sync-fsa-forks.sh`, `upstream-prs.sh`, `upstream-commits.sh`, `pre-flush-prep.sh`, `rebase-prs.sh`, and `sync-fsa-forks.yml`. These paths can create/update/merge PRs or affect downstream repositories and require separate call-graph review against #1011; downstream mirror/propagation mutations remain deferred. The `opencode.yml` comment-triggered AI workflow is disabled pending a separate prompt-injection and external-secret review. The separate `vouch-manage.yml` comment-triggered maintainer writer is also deferred; this avoids treating a workflow-local collaborator permission check as a substitute for the canonical #1011 writer-boundary decision.
 
 ## Validation
 
