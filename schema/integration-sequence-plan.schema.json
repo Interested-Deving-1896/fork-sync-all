@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/integration-sequence-plan.schema.json",
+  "title": "FSA Integration Sequence Plan",
+  "description": "Offline dependency/readiness plan. It grants no authorization or execution capability.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy_revision", "status", "waves", "components", "blockers", "lifecycle_gates", "execution", "authorization", "plan_digest"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "policy_revision": {"type": ["string", "null"], "minLength": 1},
+    "status": {"enum": ["ready_to_validate", "blocked"]},
+    "waves": {"type": "array", "items": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}},
+    "components": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "revision", "dependencies", "contract_versions", "readiness", "readiness_evidence_refs", "wave"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "dependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "contract_versions": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+        "readiness": {"enum": ["ready", "blocked", "unknown"]},
+        "readiness_evidence_refs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "wave": {"type": ["integer", "null"], "minimum": 0}
+      }
+    }},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "lifecycle_gates": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_integration", "runtime_deployment", "workflow_activation", "writer_activation", "downstream_propagation"],
+      "properties": {
+        "source_integration": {"const": "not_started"},
+        "runtime_deployment": {"const": "not_started"},
+        "workflow_activation": {"const": "not_started"},
+        "writer_activation": {"const": "not_started"},
+        "downstream_propagation": {"const": "not_started"}
+      }
+    },
+    "execution": {"const": "not_performed"},
+    "authorization": {"const": "not_requested"},
+    "plan_digest": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+  }
+}
