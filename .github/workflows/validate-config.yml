@@ -387,6 +387,9 @@ jobs:
       - name: Validate Sogi123 offline resource catalogue fixture
         run: python3 scripts/sogi123_resource_catalog.py fixtures/sogi123/bc-resource-catalog.json
 
+      - name: Validate DRIPA offline policy-reference catalogue
+        run: python3 scripts/dripa_policy_catalog.py fixtures/dripa/bc-policy-catalog.json
+
       - name: Write summary
         if: always()
         env:
