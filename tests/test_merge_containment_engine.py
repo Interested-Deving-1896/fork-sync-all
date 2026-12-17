@@ -83,6 +83,12 @@ class MergeContainmentTests(unittest.TestCase):
         data = json.loads((ROOT / "fixtures/merge-containment/gitlab-routes.json").read_text())
         self.assertEqual(assess(data["routes"][0], now="2026-12-16T01:00:00Z")["disposition"], "unknown")
 
+    def test_future_dated_observation_is_unknown(self):
+        route = dict(BASE, observed_at="2026-12-17T00:00:00Z")
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        self.assertEqual(result["disposition"], "unknown")
+        self.assertIn("observation_time_in_future", result["reasons"])
+
     def test_expired_evidence_is_unknown(self):
         route = dict(BASE, evidence_expires_at="2026-12-15T00:00:00Z")
         self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], "unknown")
