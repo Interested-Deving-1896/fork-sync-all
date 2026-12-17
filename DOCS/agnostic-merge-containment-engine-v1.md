@@ -42,10 +42,10 @@ Assessment and plan identifiers are SHA-256 digests of canonical JSON. The plann
 From the repository root:
 
 ```sh
-python -m unittest discover -s tests -p 'test_merge_containment_engine.py' -v
+python -m unittest discover -s tests -p 'test_merge_containment*.py' -v
 ```
 
-The fixtures are synthetic and intentionally include an exposed GitHub native-auto-merge capability and an incomplete GitLab mirror writer. They are test data, not live provider observations.
+The fixtures are synthetic and intentionally include an exposed GitHub native-auto-merge capability, an incomplete GitLab mirror writer, and normalized workflow-AST structures. They are test data, not live provider observations. The normalized AST fixtures exercise semantic evidence handling; they do not yet parse the repository's YAML files or construct a complete transitive call graph.
 
 ## Limitations and next steps
 
