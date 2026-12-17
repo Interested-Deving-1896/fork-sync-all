@@ -167,7 +167,8 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
         "route_id": (route.get("route_id") if isinstance(route.get("route_id"), str)
                      and route.get("route_id").strip() else "missing-route-id"),
         "route_class": route_class,
-        "provider": (route.get("provider") if route.get("provider") in {"github", "gitlab", "other"}
+        "provider": (route.get("provider") if isinstance(route.get("provider"), str)
+                     and route.get("provider") in {"github", "gitlab", "other"}
                      else "unknown"),
         "disposition": disposition,
         "evidence_state": route.get("evidence_state", "unknown"),
