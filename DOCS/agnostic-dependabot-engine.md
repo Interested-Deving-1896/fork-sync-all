@@ -52,6 +52,12 @@ Optional policy JSON:
 
 Defaults are no ecosystem allowlist, no ignored IDs, patch-only routine updates, and security-remediation planning enabled. Security advisories are never collapsed into routine updates. A security plan requires an explicit fixed version; it is still only a proposal, not a writer action.
 
+## Integration gap with #1103
+
+The version-1 inventory above is a provisional planner input, **not** the canonical dependency-readiness contract. It currently lacks the full provenance-bearing dependency-edge model required by #1103, including exact requiring operation/workflow step, declaration or observation source, target platform/runtime, evidence level, confidence, and explicit required-versus-observed state. It also has no canonical dependency-edge identity or transitive-resolution graph.
+
+The existing repository `dep-graph/` generator describes inter-repository `## Origins` relationships; it is not a substitute for #1103's element/dependency graph. Before production integration, this planner must consume #1103's accepted normalized dependency identities, edges, provenance, evidence, target and confidence fields without creating a second graph or readiness authority. Until then, its snapshot format is suitable only for isolated offline fixtures and planner tests.
+
 ## Version and support limitations
 
 The initial planner accepts stable `MAJOR.MINOR.PATCH` versions only. It deliberately rejects opaque versions, prereleases, ranges, digest updates, git revisions, and ecosystems whose versions cannot be compared safely using this rule. Those inputs require a separately versioned comparator/capability contract rather than guesswork. Ecosystem allowlisting is policy, not proof of Dependabot support.
