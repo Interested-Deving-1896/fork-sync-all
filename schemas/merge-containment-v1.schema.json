@@ -20,7 +20,7 @@
         "credential_class": {"type": "string", "minLength": 1},
         "observed_state": {"enum": ["blocked", "inert", "read_only", "proposal_only", "enabled", "unknown", "not_applicable"]},
         "evidence_state": {"enum": ["verified", "observed", "incomplete", "stale", "unknown"]},
-        "source_revision": {"type": "string", "minLength": 1},
+        "source_revision": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"},
         "observed_at": {"type": "string", "format": "date-time"},
         "evidence_expires_at": {"type": "string", "format": "date-time"},
         "target_ref": {"type": ["string", "null"]},
