@@ -119,6 +119,26 @@ class ProviderVerificationTests(unittest.TestCase):
         data["identity_ambiguous"] = True
         self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
 
+    def test_observation_identity_must_match_request_identity(self):
+        data = self.request()
+        data["observation"]["identity"] = self.fixture("gitlab")
+        self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
+
+    def test_missing_observation_identity_cannot_verify(self):
+        data = self.request()
+        del data["observation"]["identity"]
+        self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
+
+    def test_check_evidence_must_be_in_captured_observation(self):
+        data = self.request()
+        data["checks"][0]["evidence_ref"] = "fixture:unrecorded"
+        self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
+
+    def test_malformed_observation_evidence_list_cannot_verify(self):
+        data = self.request()
+        data["observation"]["evidence_refs"] = ["fixture:github:identity", ""]
+        self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
+
     def test_equal_required_refs_have_parity(self):
         source = {"revision": "c" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}}
