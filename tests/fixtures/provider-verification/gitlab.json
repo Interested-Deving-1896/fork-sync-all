@@ -58,7 +58,8 @@
         "id": "project-83526937",
         "path": "fork-sync-all",
         "canonical_url": "https://gitlab.com/openos-project/ops/fork-sync-all"
-      }
+      },
+      "identity_key": "gitlab|https://gitlab.com|subgroup|group-83526937|project-83526937"
     },
     "evidence_refs": [
       "fixture:gitlab:identity",
