@@ -6,7 +6,7 @@ and [#1573](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1573)
 
 ## Current offline validation scope
 
-The compute planner rejects malformed inventory entries without attempting provider access; a non-iterable inventory is deferred. Unsupported or non-string workload requirement keys also defer the plan instead of being silently ignored. Workflow review now treats malformed job step collections, malformed job/workflow permission scopes, and environment protection evidence absent from the snapshot as incomplete coverage (`unknown`). Explicit `read-all` permissions are understood; unsupported permission values are not interpreted as read-only. The test file currently contains 35 test methods; execution status must be taken from an exact-head test run, not inferred from the presence of tests.
+The compute planner rejects malformed inventory entries without attempting provider access; a non-iterable inventory is deferred. Unsupported or non-string workload requirement keys also defer the plan instead of being silently ignored. Workflow review now treats malformed job step collections, malformed job/workflow permission scopes, and environment protection evidence absent from the snapshot as incomplete coverage (`unknown`). Explicit `read-all` permissions are understood; unsupported permission values are not interpreted as read-only. The test file currently contains 36 test methods; execution status must be taken from an exact-head test run, not inferred from the presence of tests.
 
 ## Capability mapping
 
@@ -34,7 +34,7 @@ The compute planner rejects malformed inventory entries without attempting provi
 - A review verdict or compute plan is not authorization and cannot execute work.
 - SHA-256 over canonical JSON is used for content identities.
 - Resource choice is deterministic (lexicographically smallest compatible resource ID).
-- Numeric resource requirements and capacity/cost evidence must be finite; NaN, infinity, negative cost evidence and malformed resource identities cannot produce a plan.
+- Numeric resource requirements and capacity/cost evidence must be finite; NaN, infinity, negative cost evidence and malformed resource identities cannot produce a plan. Finite arbitrarily large integer values are handled without float-conversion overflow.
 - Recompute assessment preserves prior-result identity and never overwrites or launches work.
 
 ## Local verification
