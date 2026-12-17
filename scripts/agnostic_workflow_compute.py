@@ -132,6 +132,11 @@ def _is_immutable_revision(revision: str) -> bool:
 def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                     graph_complete: bool = True) -> ReviewResult:
     """Review a normalized workflow mapping; never executes or fetches workflow code."""
+    if not isinstance(workflow, Mapping):
+        subject = digest({"source_revision": source_revision if isinstance(source_revision, str) else None,
+                          "malformed_workflow_type": type(workflow).__name__})
+        return ReviewResult(subject, (), False, "unknown",
+                            ("workflow snapshot is not a mapping",))
     on_value = workflow.get("on")
     events = _event_names(on_value)
     findings: list[Finding] = []
@@ -316,6 +321,13 @@ def review_pr_event_paths(workflows: Iterable[Mapping[str, Any]], *,
 
 def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, Any]]) -> ComputePlan:
     """Select a deterministic compatible resource from an offline inventory."""
+    if not isinstance(workload, Mapping):
+        workload_digest = digest({"malformed_workload_type": type(workload).__name__})
+        reason = "workload snapshot is not a mapping"
+        return ComputePlan(workload_digest, "", "", digest({}),
+                           digest({"workload": workload_digest, "status": "deferred",
+                                   "reasons": [reason]}),
+                           "deferred", (reason,))
     requirements = workload.get("requirements")
     workload_digest = digest(workload)
     if not isinstance(requirements, Mapping):
