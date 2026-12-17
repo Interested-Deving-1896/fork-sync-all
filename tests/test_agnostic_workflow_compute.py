@@ -278,6 +278,15 @@ class ComputeLifecycleTests(unittest.TestCase):
         self.assertEqual(plan.status, "planned")
         self.assertEqual(plan.resource_id, "usable")
 
+    def test_malformed_explicit_zero_valued_numeric_requirements_are_rejected(self):
+        for invalid in (False, "", "0"):
+            plan = plan_compute(
+                {"requirements": {"cpu_cores": invalid}},
+                [{"id": "candidate", "fresh": True, "available": True,
+                  "capabilities": {"cpu_cores": 0}}],
+            )
+            self.assertEqual(plan.status, "deferred")
+
     def test_non_finite_numeric_capacity_is_rejected(self):
         for required, capacity in ((float("nan"), 100), (float("inf"), 100),
                                    (10, float("nan")), (10, float("inf"))):
