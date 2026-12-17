@@ -154,7 +154,7 @@ def build_report(routes: list[dict[str, Any]], *, coverage_complete: bool,
     assessments = [assess(route, now=now) for route in routes]
     counts = {key: sum(1 for item in assessments if item["disposition"] == key)
               for key in ("contained", "exposed", "unknown", "not_applicable")}
-    if not coverage_complete or counts["unknown"] or counts["exposed"]:
+    if not coverage_complete or not assessments or counts["unknown"] or counts["exposed"]:
         assurance = "partial" if not coverage_complete or counts["unknown"] else "not_contained"
     else:
         assurance = "contained"
