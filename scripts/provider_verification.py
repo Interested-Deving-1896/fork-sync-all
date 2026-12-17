@@ -229,6 +229,12 @@ def compare_mirror_parity(
             raise ContractError(f"{label} refs must map non-empty ref names to full Git object IDs")
     source_complete = source.get("coverage_complete") is True and source.get("pagination_complete") is True
     target_complete = target.get("coverage_complete") is True and target.get("pagination_complete") is True
+    # A ref comparison is not attributable unless both captured snapshots are
+    # pinned to complete immutable Git object IDs.
+    source_revision = source.get("revision")
+    target_revision = target.get("revision")
+    source_revision_valid = isinstance(source_revision, str) and OBJECT_ID.fullmatch(source_revision) is not None
+    target_revision_valid = isinstance(target_revision, str) and OBJECT_ID.fullmatch(target_revision) is not None
     missing = [ref for ref in required if ref not in source_refs or ref not in target_refs]
     mismatches = [
         {"ref": ref, "source": source_refs[ref], "target": target_refs[ref]}
@@ -248,7 +254,10 @@ def compare_mirror_parity(
                 missing.append("tag:" + name)
             elif source_tags[name] != target_tags[name]:
                 mismatches.append({"ref": "tag:" + name, "source": source_tags[name], "target": target_tags[name]})
-    status = "partial" if not source_complete or not target_complete or missing else ("mismatch" if mismatches else "parity")
+    status = "partial" if (
+        not source_complete or not target_complete or missing
+        or not source_revision_valid or not target_revision_valid
+    ) else ("mismatch" if mismatches else "parity")
     result = {
         "schema_version": "1.0",
         "engine": "agnostic-mirror-parity",
@@ -257,9 +266,14 @@ def compare_mirror_parity(
         "required_refs": sorted(required),
         "missing_refs": sorted(missing),
         "mismatches": mismatches,
-        "source_revision": source.get("revision"),
-        "target_revision": target.get("revision"),
-        "coverage": {"source_complete": source_complete, "target_complete": target_complete},
+        "source_revision": source_revision,
+        "target_revision": target_revision,
+        "coverage": {
+            "source_complete": source_complete,
+            "target_complete": target_complete,
+            "source_revision_valid": source_revision_valid,
+            "target_revision_valid": target_revision_valid,
+        },
         "read_only": True,
         "remediation_authorized": False,
     }
