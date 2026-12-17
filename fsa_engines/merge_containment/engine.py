@@ -125,7 +125,8 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
         reasons.append("source_revision_invalid")
     if route.get("observed_at") is None:
         reasons.append("observation_time_missing")
-    elif _parse_timestamp(route.get("observed_at")) is None:
+    observed = _parse_timestamp(route.get("observed_at"))
+    if route.get("observed_at") is not None and observed is None:
         reasons.append("observation_time_invalid")
 
     expires = route.get("evidence_expires_at")
@@ -133,6 +134,8 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
                else datetime.now(timezone.utc))
     if now is not None and current is None:
         reasons.append("assessment_time_invalid")
+    if observed is not None and current is not None and observed > current:
+        reasons.append("observation_time_in_future")
     if expires is not None:
         expiry = _parse_timestamp(expires)
         if expiry is None:
