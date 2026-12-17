@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/provider-observation.schema.json",
+  "title": "FSA Agnostic Provider Observation Evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "identity", "observed_at", "permission_state", "coverage_complete", "pagination_complete", "evidence_refs", "collector_version"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "identity": {"$ref": "provider-identity.schema.json"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "request_id": {"type": "string", "minLength": 1},
+    "permission_state": {"enum": ["granted", "denied", "unknown"]},
+    "coverage_complete": {"type": "boolean"},
+    "pagination_complete": {"type": "boolean"},
+    "default_branch": {"type": ["string", "null"]},
+    "refs": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"}
+    },
+    "tags": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"}
+    },
+    "capabilities": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "api_reachable": {"type": "boolean"},
+        "repository_read": {"type": "boolean"},
+        "ref_list": {"type": "boolean"},
+        "pagination_supported": {"type": "boolean"},
+        "rate_limit_state": {"enum": ["healthy", "near_limit", "limited", "unknown"]}
+      }
+    },
+    "evidence_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "collector_version": {"type": "string", "minLength": 1}
+  }
+}
