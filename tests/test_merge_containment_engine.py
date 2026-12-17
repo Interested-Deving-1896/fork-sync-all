@@ -57,6 +57,20 @@ class MergeContainmentTests(unittest.TestCase):
         self.assertIn("route_id_invalid", result["reasons"])
         self.assertIn("credential_class_unknown", result["reasons"])
 
+    def test_unknown_fields_and_malformed_collections_are_unknown(self):
+        for changes in (
+            {"unexpected_writer": "hidden"},
+            {"entrypoints": None},
+            {"callers": ["valid", 9]},
+            {"provider": ["github"]},
+            {"operation": ["pr_merge"]},
+            {"evidence_state": ["verified"]},
+            {"observed_state": ["read_only"]},
+        ):
+            with self.subTest(changes=changes):
+                result = assess(dict(BASE, **changes), now="2026-12-16T01:00:00Z")
+                self.assertEqual(result["disposition"], "unknown")
+
     def test_every_adversarial_case_fails_closed_as_expected(self):
         data = json.loads((ROOT / "fixtures/merge-containment/adversarial.json").read_text())
         for case in data["cases"]:
