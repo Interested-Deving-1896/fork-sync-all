@@ -1,13 +1,70 @@
 {
- "provider":"github","host":"https://github.com",
- "namespace":{"kind":"organization","id":"org-100","path":"Interested-Deving-1896"},
- "repository":{"id":"repo-200","path":"fork-sync-all","canonical_url":"https://github.com/Interested-Deving-1896/fork-sync-all"},
- "mapping_match":true,"identity_ambiguous":false,
- "required_checks":["repository_identity","principal_access","default_branch","ref_inventory"],
- "checks":[
-  {"name":"repository_identity","result":"pass","evidence_ref":"fixture:github:identity"},
-  {"name":"principal_access","result":"pass","evidence_ref":"fixture:github:access"},
-  {"name":"default_branch","result":"pass","evidence_ref":"fixture:github:default-branch"},
-  {"name":"ref_inventory","result":"pass","evidence_ref":"fixture:github:refs"}],
- "observation":{"observed_at":"2026-12-16T12:00:00Z","permission_state":"granted","coverage_complete":true,"pagination_complete":true}
+  "provider": "github",
+  "host": "https://github.com",
+  "namespace": {
+    "kind": "organization",
+    "id": "org-100",
+    "path": "Interested-Deving-1896"
+  },
+  "repository": {
+    "id": "repo-200",
+    "path": "fork-sync-all",
+    "canonical_url": "https://github.com/Interested-Deving-1896/fork-sync-all"
+  },
+  "mapping_match": true,
+  "identity_ambiguous": false,
+  "required_checks": [
+    "repository_identity",
+    "principal_access",
+    "default_branch",
+    "ref_inventory"
+  ],
+  "checks": [
+    {
+      "name": "repository_identity",
+      "result": "pass",
+      "evidence_ref": "fixture:github:identity"
+    },
+    {
+      "name": "principal_access",
+      "result": "pass",
+      "evidence_ref": "fixture:github:access"
+    },
+    {
+      "name": "default_branch",
+      "result": "pass",
+      "evidence_ref": "fixture:github:default-branch"
+    },
+    {
+      "name": "ref_inventory",
+      "result": "pass",
+      "evidence_ref": "fixture:github:refs"
+    }
+  ],
+  "observation": {
+    "observed_at": "2026-12-16T12:00:00Z",
+    "permission_state": "granted",
+    "coverage_complete": true,
+    "pagination_complete": true,
+    "identity": {
+      "provider": "github",
+      "host": "https://github.com",
+      "namespace": {
+        "kind": "organization",
+        "id": "org-100",
+        "path": "Interested-Deving-1896"
+      },
+      "repository": {
+        "id": "repo-200",
+        "path": "fork-sync-all",
+        "canonical_url": "https://github.com/Interested-Deving-1896/fork-sync-all"
+      }
+    },
+    "evidence_refs": [
+      "fixture:github:identity",
+      "fixture:github:access",
+      "fixture:github:default-branch",
+      "fixture:github:refs"
+    ]
+  }
 }
