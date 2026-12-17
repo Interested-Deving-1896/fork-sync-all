@@ -1,17 +1,22 @@
-name: "PR Labeler"
+name: PR Labeler
 
+# The previous pull_request_target action had issues:write and
+# pull-requests:write. Keep triage inert until label writes are routed through
+# the canonical #1011 authorization and writer-boundary checks.
 on:
-  - pull_request_target
+  pull_request:
+    types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 jobs:
-  triage:
+  safety-boundary:
+    name: Label automation deferred (read-only)
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # ratchet:actions/labeler@v6
-        with:
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Report safe deferral
+        run: |
+          echo "Automatic PR labeling is disabled pending #1011 enforcement."
+          echo "No checkout, token access, or label mutation."
