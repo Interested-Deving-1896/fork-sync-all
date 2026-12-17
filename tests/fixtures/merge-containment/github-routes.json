@@ -1,0 +1,8 @@
+{
+  "fixture_version": 1,
+  "provider": "github",
+  "routes": [
+    {"route_id":"gh-native-automerge","provider":"github","repository":"Interested-Deving-1896/fork-sync-all","operation":"native_auto_merge","entrypoints":["settings:allow_auto_merge"],"callers":["repository configuration"],"writer_inventory_complete":true,"alternate_paths_accounted":true,"permissions_complete":true,"credential_class":"provider-native","observed_state":"enabled","evidence_state":"verified","source_revision":"3d048707aa8a663e244201564f51e31a7d610344","observed_at":"2026-12-16T00:00:00Z","target_ref":"main"},
+    {"route_id":"gh-contained-pr-event","provider":"github","repository":"Interested-Deving-1896/fork-sync-all","operation":"pr_merge","entrypoints":["pull_request"],"callers":["pr-automation.yml"],"writer_inventory_complete":true,"alternate_paths_accounted":true,"permissions_complete":true,"credential_class":"github-token","observed_state":"read_only","evidence_state":"verified","source_revision":"3d048707aa8a663e244201564f51e31a7d610344","observed_at":"2026-12-16T00:00:00Z","target_ref":"main"}
+  ]
+}
