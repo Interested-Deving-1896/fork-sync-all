@@ -17,7 +17,7 @@ The privileged PR-event and autonomous merge entry points are deliberately conta
 - `.github/workflows/merge-ready-prs.yml`: manual invocation is a no-op report with read-only permissions; cross-repository merge execution and credential use are removed.
 - `.github/workflows/vouch-manage.yml`: disables the comment-triggered maintainer vouch writer; the manual entrypoint is a read-only deferral until the canonical #1011 writer contract is integrated.
 
-All nine workflows have explicit `contents: read` permissions. None retain GitHub write permissions, secret references, or write-capable API calls. The accessibility gate checks out the PR snapshot with credential persistence disabled and runs only inline lint commands; it does not execute repository scripts. The other seven workflows do not check out repository content. The PR-event workflows do not use `pull_request_target`.
+All nine workflows have explicit `contents: read` permissions. None retain GitHub write permissions, secret references, or write-capable API calls. The accessibility gate checks out the PR snapshot with credential persistence disabled and runs only inline lint commands; it does not execute repository scripts. The other eight workflows do not check out repository content. The PR-event workflows do not use `pull_request_target`.
 
 ## Why functionality is deferred
 
@@ -31,7 +31,7 @@ This is not yet a complete repository-wide merge-writer audit. Search also ident
 
 ## Validation
 
-`tests/test_pr_event_safety_boundary.py` provides deterministic standard-library regression checks for the eight workflow definitions. `tests/test_auto_merge_protection_detection.py` now asserts that the autonomous auto-merge workflow remains disabled while retaining unit coverage of the script's protection detector. These tests are added but have not yet been executed in this environment. YAML parsing, actionlint, GitHub-hosted execution, repository ruleset verification, and end-to-end PR-event simulation remain unverified.
+`tests/test_pr_event_safety_boundary.py` provides deterministic standard-library regression checks for the nine workflow definitions. `tests/test_auto_merge_protection_detection.py` now asserts that the autonomous auto-merge workflow remains disabled while retaining unit coverage of the script's protection detector. These tests are added but have not yet been executed in this environment. YAML parsing, actionlint, GitHub-hosted execution, repository ruleset verification, and end-to-end PR-event simulation remain unverified.
 
 ## Explicitly not done
 
