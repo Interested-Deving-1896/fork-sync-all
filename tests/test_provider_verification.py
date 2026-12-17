@@ -174,7 +174,7 @@ class ProviderVerificationTests(unittest.TestCase):
     def test_tag_comparison_is_opt_in(self):
         source = {"revision": "c" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}, "tags": {"v1": "a" * 40}}
-        target = {"revision": "d" * 40, "coverage_complete": True,
+        target = {"revision": "d" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}, "tags": {"v1": "b" * 40}}
         result = pv.compare_mirror_parity(source, target, {"edge_id": "edge-1",
                                                             "required_refs": ["refs/heads/main"],
