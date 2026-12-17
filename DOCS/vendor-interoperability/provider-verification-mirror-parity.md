@@ -25,8 +25,9 @@ bearing host/URL components and secret-like input fields are rejected.
 ## Verification lifecycle
 
 verifying, verified, partial, stale, blocked, failed, and unknown are lifecycle
-states, not separate engines. verified requires all declared checks to pass with
-evidence references, granted permissions, confirmed mapping, fresh timestamps,
+states, not separate engines. verified requires the captured observation identity to exactly match the request
+identity, every mandatory check evidence reference to appear in the observation's
+captured evidence set, all declared checks to pass, granted permissions, confirmed mapping, fresh timestamps,
 complete namespace coverage, and complete pagination. Future-dated observations are
 unknown rather than fresh. Missing checks remain
 verifying; incomplete coverage is partial; stale evidence is stale; denied or
@@ -65,8 +66,9 @@ done
 - Stable IDs are mandatory; matching names/paths are not identity proof.
 - HTTPS-only host normalization rejects embedded credentials, query, and fragment.
 - Secret-like keys are rejected recursively.
-- Ambiguous identity, unknown permissions, missing checks, stale evidence, and
-  incomplete pagination/coverage cannot produce verified.
+- Ambiguous or mismatched request/observation identity, unrecorded check evidence,
+  unknown permissions, missing checks, stale evidence, and incomplete
+  pagination/coverage cannot produce verified.
 - Parity is limited to explicitly required refs and per-edge policy.
 - Captured provider snapshots are untrusted; schema validity does not authenticate
   their origin. Signed evidence verification remains a separate responsibility.
