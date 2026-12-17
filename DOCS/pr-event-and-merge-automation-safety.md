@@ -10,10 +10,12 @@ The privileged PR-event and autonomous merge entry points are deliberately conta
 - `.github/workflows/vouch-check-pr.yml`: removes the privileged `pull_request_target` path and `SYNC_TOKEN`. It no longer invokes the script that can comment, label, or close a PR.
 - `.github/workflows/labeler.yml`: removes the `pull_request_target` writer action and its write token.
 - `.github/workflows/pr-gate.yml`: retains the quota-health status check but removes `issues:write`, `pull-requests:write`, and the degraded-system comment API writer.
+- `.github/workflows/a11y-pr-gate.yml`: retains local accessibility linting with `contents:read`, removes PR/check write permissions and the comment-writing action.
+- `.github/workflows/opencode.yml`: disables issue/review-comment-triggered AI execution, removes the model API secret and OIDC write permission pending prompt-injection review.
 - `.github/workflows/auto-merge-prs.yml`: removes scheduled and `workflow_run` autonomous merge triggers. Manual invocation is a no-op report with read-only permissions.
 - `.github/workflows/merge-ready-prs.yml`: manual invocation is a no-op report with read-only permissions; cross-repository merge execution and credential use are removed.
 
-All six workflows have explicit `contents: read` permissions and no checkout, secret references, write-capable API calls, or contributor-controlled script execution. The PR-event workflows do not use `pull_request_target`.
+All eight workflows have explicit `contents: read` permissions and no checkout, secret references, write-capable API calls, or contributor-controlled script execution. The PR-event workflows do not use `pull_request_target`.
 
 ## Why functionality is deferred
 
@@ -23,7 +25,7 @@ This containment intentionally disables those features rather than preserving a 
 
 ## Remaining audit surface
 
-This is not yet a complete repository-wide merge-writer audit. Search also identified separate writer-capable scripts and workflows, including `sync-fsa-forks.sh`, `upstream-prs.sh`, `upstream-commits.sh`, `pre-flush-prep.sh`, `rebase-prs.sh`, and `sync-fsa-forks.yml`. These paths can create/update/merge PRs or affect downstream repositories and require separate call-graph review against #1011; downstream mirror/propagation mutations remain deferred. The `opencode.yml` comment-triggered AI workflow also needs a separate prompt-injection and external-secret review before it can be considered part of a safe PR-event path.
+This is not yet a complete repository-wide merge-writer audit. Search also identified separate writer-capable scripts and workflows, including `sync-fsa-forks.sh`, `upstream-prs.sh`, `upstream-commits.sh`, `pre-flush-prep.sh`, `rebase-prs.sh`, and `sync-fsa-forks.yml`. These paths can create/update/merge PRs or affect downstream repositories and require separate call-graph review against #1011; downstream mirror/propagation mutations remain deferred. The `opencode.yml` comment-triggered AI workflow is disabled pending a separate prompt-injection and external-secret review.
 
 ## Validation
 
