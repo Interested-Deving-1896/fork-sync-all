@@ -9,20 +9,25 @@ The privileged PR-event and autonomous merge entry points are deliberately conta
 - `.github/workflows/pr-automation.yml`: retains a `pull_request` informational run only. It no longer requests PR/issue write permissions, checks out code, invokes the mutating script, reads `SYNC_TOKEN`, requests reviewers, labels/comments, or enables auto-merge.
 - `.github/workflows/vouch-check-pr.yml`: removes the privileged `pull_request_target` path and `SYNC_TOKEN`. It no longer invokes the script that can comment, label, or close a PR.
 - `.github/workflows/labeler.yml`: removes the `pull_request_target` writer action and its write token.
+- `.github/workflows/pr-gate.yml`: retains the quota-health status check but removes `issues:write`, `pull-requests:write`, and the degraded-system comment API writer.
 - `.github/workflows/auto-merge-prs.yml`: removes scheduled and `workflow_run` autonomous merge triggers. Manual invocation is a no-op report with read-only permissions.
 - `.github/workflows/merge-ready-prs.yml`: manual invocation is a no-op report with read-only permissions; cross-repository merge execution and credential use are removed.
 
-All five workflows have explicit `contents: read` permissions and no checkout, secret references, write-capable API calls, or contributor-controlled script execution. The PR-event workflows do not use `pull_request_target`.
+All six workflows have explicit `contents: read` permissions and no checkout, secret references, write-capable API calls, or contributor-controlled script execution. The PR-event workflows do not use `pull_request_target`.
 
 ## Why functionality is deferred
 
-The former bootstrap path combined untrusted PR events with write permissions and/or `SYNC_TOKEN`; the vouch script could close PRs and write comments/labels, the PR automation script could request reviewers and enable auto-merge, and the merge workflows could merge and delete branches. Merely setting a dry-run input or marking a PR as draft is not an adequate boundary.
+The former bootstrap path combined untrusted PR events with write permissions and/or `SYNC_TOKEN`; the vouch script could close PRs and write comments/labels, the PR automation script could request reviewers and enable auto-merge, the PR gate could post comments, and the merge workflows could merge and delete branches. Merely setting a dry-run input or marking a PR as draft is not an adequate boundary.
 
 This containment intentionally disables those features rather than preserving a partially safe writer. A future implementation must route every mutation through the canonical #1011 authorization decision and writer-boundary checks, bind authorization to immutable repository/PR/head/base/check evidence, reject stale or incomplete evidence, and require applicable human approvals and branch protections. No workflow may self-authorize.
 
+## Remaining audit surface
+
+This is not yet a complete repository-wide merge-writer audit. Search also identified separate writer-capable scripts and workflows, including `sync-fsa-forks.sh`, `upstream-prs.sh`, `upstream-commits.sh`, `pre-flush-prep.sh`, `rebase-prs.sh`, and `sync-fsa-forks.yml`. These paths can create/update/merge PRs or affect downstream repositories and require separate call-graph review against #1011; downstream mirror/propagation mutations remain deferred. The `opencode.yml` comment-triggered AI workflow also needs a separate prompt-injection and external-secret review before it can be considered part of a safe PR-event path.
+
 ## Validation
 
-`tests/test_pr_event_safety_boundary.py` provides deterministic standard-library regression checks for the five workflow definitions. These tests are added but have not yet been executed in this environment. YAML parsing, actionlint, GitHub-hosted execution, repository ruleset verification, and end-to-end PR-event simulation remain unverified.
+`tests/test_pr_event_safety_boundary.py` provides deterministic standard-library regression checks for the six workflow definitions. `tests/test_auto_merge_protection_detection.py` now asserts that the autonomous auto-merge workflow remains disabled while retaining unit coverage of the script's protection detector. These tests are added but have not yet been executed in this environment. YAML parsing, actionlint, GitHub-hosted execution, repository ruleset verification, and end-to-end PR-event simulation remain unverified.
 
 ## Explicitly not done
 
