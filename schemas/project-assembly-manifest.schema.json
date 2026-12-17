@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/project-assembly-manifest.schema.json",
+  "title": "FSA Project Assembly Manifest",
+  "type": "object",
+  "required": ["schema_version", "project", "governance_model", "workstreams", "safeguards"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {
+      "type": "object",
+      "required": ["name", "repository", "visibility", "status", "source_basis"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+        "visibility": {"const": "public"},
+        "status": {"enum": ["proposal", "draft", "review"]},
+        "source_basis": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "governance_model": {
+      "type": "object",
+      "required": ["organizing_levels", "ideological_stack", "subsidiarity"],
+      "properties": {
+        "organizing_levels": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["federal", "provincial_territorial", "regional", "county", "municipal", "district", "township"]}
+        },
+        "ideological_stack": {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {"enum": ["democratic_bedrock", "eco_green_skeleton", "liberal_public_frame", "socialist_community_ecosystem"]}
+        },
+        "subsidiarity": {"const": "inverted"}
+      },
+      "additionalProperties": false
+    },
+    "workstreams": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "status", "human_review_required"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "name": {"type": "string", "minLength": 1},
+          "status": {"enum": ["proposed", "drafting", "research", "review"]},
+          "human_review_required": {"const": true},
+          "depends_on": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "safeguards": {
+      "type": "object",
+      "required": ["no_membership_data", "no_donor_data", "no_campaign_finance", "no_candidate_endorsement", "no_legal_registration", "no_automatic_merge", "read_only_planning"],
+      "properties": {
+        "no_membership_data": {"const": true},
+        "no_donor_data": {"const": true},
+        "no_campaign_finance": {"const": true},
+        "no_candidate_endorsement": {"const": true},
+        "no_legal_registration": {"const": true},
+        "no_automatic_merge": {"const": true},
+        "read_only_planning": {"const": true}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
