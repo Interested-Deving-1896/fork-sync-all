@@ -167,7 +167,11 @@ def evaluate_verification(
     failed = [name for name in required if name in indexed and indexed[name].get("result") == "fail"]
     malformed = [
         name for name in required
-        if name in indexed and indexed[name].get("result") not in {"pass", "fail"}
+        if name in indexed
+        and (
+            not isinstance(indexed[name].get("result"), str)
+            or indexed[name].get("result") not in {"pass", "fail"}
+        )
     ]
     no_evidence = [
         name for name in required
