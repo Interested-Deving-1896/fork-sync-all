@@ -117,6 +117,18 @@ class WorkflowReviewTests(unittest.TestCase):
         self.assertFalse(result.coverage_complete)
         self.assertTrue(any("unsupported scope" in note for note in result.coverage_notes))
 
+    def test_non_mapping_job_step_entries_are_unknown(self):
+        result = review_workflow(
+            {"name": "bad-step-entry", "on": ["push"],
+             "permissions": {"contents": "read"},
+             "jobs": {"x": {"steps": [{"run": "echo safe"}, None]}}},
+            source_revision="6" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("malformed non-mapping" in note
+                            for note in result.coverage_notes))
+
     def test_malformed_job_steps_are_unknown(self):
         result = review_workflow(
             {"name": "bad-steps", "on": ["push"],
