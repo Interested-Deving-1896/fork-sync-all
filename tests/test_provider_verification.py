@@ -228,5 +228,21 @@ class ProviderVerificationTests(unittest.TestCase):
         self.assertEqual(result["mismatches"][0]["ref"], "tag:v1")
 
 
+    def test_malformed_tag_comparison_policy_is_rejected(self):
+        source = {"revision": "c" * 40, "coverage_complete": True, "pagination_complete": True,
+                  "refs": {"refs/heads/main": "a" * 40}}
+        target = {"revision": "d" * 40, "coverage_complete": True, "pagination_complete": True,
+                  "refs": {"refs/heads/main": "a" * 40}}
+        for invalid in ("true", 1, None, [], {}):
+            with self.subTest(compare_tags=invalid):
+                with self.assertRaises(pv.ContractError):
+                    pv.compare_mirror_parity(source, target, {
+                        "edge_id": "edge-1",
+                        "required_refs": ["refs/heads/main"],
+                        "compare_tags": invalid,
+                    })
+
+
+
 if __name__ == "__main__":
     unittest.main()
