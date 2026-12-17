@@ -56,6 +56,7 @@ class StackPlannerTests(unittest.TestCase):
             item("a", [{"id": "b", "kind": "explicit"}]), item("b", [{"id": "a", "kind": "explicit"}])
         ]))
         self.assertIn("dependency_cycle", result["umbrella_integration_plan"]["blockers"])
+        self.assertEqual([x["id"] for x in result["sequential_component_plan"]], ["a", "b"])
         self.assertTrue(all(x["status"] == "blocked" for x in result["sequential_component_plan"]))
 
     def test_missing_dependency_blocks(self):
@@ -80,6 +81,12 @@ class StackPlannerTests(unittest.TestCase):
     def test_base_mismatch_blocks(self):
         result = planner.build_plan(payload([item("a", base_sha="c" * 40)]))
         self.assertTrue(any("base_sha_mismatch" in x for x in result["umbrella_integration_plan"]["blockers"]))
+
+    def test_target_provider_or_repository_mismatch_blocks(self):
+        result = planner.build_plan(payload([item("a", provider="gitlab")]))
+        self.assertTrue(any("target_provider_mismatch" in x for x in result["umbrella_integration_plan"]["blockers"]))
+        result = planner.build_plan(payload([item("a", repository="other/repo")]))
+        self.assertTrue(any("target_repository_mismatch" in x for x in result["umbrella_integration_plan"]["blockers"]))
 
     def test_duplicate_ids_rejected(self):
         with self.assertRaises(planner.PlanError):
