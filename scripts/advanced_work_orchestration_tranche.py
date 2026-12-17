@@ -315,9 +315,13 @@ def validate_seal(manifest: dict[str, Any]) -> bool:
     }
     if set(manifest) != required or manifest.get("schema_version") != "1.0":
         return False
-    if not isinstance(manifest.get("tranche_id"), str) or not manifest["tranche_id"].strip():
+    if (
+        not isinstance(manifest.get("tranche_id"), str)
+        or not manifest["tranche_id"].strip()
+        or len(manifest["tranche_id"]) > 128
+    ):
         return False
-    if not isinstance(manifest.get("algorithm_version"), str) or not manifest["algorithm_version"]:
+    if manifest.get("algorithm_version") != ALGORITHM_VERSION:
         return False
     if not isinstance(manifest.get("plan_digest"), str) or not SHA256_RE.fullmatch(manifest["plan_digest"]):
         return False
@@ -337,12 +341,15 @@ def validate_seal(manifest: dict[str, Any]) -> bool:
         item_id = member.get("item_id")
         dependencies = member.get("depends_on")
         if (
-            not isinstance(item_id, str) or not item_id or item_id in member_ids
+            not isinstance(item_id, str) or not item_id.strip()
+            or len(item_id) > 128 or item_id in member_ids
             or not isinstance(member.get("source_revision"), str)
             or not SHA256_RE.fullmatch(member["source_revision"])
-            or not isinstance(member.get("scope"), str) or not member["scope"]
+            or not isinstance(member.get("scope"), str)
+            or not member["scope"].strip() or len(member["scope"]) > 256
             or not isinstance(dependencies, list)
-            or any(not isinstance(dep, str) or not dep for dep in dependencies)
+            or any(not isinstance(dep, str) or not dep.strip() or len(dep) > 128 for dep in dependencies)
+            or item_id in dependencies
             or len(set(dependencies)) != len(dependencies)
         ):
             return False
@@ -367,6 +374,24 @@ def validate_seal(manifest: dict[str, Any]) -> bool:
         ):
             return False
         external_ids.add(item_id)
+    limits = manifest["limits"]
+    if len(members) > limits["max_items"]:
+        return False
+    if sum(member["cost_units"] for member in members) > limits["max_cost_units"]:
+        return False
+    # Every dependency must resolve to an in-manifest member or an exact
+    # external snapshot. Internal prerequisites must precede their dependents.
+    member_positions = {member["item_id"]: index for index, member in enumerate(members)}
+    declared_external = set()
+    for member in members:
+        for dependency in member["depends_on"]:
+            if dependency in member_positions:
+                if member_positions[dependency] >= member_positions[member["item_id"]]:
+                    return False
+            else:
+                declared_external.add(dependency)
+    if declared_external != external_ids:
+        return False
     effects = manifest.get("effects")
     if not isinstance(effects, dict) or set(effects) != FORBIDDEN_EFFECTS:
         return False
