@@ -71,19 +71,27 @@ def validate_work_items(
         dependencies = item.get("depends_on", [])
         priority = item.get("priority", 0)
         cost = item.get("cost_units")
-        if not isinstance(item_id, str) or not item_id.strip() or len(item_id) > 128:
-            raise TrancheError(f"work_items[{index}].item_id must be a non-empty string")
+        if (
+            not isinstance(item_id, str) or not item_id.strip()
+            or item_id != item_id.strip() or len(item_id) > 128
+        ):
+            raise TrancheError(f"work_items[{index}].item_id must be a trimmed non-empty string of at most 128 characters")
         if item_id in seen:
             raise TrancheError(f"duplicate item_id: {item_id}")
         seen.add(item_id)
         if not isinstance(revision, str) or not SHA256_RE.fullmatch(revision):
             raise TrancheError(f"{item_id}.source_revision must be a lowercase SHA-256")
-        if not isinstance(scope, str) or not scope.strip():
-            raise TrancheError(f"{item_id}.scope must be a non-empty string")
-        if not isinstance(dependencies, list) or any(
-            not isinstance(dep, str) or not dep for dep in dependencies
+        if (
+            not isinstance(scope, str) or not scope.strip()
+            or scope != scope.strip() or len(scope) > 256
         ):
-            raise TrancheError(f"{item_id}.depends_on must be a list of item IDs")
+            raise TrancheError(f"{item_id}.scope must be a trimmed non-empty string of at most 256 characters")
+        if not isinstance(dependencies, list) or any(
+            not isinstance(dep, str) or not dep.strip()
+            or dep != dep.strip() or len(dep) > 128
+            for dep in dependencies
+        ):
+            raise TrancheError(f"{item_id}.depends_on must contain trimmed non-empty item IDs of at most 128 characters")
         if len(set(dependencies)) != len(dependencies) or item_id in dependencies:
             raise TrancheError(f"{item_id}.depends_on contains duplicates or self-reference")
         if isinstance(priority, bool) or not isinstance(priority, int):
