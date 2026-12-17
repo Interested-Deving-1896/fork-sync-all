@@ -18,8 +18,12 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
         )
         self.assertIsNotNone(permissions, "explicit permissions block required")
         body = permissions.group("body")
-        self.assertRegex(body, r"(?m)^\s+contents:\s*read\s*$")
-        self.assertNotRegex(body, r"(?m)^\s+(?:pull-requests|issues|contents):\s*write\s*$")
+        permission_entries = [
+            line.strip() for line in body.splitlines() if line.strip()
+        ]
+        # Keep the workflow allowlist exact: no additional write-capable scope
+        # (including id-token, actions, checks, packages, or deployments).
+        self.assertEqual(permission_entries, ["contents: read"])
 
     def assert_no_pull_request_target_trigger(self, text):
         self.assertNotRegex(text, r"(?m)^\s*(?:-\s*)?pull_request_target(?::|\s*$)")
