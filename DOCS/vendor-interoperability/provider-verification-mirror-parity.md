@@ -49,8 +49,9 @@ digest. A mismatch is report-only; remediation_authorized is always false.
 ~~~sh
 python3 -m unittest discover -s tests -p 'test_provider_verification.py'
 python3 -m py_compile scripts/provider_verification.py
-python3 -m json.tool schema/provider-verification.schema.json >/dev/null
-python3 -m json.tool schema/mirror-parity.schema.json >/dev/null
+for schema in schema/provider-identity.schema.json schema/provider-observation.schema.json schema/provider-verification.schema.json schema/provider-verification-result.schema.json schema/mirror-parity.schema.json; do
+  python3 -m json.tool "$schema" >/dev/null
+done
 ~~~
 
 ## Threat model
