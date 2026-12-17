@@ -40,7 +40,9 @@ synthetic test data, not observations of live accounts or repositories.
 ## Mirror parity
 
 The parity evaluator compares exact ref values selected by an explicit edge
-policy. Tags are compared only when compare_tags is enabled. Incomplete source
+policy. Tags are compared only when `compare_tags` is the boolean `true`; if the
+field is supplied with any non-boolean value, the policy is rejected rather than
+silently disabling tag comparison. Incomplete source
 or target inventory and missing required refs yield partial; a complete inventory
 with different values yields mismatch; only a complete match yields parity.
 Observed ref and tag values must be full 40- or 64-character Git object IDs;
