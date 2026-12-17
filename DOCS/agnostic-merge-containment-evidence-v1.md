@@ -9,13 +9,13 @@ This evidence document accompanies the initial offline implementation. It record
 - `schemas/merge-containment-v1.schema.json`: versioned route, assessment, and inert-plan contracts.
 - `schemas/merge-containment-report-v1.schema.json`: aggregate report contract with hard-coded disabled/inactive/no-write invariants.
 - `fsa_engines/merge_containment/engine.py`: deterministic route classification, fail-closed assessment, inert planner, and aggregate reporting.
-- `tests/fixtures/merge-containment/`: synthetic GitHub, GitLab, and adversarial fixtures.
-- `tests/test_merge_containment_engine.py`: offline deterministic and adversarial tests.
+- `tests/fixtures/merge-containment/`: synthetic GitHub, GitLab, normalized workflow-AST, and adversarial fixtures.
+- `tests/test_merge_containment_engine.py` and `tests/test_merge_containment_structure.py`: offline deterministic, adversarial, and normalized workflow-structure tests.
 - `DOCS/agnostic-merge-containment-engine-v1.md` and `DOCS/agnostic-merge-containment-threat-model-v1.md`: operator contract and threat model.
 
 ## Validation status
 
-The tests are designed for Python's standard-library unittest runner and require no provider credentials or network. Exact-commit CI and external JSON Schema validator execution must be recorded after the draft PR is opened. This initial contract does not yet perform full YAML AST parsing or recursive workflow/script/API call-graph discovery.
+The tests are designed for Python's standard-library unittest runner and require no provider credentials or network. Exact-commit Python execution and external JSON Schema validator execution remain outstanding. Draft PR exposure is blocked until the known unsafe default-branch PR-event path is safely contained. This initial contract does not yet perform full YAML AST parsing or recursive workflow/script/API call-graph discovery.
 
 ## Explicit non-claims
 
