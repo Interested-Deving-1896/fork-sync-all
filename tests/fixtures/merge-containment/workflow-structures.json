@@ -1,0 +1,37 @@
+{
+  "fixture_version": 1,
+  "representation": "normalized_workflow_ast",
+  "workflows": [
+    {
+      "workflow_id": "github-pr-head-writer",
+      "provider": "github",
+      "event_triggers": ["pull_request"],
+      "effective_permissions": {"contents": "read", "pull-requests": "write", "issues": "write"},
+      "checkout_ref": "github.event.pull_request.head.sha",
+      "called_scripts": ["scripts/pr-automation.sh"],
+      "steps": [
+        {"kind": "checkout", "ref": "github.event.pull_request.head.sha"},
+        {"kind": "run", "command": "bash scripts/pr-automation.sh", "secret_refs": ["SYNC_TOKEN"]}
+      ],
+      "reachable_writer_operations": ["label", "comment", "request_reviewer", "enablePullRequestAutoMerge"],
+      "writer_inventory_complete": false,
+      "alternate_paths_accounted": false,
+      "permissions_complete": false
+    },
+    {
+      "workflow_id": "gitlab-read-only-audit",
+      "provider": "gitlab",
+      "event_triggers": ["merge_request_event"],
+      "effective_permissions": {"repository": "read_repository"},
+      "checkout_ref": "CI_COMMIT_SHA",
+      "called_scripts": ["scripts/audit-read-only.sh"],
+      "steps": [
+        {"kind": "run", "command": "python scripts/audit-read-only.py", "secret_refs": []}
+      ],
+      "reachable_writer_operations": [],
+      "writer_inventory_complete": true,
+      "alternate_paths_accounted": true,
+      "permissions_complete": true
+    }
+  ]
+}
