@@ -300,3 +300,40 @@ def test_sequence_plan_rejects_dependency_in_same_or_later_wave():
     components[1]["wave"] = 0
     _redigest_sequence_plan(data["sequence_plan"])
     assert any("not in an earlier wave" in item for item in ip.validate_envelope(data))
+
+
+def test_actual_1049_build_plan_output_is_consumed_by_1557_adapter():
+    """Exercise the real #1049 planner, not a hand-built contract-shaped fixture."""
+    planner_path = ROOT / "scripts" / "integration_sequence.py"
+    planner_spec = importlib.util.spec_from_file_location("integration_sequence", planner_path)
+    planner = importlib.util.module_from_spec(planner_spec)
+    planner_spec.loader.exec_module(planner)
+
+    data = record()
+    revisions = data["plan"]["component_revisions"]
+    sequence_input = {
+        "schema_version": "1.0",
+        "policy_revision": "policy:runtime-composition-test-v1",
+        "components": [
+            {"id": "fsa", "revision": revisions["fsa"], "dependencies": [],
+             "contract_versions": {}, "requires_contracts": {},
+             "readiness": {"state": "ready", "source_revision": revisions["fsa"],
+                           "evidence_refs": ["fixture:evidence:fsa"]}},
+            {"id": "adapter", "revision": revisions["adapter"], "dependencies": ["fsa"],
+             "contract_versions": {}, "requires_contracts": {},
+             "readiness": {"state": "ready", "source_revision": revisions["adapter"],
+                           "evidence_refs": ["fixture:evidence:adapter"]}},
+        ],
+    }
+    sequence_plan = planner.build_plan(sequence_input)
+    assert sequence_plan["status"] == "ready_to_validate"
+    assert sequence_plan["waves"] == [["fsa"], ["adapter"]]
+    assert planner.validate_plan_identity(sequence_plan)
+
+    data["sequence_plan"] = sequence_plan
+    assert ip.validate_envelope(data) == []
+    assert ip.evaluate(data, now=NOW)["outcome"] == "verified"
+
+    tampered = copy.deepcopy(data)
+    tampered["sequence_plan"]["components"][1]["revision"] = "f" * 40
+    assert ip.evaluate(tampered, now=NOW)["outcome"] == "unverifiable"
