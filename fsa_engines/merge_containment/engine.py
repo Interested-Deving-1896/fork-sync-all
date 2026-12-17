@@ -1,0 +1,175 @@
+"""Deterministic, offline-only merge-containment assessment.
+
+This module deliberately has no provider clients, credentials, network calls,
+workflow dispatchers, or mutation executors. It classifies evidence supplied by
+an independent read-only collector; it never treats a plan as authorization.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from typing import Any
+
+SCHEMA_VERSION = 1
+ROUTE_CLASSES = {
+    "pr_merge", "native_auto_merge", "merge_queue", "pr_branch_update",
+    "rebase", "direct_ref_update", "force_ref_update", "mirror_or_import",
+    "tag_mutation", "release_mutation", "dispatch_orchestration", "unknown",
+}
+MUTATING_CLASSES = ROUTE_CLASSES - {"dispatch_orchestration", "unknown"}
+BLOCKED_STATES = {"blocked", "inert", "read_only", "proposal_only"}
+KNOWN_EVIDENCE = {"verified", "observed", "incomplete", "stale", "unknown"}
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _id(prefix: str, value: Any) -> str:
+    return prefix + "-" + hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()[:16]
+
+
+def classify_route(route: dict[str, Any]) -> str:
+    """Return a stable route class; unsupported or ambiguous input is unknown."""
+    operation = route.get("operation")
+    if operation not in ROUTE_CLASSES or operation == "unknown":
+        return "unknown"
+    if operation == "dispatch_orchestration":
+        return operation
+    # A provider action can be a distinct class even when its state is disabled.
+    return operation
+
+
+def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
+    """Assess one route fail-closed; timestamps must be RFC3339 UTC/offset values."""
+    route_class = classify_route(route)
+    reasons: list[str] = []
+    required = ("route_id", "provider", "operation", "evidence_state",
+                "observed_state", "writer_inventory_complete",
+                "alternate_paths_accounted", "permissions_complete",
+                "credential_class", "source_revision", "observed_at")
+    missing = [key for key in required if key not in route]
+    if missing:
+        reasons.append("missing_fields:" + ",".join(missing))
+    if route.get("evidence_state") not in KNOWN_EVIDENCE:
+        reasons.append("unrecognized_evidence_state")
+    if route.get("evidence_state") in {"stale", "incomplete", "unknown"}:
+        reasons.append("evidence_" + str(route.get("evidence_state")))
+    if route_class == "unknown":
+        reasons.append("unknown_or_unsupported_operation")
+    if route.get("writer_inventory_complete") is not True:
+        reasons.append("writer_inventory_not_complete")
+    if route.get("alternate_paths_accounted") is not True:
+        reasons.append("alternate_paths_not_accounted")
+    if route.get("permissions_complete") is not True:
+        reasons.append("effective_permissions_not_complete")
+    if not route.get("credential_class") or route.get("credential_class") == "unknown":
+        reasons.append("credential_class_unknown")
+    if not route.get("source_revision"):
+        reasons.append("source_revision_missing")
+    if not route.get("observed_at"):
+        reasons.append("observation_time_missing")
+
+    expires = route.get("evidence_expires_at")
+    reference_now = now or datetime.now(timezone.utc).isoformat()
+    if expires:
+        try:
+            expiry = datetime.fromisoformat(expires.replace("Z", "+00:00"))
+            current = datetime.fromisoformat(reference_now.replace("Z", "+00:00"))
+            if expiry <= current:
+                reasons.append("evidence_expired")
+        except (TypeError, ValueError):
+            reasons.append("evidence_expiry_invalid")
+
+    state = route.get("observed_state")
+    if state not in {"blocked", "inert", "read_only", "proposal_only",
+                     "enabled", "unknown", "not_applicable"}:
+        reasons.append("unrecognized_observed_state")
+
+    if reasons:
+        disposition = "unknown"
+    elif state in BLOCKED_STATES:
+        disposition = "contained"
+    elif state == "enabled" and route_class in MUTATING_CLASSES:
+        disposition = "exposed"
+    elif state == "not_applicable" and route_class == "dispatch_orchestration":
+        disposition = "not_applicable"
+    else:
+        disposition = "unknown"
+        reasons.append("state_does_not_prove_containment")
+
+    result = {
+        "schema_version": SCHEMA_VERSION,
+        "route_id": route.get("route_id", "missing-route-id"),
+        "route_class": route_class,
+        "provider": route.get("provider", "unknown"),
+        "disposition": disposition,
+        "evidence_state": route.get("evidence_state", "unknown"),
+        "source_revision": route.get("source_revision"),
+        "observed_at": route.get("observed_at"),
+        "reasons": sorted(set(reasons)),
+        "mutation_permitted": False,
+        "authorization_ref": route.get("authorization_ref"),
+    }
+    result["assessment_id"] = _id("mca", result)
+    return result
+
+
+def plan_containment(route: dict[str, Any], assessment: dict[str, Any]) -> dict[str, Any]:
+    """Emit inert recommendations only; never an executable operation."""
+    disposition = assessment.get("disposition", "unknown")
+    if disposition == "exposed":
+        recommendation = "propose_route_specific_containment_for_independent_review"
+    elif disposition == "contained":
+        recommendation = "retain_controls_and_monitor_for_drift"
+    elif disposition == "not_applicable":
+        recommendation = "no_containment_action_for_this_route_class"
+    else:
+        recommendation = "collect_missing_or_fresh_evidence_before_any_decision"
+    plan = {
+        "schema_version": SCHEMA_VERSION,
+        "route_id": assessment.get("route_id"),
+        "assessment_id": assessment.get("assessment_id"),
+        "recommendation": recommendation,
+        "targets": {
+            "provider": route.get("provider"),
+            "repository": route.get("repository"),
+            "entrypoints": sorted(set(route.get("entrypoints", []))),
+            "target_ref": route.get("target_ref"),
+        },
+        "preconditions": ["independent_read_only_recollection", "operation_scoped_1011_decision_for_any_future_write"],
+        "expected_postcondition": "route_state_reassessed_from_fresh_independent_evidence",
+        "executable": False,
+        "mutation_permitted": False,
+        "authorization_granted": False,
+    }
+    plan["plan_id"] = _id("mcp", plan)
+    return plan
+
+
+def build_report(routes: list[dict[str, Any]], *, coverage_complete: bool,
+                 now: str | None = None) -> dict[str, Any]:
+    """Build a deterministic aggregate report; partial coverage can never pass."""
+    assessments = [assess(route, now=now) for route in routes]
+    counts = {key: sum(1 for item in assessments if item["disposition"] == key)
+              for key in ("contained", "exposed", "unknown", "not_applicable")}
+    if not coverage_complete or counts["unknown"] or counts["exposed"]:
+        assurance = "partial" if not coverage_complete or counts["unknown"] else "not_contained"
+    else:
+        assurance = "contained"
+    report = {
+        "schema_version": SCHEMA_VERSION,
+        "coverage_complete": coverage_complete,
+        "route_count": len(assessments),
+        "counts": counts,
+        "assurance": assurance,
+        "assessments": assessments,
+        "automatic_merging_policy": "disabled",
+        "engine_mode": "offline_read_only",
+        "registered": False,
+        "active": False,
+        "provider_writes_available": False,
+    }
+    report["report_id"] = _id("mcr", report)
+    return report
