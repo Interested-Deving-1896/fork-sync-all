@@ -234,6 +234,7 @@ ALLOWED_WORKFLOWS=(
   "sync-shell-tools.yml"
   "sync-to-bugzilla.yml"
   "sync-to-gitlab-variant.yml"
+  "shared-overlay-engine.yml" # local read-only base/overlay policy contract tests
   "sync-uaa-vendor.yml"
   "sync-upstream-mirrors.yml"
   "test-time-format.yml"

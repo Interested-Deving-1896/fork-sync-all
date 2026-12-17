@@ -1,0 +1,62 @@
+{
+  "fixture_schema_version": 1,
+  "source": {
+    "repository": "Interested-Deving-1896/xnulinux",
+    "pull_request": 3,
+    "branch": "feat/shared-overlay-engine-contract",
+    "path": "overlays/manifest.json",
+    "blob_sha": "dff0a3b9d74a289f31bd374df041020eaee50f9b",
+    "purpose": "Pinned review snapshot; update only after reviewing the consumer manifest change."
+  },
+  "manifest": {
+    "contract_version": 1,
+    "engine": "shared-overlay-engine",
+    "family": "xnulinux",
+    "base": {
+      "id": "xnulinux-base",
+      "description": "Shared XNU-on-Linux host integration and orchestration base; not a claim that all Apple operating systems share one deployable image.",
+      "source": {
+        "repository": "https://github.com/Interested-Deving-1896/xnulinux",
+        "revision_policy": "immutable_commit_or_release"
+      }
+    },
+    "overlay_policy": {
+      "inheritance": "base_contract_only",
+      "kernel_and_binary_sharing": false,
+      "implicit_driver_compatibility": false,
+      "target_overrides_required": true,
+      "unknown_capabilities": "fail_closed",
+      "patch_order": [
+        "base",
+        "target"
+      ],
+      "conflict_policy": "stop_and_emit_machine_readable_report"
+    },
+    "overlays": [
+      {
+        "id": "macos",
+        "display_name": "macOS",
+        "source": "xnu-target:macos",
+        "status": "existing_project_target",
+        "validation": "upstream_project_claims_only",
+        "isolated_artifacts": true
+      },
+      {
+        "id": "ios",
+        "display_name": "iOS",
+        "source": "xnu-target:ios",
+        "status": "design_only",
+        "validation": "not_run",
+        "isolated_artifacts": true
+      },
+      {
+        "id": "ipados",
+        "display_name": "iPadOS",
+        "source": "xnu-target:ipados",
+        "status": "design_only",
+        "validation": "not_run",
+        "isolated_artifacts": true
+      }
+    ]
+  }
+}
