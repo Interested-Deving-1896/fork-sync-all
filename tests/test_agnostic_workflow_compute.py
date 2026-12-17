@@ -196,7 +196,19 @@ class WorkflowReviewTests(unittest.TestCase):
         self.assertEqual(result.verdict, "unsafe")
 
 
+    def test_non_mapping_workflow_snapshot_is_unknown(self):
+        result = review_workflow(None, source_revision="a" * 40)
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertIn("workflow snapshot is not a mapping", result.coverage_notes)
+
 class ComputeLifecycleTests(unittest.TestCase):
+    def test_non_mapping_workload_snapshot_is_deferred(self):
+        plan = plan_compute(None, [])
+        self.assertEqual(plan.status, "deferred")
+        self.assertEqual(plan.resource_id, "")
+        self.assertIn("workload snapshot is not a mapping", plan.reasons)
+
     def test_plan_uses_only_fresh_explicitly_available_compatible_resource(self):
         workload = {"requirements": {"architecture": "x86_64", "memory_bytes": 8}}
         resources = [
