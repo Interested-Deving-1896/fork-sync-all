@@ -6,7 +6,7 @@ import unittest
 
 from scripts.advanced_work_orchestration_tranche import (
     TrancheError, partition_work_items, qualify_work_items, reconcile_tranche,
-    seal_drift_reasons, seal_tranche, validate_seal,
+    seal_drift_reasons, seal_tranche, validate_seal, validate_work_items,
 )
 
 REV_A = hashlib.sha256(b"revision-a").hexdigest()
