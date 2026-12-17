@@ -118,7 +118,7 @@ class ReviewHandoffTests(unittest.TestCase):
 
     def test_ai_critical_finding_blocks(self):
         report = consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
-            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF,
+            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "files_inspected": ["src/a.py"],
             "agent_reports": [agent_report(severity="critical")]})
         self.assertEqual(report["verdict"], "blocked")
 
@@ -126,7 +126,7 @@ class ReviewHandoffTests(unittest.TestCase):
         clean = agent_report()
         clean["findings"] = []
         report = consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
-            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "agent_reports": [clean]})
+            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "files_inspected": ["src/a.py"], "agent_reports": [clean]})
         self.assertEqual(report["verdict"], "no_findings_within_scope")
 
     def test_ai_partial_coverage_is_indeterminate(self):
@@ -135,7 +135,7 @@ class ReviewHandoffTests(unittest.TestCase):
         partial["coverage"]["complete"] = False
         partial["findings"] = []
         report = consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
-            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "agent_reports": [partial]})
+            "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "files_inspected": ["src/a.py"], "agent_reports": [partial]})
         self.assertEqual(report["verdict"], "indeterminate")
 
     def test_ai_stale_head_is_rejected(self):
@@ -181,7 +181,7 @@ class ReviewHandoffTests(unittest.TestCase):
         clean["findings"] = []
         report = consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
             "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF,
-            "files_uninspected": ["src/secret.py"], "agent_reports": [clean]})
+            "files_inspected": ["src/a.py"], "files_uninspected": ["src/secret.py"], "agent_reports": [clean]})
         self.assertEqual(report["verdict"], "indeterminate")
         self.assertFalse(report["coverage"]["complete"])
 
