@@ -120,19 +120,33 @@ class ProviderVerificationTests(unittest.TestCase):
         self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
 
     def test_equal_required_refs_have_parity(self):
-        source = {"revision": "s1", "coverage_complete": True, "pagination_complete": True,
+        source = {"revision": "c" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}}
-        target = {"revision": "t1", "coverage_complete": True, "pagination_complete": True,
+        target = {"revision": "d" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}}
         result = pv.compare_mirror_parity(source, target, {"edge_id": "github-to-gitlab",
                                                             "required_refs": ["refs/heads/main"]})
         self.assertEqual(result["status"], "parity")
         self.assertFalse(result["remediation_authorized"])
 
-    def test_sha_mismatch_is_finding_only(self):
+    def test_missing_or_abbreviated_snapshot_revisions_never_prove_parity(self):
         source = {"coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}}
-        target = {"coverage_complete": True, "pagination_complete": True,
+        target = {"revision": "d" * 40, "coverage_complete": True, "pagination_complete": True,
+                  "refs": {"refs/heads/main": "a" * 40}}
+        result = pv.compare_mirror_parity(source, target, {"edge_id": "edge-1",
+                                                            "required_refs": ["refs/heads/main"]})
+        self.assertEqual(result["status"], "partial")
+        self.assertFalse(result["coverage"]["source_revision_valid"])
+        source["revision"] = "short"
+        result = pv.compare_mirror_parity(source, target, {"edge_id": "edge-1",
+                                                            "required_refs": ["refs/heads/main"]})
+        self.assertEqual(result["status"], "partial")
+
+    def test_sha_mismatch_is_finding_only(self):
+        source = {"revision": "c" * 40, "coverage_complete": True, "pagination_complete": True,
+                  "refs": {"refs/heads/main": "a" * 40}}
+        target = {"revision": "d" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "b" * 40}}
         result = pv.compare_mirror_parity(source, target, {"edge_id": "edge-1",
                                                             "required_refs": ["refs/heads/main"]})
@@ -140,27 +154,27 @@ class ProviderVerificationTests(unittest.TestCase):
         self.assertFalse(result["remediation_authorized"])
 
     def test_incomplete_inventory_is_partial(self):
-        source = {"coverage_complete": False, "pagination_complete": True,
+        source = {"revision": "c" * 40, "coverage_complete": False, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}}
-        target = {"coverage_complete": True, "pagination_complete": True,
+        target = {"revision": "d" * 40, "coverage_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}}
         result = pv.compare_mirror_parity(source, target, {"edge_id": "edge-1",
                                                             "required_refs": ["refs/heads/main"]})
         self.assertEqual(result["status"], "partial")
 
     def test_invalid_object_id_rejected(self):
-        source = {"coverage_complete": True, "pagination_complete": True,
+        source = {"revision": "c" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "abc"}}
-        target = {"coverage_complete": True, "pagination_complete": True,
+        target = {"revision": "d" * 40, "coverage_complete": True,
                   "refs": {"refs/heads/main": "abc"}}
         with self.assertRaises(pv.ContractError):
             pv.compare_mirror_parity(source, target, {"edge_id": "edge-1",
                                                        "required_refs": ["refs/heads/main"]})
 
     def test_tag_comparison_is_opt_in(self):
-        source = {"coverage_complete": True, "pagination_complete": True,
+        source = {"revision": "c" * 40, "coverage_complete": True, "pagination_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}, "tags": {"v1": "a" * 40}}
-        target = {"coverage_complete": True, "pagination_complete": True,
+        target = {"revision": "d" * 40, "coverage_complete": True,
                   "refs": {"refs/heads/main": "a" * 40}, "tags": {"v1": "b" * 40}}
         result = pv.compare_mirror_parity(source, target, {"edge_id": "edge-1",
                                                             "required_refs": ["refs/heads/main"],
