@@ -6,12 +6,16 @@ on:
       - 'scripts/shared_overlay_evidence.py'
       - 'scripts/shared_overlay_github_adapter.py'
       - 'scripts/shared_overlay_github_audit.py'
+      - 'scripts/shared_overlay_audit_verify.py'
       - 'schema/shared-overlay-policy.schema.json'
       - 'config/shared-overlay-github-targets.example.json'
       - 'tests/test_shared_overlay_engine.py'
       - 'tests/test_shared_overlay_evidence.py'
       - 'tests/test_shared_overlay_github_adapter.py'
       - 'tests/test_shared_overlay_github_audit.py'
+      - 'tests/test_shared_overlay_audit_verify.py'
+      - 'tests/test_shared_overlay_consumer_contracts.py'
+      - 'tests/fixtures/shared-overlay-consumers/**'
       - 'docs/bidirectional-base-overlay-engine.md'
       - '.github/workflows/shared-overlay-engine.yml'
   push:
@@ -42,7 +46,7 @@ jobs:
       - name: Install test runner
         run: python -m pip install --disable-pip-version-check pytest
       - name: Run shared overlay engine tests
-        run: python -m pytest -q tests/test_shared_overlay_engine.py tests/test_shared_overlay_evidence.py tests/test_shared_overlay_github_adapter.py tests/test_shared_overlay_github_audit.py
+        run: python -m pytest -q tests/test_shared_overlay_engine.py tests/test_shared_overlay_evidence.py tests/test_shared_overlay_github_adapter.py tests/test_shared_overlay_github_audit.py tests/test_shared_overlay_audit_verify.py tests/test_shared_overlay_consumer_contracts.py
       - name: Validate JSON contracts
         run: |
           python -m json.tool schema/shared-overlay-policy.schema.json > /dev/null
