@@ -1,13 +1,70 @@
 {
- "provider":"gitlab","host":"https://gitlab.com",
- "namespace":{"kind":"subgroup","id":"group-83526937","path":"openos-project/ops"},
- "repository":{"id":"project-83526937","path":"fork-sync-all","canonical_url":"https://gitlab.com/openos-project/ops/fork-sync-all"},
- "mapping_match":true,"identity_ambiguous":false,
- "required_checks":["project_identity","principal_access","default_branch","ref_inventory"],
- "checks":[
-  {"name":"project_identity","result":"pass","evidence_ref":"fixture:gitlab:identity"},
-  {"name":"principal_access","result":"pass","evidence_ref":"fixture:gitlab:access"},
-  {"name":"default_branch","result":"pass","evidence_ref":"fixture:gitlab:default-branch"},
-  {"name":"ref_inventory","result":"pass","evidence_ref":"fixture:gitlab:refs"}],
- "observation":{"observed_at":"2026-12-16T12:00:00Z","permission_state":"granted","coverage_complete":true,"pagination_complete":true}
+  "provider": "gitlab",
+  "host": "https://gitlab.com",
+  "namespace": {
+    "kind": "subgroup",
+    "id": "group-83526937",
+    "path": "openos-project/ops"
+  },
+  "repository": {
+    "id": "project-83526937",
+    "path": "fork-sync-all",
+    "canonical_url": "https://gitlab.com/openos-project/ops/fork-sync-all"
+  },
+  "mapping_match": true,
+  "identity_ambiguous": false,
+  "required_checks": [
+    "project_identity",
+    "principal_access",
+    "default_branch",
+    "ref_inventory"
+  ],
+  "checks": [
+    {
+      "name": "project_identity",
+      "result": "pass",
+      "evidence_ref": "fixture:gitlab:identity"
+    },
+    {
+      "name": "principal_access",
+      "result": "pass",
+      "evidence_ref": "fixture:gitlab:access"
+    },
+    {
+      "name": "default_branch",
+      "result": "pass",
+      "evidence_ref": "fixture:gitlab:default-branch"
+    },
+    {
+      "name": "ref_inventory",
+      "result": "pass",
+      "evidence_ref": "fixture:gitlab:refs"
+    }
+  ],
+  "observation": {
+    "observed_at": "2026-12-16T12:00:00Z",
+    "permission_state": "granted",
+    "coverage_complete": true,
+    "pagination_complete": true,
+    "identity": {
+      "provider": "gitlab",
+      "host": "https://gitlab.com",
+      "namespace": {
+        "kind": "subgroup",
+        "id": "group-83526937",
+        "path": "openos-project/ops"
+      },
+      "repository": {
+        "id": "project-83526937",
+        "path": "fork-sync-all",
+        "canonical_url": "https://gitlab.com/openos-project/ops/fork-sync-all"
+      }
+    },
+    "evidence_refs": [
+      "fixture:gitlab:identity",
+      "fixture:gitlab:access",
+      "fixture:gitlab:default-branch",
+      "fixture:gitlab:refs"
+    ]
+  }
 }
