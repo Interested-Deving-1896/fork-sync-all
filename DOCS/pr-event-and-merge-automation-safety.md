@@ -31,7 +31,7 @@ This is not yet a complete repository-wide merge-writer audit. The following pat
 
 ## Validation
 
-`tests/test_pr_event_safety_boundary.py` provides deterministic standard-library regression checks for the nine workflow definitions. `tests/test_auto_merge_protection_detection.py` now asserts that the autonomous auto-merge workflow remains disabled while retaining unit coverage of the script's protection detector. These tests are added but have not yet been executed in this environment. YAML parsing, actionlint, GitHub-hosted execution, repository ruleset verification, and end-to-end PR-event simulation remain unverified.
+`tests/test_pr_event_safety_boundary.py` provides deterministic standard-library regression checks for the nine workflow definitions. `tests/test_auto_merge_protection_detection.py` now asserts that the autonomous auto-merge workflow remains disabled while retaining unit coverage of the script's protection detector. `.github/workflows/pr-event-containment-offline-tests.yml` adds a branch-scoped `push` validation job that runs the standard-library boundary suite and `bash -n` against the auto-merge script; it uses `contents: read`, a pinned checkout action, and disables persisted checkout credentials. The workflow has been committed, but no run has yet appeared for its exact head, so execution is pending and no test pass is claimed. The pytest-style auto-merge detector tests are not included in this workflow. YAML parsing, actionlint, repository ruleset verification, and end-to-end PR-event simulation remain unverified.
 
 ## Explicitly not done
 
