@@ -44,8 +44,11 @@ or target inventory and missing required refs yield partial; a complete inventor
 with different values yields mismatch; only a complete match yields parity.
 Observed ref and tag values must be full 40- or 64-character Git object IDs;
 short or malformed values are rejected instead of compared.
-Findings include revisions, coverage, mismatches, and a deterministic SHA-256
-digest. A mismatch is report-only; remediation_authorized is always false.
+Both source and target snapshots must also carry full immutable 40- or 64-character
+Git object IDs; missing or abbreviated snapshot revisions force a partial result.
+Findings include revisions, revision-validity flags, coverage, mismatches, and a
+deterministic SHA-256 digest. A mismatch is report-only; remediation_authorized is
+always false.
 
 ## Offline checks
 
