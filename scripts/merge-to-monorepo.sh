@@ -136,28 +136,43 @@ setup_monorepo() {
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
   else
     info "Auto-creating monorepo ${MONOREPO_OWNER}/${MONOREPO_NAME} ..."
-    # Resolve the exact target before any creation; fail closed on owner ambiguity.
-    local repo_json existing_full_name auth_json auth_login owner_json owner_type create_endpoint
-    repo_json=$(gh_api GET "${GH_API}/repos/${MONOREPO_OWNER}/${MONOREPO_NAME}" 2>/dev/null || true)
-    existing_full_name=$(printf "%s" "$repo_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("full_name",""))' 2>/dev/null || true)
-    if [[ -n "$existing_full_name" ]]; then
-      [[ "$existing_full_name" == "${MONOREPO_OWNER}/${MONOREPO_NAME}" ]] || error "Existing destination identity mismatch: ${existing_full_name}"
-    else
-      auth_json=$(gh_api GET "${GH_API}/user" 2>/dev/null) || error "Cannot verify authenticated GitHub identity; refusing repository creation"
-      auth_login=$(printf "%s" "$auth_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
-      [[ -n "$auth_login" ]] || error "Authenticated GitHub identity unavailable; refusing repository creation"
-      if [[ "$auth_login" == "$MONOREPO_OWNER" ]]; then
-        create_endpoint="${GH_API}/user/repos"
-      else
-        owner_json=$(gh_api GET "${GH_API}/orgs/${MONOREPO_OWNER}" 2>/dev/null) || error "Target owner is neither the authenticated user nor a verified organization"
-        owner_type=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("type",""))' 2>/dev/null || true)
-        owner_login=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
-        [[ "$owner_type" == "Organization" && "$owner_login" == "$MONOREPO_OWNER" ]] || error "Target owner is not a verified organization"
-        create_endpoint="${GH_API}/orgs/${MONOREPO_OWNER}/repos"
-      fi
-      gh_api POST "$create_endpoint" -d "{\"name\":\"${MONOREPO_NAME}\",\"private\":${MONOREPO_PRIVATE},\"auto_init\":true}" > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
-      sleep 3
-    fi
+    # Only a confirmed 404 permits creation. A failed/ambiguous lookup must
+    # never be interpreted as an absent repository.
+    local exists_rc=0 existing_format auth_json auth_login owner_json owner_type owner_login create_endpoint
+    gh_repo_exists "${MONOREPO_OWNER}/${MONOREPO_NAME}" || exists_rc=$?
+    case "$exists_rc" in
+      0)
+        existing_format=$(gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}") ||
+          error "Existing monorepo Git object format is unknown; refusing clone/import."
+        info "Existing monorepo verified (${existing_format})."
+        ;;
+      1)
+        auth_json=$(gh_api GET "${GH_API}/user" 2>/dev/null) || error "Cannot verify authenticated GitHub identity; refusing repository creation"
+        auth_login=$(printf "%s" "$auth_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
+        [[ -n "$auth_login" ]] || error "Authenticated GitHub identity unavailable; refusing repository creation"
+        if [[ "$auth_login" == "$MONOREPO_OWNER" ]]; then
+          create_endpoint="${GH_API}/user/repos"
+        else
+          owner_json=$(gh_api GET "${GH_API}/orgs/${MONOREPO_OWNER}" 2>/dev/null) || error "Target owner is neither the authenticated user nor a verified organization"
+          owner_type=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("type",""))' 2>/dev/null || true)
+          owner_login=$(printf "%s" "$owner_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("login",""))' 2>/dev/null || true)
+          [[ "$owner_type" == "Organization" && "$owner_login" == "$MONOREPO_OWNER" ]] || error "Target owner is not a verified organization"
+          create_endpoint="${GH_API}/orgs/${MONOREPO_OWNER}/repos"
+        fi
+        local create_payload
+        create_payload=$(python3 -c 'import json,sys; print(json.dumps({"name":sys.argv[1],"private":sys.argv[2]=="true","auto_init":True,"hash_algorithm":"sha256"}))' "$MONOREPO_NAME" "$MONOREPO_PRIVATE")
+        gh_api POST "$create_endpoint" -H "Content-Type: application/json" \
+          -d "$create_payload" > /dev/null || error "Failed to create ${MONOREPO_OWNER}/${MONOREPO_NAME}"
+        existing_format=$(gh_repo_hash_algorithm "${MONOREPO_OWNER}/${MONOREPO_NAME}") ||
+          error "Created monorepo Git object format is unknown; refusing import."
+        [[ "$existing_format" == "sha256" ]] ||
+          error "Created monorepo format mismatch (${existing_format}); expected sha256."
+        sleep 3
+        ;;
+      *)
+        error "Monorepo destination existence is unknown (lookup status=${exists_rc}); refusing create."
+        ;;
+    esac
     MONOREPO_URL="https://github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
     local auth_url="https://${GH_TOKEN}@github.com/${MONOREPO_OWNER}/${MONOREPO_NAME}.git"
     git clone "$auth_url" "$mono_dir" 2>&1 | sanitize
@@ -203,6 +218,23 @@ prepare_source_repo() {
   # Skip empty repos
   if ! git -C "$work_dir" rev-parse HEAD >/dev/null 2>&1; then
     warn "  Empty repo — skipping ${url}"
+    return 1
+  fi
+
+  # Rewritten/imported histories cannot be mixed across native Git object formats.
+  # Compare the actual cloned source and destination storage formats; never infer
+  # from object-ID lengths and never attempt an implicit conversion.
+  local source_format target_format
+  source_format=$(git_repo_object_format "$work_dir") || {
+    warn "  Unknown source object format — refusing monorepo import"
+    return 1
+  }
+  target_format=$(git_repo_object_format "$mono_dir") || {
+    warn "  Unknown monorepo object format — refusing source import"
+    return 1
+  }
+  if [[ "$source_format" != "$target_format" ]]; then
+    warn "  Native object-format mismatch: source=${source_format} monorepo=${target_format}; refusing import"
     return 1
   fi
 

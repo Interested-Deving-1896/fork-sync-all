@@ -22,6 +22,8 @@ set -uo pipefail
 : "${UPSTREAM_REPO:?required}"
 : "${RELEASE_TAG:?required}"
 
+source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
+
 API="https://api.github.com"
 AUTH=(-H "Authorization: token ${GH_TOKEN}" -H "Accept: application/vnd.github+json")
 RPM_REPO_NAME="rpm-repo"
@@ -43,25 +45,56 @@ if [[ -z "$rpm_urls" ]]; then
 fi
 
 # 2. Ensure rpm-repo exists in TARGET_ORG
-repo_check=$(api_get "${API}/repos/${TARGET_ORG}/${RPM_REPO_NAME}")
-if ! echo "$repo_check" | jq -e '.id' > /dev/null 2>&1; then
-  echo "  Creating ${TARGET_ORG}/${RPM_REPO_NAME}..."
-  curl --disable --silent -X POST \
-    "${AUTH[@]}" -H "Content-Type: application/json" \
-    "${API}/orgs/${TARGET_ORG}/repos" \
-    -d "{\"name\":\"${RPM_REPO_NAME}\",\"description\":\"Self-hosted RPM repository for ${TARGET_ORG}\",\"has_pages\":true,\"auto_init\":true}"
-fi
-
+repo_exists_rc=0
+gh_repo_exists "${TARGET_ORG}/rpm-repo" || repo_exists_rc=$?
+case "$repo_exists_rc" in
+  0)
+    echo "  rpm-repo exists in ${TARGET_ORG}"
+    ;;
+  1)
+    echo "  Creating ${TARGET_ORG}/rpm-repo with SHA-256 native Git object format..."
+    create_payload=$(python3 -c 'import json,sys; print(json.dumps({"name":sys.argv[1],"description":sys.argv[2],"has_pages":True,"auto_init":True,"hash_algorithm":"sha256"}))' \
+      "rpm-repo" "Self-hosted RPM repository for ${TARGET_ORG}")
+    gh_api POST "${API}/orgs/${TARGET_ORG}/repos" \
+      -H "Content-Type: application/json" \
+      -d "$create_payload" >/dev/null || {
+        echo "ERROR: failed to create ${TARGET_ORG}/rpm-repo" >&2
+        exit 1
+      }
+    created_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/rpm-repo") || {
+      echo "ERROR: cannot verify newly created rpm-repo object format" >&2
+      exit 1
+    }
+    [[ "$created_format" == "sha256" ]] || {
+      echo "ERROR: created rpm-repo object format is ${created_format}, expected sha256" >&2
+      exit 1
+    }
+    ;;
+  *)
+    echo "ERROR: ${TARGET_ORG}/rpm-repo repository existence is unknown; refusing create/publish" >&2
+    exit 1
+    ;;
+esac
 # 3. Clone gh-pages
+
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
+
+target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${RPM_REPO_NAME}") || {
+  echo "ERROR: cannot verify target Git object format" >&2
+  exit 1
+}
+[[ "$target_format" == "sha256" ]] || {
+  echo "ERROR: rpm-repo must use SHA-256 native Git object format (observed ${target_format})" >&2
+  exit 1
+}
 
 git clone --branch "$PAGES_BRANCH" --depth 1 \
   "https://x-access-token:${GH_TOKEN}@github.com/${TARGET_ORG}/${RPM_REPO_NAME}.git" \
   "${tmpdir}/pages" 2>/dev/null || {
   mkdir -p "${tmpdir}/pages"
   cd "${tmpdir}/pages" || exit 1
-  git init
+  git init --object-format="$target_format"
   git checkout --orphan "$PAGES_BRANCH"
   git config user.email "ci@github.com"
   git config user.name "CI"

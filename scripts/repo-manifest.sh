@@ -248,16 +248,22 @@ do_import() {
       continue
     fi
 
-    # Check if already exists
-    local exists
-    exists=$(gh_api GET "${GH_API}/repos/${TARGET_ORG}/${name}" 2>/dev/null \
-      | python3 -c "import json,sys; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
-
-    if [[ -n "$exists" ]]; then
-      info "  Already exists — skipping"
-      (( skipped++ ))
-      continue
-    fi
+    # Only a confirmed 404 permits creation; unknown lookup outcomes fail closed.
+    local exists_rc=0
+    gh_repo_exists "${TARGET_ORG}/${name}" || exists_rc=$?
+    case "$exists_rc" in
+      0)
+        info "  Already exists — skipping"
+        (( skipped++ ))
+        continue
+        ;;
+      1) ;;
+      *)
+        warn "  Target existence is unknown (lookup status=${exists_rc}); refusing create/push"
+        (( failed++ ))
+        continue
+        ;;
+    esac
 
     local work_dir
     work_dir=$(mktemp -d)
@@ -277,10 +283,34 @@ do_import() {
       continue
     fi
 
-    # Create target repo
-    gh_api POST "${GH_API}/orgs/${TARGET_ORG}/repos" \
-      -d "{\"name\":\"${name}\",\"private\":false,\"auto_init\":false}" \
-      > /dev/null 2>&1 || true
+    # Preserve the source repository's native object format at creation.
+    local source_format target_format
+    source_format=$(git_repo_object_format "$work_dir") || {
+      warn "  Cannot determine source object format; refusing destination write"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
+
+    gh_create_repo "$TARGET_ORG" "$name" "$source_format" > /dev/null 2>&1 || {
+      warn "  Failed to create target repository"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
+
+    target_format=$(gh_repo_hash_algorithm "${TARGET_ORG}/${name}") || {
+      warn "  Cannot verify destination object format; refusing push"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    }
+    if [[ "$target_format" != "$source_format" ]]; then
+      warn "  Object-format mismatch: source=${source_format} destination=${target_format}; refusing push"
+      rm -rf "$work_dir"
+      (( failed++ ))
+      continue
+    fi
 
     local target_url="https://${GH_TOKEN}@github.com/${TARGET_ORG}/${name}.git"
 
