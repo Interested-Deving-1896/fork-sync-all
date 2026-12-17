@@ -57,3 +57,30 @@ have been tested.
 
 
 The Rendering Engine (#1160) is represented as a pending consumer contract only. Its target-profile and fixture registry is not present on the current `main` lineage, so this integration does not run or claim rendered-DOM or target-render checks. Those actions remain disabled until the registry and backend are implemented and validated.
+
+## Indigenous rights and legal-framework references
+
+The Accessibility Workflow also validates the offline DRIPA policy-reference
+catalogue at `fixtures/dripa/bc-policy-catalog.json`. DRIPA is a provincial
+Indigenous-rights and reconciliation framework, **not a disability-accessibility
+statute and not a WCAG conformance standard**. Its inclusion supports accurate,
+accessible discovery of authoritative legal and implementation information.
+
+The catalogue keeps the statute, provincial implementation material, the
+Tŝilhqot’in National Government's attributed explanation, and later government
+policy statements as distinct records. It does not infer Indigenous identity,
+Nation membership, title, consent, consultation outcomes or legal compliance.
+It does not replace consultation or cooperation with Indigenous Peoples or
+Indigenous governing bodies, and it is not legal advice.
+
+The statute source records its consolidation date. The December 2, 2026
+announcement of intended spring 2027 repeal legislation is recorded separately
+as a proposal, not as an enacted repeal. Always verify the current B.C. Laws
+consolidation and legislative history before relying on the Act.
+
+Validate locally with:
+
+```bash
+python3 scripts/dripa_policy_catalog.py fixtures/dripa/bc-policy-catalog.json
+python3 -m pytest tests/test_dripa_policy_catalog.py -q
+```
