@@ -86,7 +86,7 @@ class TestArchitectureRepositoryObjectFormat(unittest.TestCase):
                     homepage="",
                     topics=["debian", "amd64"],
                 )
-        assert len(run.call_args_list) == 3
+        assert len(run.call_args_list) == 2
 
 
     def test_unknown_created_architecture_repository_format_fails_closed(self):
