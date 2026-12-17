@@ -178,6 +178,35 @@ def repo_exists(name: str) -> int:
     return 2
 
 
+def repo_object_format(name: str) -> Optional[str]:
+    """Read the authoritative native Git object format for a repository."""
+    result = subprocess.run(
+        ["gh", "api", "--hostname", "github.com",
+         f"repos/{ORG}/{name}/hash-algorithm"],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        return None
+    try:
+        object_format = json.loads(result.stdout).get("hash_algorithm")
+    except (json.JSONDecodeError, AttributeError):
+        return None
+    return object_format if object_format in ("sha1", "sha256") else None
+
+
+def verify_repo_object_format(name: str) -> bool:
+    """Require SHA-256 for independently-created architecture repositories."""
+    object_format = repo_object_format(name)
+    if object_format != "sha256":
+        print(
+            f"  ✗ refusing {name}: native Git object format is "
+            f"{object_format or 'unknown'}, expected sha256"
+        )
+        return False
+    print(f"  ✓ verified native Git object format: sha256 ({name})")
+    return True
+
+
 def create_repo(name: str, description: str, homepage: str,
                 topics: list, dry_run: bool = False) -> bool:
     """Create a repo and set its topics. Returns True if created/exists."""
@@ -189,7 +218,7 @@ def create_repo(name: str, description: str, homepage: str,
     exists_rc = repo_exists(name)
     if exists_rc == 0:
         print(f"  ↩ exists: {name}")
-        return True
+        return verify_repo_object_format(name)
     if exists_rc != 1:
         print(f"  ✗ cannot verify {name}: repository existence is unknown")
         return False
@@ -236,6 +265,11 @@ def create_repo(name: str, description: str, homepage: str,
             print(f"  ↩ exists: {name}")
             break
         print(f"  ✗ failed: {name} — {result.stderr.strip()[:120]}")
+        return False
+
+    # Read back the authoritative native format before any follow-up work.
+    # This also covers a create race where GitHub reports "already exists".
+    if not verify_repo_object_format(name):
         return False
 
     # Set topics (brief pause first)
