@@ -1,0 +1,78 @@
+# FSA project-assembly profile for NDGLSP.
+# Planning and repository-documentation scope only; not authorization for political or legal operations.
+schema_version: 1
+project:
+  name: New Democratic Green Liberal Socialist Party
+  repository: Interested-Deving-1896/New-Democratic-Green-Liberal-Socialist-Party_NDGLSP
+  visibility: public
+  status: draft
+  source_basis: Uploaded Gemini Discussion Markdown and its linked discussion; source claims remain proposals pending review.
+
+governance_model:
+  organizing_levels:
+    - federal
+    - provincial_territorial
+    - regional
+    - county
+    - municipal
+    - district
+    - township
+  ideological_stack:
+    - democratic_bedrock
+    - eco_green_skeleton
+    - liberal_public_frame
+    - socialist_community_ecosystem
+  subsidiarity: inverted
+
+workstreams:
+  - id: source-and-decision-register
+    name: Source provenance, terminology, decision log, and draft status
+    status: drafting
+    human_review_required: true
+  - id: governance-constitution
+    name: Constitution, bylaws, membership boundaries, and internal accountability
+    status: proposed
+    human_review_required: true
+  - id: jurisdiction-mapping
+    name: Federal, provincial/territorial, regional, county, municipal, district, and township mapping
+    status: proposed
+    human_review_required: true
+  - id: policy-platform
+    name: Four-layer policy framework with jurisdiction, costing, outcomes, and trade-offs
+    status: proposed
+    human_review_required: true
+  - id: legal-validation
+    name: Official-source electoral, corporate, privacy, financial, and name validation
+    status: research
+    human_review_required: true
+  - id: bc-local-pilot
+    name: British Columbia local pilot feasibility and regulator-readiness research
+    status: proposed
+    human_review_required: true
+    depends_on: [legal-validation, governance-constitution]
+  - id: privacy-and-data-governance
+    name: Privacy impact, data minimization, retention, access control, and security architecture
+    status: proposed
+    human_review_required: true
+  - id: non-election-finance
+    name: Non-election community finance options and accounting controls
+    status: proposed
+    human_review_required: true
+  - id: digital-infrastructure
+    name: Public website, accessibility, collaboration, member-system requirements, and repository tooling
+    status: proposed
+    human_review_required: true
+  - id: launch-readiness
+    name: Founding-group review, public communications, and gated launch package
+    status: proposed
+    human_review_required: true
+    depends_on: [governance-constitution, legal-validation, privacy-and-data-governance]
+
+safeguards:
+  no_membership_data: true
+  no_donor_data: true
+  no_campaign_finance: true
+  no_candidate_endorsement: true
+  no_legal_registration: true
+  no_automatic_merge: true
+  read_only_planning: true
