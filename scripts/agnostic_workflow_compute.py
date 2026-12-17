@@ -196,6 +196,9 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
             if not isinstance(steps_value, list):
                 graph_complete = False
                 coverage.append(f"jobs.{job_name}.steps is not a list")
+            elif any(not isinstance(step, Mapping) for step in steps_value):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name}.steps contains a malformed non-mapping entry")
             if job.get("environment") is not None:
                 graph_complete = False
                 coverage.append(f"jobs.{job_name} targets an environment; protection evidence is external to this snapshot")
