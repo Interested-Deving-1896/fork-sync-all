@@ -9,7 +9,7 @@
   "required_refs":{"type":"array","items":{"type":"string"}},"missing_refs":{"type":"array","items":{"type":"string"}},
   "mismatches":{"type":"array","items":{"type":"object","required":["ref","source","target"],"properties":{"ref":{"type":"string"},"source":{},"target":{}}}},
   "source_revision":{"type":["string","null"]},"target_revision":{"type":["string","null"]},
-  "coverage":{"type":"object","required":["source_complete","target_complete"],"properties":{"source_complete":{"type":"boolean"},"target_complete":{"type":"boolean"}}},
+  "coverage":{"type":"object","required":["source_complete","target_complete"],"properties":{"source_complete":{"type":"boolean"},"target_complete":{"type":"boolean"},"source_revision_valid":{"type":"boolean"},"target_revision_valid":{"type":"boolean"}}},
   "read_only":{"const":true},"remediation_authorized":{"const":false},"finding_digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}
  }
 }
