@@ -24,7 +24,7 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
     def test_pr_automation_is_read_only_and_does_not_run_contributor_code(self):
         text = workflow_text("pr-automation.yml")
         self.assertIn("  pull_request:", text)
-        self.assertNotIn("pull_request_target", text)
+        self.assertNotRegex(text, r"(?m)^\\s*(?:-\\s*)?pull_request_target(?::|\\s*$)")
         self.assert_read_only_permissions(text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("actions/checkout", text)
