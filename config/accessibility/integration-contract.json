@@ -117,6 +117,13 @@
       "method": "metadata-validation",
       "enabled": true,
       "writes_repository": false
+    },
+    {
+      "id": "dripa-policy-catalog",
+      "owner": "agnostic-dripa-engine",
+      "method": "metadata-validation",
+      "enabled": true,
+      "writes_repository": false
     }
   ],
   "evidence": {
