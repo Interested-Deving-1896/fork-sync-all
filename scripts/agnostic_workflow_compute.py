@@ -116,6 +116,13 @@ def _write_permission_scopes(permissions: Any) -> list[str]:
                   if str(value).lower() == "write")
 
 
+def _is_finite_number(value: Any) -> bool:
+    """Accept finite JSON-style numbers without overflowing on large integers."""
+    return (not isinstance(value, bool)
+            and isinstance(value, (int, float))
+            and (not isinstance(value, float) or math.isfinite(value)))
+
+
 def _is_immutable_revision(revision: str) -> bool:
     return isinstance(revision, str) and bool(
         re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", revision)
@@ -378,18 +385,18 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
             capacity = capabilities.get(key)
             if required:
                 if (isinstance(required, bool) or not isinstance(required, (int, float))
-                        or not math.isfinite(required) or required < 0
+                        or not _is_finite_number(required) or required < 0
                         or isinstance(capacity, bool) or not isinstance(capacity, (int, float))
-                        or not math.isfinite(capacity) or capacity < required):
+                        or not _is_finite_number(capacity) or capacity < required):
                     compatible = False
 
         max_cost = requirements.get("max_cost")
         estimated_cost = capabilities.get("estimated_cost")
         if max_cost is not None:
             if (isinstance(max_cost, bool) or not isinstance(max_cost, (int, float))
-                    or not math.isfinite(max_cost) or max_cost < 0
+                    or not _is_finite_number(max_cost) or max_cost < 0
                     or isinstance(estimated_cost, bool) or not isinstance(estimated_cost, (int, float))
-                    or not math.isfinite(estimated_cost) or estimated_cost < 0
+                    or not _is_finite_number(estimated_cost) or estimated_cost < 0
                     or estimated_cost > max_cost):
                 compatible = False
 
