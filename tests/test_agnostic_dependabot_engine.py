@@ -86,6 +86,21 @@ def test_security_remediation_is_separate_from_routine_policy():
     assert result["results"][0]["target_version"] == "2.31.2"
 
 
+def test_security_remediation_does_not_require_routine_latest_version():
+    item = dependency(
+        latest_version=None,
+        security_advisories=[{
+            "id": "GHSA-fixed",
+            "severity": "high",
+            "fixed_version": "2.31.2",
+        }],
+    )
+    result = build_plan(inventory(item))
+    assert result["results"][0]["status"] == "proposed"
+    assert result["results"][0]["update_class"] == "security"
+    assert result["results"][0]["target_version"] == "2.31.2"
+
+
 def test_security_updates_can_be_disabled_by_policy():
     item = dependency(security_advisories=[{
         "id": "GHSA-example", "severity": "critical", "fixed_version": "2.31.2"
