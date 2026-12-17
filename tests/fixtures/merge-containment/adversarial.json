@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "cases": [
+    {"name":"missing-writer","changes":{"writer_inventory_complete":false},"expected":"unknown"},
+    {"name":"unknown-permissions","changes":{"permissions_complete":false},"expected":"unknown"},
+    {"name":"stale-evidence","changes":{"evidence_state":"stale"},"expected":"unknown"},
+    {"name":"unknown-operation","changes":{"operation":"provider_magic_merge"},"expected":"unknown"},
+    {"name":"alternate-trigger-unaccounted","changes":{"alternate_paths_accounted":false},"expected":"unknown"},
+    {"name":"enabled-native-automerge","changes":{"operation":"native_auto_merge","observed_state":"enabled"},"expected":"exposed"}
+  ]
+}
