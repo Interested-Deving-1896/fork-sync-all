@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/merge-containment-report-v1.schema.json",
+  "title": "Agnostic Merge-Containment assurance report v1",
+  "type": "object",
+  "required": ["schema_version", "coverage_complete", "route_count", "counts", "assurance", "assessments", "automatic_merging_policy", "engine_mode", "registered", "active", "provider_writes_available", "report_id"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "coverage_complete": {"type": "boolean"},
+    "route_count": {"type": "integer", "minimum": 0},
+    "counts": {"type": "object", "required": ["contained", "exposed", "unknown", "not_applicable"], "properties": {"contained": {"type": "integer", "minimum": 0}, "exposed": {"type": "integer", "minimum": 0}, "unknown": {"type": "integer", "minimum": 0}, "not_applicable": {"type": "integer", "minimum": 0}}, "additionalProperties": false},
+    "assurance": {"enum": ["contained", "not_contained", "partial"]},
+    "assessments": {"type": "array", "items": {"$ref": "merge-containment-v1.schema.json#/$defs/assessment"}},
+    "automatic_merging_policy": {"const": "disabled"},
+    "engine_mode": {"const": "offline_read_only"},
+    "registered": {"const": false},
+    "active": {"const": false},
+    "provider_writes_available": {"const": false},
+    "report_id": {"type": "string"}
+  },
+  "additionalProperties": false
+}
