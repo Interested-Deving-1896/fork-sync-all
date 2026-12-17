@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/provider-identity.schema.json",
+  "title": "FSA Agnostic Provider Identity",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider", "host", "namespace", "repository", "identity_key"],
+  "properties": {
+    "provider": {"enum": ["github", "gitlab", "gitea", "forgejo", "codeberg"]},
+    "host": {"type": "string", "format": "uri", "pattern": "^https://"},
+    "namespace": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "id", "path"],
+      "properties": {
+        "kind": {"enum": ["user", "organization", "group", "subgroup", "workspace"]},
+        "id": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1}
+      }
+    },
+    "repository": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "path", "canonical_url"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "canonical_url": {"type": "string", "format": "uri", "pattern": "^https://"}
+      }
+    },
+    "identity_key": {"type": "string", "minLength": 1}
+  }
+}
