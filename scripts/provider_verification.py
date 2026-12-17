@@ -181,11 +181,7 @@ def evaluate_verification(
     ]
     missing = [name for name in required if name not in indexed]
     permission = observation.get("permission_state", "unknown")
-    if failed:
-        status, reason = "failed", "one or more mandatory checks failed"
-    elif permission != "granted":
-        status, reason = "blocked", "effective provider permissions are not explicitly granted"
-    elif (
+    if (
         request.get("identity_ambiguous") is True
         or request.get("mapping_match") is not True
         or not observation_identity_valid
@@ -201,8 +197,12 @@ def evaluate_verification(
         status, reason = "stale", "observation exceeded freshness window"
     elif observation.get("coverage_complete") is not True or observation.get("pagination_complete") is not True:
         status, reason = "partial", "namespace coverage or pagination is incomplete"
+    elif permission != "granted":
+        status, reason = "blocked", "effective provider permissions are not explicitly granted"
     elif malformed or no_evidence:
         status, reason = "unknown", "mandatory result or evidence reference is invalid"
+    elif failed:
+        status, reason = "failed", "one or more mandatory checks failed with attributable evidence"
     elif missing:
         status, reason = "verifying", "mandatory checks are outstanding"
     else:
