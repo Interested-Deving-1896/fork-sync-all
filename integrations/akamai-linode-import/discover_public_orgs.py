@@ -88,7 +88,7 @@ def inventory_organization(org: str, opener=urlopen) -> list[dict]:
             next_parsed = urlparse(next_url)
             if next_parsed.scheme != "https" or next_parsed.netloc != "api.github.com":
                 raise InventoryError(f"pagination escaped api.github.com: {next_url}")
-            if f"/orgs/{org}/repos" not in next_parsed.path:
+            if next_parsed.path != f"/orgs/{org}/repos":
                 raise InventoryError(f"pagination changed organization endpoint: {next_url}")
         url = next_url
     return sorted(repos, key=lambda repo: repo["full_name"].casefold())
