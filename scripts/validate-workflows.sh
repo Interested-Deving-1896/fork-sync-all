@@ -115,6 +115,7 @@ ALLOWED_WORKFLOWS=(
   "merge-to-monorepo.yml"       # manual: merge repos into a monorepo
   "test-monorepo-import.yml"     # PR/push: fail-closed monorepo import safety regression tests
   "git-object-format-inventory-tests.yml" # PR/push: read-only native Git object-format inventory safety tests
+  "architecture-repo-object-format-tests.yml" # PR/push: architecture repository native object-format regression tests
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
