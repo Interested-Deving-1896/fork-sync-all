@@ -155,3 +155,21 @@ def test_input_documents_are_not_mutated():
     before = copy.deepcopy(doc)
     build_plan(doc)
     assert doc == before
+
+def test_unknown_security_severity_fails_closed():
+    item = dependency(security_advisories=[{
+        "id": "GHSA-unknown", "severity": "unknown", "fixed_version": "2.31.2"
+    }])
+    result = build_plan(inventory(item))
+    assert result["results"][0]["status"] == "blocked"
+    assert result["results"][0]["reason"] == "security_severity_unknown"
+
+
+def test_all_security_advisories_must_have_a_fix_version():
+    item = dependency(security_advisories=[
+        {"id": "GHSA-fixed", "severity": "high", "fixed_version": "2.31.2"},
+        {"id": "GHSA-unfixed", "severity": "moderate"},
+    ])
+    result = build_plan(inventory(item))
+    assert result["results"][0]["status"] == "blocked"
+    assert result["results"][0]["reason"] == "security_fix_version_unavailable"
