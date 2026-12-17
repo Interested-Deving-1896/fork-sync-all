@@ -3,20 +3,22 @@
 from pathlib import Path
 import re
 import subprocess
+import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "auto-merge-prs.sh"
 
 
-def run_detector(tmp_path: Path, responses: str, *, base: str = "main") -> str:
+def run_detector(responses: str, *, base: str = "main") -> str:
     source = SCRIPT.read_text(encoding="utf-8")
     match = re.search(
         r"(_detect_mechanism\(\) \{.*?\n\})\n\nMECHANISM=",
         source,
         flags=re.S,
     )
-    assert match, "mechanism detector function should remain extractable"
+    if not match:
+        raise AssertionError("mechanism detector function should remain extractable")
     harness = f"""
 GH_API="https://api.github.com"
 REPO="owner/repo"
@@ -32,12 +34,29 @@ _detect_mechanism
         text=True,
         check=False,
     )
-    assert result.returncode == 0, result.stderr
+    if result.returncode != 0:
+        raise AssertionError(result.stderr)
     return result.stdout.strip()
 
 
-def test_active_default_branch_ruleset_selects_native_even_if_classic_api_forbidden(tmp_path):
-    responses = r'''
+def run_poll_deadline(now: int, per_pr_timeout_min: int, run_deadline: str = "") -> int:
+    source = SCRIPT.read_text(encoding="utf-8")
+    match = re.search(r"(_poll_deadline\(\) \{.*?\n\})", source, flags=re.S)
+    if not match:
+        raise AssertionError("poll deadline helper should remain extractable")
+    harness = f"""
+{match.group(1)}
+_poll_deadline "{now}" "{per_pr_timeout_min}" "{run_deadline}"
+"""
+    result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise AssertionError(result.stderr)
+    return int(result.stdout.strip())
+
+
+class AutoMergeProtectionDetectionTests(unittest.TestCase):
+    def test_active_default_branch_ruleset_selects_native_even_if_classic_api_forbidden(self):
+        responses = r'''
 gh_get() {
   case "$1" in
     */repos/owner/repo) printf '{"default_branch":"main"}' ;;
@@ -48,11 +67,10 @@ gh_get() {
   esac
 }
 '''
-    assert run_detector(tmp_path, responses) == "native"
+        self.assertEqual(run_detector(responses), "native")
 
-
-def test_unknown_protection_fails_closed_when_rulesets_are_unavailable(tmp_path):
-    responses = r'''
+    def test_unknown_protection_fails_closed_when_rulesets_are_unavailable(self):
+        responses = r'''
 gh_get() {
   case "$1" in
     */repos/owner/repo) printf '{"default_branch":"main"}' ;;
@@ -62,11 +80,10 @@ gh_get() {
   esac
 }
 '''
-    assert run_detector(tmp_path, responses) == "unsafe"
+        self.assertEqual(run_detector(responses), "unsafe")
 
-
-def test_confirmed_no_required_checks_keeps_poll_mode(tmp_path):
-    responses = r'''
+    def test_confirmed_no_required_checks_keeps_poll_mode(self):
+        responses = r'''
 gh_get() {
   case "$1" in
     */repos/owner/repo) printf '{"default_branch":"main"}' ;;
@@ -76,49 +93,35 @@ gh_get() {
   esac
 }
 '''
-    assert run_detector(tmp_path, responses) == "poll"
+        self.assertEqual(run_detector(responses), "poll")
+
+    def test_poll_deadline_is_bounded_by_per_pr_timeout(self):
+        self.assertEqual(run_poll_deadline(100, 5), 400)
+
+    def test_poll_deadline_never_exceeds_total_run_deadline(self):
+        self.assertEqual(run_poll_deadline(100, 30, "250"), 250)
+
+    def test_poll_deadline_uses_per_pr_deadline_when_run_budget_is_later(self):
+        self.assertEqual(run_poll_deadline(100, 5, "500"), 400)
+
+    def test_auto_merge_workflow_is_disabled_until_policy_enforcement(self):
+        workflow = (ROOT / ".github" / "workflows" / "auto-merge-prs.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("workflow_run:", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertIn("contents: read", workflow)
+        self.assertNotIn("pull-requests: write", workflow)
+        self.assertNotIn("scripts/auto-merge-prs.sh", workflow)
+
+    def test_auto_merge_script_has_valid_bash_syntax(self):
+        result = subprocess.run(
+            ["bash", "-n", str(SCRIPT)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
-def run_poll_deadline(now: int, per_pr_timeout_min: int, run_deadline: str = "") -> int:
-    source = SCRIPT.read_text(encoding="utf-8")
-    match = re.search(r"(_poll_deadline\(\) \{.*?\n\})", source, flags=re.S)
-    assert match, "poll deadline helper should remain extractable"
-    harness = f"""
-{match.group(1)}
-_poll_deadline "{now}" "{per_pr_timeout_min}" "{run_deadline}"
-"""
-    result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True, check=False)
-    assert result.returncode == 0, result.stderr
-    return int(result.stdout.strip())
-
-
-def test_poll_deadline_is_bounded_by_per_pr_timeout():
-    assert run_poll_deadline(100, 5) == 400
-
-
-def test_poll_deadline_never_exceeds_total_run_deadline():
-    assert run_poll_deadline(100, 30, "250") == 250
-
-
-def test_poll_deadline_uses_per_pr_deadline_when_run_budget_is_later():
-    assert run_poll_deadline(100, 5, "500") == 400
-
-
-def test_auto_merge_workflow_is_disabled_until_policy_enforcement():
-    workflow = (ROOT / ".github" / "workflows" / "auto-merge-prs.yml").read_text(encoding="utf-8")
-    assert "workflow_dispatch:" in workflow
-    assert "workflow_run:" not in workflow
-    assert "schedule:" not in workflow
-    assert "contents: read" in workflow
-    assert "pull-requests: write" not in workflow
-    assert "scripts/auto-merge-prs.sh" not in workflow
-
-
-def test_auto_merge_script_has_valid_bash_syntax() -> None:
-    result = subprocess.run(
-        ["bash", "-n", str(SCRIPT)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+if __name__ == "__main__":
+    unittest.main()
