@@ -21,10 +21,13 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
         self.assertRegex(body, r"(?m)^\s+contents:\s*read\s*$")
         self.assertNotRegex(body, r"(?m)^\s+(?:pull-requests|issues|contents):\s*write\s*$")
 
+    def assert_no_pull_request_target_trigger(self, text):
+        self.assertNotRegex(text, r"(?m)^\s*(?:-\s*)?pull_request_target(?::|\s*$)")
+
     def test_pr_automation_is_read_only_and_does_not_run_contributor_code(self):
         text = workflow_text("pr-automation.yml")
         self.assertIn("  pull_request:", text)
-        self.assertNotRegex(text, r"(?m)^\\s*(?:-\\s*)?pull_request_target(?::|\\s*$)")
+        self.assert_no_pull_request_target_trigger(text)
         self.assert_read_only_permissions(text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("actions/checkout", text)
@@ -33,7 +36,7 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
     def test_vouch_handler_has_no_privileged_event_or_mutation(self):
         text = workflow_text("vouch-check-pr.yml")
         self.assertIn("  pull_request:", text)
-        self.assertNotIn("pull_request_target", text)
+        self.assert_no_pull_request_target_trigger(text)
         self.assert_read_only_permissions(text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("actions/checkout", text)
@@ -42,7 +45,7 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
     def test_labeler_has_no_write_token_or_pull_request_target(self):
         text = workflow_text("labeler.yml")
         self.assertIn("  pull_request:", text)
-        self.assertNotIn("pull_request_target", text)
+        self.assert_no_pull_request_target_trigger(text)
         self.assert_read_only_permissions(text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("actions/labeler", text)
