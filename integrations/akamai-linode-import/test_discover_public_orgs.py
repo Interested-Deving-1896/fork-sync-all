@@ -70,6 +70,11 @@ class DiscoveryTests(unittest.TestCase):
         with self.assertRaises(InventoryError):
             inventory_organization("linode", opener=lambda *a, **k: response)
 
+    def test_rejects_pagination_path_with_extra_suffix(self):
+        response = FakeResponse([repo("one")], '<https://api.github.com/orgs/linode/repos-extra?page=2>; rel="next"')
+        with self.assertRaises(InventoryError):
+            inventory_organization("linode", opener=lambda *a, **k: response)
+
     def test_rejects_pagination_loop(self):
         next_url = 'https://api.github.com/orgs/linode/repos?type=public&per_page=100&page=1&sort=full_name&direction=asc'
         response = FakeResponse([repo("one")], f'<{next_url}>; rel="next"')
