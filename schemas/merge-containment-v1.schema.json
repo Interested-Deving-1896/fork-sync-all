@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/merge-containment-v1.schema.json",
+  "title": "Agnostic Merge-Containment Engine v1 contracts",
+  "type": "object",
+  "$defs": {
+    "route": {
+      "type": "object",
+      "required": ["route_id", "provider", "operation", "evidence_state", "observed_state", "writer_inventory_complete", "alternate_paths_accounted", "permissions_complete", "credential_class", "source_revision", "observed_at"],
+      "properties": {
+        "route_id": {"type": "string", "minLength": 1},
+        "provider": {"enum": ["github", "gitlab", "other"]},
+        "repository": {"type": ["string", "null"]},
+        "operation": {"enum": ["pr_merge", "native_auto_merge", "merge_queue", "pr_branch_update", "rebase", "direct_ref_update", "force_ref_update", "mirror_or_import", "tag_mutation", "release_mutation", "dispatch_orchestration", "unknown"]},
+        "entrypoints": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "callers": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "writer_inventory_complete": {"type": "boolean"},
+        "alternate_paths_accounted": {"type": "boolean"},
+        "permissions_complete": {"type": "boolean"},
+        "credential_class": {"type": "string", "minLength": 1},
+        "observed_state": {"enum": ["blocked", "inert", "read_only", "proposal_only", "enabled", "unknown", "not_applicable"]},
+        "evidence_state": {"enum": ["verified", "observed", "incomplete", "stale", "unknown"]},
+        "source_revision": {"type": "string", "minLength": 1},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "evidence_expires_at": {"type": "string", "format": "date-time"},
+        "target_ref": {"type": ["string", "null"]},
+        "authorization_ref": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "assessment": {
+      "type": "object",
+      "required": ["schema_version", "route_id", "route_class", "provider", "disposition", "evidence_state", "reasons", "mutation_permitted", "assessment_id"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "route_id": {"type": "string"},
+        "route_class": {"enum": ["pr_merge", "native_auto_merge", "merge_queue", "pr_branch_update", "rebase", "direct_ref_update", "force_ref_update", "mirror_or_import", "tag_mutation", "release_mutation", "dispatch_orchestration", "unknown"]},
+        "provider": {"type": "string"},
+        "disposition": {"enum": ["contained", "exposed", "unknown", "not_applicable"]},
+        "evidence_state": {"type": "string"},
+        "source_revision": {"type": ["string", "null"]},
+        "observed_at": {"type": ["string", "null"]},
+        "reasons": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "mutation_permitted": {"const": false},
+        "authorization_ref": {"type": ["string", "null"]},
+        "assessment_id": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "plan": {
+      "type": "object",
+      "required": ["schema_version", "route_id", "assessment_id", "recommendation", "targets", "preconditions", "expected_postcondition", "executable", "mutation_permitted", "authorization_granted", "plan_id"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "route_id": {"type": ["string", "null"]},
+        "assessment_id": {"type": ["string", "null"]},
+        "recommendation": {"type": "string"},
+        "targets": {"type": "object"},
+        "preconditions": {"type": "array", "items": {"type": "string"}},
+        "expected_postcondition": {"type": "string"},
+        "executable": {"const": false},
+        "mutation_permitted": {"const": false},
+        "authorization_granted": {"const": false},
+        "plan_id": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {"$ref": "#/$defs/route"},
+    {"$ref": "#/$defs/assessment"},
+    {"$ref": "#/$defs/plan"}
+  ]
+}
