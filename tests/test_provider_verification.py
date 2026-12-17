@@ -100,6 +100,11 @@ class ProviderVerificationTests(unittest.TestCase):
         data["checks"][0]["evidence_ref"] = ""
         self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
 
+    def test_non_string_check_result_is_unknown_not_exception(self):
+        data = self.request()
+        data["checks"][0]["result"] = ["pass"]
+        self.assertEqual(pv.evaluate_verification(data, now=self.now())["status"], "unknown")
+
     def test_failed_check_is_failed(self):
         data = self.request()
         data["checks"][0]["result"] = "fail"
