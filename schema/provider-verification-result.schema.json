@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/provider-verification-result.schema.json",
+  "title": "FSA Agnostic Provider Verification Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "status", "reason", "identity", "scope", "evidence_refs", "observed_at", "freshness_seconds", "verifier_version", "read_only"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "engine": {"const": "agnostic-provider-verification"},
+    "status": {"enum": ["verifying", "verified", "partial", "stale", "blocked", "failed", "unknown"]},
+    "reason": {"type": "string", "minLength": 1},
+    "identity": {"$ref": "provider-identity.schema.json"},
+    "scope": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "evidence_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "observed_at": {"type": ["string", "null"], "format": "date-time"},
+    "freshness_seconds": {"type": "integer", "minimum": 1},
+    "verifier_version": {"type": "string", "minLength": 1},
+    "read_only": {"const": true}
+  }
+}
