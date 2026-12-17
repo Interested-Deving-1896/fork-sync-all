@@ -1,0 +1,87 @@
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from fsa_engines.merge_containment.engine import assess, build_report, classify_route, plan_containment
+
+ROOT = Path(__file__).parent
+BASE = {
+    "route_id": "fixture-route", "provider": "github", "operation": "pr_merge",
+    "entrypoints": ["pull_request"], "callers": ["workflow"],
+    "writer_inventory_complete": True, "alternate_paths_accounted": True,
+    "permissions_complete": True, "credential_class": "github-token",
+    "observed_state": "read_only", "evidence_state": "verified",
+    "source_revision": "abc123", "observed_at": "2026-12-16T00:00:00Z"
+}
+
+
+class MergeContainmentTests(unittest.TestCase):
+    def test_classification_preserves_operation_distinctions(self):
+        for operation in ("pr_merge", "native_auto_merge", "merge_queue",
+                          "pr_branch_update", "rebase", "direct_ref_update",
+                          "force_ref_update", "mirror_or_import", "tag_mutation",
+                          "release_mutation", "dispatch_orchestration"):
+            with self.subTest(operation=operation):
+                self.assertEqual(classify_route({"operation": operation}), operation)
+        self.assertEqual(classify_route({"operation": "provider_magic"}), "unknown")
+
+    def test_complete_read_only_route_is_contained(self):
+        self.assertEqual(assess(BASE, now="2026-12-16T01:00:00Z")["disposition"], "contained")
+
+    def test_enabled_merge_route_is_exposed(self):
+        route = dict(BASE, observed_state="enabled")
+        self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], "exposed")
+
+    def test_every_adversarial_case_fails_closed_as_expected(self):
+        data = json.loads((ROOT / "fixtures/merge-containment/adversarial.json").read_text())
+        for case in data["cases"]:
+            route = dict(BASE)
+            route.update(case["changes"])
+            with self.subTest(case=case["name"]):
+                self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], case["expected"])
+
+    def test_gitlab_incomplete_fixture_is_unknown(self):
+        data = json.loads((ROOT / "fixtures/merge-containment/gitlab-routes.json").read_text())
+        self.assertEqual(assess(data["routes"][0], now="2026-12-16T01:00:00Z")["disposition"], "unknown")
+
+    def test_expired_evidence_is_unknown(self):
+        route = dict(BASE, evidence_expires_at="2026-12-15T00:00:00Z")
+        self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], "unknown")
+
+    def test_missing_fields_and_unknown_credential_fail_closed(self):
+        route = dict(BASE, credential_class="unknown")
+        del route["source_revision"]
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        self.assertEqual(result["disposition"], "unknown")
+        self.assertIn("source_revision_missing", result["reasons"])
+        self.assertIn("credential_class_unknown", result["reasons"])
+
+    def test_plan_is_never_executable_or_authorizing(self):
+        route = dict(BASE, observed_state="enabled")
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        plan = plan_containment(route, result)
+        self.assertFalse(plan["executable"])
+        self.assertFalse(plan["mutation_permitted"])
+        self.assertFalse(plan["authorization_granted"])
+
+    def test_incomplete_coverage_never_reports_contained(self):
+        report = build_report([BASE], coverage_complete=False, now="2026-12-16T01:00:00Z")
+        self.assertEqual(report["assurance"], "partial")
+        self.assertFalse(report["registered"])
+        self.assertFalse(report["active"])
+        self.assertFalse(report["provider_writes_available"])
+
+    def test_deterministic_ids_and_report(self):
+        first = build_report([BASE], coverage_complete=True, now="2026-12-16T01:00:00Z")
+        second = build_report([copy.deepcopy(BASE)], coverage_complete=True, now="2026-12-16T01:00:00Z")
+        self.assertEqual(first, second)
+
+    def test_github_native_automerge_fixture_remains_exposed(self):
+        data = json.loads((ROOT / "fixtures/merge-containment/github-routes.json").read_text())
+        result = [assess(route, now="2026-12-16T01:00:00Z") for route in data["routes"]]
+        self.assertEqual([item["disposition"] for item in result], ["exposed", "contained"])
+
+
+if __name__ == "__main__":
+    unittest.main()
