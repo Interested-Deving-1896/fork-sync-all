@@ -296,6 +296,17 @@ class ComputeLifecycleTests(unittest.TestCase):
             )
             self.assertEqual(plan.status, "deferred")
 
+    def test_arbitrarily_large_integer_constraints_do_not_overflow(self):
+        required = 10 ** 1000
+        capacity = 10 ** 1001
+        plan = plan_compute(
+            {"requirements": {"cpu_cores": required, "max_cost": capacity}},
+            [{"id": "large-capacity", "fresh": True, "available": True,
+              "capabilities": {"cpu_cores": capacity, "estimated_cost": required}}],
+        )
+        self.assertEqual(plan.status, "planned")
+        self.assertEqual(plan.resource_id, "large-capacity")
+
     def test_non_iterable_inventory_is_deferred(self):
         plan = plan_compute({"requirements": {}}, None)
         self.assertEqual(plan.status, "deferred")
