@@ -38,14 +38,15 @@ def _safe(value: Any, path: str = "$") -> None:
 
 def normalize_host(value: str) -> str:
     raw = _text(value, "host")
-    parsed = urlsplit(raw if "://" in raw else "https://" + raw)
     try:
+        parsed = urlsplit(raw if "://" in raw else "https://" + raw)
         port = parsed.port
+        hostname = parsed.hostname
     except ValueError as exc:
-        raise ContractError("host contains an invalid port") from exc
+        raise ContractError("host is malformed or contains an invalid port") from exc
     if (
         parsed.scheme.lower() != "https"
-        or not parsed.hostname
+        or not hostname
         or parsed.username
         or parsed.password
         or parsed.query
@@ -53,12 +54,17 @@ def normalize_host(value: str) -> str:
         or parsed.path not in ("", "/")
     ):
         raise ContractError("host must be an HTTPS origin without credentials, path, query, or fragment")
-    host = parsed.hostname.encode("idna").decode("ascii").lower()
+    try:
+        host = hostname.encode("idna").decode("ascii").lower()
+    except UnicodeError as exc:
+        raise ContractError("host contains an invalid internationalized name") from exc
     port_suffix = f":{port}" if port and port != 443 else ""
     return f"https://{host}{port_suffix}"
 
 
 def normalize_identity(record: Mapping[str, Any]) -> dict[str, Any]:
+    if not isinstance(record, Mapping):
+        raise ContractError("identity record must be an object")
     _safe(record)
     provider = _text(record.get("provider"), "provider").lower()
     if provider not in PROVIDERS:
@@ -75,11 +81,11 @@ def normalize_identity(record: Mapping[str, Any]) -> dict[str, Any]:
     repository_id = _text(repository.get("id"), "repository.id")
     repository_path = _text(repository.get("path"), "repository.path").strip("/")
     canonical_url = _text(repository.get("canonical_url"), "repository.canonical_url")
-    parsed = urlsplit(canonical_url)
     try:
+        parsed = urlsplit(canonical_url)
         canonical_host = normalize_host(parsed.netloc)
-    except ContractError as exc:
-        raise ContractError("canonical_url must use the declared HTTPS host") from exc
+    except (ContractError, ValueError) as exc:
+        raise ContractError("canonical_url must be a well-formed URL on the declared HTTPS host") from exc
     if (
         parsed.scheme.lower() != "https"
         or canonical_host != host
@@ -129,6 +135,8 @@ def _time(value: Any):
 def evaluate_verification(
     request: Mapping[str, Any], *, now: datetime | None = None
 ) -> dict[str, Any]:
+    if not isinstance(request, Mapping):
+        raise ContractError("verification request must be an object")
     _safe(request)
     identity = normalize_identity(request.get("identity", {}))
     checks, required = request.get("checks", []), request.get("required_checks", [])
@@ -236,6 +244,8 @@ def evaluate_verification(
 def compare_mirror_parity(
     source: Mapping[str, Any], target: Mapping[str, Any], edge_policy: Mapping[str, Any]
 ) -> dict[str, Any]:
+    if not isinstance(source, Mapping) or not isinstance(target, Mapping) or not isinstance(edge_policy, Mapping):
+        raise ContractError("source, target, and edge_policy must be objects")
     _safe(source)
     _safe(target)
     _safe(edge_policy)
