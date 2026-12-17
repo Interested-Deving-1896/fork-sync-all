@@ -27,5 +27,8 @@ jobs:
       - name: Run PR-event boundary tests
         run: python3 -m unittest discover -s tests -p 'test_pr_event_safety_boundary.py' -v
 
+      - name: Run auto-merge protection regression tests
+        run: python3 -m unittest discover -s tests -p 'test_auto_merge_protection_detection.py' -v
+
       - name: Check auto-merge script syntax
         run: bash -n scripts/auto-merge-prs.sh
