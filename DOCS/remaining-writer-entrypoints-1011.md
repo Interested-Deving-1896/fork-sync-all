@@ -1,0 +1,24 @@
+# Remaining Writer Entrypoints — #1011 Fail-Closed Remediation
+
+## Scope
+This branch adds an explicit default-deny gate to the identified GitHub writer scripts:
+- sync-fsa-forks.sh
+- upstream-prs.sh
+- upstream-commits.sh
+- rebase-prs.sh
+- pre-flush-prep.sh
+
+The canonical GitLab fork-sync-all project receives the same gate in:
+- sync-forks.sh
+- upstream-prs.sh
+- upstream-commits.sh
+
+Each script checks `FSA_WRITER_AUTOMATION_ENABLED` before credential validation, network calls, or mutation logic. Missing, empty, false, or any value other than the exact string `true` exits successfully with a blocked diagnostic and performs no writes. This is a containment switch, not authorization to enable automation.
+
+## Governance
+The variable is intentionally not set by these changes. No workflow, schedule, CI/CD variable, project setting, credential, token, mirror, PR, branch on a default branch, or production state was changed. No writer was executed. No live provider mutation was performed.
+
+Enabling this variable later is not authorized by this change and must be separately reviewed under #1011, including per-writer scope, protected-variable handling, PR-event safety, required checks, and approval/merge policy.
+
+## Verification
+The accompanying tests are static offline regression tests. They assert the gate exists and precedes credential validation. They do not execute writer scripts, make network requests, validate GitHub/GitLab protection settings, or prove hosted CI behavior. Run the repository test suite and shell/YAML linters in a controlled offline environment before proposing activation.
