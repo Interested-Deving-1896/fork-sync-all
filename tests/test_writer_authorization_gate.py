@@ -73,8 +73,9 @@ class WriterGateTests(unittest.TestCase):
         for relative in SCRIPTS:
             with self.subTest(script=relative):
                 content = (ROOT / relative).read_text()
-                gate = 'FSA_WRITER_AUTOMATION_ENABLED:-false'
-                self.assertIn(gate, content)
+                shell_gate = 'FSA_WRITER_AUTOMATION_ENABLED:-false'
+                python_gate = 'os.environ.get("FSA_WRITER_AUTOMATION_ENABLED") != "true"'
+                self.assertTrue(shell_gate in content or python_gate in content)
                 self.assertIn('!= "true"', content)
                 self.assertIn('[writer-gate] blocked', content)
 
