@@ -21,7 +21,7 @@ or writes to GitHub, Akamai, Linode, or any other provider.
 
 Record the exact source organization/repository, default branch, full 40-character
 source commit SHA, visibility, archive/fork state, SPDX license identifier and
-license evidence URL, provenance URL, source size, LFS/submodule presence,
+license evidence URL, provenance URL, source size in GitHub API KiB (not exact bytes), LFS/submodule presence,
 branch/tag inclusion choices, destination owner/name, destination-collision
 result, and explicit per-repository allowlist status.
 
