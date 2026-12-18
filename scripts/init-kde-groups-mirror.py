@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-# Global #1011 fail-closed writer gate; missing/unknown values remain disabled.
-import os, sys
-if os.environ.get("FSA_WRITER_AUTOMATION_ENABLED") != "true":
-    print("[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed.", file=sys.stderr)
-    raise SystemExit(0)
 """
 One-shot initialiser: creates all missing GitLab projects under kde-groups
 and pushes branches+tags from invent.kde.org.
@@ -16,6 +11,11 @@ Required env vars:
   CI_API_V4_URL — set automatically by GitLab CI
 """
 import os, sys, json, urllib.request, urllib.error, time, subprocess, tempfile, shutil
+
+# Global #1011 fail-closed writer gate; missing/unknown values remain disabled.
+if os.environ.get("FSA_WRITER_AUTOMATION_ENABLED") != "true":
+    print("[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed.", file=sys.stderr)
+    raise SystemExit(0)
 
 GL_TOKEN = os.environ["GITLAB_TOKEN"]
 GL_API   = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
