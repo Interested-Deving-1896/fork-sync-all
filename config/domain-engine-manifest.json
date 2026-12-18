@@ -527,6 +527,138 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Metadata-first and link-out by default; no restricted scraping, content republication, user profiling, identity inference, student records, telemetry, curriculum/legal/clinical advice, source mutation or automatic publication. SOGI 123 source continuity and BC government policy status must be separately dated and attributed; unknown license/freshness/status remains unknown."
+    },
+    {
+      "id": "agnostic-next-meaningful-milestone",
+      "kind": "engine",
+      "owner": "FSA progress/trust proposal — Next meaningful milestone",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "agnostic-progress.next-meaningful-milestone"
+      ],
+      "consumes": [],
+      "notes": "Provisional candidate proposed by draft PR #1578; Ranks only explicitly authorized planning candidates with verified-satisfied dependencies and no blockers. Recommendation only; never schedules or executes work. No operational workflow binding or Full Pipeline membership is claimed. Canonical registration remains owned by #1168 and workflow binding by #1175."
+    },
+    {
+      "id": "agnostic-progress.next-meaningful-milestone",
+      "kind": "capability",
+      "owner": "FSA progress/trust proposal — Next meaningful milestone",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Explicit planning authorization, candidate identity, verified dependency outcomes, blocker state, bounded value/risk/effort/readiness/confidence inputs",
+          "Evaluation policy version and deterministic tie-break identifier"
+        ],
+        "outputs": [
+          "Ranked eligible milestone candidates with deterministic scores and excluded-candidate reasons",
+          "Explicit recommendation-only result; no execution authorization"
+        ],
+        "errors": [
+          "Malformed or duplicate candidate identity",
+          "Missing/invalid planning authorization",
+          "Unverified dependency or active blocker",
+          "Out-of-range/non-finite scoring input"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-next-meaningful-milestone"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only; implemented offline read-model work is in draft PR #1578. No live provider integration or authorization authority is conferred."
+    },
+    {
+      "id": "agnostic-objective-completion",
+      "kind": "engine",
+      "owner": "FSA progress/trust proposal — Objective completion",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "agnostic-progress.objective-completion"
+      ],
+      "consumes": [],
+      "notes": "Provisional candidate proposed by draft PR #1578; Objective completion is evidence/acceptance based; workflow success, issue closure, percentages, terminal operation state or agent claims alone never prove completion. No operational workflow binding or Full Pipeline membership is claimed. Canonical registration remains owned by #1168 and workflow binding by #1175."
+    },
+    {
+      "id": "agnostic-progress.objective-completion",
+      "kind": "capability",
+      "owner": "FSA progress/trust proposal — Objective completion",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Objective identity and versioned required acceptance criteria",
+          "Evidence references for each criterion",
+          "Independent postcondition-verification results"
+        ],
+        "outputs": [
+          "Completed only when every required criterion is satisfied, acceptance verified, independently verified and evidence-backed",
+          "Distinct blocked, failed, partial, incomplete and inconclusive outcomes"
+        ],
+        "errors": [
+          "Missing or duplicate acceptance criterion",
+          "Unverified acceptance or postcondition",
+          "Missing evidence reference",
+          "Contradictory or malformed criterion result"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-objective-completion"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only; implemented offline read-model work is in draft PR #1578. No live provider integration or authorization authority is conferred."
+    },
+    {
+      "id": "agnostic-live-trust-evidence",
+      "kind": "engine",
+      "owner": "FSA progress/trust proposal — Live trust evidence",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "agnostic-trust.live-evidence-envelope-validation"
+      ],
+      "consumes": [],
+      "notes": "Provisional candidate proposed by draft PR #1578; Offline envelope validation only. Does not collect live evidence, authenticate issuers, verify signatures or trust roots, check revocation, prevent replay, perform remote read-back, or grant authorization. No operational workflow binding or Full Pipeline membership is claimed. Canonical registration remains owned by #1168 and workflow binding by #1175."
+    },
+    {
+      "id": "agnostic-trust.live-evidence-envelope-validation",
+      "kind": "capability",
+      "owner": "FSA progress/trust proposal — Live trust evidence",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Captured versioned evidence envelope",
+          "Digest algorithm/value and observation timestamp",
+          "Explicit freshness policy and expected evidence scope"
+        ],
+        "outputs": [
+          "Structural and digest-shape validation result",
+          "Fresh/stale/invalid/unknown envelope classification with reasons",
+          "Explicit unauthenticated/unverified trust status absent independent verification"
+        ],
+        "errors": [
+          "Malformed envelope or unsupported schema version",
+          "Invalid digest shape or timestamp",
+          "Stale evidence or scope mismatch",
+          "Missing issuer/signature/revocation verification"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-live-trust-evidence"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only; implemented offline read-model work is in draft PR #1578. No live provider integration or authorization authority is conferred."
     }
   ]
 }
