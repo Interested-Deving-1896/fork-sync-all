@@ -1,0 +1,5 @@
+{
+  "path": ".github/workflows/untrusted-target.yml",
+  "content": "on:\n  pull_request_target:\npermissions:\n  contents: write\n  pull-requests: write\njobs:\n  run:\n    steps:\n      - uses: actions/checkout@v4\n      - run: bash scripts/from-pr.sh\n",
+  "sha256": "REPLACE_WITH_SHA256_OF_CONTENT"
+}
