@@ -20,14 +20,15 @@ FSA review reports are not inserted into the shared human/AI evidence classes an
 
 - `schemas/fsa-reviewer-request.schema.json`: versioned offline request with repository identity, PR/MR ID, exact base/head SHAs, policy, contributor identities, immutable file snapshots, and existing reviewer evidence.
 - `schemas/fsa-reviewer-report.schema.json`: versioned report-only output.
-- `scripts/fsa_reviewer.py`: deterministic analyzer. It verifies supplied file SHA-256 digests, applies conservative static rules for PR-event write permissions, pull_request_target secret references, checkout risk, and merge-writer patterns, then delegates evidence readiness to the existing `scripts/reviewer_evidence.py` contract.
+- `upstream_reports`: revision-bound report envelopes from the AI Agent Reviewer, Workflow Reviews, and PR-Event Safety capabilities. Reports are consumed as advisory findings only; stale, malformed, unavailable, or incomplete reports are surfaced as uncertainty and never become approval evidence.
+- `scripts/fsa_reviewer.py`: deterministic analyzer. It verifies supplied file SHA-256 digests, applies conservative static rules for PR-event write permissions, pull_request_target secret references, checkout risk, and merge-writer patterns, then delegates evidence readiness to the existing `scripts/reviewer_evidence.py` contract. It also aggregates only completed upstream reports whose repository and exact base/head revision match the request.
 - Existing #1031 evidence governance remains authoritative for shared evidence. #1011 remains the sole authorization gate; #962 lifecycle, #1168 registry, #1175 workflow binding, and #1572 workflow/PR-event safety remain authoritative integration dependencies.
 
 The engine does not create a new registry, dispatcher, authorization gate, lifecycle journal, evidence store, provider adapter, or credential path.
 
 ## Fail-closed behavior
 
-Malformed requests, unsupported schema versions, invalid policy, malformed file inventory, duplicate paths, digest mismatches, empty file inventory, stale/unbound/rejected review evidence, and missing obligations are reported as incomplete or uncertain. A clean result means only that no implemented rule matched within the supplied and integrity-checked scope; it is not proof of safety or approval.
+Malformed requests, unsupported schema versions, invalid policy, malformed file inventory, duplicate paths, digest mismatches, empty file inventory, stale/unbound/rejected review evidence and upstream reports, and missing obligations are reported as incomplete or uncertain. A clean result means only that no implemented rule matched within the supplied and integrity-checked scope; it is not proof of safety or approval.
 
 Static rules are deliberately conservative and may produce false positives. They cannot fully resolve reusable workflow calls, expressions, permissions inheritance, branch/ref provenance, action supply-chain trust, dynamic shell behavior, generated code, or complete writer reachability. Those areas require broader workflow graph analysis and independent human review.
 
