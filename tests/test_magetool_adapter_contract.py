@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / "schemas"
@@ -57,7 +57,7 @@ def test_request_schema_and_positive_fixture(request_schema):
 def test_request_rejects_unsafe_or_unknown_values(request_schema, mutate, description):
     instance = load_json(FIXTURES / "magetool-inventory-request.json")
     mutate(instance)
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         assert_valid(request_schema, instance)
 
 
