@@ -53,6 +53,12 @@ def test_stale_and_future_observations_fail_closed():
  future={**obs,"observed_at":"2026-12-19T00:00:00Z"}
  assert ENGINE.evaluate_compatibility(future,req,now=now())["status"]=="stale"
 
+def test_old_required_capability_evidence_is_stale_even_when_snapshot_is_fresh():
+ obs=load("github-hosted-runner.json")
+ obs["capabilities"]["cpu.cores"]["observed_at"]="2026-12-01T00:00:00Z"
+ result=ENGINE.evaluate_compatibility(obs,{"schema_version":1,"capabilities":{"cpu.cores":{"minimum":2}}},now=now())
+ assert result["status"]=="stale"
+
 def test_secret_fields_rejected_recursively():
  obs=load("github-hosted-runner.json"); obs["nested"]={"access_token":"not-real"}
  try: ENGINE.validate_observation(obs)
@@ -85,10 +91,16 @@ def test_ready_requires_fresh_complete_verified_evidence():
  blocked=ENGINE.transition_lifecycle("validating","ready",observation=obs,now=now())
  assert blocked["accepted"] is False and blocked["state"]=="validating"
 
-def test_ready_without_verified_capability_is_rejected():
+def test_ready_without_fresh_verified_capability_is_rejected():
  obs=load("github-hosted-runner.json"); obs["capabilities"]["cpu.cores"]["evidence_class"]="observed"
  result=ENGINE.transition_lifecycle("discovered","ready",observation=obs,now=now())
  assert result["accepted"] is False
+
+def test_lifecycle_transition_graph_is_fail_closed_and_retired_is_terminal():
+ invalid=ENGINE.transition_lifecycle("retired","ready",observation=load("github-hosted-runner.json"),now=now())
+ assert invalid["accepted"] is False and invalid["state"]=="retired"
+ valid=ENGINE.transition_lifecycle("offline","discovered")
+ assert valid["accepted"] is True
 
 def test_unsupported_execution_class_and_url_host_rejected():
  identity=load("github-hosted-runner.json")["identity"]; identity["execution_class"]="magical"
