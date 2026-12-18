@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# Global #1011 fail-closed writer gate; missing/unknown values remain disabled.
+import os, sys
+if os.environ.get("FSA_WRITER_AUTOMATION_ENABLED") != "true":
+    print("[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed.", file=sys.stderr)
+    raise SystemExit(0)
 """
 One-shot initialiser: creates all missing GitLab projects under kde-groups
 and pushes branches+tags from invent.kde.org.
