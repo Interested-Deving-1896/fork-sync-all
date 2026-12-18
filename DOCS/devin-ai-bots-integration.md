@@ -54,3 +54,22 @@ Do not automatically create, edit, enable, schedule, or trigger Devin Bots/autom
 - [Devin CLI skills overview](https://docs.devin.ai/cli/extensibility/skills/overview.md)
 
 This PR is a metadata, portable-skills, documentation, and test integration only. It does not activate a Devin connection or authorize provider-side execution.
+
+
+## GitHub repository Agents tab and mobile sessions
+
+The supplied GitHub Mobile screenshots show the repository-level **Agents** entry and the **Agent sessions** view. These are GitHub's agent-session discovery and orchestration surfaces, not an FSA engine registry or proof that every registered provider is selectable there.
+
+FSA should integrate with this surface through two distinct paths:
+
+1. **Session observability:** correlate GitHub-visible agent sessions and their resulting branches/PRs with FSA task envelopes, repository identity, provider identity, CI evidence, and audit records. Keep this read-only until a dedicated GitHub API capability and #1011 scope are reviewed. Do not scrape the mobile UI or infer session state from screenshots.
+2. **Agent launch/dispatch:** use GitHub's supported third-party coding-agent / agent-app mechanism only when the provider is explicitly listed or publishes a compatible GitHub Agent App. GitHub's current third-party coding-agent documentation lists Anthropic Claude and OpenAI Codex; it does not list Devin in the supported-agent list reviewed for this change. Therefore this PR does not claim that Devin or Devin Bots can currently be selected from the repository Agents dropdown. Provider metadata in FSA does not install, register, or enable an agent in GitHub.
+
+GitHub documents that third-party coding agents must be enabled through user, organization, or enterprise Copilot policy, and that partner-agent enablement installs a corresponding GitHub App. Any such enablement, app installation, permissions, or session dispatch is an external privileged action and remains separately gated under FSA #1011. FSA must not repurpose or silently expand the existing FSA GitHub App installation to grant Devin or another provider additional access.
+
+The desired end state is a unified FSA inventory and policy layer that can observe supported sessions across GitHub Agents, Devin Cloud/CLI/Desktop, Devin Bots, and other providers, while preserving provider-specific execution and billing boundaries. GitHub Actions minutes/Copilot AI credits, Devin ACUs, and other providers' units remain separate metering domains.
+
+References:
+- [GitHub third-party coding agents](https://docs.github.com/en/copilot/concepts/agent-capabilities/about-agents/about-third-party-coding-agents)
+- [GitHub managing agent sessions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents)
+- [GitHub agent apps](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-agent-apps)
