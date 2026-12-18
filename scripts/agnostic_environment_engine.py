@@ -210,13 +210,15 @@ def transition_lifecycle(current_state:str, requested_state:str, *, observation:
                          now:datetime|None=None, max_age_seconds:int=86400)->dict[str,Any]:
     if current_state not in LIFECYCLE or requested_state not in LIFECYCLE:
         raise EnvironmentError("unknown lifecycle state")
-    accepted=requested_state in TRANSITIONS[current_state]; reasons=[]
+    accepted=requested_state in TRANSITIONS[current_state]; reasons=[]; obs=None
     if not accepted: reasons.append(f"transition from {current_state} to {requested_state} is not allowed")
+    if observation is not None:
+        obs=validate_observation(observation)
     if requested_state=="ready" and accepted:
-        if observation is None:
+        if obs is None:
             accepted=False; reasons.append("ready requires validated observation")
         else:
-            obs=validate_observation(observation); clock=now or datetime.now(timezone.utc)
+            clock=now or datetime.now(timezone.utc)
             is_fresh=fresh(obs["observed_at"],clock,max_age_seconds)
             verified=[c for c in obs["capabilities"].values() if c["evidence_class"]=="verified"]
             verified_fresh=any(fresh(c["observed_at"],clock,max_age_seconds) for c in verified)
@@ -224,9 +226,13 @@ def transition_lifecycle(current_state:str, requested_state:str, *, observation:
             if not is_fresh: reasons.append("observation is stale or future-dated")
             if not obs["coverage"]["complete"]: reasons.append("coverage is incomplete")
             if not verified_fresh: reasons.append("no fresh independently verified capability evidence")
-    return {"schema_version":1,"from":current_state,"requested":requested_state,
+    result={"schema_version":1,"from":current_state,"requested":requested_state,
         "state":requested_state if accepted else current_state,"accepted":accepted,
         "reasons":sorted(reasons),"execution_authorized":False,"writer_invoked":False}
+    if obs is not None:
+        result.update({"verifier_version":obs["verifier_version"],
+            "environment_id":obs["identity"]["environment_id"],"observation_digest":obs["evidence_digest"]})
+    return result
 
 def main()->int:
     parser=argparse.ArgumentParser(description=__doc__)
