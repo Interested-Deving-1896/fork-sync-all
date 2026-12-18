@@ -28,6 +28,8 @@ jobs:
         run: python3 -m py_compile fsa_engines/merge_containment/engine.py tests/test_merge_containment_engine.py tests/test_merge_containment_structure.py
       - name: Run offline engine and structure tests
         run: python3 -m unittest discover -s tests -p 'test_merge_containment*.py' -v
+      - name: Parse actual workflow YAML and inspect privileged entrypoints
+        run: ruby tests/validate_merge_containment_workflows.rb
       - name: Parse schemas and fixtures as JSON
         run: |
           python3 -m json.tool schemas/merge-containment-v1.schema.json > /dev/null
