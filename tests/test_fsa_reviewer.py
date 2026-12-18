@@ -1,4 +1,6 @@
 import hashlib
+import json
+from pathlib import Path
 import unittest
 
 from scripts.fsa_reviewer import analyze
@@ -74,7 +76,7 @@ class FsaReviewerTests(unittest.TestCase):
         self.assertFalse(report["merge_permitted"])
         self.assertEqual(report["mode"], "report_only")
 
-    def test_revision_is_bound_to_supplied_change(self):
+    def test_malformed_unhashable_change_kind_fails_closed(self):\n        bad = request([file("README.md", "hello")])\n        bad["change"]["kind"] = []\n        report = analyze(bad)\n        self.assertEqual(report["result"], "incomplete_input")\n        self.assertIn("invalid_change_binding", report["uncertainties"])\n\n    def test_committed_adversarial_fixture_is_detected(self):\n        fixture = Path(__file__).parent / "fixtures" / "fsa_reviewer_pull_request_target_write.json"\n        item = json.loads(fixture.read_text(encoding="utf-8"))\n        report = analyze(request([item]))\n        self.assertIn("PR_TARGET_WRITE_PERMISSION", {f["rule_id"] for f in report["findings"]})\n\n    def test_revision_is_bound_to_supplied_change(self):
         report = analyze(request([file("README.md", "hello")]))
         self.assertEqual(report["revision"]["head_sha"], CHANGE["head_sha"])
         self.assertEqual(report["revision"]["base_sha"], CHANGE["base_sha"])
