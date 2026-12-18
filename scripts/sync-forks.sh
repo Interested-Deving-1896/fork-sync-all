@@ -11,6 +11,11 @@
 #   GITLAB_TOKEN  — PAT with api + write_repository scope
 #
 set -uo pipefail
+# Global #1011 fail-closed writer gate. Missing/unknown values remain disabled.
+if [[ "${FSA_WRITER_AUTOMATION_ENABLED:-false}" != "true" ]]; then
+  echo "[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed." >&2
+  exit 0
+fi
 
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
 
