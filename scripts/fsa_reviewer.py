@@ -134,13 +134,16 @@ def analyze(request: Any) -> dict[str, Any]:
         for upstream_finding in upstream_findings:
             if (not isinstance(upstream_finding, dict)
                     or not isinstance(upstream_finding.get("rule_id"), str)
+                    or not upstream_finding["rule_id"].strip()
                     or not isinstance(upstream_finding.get("severity"), str)
                     or upstream_finding.get("severity") not in SEVERITY_ORDER
                     or not isinstance(upstream_finding.get("confidence"), (int, float))
                     or isinstance(upstream_finding.get("confidence"), bool)
                     or not 0 <= upstream_finding["confidence"] <= 1
                     or not isinstance(upstream_finding.get("summary"), str)
-                    or not upstream_finding["summary"].strip()):
+                    or not upstream_finding["summary"].strip()
+                    or ("path" in upstream_finding and not isinstance(upstream_finding["path"], str))
+                    or ("uncertainty" in upstream_finding and not isinstance(upstream_finding["uncertainty"], str))):
                 uncertainties.append("invalid_upstream_finding:" + upstream["report_id"])
                 continue
             findings.append({
