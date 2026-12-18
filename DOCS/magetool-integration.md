@@ -79,6 +79,21 @@ The CLI package currently declares Node.js 18+, TypeScript, and an MCP server. I
 
 No claim is made here that all endpoints, tools, tests, security controls, or deployment configurations have been independently verified. In particular, the repository's historical integration-audit report is not a substitute for current automated tests and a code-level review.
 
+## Targeted source-level findings (initial pass)
+
+The following observations are based on the current `main` branch files inspected for this integration proposal. They are actionable review findings, not a complete security audit:
+
+- **MCP path boundary is absent:** `cli/src/mcp/tools.ts` accepts a caller-supplied `directory` (or defaults to the process working directory) and passes it to the scanner without an allowed-root check. The JSON-RPC server exposes the three tools directly and does not validate tool arguments against the published JSON schemas before dispatch. Do not connect this MCP server to a broader agent workspace until a canonical workspace root, realpath/symlink policy, schema validation, and per-tool authorization are implemented.
+- **Scanner coverage is incomplete:** `cli/src/core/scanner.ts` skips every dot-prefixed entry, so hidden files and directories (including common configuration/secret locations) are not scanned. It does not follow directory symlinks, which is a useful conservative default, but there is no explicit maximum file count, traversal depth, or total scan budget. The audit engine is a small regex ruleset, not a comprehensive secret scanner or security analyzer.
+- **Potential secret disclosure in reports:** `cli/src/core/audit.ts` includes matched source-line snippets in findings. If a credential is detected, the report can reproduce part of its value. FSA integration must redact matched values before any report, log, MCP response, issue, or PR comment is emitted.
+- **Review execution needs hardening:** `cli/src/core/reviewer.ts` invokes `git diff` through `execSync` in the selected repository directory. The command is constant rather than interpolating user input, but execution still occurs in a caller-selected working tree and must be isolated, resource-bounded, and disabled for untrusted workspaces until reviewed.
+- **Backend authentication design needs independent review:** the inspected `backend/main.py` middleware accepts either a shared `X-Magetool-Secret` value or a JWT verified with the same configured `API_SECRET`. This is not an FSA identity integration. Do not reuse this shared-secret model for FSA users or services.
+- **CORS and request limits need tightening:** the inspected backend config combines explicit origins with broad provider-host regexes and allows credentials; its body-size guard relies on `Content-Length` and therefore should not be the sole upload-size enforcement. Review proxy trust, origin allowlists, streaming limits, file-content validation, and upload quotas before hosting or exposing it.
+- **Deployment workflow is privileged:** `.github/workflows/deploy-hf.yml` runs on pushes to `main` and supports manual dispatch; it pushes to several hard-coded Hugging Face Spaces using `HF_TOKEN` and uses force pushes. `.github/workflows/keep_alive.yml` is scheduled and can ping a configured external backend. Keep these workflows and their credentials outside FSA's execution path until ownership, destination, permission, and dispatch controls are explicitly reviewed.
+- **Do not infer a security guarantee from middleware names:** the existence of a WAF-like middleware, rate limiter, MIME allowlists, or a security policy does not establish that all routes, parsers, media codecs, temporary files, or distributed workers are safe.
+
+These findings reinforce the staged plan: begin with a hardened offline adapter contract and fixture-backed tests; defer remote MCP, backend hosting, media execution, and external deployment integration.
+
 ## FSA authorization and non-goals
 
 This proposal does not:
