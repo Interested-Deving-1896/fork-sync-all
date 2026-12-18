@@ -1,0 +1,8 @@
+{
+ "fixtures_are_synthetic":true,
+ "environments":[
+  {"provider":{"kind":"other","host":"local-fixture.invalid","stable_id":"fixture-runtime"},"object_kind":"container-image","stable_object_id":"sha256:container-fixture-01","execution_class":"container"},
+  {"provider":{"kind":"other","host":"incus-fixture.invalid","stable_id":"fixture-incus"},"object_kind":"instance","stable_object_id":"fixture-vm-01","execution_class":"vm"},
+  {"provider":{"kind":"other","host":"lab-fixture.invalid","stable_id":"fixture-lab"},"object_kind":"machine-inventory-entry","stable_object_id":"fixture-metal-01","execution_class":"bare_metal"}
+ ]
+}
