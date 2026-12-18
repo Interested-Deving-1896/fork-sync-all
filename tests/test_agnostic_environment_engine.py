@@ -132,3 +132,22 @@ def test_schema_and_fixture_documents_are_parseable_json():
   json.loads(path.read_text(encoding="utf-8"))
  for path in FIXTURES.glob("*.json"):
   json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_capability_evidence_references_must_be_bound_to_observation():
+ obs=load("github-hosted-runner.json")
+ obs["capabilities"]["cpu.cores"]["source_ref"]="fixture:unlisted"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "evidence_refs" in str(exc)
+ else: raise AssertionError("unbound capability evidence accepted")
+
+def test_verifier_version_and_evidence_refs_are_mandatory():
+ obs=load("github-hosted-runner.json")
+ obs.pop("verifier_version")
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError: pass
+ else: raise AssertionError("missing verifier version accepted")
+ obs=load("github-hosted-runner.json"); obs.pop("evidence_refs")
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError: pass
+ else: raise AssertionError("missing evidence references accepted")
