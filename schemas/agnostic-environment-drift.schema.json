@@ -3,7 +3,7 @@
  "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-environment-drift.schema.json",
  "title":"Agnostic Environment Engine drift report","type":"object",
  "required":["schema_version","environment_id","previous_digest","current_digest","changes","repair_authorized","writer_invoked"],
- "properties":{"schema_version":{"const":1},"environment_id":{"type":"string","minLength":1},
+ "properties":{"schema_version":{"const":1},"environment_id":{"type":"string","minLength":1},"verifier_version":{"type":"string","minLength":1},
   "previous_digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},"current_digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},
   "changes":{"type":"array","items":{"type":"object","required":["capability","classification"],
    "properties":{"capability":{"type":"string","minLength":1},"classification":{"enum":["added","removed","changed"]},
