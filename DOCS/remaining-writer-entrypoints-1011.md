@@ -43,7 +43,7 @@ The canonical GitLab fork-sync-all project receives the same gate in:
 Each script checks `FSA_WRITER_AUTOMATION_ENABLED` before credential validation, network calls, or mutation logic. Missing, empty, false, or any value other than the exact string `true` exits successfully with a blocked diagnostic and performs no writes. This is a containment switch, not authorization to enable automation.
 
 ## Governance
-The variable is intentionally not set by these changes. No workflow, schedule, CI/CD variable, project setting, credential, token, mirror, PR, branch on a default branch, or production state was changed. No writer was executed. No live provider mutation was performed.
+The variable is intentionally not set by these changes. Workflow source definitions were changed only on this dedicated feature branch. No live workflow was activated or dispatched; no schedule, CI/CD variable, project setting, credential, token, mirror, PR, default branch, or production state was changed. No writer was executed. No live provider mutation was performed.
 
 Enabling this variable later is not authorized by this change and must be separately reviewed under #1011, including per-writer scope, protected-variable handling, PR-event safety, required checks, and approval/merge policy.
 
