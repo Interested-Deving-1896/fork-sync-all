@@ -3,11 +3,12 @@
 from __future__ import annotations
 import hashlib
 import json
+import re
 import sys
 from collections import defaultdict
 from typing import Any
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 REQUIRED_IDENTITY = ("id", "provider", "repository", "source_branch", "target_branch", "head_sha", "base_sha")
 
 
@@ -21,6 +22,10 @@ def _canonical(value: Any) -> str:
 
 def _sha256(value: Any) -> str:
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
+
+
+def _valid_git_sha(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{40,64}", value) is not None
 
 
 def _status(value: Any) -> str:
@@ -38,6 +43,8 @@ def _validate_inventory(payload: dict[str, Any]) -> tuple[dict[str, dict[str, An
     for key in ("provider", "repository", "branch", "base_sha"):
         if not isinstance(target.get(key), str) or not target[key].strip():
             raise PlanError(f"target.{key} is required")
+    if not _valid_git_sha(target["base_sha"]):
+        raise PlanError("target.base_sha must be a 40-64 character hexadecimal Git object ID")
     if not isinstance(payload.get("inventory_complete"), bool):
         raise PlanError("inventory_complete must be a boolean")
     requests = payload.get("change_requests")
@@ -52,6 +59,9 @@ def _validate_inventory(payload: dict[str, Any]) -> tuple[dict[str, dict[str, An
             if not isinstance(item.get(key), str) or not item[key].strip():
                 raise PlanError(f"change_requests[{index}].{key} is required")
         ident = item["id"]
+        for sha_field in ("head_sha", "base_sha"):
+            if not _valid_git_sha(item[sha_field]):
+                raise PlanError(f"{ident}.{sha_field} must be a 40-64 character hexadecimal Git object ID")
         if ident in by_id:
             raise PlanError(f"duplicate change request id: {ident}")
         if not isinstance(item.get("dependencies"), list):
