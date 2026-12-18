@@ -50,7 +50,8 @@ def _validate_request(request: Any) -> list[str]:
     change = request.get("change")
     if not isinstance(change, dict) or set(change) != {"kind", "id", "base_sha", "head_sha"}:
         errors.append("invalid_change_binding")
-    elif (change.get("kind") not in {"pull_request", "merge_request"}
+    elif (not isinstance(change.get("kind"), str)
+          or change.get("kind") not in {"pull_request", "merge_request"}
           or not isinstance(change.get("id"), str) or not change["id"].strip()
           or any(not isinstance(change.get(k), str)
                  or len(change[k]) not in (40, 64)
@@ -76,7 +77,7 @@ def analyze(request: Any) -> dict[str, Any]:
     if errors:
         return {
             "schema_version": "1.0", "engine": ENGINE, "mode": "report_only",
-            "revision": {}, "result": "incomplete_input", "findings": [],
+            "revision": {"provider": "", "host": "", "owner": "", "repository": "",\n                         "change_kind": "", "change_id": "", "base_sha": "", "head_sha": ""},\n            "result": "incomplete_input", "findings": [],
             "evidence_readiness": {"readiness": "incomplete",
                                    "missing_obligations": errors,
                                    "authorization": "not_evaluated",
