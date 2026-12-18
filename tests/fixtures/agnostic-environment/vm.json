@@ -1,0 +1,10 @@
+{
+ "schema_version":1,"verifier_version":"fsa-agnostic-environment/0.1.0",
+ "identity":{"provider":{"kind":"other","host":"incus-fixture.invalid","stable_id":"fixture-incus"},"object_kind":"instance","stable_object_id":"fixture-vm-01","execution_class":"vm","scope":"fixture-only"},
+ "observed_at":"2026-12-18T12:00:00Z","source":{"kind":"synthetic_fixture","stable_ref":"fixture:vm-01","revision":"fixture-rev-1"},
+ "evidence_refs":["fixture:vm-os","fixture:vm-arch","fixture:vm-memory"],
+ "coverage":{"complete":true,"gaps":[]},"capabilities":{
+  "os.distribution":{"value":"debian","evidence_class":"observed","source_ref":"fixture:vm-os","observed_at":"2026-12-18T12:00:00Z"},
+  "architecture":{"value":"x86_64","evidence_class":"verified","source_ref":"fixture:vm-arch","observed_at":"2026-12-18T12:00:00Z"},
+  "memory.gib":{"value":8,"evidence_class":"observed","source_ref":"fixture:vm-memory","observed_at":"2026-12-18T12:00:00Z"}}
+}
