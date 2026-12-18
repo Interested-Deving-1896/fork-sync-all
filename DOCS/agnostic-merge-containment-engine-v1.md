@@ -45,7 +45,7 @@ From the repository root:
 python -m unittest discover -s tests -p 'test_merge_containment*.py' -v
 ```
 
-The fixtures are synthetic and intentionally include an exposed GitHub native-auto-merge capability, an incomplete GitLab mirror writer, and normalized workflow-AST structures. They are test data, not live provider observations. The normalized AST fixtures exercise semantic evidence handling; they do not yet parse the repository's YAML files or construct a complete transitive call graph.
+The fixtures are synthetic and intentionally include an exposed GitHub native-auto-merge capability, an incomplete GitLab mirror writer, and normalized workflow-AST structures. They are test data, not live provider observations. The offline CI also parses every `.github/workflows/*.yml` and `.yaml` file with Ruby's standard YAML parser, verifies that each has a jobs mapping, and asserts that six known privileged PR/merge/rebase entrypoints remain structurally detectable. This does not yet construct a complete transitive call graph through reusable workflows, composite actions, shell functions, and provider API adapters.
 
 ## Limitations and next steps
 
