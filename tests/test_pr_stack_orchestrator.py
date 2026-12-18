@@ -88,6 +88,18 @@ class StackPlannerTests(unittest.TestCase):
         result = planner.build_plan(payload([item("a", repository="other/repo")]))
         self.assertTrue(any("target_repository_mismatch" in x for x in result["umbrella_integration_plan"]["blockers"]))
 
+    def test_invalid_git_object_ids_rejected(self):
+        with self.assertRaises(planner.PlanError):
+            planner.build_plan(payload([item("a", head_sha="not-a-sha")]))
+        with self.assertRaises(planner.PlanError):
+            planner.build_plan(payload([item("a")], complete=True) | {"target": {"provider": "github", "repository": "owner/repo", "branch": "main", "base_sha": "z" * 40}})
+
+    def test_conflict_and_missing_review_evidence_block(self):
+        result = planner.build_plan(payload([item("a", conflict=True)]))
+        self.assertIn("conflict", result["sequential_component_plan"][0]["blockers"])
+        result = planner.build_plan(payload([item("a", reviews=None)]))
+        self.assertIn("reviews:unknown", result["sequential_component_plan"][0]["blockers"])
+
     def test_duplicate_ids_rejected(self):
         with self.assertRaises(planner.PlanError):
             planner.build_plan(payload([item("a"), item("a")]))
