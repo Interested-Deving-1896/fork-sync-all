@@ -120,6 +120,7 @@ jobs:
 
   # ── Job 1: Source org (Interested-Deving-1896) ──────────────────────────
   deploy-source:
+    if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' }}
     name: Deploy — Interested-Deving-1896
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -197,6 +198,7 @@ jobs:
 
   # ── Job 2: OSP mirror (runs after quota checkpoint) ─────────────────────
   deploy-osp:
+    if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' }}
     name: Deploy — OSP
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -244,6 +246,7 @@ jobs:
 
   # ── Job 3: OOC mirror (parallel with OSP, after quota checkpoint) ────────
   deploy-ooc:
+    if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' }}
     name: Deploy — OOC
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -313,6 +316,7 @@ jobs:
 
   # ── Job 4: GitLab (runs after quota checkpoint 2) ────────────────────────
   deploy-gitlab:
+    if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' }}
     name: Deploy — GitLab
     runs-on: ubuntu-latest
     timeout-minutes: 20
