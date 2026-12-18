@@ -14,6 +14,17 @@ PROVIDERS = {"github", "gitlab", "other"}
 EXECUTION_CLASSES = {"hosted_runner", "self_hosted_runner", "container", "vm", "bare_metal", "remote_execution", "other"}
 EVIDENCE_CLASSES = {"declared", "observed", "verified", "inferred"}
 LIFECYCLE = {"unknown", "discovered", "validating", "ready", "degraded", "blocked", "draining", "offline", "retired"}
+TRANSITIONS = {
+ "unknown":{"unknown","discovered","blocked","offline","retired"},
+ "discovered":{"discovered","validating","blocked","offline","retired"},
+ "validating":{"validating","ready","degraded","blocked","draining","offline","retired"},
+ "ready":{"ready","validating","degraded","blocked","draining","offline","retired"},
+ "degraded":{"degraded","validating","ready","blocked","draining","offline","retired"},
+ "blocked":{"blocked","validating","offline","retired"},
+ "draining":{"draining","ready","blocked","offline","retired"},
+ "offline":{"offline","discovered","validating","retired"},
+ "retired":{"retired"}
+}
 
 def canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -78,7 +89,8 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
     if type(observation.get("schema_version")) is not int or observation["schema_version"] != 1:
         raise EnvironmentError("schema_version must be integer 1")
     identity = normalize_identity(observation.get("identity"))
-    observed_at = timestamp(observation.get("observed_at"), "observed_at").isoformat().replace("+00:00","Z")
+    observed_dt = timestamp(observation.get("observed_at"), "observed_at")
+    observed_at = observed_dt.isoformat().replace("+00:00","Z")
     source = observation.get("source")
     if not isinstance(source, dict):
         raise EnvironmentError("source must be an object")
@@ -91,6 +103,8 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
         raise EnvironmentError("coverage.gaps must be an array of non-empty strings")
     if coverage["complete"] and gaps:
         raise EnvironmentError("complete coverage cannot report gaps")
+    if not coverage["complete"] and not gaps:
+        raise EnvironmentError("incomplete coverage must explain at least one gap")
     caps = observation.get("capabilities")
     if not isinstance(caps,dict):
         raise EnvironmentError("capabilities must be an object")
@@ -101,10 +115,13 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
         evidence = record.get("evidence_class")
         if evidence not in EVIDENCE_CLASSES:
             raise EnvironmentError(f"{name}: invalid evidence_class")
+        cap_dt = timestamp(record.get("observed_at"),f"{name}.observed_at")
+        if cap_dt > observed_dt:
+            raise EnvironmentError(f"{name}: capability evidence is newer than its containing observation")
         normalized_caps[name] = {
             "value":record.get("value"), "evidence_class":evidence,
             "source_ref":text(record.get("source_ref"),f"{name}.source_ref"),
-            "observed_at":timestamp(record.get("observed_at"),f"{name}.observed_at").isoformat().replace("+00:00","Z")
+            "observed_at":cap_dt.isoformat().replace("+00:00","Z")
         }
     result = {"schema_version":1,"identity":identity,"observed_at":observed_at,
               "source":source_norm,"coverage":{"complete":coverage["complete"],"gaps":sorted(set(gaps))},
@@ -120,7 +137,7 @@ def evaluate_compatibility(observation: dict[str,Any], requirements: dict[str,An
                            now: datetime|None=None, max_age_seconds: int=86400,
                            require_verified: bool=False) -> dict[str,Any]:
     obs = validate_observation(observation)
-    if not isinstance(requirements,dict) or requirements.get("schema_version") != 1:
+    if not isinstance(requirements,dict) or type(requirements.get("schema_version")) is not int or requirements["schema_version"] != 1:
         raise EnvironmentError("requirements schema_version 1 is required")
     required = requirements.get("capabilities")
     if not isinstance(required,dict) or not required:
@@ -128,28 +145,35 @@ def evaluate_compatibility(observation: dict[str,Any], requirements: dict[str,An
     if type(max_age_seconds) is not int or max_age_seconds <= 0:
         raise EnvironmentError("max_age_seconds must be positive")
     now = now or datetime.now(timezone.utc)
-    details, reasons = [], []
+    details, reasons, stale_caps = [], [], []
     for name, expected in sorted(required.items()):
         actual = obs["capabilities"].get(name)
         status, reason = "match", "capability satisfies requirement"
         if actual is None:
             status, reason = "unknown", "required capability is absent"
+        elif not fresh(actual["observed_at"],now,max_age_seconds):
+            status, reason = "stale", "capability evidence is stale or future-dated"
+            stale_caps.append(name)
         elif actual["evidence_class"] == "inferred" or (require_verified and actual["evidence_class"] != "verified"):
             status, reason = "unknown", "required evidence strength is unavailable"
-        elif isinstance(expected,dict) and "minimum" in expected:
-            value, minimum = actual["value"], expected["minimum"]
-            if not isinstance(value,(int,float)) or isinstance(value,bool) or not isinstance(minimum,(int,float)):
-                status, reason = "unknown", "numeric minimum cannot be evaluated"
-            elif value < minimum:
-                status, reason = "mismatch", f"value is below minimum {minimum}"
-        else:
-            target = expected.get("equals") if isinstance(expected,dict) and "equals" in expected else expected
-            if actual["value"] != target:
-                status, reason = "mismatch", "observed value does not equal requirement"
+        elif isinstance(expected,dict):
+            if set(expected) == {"minimum"}:
+                value, minimum = actual["value"], expected["minimum"]
+                if not isinstance(value,(int,float)) or isinstance(value,bool) or not isinstance(minimum,(int,float)) or isinstance(minimum,bool):
+                    status, reason = "unknown", "numeric minimum cannot be evaluated"
+                elif value < minimum:
+                    status, reason = "mismatch", f"value is below minimum {minimum}"
+            elif set(expected) == {"equals"}:
+                if actual["value"] != expected["equals"]:
+                    status, reason = "mismatch", "observed value does not equal requirement"
+            else:
+                raise EnvironmentError(f"{name}: requirement must be a literal, equals, or minimum predicate")
+        elif actual["value"] != expected:
+            status, reason = "mismatch", "observed value does not equal requirement"
         details.append({"capability":name,"status":status,"reason":reason})
         if status != "match": reasons.append(f"{name}: {reason}")
-    if not fresh(obs["observed_at"],now,max_age_seconds):
-        state="stale"; reasons.append("observation is stale or future-dated")
+    if not fresh(obs["observed_at"],now,max_age_seconds) or stale_caps:
+        state="stale"; reasons.append("observation or required capability evidence is stale/future-dated")
     elif not obs["coverage"]["complete"]:
         state="partial"; reasons.append("observation coverage is incomplete")
     elif any(x["status"]=="mismatch" for x in details):
@@ -160,7 +184,7 @@ def evaluate_compatibility(observation: dict[str,Any], requirements: dict[str,An
         state="eligible"
     return {"schema_version":1,"environment_id":obs["identity"]["environment_id"],
             "observation_digest":obs["evidence_digest"],"status":state,
-            "capabilities":details,"reasons":sorted(reasons),
+            "capabilities":details,"reasons":sorted(set(reasons)),
             "execution_authorized":False,"dispatch_permitted":False,"writer_invoked":False}
 
 def detect_drift(previous:dict[str,Any], current:dict[str,Any]) -> dict[str,Any]:
@@ -181,20 +205,24 @@ def transition_lifecycle(current_state:str, requested_state:str, *, observation:
                          now:datetime|None=None, max_age_seconds:int=86400)->dict[str,Any]:
     if current_state not in LIFECYCLE or requested_state not in LIFECYCLE:
         raise EnvironmentError("unknown lifecycle state")
-    accepted, reasons=True,[]
-    if requested_state=="ready":
+    accepted=requested_state in TRANSITIONS[current_state]
+    reasons=[]
+    if not accepted:
+        reasons.append(f"transition from {current_state} to {requested_state} is not allowed")
+    if requested_state=="ready" and accepted:
         if observation is None:
             accepted=False; reasons.append("ready requires validated observation")
         else:
             obs=validate_observation(observation)
             is_fresh=fresh(obs["observed_at"],now or datetime.now(timezone.utc),max_age_seconds)
-            verified=any(c["evidence_class"]=="verified" for c in obs["capabilities"].values())
-            accepted=is_fresh and obs["coverage"]["complete"] and verified
+            verified=[c for c in obs["capabilities"].values() if c["evidence_class"]=="verified"]
+            verified_fresh=any(fresh(c["observed_at"],now or datetime.now(timezone.utc),max_age_seconds) for c in verified)
+            accepted=is_fresh and obs["coverage"]["complete"] and verified_fresh
             if not is_fresh: reasons.append("observation is stale or future-dated")
             if not obs["coverage"]["complete"]: reasons.append("coverage is incomplete")
-            if not verified: reasons.append("no independently verified capability evidence")
+            if not verified_fresh: reasons.append("no fresh independently verified capability evidence")
     return {"schema_version":1,"from":current_state,"requested":requested_state,
-            "state":requested_state if accepted else "validating","accepted":accepted,
+            "state":requested_state if accepted else current_state,"accepted":accepted,
             "reasons":sorted(reasons),"execution_authorized":False,"writer_invoked":False}
 
 def main()->int:
