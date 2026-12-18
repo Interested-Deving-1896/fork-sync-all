@@ -77,10 +77,11 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
         route = {}
     route_class = classify_route(route)
     reasons: list[str] = []
-    required = ("route_id", "provider", "operation", "evidence_state",
-                "observed_state", "writer_inventory_complete",
+    required = ("route_id", "provider", "operation", "entrypoints", "callers",
+                "evidence_state", "observed_state", "writer_inventory_complete",
                 "alternate_paths_accounted", "permissions_complete",
-                "credential_class", "source_revision", "observed_at")
+                "credential_class", "source_revision", "observed_at",
+                "evidence_expires_at")
     missing = [key for key in required if key not in route]
     if missing:
         reasons.append("missing_fields:" + ",".join(missing))
@@ -94,14 +95,16 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
     evidence_state = route.get("evidence_state")
     if not isinstance(evidence_state, str) or evidence_state not in KNOWN_EVIDENCE:
         reasons.append("unrecognized_evidence_state")
-    elif evidence_state in {"stale", "incomplete", "unknown"}:
-        reasons.append("evidence_" + evidence_state)
+    elif evidence_state != "verified":
+        reasons.append("evidence_not_verified")
     for field in ("entrypoints", "callers"):
         value = route.get(field)
         if field in route and (not isinstance(value, list)
                                or any(not isinstance(item, str) or not item.strip()
                                       for item in value)):
             reasons.append(field + "_invalid")
+        if field == "entrypoints" and isinstance(value, list) and not value:
+            reasons.append("entrypoints_empty")
     for field in ("repository", "target_ref", "authorization_ref"):
         value = route.get(field)
         if field in route and value is not None and not isinstance(value, str):
@@ -136,12 +139,17 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
         reasons.append("assessment_time_invalid")
     if observed is not None and current is not None and observed > current:
         reasons.append("observation_time_in_future")
-    if expires is not None:
+    if expires is None:
+        reasons.append("evidence_expiry_missing")
+    else:
         expiry = _parse_timestamp(expires)
         if expiry is None:
             reasons.append("evidence_expiry_invalid")
-        elif current is not None and expiry <= current:
-            reasons.append("evidence_expired")
+        else:
+            if current is not None and expiry <= current:
+                reasons.append("evidence_expired")
+            if observed is not None and expiry <= observed:
+                reasons.append("evidence_expiry_precedes_observation")
 
     state = route.get("observed_state")
     if not isinstance(state, str) or state not in {
