@@ -23,6 +23,20 @@ SCRIPTS = (
     "scripts/setup-osp-mirrors.sh",
     "scripts/reconcile-org-refs.sh",
     "scripts/sync-all-forks.sh",
+    "scripts/add-mirror-repo.sh",
+    "scripts/mirror-to-osp.sh",
+    "scripts/sync-forks.sh",
+    "scripts/sync-from-gitlab.sh",
+    "scripts/sync-pieroproietti-forks.sh",
+    "scripts/sync-pieroproietti-gl-forks.sh",
+    "scripts/init-kde-groups-mirror.py",
+    "scripts/sync-kde-groups-mirrors.sh",
+    "scripts/sync-kde-neon-mirrors.sh",
+    "scripts/sync-eggs-docs-to-book.sh",
+    "scripts/cleanup-branches.sh",
+    "scripts/mirror-artifacts.sh",
+    "scripts/sync-upstream-mirrors.sh",
+    "scripts/rerun-after-rate-limit.sh",
 )
 
 class WriterGateTests(unittest.TestCase):
