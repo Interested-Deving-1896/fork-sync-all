@@ -179,12 +179,15 @@ def assess(route: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
                      and route.get("provider") in {"github", "gitlab", "other"}
                      else "unknown"),
         "disposition": disposition,
-        "evidence_state": route.get("evidence_state", "unknown"),
-        "source_revision": route.get("source_revision"),
-        "observed_at": route.get("observed_at"),
+        "evidence_state": (route.get("evidence_state")
+                           if isinstance(route.get("evidence_state"), str)
+                           and route.get("evidence_state") in KNOWN_EVIDENCE else "unknown"),
+        "source_revision": (source_revision if _is_immutable_revision(source_revision) else None),
+        "observed_at": (route.get("observed_at") if observed is not None else None),
         "reasons": sorted(set(reasons)),
         "mutation_permitted": False,
-        "authorization_ref": route.get("authorization_ref"),
+        "authorization_ref": (route.get("authorization_ref")
+                              if isinstance(route.get("authorization_ref"), str) else None),
     }
     result["assessment_id"] = _id("mca", result)
     return result
