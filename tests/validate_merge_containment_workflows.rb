@@ -82,9 +82,16 @@ end
 assert_workflow!(
   documents, ".github/workflows/pr-automation.yml",
   events: ["pull_request", "pull_request_review"],
-  strings: ["github.event.pull_request.head.sha", "bash scripts/pr-automation.sh", "SYNC_TOKEN"],
+  strings: ["bash scripts/pr-automation.sh", "SYNC_TOKEN"],
   write_permissions: ["pull-requests", "issues"]
 )
+pr_automation_steps = documents.fetch(".github/workflows/pr-automation.yml").fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
+pr_checkout = pr_automation_steps.find { |step| step["uses"].to_s.start_with?("actions/checkout@") }
+fail!("pr-automation.yml has no checkout step") unless pr_checkout
+checkout_ref = (pr_checkout["with"] || {})["ref"]
+fail!("pr-automation.yml unexpectedly pins a non-PR checkout ref; review this assertion") unless checkout_ref.nil?
+puts "Detected pull_request default merge-ref checkout before PR automation script execution."
+
 assert_workflow!(
   documents, ".github/workflows/vouch-check-pr.yml",
   events: ["pull_request_target"],
