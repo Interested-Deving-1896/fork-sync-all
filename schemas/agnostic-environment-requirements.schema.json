@@ -1,0 +1,10 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-environment-requirements.schema.json",
+ "title":"Agnostic Environment Engine requirements","type":"object",
+ "required":["schema_version","capabilities"],
+ "properties":{"schema_version":{"const":1},"capabilities":{"type":"object","minProperties":1,
+  "additionalProperties":{"oneOf":[{},{"type":"object","minProperties":1,"maxProperties":1,
+   "properties":{"equals":{},"minimum":{"type":"number"}},"additionalProperties":false}]}}},
+ "additionalProperties":false
+}
