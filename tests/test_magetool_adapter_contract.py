@@ -84,3 +84,24 @@ def test_response_rejects_unsafe_or_unknown_values(response_schema, mutate, desc
     instance = load_json(FIXTURES / "magetool-inventory-response.json")
     mutate(instance)
     assert_invalid(response_schema, instance)
+
+
+@pytest.mark.parametrize(
+    "unsafe_path",
+    [
+        "/etc/passwd",
+        r"\\server\share",
+        r"\Windows\System32",
+        r"C:\Windows\System32",
+    ],
+)
+def test_response_rejects_absolute_and_unc_paths(response_schema, unsafe_path):
+    instance = load_json(FIXTURES / "magetool-inventory-response.json")
+    instance["findings"].append({
+        "rule_id": "path.absolute",
+        "severity": "low",
+        "message": "absolute path rejected",
+        "redacted": True,
+        "relative_path": unsafe_path,
+    })
+    assert_invalid(response_schema, instance)
