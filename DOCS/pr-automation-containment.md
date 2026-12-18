@@ -89,6 +89,21 @@ These are inert compatibility entrypoints, not a live authorization service.
 No script may resume provider writes merely because a dry-run flag is set or a
 workflow is manually dispatched.
 
+## PR-triggered validation token boundary
+
+`.github/workflows/validate-config.yml` retains read-only validation, but its
+`fsa-check` job now checks out only
+`${{ github.event.pull_request.base.sha || github.sha }}` and sets
+`persist-credentials: false`. It uses the read-only `github.token` rather
+than injecting `SYNC_TOKEN`. This prevents the PR-triggered detection job
+from executing a modified PR copy of `scripts/includes/fsa-mode.sh` while a
+repository PAT is present in its environment. Other validation jobs may still
+inspect PR content, but they receive no repository PAT and retain only the
+workflow's read-only token permissions.
+
+A regression test asserts the trusted-base ref, disabled checkout credential
+persistence, and absence of `secrets.SYNC_TOKEN` in this workflow.
+
 ## Read-only PR checks retained
 
 - `.github/workflows/pr-gate.yml` retains its quota/health gate without issue
