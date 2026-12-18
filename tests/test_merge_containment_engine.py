@@ -12,7 +12,7 @@ BASE = {
     "writer_inventory_complete": True, "alternate_paths_accounted": True,
     "permissions_complete": True, "credential_class": "github-token",
     "observed_state": "read_only", "evidence_state": "verified",
-    "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "observed_at": "2026-12-16T00:00:00Z"
+    "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "observed_at": "2026-12-16T00:00:00Z", "evidence_expires_at": "2026-12-17T00:00:00Z"
 }
 
 
@@ -92,6 +92,29 @@ class MergeContainmentTests(unittest.TestCase):
     def test_expired_evidence_is_unknown(self):
         route = dict(BASE, evidence_expires_at="2026-12-15T00:00:00Z")
         self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], "unknown")
+
+    def test_missing_expiry_is_unknown(self):
+        route = dict(BASE)
+        del route["evidence_expires_at"]
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        self.assertEqual(result["disposition"], "unknown")
+        self.assertIn("evidence_expiry_missing", result["reasons"])
+
+    def test_expiry_before_observation_is_unknown(self):
+        route = dict(BASE, evidence_expires_at="2026-12-15T00:00:00Z")
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        self.assertIn("evidence_expiry_precedes_observation", result["reasons"])
+
+    def test_observed_but_unverified_evidence_is_unknown(self):
+        result = assess(dict(BASE, evidence_state="observed"),
+                        now="2026-12-16T01:00:00Z")
+        self.assertEqual(result["disposition"], "unknown")
+        self.assertIn("evidence_not_verified", result["reasons"])
+
+    def test_empty_entrypoint_inventory_is_unknown(self):
+        result = assess(dict(BASE, entrypoints=[]), now="2026-12-16T01:00:00Z")
+        self.assertEqual(result["disposition"], "unknown")
+        self.assertIn("entrypoints_empty", result["reasons"])
 
     def test_missing_fields_and_unknown_credential_fail_closed(self):
         route = dict(BASE, credential_class="unknown")
