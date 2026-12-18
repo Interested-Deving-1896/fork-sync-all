@@ -52,6 +52,6 @@
         }
       }
     },
-    "review_evidence": {"type": "array", "items": {"type": "object"}}
+    "review_evidence": {"type": "array", "items": {"$ref": "reviewer-evidence.schema.json"}}
   }
 }
