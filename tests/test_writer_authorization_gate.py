@@ -10,6 +10,19 @@ SCRIPTS = (
     "scripts/upstream-commits.sh",
     "scripts/rebase-prs.sh",
     "scripts/pre-flush-prep.sh",
+    "scripts/critical-deploy-github.sh",
+    "scripts/critical-deploy-gitlab.sh",
+    "scripts/critical-deploy.sh",
+    "scripts/import-repo.sh",
+    "scripts/mirror-orgs.sh",
+    "scripts/mirror-osp-to-gitlab.sh",
+    "scripts/org-storage-maintenance.sh",
+    "scripts/provision-maintenance.sh",
+    "scripts/rebase-lts.sh",
+    "scripts/resolve-failures.sh",
+    "scripts/setup-osp-mirrors.sh",
+    "scripts/reconcile-org-refs.sh",
+    "scripts/sync-all-forks.sh",
 )
 
 class WriterGateTests(unittest.TestCase):
