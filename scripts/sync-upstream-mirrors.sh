@@ -7,6 +7,11 @@
 # Required CI variable: GITLAB_TOKEN (masked) — GitLab PAT with api + write_repository scope
 
 set -euo pipefail
+# Global #1011 fail-closed writer gate. Missing/unknown values remain disabled.
+if [[ "${FSA_WRITER_AUTOMATION_ENABLED:-false}" != "true" ]]; then
+  echo "[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed." >&2
+  exit 0
+fi
 
 GITLAB_API="https://gitlab.com/api/v4"
 MIRROR_GROUP="openos-project/upstream-mirrors"
