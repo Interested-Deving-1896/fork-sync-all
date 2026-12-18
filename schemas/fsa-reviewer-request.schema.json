@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fsa:schema:fsa-reviewer-request:1.0",
+  "title": "Agnostic FSA-as-Reviewer Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository", "change", "policy", "contributor_ids", "files", "review_evidence"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "repository": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "host", "owner", "name"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "host": {"type": "string", "minLength": 1},
+        "owner": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1}
+      }
+    },
+    "change": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "id", "base_sha", "head_sha"],
+      "properties": {
+        "kind": {"enum": ["pull_request", "merge_request"]},
+        "id": {"type": "string", "minLength": 1},
+        "base_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"},
+        "head_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"}
+      }
+    },
+    "policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "policy_version"],
+      "properties": {
+        "schema_version": {"const": "1.0"},
+        "policy_version": {"type": "string", "minLength": 1},
+        "required_independent_human_reviews": {"type": "integer", "minimum": 0},
+        "required_ai_reviews": {"type": "integer", "minimum": 0},
+        "required_self_review": {"type": "boolean"},
+        "waiver_policy": {"const": "disabled"}
+      }
+    },
+    "contributor_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["path", "content", "sha256"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "content": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"}
+        }
+      }
+    },
+    "review_evidence": {"type": "array", "items": {"type": "object"}}
+  }
+}
