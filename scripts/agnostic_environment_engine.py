@@ -68,7 +68,7 @@ def normalize_identity(identity: dict[str, Any]) -> dict[str, Any]:
     if kind not in PROVIDERS:
         raise EnvironmentError("unsupported provider kind")
     host = text(provider.get("host"), "provider.host").lower().rstrip(".")
-    if "://" in host or "/" in host or "@" in host:
+    if "://" in host or "/" in host or "@" in host or any(c.isspace() for c in host) or any(c in host for c in "?#"):
         raise EnvironmentError("provider.host must be a hostname, not a URL")
     stable_provider = text(provider.get("stable_id"), "provider.stable_id")
     object_kind = text(identity.get("object_kind"), "object_kind").lower()
@@ -91,10 +91,15 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
     identity = normalize_identity(observation.get("identity"))
     observed_dt = timestamp(observation.get("observed_at"), "observed_at")
     observed_at = observed_dt.isoformat().replace("+00:00","Z")
+    verifier_version = text(observation.get("verifier_version"),"verifier_version")
     source = observation.get("source")
     if not isinstance(source, dict):
         raise EnvironmentError("source must be an object")
     source_norm = {k:text(source.get(k),f"source.{k}") for k in ("kind","stable_ref","revision")}
+    evidence_refs = observation.get("evidence_refs")
+    if not isinstance(evidence_refs,list) or not evidence_refs or any(not isinstance(x,str) or not x.strip() for x in evidence_refs):
+        raise EnvironmentError("evidence_refs must be a non-empty array of stable references")
+    evidence_refs = sorted(set(evidence_refs))
     coverage = observation.get("coverage")
     if not isinstance(coverage, dict) or type(coverage.get("complete")) is not bool:
         raise EnvironmentError("coverage.complete must be explicit boolean")
@@ -118,14 +123,14 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
         cap_dt = timestamp(record.get("observed_at"),f"{name}.observed_at")
         if cap_dt > observed_dt:
             raise EnvironmentError(f"{name}: capability evidence is newer than its containing observation")
-        normalized_caps[name] = {
-            "value":record.get("value"), "evidence_class":evidence,
-            "source_ref":text(record.get("source_ref"),f"{name}.source_ref"),
-            "observed_at":cap_dt.isoformat().replace("+00:00","Z")
-        }
-    result = {"schema_version":1,"identity":identity,"observed_at":observed_at,
-              "source":source_norm,"coverage":{"complete":coverage["complete"],"gaps":sorted(set(gaps))},
-              "capabilities":normalized_caps}
+        cap_ref = text(record.get("source_ref"),f"{name}.source_ref")
+        if cap_ref not in evidence_refs:
+            raise EnvironmentError(f"{name}: source_ref is not bound to observation evidence_refs")
+        normalized_caps[name] = {"value":record.get("value"),"evidence_class":evidence,
+            "source_ref":cap_ref,"observed_at":cap_dt.isoformat().replace("+00:00","Z")}
+    result = {"schema_version":1,"verifier_version":verifier_version,"identity":identity,
+        "observed_at":observed_at,"source":source_norm,"evidence_refs":evidence_refs,
+        "coverage":{"complete":coverage["complete"],"gaps":sorted(set(gaps))},"capabilities":normalized_caps}
     result["evidence_digest"] = sha256(result)
     return result
 
@@ -182,10 +187,10 @@ def evaluate_compatibility(observation: dict[str,Any], requirements: dict[str,An
         state="unknown"
     else:
         state="eligible"
-    return {"schema_version":1,"environment_id":obs["identity"]["environment_id"],
-            "observation_digest":obs["evidence_digest"],"status":state,
-            "capabilities":details,"reasons":sorted(set(reasons)),
-            "execution_authorized":False,"dispatch_permitted":False,"writer_invoked":False}
+    return {"schema_version":1,"verifier_version":obs["verifier_version"],
+        "environment_id":obs["identity"]["environment_id"],"observation_digest":obs["evidence_digest"],
+        "status":state,"capabilities":details,"reasons":sorted(set(reasons)),
+        "execution_authorized":False,"dispatch_permitted":False,"writer_invoked":False}
 
 def detect_drift(previous:dict[str,Any], current:dict[str,Any]) -> dict[str,Any]:
     old,new=validate_observation(previous),validate_observation(current)
@@ -196,34 +201,32 @@ def detect_drift(previous:dict[str,Any], current:dict[str,Any]) -> dict[str,Any]
         before,after=old["capabilities"].get(name),new["capabilities"].get(name)
         if before != after:
             changes.append({"capability":name,"previous":before,"current":after,
-                            "classification":"added" if before is None else "removed" if after is None else "changed"})
-    return {"schema_version":1,"environment_id":old["identity"]["environment_id"],
-            "previous_digest":old["evidence_digest"],"current_digest":new["evidence_digest"],
-            "changes":changes,"repair_authorized":False,"writer_invoked":False}
+                "classification":"added" if before is None else "removed" if after is None else "changed"})
+    return {"schema_version":1,"verifier_version":new["verifier_version"],
+        "environment_id":old["identity"]["environment_id"],"previous_digest":old["evidence_digest"],
+        "current_digest":new["evidence_digest"],"changes":changes,"repair_authorized":False,"writer_invoked":False}
 
 def transition_lifecycle(current_state:str, requested_state:str, *, observation:dict[str,Any]|None=None,
                          now:datetime|None=None, max_age_seconds:int=86400)->dict[str,Any]:
     if current_state not in LIFECYCLE or requested_state not in LIFECYCLE:
         raise EnvironmentError("unknown lifecycle state")
-    accepted=requested_state in TRANSITIONS[current_state]
-    reasons=[]
-    if not accepted:
-        reasons.append(f"transition from {current_state} to {requested_state} is not allowed")
+    accepted=requested_state in TRANSITIONS[current_state]; reasons=[]
+    if not accepted: reasons.append(f"transition from {current_state} to {requested_state} is not allowed")
     if requested_state=="ready" and accepted:
         if observation is None:
             accepted=False; reasons.append("ready requires validated observation")
         else:
-            obs=validate_observation(observation)
-            is_fresh=fresh(obs["observed_at"],now or datetime.now(timezone.utc),max_age_seconds)
+            obs=validate_observation(observation); clock=now or datetime.now(timezone.utc)
+            is_fresh=fresh(obs["observed_at"],clock,max_age_seconds)
             verified=[c for c in obs["capabilities"].values() if c["evidence_class"]=="verified"]
-            verified_fresh=any(fresh(c["observed_at"],now or datetime.now(timezone.utc),max_age_seconds) for c in verified)
+            verified_fresh=any(fresh(c["observed_at"],clock,max_age_seconds) for c in verified)
             accepted=is_fresh and obs["coverage"]["complete"] and verified_fresh
             if not is_fresh: reasons.append("observation is stale or future-dated")
             if not obs["coverage"]["complete"]: reasons.append("coverage is incomplete")
             if not verified_fresh: reasons.append("no fresh independently verified capability evidence")
     return {"schema_version":1,"from":current_state,"requested":requested_state,
-            "state":requested_state if accepted else current_state,"accepted":accepted,
-            "reasons":sorted(reasons),"execution_authorized":False,"writer_invoked":False}
+        "state":requested_state if accepted else current_state,"accepted":accepted,
+        "reasons":sorted(reasons),"execution_authorized":False,"writer_invoked":False}
 
 def main()->int:
     parser=argparse.ArgumentParser(description=__doc__)
@@ -232,7 +235,7 @@ def main()->int:
     try:
         obs=json.loads(Path(args.observation).read_text(encoding="utf-8"))
         result=(evaluate_compatibility(obs,json.loads(Path(args.requirements).read_text(encoding="utf-8")),
-                 max_age_seconds=args.max_age_seconds) if args.requirements else validate_observation(obs))
+            max_age_seconds=args.max_age_seconds) if args.requirements else validate_observation(obs))
     except (OSError,json.JSONDecodeError,EnvironmentError) as exc:
         print(f"agnostic-environment-engine: {exc}",file=sys.stderr); return 2
     sys.stdout.write(json.dumps(result,indent=2,sort_keys=True)+"\n"); return 0
