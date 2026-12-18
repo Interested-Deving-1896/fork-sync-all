@@ -65,6 +65,22 @@ class DiscoveryTests(unittest.TestCase):
         with self.assertRaises(InventoryError):
             inventory_organization("linode", opener=lambda *a, **k: response)
 
+    def test_rejects_malformed_license_metadata(self):
+        response = FakeResponse([{**repo("bad-license"), "license": "MIT"}])
+        with self.assertRaises(InventoryError):
+            inventory_organization("linode", opener=lambda *a, **k: response)
+
+    def test_rejects_invalid_size_metadata(self):
+        for size in (True, -1, 1.5, "10"):
+            response = FakeResponse([{**repo("bad-size"), "size": size}])
+            with self.assertRaises(InventoryError):
+                inventory_organization("linode", opener=lambda *a, **k: response)
+
+    def test_rejects_malformed_topics_metadata(self):
+        response = FakeResponse([{**repo("bad-topics"), "topics": ["valid", 7]}])
+        with self.assertRaises(InventoryError):
+            inventory_organization("linode", opener=lambda *a, **k: response)
+
     def test_rejects_pagination_outside_github_api(self):
         response = FakeResponse([repo("one")], '<https://attacker.invalid/page>; rel="next"')
         with self.assertRaises(InventoryError):
