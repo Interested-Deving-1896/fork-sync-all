@@ -39,7 +39,36 @@ SCRIPTS = (
     "scripts/rerun-after-rate-limit.sh",
 )
 
+WORKFLOWS = (
+    ".github/workflows/pre-flush-prep.yml",
+    ".github/workflows/rebase-prs.yml",
+    ".github/workflows/sync-fsa-forks.yml",
+    ".github/workflows/upstream-commits.yml",
+    ".github/workflows/upstream-prs.yml",
+    ".github/workflows/add-mirror-repo.yml",
+    ".github/workflows/critical-deploy-all.yml",
+    ".github/workflows/critical-deploy-github-ooc.yml",
+    ".github/workflows/critical-deploy-github-osp.yml",
+    ".github/workflows/critical-deploy-gitlab.yml",
+    ".github/workflows/critical-deploy.yml",
+    ".github/workflows/fork-neon-repos.yml",
+    ".github/workflows/mirror-to-osp.yml",
+    ".github/workflows/org-storage-maintenance.yml",
+    ".github/workflows/provision-maintenance.yml",
+    ".github/workflows/cleanup-branches.yml",
+    ".github/workflows/mirror-artifacts.yml",
+    ".github/workflows/rate-limit-rerun.yml",
+    ".github/workflows/setup-osp-mirrors.yml",
+    ".github/workflows/sync-pieroproietti-forks.yml",
+)
+
 class WriterGateTests(unittest.TestCase):
+    def test_writer_workflows_are_disabled_without_explicit_variable(self):
+        for relative in WORKFLOWS:
+            with self.subTest(workflow=relative):
+                content = (ROOT / relative).read_text()
+                self.assertIn("FSA_WRITER_AUTOMATION_ENABLED", content)
+
     def test_each_writer_has_default_deny_gate(self):
         for relative in SCRIPTS:
             with self.subTest(script=relative):
