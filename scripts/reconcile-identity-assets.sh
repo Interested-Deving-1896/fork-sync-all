@@ -30,6 +30,11 @@
 #   REPO_ROOT          Path to repo root (default: auto-detected)
 
 set -uo pipefail
+# Global #1011 fail-closed writer gate. Missing/unknown values remain disabled.
+if [[ "${FSA_WRITER_AUTOMATION_ENABLED:-false}" != "true" ]]; then
+  echo "[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed." >&2
+  exit 0
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
