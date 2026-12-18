@@ -113,6 +113,7 @@ def analyze(request: Any) -> dict[str, Any]:
             uncertainties.append("malformed_upstream_report")
             continue
         if (upstream.get("schema_version") != "1.0"
+                or not isinstance(upstream.get("source_engine"), str)
                 or upstream.get("source_engine") not in {
                     "ai-agent-reviewer", "workflow-reviews", "pr-event-safety"
                 }
