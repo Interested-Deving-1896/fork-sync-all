@@ -21,7 +21,7 @@ def file(path, content):
 def request(files=None, evidence=None):
     return {"schema_version": "1.0", "repository": REPO, "change": CHANGE,
             "policy": POLICY, "contributor_ids": ["author"],
-            "files": files or [], "review_evidence": evidence or []}
+            "files": files or [], "review_evidence": evidence or [], "upstream_reports": []}
 
 
 class FsaReviewerTests(unittest.TestCase):
@@ -100,6 +100,29 @@ run: gh pr merge 42
         item = json.loads(fixture.read_text(encoding="utf-8"))
         report = analyze(request([item]))
         self.assertIn("PR_TARGET_WRITE_PERMISSION", {f["rule_id"] for f in report["findings"]})
+
+    def test_revision_bound_workflow_report_findings_are_aggregated(self):
+        finding = {"rule_id": "DANGEROUS_TRIGGER", "severity": "high",
+                   "confidence": 0.95, "summary": "Unsafe workflow trigger."}
+        upstream = {"schema_version": "1.0", "source_engine": "workflow-reviews",
+                    "report_id": "wr-1", "repository": REPO, "change": CHANGE,
+                    "status": "completed", "findings": [finding]}
+        report = analyze(request([file("README.md", "hello")], evidence=[]))
+        with_upstream = request([file("README.md", "hello")])
+        with_upstream["upstream_reports"] = [upstream]
+        report = analyze(with_upstream)
+        self.assertIn("workflow-reviews:DANGEROUS_TRIGGER",
+                      {f["rule_id"] for f in report["findings"]})
+
+    def test_stale_upstream_report_is_unknown_not_trusted(self):
+        upstream = {"schema_version": "1.0", "source_engine": "pr-event-safety",
+                    "report_id": "prs-1", "repository": REPO,
+                    "change": dict(CHANGE, head_sha="c" * 40),
+                    "status": "completed", "findings": []}
+        value = request([file("README.md", "hello")])
+        value["upstream_reports"] = [upstream]
+        report = analyze(value)
+        self.assertIn("stale_or_unbound_upstream_report:prs-1", report["uncertainties"])
 
     def test_revision_is_bound_to_supplied_change(self):
         report = analyze(request([file("README.md", "hello")]))
