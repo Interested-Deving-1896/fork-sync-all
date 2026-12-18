@@ -1,0 +1,12 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-environment-result.schema.json",
+ "title":"Agnostic Environment Engine result","type":"object",
+ "required":["schema_version","status","execution_authorized","writer_invoked"],
+ "properties":{"schema_version":{"const":1},
+  "environment_id":{"type":"string"},"observation_digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+  "status":{"enum":["eligible","ineligible","unknown","partial","stale","blocked","degraded","ready","validating","discovered","offline","draining","retired"]},
+  "execution_authorized":{"const":false},"dispatch_permitted":{"const":false},
+  "writer_invoked":{"const":false},"repair_authorized":{"const":false}},
+ "additionalProperties":true
+}
