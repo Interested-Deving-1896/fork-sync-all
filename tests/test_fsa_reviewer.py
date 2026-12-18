@@ -44,20 +44,20 @@ permissions:
         self.assertIn("PR_EVENT_WRITE_PERMISSION", ids)
 
     def test_detects_secret_reference_in_pull_request_target(self):
-        content = "on:
+        content = """on:
   pull_request_target:
 env:
   TOKEN: ${{ secrets.TOKEN }}
-"
+"""
         report = analyze(request([file(".github/workflows/target.yml", content)]))
         self.assertIn("PR_TARGET_SECRET_REFERENCE", {f["rule_id"] for f in report["findings"]})
 
     def test_checkout_and_merge_writer_patterns_are_reported(self):
-        content = "on:
+        content = """on:
   pull_request:
 uses: actions/checkout@v4
 run: gh pr merge 42
-"
+"""
         report = analyze(request([file(".github/workflows/merge.yml", content)]))
         ids = {f["rule_id"] for f in report["findings"]}
         self.assertIn("PR_EVENT_CHECKOUT_REQUIRES_REVIEW", ids)
