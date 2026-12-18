@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Offline-only Agnostic Environment Engine; no network, credentials, or writers."""
+from __future__ import annotations
+import argparse, hashlib, json, re, sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+class EnvironmentError(ValueError):
+    """Invalid, incomplete, or unsafe environment evidence."""
+
+SECRET_KEY = re.compile(r"(?:^|[_-])(authorization|credential|password|passwd|secret|token|api[_-]?key|private[_-]?key)(?:$|[_-])", re.I)
+PROVIDERS = {"github", "gitlab", "other"}
+EXECUTION_CLASSES = {"hosted_runner", "self_hosted_runner", "container", "vm", "bare_metal", "remote_execution", "other"}
+EVIDENCE_CLASSES = {"declared", "observed", "verified", "inferred"}
+LIFECYCLE = {"unknown", "discovered", "validating", "ready", "degraded", "blocked", "draining", "offline", "retired"}
+
+def canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+def sha256(value: Any) -> str:
+    return hashlib.sha256(canonical(value).encode()).hexdigest()
+
+def reject_secrets(value: Any, path: str = "$") -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if SECRET_KEY.search(str(key)):
+                raise EnvironmentError(f"secret-bearing field prohibited at {path}.{key}")
+            reject_secrets(child, f"{path}.{key}")
+    elif isinstance(value, list):
+        for i, child in enumerate(value):
+            reject_secrets(child, f"{path}[{i}]")
+
+def text(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not value.strip() or value != value.strip():
+        raise EnvironmentError(f"{field} must be a non-empty trimmed string")
+    return value
+
+def timestamp(value: Any, field: str) -> datetime:
+    raw = text(value, field)
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise EnvironmentError(f"{field} must be ISO-8601") from exc
+    if parsed.tzinfo is None:
+        raise EnvironmentError(f"{field} must include a timezone")
+    return parsed.astimezone(timezone.utc)
+
+def normalize_identity(identity: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(identity, dict):
+        raise EnvironmentError("identity must be an object")
+    reject_secrets(identity)
+    provider = identity.get("provider")
+    if not isinstance(provider, dict):
+        raise EnvironmentError("identity.provider must be an object")
+    kind = text(provider.get("kind"), "provider.kind").lower()
+    if kind not in PROVIDERS:
+        raise EnvironmentError("unsupported provider kind")
+    host = text(provider.get("host"), "provider.host").lower().rstrip(".")
+    if "://" in host or "/" in host or "@" in host:
+        raise EnvironmentError("provider.host must be a hostname, not a URL")
+    stable_provider = text(provider.get("stable_id"), "provider.stable_id")
+    object_kind = text(identity.get("object_kind"), "object_kind").lower()
+    object_id = text(identity.get("stable_object_id"), "stable_object_id")
+    execution = text(identity.get("execution_class"), "execution_class").lower()
+    if execution not in EXECUTION_CLASSES:
+        raise EnvironmentError("unsupported execution_class")
+    scope = text(identity.get("scope", "default"), "scope")
+    stable = {"provider":{"kind":kind,"host":host,"stable_id":stable_provider},
+              "object_kind":object_kind,"stable_object_id":object_id,
+              "execution_class":execution,"scope":scope}
+    return {**stable, "environment_id":"env-sha256:"+sha256(stable)}
+
+def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(observation, dict):
+        raise EnvironmentError("observation must be an object")
+    reject_secrets(observation)
+    if type(observation.get("schema_version")) is not int or observation["schema_version"] != 1:
+        raise EnvironmentError("schema_version must be integer 1")
+    identity = normalize_identity(observation.get("identity"))
+    observed_at = timestamp(observation.get("observed_at"), "observed_at").isoformat().replace("+00:00","Z")
+    source = observation.get("source")
+    if not isinstance(source, dict):
+        raise EnvironmentError("source must be an object")
+    source_norm = {k:text(source.get(k),f"source.{k}") for k in ("kind","stable_ref","revision")}
+    coverage = observation.get("coverage")
+    if not isinstance(coverage, dict) or type(coverage.get("complete")) is not bool:
+        raise EnvironmentError("coverage.complete must be explicit boolean")
+    gaps = coverage.get("gaps", [])
+    if not isinstance(gaps,list) or any(not isinstance(x,str) or not x for x in gaps):
+        raise EnvironmentError("coverage.gaps must be an array of non-empty strings")
+    if coverage["complete"] and gaps:
+        raise EnvironmentError("complete coverage cannot report gaps")
+    caps = observation.get("capabilities")
+    if not isinstance(caps,dict):
+        raise EnvironmentError("capabilities must be an object")
+    normalized_caps = {}
+    for name, record in sorted(caps.items()):
+        if not isinstance(name,str) or not name.strip() or not isinstance(record,dict):
+            raise EnvironmentError("capability entries must be named objects")
+        evidence = record.get("evidence_class")
+        if evidence not in EVIDENCE_CLASSES:
+            raise EnvironmentError(f"{name}: invalid evidence_class")
+        normalized_caps[name] = {
+            "value":record.get("value"), "evidence_class":evidence,
+            "source_ref":text(record.get("source_ref"),f"{name}.source_ref"),
+            "observed_at":timestamp(record.get("observed_at"),f"{name}.observed_at").isoformat().replace("+00:00","Z")
+        }
+    result = {"schema_version":1,"identity":identity,"observed_at":observed_at,
+              "source":source_norm,"coverage":{"complete":coverage["complete"],"gaps":sorted(set(gaps))},
+              "capabilities":normalized_caps}
+    result["evidence_digest"] = sha256(result)
+    return result
+
+def fresh(observed_at: str, now: datetime, max_age_seconds: int) -> bool:
+    age = (now.astimezone(timezone.utc)-timestamp(observed_at,"observed_at")).total_seconds()
+    return 0 <= age <= max_age_seconds
+
+def evaluate_compatibility(observation: dict[str,Any], requirements: dict[str,Any], *,
+                           now: datetime|None=None, max_age_seconds: int=86400,
+                           require_verified: bool=False) -> dict[str,Any]:
+    obs = validate_observation(observation)
+    if not isinstance(requirements,dict) or requirements.get("schema_version") != 1:
+        raise EnvironmentError("requirements schema_version 1 is required")
+    required = requirements.get("capabilities")
+    if not isinstance(required,dict) or not required:
+        raise EnvironmentError("requirements.capabilities must be a non-empty object")
+    if type(max_age_seconds) is not int or max_age_seconds <= 0:
+        raise EnvironmentError("max_age_seconds must be positive")
+    now = now or datetime.now(timezone.utc)
+    details, reasons = [], []
+    for name, expected in sorted(required.items()):
+        actual = obs["capabilities"].get(name)
+        status, reason = "match", "capability satisfies requirement"
+        if actual is None:
+            status, reason = "unknown", "required capability is absent"
+        elif actual["evidence_class"] == "inferred" or (require_verified and actual["evidence_class"] != "verified"):
+            status, reason = "unknown", "required evidence strength is unavailable"
+        elif isinstance(expected,dict) and "minimum" in expected:
+            value, minimum = actual["value"], expected["minimum"]
+            if not isinstance(value,(int,float)) or isinstance(value,bool) or not isinstance(minimum,(int,float)):
+                status, reason = "unknown", "numeric minimum cannot be evaluated"
+            elif value < minimum:
+                status, reason = "mismatch", f"value is below minimum {minimum}"
+        else:
+            target = expected.get("equals") if isinstance(expected,dict) and "equals" in expected else expected
+            if actual["value"] != target:
+                status, reason = "mismatch", "observed value does not equal requirement"
+        details.append({"capability":name,"status":status,"reason":reason})
+        if status != "match": reasons.append(f"{name}: {reason}")
+    if not fresh(obs["observed_at"],now,max_age_seconds):
+        state="stale"; reasons.append("observation is stale or future-dated")
+    elif not obs["coverage"]["complete"]:
+        state="partial"; reasons.append("observation coverage is incomplete")
+    elif any(x["status"]=="mismatch" for x in details):
+        state="ineligible"
+    elif any(x["status"]=="unknown" for x in details):
+        state="unknown"
+    else:
+        state="eligible"
+    return {"schema_version":1,"environment_id":obs["identity"]["environment_id"],
+            "observation_digest":obs["evidence_digest"],"status":state,
+            "capabilities":details,"reasons":sorted(reasons),
+            "execution_authorized":False,"dispatch_permitted":False,"writer_invoked":False}
+
+def detect_drift(previous:dict[str,Any], current:dict[str,Any]) -> dict[str,Any]:
+    old,new=validate_observation(previous),validate_observation(current)
+    if old["identity"]["environment_id"] != new["identity"]["environment_id"]:
+        raise EnvironmentError("cannot compare different environment identities")
+    changes=[]
+    for name in sorted(set(old["capabilities"])|set(new["capabilities"])):
+        before,after=old["capabilities"].get(name),new["capabilities"].get(name)
+        if before != after:
+            changes.append({"capability":name,"previous":before,"current":after,
+                            "classification":"added" if before is None else "removed" if after is None else "changed"})
+    return {"schema_version":1,"environment_id":old["identity"]["environment_id"],
+            "previous_digest":old["evidence_digest"],"current_digest":new["evidence_digest"],
+            "changes":changes,"repair_authorized":False,"writer_invoked":False}
+
+def transition_lifecycle(current_state:str, requested_state:str, *, observation:dict[str,Any]|None=None,
+                         now:datetime|None=None, max_age_seconds:int=86400)->dict[str,Any]:
+    if current_state not in LIFECYCLE or requested_state not in LIFECYCLE:
+        raise EnvironmentError("unknown lifecycle state")
+    accepted, reasons=True,[]
+    if requested_state=="ready":
+        if observation is None:
+            accepted=False; reasons.append("ready requires validated observation")
+        else:
+            obs=validate_observation(observation)
+            is_fresh=fresh(obs["observed_at"],now or datetime.now(timezone.utc),max_age_seconds)
+            verified=any(c["evidence_class"]=="verified" for c in obs["capabilities"].values())
+            accepted=is_fresh and obs["coverage"]["complete"] and verified
+            if not is_fresh: reasons.append("observation is stale or future-dated")
+            if not obs["coverage"]["complete"]: reasons.append("coverage is incomplete")
+            if not verified: reasons.append("no independently verified capability evidence")
+    return {"schema_version":1,"from":current_state,"requested":requested_state,
+            "state":requested_state if accepted else "validating","accepted":accepted,
+            "reasons":sorted(reasons),"execution_authorized":False,"writer_invoked":False}
+
+def main()->int:
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--observation",required=True); parser.add_argument("--requirements")
+    parser.add_argument("--max-age-seconds",type=int,default=86400); args=parser.parse_args()
+    try:
+        obs=json.loads(Path(args.observation).read_text(encoding="utf-8"))
+        result=(evaluate_compatibility(obs,json.loads(Path(args.requirements).read_text(encoding="utf-8")),
+                 max_age_seconds=args.max_age_seconds) if args.requirements else validate_observation(obs))
+    except (OSError,json.JSONDecodeError,EnvironmentError) as exc:
+        print(f"agnostic-environment-engine: {exc}",file=sys.stderr); return 2
+    sys.stdout.write(json.dumps(result,indent=2,sort_keys=True)+"\n"); return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
