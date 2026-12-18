@@ -36,7 +36,7 @@
         "source_platform", "source_owner", "source_repo", "source_default_branch",
         "source_commit_sha", "source_visibility", "archived", "fork",
         "license_spdx", "license_evidence_url", "provenance_url",
-        "source_size_bytes", "lfs_present", "submodules_present",
+        "source_size_kb", "lfs_present", "submodules_present",
         "include_branches", "include_tags", "destination_owner",
         "destination_repo", "collision_check", "allowlist_status"
       ],
@@ -52,7 +52,7 @@
         "license_spdx": { "type": "string", "minLength": 1, "maxLength": 100 },
         "license_evidence_url": { "type": "string", "format": "uri", "pattern": "^https://" },
         "provenance_url": { "type": "string", "format": "uri", "pattern": "^https://" },
-        "source_size_bytes": { "type": "integer", "minimum": 0 },
+        "source_size_kb": { "type": "integer", "minimum": 0, "description": "GitHub repository API size value, reported in KiB; not an exact byte count." },
         "lfs_present": { "type": "boolean" },
         "submodules_present": { "type": "boolean" },
         "include_branches": { "type": "boolean" },
