@@ -205,6 +205,12 @@ def consolidate_ai_reports(source: dict[str, Any]) -> dict[str, Any]:
             line = finding.get("line")
             if line is not None and (isinstance(line, bool) or not isinstance(line, int) or line < 1):
                 raise HandoffError("finding line must be a positive integer when supplied")
+            if finding["path"] not in inspected_files:
+                raise HandoffError(
+                    "finding path is outside the declared inspected-file inventory: " + finding["path"]
+                )
+            if not finding["id"].strip():
+                raise HandoffError("finding id must be a non-empty string")
             key = (finding["path"], line, finding["description"].strip().casefold())
             if key not in findings:
                 findings[key] = {**finding, "agent": role, "agents": [role], "severity_disagreement": False}
