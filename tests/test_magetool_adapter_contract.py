@@ -76,6 +76,8 @@ def test_response_schema_and_positive_fixture(response_schema):
             "message": "credential detected", "redacted": False
         }), "unredacted finding"),
         (lambda d: d.update(unexpected="value"), "unknown response property"),
+        (lambda d: d["findings"].append({"rule_id": "path", "severity": "low", "message": "path", "redacted": True, "relative_path": "../outside"}), "path traversal"),
+        (lambda d: d["diagnostics"].append("Sensitive detail: token=example"), "free-form diagnostic"),
     ],
 )
 def test_response_rejects_unsafe_or_unknown_values(response_schema, mutate, description):
