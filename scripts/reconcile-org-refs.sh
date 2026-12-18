@@ -27,6 +27,13 @@
 #   Subgroup map is loaded from config/gitlab-subgroups.yml (single source of truth).
 #   If GITLAB_TOKEN is absent the pass is skipped non-fatally.
 set -euo pipefail
+# Global #1011 fail-closed writer gate. Read-only planning is separate;
+# no provider mutation is permitted unless a future authorization explicitly
+# enables this entrypoint. Missing/unknown values remain disabled.
+if [[ "${FSA_WRITER_AUTOMATION_ENABLED:-false}" != "true" ]]; then
+  echo "[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed." >&2
+  exit 0
+fi
 
 # Clean up script-level temp files on any exit (normal, error, or signal).
 # Per-function temp files are cleaned inline within each function.
