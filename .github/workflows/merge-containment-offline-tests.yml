@@ -1,0 +1,38 @@
+name: Merge-Containment Offline Tests
+
+on:
+  push:
+    branches:
+      - feat/agnostic-merge-containment-offline
+    paths:
+      - 'fsa_engines/merge_containment/**'
+      - 'schemas/merge-containment-*.schema.json'
+      - 'tests/fixtures/merge-containment/**'
+      - 'tests/test_merge_containment*.py'
+      - 'DOCS/agnostic-merge-containment-*.md'
+      - '.github/workflows/merge-containment-offline-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout candidate revision without persisted credentials
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - name: Compile engine and tests
+        run: python3 -m py_compile fsa_engines/merge_containment/engine.py tests/test_merge_containment_engine.py tests/test_merge_containment_structure.py
+      - name: Run offline engine and structure tests
+        run: python3 -m unittest discover -s tests -p 'test_merge_containment*.py' -v
+      - name: Parse schemas and fixtures as JSON
+        run: |
+          python3 -m json.tool schemas/merge-containment-v1.schema.json > /dev/null
+          python3 -m json.tool schemas/merge-containment-report-v1.schema.json > /dev/null
+          python3 -m json.tool tests/fixtures/merge-containment/adversarial.json > /dev/null
+          python3 -m json.tool tests/fixtures/merge-containment/github-routes.json > /dev/null
+          python3 -m json.tool tests/fixtures/merge-containment/gitlab-routes.json > /dev/null
+          python3 -m json.tool tests/fixtures/merge-containment/workflow-structures.json > /dev/null
