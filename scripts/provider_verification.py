@@ -111,7 +111,9 @@ def normalize_identity(record: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def detect_identity_ambiguity(records: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    grouped: dict[str, set[str]] = {}
+    if not isinstance(records, list):
+        raise ContractError("identity records must be an array")
+    grouped: dict[str, set[str]] = {};
     for record in records:
         identity = normalize_identity(record)
         grouped.setdefault(identity["identity_key"], set()).add(identity["repository"]["canonical_url"])
@@ -167,10 +169,9 @@ def evaluate_verification(
     freshness = request.get("freshness_seconds", 3600)
     if not isinstance(freshness, int) or isinstance(freshness, bool) or freshness <= 0:
         raise ContractError("freshness_seconds must be positive")
-    now = now or datetime.now(timezone.utc)
-    if now.tzinfo is None:
-        raise ContractError("now must be timezone-aware")
-    now_utc = now.astimezone(timezone.utc)
+    now = datetime.now(timezone.utc) if now is None else now
+    if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+        raise ContractError("now must be a timezone-aware datetime")
     observed_at = _time(observation.get("observed_at"))
     failed = [name for name in required if name in indexed and indexed[name].get("result") == "fail"]
     malformed = [
@@ -193,8 +194,11 @@ def evaluate_verification(
     ]
     missing = [name for name in required if name not in indexed]
     permission = observation.get("permission_state", "unknown")
+    identity_ambiguous = request.get("identity_ambiguous", False)
+    if not isinstance(identity_ambiguous, bool):
+        raise ContractError("identity_ambiguous must be a boolean when supplied")
     if (
-        request.get("identity_ambiguous") is True
+        identity_ambiguous
         or request.get("mapping_match") is not True
         or not observation_identity_valid
     ):
