@@ -20,6 +20,20 @@ This branch adds an explicit default-deny gate to the identified GitHub writer s
 - setup-osp-mirrors.sh
 - reconcile-org-refs.sh
 - sync-all-forks.sh
+- add-mirror-repo.sh
+- mirror-to-osp.sh
+- sync-forks.sh
+- sync-from-gitlab.sh
+- sync-pieroproietti-forks.sh
+- sync-pieroproietti-gl-forks.sh
+- init-kde-groups-mirror.py
+- sync-kde-groups-mirrors.sh
+- sync-kde-neon-mirrors.sh
+- sync-eggs-docs-to-book.sh
+- cleanup-branches.sh
+- mirror-artifacts.sh
+- sync-upstream-mirrors.sh
+- rerun-after-rate-limit.sh
 
 The canonical GitLab fork-sync-all project receives the same gate in:
 - sync-forks.sh
