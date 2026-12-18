@@ -36,3 +36,8 @@ This is not yet a complete repository-wide merge-writer audit. The following pat
 ## Explicitly not done
 
 No live workflow was dispatched; no credentials or secret values were accessed; no labels, comments, reviewer requests, PR state, merges, branch deletions, repository settings, protections, default-branch files, releases, deployments, or mirrors were changed. This branch is not merged and no PR is opened until the base-branch bootstrap is independently safe.
+
+
+## Trusted-base validation detection boundary
+
+The PR-triggered `.github/workflows/validate-config.yml` detection job must not execute a helper from the contributor-controlled PR revision while a repository PAT is available. It now checks out `${{ github.event.pull_request.base.sha || github.sha }}`, disables persisted checkout credentials, and passes only the read-only `github.token`. The offline boundary suite asserts all three properties and rejects any `secrets.SYNC_TOKEN` reference in this workflow. This does not make the broader default-branch PR-event path safe by itself; the other privileged handlers and merge writers remain separate acceptance blockers.
