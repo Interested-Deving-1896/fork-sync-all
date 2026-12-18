@@ -164,6 +164,14 @@ class ReviewHandoffTests(unittest.TestCase):
             consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
                 "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF, "agent_reports": []})
 
+    def test_ai_finding_must_belong_to_inspected_file_inventory(self):
+        outside = agent_report()
+        outside["findings"][0]["path"] = "src/not-inspected.py"
+        with self.assertRaises(HandoffError):
+            consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
+                "base_sha": BASE, "head_sha": SHA, "diff_sha256": DIFF,
+                "files_inspected": ["src/a.py"], "agent_reports": [outside]})
+
     def test_ai_rejects_non_object_agent_report(self):
         with self.assertRaises(HandoffError):
             consolidate_ai_reports({"repository": "owner/repo", "pull_request": 12,
