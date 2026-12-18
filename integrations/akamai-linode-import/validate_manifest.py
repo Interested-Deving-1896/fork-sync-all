@@ -77,7 +77,7 @@ def validate(data: object) -> list[str]:
     required = {
         "source_platform", "source_owner", "source_repo", "source_default_branch",
         "source_commit_sha", "source_visibility", "archived", "fork", "license_spdx",
-        "license_evidence_url", "provenance_url", "source_size_bytes", "lfs_present",
+        "license_evidence_url", "provenance_url", "source_size_kb", "lfs_present",
         "submodules_present", "include_branches", "include_tags", "destination_owner",
         "destination_repo", "collision_check", "allowlist_status"
     }
@@ -119,9 +119,9 @@ def validate(data: object) -> list[str]:
         for key in ("license_evidence_url", "provenance_url"):
             if not safe_https_url(item.get(key)):
                 fail(errors, f"{prefix}.{key} must be an HTTPS URL without embedded credentials or fragment")
-        size = item.get("source_size_bytes")
+        size = item.get("source_size_kb")
         if isinstance(size, bool) or not isinstance(size, int) or size < 0:
-            fail(errors, f"{prefix}.source_size_bytes must be a non-negative integer")
+            fail(errors, f"{prefix}.source_size_kb must be a non-negative integer (GitHub API KiB)")
         dest_owner = item.get("destination_owner")
         dest_repo = item.get("destination_repo")
         if not isinstance(dest_owner, str) or not OWNER.fullmatch(dest_owner):
