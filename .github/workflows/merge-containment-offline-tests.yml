@@ -4,14 +4,6 @@ on:
   push:
     branches:
       - feat/agnostic-merge-containment-offline
-    paths:
-      - 'fsa_engines/merge_containment/**'
-      - 'schemas/merge-containment-*.schema.json'
-      - 'tests/fixtures/merge-containment/**'
-      - 'tests/test_merge_containment*.py'
-      - 'tests/validate_merge_containment_workflows.rb'
-      - 'DOCS/agnostic-merge-containment-*.md'
-      - '.github/workflows/merge-containment-offline-tests.yml'
 
 permissions:
   contents: read
