@@ -2,6 +2,6 @@
   "fixture_version": 1,
   "provider": "gitlab",
   "routes": [
-    {"route_id":"gl-mirror-force-push","provider":"gitlab","repository":"openos-project/ops/fork-sync-all","operation":"force_ref_update","entrypoints":["mirror pipeline"],"callers":["sync-to-gitlab"],"writer_inventory_complete":false,"alternate_paths_accounted":false,"permissions_complete":false,"credential_class":"unknown","observed_state":"unknown","evidence_state":"incomplete","source_revision":"fixture-revision","observed_at":"2026-12-16T00:00:00Z","target_ref":"main"}
+    {"route_id":"gl-mirror-force-push","provider":"gitlab","repository":"openos-project/ops/fork-sync-all","operation":"force_ref_update","entrypoints":["mirror pipeline"],"callers":["sync-to-gitlab"],"writer_inventory_complete":false,"alternate_paths_accounted":false,"permissions_complete":false,"credential_class":"unknown","observed_state":"unknown","evidence_state":"incomplete","source_revision":"fixture-revision","observed_at":"2026-12-16T00:00:00Z","evidence_expires_at":"2026-12-17T00:00:00Z","target_ref":"main"}
   ]
 }
