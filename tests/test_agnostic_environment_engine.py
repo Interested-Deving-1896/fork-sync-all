@@ -111,3 +111,24 @@ def test_unsupported_execution_class_and_url_host_rejected():
  try: ENGINE.normalize_identity(identity)
  except ENGINE.EnvironmentError: pass
  else: raise AssertionError("URL host accepted")
+
+
+def test_runtime_class_fixture_covers_container_vm_and_bare_metal():
+ fixture=load("runtime-classes.json")
+ classes={item["execution_class"] for item in fixture["environments"]}
+ assert classes=={"container","vm","bare_metal"}
+ for item in fixture["environments"]:
+  assert ENGINE.normalize_identity(item)["environment_id"].startswith("env-sha256:")
+
+def test_capability_timestamp_cannot_postdate_its_snapshot():
+ obs=load("github-hosted-runner.json")
+ obs["capabilities"]["cpu.cores"]["observed_at"]="2026-12-18T12:01:00Z"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError: pass
+ else: raise AssertionError("capability evidence newer than snapshot accepted")
+
+def test_schema_and_fixture_documents_are_parseable_json():
+ for path in (ROOT/"schemas").glob("agnostic-environment-*.schema.json"):
+  json.loads(path.read_text(encoding="utf-8"))
+ for path in FIXTURES.glob("*.json"):
+  json.loads(path.read_text(encoding="utf-8"))
