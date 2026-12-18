@@ -111,6 +111,22 @@ This proposal does not:
 Any such step requires a scoped implementation review and the applicable FSA authorization gate. The first implementation PR should add only a minimal, offline, read-only adapter contract and fixture-backed validation after the Stage 0 audit is complete.
 
 
+
+### Additional backend, worker, and CI findings (expanded pass)
+
+A second targeted pass inspected `backend/routes/tools.py`, `backend/routes/distributed.py`, `backend/services/validation.py`, `backend/worker/main.py`, `backend/.env.example`, the MCP server/tool dispatcher, CLI package metadata, and the repository CI workflow at the pinned revision:
+
+- **Distributed uploads are unbounded in the route:** `backend/routes/distributed.py` streams the entire uploaded file to disk but does not apply an explicit byte ceiling in the upload loop. It also derives task metadata and the input extension from client-controlled fields. The standard media routes' validation helpers do not automatically protect this separate route.
+- **Worker endpoints lack visible caller authentication:** the inspected `backend/worker/main.py` exposes chunk processing, task status, and output download routes without an authentication/authorization check in that file. Task identifiers are incorporated into temporary filenames and output paths without a strict identifier allowlist. Treat the worker as an untrusted, internet-reachable service until access control, identifier validation, and path containment are demonstrated across the deployment boundary.
+- **Worker CORS is permissive:** the worker config uses wildcard origins together with credential allowance and wildcard methods/headers. Do not expose this worker as a browser-facing service in this configuration.
+- **Worker resource controls are incomplete:** chunk uploads are streamed without a maximum byte count; FFmpeg/ffprobe are invoked with timeouts but no explicit per-process CPU/memory/output-size quota is shown. Task state is in-memory and there is no visible concurrency admission limit in the inspected file.
+- **MIME validation has fail-open branches:** `backend/services/validation.py` returns success if libmagic fails, and unknown extensions are generally allowed except for a small denylist. This is not sufficient as the only validation boundary for untrusted uploads.
+- **QR generation accepts resource-sensitive parameters:** `backend/routes/tools.py` accepts caller-controlled QR version, box size, and border without explicit upper bounds in the route. Bound these values and cap input length before exposing the endpoint.
+- **MCP dispatch still trusts caller arguments:** the published schemas are descriptive; `cli/src/mcp/server.ts` passes parsed `params.arguments` to `executeTool`, and `cli/src/mcp/tools.ts` uses caller-supplied directory paths. The new FSA contract does not make the existing upstream MCP server safe; it defines a separate host-side boundary that must be implemented before integration.
+- **CI coverage is narrow:** the inspected `.github/workflows/ci.yml` builds/tests the Node CLI across Node versions and runs the CLI self-audit. It does not establish coverage for the FastAPI routes, distributed worker, media parsers/codecs, deployment workflows, or the FSA contract schemas. The workflow uses `npm install`; reproducible dependency installation should be reviewed separately against the committed lockfile.
+
+These are source-level observations limited to the inspected revision and files, not proof that no compensating controls exist elsewhere in deployment infrastructure. They strengthen the decision to keep the worker, distributed processing, upload routes, and browser-facing backend outside the first FSA integration milestone.
+
 ## Offline adapter contract (0.1.0 draft)
 
 The branch now includes a deliberately narrow, versioned contract scaffold:
