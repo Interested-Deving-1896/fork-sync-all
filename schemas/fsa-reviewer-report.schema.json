@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fsa:schema:fsa-reviewer-report:1.0",
+  "title": "Agnostic FSA-as-Reviewer Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "mode", "revision", "result", "findings", "evidence_readiness", "uncertainties", "recommendations", "authorization", "approval_granted", "merge_permitted"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "engine": {"const": "fsa-reviewer"},
+    "mode": {"const": "report_only"},
+    "revision": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "host", "owner", "repository", "change_kind", "change_id", "base_sha", "head_sha"],
+      "properties": {
+        "provider": {"type": "string"},
+        "host": {"type": "string"},
+        "owner": {"type": "string"},
+        "repository": {"type": "string"},
+        "change_kind": {"type": "string"},
+        "change_id": {"type": "string"},
+        "base_sha": {"type": "string"},
+        "head_sha": {"type": "string"}
+      }
+    },
+    "result": {"enum": ["findings_present", "no_findings_in_supplied_scope", "incomplete_input"]},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["rule_id", "severity", "confidence", "path", "summary", "evidence_refs", "uncertainty"],
+        "properties": {
+          "rule_id": {"type": "string"},
+          "severity": {"enum": ["info", "low", "medium", "high", "critical"]},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "path": {"type": "string"},
+          "summary": {"type": "string"},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}},
+          "uncertainty": {"type": "string"}
+        }
+      }
+    },
+    "evidence_readiness": {"type": "object"},
+    "uncertainties": {"type": "array", "items": {"type": "string"}},
+    "recommendations": {"type": "array", "items": {"type": "string"}},
+    "authorization": {"const": "not_evaluated"},
+    "approval_granted": {"const": false},
+    "merge_permitted": {"const": false}
+  }
+}
