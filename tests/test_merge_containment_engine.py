@@ -6,6 +6,7 @@ from pathlib import Path
 from fsa_engines.merge_containment.engine import assess, build_report, classify_route, plan_containment
 
 ROOT = Path(__file__).parent
+# Real workflow YAML assertions live in validate_merge_containment_workflows.rb.
 BASE = {
     "route_id": "fixture-route", "provider": "github", "operation": "pr_merge",
     "entrypoints": ["pull_request"], "callers": ["workflow"],
