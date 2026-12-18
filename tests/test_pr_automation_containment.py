@@ -112,6 +112,17 @@ def load_workflow(path: str) -> dict:
     return yaml.load((ROOT / path).read_text(), Loader=UniqueKeyLoader)
 
 
+
+def test_validate_config_pr_detection_uses_trusted_base_and_no_pat():
+    path = ".github/workflows/validate-config.yml"
+    workflow = load_workflow(path)
+    assert workflow["permissions"].get("contents") == "read"
+    content = (ROOT / path).read_text()
+    assert "ref: ${{ github.event.pull_request.base.sha || github.sha }}" in content
+    assert "persist-credentials: false" in content
+    assert "GH_TOKEN: ${{ github.token }}" in content
+    assert "secrets.SYNC_TOKEN" not in content
+
 def test_containment_workflows_parse_without_duplicate_keys():
     for path in CONTAINED_WORKFLOWS:
         workflow = load_workflow(path)
