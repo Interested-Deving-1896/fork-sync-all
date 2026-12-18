@@ -151,3 +151,12 @@ def test_verifier_version_and_evidence_refs_are_mandatory():
  try: ENGINE.validate_observation(obs)
  except ENGINE.EnvironmentError: pass
  else: raise AssertionError("missing evidence references accepted")
+
+
+def test_ready_lifecycle_result_binds_environment_and_evidence_digest():
+ obs=load("github-hosted-runner.json")
+ result=ENGINE.transition_lifecycle("validating","ready",observation=obs,now=now())
+ normalized=ENGINE.validate_observation(obs)
+ assert result["environment_id"]==normalized["identity"]["environment_id"]
+ assert result["observation_digest"]==normalized["evidence_digest"]
+ assert result["verifier_version"]==obs["verifier_version"]
