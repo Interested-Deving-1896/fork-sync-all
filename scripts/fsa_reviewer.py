@@ -77,7 +77,9 @@ def analyze(request: Any) -> dict[str, Any]:
     if errors:
         return {
             "schema_version": "1.0", "engine": ENGINE, "mode": "report_only",
-            "revision": {"provider": "", "host": "", "owner": "", "repository": "",\n                         "change_kind": "", "change_id": "", "base_sha": "", "head_sha": ""},\n            "result": "incomplete_input", "findings": [],
+            "revision": {"provider": "", "host": "", "owner": "", "repository": "",
+                         "change_kind": "", "change_id": "", "base_sha": "", "head_sha": ""},
+            "result": "incomplete_input", "findings": [],
             "evidence_readiness": {"readiness": "incomplete",
                                    "missing_obligations": errors,
                                    "authorization": "not_evaluated",
