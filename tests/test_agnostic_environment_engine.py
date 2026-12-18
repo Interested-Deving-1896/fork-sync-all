@@ -1,0 +1,101 @@
+from __future__ import annotations
+import importlib.util, json
+from datetime import datetime, timezone
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+SPEC=importlib.util.spec_from_file_location("agnostic_environment_engine",ROOT/"scripts"/"agnostic_environment_engine.py")
+ENGINE=importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(ENGINE)
+FIXTURES=ROOT/"tests"/"fixtures"/"agnostic-environment"
+def load(name): return json.loads((FIXTURES/name).read_text(encoding="utf-8"))
+def now(): return datetime(2026,12,18,13,0,tzinfo=timezone.utc)
+
+def test_github_and_gitlab_fixtures_validate_and_have_distinct_identity():
+ a,b=ENGINE.validate_observation(load("github-hosted-runner.json")),ENGINE.validate_observation(load("gitlab-runner.json"))
+ assert a["identity"]["provider"]["kind"]=="github" and b["identity"]["provider"]["kind"]=="gitlab"
+ assert a["identity"]["environment_id"]!=b["identity"]["environment_id"]
+
+def test_identity_excludes_mutable_names_and_normalizes_provider_host():
+ base={"provider":{"kind":"GitHub","host":"GITHUB.COM.","stable_id":"org"},"object_kind":"pool","stable_object_id":"pool-1","execution_class":"hosted_runner","display_name":"old","hostname":"old"}
+ changed={**base,"display_name":"new","hostname":"new"}
+ assert ENGINE.normalize_identity(base)==ENGINE.normalize_identity(changed)
+
+def test_identity_changes_on_stable_object_id_change():
+ identity=load("github-hosted-runner.json")["identity"]
+ changed={**identity,"stable_object_id":"different"}
+ assert ENGINE.normalize_identity(identity)["environment_id"]!=ENGINE.normalize_identity(changed)["environment_id"]
+
+def test_compatibility_is_deterministic_and_never_authorizes_execution():
+ obs=load("github-hosted-runner.json"); req={"schema_version":1,"capabilities":{"os.family":"linux","cpu.cores":{"minimum":2}}}
+ result=ENGINE.evaluate_compatibility(obs,req,now=now())
+ assert result["status"]=="eligible" and result["execution_authorized"] is False
+ assert result["dispatch_permitted"] is False and result["writer_invoked"] is False
+ assert result==ENGINE.evaluate_compatibility(obs,req,now=now())
+
+def test_mismatch_is_ineligible():
+ result=ENGINE.evaluate_compatibility(load("github-hosted-runner.json"),{"schema_version":1,"capabilities":{"architecture":"aarch64"}},now=now())
+ assert result["status"]=="ineligible" and result["dispatch_permitted"] is False
+
+def test_missing_or_inferred_evidence_is_unknown():
+ obs=load("github-hosted-runner.json"); obs["capabilities"]["cpu.cores"]["evidence_class"]="inferred"
+ result=ENGINE.evaluate_compatibility(obs,{"schema_version":1,"capabilities":{"cpu.cores":{"minimum":2}}},now=now())
+ assert result["status"]=="unknown"
+
+def test_incomplete_coverage_blocks_eligibility():
+ obs=load("github-hosted-runner.json"); obs["coverage"]={"complete":False,"gaps":["network unknown"]}
+ result=ENGINE.evaluate_compatibility(obs,{"schema_version":1,"capabilities":{"os.family":"linux"}},now=now())
+ assert result["status"]=="partial"
+
+def test_stale_and_future_observations_fail_closed():
+ obs=load("github-hosted-runner.json"); req={"schema_version":1,"capabilities":{"os.family":"linux"}}
+ assert ENGINE.evaluate_compatibility(obs,req,now=datetime(2027,1,1,tzinfo=timezone.utc),max_age_seconds=60)["status"]=="stale"
+ future={**obs,"observed_at":"2026-12-19T00:00:00Z"}
+ assert ENGINE.evaluate_compatibility(future,req,now=now())["status"]=="stale"
+
+def test_secret_fields_rejected_recursively():
+ obs=load("github-hosted-runner.json"); obs["nested"]={"access_token":"not-real"}
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "secret-bearing" in str(exc)
+ else: raise AssertionError("secret field accepted")
+
+def test_contradictory_coverage_rejected():
+ obs=load("github-hosted-runner.json"); obs["coverage"]={"complete":True,"gaps":["GPU inventory absent"]}
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError: pass
+ else: raise AssertionError("contradictory coverage accepted")
+
+def test_drift_is_report_only_and_detects_changed_capability():
+ old=load("github-hosted-runner.json"); new=json.loads(json.dumps(old))
+ new["capabilities"]["cpu.cores"]["value"]=2; new["observed_at"]="2026-12-18T12:30:00Z"
+ report=ENGINE.detect_drift(old,new)
+ assert report["changes"][0]["classification"]=="changed"
+ assert report["repair_authorized"] is False and report["writer_invoked"] is False
+
+def test_drift_rejects_different_environment_identity():
+ try: ENGINE.detect_drift(load("github-hosted-runner.json"),load("gitlab-runner.json"))
+ except ENGINE.EnvironmentError: pass
+ else: raise AssertionError("cross-environment drift comparison accepted")
+
+def test_ready_requires_fresh_complete_verified_evidence():
+ obs=load("github-hosted-runner.json")
+ ready=ENGINE.transition_lifecycle("validating","ready",observation=obs,now=now())
+ assert ready["accepted"] is True and ready["execution_authorized"] is False
+ obs["coverage"]={"complete":False,"gaps":["fixture gap"]}
+ blocked=ENGINE.transition_lifecycle("validating","ready",observation=obs,now=now())
+ assert blocked["accepted"] is False and blocked["state"]=="validating"
+
+def test_ready_without_verified_capability_is_rejected():
+ obs=load("github-hosted-runner.json"); obs["capabilities"]["cpu.cores"]["evidence_class"]="observed"
+ result=ENGINE.transition_lifecycle("discovered","ready",observation=obs,now=now())
+ assert result["accepted"] is False
+
+def test_unsupported_execution_class_and_url_host_rejected():
+ identity=load("github-hosted-runner.json")["identity"]; identity["execution_class"]="magical"
+ try: ENGINE.normalize_identity(identity)
+ except ENGINE.EnvironmentError: pass
+ else: raise AssertionError("unsupported class accepted")
+ identity["execution_class"]="hosted_runner"; identity["provider"]["host"]="https://user:pass@github.com"
+ try: ENGINE.normalize_identity(identity)
+ except ENGINE.EnvironmentError: pass
+ else: raise AssertionError("URL host accepted")
