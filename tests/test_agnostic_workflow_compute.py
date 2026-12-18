@@ -52,6 +52,17 @@ class WorkflowReviewTests(unittest.TestCase):
             self.assertEqual(result.verdict, "unknown")
             self.assertFalse(result.coverage_complete)
 
+    def test_job_without_steps_or_reusable_workflow_is_unknown(self):
+        result = review_workflow(
+            {"name": "empty-job", "on": ["push"],
+             "permissions": "read-all", "jobs": {"build": {}}},
+            source_revision="c" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("neither steps nor a reusable workflow call" in note
+                            for note in result.coverage_notes))
+
     def test_empty_jobs_mapping_is_unknown(self):
         result = review_workflow(
             {"name": "empty-jobs", "on": ["push"],
