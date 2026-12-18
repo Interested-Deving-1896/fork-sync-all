@@ -39,8 +39,28 @@ The canonical GitLab fork-sync-all project receives the same gate in:
 - sync-forks.sh
 - upstream-prs.sh
 - upstream-commits.sh
+- init-kde-groups-mirror.py
+- sync-kde-groups-mirrors.sh
+- sync-kde-neon-mirrors.sh
+- critical-deploy-gitlab.sh
+- provision-maintenance.sh
+- org-storage-maintenance.sh
+- sync-eggs-docs-to-book.sh
+- cleanup-branches.sh
+- mirror-artifacts.sh
+- mirror-to-osp.sh
+- add-mirror-repo.sh
+- setup-osp-mirrors.sh
+- reconcile-org-refs.sh
+- rebase-lts.sh
+- sync-pieroproietti-forks.sh
+- resolve-failures.sh
+- sync-upstream-mirrors.sh
+- sync-pieroproietti-gl-forks.sh
+- rerun-after-rate-limit.sh
+- sync-from-gitlab.sh
 
-Each script checks `FSA_WRITER_AUTOMATION_ENABLED` before credential validation, network calls, or mutation logic. Missing, empty, false, or any value other than the exact string `true` exits successfully with a blocked diagnostic and performs no writes. This is a containment switch, not authorization to enable automation.
+Each script checks `FSA_WRITER_AUTOMATION_ENABLED` before credential validation, network calls, or mutation logic. Selected GitHub writer workflows also have job-level `vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'` conditions; the GitLab CI writer jobs have matching `rules:if` conditions, so their runners are not started while the flag is absent. Missing, empty, false, or any value other than the exact string `true` exits successfully with a blocked diagnostic and performs no writes. This is a containment switch, not authorization to enable automation.
 
 ## Governance
 The variable is intentionally not set by these changes. Workflow source definitions were changed only on this dedicated feature branch. No live workflow was activated or dispatched; no schedule, CI/CD variable, project setting, credential, token, mirror, PR, default branch, or production state was changed. No writer was executed. No live provider mutation was performed.
