@@ -20,13 +20,14 @@ class WorkflowStructureFixtureTests(unittest.TestCase):
         self.assertIn("enablePullRequestAutoMerge", workflow["reachable_writer_operations"])
         route = {
             "route_id": workflow["workflow_id"], "provider": workflow["provider"],
-            "operation": "pr_merge", "evidence_state": "incomplete",
+            "operation": "pr_merge", "entrypoints": workflow["event_triggers"],
+            "callers": workflow["called_scripts"], "evidence_state": "incomplete",
             "observed_state": "enabled",
             "writer_inventory_complete": workflow["writer_inventory_complete"],
             "alternate_paths_accounted": workflow["alternate_paths_accounted"],
             "permissions_complete": workflow["permissions_complete"],
             "credential_class": "secret-reference-present",
-            "source_revision": "fixture-revision", "observed_at": "2026-12-16T00:00:00Z"
+            "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "observed_at": "2026-12-16T00:00:00Z", "evidence_expires_at": "2026-12-17T00:00:00Z"
         }
         self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], "unknown")
 
@@ -37,13 +38,14 @@ class WorkflowStructureFixtureTests(unittest.TestCase):
         self.assertEqual(workflow["reachable_writer_operations"], [])
         route = {
             "route_id": workflow["workflow_id"], "provider": workflow["provider"],
-            "operation": "dispatch_orchestration", "evidence_state": "verified",
+            "operation": "dispatch_orchestration", "entrypoints": workflow["event_triggers"],
+            "callers": workflow["called_scripts"], "evidence_state": "verified",
             "observed_state": "read_only",
             "writer_inventory_complete": workflow["writer_inventory_complete"],
             "alternate_paths_accounted": workflow["alternate_paths_accounted"],
             "permissions_complete": workflow["permissions_complete"],
-            "credential_class": "none", "source_revision": "fixture-revision",
-            "observed_at": "2026-12-16T00:00:00Z"
+            "credential_class": "none", "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "observed_at": "2026-12-16T00:00:00Z", "evidence_expires_at": "2026-12-17T00:00:00Z"
         }
         self.assertEqual(assess(route, now="2026-12-16T01:00:00Z")["disposition"], "contained")
 
