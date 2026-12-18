@@ -1,0 +1,22 @@
+{
+  "contract_version": "0.1.0",
+  "request_id": "fixture.inventory.001",
+  "operation": "inventory",
+  "workspace": {
+    "root_id": "fixture-repository",
+    "revision": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "limits": {
+    "max_files": 500,
+    "max_depth": 8,
+    "max_file_bytes": 1048576,
+    "timeout_seconds": 20
+  },
+  "options": {
+    "include_hidden": true,
+    "include_untracked": false,
+    "redact_secrets": true,
+    "network_access": false,
+    "write_access": false
+  }
+}
