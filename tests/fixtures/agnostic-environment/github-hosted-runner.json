@@ -1,13 +1,11 @@
 {
- "schema_version":1,
+ "schema_version":1,"verifier_version":"fsa-agnostic-environment/0.1.0",
  "identity":{"provider":{"kind":"github","host":"github.com","stable_id":"fixture-org-001"},"object_kind":"runner-pool","stable_object_id":"fixture-pool-linux-x64","execution_class":"hosted_runner","scope":"fixture-only"},
- "observed_at":"2026-12-18T12:00:00Z",
- "source":{"kind":"synthetic_fixture","stable_ref":"fixture:github-runner-001","revision":"fixture-rev-1"},
- "coverage":{"complete":true,"gaps":[]},
- "capabilities":{
+ "observed_at":"2026-12-18T12:00:00Z","source":{"kind":"synthetic_fixture","stable_ref":"fixture:github-runner-001","revision":"fixture-rev-1"},
+ "evidence_refs":["fixture:os","fixture:arch","fixture:cpu","fixture:runtime"],
+ "coverage":{"complete":true,"gaps":[]},"capabilities":{
   "os.family":{"value":"linux","evidence_class":"observed","source_ref":"fixture:os","observed_at":"2026-12-18T12:00:00Z"},
   "architecture":{"value":"x86_64","evidence_class":"observed","source_ref":"fixture:arch","observed_at":"2026-12-18T12:00:00Z"},
   "cpu.cores":{"value":4,"evidence_class":"verified","source_ref":"fixture:cpu","observed_at":"2026-12-18T12:00:00Z"},
-  "runtime.python":{"value":"3.12","evidence_class":"declared","source_ref":"fixture:runtime","observed_at":"2026-12-18T12:00:00Z"}
- }
+  "runtime.python":{"value":"3.12","evidence_class":"declared","source_ref":"fixture:runtime","observed_at":"2026-12-18T12:00:00Z"}}
 }
