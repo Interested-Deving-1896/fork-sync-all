@@ -36,7 +36,7 @@ def _validate_request(request: Any) -> list[str]:
         return ["invalid_request"]
     errors: list[str] = []
     required = {"schema_version", "repository", "change", "policy",
-                "contributor_ids", "files", "review_evidence"}
+                "contributor_ids", "files", "review_evidence", "upstream_reports"}
     if set(request) != required:
         errors.append("request_fields_mismatch")
     if request.get("schema_version") != "1.0":
@@ -68,6 +68,8 @@ def _validate_request(request: Any) -> list[str]:
         errors.append("invalid_file_inventory")
     if not isinstance(request.get("review_evidence"), list):
         errors.append("invalid_review_evidence_collection")
+    if not isinstance(request.get("upstream_reports"), list):
+        errors.append("invalid_upstream_report_collection")
     return sorted(set(errors))
 
 
@@ -103,6 +105,52 @@ def analyze(request: Any) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     uncertainties: list[str] = []
     seen_paths: set[str] = set()
+
+    for upstream in request["upstream_reports"]:
+        required_upstream = {"schema_version", "source_engine", "report_id",
+                             "repository", "change", "status", "findings"}
+        if not isinstance(upstream, dict) or set(upstream) != required_upstream:
+            uncertainties.append("malformed_upstream_report")
+            continue
+        if (upstream.get("schema_version") != "1.0"
+                or upstream.get("source_engine") not in {
+                    "ai-agent-reviewer", "workflow-reviews", "pr-event-safety"
+                }
+                or not isinstance(upstream.get("report_id"), str)
+                or not upstream["report_id"].strip()):
+            uncertainties.append("invalid_upstream_report_identity")
+            continue
+        if upstream.get("repository") != repo or upstream.get("change") != change:
+            uncertainties.append("stale_or_unbound_upstream_report:" + upstream["report_id"])
+            continue
+        if upstream.get("status") != "completed":
+            uncertainties.append("incomplete_upstream_report:" + upstream["report_id"])
+            continue
+        upstream_findings = upstream.get("findings")
+        if not isinstance(upstream_findings, list):
+            uncertainties.append("invalid_upstream_findings:" + upstream["report_id"])
+            continue
+        for upstream_finding in upstream_findings:
+            if (not isinstance(upstream_finding, dict)
+                    or not isinstance(upstream_finding.get("rule_id"), str)
+                    or not isinstance(upstream_finding.get("severity"), str)
+                    or upstream_finding.get("severity") not in SEVERITY_ORDER
+                    or not isinstance(upstream_finding.get("confidence"), (int, float))
+                    or isinstance(upstream_finding.get("confidence"), bool)
+                    or not 0 <= upstream_finding["confidence"] <= 1
+                    or not isinstance(upstream_finding.get("summary"), str)
+                    or not upstream_finding["summary"].strip()):
+                uncertainties.append("invalid_upstream_finding:" + upstream["report_id"])
+                continue
+            findings.append({
+                "rule_id": upstream["source_engine"] + ":" + upstream_finding["rule_id"],
+                "severity": upstream_finding["severity"],
+                "confidence": upstream_finding["confidence"],
+                "path": upstream_finding.get("path", ""),
+                "summary": upstream_finding["summary"],
+                "evidence_refs": ["upstream:" + upstream["report_id"]],
+                "uncertainty": upstream_finding.get("uncertainty", ""),
+            })
 
     for item in request["files"]:
         if not isinstance(item, dict) or set(item) != {"path", "content", "sha256"}:
