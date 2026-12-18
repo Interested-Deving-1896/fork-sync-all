@@ -115,5 +115,13 @@ class PrEventSafetyBoundaryTests(unittest.TestCase):
         self.assertNotIn("actions/checkout", text)
 
 
+    def test_validate_config_pr_detection_uses_trusted_base_and_no_pat(self):
+        text = workflow_text("validate-config.yml")
+        self.assertIn("ref: ${{ github.event.pull_request.base.sha || github.sha }}", text)
+        self.assertIn("persist-credentials: false", text)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", text)
+        self.assertNotIn("secrets.SYNC_TOKEN", text)
+
+
 if __name__ == "__main__":
     unittest.main()
