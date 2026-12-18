@@ -54,3 +54,8 @@ The engine remains pending/unregistered until the canonical #1168 manifest path/
 ## Evidence-bound outputs
 
 Every normalized observation carries a verifier version, an explicit evidence-reference set, exact source revision, and SHA-256 evidence digest. Each capability reference must resolve to the observation's evidence-reference set; capability timestamps cannot postdate the containing snapshot. Compatibility and drift reports retain the verifier version and observation digests. Lifecycle results include the environment identity and evidence digest whenever an observation is supplied, so readiness decisions remain auditable and revision-bound.
+
+
+## Meaning of verified evidence
+
+The offline core does not independently probe a provider, runner, host, or device and does not cryptographically attest capability claims. The verified evidence class is a provenance-bearing assertion supplied by an upstream verifier/adapter; this implementation checks that the assertion is explicit, referenced, revision-bound, and fresh. Synthetic fixtures are test data only. A future read-only adapter must define the actual verification method and trust source before any live observation can be called verified.
