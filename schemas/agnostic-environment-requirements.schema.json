@@ -4,7 +4,10 @@
  "title":"Agnostic Environment Engine requirements","type":"object",
  "required":["schema_version","capabilities"],
  "properties":{"schema_version":{"const":1},"capabilities":{"type":"object","minProperties":1,
-  "additionalProperties":{"oneOf":[{},{"type":"object","minProperties":1,"maxProperties":1,
-   "properties":{"equals":{},"minimum":{"type":"number"}},"additionalProperties":false}]}}},
+  "additionalProperties":{"anyOf":[{"type":["string","number","integer","boolean","null","array"]},
+   {"type":"object","oneOf":[
+    {"required":["equals"],"properties":{"equals":{}},"additionalProperties":false},
+    {"required":["minimum"],"properties":{"minimum":{"type":"number"}},"additionalProperties":false}
+   ]}]}}},
  "additionalProperties":false
 }
