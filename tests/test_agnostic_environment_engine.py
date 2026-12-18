@@ -160,3 +160,11 @@ def test_ready_lifecycle_result_binds_environment_and_evidence_digest():
  assert result["environment_id"]==normalized["identity"]["environment_id"]
  assert result["observation_digest"]==normalized["evidence_digest"]
  assert result["verifier_version"]==obs["verifier_version"]
+
+
+def test_container_vm_and_bare_metal_observation_fixtures_validate():
+ expected={"container":"container.json","vm":"vm.json","bare_metal":"bare-metal.json"}
+ for execution_class,filename in expected.items():
+  normalized=ENGINE.validate_observation(load(filename))
+  assert normalized["identity"]["execution_class"]==execution_class
+  assert normalized["source"]["kind"]=="synthetic_fixture"
