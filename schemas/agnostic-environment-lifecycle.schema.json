@@ -8,6 +8,8 @@
   "requested":{"enum":["unknown","discovered","validating","ready","degraded","blocked","draining","offline","retired"]},
   "state":{"enum":["unknown","discovered","validating","ready","degraded","blocked","draining","offline","retired"]},
   "accepted":{"type":"boolean"},"reasons":{"type":"array","items":{"type":"string"}},
+  "verifier_version":{"type":"string","minLength":1},"environment_id":{"type":"string","minLength":1},
+  "observation_digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},
   "execution_authorized":{"const":false},"writer_invoked":{"const":false}},
  "additionalProperties":false
 }
