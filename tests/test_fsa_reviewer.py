@@ -90,7 +90,7 @@ run: gh pr merge 42
 
     def test_malformed_unhashable_change_kind_fails_closed(self):
         bad = request([file("README.md", "hello")])
-        bad["change"]["kind"] = []
+        bad["change"] = dict(CHANGE, kind=[])
         report = analyze(bad)
         self.assertEqual(report["result"], "incomplete_input")
         self.assertIn("invalid_change_binding", report["uncertainties"])
