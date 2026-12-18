@@ -151,3 +151,18 @@ The response schema forbids source snippets and requires `redacted: true` on eac
 - [ ] Resource, path, network, redaction, and timeout boundaries are enforced and tested.
 - [ ] No provider mutation is possible without an explicit separate capability grant.
 - [ ] FSA registration, cost profile, workflow admission, and mirror treatment are reviewed before activation.
+
+
+## Provenance and licensing verification
+
+The following repository metadata and files were checked against the linked fork's `main` branch during this review:
+
+- GitHub identifies `Interested-Deving-1896/magetool` as a fork of `Aero99op/magetool`; the fork's parent and source repository are `Aero99op/magetool`. The pinned source snapshot used for the code review remains `55fd2f15418324e80daf742ce2a813cc9ec3003d`.
+- The checked-in `LICENSE` is Apache License 2.0 and carries the copyright line `Copyright 2026 Spandan Prayas Patra (Aero99op)`. Its blob SHA at the time of inspection is `8e54992a5ed67a25c482ff716ed1704d6038223b`. The project README and GitHub repository metadata also declare Apache-2.0.
+- A root-level `NOTICE` file was not present (the direct GitHub contents lookup returned 404). This is a snapshot observation, not a claim that no third-party attribution obligations exist in dependencies or bundled assets. Preserve the upstream LICENSE and all applicable dependency/asset notices if any source or binary material is ever redistributed.
+- `cli/package.json` declares `license: Apache-2.0`, but its `repository.url` and `bugs.url` point to `Wolvestorm11/magetool`, and its author field is `Wolvestorm11`. Those package fields do not match the observed GitHub fork-parent chain or the copyright holder named in the checked-in LICENSE. Treat this as a provenance/metadata discrepancy to resolve with maintainers before packaging or publishing; do not silently rewrite upstream attribution.
+- The license check is limited to the repository-level license declaration and metadata. A complete dependency, bundled-asset, font/model, and transitive-license inventory has not been completed.
+
+### CI verification update
+
+At PR head `32a2e2d70e4cfc189c79572591151a697d52eba7`, the four pull-request workflows completed successfully: Validate Config (run `50195950746`), PR Gate (`50195950875`), PR Automation (`50195950820`), and xnulinux Evidence Gate (`50195950878`). In Validate Config, the `Validator unit tests` job completed successfully, including its dependency-install and test steps. Several unrelated conditional validation jobs were skipped by their workflow conditions; the overall required CI job passed. This confirms the current schema/fixture validator test job passed on this PR head, but it does not constitute a full MageTool application or security test suite.
