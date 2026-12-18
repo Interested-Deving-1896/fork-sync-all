@@ -333,3 +333,8 @@ See `DOCS/OPERATIONS.md` and `DOCS/quota-costs.md` for GitHub API quota manageme
   replace the code-audit estimates in the tables above with observed p50/p95 values.
 - **GitHub Models limits**: check `github.com/marketplace/models` — daily quotas
   change as the service matures.
+
+
+## Devin and Devin Bots (provider-managed ACUs)
+
+Devin usage is measured by Cognition in its own account/plan and ACU (Agent Compute Unit) model. FSA must not convert ACUs into Ona OCUs or USD using an assumed rate. The existing track-agent-costs.yml workflow currently records OCU estimates and direct Anthropic token costs; it is not a verified Devin ACU ledger. Until a separately reviewed Devin usage adapter and account-specific budget policy exist, record Devin/Bot session references and provider-reported usage as external observations only. Do not add guessed ACU thresholds, pricing, or automatic budget admission.
