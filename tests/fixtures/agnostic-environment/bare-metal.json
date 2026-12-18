@@ -1,0 +1,10 @@
+{
+ "schema_version":1,"verifier_version":"fsa-agnostic-environment/0.1.0",
+ "identity":{"provider":{"kind":"other","host":"lab-fixture.invalid","stable_id":"fixture-lab"},"object_kind":"machine-inventory-entry","stable_object_id":"fixture-metal-01","execution_class":"bare_metal","scope":"fixture-only"},
+ "observed_at":"2026-12-18T12:00:00Z","source":{"kind":"synthetic_fixture","stable_ref":"fixture:metal-01","revision":"fixture-rev-1"},
+ "evidence_refs":["fixture:metal-os","fixture:metal-arch","fixture:metal-cpu"],
+ "coverage":{"complete":true,"gaps":[]},"capabilities":{
+  "os.family":{"value":"linux","evidence_class":"observed","source_ref":"fixture:metal-os","observed_at":"2026-12-18T12:00:00Z"},
+  "architecture":{"value":"aarch64","evidence_class":"verified","source_ref":"fixture:metal-arch","observed_at":"2026-12-18T12:00:00Z"},
+  "cpu.cores":{"value":16,"evidence_class":"observed","source_ref":"fixture:metal-cpu","observed_at":"2026-12-18T12:00:00Z"}}
+}
