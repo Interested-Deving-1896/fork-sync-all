@@ -24,7 +24,7 @@ def valid_manifest():
             "license_spdx": "BSD-3-Clause",
             "license_evidence_url": "https://github.com/linode/example-sdk/blob/main/LICENSE",
             "provenance_url": "https://github.com/linode/example-sdk",
-            "source_size_bytes": 123456,
+            "source_size_kb": 123456,
             "lfs_present": False,
             "submodules_present": False,
             "include_branches": False,
@@ -80,6 +80,12 @@ class ManifestValidationTests(unittest.TestCase):
         errors = validate(data)
         self.assertTrue(any("duplicates a source" in error for error in errors))
         self.assertTrue(any("duplicates a destination" in error for error in errors))
+
+    def test_rejects_boolean_or_negative_repository_size(self):
+        for size in (True, -1, 1.5, "123"):
+            data = valid_manifest()
+            data["repositories"][0]["source_size_kb"] = size
+            self.assertTrue(any("source_size_kb" in error for error in validate(data)))
 
     def test_rejects_unknown_fields(self):
         data = valid_manifest()
