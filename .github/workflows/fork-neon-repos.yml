@@ -38,6 +38,7 @@ permissions:
 
 jobs:
   fork:
+    if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
