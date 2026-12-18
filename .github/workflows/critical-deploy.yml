@@ -115,6 +115,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
