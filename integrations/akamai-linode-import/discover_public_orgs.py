@@ -70,6 +70,15 @@ def inventory_organization(org: str, opener=urlopen) -> list[dict]:
                 raise InventoryError(f"invalid repository identity returned by {url}")
             if item.get("private") is not False:
                 raise InventoryError(f"repository {full_name} is not confirmed public")
+            size_kb = item.get("size")
+            if isinstance(size_kb, bool) or not isinstance(size_kb, int) or size_kb < 0:
+                raise InventoryError(f"repository {full_name} has an invalid GitHub API size value")
+            license_data = item.get("license")
+            if license_data is not None and not isinstance(license_data, dict):
+                raise InventoryError(f"repository {full_name} has malformed license metadata")
+            topics = item.get("topics") or []
+            if not isinstance(topics, list) or any(not isinstance(topic, str) for topic in topics):
+                raise InventoryError(f"repository {full_name} has malformed topics metadata")
             repos.append({
                 "full_name": full_name,
                 "name": item.get("name"),
@@ -79,10 +88,10 @@ def inventory_organization(org: str, opener=urlopen) -> list[dict]:
                 "visibility": item.get("visibility"),
                 "archived": item.get("archived"),
                 "fork": item.get("fork"),
-                "size_kb": item.get("size"),
+                "size_kb": size_kb,
                 "updated_at": item.get("updated_at"),
-                "license_spdx": (item.get("license") or {}).get("spdx_id"),
-                "topics": sorted(item.get("topics") or []),
+                "license_spdx": license_data.get("spdx_id") if license_data else None,
+                "topics": sorted(topics),
             })
         if next_url:
             next_parsed = urlparse(next_url)
