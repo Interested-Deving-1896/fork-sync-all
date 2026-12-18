@@ -1,0 +1,13 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-environment-lifecycle.schema.json",
+ "title":"Agnostic Environment Engine lifecycle result","type":"object",
+ "required":["schema_version","from","requested","state","accepted","execution_authorized","writer_invoked"],
+ "properties":{"schema_version":{"const":1},
+  "from":{"enum":["unknown","discovered","validating","ready","degraded","blocked","draining","offline","retired"]},
+  "requested":{"enum":["unknown","discovered","validating","ready","degraded","blocked","draining","offline","retired"]},
+  "state":{"enum":["unknown","discovered","validating","ready","degraded","blocked","draining","offline","retired"]},
+  "accepted":{"type":"boolean"},"reasons":{"type":"array","items":{"type":"string"}},
+  "execution_authorized":{"const":false},"writer_invoked":{"const":false}},
+ "additionalProperties":false
+}
