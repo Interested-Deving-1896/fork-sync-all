@@ -7,10 +7,11 @@
 - FSA integration owner: Fork-Sync-All (FSA).
 - Candidate project: [Interested-Deving-1896/magetool](https://github.com/Interested-Deving-1896/magetool).
 - Upstream project: [Aero99op/magetool](https://github.com/Aero99op/magetool).
+- Inspected fork `main` revision: `55fd2f15418324e80daf742ce2a813cc9ec3003d` (reported commit date 2026-09-13; pin this exact revision for any subsequent implementation review).
 - Candidate license: Apache-2.0 (verify the exact upstream revision and retain notices before redistribution).
 - Candidate technology: TypeScript/Node CLI and stdio MCP server; Next.js browser media frontend; Python/FastAPI media backend; browser-side FFmpeg/WebAssembly and edge-worker integrations.
 
-The Interested-Deving-1896 repository is a fork of Aero99op/magetool. Keep that fork as the FSA-facing integration point while retaining explicit upstream provenance and a reviewable upstream-update process. Do not treat the fork as an independently authored or fully audited implementation.
+The Interested-Deving-1896 repository is a fork of Aero99op/magetool. Its inspected `main` commit dates to 2026-09-13, although the fork repository metadata reports creation on 2026-12-17; repository creation time must not be mistaken for source freshness. Keep that fork as the FSA-facing integration point while retaining explicit upstream provenance and a reviewable upstream-update process. Do not treat the fork as an independently authored or fully audited implementation.
 
 ## Recommended FSA role
 
