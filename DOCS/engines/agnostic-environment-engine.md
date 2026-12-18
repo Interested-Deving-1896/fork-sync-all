@@ -49,3 +49,8 @@ Run scripts/agnostic_environment_engine.py with --observation pointing to a fixt
 No live provider probes, authentication, secret access, runner registration/configuration, package installation, container/VM creation/deletion, host configuration, compute provisioning, scheduling, queue manipulation, workflow dispatch, pipeline/job execution, merge, release, deployment, or mirror write is included.
 
 The engine remains pending/unregistered until the canonical #1168 manifest path/schema and registration criteria are established. No #1175 workflow binding is included. Any provider adapter, live probe, writer, scheduling, provisioning, activation, or other mutation requires a new scoped #1011 authorization at the actual operation boundary. PR creation remains withheld until default-branch PR-event handling is independently established as safe and independent review is available.
+
+
+## Evidence-bound outputs
+
+Every normalized observation carries a verifier version, an explicit evidence-reference set, exact source revision, and SHA-256 evidence digest. Each capability reference must resolve to the observation's evidence-reference set; capability timestamps cannot postdate the containing snapshot. Compatibility and drift reports retain the verifier version and observation digests. Lifecycle results include the environment identity and evidence digest whenever an observation is supplied, so readiness decisions remain auditable and revision-bound.
