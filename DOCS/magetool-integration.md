@@ -166,3 +166,18 @@ The following repository metadata and files were checked against the linked fork
 ### CI verification update
 
 At PR head `32a2e2d70e4cfc189c79572591151a697d52eba7`, the four pull-request workflows completed successfully: Validate Config (run `50195950746`), PR Gate (`50195950875`), PR Automation (`50195950820`), and xnulinux Evidence Gate (`50195950878`). In Validate Config, the `Validator unit tests` job completed successfully, including its dependency-install and test steps. Several unrelated conditional validation jobs were skipped by their workflow conditions; the overall required CI job passed. This confirms the current schema/fixture validator test job passed on this PR head, but it does not constitute a full MageTool application or security test suite.
+
+
+## FSA host-side prerequisite audit (2026-12-17)
+
+A targeted inspection of the current FSA API implementation confirms that the proposed host boundary is **not yet available** and must not be inferred from the existing filesystem adapter or API launcher:
+
+- `fsa-api/server/host-guard.sh` and `fsa-api/server/fsa-start.sh` restrict the HTTP server to loopback while route authentication is not consistently enforced. This is a useful exposure reduction, not a workspace sandbox or an identity/authorization layer.
+- `fsa-api/uaa/lib/http.sh` implements `auth_check` as a no-op when `UAA_AUTH` is unset. The UAA adapter authoring guide explicitly describes route authentication as conditional. Therefore, loopback binding alone is not evidence of authenticated per-user or per-tool authorization.
+- The existing filesystem `read.sh` and `ls.sh` adapters resolve caller-provided paths and compare them with allowed roots using a string-prefix test (`"$abs_path" == "$root"*`). That does not enforce a path-component boundary (for example, a sibling whose name merely starts with an allowed root can match), and the inspected implementation does not establish a race-resistant open-by-handle or symlink-safe workspace capability.
+- The in-memory UAA capability registry is descriptive adapter metadata; it is not a root-ID registry, scoped authorization grant, or sandbox.
+- The existing filesystem API also includes write-capable operations. The MageTool adapter must not reuse or expose those operations as its read-only execution boundary.
+
+**Gate decision:** do not implement or register an executable MageTool adapter against these existing primitives. Before Stage 1 can run, FSA needs a separately reviewed host capability that (1) maps an opaque, FSA-issued `root_id` to a server-held canonical directory handle, (2) enforces component-aware containment and symlink/race safety, (3) exposes only read-only operations, (4) applies explicit CPU, memory, file-count, depth, byte, and wall-clock budgets, (5) performs secret redaction before all output/logging, and (6) enforces caller/tool authorization independently of optional bearer-token configuration. Add adversarial tests for prefix-sibling paths, symlink escapes, root replacement/races, unset authentication, and attempted writes. Until those prerequisites exist and pass review, the contract remains a non-executable schema/test artifact.
+
+This finding is based on the named files on FSA `main` at the time of inspection. It is a blocker assessment, not a claim that no other deployment-level controls exist.
