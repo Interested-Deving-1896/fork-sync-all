@@ -4,7 +4,7 @@
   "title": "Agnostic FSA-as-Reviewer Request",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "repository", "change", "policy", "contributor_ids", "files", "review_evidence"],
+  "required": ["schema_version", "repository", "change", "policy", "contributor_ids", "files", "review_evidence", "upstream_reports"],
   "properties": {
     "schema_version": {"const": "1.0"},
     "repository": {
@@ -52,6 +52,35 @@
         }
       }
     },
-    "review_evidence": {"type": "array", "items": {"$ref": "reviewer-evidence.schema.json"}}
+    "review_evidence": {"type": "array", "items": {"$ref": "urn:fsa:schema:reviewer-evidence:1.0"}},
+    "upstream_reports": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["schema_version", "source_engine", "report_id", "repository", "change", "status", "findings"],
+        "properties": {
+          "schema_version": {"const": "1.0"},
+          "source_engine": {"enum": ["ai-agent-reviewer", "workflow-reviews", "pr-event-safety"]},
+          "report_id": {"type": "string", "minLength": 1},
+          "repository": {"type": "object"},
+          "change": {"type": "object"},
+          "status": {"enum": ["completed", "incomplete", "failed"]},
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["rule_id", "severity", "confidence", "summary"],
+              "properties": {
+                "rule_id": {"type": "string", "minLength": 1},
+                "severity": {"enum": ["info", "low", "medium", "high", "critical"]},
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                "path": {"type": "string"},
+                "summary": {"type": "string", "minLength": 1},
+                "uncertainty": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
