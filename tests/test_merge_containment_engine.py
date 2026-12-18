@@ -116,6 +116,16 @@ class MergeContainmentTests(unittest.TestCase):
         self.assertEqual(result["disposition"], "unknown")
         self.assertIn("entrypoints_empty", result["reasons"])
 
+    def test_malformed_assessment_fields_are_normalized(self):
+        route = dict(BASE, evidence_state=["verified"], source_revision=["bad"],
+                     observed_at=["bad"], authorization_ref={"secret": "not-a-token"})
+        result = assess(route, now="2026-12-16T01:00:00Z")
+        self.assertEqual(result["disposition"], "unknown")
+        self.assertEqual(result["evidence_state"], "unknown")
+        self.assertIsNone(result["source_revision"])
+        self.assertIsNone(result["observed_at"])
+        self.assertIsNone(result["authorization_ref"])
+
     def test_missing_fields_and_unknown_credential_fail_closed(self):
         route = dict(BASE, credential_class="unknown")
         del route["source_revision"]
