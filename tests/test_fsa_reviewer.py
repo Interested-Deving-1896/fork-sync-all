@@ -107,7 +107,6 @@ run: gh pr merge 42
         upstream = {"schema_version": "1.0", "source_engine": "workflow-reviews",
                     "report_id": "wr-1", "repository": REPO, "change": CHANGE,
                     "status": "completed", "findings": [finding]}
-        report = analyze(request([file("README.md", "hello")], evidence=[]))
         with_upstream = request([file("README.md", "hello")])
         with_upstream["upstream_reports"] = [upstream]
         report = analyze(with_upstream)
