@@ -1,0 +1,24 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-environment-observation.schema.json",
+ "title":"Agnostic Environment Engine observation","type":"object",
+ "required":["schema_version","identity","observed_at","source","coverage","capabilities"],
+ "properties":{
+  "schema_version":{"const":1},
+  "identity":{"type":"object","required":["provider","object_kind","stable_object_id","execution_class"],
+   "properties":{
+    "provider":{"type":"object","required":["kind","host","stable_id"],"properties":{
+     "kind":{"enum":["github","gitlab","other"]},"host":{"type":"string","minLength":1},"stable_id":{"type":"string","minLength":1}},"additionalProperties":false},
+    "object_kind":{"type":"string","minLength":1},"stable_object_id":{"type":"string","minLength":1},
+    "execution_class":{"enum":["hosted_runner","self_hosted_runner","container","vm","bare_metal","remote_execution","other"]},
+    "scope":{"type":"string","minLength":1}},"additionalProperties":false},
+  "observed_at":{"type":"string","format":"date-time"},
+  "source":{"type":"object","required":["kind","stable_ref","revision"],"properties":{
+   "kind":{"type":"string","minLength":1},"stable_ref":{"type":"string","minLength":1},"revision":{"type":"string","minLength":1}},"additionalProperties":false},
+  "coverage":{"type":"object","required":["complete","gaps"],"properties":{
+   "complete":{"type":"boolean"},"gaps":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true}},"additionalProperties":false},
+  "capabilities":{"type":"object","additionalProperties":{"type":"object","required":["value","evidence_class","source_ref","observed_at"],
+   "properties":{"value":{},"evidence_class":{"enum":["declared","observed","verified","inferred"]},
+    "source_ref":{"type":"string","minLength":1},"observed_at":{"type":"string","format":"date-time"}},"additionalProperties":false}}
+ },"additionalProperties":false
+}
