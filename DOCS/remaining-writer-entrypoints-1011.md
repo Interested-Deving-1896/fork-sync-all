@@ -7,6 +7,19 @@ This branch adds an explicit default-deny gate to the identified GitHub writer s
 - upstream-commits.sh
 - rebase-prs.sh
 - pre-flush-prep.sh
+- critical-deploy-github.sh
+- critical-deploy-gitlab.sh
+- critical-deploy.sh
+- import-repo.sh
+- mirror-orgs.sh
+- mirror-osp-to-gitlab.sh
+- org-storage-maintenance.sh
+- provision-maintenance.sh
+- rebase-lts.sh
+- resolve-failures.sh
+- setup-osp-mirrors.sh
+- reconcile-org-refs.sh
+- sync-all-forks.sh
 
 The canonical GitLab fork-sync-all project receives the same gate in:
 - sync-forks.sh
