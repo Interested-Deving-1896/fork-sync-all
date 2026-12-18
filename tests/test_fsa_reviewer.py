@@ -33,19 +33,31 @@ class FsaReviewerTests(unittest.TestCase):
         self.assertFalse(report["merge_permitted"])
 
     def test_detects_pull_request_target_with_write_permissions(self):
-        content = """on:\n  pull_request_target:\npermissions:\n  contents: write\n"""
+        content = """on:
+  pull_request_target:
+permissions:
+  contents: write
+"""
         report = analyze(request([file(".github/workflows/unsafe.yml", content)]))
         ids = {f["rule_id"] for f in report["findings"]}
         self.assertIn("PR_TARGET_WRITE_PERMISSION", ids)
         self.assertIn("PR_EVENT_WRITE_PERMISSION", ids)
 
     def test_detects_secret_reference_in_pull_request_target(self):
-        content = "on:\n  pull_request_target:\nenv:\n  TOKEN: ${{ secrets.TOKEN }}\n"
+        content = "on:
+  pull_request_target:
+env:
+  TOKEN: ${{ secrets.TOKEN }}
+"
         report = analyze(request([file(".github/workflows/target.yml", content)]))
         self.assertIn("PR_TARGET_SECRET_REFERENCE", {f["rule_id"] for f in report["findings"]})
 
     def test_checkout_and_merge_writer_patterns_are_reported(self):
-        content = "on:\n  pull_request:\nuses: actions/checkout@v4\nrun: gh pr merge 42\n"
+        content = "on:
+  pull_request:
+uses: actions/checkout@v4
+run: gh pr merge 42
+"
         report = analyze(request([file(".github/workflows/merge.yml", content)]))
         ids = {f["rule_id"] for f in report["findings"]}
         self.assertIn("PR_EVENT_CHECKOUT_REQUIRES_REVIEW", ids)
@@ -76,7 +88,20 @@ class FsaReviewerTests(unittest.TestCase):
         self.assertFalse(report["merge_permitted"])
         self.assertEqual(report["mode"], "report_only")
 
-    def test_malformed_unhashable_change_kind_fails_closed(self):\n        bad = request([file("README.md", "hello")])\n        bad["change"]["kind"] = []\n        report = analyze(bad)\n        self.assertEqual(report["result"], "incomplete_input")\n        self.assertIn("invalid_change_binding", report["uncertainties"])\n\n    def test_committed_adversarial_fixture_is_detected(self):\n        fixture = Path(__file__).parent / "fixtures" / "fsa_reviewer_pull_request_target_write.json"\n        item = json.loads(fixture.read_text(encoding="utf-8"))\n        report = analyze(request([item]))\n        self.assertIn("PR_TARGET_WRITE_PERMISSION", {f["rule_id"] for f in report["findings"]})\n\n    def test_revision_is_bound_to_supplied_change(self):
+    def test_malformed_unhashable_change_kind_fails_closed(self):
+        bad = request([file("README.md", "hello")])
+        bad["change"]["kind"] = []
+        report = analyze(bad)
+        self.assertEqual(report["result"], "incomplete_input")
+        self.assertIn("invalid_change_binding", report["uncertainties"])
+
+    def test_committed_adversarial_fixture_is_detected(self):
+        fixture = Path(__file__).parent / "fixtures" / "fsa_reviewer_pull_request_target_write.json"
+        item = json.loads(fixture.read_text(encoding="utf-8"))
+        report = analyze(request([item]))
+        self.assertIn("PR_TARGET_WRITE_PERMISSION", {f["rule_id"] for f in report["findings"]})
+
+    def test_revision_is_bound_to_supplied_change(self):
         report = analyze(request([file("README.md", "hello")]))
         self.assertEqual(report["revision"]["head_sha"], CHANGE["head_sha"])
         self.assertEqual(report["revision"]["base_sha"], CHANGE["base_sha"])
