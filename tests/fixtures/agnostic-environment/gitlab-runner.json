@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "identity":{"provider":{"kind":"gitlab","host":"gitlab.com","stable_id":"fixture-group-002"},"object_kind":"runner","stable_object_id":"fixture-runner-arm64","execution_class":"self_hosted_runner","scope":"fixture-only"},
+ "observed_at":"2026-12-18T12:00:00Z",
+ "source":{"kind":"synthetic_fixture","stable_ref":"fixture:gitlab-runner-002","revision":"fixture-rev-1"},
+ "coverage":{"complete":true,"gaps":[]},
+ "capabilities":{
+  "os.family":{"value":"linux","evidence_class":"observed","source_ref":"fixture:os","observed_at":"2026-12-18T12:00:00Z"},
+  "architecture":{"value":"aarch64","evidence_class":"verified","source_ref":"fixture:arch","observed_at":"2026-12-18T12:00:00Z"},
+  "cpu.cores":{"value":8,"evidence_class":"observed","source_ref":"fixture:cpu","observed_at":"2026-12-18T12:00:00Z"}
+ }
+}
