@@ -48,9 +48,7 @@ jobs:
     # dispatches this explicitly at stage 16c, so the workflow_run trigger
     # would cause a redundant double-run. schedule and workflow_dispatch are
     # always allowed through.
-    if: >-
-      !(github.event_name == 'workflow_run' &&
-        (vars.FLUSH_ACTIVE == 'true' || startsWith(vars.FLUSH_ACTIVE, '{"active":true')))
+    if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' && !(github.event_name == 'workflow_run' && (vars.FLUSH_ACTIVE == 'true' || startsWith(vars.FLUSH_ACTIVE, '{"active":true'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
