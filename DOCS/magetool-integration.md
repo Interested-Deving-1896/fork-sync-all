@@ -110,6 +110,21 @@ This proposal does not:
 
 Any such step requires a scoped implementation review and the applicable FSA authorization gate. The first implementation PR should add only a minimal, offline, read-only adapter contract and fixture-backed validation after the Stage 0 audit is complete.
 
+
+## Offline adapter contract (0.1.0 draft)
+
+The branch now includes a deliberately narrow, versioned contract scaffold:
+
+- `schemas/magetool-adapter-request.schema.json` defines the only initial operations: `inventory`, `audit`, and `review`.
+- `schemas/magetool-adapter-response.schema.json` constrains results to advisory, redacted findings and declares filesystem-write, network, and provider-mutation capabilities as false.
+- `DOCS/fixtures/magetool-inventory-request.json` is a deterministic request fixture.
+
+The request uses an FSA-issued `root_id`, not a caller-provided filesystem path. The FSA host must resolve that identifier to a canonical workspace root, verify containment after realpath resolution, reject unsafe symlink escapes, and pass only the resolved handle to a future adapter. The contract intentionally does not define shell commands, URLs, credentials, arbitrary tool names, or a writable output path.
+
+The response schema forbids source snippets and requires `redacted: true` on each finding. Relative paths and line numbers are optional metadata; absolute paths and raw matched values are not part of the contract. A future implementation must validate both request and response against these schemas and add negative fixtures for unknown fields, invalid operation names, attempted network/write enablement, malformed revisions, oversized limits, and path traversal attempts at the host boundary.
+
+**Implementation status:** schemas and one positive request fixture are documentation/contract artifacts only. No adapter executable, schema-validation dependency, runtime sandbox, or CI test has been added yet. The schema URLs use the reserved `fsa.example` namespace as stable placeholders and are not published endpoints.
+
 ## Acceptance criteria for implementation
 
 - [ ] Upstream/fork provenance and Apache-2.0 notice verified at a pinned commit.
