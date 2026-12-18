@@ -40,6 +40,30 @@ class ProviderVerificationTests(unittest.TestCase):
         with self.assertRaises(pv.ContractError):
             pv.compare_mirror_parity([], {}, {"edge_id": "edge-1", "required_refs": ["refs/heads/main"]})
 
+    def test_identity_ambiguity_flag_must_be_boolean(self):
+        for invalid in (1, "true", None, [], {}):
+            with self.subTest(identity_ambiguous=invalid):
+                data = self.request()
+                data["identity_ambiguous"] = invalid
+                with self.assertRaises(pv.ContractError):
+                    pv.evaluate_verification(data, now=self.now())
+
+    def test_now_must_be_a_timezone_aware_datetime(self):
+        for invalid in ("2026-12-16T12:05:00Z", None):
+            if invalid is None:
+                continue
+            with self.subTest(now=invalid):
+                with self.assertRaises(pv.ContractError):
+                    pv.evaluate_verification(self.request(), now=invalid)
+        with self.assertRaises(pv.ContractError):
+            pv.evaluate_verification(self.request(), now=datetime(2026, 12, 16, 12, 5))
+
+    def test_identity_ambiguity_records_must_be_an_array(self):
+        for invalid in (None, {}, "not-an-array"):
+            with self.subTest(records=invalid):
+                with self.assertRaises(pv.ContractError):
+                    pv.detect_identity_ambiguity(invalid)
+
     def test_malformed_url_authority_and_idna_are_contract_errors(self):
         data = self.fixture("github")
         for host in ("https://[broken", "https://\\ud800.example"):
