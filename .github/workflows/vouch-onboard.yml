@@ -138,11 +138,12 @@ jobs:
     runs-on: ubuntu-latest
     # For issue triggers: only run if the issue has the 'vouch' label or title starts with 'vouch:'
     if: |
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'issues' &&
-       (contains(github.event.issue.labels.*.name, 'vouch') ||
-        startsWith(github.event.issue.title, 'vouch:')))
+      vars.FSA_VOUCH_ONBOARDING_WRITES_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'schedule' ||
+       (github.event_name == 'issues' &&
+        (contains(github.event.issue.labels.*.name, 'vouch') ||
+         startsWith(github.event.issue.title, 'vouch:'))))
     timeout-minutes: 15
     permissions:
       contents: write
@@ -196,6 +197,7 @@ jobs:
 
       - name: Run onboarding
         env:
+          FSA_VOUCH_ONBOARDING_WRITES_ENABLED: ${{ vars.FSA_VOUCH_ONBOARDING_WRITES_ENABLED }}
           MODE: ${{ steps.mode.outputs.mode }}
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
           # Admin fields
@@ -216,7 +218,7 @@ jobs:
         run: bash scripts/vouch-onboard.sh
 
       - name: Commit registry + VOUCHED.td changes
-        if: inputs.dry_run != 'true'
+        if: vars.FSA_VOUCH_ONBOARDING_WRITES_ENABLED == 'true' && inputs.dry_run != 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
