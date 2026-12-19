@@ -45,15 +45,18 @@ def test_rejects_malformed_expressions():
             raise AssertionError(f"expected invalid expression: {expression!r}")
 
 
-def test_registry_defines_six_separate_engines_and_no_auto_relicensing():
+def test_registry_defines_seven_separate_engines_and_no_auto_relicensing():
     registry = json.loads((ROOT / "config/license-governance-engines.json").read_text())
-    assert len(registry["engines"]) == 6
+    assert len(registry["engines"]) == 7
     assert {item["id"] for item in registry["engines"]} == {
         "agnostic-common-licenses", "agnostic-dual-multi-licenses",
         "agnostic-compatible-licenses", "agnostic-lgpl",
-        "agnostic-gplv3", "agnostic-gpl-3-0-only",
+        "agnostic-gplv3", "agnostic-agplv3", "agnostic-gpl-3-0-only",
     }
     assert registry["policy"]["never_auto_relicense"] is True
+    agpl = next(item for item in registry["engines"] if item["id"] == "agnostic-agplv3")
+    assert agpl["license_families"] == ["AGPL-3.0-only", "AGPL-3.0-or-later"]
+    assert "remote-network-interaction" in " ".join(agpl["capabilities"])
     assert registry["engines"][-1]["spdx_identifier"] == "GPL-3.0-only"
 
 
@@ -69,3 +72,10 @@ def test_cli_labels_result_as_syntax_only():
 def test_supports_document_reference_and_trailing_whitespace():
     ast = MODULE.parse_expression("DocumentRef-thirdparty:LicenseRef-Proprietary ")
     assert ast["id"] == "DocumentRef-thirdparty:LicenseRef-Proprietary"
+
+
+def test_parser_preserves_agpl_version_scope_in_alternatives():
+    ast = MODULE.parse_expression("AGPL-3.0-only OR AGPL-3.0-or-later")
+    assert ast["op"] == "OR"
+    assert ast["left"]["id"] == "AGPL-3.0-only"
+    assert ast["right"]["id"] == "AGPL-3.0-or-later"
