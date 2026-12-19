@@ -77,3 +77,10 @@ For non-loopback deployments, require HTTPS and a dedicated ARTEX credential; ne
 ### BDFS evidence-contract verification
 
 The inspected BDFS repository tree currently contains filesystem/Linux profile schemas and an LFS storage adapter, but no identifiable canonical security-assessment evidence schema or ARTEX-specific contract. BDFS remains the intended owner of provider-neutral assessment evidence, provenance, qualification, and BUN mapping, but the implementation must locate or establish and review that contract before UAAPI can claim BDFS conformance or FSA-API can call an imported result BDFS-qualified. Until then, preserve the ARTEX source provenance and mark qualification as pending/unknown.
+
+
+## Current implementation status (2026-12-19)
+
+UAAPI's corresponding feature branch now carries a default-off ARTEX policy manifest and CI test for the exact eight-tool read-only allowlist, the two prohibited operator-action tools, and the absence of registered ARTEX routes. This is policy metadata and containment only; there is still no executable MCP client or live ARTEX connection. FSA-API must therefore treat ARTEX integration as unavailable/deferred, not as a functioning provider.
+
+The BDFS repository currently has no verified security-assessment evidence schema. FSA-API must not persist, publish, or label imported ARTEX data as BDFS-qualified until BDFS establishes and reviews that canonical contract and UAAPI implements a conforming mapper. The current work remains branch-only and requires independent review before any PR or runtime activation.
