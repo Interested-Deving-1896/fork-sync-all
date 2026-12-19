@@ -47,6 +47,7 @@ permissions:
 
 jobs:
   pin:
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
     name: Pin Manager — ${{ inputs.system || 'all' }}
     runs-on: ubuntu-latest
     steps:
