@@ -1,6 +1,15 @@
 name: MCP Engine Tests
 
 on:
+  push:
+    branches:
+      - "feat/agnostic-mcp-engines-*"
+    paths:
+      - "scripts/mcp_engine.py"
+      - "tests/test_mcp_engine.py"
+      - "config/mcp-engines.yml"
+      - "DOCS/agnostic-mcp-engines.md"
+      - ".github/workflows/mcp-engine-tests.yml"
   pull_request:
     paths:
       - "scripts/mcp_engine.py"
