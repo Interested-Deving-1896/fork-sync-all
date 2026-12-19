@@ -31,7 +31,7 @@ jobs:
           python-version: "3.12"
 
       - name: Run offline workflow and compute tests
-        run: python tests/test_agnostic_workflow_compute.py
+        run: PYTHONPATH=. python tests/test_agnostic_workflow_compute.py
 
       - name: Validate schema JSON syntax
         run: python -m json.tool schemas/agnostic-workflow-compute-v1.schema.json > /dev/null
