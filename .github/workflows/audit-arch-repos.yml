@@ -7,11 +7,6 @@ on:
   schedule:
     - cron: '0 4 * * 1' # Weekly Monday 04:00 UTC
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Report only — this workflow never writes to repositories'
-        type: boolean
-        default: true
 
 concurrency:
   group: audit-arch-repos
