@@ -69,3 +69,23 @@ Enabling this variable later is not authorized by this change and must be separa
 
 ## Verification
 The accompanying tests are static offline regression tests. They assert the gate exists and precedes credential validation. They do not execute writer scripts, make network requests, validate GitHub/GitLab protection settings, or prove hosted CI behavior. Run the repository test suite and shell/YAML linters in a controlled offline environment before proposing activation.
+
+
+## Additional scheduled and dispatch writer entrypoints
+
+The same default-deny gate now also covers these additional GitHub writer scripts:
+- pin-version.sh
+- pin-profile.sh
+- pin-issues.sh
+- resolve-ci.sh
+- create-readmes.sh
+
+Their workflow entrypoints are gated at job level so absent or non-exact authorization does not start writer jobs:
+- pin-manager.yml
+- resolve-ci.yml (matrix and resolve jobs)
+- create-readmes.yml
+- token-health.yml (issue reconciliation job)
+- notify-poller.yml (workflow-dispatch writer)
+- workflow-completion-router.yml (workflow dispatch and cursor-variable writer)
+
+The read-only token-health inspection logic remains in the workflow definition but its issue-creation/update/close job is held behind the same explicit gate. The vouch contributor-onboarding workflow is intentionally not included: it is a separate issue/schedule-driven onboarding writer and requires its own explicit #1011 addendum before containment changes are made.
