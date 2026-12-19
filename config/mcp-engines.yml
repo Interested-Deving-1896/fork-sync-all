@@ -1,0 +1,89 @@
+# MCP engine contracts for Fork-Sync-All.
+# These declarations are intentionally disabled until implementation, review,
+# and deployment-specific authorization are complete.
+schema_version: 1
+
+engines:
+  agnostic_mcp:
+    enabled: false
+    role: client
+    description: Provider-neutral MCP discovery and invocation boundary.
+    default_mode: inventory_only
+    transports:
+      supported: [stdio, streamable_http]
+      legacy_optional: [sse]
+      default: stdio
+    discovery:
+      sources: []
+      require_explicit_registration: true
+      require_server_identity: true
+      reject_unknown_servers: true
+      trust_level: untrusted
+    tools:
+      discover: true
+      invoke: false
+      default_policy: deny
+      require_tool_allowlist: true
+      require_input_schema_validation: true
+      require_output_size_limits: true
+      treat_descriptions_as_untrusted_data: true
+    credentials:
+      inherit_host_credentials: false
+      expose_provider_tokens_to_servers: false
+      secret_values_in_logs: false
+    network:
+      remote_servers_default: deny
+      private_network_access_default: deny
+      redirects_default: deny
+    authorization:
+      authority: fsa_global_authorization_gate
+      policy: explicit_per_tool_grant
+      writes_default: deny
+      protected_dispatch_default: deny
+
+  fsa_as_mcp:
+    enabled: false
+    role: server
+    description: Expose FSA capabilities to MCP-compatible clients through governed adapters.
+    default_mode: read_only
+    transports:
+      supported: [stdio, streamable_http]
+      legacy_optional: [sse]
+      default: stdio
+      http_bind: loopback_only
+      public_bind_requires_reviewed_authentication: true
+    identity:
+      server_name: fork-sync-all
+      version_source: repository_release
+    tools:
+      default_policy: deny
+      groups:
+        discovery_read:
+          enabled: true
+          operations: [list_engines, list_capabilities, get_policy_summary]
+        repository_read:
+          enabled: false
+          operations: [list_repositories, get_repository_metadata]
+        workflow_read:
+          enabled: false
+          operations: [list_workflows, get_workflow_status]
+        mutations:
+          enabled: false
+          operations: [create_branch, create_pull_request, update_pull_request]
+        privileged_operations:
+          enabled: false
+          operations: [merge_pull_request, dispatch_protected_workflow, mirror_write, release, deploy, credential_rotation]
+    authorization:
+      authority: fsa_global_authorization_gate
+      authenticate_every_client: true
+      authorize_every_tool_call: true
+      enforce_repository_and_resource_scope: true
+      enforce_operation_scope: true
+      require_explicit_user_grant_for_mutations: true
+      privileged_operations_require_separate_grant: true
+      deny_on_missing_or_unavailable_policy: true
+    audit:
+      record_client_identity: true
+      record_tool_name_and_scope: true
+      redact_secrets: true
+      record_authorization_decision: true
