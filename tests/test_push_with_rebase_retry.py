@@ -50,13 +50,17 @@ def commit_file(repo: Path, name: str, contents: str) -> None:
     git("commit", "-m", f"update {name}", cwd=repo)
 
 
-def run_script(repo: Path, *, attempts: str = "4") -> subprocess.CompletedProcess[str]:
+def run_script(repo: Path, *, attempts: str = "4", writer_enabled: bool = True) -> subprocess.CompletedProcess[str]:
     env = {
         **os.environ,
         "PUSH_REMOTE": "origin",
         "PUSH_BRANCH": "main",
         "PUSH_REBASE_ATTEMPTS": attempts,
     }
+    if writer_enabled:
+        env["FSA_WRITER_AUTOMATION_ENABLED"] = "true"
+    else:
+        env.pop("FSA_WRITER_AUTOMATION_ENABLED", None)
     return subprocess.run(
         ["bash", str(SCRIPT)],
         cwd=repo,
@@ -142,3 +146,16 @@ def test_book_index_and_eco_audit_use_race_safe_push_helper() -> None:
         assert "bash scripts/push-with-rebase-retry.sh" in workflow
         assert "git pull --rebase origin main" not in workflow
         assert "git push" not in workflow
+
+ 
+def test_writer_gate_blocks_without_explicit_authorization(tmp_path: Path) -> None:
+    remote, worker, _ = seed_repositories(tmp_path)
+    commit_file(worker, "vendor.txt", "vendor update\\n")
+    before = git("--git-dir", str(remote), "rev-parse", "main", cwd=tmp_path).stdout.strip()
+
+    result = run_script(worker, writer_enabled=False)
+
+    after = git("--git-dir", str(remote), "rev-parse", "main", cwd=tmp_path).stdout.strip()
+    assert result.returncode == 0
+    assert "[writer-gate] blocked" in result.stderr
+    assert after == before
