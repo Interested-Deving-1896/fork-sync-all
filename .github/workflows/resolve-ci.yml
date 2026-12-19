@@ -81,6 +81,7 @@ jobs:
           echo "targets=${targets}" >> "$GITHUB_OUTPUT"
 
   resolve:
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
     name: "Resolve: ${{ matrix.target.id }}"
     needs: matrix
     if: >
