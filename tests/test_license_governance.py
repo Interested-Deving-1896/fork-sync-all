@@ -64,3 +64,8 @@ def test_cli_labels_result_as_syntax_only():
     )
     assert result.returncode == 0
     assert json.loads(result.stdout)["assessment"] == "syntax_parsed_only"
+
+
+def test_supports_document_reference_and_trailing_whitespace():
+    ast = MODULE.parse_expression("DocumentRef-thirdparty:LicenseRef-Proprietary ")
+    assert ast["id"] == "DocumentRef-thirdparty:LicenseRef-Proprietary"
