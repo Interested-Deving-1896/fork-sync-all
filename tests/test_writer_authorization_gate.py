@@ -96,7 +96,7 @@ class WriterGateTests(unittest.TestCase):
             with self.subTest(workflow=relative):
                 content = (ROOT / relative).read_text()
                 self.assertIn("vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'", content)
-                self.assertIn("permissions:\\n  contents: read", content)
+                self.assertIn("permissions:\n  contents: read", content)
                 self.assertIn("contents: write", content)
                 self.assertIn("FSA_WRITER_AUTOMATION_ENABLED: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED }}", content)
 
