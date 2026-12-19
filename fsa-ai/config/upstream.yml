@@ -1,0 +1,65 @@
+schema_version: 1
+component:
+  id: fsa-ai
+  name: FSA-AI
+  role: downstream-integration
+  repository: Interested-Deving-1896/fork-sync-all
+  path: fsa-ai/
+
+upstream:
+  id: agnostic-unified-ai-agent-framework
+  repository: Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework
+  url: https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework
+  relationship: downstream-derivative
+  revision: pending-reviewed-pin
+  revision_policy: immutable-commit-sha-required
+  moving_branch_tracking: false
+
+foundation:
+  namespace:
+    provider: BDFS
+    capability: blended-namespace
+    required: true
+    replaceable: false
+    fallback: authenticated-namespace-gateway-only
+    native_mount_claim_requires_host_capability_evidence: true
+
+integration:
+  fsa_repository: Interested-Deving-1896/fork-sync-all
+  fsa_api_path: fsa-api/
+  fsa_ai_path: fsa-ai/
+  authorization_authority: FSA-1011
+  execution_mode: offline-and-report-only
+  provider_adapters: pending
+  bdfs_runtime_adapter: pending
+  engine_registry_binding: pending
+  runner_binding: pending
+  workflow_binding: pending
+  conformance_suite: pending
+
+sync:
+  automatic_pull: false
+  automatic_push: false
+  mirror_propagation: false
+  reviewed_upstream_pin_updates: true
+  downstream_conflict_policy: report-and-stop
+  upstream_contribution_policy: separate-reviewed-pull-request
+
+standalone_derivative:
+  planned: true
+  repository: Interested-Deving-1896/FSA-AI
+  create_after_in_repo_foundation: true
+  source_of_truth: fsa-ai/
+  upstream: Agnostic-Unified-AI-Agent-Framework
+  status: not-created
+
+safety:
+  default_deny: true
+  live_provider_calls: false
+  credential_reads_or_changes: false
+  shell_or_tool_execution: false
+  workflow_dispatch: false
+  repository_mutations: false
+  mirror_writes: false
+  release_or_deployment: false
+  production_activation: false
