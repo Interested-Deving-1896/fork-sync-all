@@ -1,0 +1,35 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fork-sync-all.invalid/schemas/full-pipeline-assembly.schema.json",
+  "title":"FSA Agnostic Full Pipeline Assembly Manifest",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","engine_id","workflow_root","require_complete_inventory","require_immutable_external_uses","groups","safety"],
+  "properties":{
+    "schema_version":{"const":1},
+    "engine_id":{"const":"agnostic-full-pipeline-assembly"},
+    "workflow_root":{"type":"string","pattern":"^[A-Za-z0-9_./-]+$"},
+    "require_complete_inventory":{"type":"boolean"},
+    "require_immutable_external_uses":{"type":"boolean"},
+    "groups":{"type":"array","items":{
+      "type":"object","additionalProperties":false,
+      "required":["id","description","include_all","members"],
+      "properties":{
+        "id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$"},
+        "description":{"type":"string","minLength":1},
+        "include_all":{"type":"boolean"},
+        "members":{"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^[A-Za-z0-9_./-]+\\.ya?ml$"}}
+      }
+    }},
+    "safety":{"type":"object","additionalProperties":false,
+      "required":["default_mode","network","workflow_dispatch","provider_writes","branch_push","pull_request_creation","merge","mirror_propagation","authorization_authority"],
+      "properties":{
+        "default_mode":{"const":"offline-dry-run"},
+        "network":{"const":false},"workflow_dispatch":{"const":false},
+        "provider_writes":{"const":false},"branch_push":{"const":false},
+        "pull_request_creation":{"const":false},"merge":{"const":false},
+        "mirror_propagation":{"const":false},
+        "authorization_authority":{"const":"FSA Global Authorization Gate #1011"}
+      }
+    }
+  }
+}
