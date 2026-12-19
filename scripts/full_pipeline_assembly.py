@@ -111,8 +111,8 @@ def resolve_closure(selected: list[str], inventory: dict[str, dict[str, Any]]) -
     return sorted(closure), sorted(set(blockers))
 
 def assemble(root: Path, manifest_path: Path, group_id: str | None, source_revision: str, output_dir: Path, workflow_path: str | None = None) -> dict[str, Any]:
-    if not source_revision.strip():
-        raise AssemblyError("source_revision is required")
+    if not SHA_RE.fullmatch(source_revision):
+        raise AssemblyError("source_revision must be a full 40-character commit SHA")
     manifest = load_manifest(manifest_path)
     paths, scan_errors = discover_workflows(root, manifest["workflow_root"])
     inventory = {p:inspect_source(root,p) for p in paths}
