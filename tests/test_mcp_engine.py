@@ -54,6 +54,18 @@ class SchemaAndPolicyTests(unittest.TestCase):
         self.assertEqual({e["id"] for e in data["engines"]}, {"agnostic_mcp", "fsa_as_mcp"})
         self.assertTrue(all(e["enabled"] is False for e in data["engines"]))
 
+    def test_schema_enum_and_numeric_bounds_are_enforced(self):
+        enum_tool = {"name": "mode", "inputSchema": {"type": "object",
+                      "properties": {"mode": {"type": "string", "enum": ["read", "list"]}},
+                      "required": ["mode"], "additionalProperties": False}}
+        with self.assertRaises(MCPError):
+            validate_tool_arguments(enum_tool, {"mode": "write"})
+        bounded_tool = {"name": "count", "inputSchema": {"type": "object",
+                         "properties": {"count": {"type": "integer", "minimum": 1, "maximum": 3}},
+                         "required": ["count"], "additionalProperties": False}}
+        with self.assertRaises(MCPError):
+            validate_tool_arguments(bounded_tool, {"count": 4})
+
     def test_policy_adapter_missing_or_failing_denies(self):
         self.assertFalse(authorize_invocation(None, "local", "fixture", "read_status"))
         self.assertFalse(authorize_invocation(lambda _: (_ for _ in ()).throw(RuntimeError()),
