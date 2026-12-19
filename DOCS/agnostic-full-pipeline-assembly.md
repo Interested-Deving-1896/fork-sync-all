@@ -26,13 +26,13 @@ An Assembly Branch is a proposal artifact, not an execution surface. Assembly do
 
 ## Evidence
 
-assembly.json records source revision, group identity, inventory and closure counts, per-file SHA-256/size, local dependencies, external references and pin status, blockers, and verified/blocked status. It also records that no workflow content was executed, no network was accessed, no provider mutation or Git ref update occurred, no branch was pushed, no PR was created, no merge occurred, and no mirror propagation occurred.
+assembly.json records a full 40-character source commit SHA, group identity, inventory and closure counts, per-file SHA-256/size, local dependencies, external references and pin status, blockers, and verified/blocked status. Its result contract is defined in schemas/full-pipeline-assembly-result.schema.json. It also records that no workflow content was executed, no network was accessed, no provider mutation or Git ref update occurred, no branch was pushed, no PR was created, no merge occurred, and no mirror propagation occurred.
 
 The output includes a deterministic Assembly Branch name and main destination ref. This is a plan only: no Git ref is created or pushed, and merge authorization is always false. The assembly digest is an identity for the source bundle, not a signature or authorization receipt.
 
 ## Fail-closed rules
 
-Incomplete inventory, missing group members, missing local reusable workflows, unsafe paths, non-UTF-8 sources, malformed manifests, missing source revision, or mutable/unresolved external references block verification. Workflow YAML is treated as untrusted text and is never evaluated or executed. A successful source hash does not prove that a workflow is safe to run.
+Incomplete inventory, missing group members, missing local reusable workflows, unsafe paths, non-UTF-8 sources, malformed manifests, missing or non-SHA source revision, or mutable/unresolved external references block verification. Workflow YAML is treated as untrusted text and is never evaluated or executed. A successful source hash does not prove that a workflow is safe to run.
 
 ## CLI
 
