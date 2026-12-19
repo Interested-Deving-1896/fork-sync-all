@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
-USES_RE = re.compile(r"^\s*uses:\s*['\"]?([^\s'\"#]+)", re.MULTILINE)
+USES_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^\s'\"#]+)", re.MULTILINE)
 SUFFIXES = {".yml", ".yaml"}
 
 class AssemblyError(ValueError):
