@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: update-workflow-triggers-doc
@@ -22,6 +22,11 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
+    permissions:
+      contents: write
+    env:
+      FSA_WRITER_AUTOMATION_ENABLED: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -36,6 +41,7 @@ jobs:
         run: python3 scripts/generate-workflow-triggers-doc.py .
 
       - name: Commit if changed
+        if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
