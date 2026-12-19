@@ -37,6 +37,11 @@ SCRIPTS = (
     "scripts/mirror-artifacts.sh",
     "scripts/sync-upstream-mirrors.sh",
     "scripts/rerun-after-rate-limit.sh",
+    "scripts/pin-version.sh",
+    "scripts/pin-profile.sh",
+    "scripts/pin-issues.sh",
+    "scripts/resolve-ci.sh",
+    "scripts/create-readmes.sh",
 )
 
 WORKFLOWS = (
@@ -60,6 +65,12 @@ WORKFLOWS = (
     ".github/workflows/rate-limit-rerun.yml",
     ".github/workflows/setup-osp-mirrors.yml",
     ".github/workflows/sync-pieroproietti-forks.yml",
+    ".github/workflows/pin-manager.yml",
+    ".github/workflows/resolve-ci.yml",
+    ".github/workflows/create-readmes.yml",
+    ".github/workflows/token-health.yml",
+    ".github/workflows/notify-poller.yml",
+    ".github/workflows/workflow-completion-router.yml",
 )
 
 class WriterGateTests(unittest.TestCase):
