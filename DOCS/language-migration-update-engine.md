@@ -35,7 +35,7 @@ The engine detects drift from supported stable releases, identifies end-of-life/
 
 The included Python utility is a dependency-free, read-only local inventory prototype. It recognizes selected version/manifests for Python, JavaScript/TypeScript, Java, Go, Rust, .NET, Ruby, PHP, and shell-related configuration. It emits advisory classifications only when a caller supplies a separately verified release-data snapshot. It does not fetch release data, execute project code, edit repositories, or open PRs.
 
-The prototype's manifest extraction is intentionally conservative and incomplete. Constraints such as `>=3.10`, toolchain ranges, version aliases, generated files, monorepos, and nested workspace policies require richer ecosystem-specific parsers before automated migration.
+The prototype's manifest extraction is intentionally conservative and incomplete. It treats Go's `go` directive as a minimum language-version declaration rather than an exact compiler pin; such constraints are routed to manual review. Constraints such as `>=3.10`, toolchain ranges, version aliases, generated files, monorepos, and nested workspace policies require richer ecosystem-specific parsers before automated migration.
 
 ## Required gates
 
