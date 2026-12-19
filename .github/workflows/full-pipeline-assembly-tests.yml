@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: full-pipeline-assembly-\${{ github.ref }}
+  group: full-pipeline-assembly-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
