@@ -2,7 +2,7 @@
 import json
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -118,6 +118,10 @@ class ProviderVerificationTests(unittest.TestCase):
 
     def test_fresh_complete_evidence_verified(self):
         self.assertEqual(pv.evaluate_verification(self.request(), now=self.now())["status"], "verified")
+
+    def test_non_utc_clock_is_normalized_before_freshness_comparison(self):
+        local_clock = self.now().astimezone(timezone(timedelta(hours=-7)))
+        self.assertEqual(pv.evaluate_verification(self.request(), now=local_clock)["status"], "verified")
 
     def test_future_evidence_is_unknown(self):
         data = self.request()
