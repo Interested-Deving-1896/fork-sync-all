@@ -60,6 +60,14 @@ class FullPipelineAssemblyTests(unittest.TestCase):
     def test_manifest_cannot_enable_writer(self):
         self.manifest["safety"]["provider_writes"]=True;self.write_manifest()
         with self.assertRaises(AssemblyError): load_manifest(self.manifest_path)
+    def test_symlink_workflow_directory_marks_inventory_incomplete(self):
+        target=self.root/"outside"
+        target.mkdir()
+        (target/"hidden.yml").write_text("name: hidden\\n",encoding="utf-8")
+        (self.root/".github/workflows/linked").symlink_to(target,target_is_directory=True)
+        result=self.run_assembly()
+        self.assertEqual(result["result"]["status"],"blocked")
+        self.assertFalse(result["result"]["inventory_complete"])
     def test_source_revision_required(self):
         with self.assertRaises(AssemblyError):
             assemble(self.root,self.manifest_path,"sample","",self.root/"out")
