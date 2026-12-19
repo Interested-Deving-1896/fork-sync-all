@@ -86,6 +86,15 @@ BDFS evidence mapping, and explicit prohibition on active scans or tool
 execution. Any future FSA-mediated assessment must independently satisfy
 ARTEX's own controls and FSA #1011 target/operation authorization.
 
+## ARTEX offline contracts
+
+Versioned JSON Schemas define the static ARTEX capability descriptor and offline evidence-import envelope:
+
+- `schema/artex-capability-descriptor-v1.schema.json`
+- `schema/artex-evidence-import-v1.schema.json`
+
+Fixture records live under `tests/fixtures/`. The tests assert the offline-only posture, BDFS namespace authority, immutable source-revision shape, quarantined trust state, and SHA-256 integrity of the fixture evidence bytes. The sample revisions are synthetic test values, not approved upstream pins. The tests do not connect to ARTEX, parse unbounded exports, access targets, or execute tools.
+
 ## Contract validation
 
 The upstream relationship and safety posture are defined by
