@@ -1,0 +1,62 @@
+name: Writer Containment Offline Tests
+
+on:
+  push:
+    branches:
+      - "fix/remaining-writer-entrypoints-fail-closed-1011"
+    paths:
+      - ".github/workflows/**"
+      - "scripts/**"
+      - "tests/test_writer_authorization_gate.py"
+      - "tests/test_push_with_rebase_retry.py"
+      - "DOCS/remaining-writer-entrypoints-1011.md"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regression:
+    name: Offline writer-boundary regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted feature branch
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # ratchet:actions/setup-python@v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install test-only dependencies
+        run: python -m pip install --disable-pip-version-check pytest PyYAML
+
+      - name: Run writer inventory and default-deny tests
+        run: python tests/test_writer_authorization_gate.py
+
+      - name: Run race-safe push helper tests
+        run: python -m pytest tests/test_push_with_rebase_retry.py -q
+
+      - name: Check shell syntax
+        run: bash -n scripts/push-with-rebase-retry.sh
+
+      - name: Parse changed writer workflow YAML
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          paths = [
+              ".github/workflows/update-book-index.yml",
+              ".github/workflows/update-workflow-triggers-doc.yml",
+              ".github/workflows/eco-audit.yml",
+              ".github/workflows/sync-uaa-vendor.yml",
+              ".github/workflows/writer-containment-offline-tests.yml",
+          ]
+          for path in paths:
+              with Path(path).open(encoding="utf-8") as stream:
+                  yaml.safe_load(stream)
+              print(f"YAML parsed: {path}")
+          PY
