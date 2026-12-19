@@ -60,7 +60,9 @@ def discover_workflows(root: Path, workflow_root: str) -> tuple[list[str], list[
     found, errors = [], []
     for current, dirs, names in os.walk(base, followlinks=False):
         here = Path(current)
-        dirs[:] = sorted(d for d in dirs if not (here / d).is_symlink())
+        symlink_dirs = [d for d in dirs if (here / d).is_symlink()]
+        errors.extend(f"workflow directory is a symlink and was not scanned: {(here / d).relative_to(root).as_posix()}" for d in symlink_dirs)
+        dirs[:] = sorted(d for d in dirs if d not in symlink_dirs)
         for name in sorted(names):
             path = here / name
             if path.suffix.lower() not in SUFFIXES:
