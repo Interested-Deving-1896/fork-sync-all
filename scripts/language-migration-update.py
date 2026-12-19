@@ -74,7 +74,8 @@ def scan(root: Path, release_data: dict[str, Any] | None = None) -> dict[str, An
                     version = sample.strip().splitlines()[0] if sample.strip() else None
                 elif path.name == "go.mod":
                     match = re.search(r"(?m)^\s*go\s+(\d+(?:\.\d+){1,2})", sample)
-                    version = match.group(1) if match else None
+                    # The Go directive is a minimum language version, not an exact toolchain pin.
+                    version = f">={match.group(1)}" if match else None
                 elif path.name == "rust-toolchain.toml":
                     match = re.search(r'(?m)^\s*channel\s*=\s*["\']([^"\']+)', sample)
                     version = match.group(1) if match else None
