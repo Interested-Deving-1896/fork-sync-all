@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-ai/schema/upstream.schema.json",
+  "title": "FSA-AI upstream integration manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "component", "upstream", "foundation", "integration", "sync", "standalone_derivative", "safety"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "component": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "role", "repository", "path"],
+      "properties": {
+        "id": {"const": "fsa-ai"}, "name": {"const": "FSA-AI"},
+        "role": {"const": "downstream-integration"},
+        "repository": {"const": "Interested-Deving-1896/fork-sync-all"},
+        "path": {"const": "fsa-ai/"}
+      }
+    },
+    "upstream": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "repository", "url", "relationship", "revision", "revision_policy", "moving_branch_tracking"],
+      "properties": {
+        "id": {"const": "agnostic-unified-ai-agent-framework"},
+        "repository": {"const": "Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework"},
+        "url": {"const": "https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework"},
+        "relationship": {"const": "downstream-derivative"},
+        "revision": {"type": "string", "minLength": 1},
+        "revision_policy": {"const": "immutable-commit-sha-required"},
+        "moving_branch_tracking": {"const": false}
+      }
+    },
+    "foundation": {
+      "type": "object", "required": ["namespace"],
+      "properties": {"namespace": {
+        "type": "object", "additionalProperties": false,
+        "required": ["provider", "capability", "required", "replaceable", "fallback", "native_mount_claim_requires_host_capability_evidence"],
+        "properties": {
+          "provider": {"const": "BDFS"}, "capability": {"const": "blended-namespace"},
+          "required": {"const": true}, "replaceable": {"const": false},
+          "fallback": {"const": "authenticated-namespace-gateway-only"},
+          "native_mount_claim_requires_host_capability_evidence": {"const": true}
+        }
+      }}
+    },
+    "integration": {
+      "type": "object", "additionalProperties": false,
+      "required": ["fsa_repository", "fsa_api_path", "fsa_ai_path", "authorization_authority", "execution_mode", "provider_adapters", "bdfs_runtime_adapter", "engine_registry_binding", "runner_binding", "workflow_binding", "conformance_suite"],
+      "properties": {
+        "fsa_repository": {"const": "Interested-Deving-1896/fork-sync-all"},
+        "fsa_api_path": {"const": "fsa-api/"}, "fsa_ai_path": {"const": "fsa-ai/"},
+        "authorization_authority": {"const": "FSA-1011"},
+        "execution_mode": {"const": "offline-and-report-only"},
+        "provider_adapters": {"type": "string"}, "bdfs_runtime_adapter": {"type": "string"},
+        "engine_registry_binding": {"type": "string"}, "runner_binding": {"type": "string"},
+        "workflow_binding": {"type": "string"}, "conformance_suite": {"type": "string"}
+      }
+    },
+    "sync": {
+      "type": "object", "additionalProperties": false,
+      "required": ["automatic_pull", "automatic_push", "mirror_propagation", "reviewed_upstream_pin_updates", "downstream_conflict_policy", "upstream_contribution_policy"],
+      "properties": {
+        "automatic_pull": {"const": false}, "automatic_push": {"const": false},
+        "mirror_propagation": {"const": false}, "reviewed_upstream_pin_updates": {"const": true},
+        "downstream_conflict_policy": {"const": "report-and-stop"},
+        "upstream_contribution_policy": {"const": "separate-reviewed-pull-request"}
+      }
+    },
+    "standalone_derivative": {
+      "type": "object", "additionalProperties": false,
+      "required": ["planned", "repository", "create_after_in_repo_foundation", "source_of_truth", "upstream", "status"],
+      "properties": {
+        "planned": {"const": true}, "repository": {"const": "Interested-Deving-1896/FSA-AI"},
+        "create_after_in_repo_foundation": {"const": true}, "source_of_truth": {"const": "fsa-ai/"},
+        "upstream": {"const": "Agnostic-Unified-AI-Agent-Framework"},
+        "status": {"enum": ["not-created", "pending-authorization", "created"]}
+      }
+    },
+    "safety": {
+      "type": "object", "additionalProperties": false,
+      "required": ["default_deny", "live_provider_calls", "credential_reads_or_changes", "shell_or_tool_execution", "workflow_dispatch", "repository_mutations", "mirror_writes", "release_or_deployment", "production_activation"],
+      "properties": {
+        "default_deny": {"const": true}, "live_provider_calls": {"const": false},
+        "credential_reads_or_changes": {"const": false}, "shell_or_tool_execution": {"const": false},
+        "workflow_dispatch": {"const": false}, "repository_mutations": {"const": false},
+        "mirror_writes": {"const": false}, "release_or_deployment": {"const": false},
+        "production_activation": {"const": false}
+      }
+    }
+  }
+}
