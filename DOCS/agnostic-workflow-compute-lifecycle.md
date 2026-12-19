@@ -52,3 +52,7 @@ No workflow, dispatch, provider, or credential integration is included in this p
 All capabilities remain pending and unregistered. Do not add #1168 records, #1175 bindings,
 Full Pipeline membership, dispatch paths, provider adapters, reviewer automation, or live
 execution until a separately reviewed authorization and ownership decision permits it.
+
+## Offline branch validation
+
+The feature branch includes `.github/workflows/agnostic-workflow-compute-offline-tests.yml`, a push-only test workflow scoped to this branch. It checks out the trusted feature branch with persisted credentials disabled, runs the standard-library unit tests for workflow review, PR-event path analysis, compute planning, and recompute assessment, and validates the JSON schema syntax. It has read-only repository permissions and no provider, credential, dispatch, or compute-submission adapter.
