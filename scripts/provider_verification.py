@@ -11,7 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 PROVIDERS = {"github", "gitlab", "gitea", "forgejo", "codeberg"}
 KINDS = {"user", "organization", "group", "subgroup", "workspace"}
-SECRET = re.compile(r"(token|secret|password|authorization|private.?key|cookie)", re.I)
+SECRET = re.compile(r"(token|secret|password|authorization|private.?key|api.?key|cookie)", re.I)
 OBJECT_ID = re.compile(r"^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$")
 
 
