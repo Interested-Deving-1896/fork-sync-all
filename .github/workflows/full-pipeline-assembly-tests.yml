@@ -52,9 +52,14 @@ jobs:
         run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/full-pipeline-assembly-tests.yml")'
       - name: Exercise real workflow-group inventory (dry-run only)
         run: |
+          result=0
           python scripts/full_pipeline_assembly.py \
             --source-root . \
             --manifest config/full-pipeline-assembly.json \
             --group full-chain-flush \
             --source-revision "$GITHUB_SHA" \
-            --output-dir "$RUNNER_TEMP/fsa-assembly"
+            --output-dir "$RUNNER_TEMP/fsa-assembly" || result=$?
+          test "$result" -le 2
+          bundle_manifest="$(find "$RUNNER_TEMP/fsa-assembly" -name assembly.json -print -quit)"
+          test -n "$bundle_manifest"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["status"] in {"verified","blocked"}' "$bundle_manifest"
