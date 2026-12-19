@@ -214,7 +214,7 @@ def handle_message(message: Any) -> dict[str, Any] | None:
         if name not in SAFE_TOOLS:
             return _response(request_id, error={"code": -32602, "message": "Unknown tool"})
         try:
-            arguments = validate_tool_arguments(SAFE_TOOLS[name], params.get("arguments", {}))
+            arguments = validate_tool_arguments({"name": name, **SAFE_TOOLS[name]}, params.get("arguments", {}))
             result = _tool_result(name)
             encoded = json.dumps(result, separators=(",", ":")).encode("utf-8")
             if len(encoded) > MAX_OUTPUT_BYTES:
