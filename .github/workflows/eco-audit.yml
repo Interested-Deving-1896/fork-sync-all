@@ -32,12 +32,18 @@ concurrency:
   group: eco-audit
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   eco-audit:
     name: Eco Audit
     runs-on: ubuntu-latest
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
     permissions:
       contents: write
+    env:
+      FSA_WRITER_AUTOMATION_ENABLED: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED }}
 
     steps:
       - name: Checkout
