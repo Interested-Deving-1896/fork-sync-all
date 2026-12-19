@@ -75,8 +75,16 @@ The initial integration must inventory and reuse, rather than silently replace:
   authority.
 - BDFS integration and the existing FSA BDFS subsystem.
 
-These references identify existing work; they do not imply that draft PRs are
-merged or that production adapters are available.
+## ARTEX security-assessment integration
+
+ARTEX is an optional external security-assessment capability, not a default
+FSA-AI runtime or automatically enabled scanner. Its first integration is
+offline descriptor/evidence-contract work only. See
+[`integrations/artex/README.md`](integrations/artex/README.md) for the
+upstream/fork provenance, adapter boundary, AGPL-3.0 review requirements,
+BDFS evidence mapping, and explicit prohibition on active scans or tool
+execution. Any future FSA-mediated assessment must independently satisfy
+ARTEX's own controls and FSA #1011 target/operation authorization.
 
 ## Contract validation
 
