@@ -85,3 +85,33 @@ The reusable workflow grants `actions: write` to every caller, although queue ca
 2. Implement narrow fixes on dedicated branches with structural tests and offline validation.
 3. Keep all live provider writers, merges, dispatches, credential changes, releases, deployments, and mirror propagation separately gated.
 4. Do not open a PR until the privileged PR-event bootstrap path has been safely contained and verified.
+
+
+## Follow-up semantic review: OIDC, upstream writers, and PyPI mirror
+
+Review date: 2026-12-19. Scope: read-only inspection of the current `main` workflow/script pairs and the pinned OpenCode action metadata/source entrypoint. This remains a targeted semantic review, not an exhaustive workflow audit or proof of exploitability.
+
+### `.github/workflows/opencode.yml` and pinned `anomalyco/opencode/github` action
+
+- The workflow accepts both `issue_comment` and `pull_request_review_comment` events and invokes the job when the comment body contains or starts with `/oc` or `/opencode`. The inspected workflow contains no actor allowlist, collaborator-permission gate, or explicit trusted-PR-context check.
+- The job grants `id-token: write` and passes `ZHIPU_API_KEY` to the third-party action. The action at the pinned commit uses a composite action which downloads the latest OpenCode release version at runtime, installs through `https://opencode.ai/install`, then runs `opencode github run`. Thus the action repository commit is pinned, but the downloaded runtime and installer are not pinned by the workflow.
+- The workflow's declared GitHub permissions are read-only for contents, pull requests, and issues, but OIDC token issuance and the model API key remain sensitive capabilities. The external OIDC exchange service's trust policy, audience/issuer constraints, token scope, and resulting GitHub App installation permissions were not observable in this repository review.
+- Recommended: restrict eligible actors and event contexts before granting OIDC or exposing the model key; validate command syntax as a whole-line command; pin the runtime and verify installer/artifact integrity; document and verify the OIDC trust policy and resulting installation permissions. Do not infer an exploit or assume the OIDC trust policy is misconfigured from workflow YAML alone.
+
+### `.github/workflows/upstream-commits.yml` and `scripts/upstream-commits.sh`
+
+- The workflow runs on a daily schedule and after the mirror workflow completes, in addition to manual dispatch. Its scheduled/workflow-run invocations have no dry-run input; the expression passed to `DRY_RUN` therefore evaluates to false, while the script defaults to live mode when the variable is unset.
+- The workflow grants `contents: write`, `pull-requests: write`, and `id-token: write`, and supplies `SYNC_TOKEN`. The inspected script uses the PAT for GitHub API calls and authenticated Git operations; no OIDC use was found in the inspected script. The OIDC permission appears unnecessary unless another dependency requires it (not established here).
+- The script clones a mirror default branch and force-pushes it to a newly named upstream branch, then opens a PR. It checks for branch/PR existence first, but the force flag is unnecessary for a new branch and creates avoidable overwrite risk if a race or unexpected branch creation occurs after the check. The script currently does not enable auto-merge in the inspected implementation, despite older comments describing that behavior.
+- Recommended: make scheduled/workflow-run paths fail closed in dry-run; remove unused OIDC after dependency verification; use non-force branch creation and treat an existing branch as a conflict; verify source/destination ancestry, exact SHA, branch ownership, and PR base before any write; require a separately authorized live mode.
+
+### `.github/workflows/mirror-pypi.yml` and `scripts/mirror-pypi.sh`
+
+- The workflow's `DRY_RUN: ${{ inputs.dry_run || 'true' }}` expression resolves to the string `true` when the boolean input is false and also resolves to true when the input is true. As written, the workflow cannot pass a false value to the script.
+- The workflow supplies `UPSTREAM_OWNER`, but the script requires `UPSTREAM_REPO`, `ORG_PREFIX`, and `RELEASE_TAG` as well. The script comments explicitly describe it as intended to run in a consumer repository, not directly from this workflow.
+- The inspected script rebuilds/repackages artifacts and prints that they are ready for PyPI; no actual twine upload command was present in the fetched source. The workflow grants `id-token: write`, but the script does not use OIDC trusted publishing.
+- Recommended: either remove/retire the nonfunctional workflow wrapper or define and validate a complete input/contract, make dry-run semantics explicit and tested, and keep trusted publishing in the consumer repository with a verified OIDC identity. Do not describe this workflow as successfully publishing packages based on the current source.
+
+### Evidence limits
+
+These findings are based on the exact current `main` files fetched during this review. No workflows were dispatched, no tokens/secrets or external trust settings were inspected, no provider writes were attempted, and no changes were made to `main`, repository settings, or production publishing. Recommendations are not proof that any vulnerability has been exploited.
