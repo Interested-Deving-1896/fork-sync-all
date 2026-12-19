@@ -34,6 +34,15 @@ class FullPipelineAssemblyTests(unittest.TestCase):
         self.assertEqual(one["result"]["status"],"verified")
         self.assertTrue((Path(one["bundle"])/"sources/.github/workflows/a.yml").is_file())
         self.assertFalse((Path(one["bundle"])/"sources/.github/workflows/b.yml").exists())
+        self.assertEqual(one["result"]["assembly_branch"]["base_ref"],"main")
+        self.assertFalse(one["result"]["assembly_branch"]["created"])
+        self.assertFalse(one["result"]["assembly_branch"]["merge_authorized"])
+    def test_individual_workflow_assembly_plans_its_own_branch(self):
+        result=assemble(self.root,self.manifest_path,None,"c"*40,self.root/"out",workflow_path=".github/workflows/a.yml")
+        self.assertEqual(result["result"]["status"],"verified")
+        self.assertEqual(result["result"]["dependency_closure_count"],1)
+        self.assertEqual(result["result"]["assembly_branch"]["name"],"assembly/workflow/workflow-a-"+"c"*12)
+        self.assertFalse(result["result"]["assembly_branch"]["pushed"])
     def test_include_all_selects_complete_inventory(self):
         self.manifest["groups"].append({"id":"all","description":"all","include_all":True,"members":[]});self.write_manifest()
         result=assemble(self.root,self.manifest_path,"all","b"*40,self.root/"out")
