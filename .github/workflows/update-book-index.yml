@@ -29,11 +29,16 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   update:
     name: Regenerate book pages + index
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
+    permissions:
+      contents: write
+    env:
+      FSA_WRITER_AUTOMATION_ENABLED: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -58,7 +63,7 @@ jobs:
         run: python3 scripts/generate-book-pages.py .
 
       - name: Commit if changed
-        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        if: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
