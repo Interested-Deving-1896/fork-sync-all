@@ -45,3 +45,7 @@ No default-branch writes, PR creation, merges, live workflow execution, onboardi
 token/credential inspection or rotation, repository settings changes, schedule changes,
 mirror propagation, releases, deployments, or production activation. Any future activation
 requires a separate explicit authorization and controlled review of the complete execution path.
+
+## Offline branch validation
+
+The feature branch includes `.github/workflows/vouch-onboarding-offline-tests.yml`, which runs only on pushes to this dedicated branch. It uses read-only repository permissions, disables persisted checkout credentials, and runs the offline authorization tests, Bash syntax check, and YAML parsing for the onboarding workflows. It does not receive provider tokens, dispatch onboarding, or enable the onboarding writer flag.
