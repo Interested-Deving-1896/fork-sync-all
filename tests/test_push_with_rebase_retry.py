@@ -147,7 +147,7 @@ def test_book_index_and_eco_audit_use_race_safe_push_helper() -> None:
         assert "git pull --rebase origin main" not in workflow
         assert "git push" not in workflow
 
- 
+
 def test_writer_gate_blocks_without_explicit_authorization(tmp_path: Path) -> None:
     remote, worker, _ = seed_repositories(tmp_path)
     commit_file(worker, "vendor.txt", "vendor update\\n")
