@@ -63,7 +63,7 @@ def _flatten_steps(workflow: Mapping[str, Any]) -> Iterable[tuple[str, Mapping[s
     jobs = workflow.get("jobs")
     if not isinstance(jobs, Mapping):
         return
-    for job_name, job in sorted(jobs.items()):
+    for job_name, job in sorted(jobs.items(), key=lambda item: str(item[0])):
         if not isinstance(job, Mapping):
             continue
         steps = job.get("steps", [])
@@ -168,6 +168,9 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
     if not isinstance(workflow.get("jobs"), Mapping) or not workflow.get("jobs"):
         graph_complete = False
         coverage.append("jobs graph is missing, empty, or malformed")
+    elif any(not isinstance(name, str) or not name.strip() for name in workflow["jobs"]):
+        graph_complete = False
+        coverage.append("jobs graph contains a non-string or blank job identifier")
 
     permissions = workflow.get("permissions", {})
     if not _permissions_are_understood(permissions):
@@ -190,7 +193,7 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                 for job in jobs.values()):
             graph_complete = False
             coverage.append("effective token permissions inherit repository defaults and cannot be established from this snapshot")
-        for job_name, job in sorted(jobs.items()):
+        for job_name, job in sorted(jobs.items(), key=lambda item: str(item[0])):
             if not isinstance(job, Mapping):
                 graph_complete = False
                 coverage.append(f"jobs.{job_name} is not a mapping")
@@ -268,7 +271,7 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
 
     if events.intersection({"pull_request", "pull_request_target", "pull_request_review",
                             "issue_comment", "pull_request_review_comment"}):
-        for job_name, job in sorted(jobs.items()) if isinstance(jobs, Mapping) else []:
+        for job_name, job in sorted(jobs.items(), key=lambda item: str(item[0])) if isinstance(jobs, Mapping) else []:
             if not isinstance(job, Mapping):
                 continue
             steps = job.get("steps", [])
@@ -463,6 +466,14 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
 
 def assess_recompute(prior_result: Mapping[str, Any], current_inputs: Mapping[str, Any]) -> RecomputeAssessment:
     """Compare canonical provenance snapshots; never starts a recomputation."""
+    if not isinstance(prior_result, Mapping) or not isinstance(current_inputs, Mapping):
+        prior_snapshot = prior_result if isinstance(prior_result, Mapping) else {"malformed_prior_result_type": type(prior_result).__name__}
+        current_snapshot = current_inputs if isinstance(current_inputs, Mapping) else {"malformed_current_inputs_type": type(current_inputs).__name__}
+        prior_digest = digest(prior_snapshot)
+        current_digest = digest(current_snapshot)
+        reasons = ["prior result or current input snapshot is not a mapping"]
+        return RecomputeAssessment(prior_digest, current_digest, True, tuple(reasons),
+                                   digest({"prior": prior_digest, "current": current_digest, "reasons": reasons}))
     prior_digest = str(prior_result.get("input_digest", ""))
     current_digest = digest(current_inputs)
     reasons: list[str] = []

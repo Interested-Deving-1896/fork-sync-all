@@ -221,6 +221,16 @@ class WorkflowReviewTests(unittest.TestCase):
         )
         self.assertIn("PR-ORDER-001", {item.rule_id for item in result.findings})
 
+    def test_non_string_job_identifier_makes_workflow_coverage_unknown(self):
+        result = review_workflow(
+            {"on": ["push"], "jobs": {7: {"steps": [{"run": "echo safe"}]}}},
+            source_revision="a" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertIn("jobs graph contains a non-string or blank job identifier",
+                      result.coverage_notes)
+
     def test_pr_review_uses_shared_workflow_evaluator(self):
         result = review_pr_event_paths(
             [{"name": "target", "on": ["pull_request_target"], "permissions": {"contents": "read"}, "jobs": {"x": {"steps": []}}}],
@@ -388,6 +398,16 @@ class ComputeLifecycleTests(unittest.TestCase):
                                    {"source": "abc", "toolchain": "v2"})
         self.assertTrue(changed.stale)
         self.assertIsNotNone(changed.recompute_plan_digest)
+
+    def test_malformed_recompute_snapshots_defer_without_raising(self):
+        for prior, current in ((None, {"source": "x"}),
+                               ({"verified": True}, None),
+                               (None, None)):
+            result = assess_recompute(prior, current)
+            self.assertTrue(result.stale)
+            self.assertIn("prior result or current input snapshot is not a mapping",
+                          result.reasons)
+            self.assertIsNotNone(result.recompute_plan_digest)
 
     def test_unverified_result_is_stale_even_when_inputs_match(self):
         inputs = {"source": "abc"}
