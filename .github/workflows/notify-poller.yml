@@ -32,6 +32,7 @@ concurrency:
 
 jobs:
   poll:
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
