@@ -16,6 +16,10 @@ class LanguageMigrationUpdateTests(unittest.TestCase):
         self.assertEqual(module.classify("v3.12.2", "3.12.2"), "current")
         self.assertEqual(module.classify("3.13.0", "3.12.2"), "newer_than_reference")
 
+    def test_constraints_are_not_misclassified_as_exact_runtime_pins(self):
+        self.assertEqual(module.classify(">=3.10", "3.12.2"), "manual_review")
+        self.assertEqual(module.classify("^20.0", "22.0.0"), "manual_review")
+
     def test_missing_release_data_is_not_guessed(self):
         self.assertEqual(module.classify("3.11", None), "release_data_required")
         self.assertEqual(module.classify("stable", "3.12.1"), "manual_review")
@@ -23,8 +27,8 @@ class LanguageMigrationUpdateTests(unittest.TestCase):
     def test_inventory_detects_go_and_python_pins(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "go.mod").write_text("module example.test/demo\\ngo 1.22\\n", encoding="utf-8")
-            (root / ".python-version").write_text("3.11.8\\n", encoding="utf-8")
+            (root / "go.mod").write_text("module example.test/demo\ngo 1.22\n", encoding="utf-8")
+            (root / ".python-version").write_text("3.11.8\n", encoding="utf-8")
             report = module.scan(root, {"go": {"latest_stable": "1.23.1"}, "python": {"latest_stable": "3.12.2"}})
             by_id = {item["language_id"]: item for item in report["languages"]}
             self.assertEqual(by_id["go"]["sources"][0]["status"], "update_available")
