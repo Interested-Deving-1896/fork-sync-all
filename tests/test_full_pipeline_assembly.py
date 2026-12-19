@@ -77,9 +77,9 @@ class FullPipelineAssemblyTests(unittest.TestCase):
         result=self.run_assembly()
         self.assertEqual(result["result"]["status"],"blocked")
         self.assertFalse(result["result"]["inventory_complete"])
-    def test_source_revision_required(self):
+    def test_source_revision_must_be_full_commit_sha(self):
         with self.assertRaises(AssemblyError):
-            assemble(self.root,self.manifest_path,"sample","",self.root/"out")
+            assemble(self.root,self.manifest_path,"sample","main",self.root/"out")
     def test_path_traversal_rejected(self):
         self.manifest["groups"][0]["members"]=["../secret.yml"];self.write_manifest()
         with self.assertRaises(AssemblyError): load_manifest(self.manifest_path)
