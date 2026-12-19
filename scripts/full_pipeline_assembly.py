@@ -110,16 +110,23 @@ def resolve_closure(selected: list[str], inventory: dict[str, dict[str, Any]]) -
         pending.extend(inventory[current]["local_workflow_dependencies"])
     return sorted(closure), sorted(set(blockers))
 
-def assemble(root: Path, manifest_path: Path, group_id: str, source_revision: str, output_dir: Path) -> dict[str, Any]:
+def assemble(root: Path, manifest_path: Path, group_id: str | None, source_revision: str, output_dir: Path, workflow_path: str | None = None) -> dict[str, Any]:
     if not source_revision.strip():
         raise AssemblyError("source_revision is required")
     manifest = load_manifest(manifest_path)
     paths, scan_errors = discover_workflows(root, manifest["workflow_root"])
     inventory = {p:inspect_source(root,p) for p in paths}
     groups = {g["id"]:g for g in manifest["groups"]}
-    if group_id not in groups:
-        raise AssemblyError(f"unknown workflow group: {group_id}")
-    group = groups[group_id]
+    if bool(group_id) == bool(workflow_path):
+        raise AssemblyError("select exactly one workflow group or individual workflow")
+    if workflow_path:
+        selected_path = safe_relative(workflow_path)
+        group_id = "workflow-" + Path(selected_path).stem
+        group = {"id":group_id,"description":f"Single workflow source: {selected_path}","include_all":False,"members":[selected_path]}
+    else:
+        if group_id not in groups:
+            raise AssemblyError(f"unknown workflow group: {group_id}")
+        group = groups[group_id]
     members = paths if group["include_all"] else sorted(set(group["members"]))
     blockers = list(scan_errors)
     blockers.extend(f"declared group member not found in inventory: {m}" for m in members if m not in inventory)
@@ -132,9 +139,13 @@ def assemble(root: Path, manifest_path: Path, group_id: str, source_revision: st
             if manifest.get("require_immutable_external_uses", True) and not dep["immutable"]:
                 blockers.append(f"mutable or unresolved external dependency in {rel}: {dep['reference']}")
     blockers = sorted(set(blockers))
+    branch_kind = "workflow" if workflow_path else "group"
+    branch_name = f"assembly/{branch_kind}/{group_id}-{source_revision[:12]}"
     core = {
       "schema_version":1,"engine_id":manifest["engine_id"],
       "assembly_id":f"{group_id}-{source_revision[:12]}",
+      "assembly_branch":{"name":branch_name,"base_ref":"main","status":"planned" if not blockers else "blocked",
+        "created":False,"pushed":False,"merge_requested":False,"merge_authorized":False},
       "group":{"id":group_id,"description":group["description"]},
       "source_revision":source_revision,"workflow_root":manifest["workflow_root"],
       "inventory_complete":not scan_errors,"inventory_count":len(paths),
@@ -163,12 +174,14 @@ def main(argv: list[str] | None = None) -> int:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root",type=Path,default=Path("."))
     parser.add_argument("--manifest",type=Path,default=Path("config/full-pipeline-assembly.json"))
-    parser.add_argument("--group",required=True)
+    selection=parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--group")
+    selection.add_argument("--workflow")
     parser.add_argument("--source-revision",required=True)
     parser.add_argument("--output-dir",type=Path,default=Path("assembly-output"))
     args=parser.parse_args(argv)
     try:
-        result=assemble(args.source_root.resolve(),args.manifest.resolve(),args.group,args.source_revision,args.output_dir.resolve())
+        result=assemble(args.source_root.resolve(),args.manifest.resolve(),args.group,args.source_revision,args.output_dir.resolve(),workflow_path=args.workflow)
     except (AssemblyError,OSError) as exc:
         print(json.dumps({"status":"error","error":str(exc)},sort_keys=True),file=sys.stderr)
         return 2
