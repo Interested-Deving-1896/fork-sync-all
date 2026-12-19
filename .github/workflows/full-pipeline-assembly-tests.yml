@@ -5,6 +5,7 @@ on:
     paths:
       - "config/full-pipeline-assembly.json"
       - "schemas/full-pipeline-assembly.schema.json"
+      - "schemas/full-pipeline-assembly-result.schema.json"
       - "scripts/full_pipeline_assembly.py"
       - "tests/test_full_pipeline_assembly.py"
       - "DOCS/agnostic-full-pipeline-assembly.md"
@@ -49,6 +50,7 @@ jobs:
         run: |
           python -m json.tool config/full-pipeline-assembly.json >/dev/null
           python -m json.tool schemas/full-pipeline-assembly.schema.json >/dev/null
+          python -m json.tool schemas/full-pipeline-assembly-result.schema.json >/dev/null
       - name: Workflow YAML syntax
         run: ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/full-pipeline-assembly-tests.yml")'
       - name: Exercise real workflow-group inventory (dry-run only)
