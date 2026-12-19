@@ -20,6 +20,15 @@ class LanguageMigrationUpdateTests(unittest.TestCase):
         self.assertEqual(module.classify(">=3.10", "3.12.2"), "manual_review")
         self.assertEqual(module.classify("^20.0", "22.0.0"), "manual_review")
 
+    def test_go_directive_is_a_minimum_not_an_exact_pin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "go.mod").write_text("module example.test/demo\\ngo 1.22\\n", encoding="utf-8")
+            report = module.scan(root, {"go": {"latest_stable": "1.23.1"}})
+            source = report["languages"][0]["sources"][0]
+            self.assertEqual(source["declared_version_or_constraint"], ">=1.22")
+            self.assertEqual(source["status"], "manual_review")
+
     def test_missing_release_data_is_not_guessed(self):
         self.assertEqual(module.classify("3.11", None), "release_data_required")
         self.assertEqual(module.classify("stable", "3.12.1"), "manual_review")
