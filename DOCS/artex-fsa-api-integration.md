@@ -15,7 +15,7 @@ The fork is currently byte-for-byte aligned at the Git commit level with upstrea
 
 ARTEX is an autonomous, multi-agent offensive-security application. It plans and executes security-testing tasks, uses external tools and network access, and stores target assets, task state, findings, and evidence. It is not a passive scanner library.
 
-FSA-API remains the FSA control-plane API. Its ARTEX integration is limited to discovering a configured ARTEX service and consuming explicitly selected, sanitized assessment metadata. ARTEX remains responsible for its own task planner, workers, execution isolation, scope enforcement, approvals, budgets, and evidence capture.
+FSA-API remains the FSA control-plane API. Its ARTEX integration is limited to discovering a configured ARTEX service and consuming explicitly selected, sanitized assessment metadata. BDFS owns the canonical provider-neutral assessment evidence contract, provenance, qualification, and BUN mapping; UAAPI supplies the reusable ARTEX-specific transport/mapping adapter; FSA-API consumes the BDFS-qualified evidence through those contracts. ARTEX remains responsible for its own task planner, workers, execution isolation, scope enforcement, approvals, budgets, and evidence capture.
 
 FSA-API must not:
 - embed or vendor ARTEX's autonomous execution engine;
@@ -30,7 +30,7 @@ The first implementation tranche is read-only and opt-in:
 
 1. Report integration configuration state without disclosing credentials.
 2. Perform a bounded health/connectivity check against one explicitly configured ARTEX origin.
-3. Import only a user-selected, schema-validated finding summary or report reference, with provenance (ARTEX origin, release/commit, task/report identifier, retrieval time, and evidence availability).
+3. Import only a user-selected, schema-validated finding summary or report reference, mapped to the versioned BDFS evidence contract, with provenance (ARTEX origin, release/commit, task/report identifier, retrieval time, and evidence availability). Preserve source-reported values separately from BDFS qualification.
 4. Preserve source severity and confidence as source-reported values; do not silently map them to FSA policy verdicts.
 5. Mark missing, stale, malformed, unauthenticated, or unavailable data as unknown/degraded, never as clean.
 
