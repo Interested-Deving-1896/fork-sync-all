@@ -8,6 +8,7 @@ remote servers or invoke repository/provider operations.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 from typing import Any, Callable
@@ -106,6 +107,8 @@ def _validate_schema(schema: Any, depth: int = 0) -> None:
 
 def _matches(value: Any, schema: dict[str, Any]) -> bool:
     typ = schema["type"]
+    if "enum" in schema and value not in schema["enum"]:
+        return False
     if typ == "object":
         if not isinstance(value, dict):
             return False
@@ -122,10 +125,12 @@ def _matches(value: Any, schema: dict[str, Any]) -> bool:
     if typ == "boolean":
         return isinstance(value, bool)
     if typ == "integer":
-        return isinstance(value, int) and not isinstance(value, bool)
-    if typ == "number":
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
-    return False
+        valid = isinstance(value, int) and not isinstance(value, bool)
+    elif typ == "number":
+        valid = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    else:
+        return False
+    return valid and value >= schema.get("minimum", float("-inf")) and value <= schema.get("maximum", float("inf"))
 
 
 def validate_tool_definition(tool: dict[str, Any]) -> dict[str, Any]:
