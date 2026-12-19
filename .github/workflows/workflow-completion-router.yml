@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   route:
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
     name: Route completed workflows
     runs-on: ubuntu-latest
     timeout-minutes: 10
