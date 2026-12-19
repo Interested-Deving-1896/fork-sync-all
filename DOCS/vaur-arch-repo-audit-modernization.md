@@ -10,7 +10,7 @@ The existing `audit-arch-repos.yml` audits expected architecture-specific GitHub
 
 ## Findings in the existing workflow
 
-The current workflow already has a weekly schedule, manual dispatch, concurrency control, read-only repository permissions, and a quota pre-flight. The existing audit script stops pagination when `gh api` returns an error and can then compare a partial inventory as if it were complete, creating false missing-repository findings. It also documents an unexpected-repository output that it does not produce. The `dry_run` input is report-only in practice; the audit script performs no provider writes.
+The current workflow already has a weekly schedule, manual dispatch, concurrency control, read-only repository permissions, and a quota pre-flight. The existing `users/{username}/repos` endpoint must also be treated as the inventory scope actually returned by the credential; if private repositories are expected, a separately authorized owner-scoped inventory source is required before claiming complete private-repository coverage. The existing audit script stops pagination when `gh api` returns an error and can then compare a partial inventory as if it were complete, creating false missing-repository findings. It also documents an unexpected-repository output that it does not produce. The `dry_run` input is report-only in practice; the audit script performs no provider writes.
 
 ## Required behavior
 
