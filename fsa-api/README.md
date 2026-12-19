@@ -322,3 +322,8 @@ To use UAA in your own repo:
 
 `fsa-api/scripts/scaffold-consumer.sh` generates the boilerplate automatically.
 `fsa-api/core/` is the reference implementation for how to extend UAA.
+
+
+## ARTEX interoperability
+
+FSA-API's ARTEX integration boundary is documented in [ARTEX interoperability contract](../DOCS/artex-fsa-api-integration.md). ARTEX remains a separately operated offensive-security service; the initial integration scope is opt-in, read-only health and sanitized assessment metadata. It does not dispatch scans or control ARTEX workers.
