@@ -1,0 +1,52 @@
+name: Vouch Onboarding Offline Tests
+
+on:
+  push:
+    branches:
+      - "fix/vouch-onboarding-writer-fail-closed-1011"
+    paths:
+      - ".github/workflows/vouch-onboard.yml"
+      - ".github/workflows/vouch-onboarding-offline-tests.yml"
+      - "scripts/vouch-onboard.sh"
+      - "tests/test_vouch_onboard_authorization_gate.py"
+      - "DOCS/vouch-onboarding-writer-containment-1011.md"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regression:
+    name: Offline vouch-onboarding writer-boundary tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout trusted feature branch
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # ratchet:actions/setup-python@v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Run offline authorization tests
+        run: python tests/test_vouch_onboard_authorization_gate.py
+
+      - name: Check onboarding script syntax
+        run: bash -n scripts/vouch-onboard.sh
+
+      - name: Parse onboarding workflow YAML
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          for path in (
+              ".github/workflows/vouch-onboard.yml",
+              ".github/workflows/vouch-onboarding-offline-tests.yml",
+          ):
+              with Path(path).open(encoding="utf-8") as stream:
+                  yaml.safe_load(stream)
+              print(f"YAML parsed: {path}")
+          PY
