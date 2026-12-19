@@ -62,3 +62,18 @@ Acceptance requires:
 ## Licensing and provenance
 
 ARTEX reports `AGPL-3.0`. Keep it as a separately maintained service and integrate through a documented protocol boundary rather than copying its source into FSA-API. Any future code reuse, distribution, or combined-work packaging requires a separate license review; this document is not a legal conclusion. Preserve upstream notices and exact SPDX metadata where applicable.
+
+
+## Verified ARTEX MCP interface and revised implementation boundary (2026-12-19)
+
+Inspection of the pinned ARTEX source identified `cmd/artex-mcp-server`, a supported MCP JSON-RPC 2.0 server over stdio. Its documentation lists eight read-only tools: `artex_health`, `artex_list_tasks`, `artex_get_task`, `artex_list_findings`, `artex_get_task_coverage`, `artex_get_task_frontier`, `artex_get_task_egress`, and `artex_get_task_report`. It also exposes `artex_create_task` and `artex_start_finding_retest`; these two operator-action tools are explicitly prohibited from the FSA integration surface. The MCP source marks the first group read-only and the latter two non-read-only. FSA-API and UAAPI must enforce a hard allowlist of the eight read-only names and deny unknown/future tools by default.
+
+ARTEX configures this MCP server with `ARTEX_URL` and optional/recommended `ARTEX_TOKEN` (Bearer JWT). It refuses redirects, validates numeric task/finding IDs, caps JSON-RPC input at 1 MiB and HTTP response bodies at 512 KiB, and applies a 30-second HTTP timeout. The MCP server internally calls ARTEX HTTP API paths, but FSA-API must integrate through the documented MCP stdio boundary rather than inventing or independently depending on internal REST paths.
+
+UAAPI's current adapter authoring guide is based on shell scripts and HTTP routes; no MCP client/runtime was found in its current repository tree. Accordingly, the present branch intentionally records the verified contract and does not pretend a runtime connector exists. The next implementation tranche requires a reviewed UAAPI MCP stdio client/bridge with explicit executable/version pinning, no inherited shell/Docker/browser/task workspace capabilities, bounded framing/deadlines/output, strict JSON-RPC validation, default-off configuration, and offline fake-server tests proving that task creation, finding retests, and unknown tools cannot be invoked. FSA-API must consume only the UAAPI read-only result and must not expose ARTEX process execution or credentials through FSA routes.
+
+For non-loopback deployments, require HTTPS and a dedicated ARTEX credential; never pass tokens as command-line arguments or log them. Do not forward GitHub, GitLab, FSA, or UAAPI credentials. The upstream MCP server's own timeout/body limits do not replace client-side limits.
+
+### BDFS evidence-contract verification
+
+The inspected BDFS repository tree currently contains filesystem/Linux profile schemas and an LFS storage adapter, but no identifiable canonical security-assessment evidence schema or ARTEX-specific contract. BDFS remains the intended owner of provider-neutral assessment evidence, provenance, qualification, and BUN mapping, but the implementation must locate or establish and review that contract before UAAPI can claim BDFS conformance or FSA-API can call an imported result BDFS-qualified. Until then, preserve the ARTEX source provenance and mark qualification as pending/unknown.
