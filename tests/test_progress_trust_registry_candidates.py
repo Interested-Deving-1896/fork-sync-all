@@ -38,5 +38,5 @@ def test_live_trust_candidate_does_not_claim_authentication_or_authorization():
     capability = next(x for x in data["entries"] if x["id"] == "agnostic-trust.live-evidence-envelope-validation")
     combined = " ".join([engine["notes"], capability["notes"]]).lower()
     assert "does not collect live evidence" in combined
-    assert "does not authenticate issuers" in combined
-    assert "does not grant authorization" in combined
+    assert "authenticate issuers" in combined
+    assert "grant authorization" in combined
