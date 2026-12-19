@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 ENGINE_VERSION = "0.1.0"
-VERSION_RE = re.compile(r"(?<![A-Za-z0-9])v?(\\d+(?:\\.\\d+){1,3})(?!\\d)")
+VERSION_RE = re.compile(r"(?<![A-Za-z0-9])v?(\d+(?:\.\d+){1,3})(?!\d)")
 
 
 def numeric_version(value: str) -> tuple[int, ...] | None:
@@ -29,6 +29,10 @@ def classify(detected: str | None, latest: str | None) -> str:
         return "unknown"
     if not latest:
         return "release_data_required"
+    if not re.fullmatch(r"v?\\d+(?:\\.\\d+){1,3}", detected.strip()):
+        return "manual_review"
+    if not re.fullmatch(r"v?\\d+(?:\\.\\d+){1,3}", latest.strip()):
+        return "manual_review"
     current, target = numeric_version(detected), numeric_version(latest)
     if current is None or target is None:
         return "manual_review"
@@ -69,10 +73,10 @@ def scan(root: Path, release_data: dict[str, Any] | None = None) -> dict[str, An
                 if path.name in {".python-version", ".nvmrc", ".node-version", ".java-version", ".ruby-version", ".php-version"}:
                     version = sample.strip().splitlines()[0] if sample.strip() else None
                 elif path.name == "go.mod":
-                    match = re.search(r"(?m)^\\s*go\\s+(\\d+(?:\\.\\d+){1,2})", sample)
+                    match = re.search(r"(?m)^\s*go\s+(\d+(?:\.\d+){1,2})", sample)
                     version = match.group(1) if match else None
                 elif path.name == "rust-toolchain.toml":
-                    match = re.search(r'(?m)^\\s*channel\\s*=\\s*["\']([^"\']+)', sample)
+                    match = re.search(r'(?m)^\s*channel\s*=\s*["\']([^"\']+)', sample)
                     version = match.group(1) if match else None
                 elif path.name == "global.json":
                     try:
@@ -86,7 +90,7 @@ def scan(root: Path, release_data: dict[str, Any] | None = None) -> dict[str, An
                     except (ValueError, AttributeError):
                         version = None
                 elif path.name == "pyproject.toml":
-                    match = re.search(r"(?m)^\\s*requires-python\\s*=\\s*['\"]([^'\"]+)", sample)
+                    match = re.search(r"(?m)^\s*requires-python\s*=\s*['\"]([^'\"]+)", sample)
                     version = match.group(1) if match else None
                 found.append({"path": str(path.relative_to(root)), "declared_version_or_constraint": version})
         if found:
@@ -105,7 +109,7 @@ def main() -> int:
     args = parser.parse_args()
     releases = json.loads(args.release_data.read_text(encoding="utf-8")) if args.release_data else {}
     report = scan(args.root, releases)
-    rendered = json.dumps(report, indent=2, sort_keys=True) + "\\n"
+    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
     else:
