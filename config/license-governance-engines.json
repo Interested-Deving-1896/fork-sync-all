@@ -119,6 +119,37 @@
       "guardrail": "Distinguish GPLv3 license text from the grant's SPDX version scope."
     },
     {
+      "id": "agnostic-agplv3",
+      "name": "Agnostic AGPLv3 Engine",
+      "role": "network_copyleft_obligation_assessment",
+      "license_families": [
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later"
+      ],
+      "capabilities": [
+        "version-aware AGPLv3 obligation prompts",
+        "modified-version and remote-network-interaction applicability evidence",
+        "corresponding-source availability and access-method evidence prompts",
+        "conveyance, notices, and license-text preservation checks",
+        "distinguish AGPL-3.0-only from AGPL-3.0-or-later"
+      ],
+      "required_context": [
+        "exact SPDX expression and version scope",
+        "whether the covered work is modified",
+        "whether users interact with the modified version remotely over a network",
+        "source availability and access method",
+        "component boundaries, combination facts, and applicable exceptions"
+      ],
+      "outputs": [
+        "applicability_questions",
+        "source_availability_evidence",
+        "conditional",
+        "unknown",
+        "manual_review"
+      ],
+      "guardrail": "Do not infer that every network-accessible service triggers AGPL obligations; assess the covered modified work and facts. This is an evidence checklist, not a legal conclusion."
+    },
+    {
       "id": "agnostic-gpl-3-0-only",
       "name": "Agnostic GPL-3.0-only Engine",
       "role": "exact_spdx_profile",
