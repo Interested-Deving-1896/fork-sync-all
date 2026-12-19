@@ -1,17 +1,12 @@
 name: Audit Arch Repos
 
-# Audits which expected repos exist vs are missing across Interested-Deving-1896.
-# Outputs a summary of existing, missing, and unexpected repos.
+# Read-only audit of expected architecture repositories vs the owner's inventory.
+# VAUR package trust evidence is a separate input/consumer contract.
 
 on:
   schedule:
     - cron: '0 4 * * 1' # Weekly Monday 04:00 UTC
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Report only — do not write outputs'
-        type: boolean
-        default: false
 
 concurrency:
   group: audit-arch-repos
@@ -27,23 +22,50 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Quota pre-flight
         id: quota
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: |
-          remaining=$(curl -sf -H "Authorization: token $GH_TOKEN" \
+          set -euo pipefail
+          remaining=$(curl --fail --silent --show-error --retry 2 --retry-delay 2 \
+            -H "Authorization: token $GH_TOKEN" \
             https://api.github.com/rate_limit | python3 -c \
-            "import json,sys; print(json.load(sys.stdin)['resources']['core']['remaining'])" 2>/dev/null || echo 0)
+            "import json,sys; print(json.load(sys.stdin)['resources']['core']['remaining'])") || {
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "reason=rate_limit_unavailable" >> "$GITHUB_OUTPUT"
+              exit 0
+            }
           echo "remaining=$remaining" >> "$GITHUB_OUTPUT"
-          [[ "$remaining" -lt 500 ]] && echo "skip=true" >> "$GITHUB_OUTPUT" || echo "skip=false" >> "$GITHUB_OUTPUT"
+          if [[ "$remaining" -lt 500 ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "reason=below_safety_threshold" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "reason=quota_sufficient" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Audit arch repos
+      - name: Report quota gate
+        if: steps.quota.outputs.skip == 'true'
+        env:
+          QUOTA_REASON: ${{ steps.quota.outputs.reason }}
+        run: |
+          {
+            echo "## Architecture repository audit not completed"
+            echo ""
+            echo "The GitHub API quota pre-flight was unavailable or below the safety threshold."
+            echo "No missing-repository conclusions were produced."
+            echo ""
+            echo "Reason: `$QUOTA_REASON`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Audit architecture repositories
         if: steps.quota.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: bash scripts/audit-arch-repos.sh
 
       - name: Write summary
