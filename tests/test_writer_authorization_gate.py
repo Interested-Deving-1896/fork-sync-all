@@ -42,6 +42,7 @@ SCRIPTS = (
     "scripts/pin-issues.sh",
     "scripts/resolve-ci.sh",
     "scripts/create-readmes.sh",
+    "scripts/push-with-rebase-retry.sh",
 )
 
 WORKFLOWS = (
@@ -71,6 +72,10 @@ WORKFLOWS = (
     ".github/workflows/token-health.yml",
     ".github/workflows/notify-poller.yml",
     ".github/workflows/workflow-completion-router.yml",
+    ".github/workflows/update-book-index.yml",
+    ".github/workflows/update-workflow-triggers-doc.yml",
+    ".github/workflows/eco-audit.yml",
+    ".github/workflows/sync-uaa-vendor.yml",
 )
 
 class WriterGateTests(unittest.TestCase):
@@ -79,6 +84,21 @@ class WriterGateTests(unittest.TestCase):
             with self.subTest(workflow=relative):
                 content = (ROOT / relative).read_text()
                 self.assertIn("FSA_WRITER_AUTOMATION_ENABLED", content)
+
+
+    def test_documentation_and_vendor_writer_jobs_are_job_gated(self):
+        for relative in (
+            ".github/workflows/update-book-index.yml",
+            ".github/workflows/update-workflow-triggers-doc.yml",
+            ".github/workflows/eco-audit.yml",
+            ".github/workflows/sync-uaa-vendor.yml",
+        ):
+            with self.subTest(workflow=relative):
+                content = (ROOT / relative).read_text()
+                self.assertIn("vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'", content)
+                self.assertIn("permissions:\\n  contents: read", content)
+                self.assertIn("contents: write", content)
+                self.assertIn("FSA_WRITER_AUTOMATION_ENABLED: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED }}", content)
 
     def test_each_writer_has_default_deny_gate(self):
         for relative in SCRIPTS:
