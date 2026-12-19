@@ -70,7 +70,7 @@ class FsaAiArtexContractTest < Minitest::Test
     %w[active_assessment worker_execution network_access tool_execution].each do |key|
       assert_equal false, descriptor.dig("execution_posture", key), key
     end
-    assert_match(/\\A[0-9a-f]{40}\\z/, descriptor.dig("source", "revision"))
+    assert_match(/\A[0-9a-f]{40}\z/, descriptor.dig("source", "revision"))
   end
 
   def test_evidence_fixture_is_quarantined_and_not_verified
@@ -78,7 +78,7 @@ class FsaAiArtexContractTest < Minitest::Test
     assert_equal "untrusted-quarantined", evidence.dig("trust", "state")
     assert_equal "not-verified", evidence.dig("trust", "verification_state")
     assert_equal false, evidence.dig("trust", "reported_verified")
-    assert_match(/\\Abdfs:\/\//, evidence.dig("evidence", "bdfs_uri"))
+    assert evidence.dig("evidence", "bdfs_uri").start_with?("bdfs://"), evidence.dig("evidence", "bdfs_uri"))
   end
 
   def test_evidence_digest_matches_fixture_bytes
