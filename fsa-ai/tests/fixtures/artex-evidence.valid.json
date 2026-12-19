@@ -3,6 +3,6 @@
   "source":{"repository":"Interested-Deving-1896/ARTEX","revision":"2222222222222222222222222222222222222222","task_id":"fixture-task-01"},
   "assessment":{"status":"completed","started_at":"2026-01-01T00:00:00Z","target_scope":["fixture.invalid (documentation-only placeholder)"]},
   "finding":{"external_id":"fixture-finding-01","title":"Fixture-only reported finding","severity":"medium","reported_status":"open"},
-  "evidence":{"media_type":"text/plain","sha256":"63e2c73197dd1b1f5fbab225ff5ada2a1fe5a394bcf12025017ca9074b2ea7ae","bdfs_uri":"bdfs://security-assessments/fixtures/artex/evidence-01.txt","origin":"user-supplied-offline-export"},
+  "evidence":{"media_type":"text/plain","sha256":"161228628bd9f277ee5b571f79446c1bed9f8ba09042e77a40fdf550d5cbcefe","bdfs_uri":"bdfs://security-assessments/fixtures/artex/evidence-01.txt","origin":"user-supplied-offline-export"},
   "trust":{"state":"untrusted-quarantined","reported_verified":false,"verification_state":"not-verified"}
 }
