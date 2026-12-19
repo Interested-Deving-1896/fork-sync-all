@@ -543,7 +543,7 @@ jobs:
 
       - name: Install ratchet
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -f .devcontainer/install-security-tools.sh ]]; then
             bash .devcontainer/install-security-tools.sh
@@ -555,7 +555,7 @@ jobs:
 
       - name: Lint workflow action pins
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           export PATH="${HOME}/.local/bin:${HOME}/go/bin:${PATH}"
           # Warn only — do not fail the gate on unpinned refs yet.
