@@ -4,6 +4,13 @@
 
 set -euo pipefail
 
+# The helper performs a provider write. Require explicit #1011 authorization
+# before reading git state, fetching, rebasing, or pushing.
+if [[ "${FSA_WRITER_AUTOMATION_ENABLED:-false}" != "true" ]]; then
+  echo "[writer-gate] blocked: FSA_WRITER_AUTOMATION_ENABLED is not explicitly true; no writes performed." >&2
+  exit 0
+fi
+
 remote="${PUSH_REMOTE:-origin}"
 branch="${PUSH_BRANCH:-main}"
 max_attempts="${PUSH_REBASE_ATTEMPTS:-4}"
