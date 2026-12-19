@@ -112,15 +112,26 @@ def _walk_values(value: Any, path: str = "$") -> Iterable[tuple[str, Any]]:
             yield from _walk_values(item, f"{path}[{index}]")
 
 
+_GITHUB_PERMISSION_SCOPES = {
+    "actions", "attestations", "checks", "contents", "deployments",
+    "discussions", "id-token", "issues", "models", "packages", "pages",
+    "pull-requests", "repository-projects", "security-events", "statuses",
+}
+
+
 def _permissions_are_understood(permissions: Any) -> bool:
-    if permissions is None or permissions in ({},):
-        return True
+    """Accept only documented GitHub token permission shapes and scope names."""
     if isinstance(permissions, str):
         return permissions in {"read-all", "write-all"}
     if not isinstance(permissions, Mapping):
         return False
-    return all(isinstance(scope, str) and scope.lower() in {"read", "write", "none"}
-               for scope in permissions.values())
+    return all(
+        isinstance(scope, str)
+        and scope in _GITHUB_PERMISSION_SCOPES
+        and isinstance(value, str)
+        and value in {"read", "write", "none"}
+        for scope, value in permissions.items()
+    )
 
 
 def _write_permission_scopes(permissions: Any) -> list[str]:
@@ -200,11 +211,7 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                 continue
             job_permissions = job.get("permissions")
             if ("permissions" in job
-                    and job_permissions not in ({}, None)
-                    and not isinstance(job_permissions, Mapping)):
-                graph_complete = False
-                coverage.append(f"jobs.{job_name}.permissions declaration is not understood")
-            if not _permissions_are_understood(job_permissions):
+                    and not _permissions_are_understood(job_permissions)):
                 graph_complete = False
                 coverage.append(f"jobs.{job_name}.permissions contains an unsupported scope or shape")
             job_writes = _write_permission_scopes(job_permissions)

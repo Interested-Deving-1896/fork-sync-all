@@ -138,6 +138,41 @@ class WorkflowReviewTests(unittest.TestCase):
         self.assertEqual(result.verdict, "no-findings")
         self.assertTrue(result.coverage_complete)
 
+    def test_null_workflow_permissions_are_unknown(self):
+        result = review_workflow(
+            {"name": "null-permissions", "on": ["push"],
+             "permissions": None, "jobs": {"x": {"steps": []}}},
+            source_revision="c" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("workflow permissions" in note
+                            for note in result.coverage_notes))
+
+    def test_unknown_permission_scope_name_is_unknown(self):
+        result = review_workflow(
+            {"name": "unknown-scope", "on": ["push"],
+             "permissions": {"contents": "read", "administration": "write"},
+             "jobs": {"x": {"steps": []}}},
+            source_revision="d" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("unsupported scope" in note
+                            for note in result.coverage_notes))
+
+    def test_null_job_permissions_are_unknown(self):
+        result = review_workflow(
+            {"name": "null-job-permissions", "on": ["push"],
+             "permissions": {"contents": "read"},
+             "jobs": {"x": {"permissions": None, "steps": []}}},
+            source_revision="e" * 40,
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertTrue(any("jobs.x.permissions" in note
+                            for note in result.coverage_notes))
+
     def test_invalid_permission_scope_is_unknown(self):
         result = review_workflow(
             {"name": "bad-scope", "on": ["push"],
