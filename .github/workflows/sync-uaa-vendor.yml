@@ -41,13 +41,18 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   sync:
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     name: Sync vendor/unified-agnostic-api + fsa-api/uaa
     runs-on: ubuntu-latest
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true' && !contains(github.event.head_commit.message, '[skip ci]')
+    permissions:
+      contents: write
+    env:
+      FSA_WRITER_AUTOMATION_ENABLED: ${{ vars.FSA_WRITER_AUTOMATION_ENABLED }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
