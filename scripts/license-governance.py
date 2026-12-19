@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-TOKEN = re.compile(r"\s*(\(|\)|\bAND\b|\bOR\b|\bWITH\b|[A-Za-z0-9][A-Za-z0-9.+-]*)", re.I)
+TOKEN = re.compile(r"\s*(\(|\)|\bAND\b|\bOR\b|\bWITH\b|[A-Za-z0-9][A-Za-z0-9.+:-]*)", re.I)
 
 
 class ExpressionError(ValueError):
@@ -19,6 +19,7 @@ class ExpressionError(ValueError):
 
 
 def tokenize(expression: str) -> list[str]:
+    expression = expression.strip()
     tokens: list[str] = []
     pos = 0
     while pos < len(expression):
