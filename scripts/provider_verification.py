@@ -172,6 +172,7 @@ def evaluate_verification(
     now = datetime.now(timezone.utc) if now is None else now
     if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
         raise ContractError("now must be a timezone-aware datetime")
+    now_utc = now.astimezone(timezone.utc)
     observed_at = _time(observation.get("observed_at"))
     failed = [name for name in required if name in indexed and indexed[name].get("result") == "fail"]
     malformed = [
