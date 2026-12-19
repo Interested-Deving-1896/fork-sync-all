@@ -13,8 +13,34 @@ from dataclasses import asdict, dataclass
 from typing import Any, Iterable, Mapping
 
 
+def _canonical_value(value: Any) -> Any:
+    """Normalize malformed/non-JSON snapshots without losing determinism."""
+    if isinstance(value, Mapping):
+        if all(isinstance(key, str) for key in value):
+            return {key: _canonical_value(value[key]) for key in sorted(value)}
+        pairs = [(_canonical_value(key), _canonical_value(item))
+                 for key, item in value.items()]
+        pairs.sort(key=lambda pair: json.dumps(
+            pair[0], sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ))
+        return {"$mapping_entries": pairs}
+    if isinstance(value, (list, tuple)):
+        return [_canonical_value(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        items = [_canonical_value(item) for item in value]
+        return sorted(items, key=lambda item: json.dumps(
+            item, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ))
+    if isinstance(value, float) and not math.isfinite(value):
+        return {"$non_finite_float": repr(value)}
+    if value is None or isinstance(value, (str, bool, int, float)):
+        return value
+    return {"$unsupported_type": type(value).__name__}
+
+
 def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps(_canonical_value(value), sort_keys=True,
+                      separators=(",", ":"), ensure_ascii=False)
 
 
 def digest(value: Any) -> str:
@@ -213,7 +239,7 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
             if ("permissions" in job
                     and not _permissions_are_understood(job_permissions)):
                 graph_complete = False
-                coverage.append(f"jobs.{job_name}.permissions contains an unsupported scope or shape")
+                coverage.append(f"jobs.{job_name}.permissions declaration contains an unsupported scope or shape")
             job_writes = _write_permission_scopes(job_permissions)
             if "write-all" in job_writes:
                 findings.append(Finding("WF-JOB-PERM-001", "high", f"jobs.{job_name}",
@@ -223,16 +249,17 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
                 findings.append(Finding("WF-JOB-PERM-002", "medium", f"jobs.{job_name}",
                                         "Job declares write permissions: " + ", ".join(job_writes),
                                         digest(job.get("permissions"))))
-            steps_value = job.get("steps", [])
-            if not isinstance(steps_value, list):
-                graph_complete = False
-                coverage.append(f"jobs.{job_name}.steps is not a list")
-            elif not steps_value and not job.get("uses"):
+            steps_value = job.get("steps")
+            if not job.get("uses") and "steps" not in job:
                 graph_complete = False
                 coverage.append(
                     f"jobs.{job_name} has neither steps nor a reusable workflow call"
                 )
-            elif any(not isinstance(step, Mapping) for step in steps_value):
+            elif "steps" in job and not isinstance(steps_value, list):
+                graph_complete = False
+                coverage.append(f"jobs.{job_name}.steps is not a list")
+            elif isinstance(steps_value, list) and any(
+                    not isinstance(step, Mapping) for step in steps_value):
                 graph_complete = False
                 coverage.append(f"jobs.{job_name}.steps contains a malformed non-mapping entry")
             if job.get("environment") is not None:
@@ -386,8 +413,6 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
                            "deferred", (reason,))
     candidates: list[tuple[str, str]] = []
     reasons: list[str] = []
-    if resources is None:
-        resources = ()
     try:
         resource_iterator = iter(resources)
     except TypeError:
