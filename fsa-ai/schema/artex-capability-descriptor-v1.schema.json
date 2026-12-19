@@ -1,0 +1,32 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-ai/schema/artex-capability-descriptor-v1.schema.json",
+  "title":"ARTEX offline capability descriptor v1",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["contract_version","source","capability","execution_posture","namespace","provenance"],
+  "properties":{
+    "contract_version":{"const":"1.0"},
+    "source":{"type":"object","additionalProperties":false,"required":["repository","revision","license"],"properties":{
+      "repository":{"enum":["BaaRai/ARTEX","Interested-Deving-1896/ARTEX"]},
+      "revision":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+      "license":{"const":"AGPL-3.0"}
+    }},
+    "capability":{"type":"object","additionalProperties":false,"required":["id","name","kind","export_formats"],"properties":{
+      "id":{"const":"artex.security-assessment"},
+      "name":{"type":"string","minLength":1,"maxLength":128},
+      "kind":{"const":"external-assessment-producer"},
+      "export_formats":{"type":"array","items":{"type":"string","enum":["json","jsonl","sarif"]},"uniqueItems":true}
+    }},
+    "execution_posture":{"type":"object","additionalProperties":false,"required":["descriptor_only","evidence_import","active_assessment","worker_execution","network_access","tool_execution"],"properties":{
+      "descriptor_only":{"const":true},"evidence_import":{"const":"offline-only"},
+      "active_assessment":{"const":false},"worker_execution":{"const":false},"network_access":{"const":false},"tool_execution":{"const":false}
+    }},
+    "namespace":{"type":"object","additionalProperties":false,"required":["authority","external_graph_ids_are_provenance_only"],"properties":{
+      "authority":{"const":"BDFS-Blended-Namespace"},"external_graph_ids_are_provenance_only":{"const":true}
+    }},
+    "provenance":{"type":"object","additionalProperties":false,"required":["review_state","revision_pin_state"],"properties":{
+      "review_state":{"const":"reference-only"},"revision_pin_state":{"const":"fixture-only-unapproved"}
+    }}
+  }
+}
