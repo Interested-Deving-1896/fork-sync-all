@@ -37,6 +37,13 @@
 
 set -euo pipefail
 
+# Global #1011 fail-closed onboarding writer gate. This must precede helper sourcing,
+# token use, network access, registry mutation, and issue-comment operations.
+if [[ "${FSA_VOUCH_ONBOARDING_WRITES_ENABLED:-false}" != "true" ]]; then
+    echo "[vouch-onboard][writer-gate] blocked: FSA_VOUCH_ONBOARDING_WRITES_ENABLED is not explicitly true; no onboarding actions performed." >&2
+    exit 0
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REGISTRY_FILE="${REGISTRY_FILE:-config/vouch-registry.yml}"
 DRY_RUN="${DRY_RUN:-false}"
