@@ -21,8 +21,8 @@ class FullPipelineAssemblyTests(unittest.TestCase):
             "merge":False,"mirror_propagation":False,
             "authorization_authority":"FSA Global Authorization Gate #1011"}}
         self.write_manifest()
-        self.write(".github/workflows/a.yml","name: A\\non:\\n  workflow_dispatch:\\n    inputs: {}\\n")
-        self.write(".github/workflows/b.yml","name: B\\non:\\n  push:\\n    branches: [main]\\n")
+        self.write(".github/workflows/a.yml","name: A\non:\n  workflow_dispatch:\n    inputs: {}\n")
+        self.write(".github/workflows/b.yml","name: B\non:\n  push:\n    branches: [main]\n")
     def tearDown(self): self.tmp.cleanup()
     def write(self,rel,content):
         p=self.root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(content,encoding="utf-8")
@@ -42,18 +42,18 @@ class FullPipelineAssemblyTests(unittest.TestCase):
         self.manifest["groups"][0]["members"].append(".github/workflows/missing.yml");self.write_manifest()
         self.assertEqual(self.run_assembly()["result"]["status"],"blocked")
     def test_missing_local_reusable_workflow_blocks(self):
-        self.write(".github/workflows/a.yml","jobs:\\n  call:\\n    uses: ./.github/workflows/nope.yml\\n")
+        self.write(".github/workflows/a.yml","jobs:\n  call:\n    uses: ./.github/workflows/nope.yml\n")
         self.assertEqual(self.run_assembly()["result"]["status"],"blocked")
     def test_local_reusable_workflow_is_added_to_closure(self):
-        self.write(".github/workflows/a.yml","jobs:\\n  call:\\n    uses: ./.github/workflows/b.yml\\n")
+        self.write(".github/workflows/a.yml","jobs:\n  call:\n    uses: ./.github/workflows/b.yml\n")
         result=self.run_assembly()
         self.assertEqual(result["result"]["status"],"verified")
         self.assertEqual(result["result"]["dependency_closure_count"],2)
     def test_mutable_external_action_blocks(self):
-        self.write(".github/workflows/a.yml","jobs:\\n  test:\\n    steps:\\n      - uses: actions/checkout@v4\\n")
+        self.write(".github/workflows/a.yml","jobs:\n  test:\n    steps:\n      - uses: actions/checkout@v4\n")
         self.assertEqual(self.run_assembly()["result"]["status"],"blocked")
     def test_sha_pinned_external_action_is_recorded(self):
-        self.write(".github/workflows/a.yml","jobs:\\n  test:\\n    steps:\\n      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567\\n")
+        self.write(".github/workflows/a.yml","jobs:\n  test:\n    steps:\n      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567\n")
         result=self.run_assembly()
         self.assertEqual(result["result"]["status"],"verified")
         self.assertTrue(result["result"]["external_dependencies"][0]["immutable"])
@@ -63,7 +63,7 @@ class FullPipelineAssemblyTests(unittest.TestCase):
     def test_symlink_workflow_directory_marks_inventory_incomplete(self):
         target=self.root/"outside"
         target.mkdir()
-        (target/"hidden.yml").write_text("name: hidden\\n",encoding="utf-8")
+        (target/"hidden.yml").write_text("name: hidden\n",encoding="utf-8")
         (self.root/".github/workflows/linked").symlink_to(target,target_is_directory=True)
         result=self.run_assembly()
         self.assertEqual(result["result"]["status"],"blocked")
