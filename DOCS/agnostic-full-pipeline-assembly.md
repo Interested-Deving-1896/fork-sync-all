@@ -22,13 +22,13 @@ An Assembly Branch is a proposal artifact, not an execution surface. Assembly do
 4. Resolve transitive local reusable-workflow dependencies. Missing or unsafe local dependencies block verification.
 5. Bind the plan to the caller-supplied source revision and hash canonical sorted JSON. Mutable or unresolved external uses references block verification under the initial policy.
 6. Write a local bundle containing the selected source closure and assembly.json. Identical inputs produce the same assembly digest.
-7. A later, separately authorized writer adapter may propose the bundle on an Assembly Branch and open a draft PR/MR. That provider-side step is not implemented here.
+7. Emit a deterministic Assembly Branch plan for either one workflow or a declared group. The plan targets main and records created/pushed/merge-authorized as false. A later, separately authorized writer adapter may materialize the plan on the provider and open a draft PR/MR. That provider-side step is not implemented here.
 
 ## Evidence
 
 assembly.json records source revision, group identity, inventory and closure counts, per-file SHA-256/size, local dependencies, external references and pin status, blockers, and verified/blocked status. It also records that no workflow content was executed, no network was accessed, no provider mutation or Git ref update occurred, no branch was pushed, no PR was created, no merge occurred, and no mirror propagation occurred.
 
-The assembly digest is an identity for the source bundle, not a signature or authorization receipt.
+The output includes a deterministic Assembly Branch name and main destination ref. This is a plan only: no Git ref is created or pushed, and merge authorization is always false. The assembly digest is an identity for the source bundle, not a signature or authorization receipt.
 
 ## Fail-closed rules
 
@@ -37,6 +37,8 @@ Incomplete inventory, missing group members, missing local reusable workflows, u
 ## CLI
 
     python scripts/full_pipeline_assembly.py --source-root . --manifest config/full-pipeline-assembly.json --group full-chain-flush --source-revision "$(git rev-parse HEAD)" --output-dir /tmp/fsa-assemblies
+
+    python scripts/full_pipeline_assembly.py --source-root . --manifest config/full-pipeline-assembly.json --workflow .github/workflows/full-chain-flush.yml --source-revision "$(git rev-parse HEAD)" --output-dir /tmp/fsa-assemblies
 
 Exit status is 0 only for a verified assembly and 2 for blocked/error results. Output is written only beneath the chosen local output directory.
 
