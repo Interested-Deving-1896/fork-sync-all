@@ -1,0 +1,57 @@
+name: Provider Verification Offline Tests
+
+on:
+  push:
+    branches:
+      - feat/provider-verification-mirror-parity-1574
+    paths:
+      - "scripts/provider_verification.py"
+      - "tests/test_provider_verification.py"
+      - "tests/fixtures/provider-verification/**"
+      - "schema/provider-*.schema.json"
+      - "schema/mirror-parity.schema.json"
+      - ".github/workflows/provider-verification-offline-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-verification-offline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout source without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile provider verification implementation and tests
+        run: python -m py_compile scripts/provider_verification.py tests/test_provider_verification.py
+      - name: Run offline regression suite
+        run: python -m unittest -v tests.test_provider_verification
+      - name: Parse provider schemas and synthetic fixtures
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          paths = [
+              *Path("schema").glob("provider-*.schema.json"),
+              Path("schema/mirror-parity.schema.json"),
+              *Path("tests/fixtures/provider-verification").glob("*.json"),
+          ]
+          if not paths:
+              raise SystemExit("No schema or fixture files were discovered")
+          for path in sorted(paths):
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"valid JSON: {path}")
+          PY
