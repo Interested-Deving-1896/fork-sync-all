@@ -78,12 +78,32 @@ The initial integration must inventory and reuse, rather than silently replace:
 These references identify existing work; they do not imply that draft PRs are
 merged or that production adapters are available.
 
+## Contract validation
+
+The upstream relationship and safety posture are defined by
+[`config/upstream.yml`](config/upstream.yml) and constrained by
+[`schema/upstream.schema.json`](schema/upstream.schema.json). The
+standard-library Ruby validator enforces the security-critical invariants and
+the fixture tests exercise valid and deliberately unsafe configurations.
+
+Run locally from the repository root:
+
+```sh
+ruby fsa-ai/scripts/validate_manifest.rb
+ruby fsa-ai/tests/test_manifest.rb
+```
+
+The `FSA-AI Contract` pull-request workflow runs these checks when FSA-AI
+files change. This validates the manifest contract only; it does not prove
+that upstream framework adapters, BDFS runtime connectivity, or live execution
+are operational.
+
 ## Current implementation status
 
-This directory establishes the architecture and downstream contract only.
-It does not yet claim a production agent runtime, provider SDK integration,
-live tool execution, MCP registration, automatic upstream synchronization,
-or completed BDFS runtime connectivity.
+This directory establishes the architecture, downstream manifest and offline
+validation contract. It does not yet claim a production agent runtime,
+provider SDK integration, live tool execution, MCP registration, automatic
+upstream synchronization, or completed BDFS runtime connectivity.
 
 The upstream framework revision is intentionally recorded as
 `pending-reviewed-pin` until a specific upstream commit has been inspected
@@ -93,7 +113,7 @@ and accepted. Never track an unpinned moving branch in a production build.
 
 1. Establish this in-repository downstream boundary and ownership contract.
 2. Inspect and pin a reviewed upstream framework commit.
-3. Add offline schemas, validators, fixtures and conformance tests for the
+3. Maintain offline schemas, validators, fixtures and conformance tests for the
    framework-to-FSA integration.
 4. Bind the framework to FSA's existing chainloader, mock runtime, runner
    profiles, BDFS services and engine registry through explicit adapters.
