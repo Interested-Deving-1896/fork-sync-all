@@ -102,10 +102,12 @@ class ProviderVerificationTests(unittest.TestCase):
             pv.normalize_identity(data)
 
     def test_secret_fields_rejected(self):
-        data = self.fixture("github")
-        data["access_token"] = "never-store"
-        with self.assertRaises(pv.ContractError):
-            pv.normalize_identity(data)
+        for key in ("access_token", "api_key", "API-Key"):
+            with self.subTest(key=key):
+                data = self.fixture("github")
+                data[key] = "never-store"
+                with self.assertRaises(pv.ContractError):
+                    pv.normalize_identity(data)
 
     def test_conflicting_urls_for_same_stable_identity_ambiguous(self):
         first = self.fixture("github")
