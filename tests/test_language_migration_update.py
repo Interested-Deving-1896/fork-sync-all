@@ -23,7 +23,7 @@ class LanguageMigrationUpdateTests(unittest.TestCase):
     def test_go_directive_is_a_minimum_not_an_exact_pin(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "go.mod").write_text("module example.test/demo\\ngo 1.22\\n", encoding="utf-8")
+            (root / "go.mod").write_text("module example.test/demo\ngo 1.22\n", encoding="utf-8")
             report = module.scan(root, {"go": {"latest_stable": "1.23.1"}})
             source = report["languages"][0]["sources"][0]
             self.assertEqual(source["declared_version_or_constraint"], ">=1.22")
