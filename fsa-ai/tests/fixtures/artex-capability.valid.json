@@ -1,0 +1,8 @@
+{
+  "contract_version":"1.0",
+  "source":{"repository":"BaaRai/ARTEX","revision":"1111111111111111111111111111111111111111","license":"AGPL-3.0"},
+  "capability":{"id":"artex.security-assessment","name":"ARTEX external security assessment","kind":"external-assessment-producer","export_formats":["json","sarif"]},
+  "execution_posture":{"descriptor_only":true,"evidence_import":"offline-only","active_assessment":false,"worker_execution":false,"network_access":false,"tool_execution":false},
+  "namespace":{"authority":"BDFS-Blended-Namespace","external_graph_ids_are_provenance_only":true},
+  "provenance":{"review_state":"reference-only","revision_pin_state":"fixture-only-unapproved"}
+}
