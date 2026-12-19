@@ -113,3 +113,48 @@ The registry is policy input, not an authorization engine. Runtime code must val
 ## Current status
 
 This change establishes the architecture and configuration contract only. It does not yet implement an MCP client runtime, a new FSA MCP server, a #1011 adapter, external server registration, or production deployment. Those are subsequent implementation phases and must be independently tested and reviewed.
+
+## Offline runtime prototype
+
+The first runtime increment is implemented in `scripts/mcp_engine.py` and
+covered by `tests/test_mcp_engine.py`. It is intentionally dependency-free
+and does not import or modify the Ona-specific server.
+
+Run the FSA discovery provider over local stdio:
+
+```bash
+python3 scripts/mcp_engine.py
+```
+
+The prototype implements MCP JSON-RPC initialization, ping, tool discovery,
+and three static discovery tools. It exposes no repository inventory, workflow
+status, shell, filesystem, HTTP, or provider-write capability. Both engine
+records report `enabled: false`; the provider is a testable prototype, not an
+activation of the configured engines.
+
+The Agnostic MCP client foundation currently validates explicit local stdio
+registration records and a deliberately restricted JSON Schema subset. It
+does not launch subprocesses, connect to remote servers, or invoke discovered
+tools. Remote transports are rejected. Environment inheritance is rejected,
+and server trust metadata cannot elevate a server above untrusted.
+
+`authorize_invocation` is the fail-closed integration seam for #1011: absent,
+raising, malformed, or non-exact policy decisions deny. It is not yet wired to
+the live #1011 policy service, so no repository/provider operations are
+exposed. The only callable tools are static, non-sensitive introspection
+responses. Tests use local fixtures and do not perform network or provider
+writes.
+
+### Prototype limitations before the next phase
+
+- Integrate a real #1011 policy decision adapter and test current policy,
+  expiry, operation scope, resource scope, and audit identity end-to-end.
+- Add a full MCP client transport/session implementation and fixture subprocess
+  lifecycle only after process isolation, environment scrubbing, timeout,
+  cancellation, and output bounds are proven.
+- Add reviewed FSA capability adapters one read-only group at a time.
+- Add authenticated Streamable HTTP only after endpoint, origin, DNS/IP,
+  redirect, and network-egress controls are independently reviewed.
+- Keep all mutations, privileged tools, and runtime activation disabled until
+  separately authorized and independently reviewed.
+
