@@ -30,6 +30,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install YAML parser
+        run: python -m pip install --disable-pip-version-check PyYAML
+
       - name: Run offline authorization tests
         run: python tests/test_vouch_onboard_authorization_gate.py
 
