@@ -29,9 +29,9 @@ def classify(detected: str | None, latest: str | None) -> str:
         return "unknown"
     if not latest:
         return "release_data_required"
-    if not re.fullmatch(r"v?\\d+(?:\\.\\d+){1,3}", detected.strip()):
+    if not re.fullmatch(r"v?\d+(?:\.\d+){1,3}", detected.strip()):
         return "manual_review"
-    if not re.fullmatch(r"v?\\d+(?:\\.\\d+){1,3}", latest.strip()):
+    if not re.fullmatch(r"v?\d+(?:\.\d+){1,3}", latest.strip()):
         return "manual_review"
     current, target = numeric_version(detected), numeric_version(latest)
     if current is None or target is None:
