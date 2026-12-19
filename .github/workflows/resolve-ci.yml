@@ -50,6 +50,7 @@ concurrency:
 
 jobs:
   matrix:
+    if: vars.FSA_WRITER_AUTOMATION_ENABLED == 'true'
     name: Build target matrix
     runs-on: ubuntu-latest
     outputs:
