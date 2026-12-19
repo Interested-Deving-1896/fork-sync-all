@@ -16,6 +16,7 @@ on:
     paths:
       - "config/full-pipeline-assembly.json"
       - "schemas/full-pipeline-assembly.schema.json"
+      - "schemas/full-pipeline-assembly-result.schema.json"
       - "scripts/full_pipeline_assembly.py"
       - "tests/test_full_pipeline_assembly.py"
       - "DOCS/agnostic-full-pipeline-assembly.md"
