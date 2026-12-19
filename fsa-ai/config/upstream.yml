@@ -41,7 +41,7 @@ sync:
   automatic_pull: false
   automatic_push: false
   mirror_propagation: false
-  reviewed_upstream_pin_updates: required
+  reviewed_upstream_pin_updates: true
   downstream_conflict_policy: report-and-stop
   upstream_contribution_policy: separate-reviewed-pull-request
 
