@@ -89,3 +89,17 @@ Their workflow entrypoints are gated at job level so absent or non-exact authori
 - workflow-completion-router.yml (workflow dispatch and cursor-variable writer)
 
 The read-only token-health inspection logic remains in the workflow definition but its issue-creation/update/close job is held behind the same explicit gate. The vouch contributor-onboarding workflow is intentionally not included: it is a separate issue/schedule-driven onboarding writer and requires its own explicit #1011 addendum before containment changes are made.
+
+## Additional generated-documentation and vendor writer containment
+
+A further audit of hosted workflow failures found two direct-to-main documentation writers:
+- `.github/workflows/update-book-index.yml`
+- `.github/workflows/update-workflow-triggers-doc.yml`
+
+The shared `scripts/push-with-rebase-retry.sh` helper is also used by the following writer workflows, so all callers are held behind the same gate:
+- `.github/workflows/eco-audit.yml`
+- `.github/workflows/sync-uaa-vendor.yml`
+
+These four jobs require the exact repository variable `FSA_WRITER_AUTOMATION_ENABLED == 'true'` before a runner starts. Their workflow-level permission is read-only; `contents: write` is scoped to the gated job. The documentation workflows additionally guard their commit step. The shared push helper independently defaults to deny before fetch/rebase/push, preventing a direct invocation from bypassing the workflow boundary.
+
+This branch does not set the variable or execute these workflows. It does not alter branch protection or required checks. The prior failed documentation pushes were rejected by GitHub repository rules because two required status checks were still expected; those failures are not treated as authorization to bypass the rules.
