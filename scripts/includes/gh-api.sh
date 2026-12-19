@@ -43,6 +43,7 @@ _GH_API_LOADED=1
 : "${GH_TOKEN:?GH_TOKEN must be set before sourcing gh-api.sh}"
 
 _GH_API="https://api.github.com"
+GH_API_LAST_HTTP_CODE=""
 _GH_API_HEADER_FILE=$(mktemp)
 
 # Clean up header file on exit — only if no trap is already set by the caller.
@@ -76,6 +77,7 @@ gh_api() {
       "$url" 2>/dev/null) || curl_status=$?
 
     http_code=$(echo "$response" | tail -1)
+    GH_API_LAST_HTTP_CODE="$http_code"
     body=$(echo "$response" | sed '$d')
 
     # curl transport failures can leave an empty response or HTTP 000. Never
@@ -155,6 +157,23 @@ gh_get() {
   gh_api GET "$url" "$@"
 }
 
+# ── gh_repo_exists ───────────────────────────────────────────────────────────
+# Returns 0 for confirmed present, 1 only for confirmed HTTP 404, and 2 for
+# transport, permission, rate-limit, malformed-response, and other unknown states.
+gh_repo_exists() {
+  local repo="$1" response_file body api_rc=0
+  response_file=$(mktemp) || return 2
+  gh_get "${_GH_API}/repos/${repo}" > "$response_file" || api_rc=$?
+  body=$(cat "$response_file")
+  rm -f "$response_file"
+  if (( api_rc == 0 )); then
+    python3 -c 'import json,sys; d=json.load(sys.stdin); raise SystemExit(0 if isinstance(d,dict) and d.get("full_name") else 1)' <<< "$body" 2>/dev/null && return 0
+    return 2
+  fi
+  [[ "$GH_API_LAST_HTTP_CODE" == "404" ]] && return 1
+  return 2
+}
+
 # ── gh_api_graphql ────────────────────────────────────────────────────────────
 # Usage: gh_api_graphql QUERY_STRING
 # Wraps gh_api for GraphQL. Prints the full JSON response.
@@ -192,8 +211,50 @@ gh_resolve_authenticated_login() {
   fi
 }
 
+# ── Git object-format policy ─────────────────────────────────────────────────
+# Git object format is distinct from SHA-256 content-integrity checksums.
+# GitHub exposes the repository's native format through:
+#   GET /repos/{owner}/{repo}/hash-algorithm
+# Unknown/unsupported values are never guessed from object-ID length.
+gh_repo_hash_algorithm() {
+  local repo="$1" response algorithm
+  response=$(gh_get "${_GH_API}/repos/${repo}/hash-algorithm") || return 1
+  algorithm=$(python3 -c '
+import json,sys
+try:
+    value=json.load(sys.stdin).get("hash_algorithm")
+except (ValueError, AttributeError):
+    raise SystemExit(1)
+if value not in ("sha1", "sha256"):
+    raise SystemExit(1)
+print(value)
+' <<< "$response") || {
+    echo "[gh-api] unknown or unsupported Git object format for ${repo}" >&2
+    return 1
+  }
+  printf '%s\n' "$algorithm"
+}
+
+# Detect the storage format of an already-cloned local repository.
+git_repo_object_format() {
+  local repo_dir="$1" format
+  format=$(git -C "$repo_dir" rev-parse --show-object-format=storage 2>/dev/null) || return 1
+  case "$format" in
+    sha1|sha256) printf '%s\n' "$format" ;;
+    *) echo "[gh-api] unknown or unsupported local Git object format" >&2; return 1 ;;
+  esac
+}
+
+# ── gh_create_repo ────────────────────────────────────────────────────────────
+# Usage: gh_create_repo OWNER NAME [OBJECT_FORMAT]
+# Independent new repositories default to SHA-256. Import/mirror callers MUST
+# pass the source repository's observed format to preserve object compatibility.
 gh_create_repo() {
-  local owner="$1" name="$2"
+  local owner="$1" name="$2" object_format="${3:-sha256}"
+  case "$object_format" in
+    sha1|sha256) ;;
+    *) echo "[gh-api] invalid Git object format: ${object_format}" >&2; return 2 ;;
+  esac
 
   gh_resolve_authenticated_login || return 1
 
@@ -206,8 +267,8 @@ gh_create_repo() {
 
   local payload
   payload=$(python3 -c \
-    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":False,"auto_init":False}))' \
-    "$name")
+    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":False,"auto_init":False,"hash_algorithm":sys.argv[2]}))' \
+    "$name" "$object_format")
   gh_api POST "$endpoint" \
     -H "Content-Type: application/json" \
     -d "$payload"

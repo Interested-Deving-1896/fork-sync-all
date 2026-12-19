@@ -17,6 +17,9 @@ set -uo pipefail
 : "${UPSTREAM_OWNER:?UPSTREAM_OWNER is required}"
 : "${OSP_ORG:?OSP_ORG is required}"
 
+# Shared native Git object-format observation helpers.
+source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
+
 # Optional filters / flags (from workflow_dispatch inputs)
 DRY_RUN="${DRY_RUN:-false}"
 REPO_FILTER="${REPO_FILTER:-}"
@@ -163,6 +166,23 @@ mirror_repo() {
   # Bare clone from upstream
   if ! git clone --bare "$upstream_url" "$clonedir" 2>&1 | sanitize; then
     echo "  failed: could not clone ${UPSTREAM_OWNER}/${name}"
+    rm -rf "$tmpdir"
+    return 1
+  fi
+
+  local source_format target_format
+  source_format=$(git_repo_object_format "$clonedir") || {
+    echo "  failed: cannot determine source object format for ${UPSTREAM_OWNER}/${name}"
+    rm -rf "$tmpdir"
+    return 1
+  }
+  target_format=$(gh_repo_hash_algorithm "${OSP_ORG}/${name}") || {
+    echo "  failed: cannot verify target object format for ${OSP_ORG}/${name}"
+    rm -rf "$tmpdir"
+    return 1
+  }
+  if [[ "$source_format" != "$target_format" ]]; then
+    echo "  blocked: Git object-format mismatch for ${name} (source=${source_format}, target=${target_format})"
     rm -rf "$tmpdir"
     return 1
   fi
