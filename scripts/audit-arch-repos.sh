@@ -63,7 +63,8 @@ done
 
 sort -u -o "$EXISTING" "$EXISTING"
 comm -23 "$EXPECTED" "$EXISTING" > "$MISSING"
-comm -13 "$EXPECTED" "$EXISTING" > "$UNEXPECTED"
+ARCH_REPO_PATTERN='^(amd64|arm64|armhf|riscv64|s390x|armel|ppc64el|mips64el|loong64|i686)-|^(debian|devuan|ubuntu)(-(linux|cd))?-(amd64|arm64|armhf|riscv64|s390x|armel|ppc64el|mips64el|loong64|i686)'
+grep -E "$ARCH_REPO_PATTERN" "$EXISTING" | comm -13 "$EXPECTED" - > "$UNEXPECTED"
 echo "Existing repos: $(wc -l < "$EXISTING")"
 echo "Missing repos: $(wc -l < "$MISSING")"
 echo "Unexpected repos: $(wc -l < "$UNEXPECTED")"
