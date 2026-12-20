@@ -378,6 +378,10 @@
         "deprecated_at": {
           "type": "string",
           "format": "date"
+        },
+        "introduced_at": {
+          "type": "string",
+          "format": "date"
         }
       }
     }
