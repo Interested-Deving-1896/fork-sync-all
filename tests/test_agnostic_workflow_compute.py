@@ -451,5 +451,31 @@ class ComputeLifecycleTests(unittest.TestCase):
         self.assertIn("prior result is not independently verified", result.reasons)
 
 
+
+class FailClosedIteratorTests(unittest.TestCase):
+    def test_pr_event_inventory_iteration_failure_is_unknown(self):
+        def broken_workflows():
+            yield {"name": "partial", "on": ["push"], "permissions": "read-all",
+                   "jobs": {"check": {"steps": [{"run": "echo safe"}]}}}
+            raise RuntimeError("inventory interrupted")
+
+        result = review_pr_event_paths(
+            broken_workflows(), source_revision="d" * 40, graph_complete=True
+        )
+        self.assertEqual(result.verdict, "unknown")
+        self.assertFalse(result.coverage_complete)
+        self.assertIn("could not be fully iterated", " ".join(result.coverage_notes))
+
+    def test_compute_inventory_iteration_failure_defers_partial_candidates(self):
+        def broken_resources():
+            yield {"id": "apparently-usable", "fresh": True, "available": True,
+                   "capabilities": {}}
+            raise RuntimeError("inventory interrupted")
+
+        result = plan_compute({"requirements": {}}, broken_resources())
+        self.assertEqual(result.status, "deferred")
+        self.assertEqual(result.resource_id, "")
+        self.assertIn("could not be fully iterated", result.reasons[0])
+
 if __name__ == "__main__":
     unittest.main()
