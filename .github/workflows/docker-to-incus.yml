@@ -69,8 +69,6 @@ jobs:
   check-trigger:
     runs-on: ubuntu-latest
     timeout-minutes: 1
-    outputs:
-      should_run: ${{ steps.check.outputs.should_run }}
     steps:
       - name: Replace Docker artifacts with Incus equivalents
         env:
