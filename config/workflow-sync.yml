@@ -315,6 +315,8 @@ paired:
 github_only:
   - workflow_file: fsa-ai-contract.yml
     reason: Validates FSA-AI offline contracts and schema fixtures; no GitLab execution counterpart
+  - workflow_file: xnulinux-evidence-gate.yml
+    reason: Collects cross-repository xnulinux evidence only on explicit workflow dispatch; no GitLab counterpart
   - workflow_file: dependency-risk-audit.yml
     reason: Aggregates GitHub Dependabot alerts and maintains a GitHub issue dashboard
   - workflow_file: forge-readme-parity.yml
