@@ -84,6 +84,28 @@ The target declares repository, branch, and layout contract (for example
 `manual_review` is the only alternative. There is no implicit source-wins,
 destination-wins, or last-writer-wins behavior.
 
+## Orchestration and downstream hand-offs
+
+These engines provide the source-input and composition stages; they do not
+replace FSA's Full Pipeline Flush or independently declare the wider pipeline
+complete. The intended gated hand-off is:
+
+1. FSA Full Pipeline Flush completes and its required evidence/checks are
+   reviewed.
+2. The source-consumption engine emits the immutable, digest-bound Git source
+   lock.
+3. Language-specific transformations (including the planned
+   `Git-Source-To-Rust` / `Rust-Git-Source` stage) consume only that locked
+   input and produce their own provenance-linked output.
+4. The source-tree assembly engine composes approved source or transformed
+   outputs under the target layout contract.
+5. BDFS Blended Namespace Git-Source may consume the assembled result only
+   after the preceding gates and provenance checks pass.
+
+This document does not dispatch Full Pipeline Flush, activate downstream
+transforms, or authorize BDFS imports. Those remain separate execution stages
+with their own evidence and authorization boundaries.
+
 ## Offline use
 
 ```sh
