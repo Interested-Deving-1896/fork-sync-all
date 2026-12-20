@@ -37,10 +37,14 @@ class DefaultBranchValidationRemediationTests(unittest.TestCase):
         content = SYNC_MANIFEST.read_text(encoding="utf-8")
         marker = re.search(r"^github_only:\s*$", content, re.MULTILINE)
         self.assertIsNotNone(marker, "github_only section must exist")
-        github_only_content = content[marker.end():]
+        remainder = content[marker.end():]
+        next_section = re.search(
+            r"^[A-Za-z_][A-Za-z0-9_-]*:\\s*$", remainder, re.MULTILINE
+        )
+        github_only_content = remainder[:next_section.start()] if next_section else remainder
         registered = set(
             re.findall(
-                r"^\s+-\s+workflow_file:\s*([^\s#]+)",
+                r"^\\s+-\\s+workflow_file:\\s*([^\\s#]+)",
                 github_only_content,
                 re.MULTILINE,
             )
