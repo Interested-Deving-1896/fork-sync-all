@@ -354,7 +354,15 @@ def review_workflow(workflow: Mapping[str, Any], *, source_revision: str,
 def review_pr_event_paths(workflows: Iterable[Mapping[str, Any]], *,
                           source_revision: str, graph_complete: bool) -> ReviewResult:
     """Specialized PR-event review over the same workflow inputs/graph."""
-    supplied_workflows = list(workflows)
+    try:
+        supplied_workflows = list(workflows)
+    except Exception as error:
+        reason = "PR-event workflow inventory could not be fully iterated"
+        return ReviewResult(
+            digest({"revision": source_revision,
+                    "workflow_inventory_error_type": type(error).__name__}),
+            (), False, "unknown", (reason,)
+        )
     results = [review_workflow(item, source_revision=source_revision,
                                graph_complete=graph_complete)
                for item in supplied_workflows if isinstance(item, Mapping)]
@@ -421,68 +429,75 @@ def plan_compute(workload: Mapping[str, Any], resources: Iterable[Mapping[str, A
                            digest({"workload": workload_digest, "status": "deferred",
                                    "reasons": [reason]}),
                            "deferred", (reason,))
-    for index, resource in enumerate(resource_iterator):
-        if not isinstance(resource, Mapping):
-            reasons.append(f"resource[{index}] is not a mapping; capability evidence is unusable")
-            continue
-        raw_resource_id = resource.get("id")
-        resource_id = raw_resource_id.strip() if isinstance(raw_resource_id, str) else ""
-        capabilities = resource.get("capabilities", {})
-        if not resource_id or not isinstance(capabilities, Mapping):
-            reasons.append("resource identity or capability snapshot is incomplete")
-            continue
-        if resource.get("fresh") is not True:
-            reasons.append(f"{resource_id}: capability evidence is stale or unverified")
-            continue
-        if resource.get("available") is not True:
-            continue
-        supported = capabilities.get("accelerators", [])
-        requested = requirements.get("accelerator")
-        if requested and (not isinstance(supported, list) or requested not in supported):
-            continue
-        compatible = True
-        for key in ("architecture", "runtime", "provider", "region", "placement"):
-            required = requirements.get(key)
-            actual = capabilities.get(key)
-            if required is not None and actual != required:
-                compatible = False
-
-        numeric_constraints = (
-            "cpu_cores", "gpu_count", "npu_count", "tpu_count",
-            "memory_bytes", "storage_bytes", "network_mbps",
-        )
-        for key in numeric_constraints:
-            if key not in requirements:
+    try:
+        for index, resource in enumerate(resource_iterator):
+            if not isinstance(resource, Mapping):
+                reasons.append(f"resource[{index}] is not a mapping; capability evidence is unusable")
                 continue
-            required = requirements[key]
-            capacity = capabilities.get(key)
-            if (not _is_finite_number(required) or required < 0):
-                compatible = False
-            elif required > 0 and (
-                    not _is_finite_number(capacity) or capacity < required):
-                compatible = False
+            raw_resource_id = resource.get("id")
+            resource_id = raw_resource_id.strip() if isinstance(raw_resource_id, str) else ""
+            capabilities = resource.get("capabilities", {})
+            if not resource_id or not isinstance(capabilities, Mapping):
+                reasons.append("resource identity or capability snapshot is incomplete")
+                continue
+            if resource.get("fresh") is not True:
+                reasons.append(f"{resource_id}: capability evidence is stale or unverified")
+                continue
+            if resource.get("available") is not True:
+                continue
+            supported = capabilities.get("accelerators", [])
+            requested = requirements.get("accelerator")
+            if requested and (not isinstance(supported, list) or requested not in supported):
+                continue
+            compatible = True
+            for key in ("architecture", "runtime", "provider", "region", "placement"):
+                required = requirements.get(key)
+                actual = capabilities.get(key)
+                if required is not None and actual != required:
+                    compatible = False
 
-        max_cost = requirements.get("max_cost")
-        estimated_cost = capabilities.get("estimated_cost")
-        if max_cost is not None:
-            if (isinstance(max_cost, bool) or not isinstance(max_cost, (int, float))
-                    or not _is_finite_number(max_cost) or max_cost < 0
-                    or isinstance(estimated_cost, bool) or not isinstance(estimated_cost, (int, float))
-                    or not _is_finite_number(estimated_cost) or estimated_cost < 0
-                    or estimated_cost > max_cost):
-                compatible = False
+            numeric_constraints = (
+                "cpu_cores", "gpu_count", "npu_count", "tpu_count",
+                "memory_bytes", "storage_bytes", "network_mbps",
+            )
+            for key in numeric_constraints:
+                if key not in requirements:
+                    continue
+                required = requirements[key]
+                capacity = capabilities.get(key)
+                if (not _is_finite_number(required) or required < 0):
+                    compatible = False
+                elif required > 0 and (
+                        not _is_finite_number(capacity) or capacity < required):
+                    compatible = False
 
-        required_accelerators = requirements.get("accelerators", [])
-        supported_accelerators = capabilities.get("accelerators", [])
-        if required_accelerators:
-            if (not isinstance(required_accelerators, list)
-                    or not all(isinstance(item, str) for item in required_accelerators)
-                    or not isinstance(supported_accelerators, list)
-                    or not all(isinstance(item, str) for item in supported_accelerators)
-                    or not set(required_accelerators).issubset(set(supported_accelerators))):
-                compatible = False
-        if compatible:
-            candidates.append((resource_id, digest(capabilities)))
+            max_cost = requirements.get("max_cost")
+            estimated_cost = capabilities.get("estimated_cost")
+            if max_cost is not None:
+                if (isinstance(max_cost, bool) or not isinstance(max_cost, (int, float))
+                        or not _is_finite_number(max_cost) or max_cost < 0
+                        or isinstance(estimated_cost, bool) or not isinstance(estimated_cost, (int, float))
+                        or not _is_finite_number(estimated_cost) or estimated_cost < 0
+                        or estimated_cost > max_cost):
+                    compatible = False
+
+            required_accelerators = requirements.get("accelerators", [])
+            supported_accelerators = capabilities.get("accelerators", [])
+            if required_accelerators:
+                if (not isinstance(required_accelerators, list)
+                        or not all(isinstance(item, str) for item in required_accelerators)
+                        or not isinstance(supported_accelerators, list)
+                        or not all(isinstance(item, str) for item in supported_accelerators)
+                        or not set(required_accelerators).issubset(set(supported_accelerators))):
+                    compatible = False
+            if compatible:
+                candidates.append((resource_id, digest(capabilities)))
+    except Exception as error:
+        reason = "resource inventory could not be fully iterated (" + type(error).__name__ + ")"
+        return ComputePlan(workload_digest, "", "", digest(requirements),
+                           digest({"workload": workload_digest, "status": "deferred",
+                                   "reasons": [reason]}),
+                           "deferred", (reason,))
     if candidates:
         resource_id, capability_digest = sorted(candidates)[0]
         plan_body = {"workload": workload_digest, "resource": resource_id,
