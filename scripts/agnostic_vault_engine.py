@@ -14,7 +14,7 @@ from typing import Any
 SCHEMA_VERSION = "1.0"
 KINDS = {
     "encrypted_file", "secret_encryption", "kms", "audit",
-    "knowledge", "snippet",
+    "knowledge", "snippet", "key_recovery", "credential_vault",
 }
 TRUST_STATES = {
     "unreviewed", "reference_only", "quarantined",
@@ -117,7 +117,7 @@ def build_plan(descriptors: list[dict[str, Any]], *, inventory_complete: bool) -
 def main() -> int:
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("manifest", help="JSON file containing an array of vault descriptors")
+    parser.add_argument("manifest", help="JSON file containing an array of non-secret vault descriptors")
     parser.add_argument("--inventory-complete", action="store_true")
     args = parser.parse_args()
     with open(args.manifest, "r", encoding="utf-8") as handle:
