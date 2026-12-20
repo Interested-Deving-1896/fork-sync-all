@@ -67,6 +67,13 @@
             "mutation",
             "protected_mutation"
           ]
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/alias"
+          },
+          "uniqueItems": true
         }
       }
     },
@@ -136,6 +143,13 @@
                   },
                   "verification": {
                     "type": "string"
+                  },
+                  "aliases": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/alias"
+                    },
+                    "uniqueItems": true
                   }
                 },
                 "additionalProperties": true
@@ -329,6 +343,43 @@
           "additionalProperties": true
         }
       ]
+    },
+    "alias": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "status",
+        "provenance"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+-]*$"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "active",
+            "deprecated"
+          ]
+        },
+        "provenance": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+        },
+        "replaced_by": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+        },
+        "deprecated_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
     }
   }
 }
