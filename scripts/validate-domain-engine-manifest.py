@@ -29,7 +29,7 @@ def _validate_aliases(value: Any, field: str, errors: list[str], *, present: boo
         if not isinstance(alias, dict):
             errors.append(f"{path} must be an object")
             continue
-        if set(alias) - {"value", "status", "provenance", "replaced_by", "deprecated_at"}:
+        if set(alias) - {"value", "status", "provenance", "replaced_by", "introduced_at", "deprecated_at"}:
             errors.append(f"{path} contains unknown properties")
         name = alias.get("value")
         if not isinstance(name, str) or not ALIAS_RE.fullmatch(name) or name != name.strip():
@@ -49,18 +49,19 @@ def _validate_aliases(value: Any, field: str, errors: list[str], *, present: boo
                 errors.append(f"{path}.replaced_by is only valid for deprecated aliases")
             if not isinstance(replacement, str) or not ID_RE.fullmatch(replacement):
                 errors.append(f"{path}.replaced_by must be a stable canonical identifier")
-        deprecated_at = alias.get("deprecated_at")
-        if deprecated_at is not None:
-            if alias.get("status") != "deprecated":
-                errors.append(f"{path}.deprecated_at is only valid for deprecated aliases")
-            if not isinstance(deprecated_at, str):
-                errors.append(f"{path}.deprecated_at must be an ISO date")
-            else:
-                try:
-                    from datetime import date
-                    date.fromisoformat(deprecated_at)
-                except ValueError:
-                    errors.append(f"{path}.deprecated_at must be an ISO date")
+        from datetime import date
+        for date_field in ("introduced_at", "deprecated_at"):
+            date_value = alias.get(date_field)
+            if date_value is not None:
+                if date_field == "deprecated_at" and alias.get("status") != "deprecated":
+                    errors.append(f"{path}.deprecated_at is only valid for deprecated aliases")
+                if not isinstance(date_value, str):
+                    errors.append(f"{path}.{date_field} must be an ISO date")
+                else:
+                    try:
+                        date.fromisoformat(date_value)
+                    except ValueError:
+                        errors.append(f"{path}.{date_field} must be an ISO date")
         aliases.append(alias)
     return aliases
 
