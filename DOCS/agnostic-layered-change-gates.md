@@ -33,6 +33,10 @@ python3 -m unittest discover -s tests -p 'test_layered_change_gates.py' -v
 
 The evaluator reads one local JSON file and emits a deterministic JSON verdict. It performs no network access, checkout, provider API request, comment, label, approval, merge, dispatch, branch update, settings change, secret access, release, deployment, or mirror propagation.
 
+## PR/MR event test coverage
+
+The focused offline regression suite runs on GitHub pull-request and main-branch push events through `.github/workflows/layered-change-gates-tests.yml`, and on GitLab merge-request and main-branch push events through the `layered-change-gates-tests` job in `.gitlab-ci.yml`. Both use the same test file and require no provider token. This confirms shared evaluator behavior only; it does not collect or authenticate live PR/MR evidence.
+
 ## Provider adapters and integration gaps
 
 This PR establishes the shared contract and evaluator only. It does **not** implement authenticated GitHub or GitLab collectors. A future adapter must authenticate provider event identity, repository/project IDs, exact source/target refs and SHAs, required-check configuration, workflow/job identity, run ID and attempt, observation time, and trusted result provenance. GitHub and GitLab evidence must retain provider-specific fields rather than pretending their status models are identical.
