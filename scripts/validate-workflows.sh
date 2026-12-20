@@ -131,6 +131,7 @@ ALLOWED_WORKFLOWS=(
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
   "full-pipeline-assembly-tests.yml" # read-only offline workflow assembly verification; no provider writes
   "mirror-verified-release-build-tests.yml" # read-only offline verified release eligibility tests; no provider writes
+  "git-repository-verified-release-build-tests.yml" # read-only offline FSA Git-Source evidence and source-release manifest tests; no provider writes
   "book-export.yml"
   "bootstrap-org.yml"
   "branch-hygiene-report.yml"
