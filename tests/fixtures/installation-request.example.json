@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "operation_id": "ci-example-release-artifact-plan",
+  "source": {
+    "repository": "https://github.com/example/sample-tool",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "license_id": "MIT"
+  },
+  "target": {
+    "project": "FSA",
+    "os": "Linux",
+    "distribution": "Ubuntu",
+    "version": "24.04",
+    "architecture": "amd64",
+    "installation_class": "git_release_artifact"
+  },
+  "adapter": {
+    "id": "github-release-artifact",
+    "revision": "cccccccccccccccccccccccccccccccccccccccc",
+    "supported_installation_classes": ["git_release_artifact"]
+  },
+  "authorization": {
+    "required": true,
+    "reference": null
+  }
+}
