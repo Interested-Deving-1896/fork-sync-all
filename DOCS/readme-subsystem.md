@@ -152,3 +152,14 @@ before merging:
 ```bash
 python3 scripts/validate-live-chain-manifest.py
 ```
+
+
+## Developer cards and CoderCards compatibility
+
+The optional, provider-neutral Documentation Cards design is specified in
+[CoderCards-inspired documentation integration](codercards-documentation-integration.md).
+It defines evidence-backed repository/project cards, renderer adapters, and
+privacy/ownership requirements for README and documentation outputs. It does
+not assume a CoderCards API or authorize third-party data transfer. The
+README Subsystem remains usable without cards, preserves human-owned content,
+and retains its existing single-writer publication chain.
