@@ -54,3 +54,19 @@ def test_trust_evaluator_fails_closed_on_missing_field_and_digest():
 def test_trust_evaluator_marks_expired_evidence_stale():
  d=envelope(); d["expires_at"]="2026-12-14T10:00:00Z"
  assert pv.assess_trust_evidence(d,now=datetime(2026,12,15,12,tzinfo=timezone.utc))["assessment"]=="stale"
+
+
+def test_cli_rejects_non_object_input(tmp_path, monkeypatch, capsys):
+ input_path = tmp_path / "input.json"
+ input_path.write_text("[]", encoding="utf-8")
+ monkeypatch.setattr(pv.sys, "argv", ["progress_verdicts", "trust", str(input_path)])
+ assert pv.main() == 1
+ assert "input must be a JSON object" in capsys.readouterr().err
+
+
+def test_cli_rejects_non_array_milestone_candidates(tmp_path, monkeypatch, capsys):
+ input_path = tmp_path / "input.json"
+ input_path.write_text('{"candidates": {}}', encoding="utf-8")
+ monkeypatch.setattr(pv.sys, "argv", ["progress_verdicts", "milestones", str(input_path)])
+ assert pv.main() == 1
+ assert "candidates array" in capsys.readouterr().err
