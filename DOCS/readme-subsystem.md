@@ -163,3 +163,20 @@ privacy/ownership requirements for README and documentation outputs. It does
 not assume a CoderCards API or authorize third-party data transfer. The
 README Subsystem remains usable without cards, preserves human-owned content,
 and retains its existing single-writer publication chain.
+
+
+## Documentation Cards preview adapter
+
+The optional Documentation Cards renderer is preview-only and preserves the
+README Subsystem's single-writer ownership model. A card can be rendered as
+Markdown and composed into exactly one explicitly managed README region using
+`scripts/render_documentation_card.py`. The command requires a separate
+`--output` path when a README template is supplied; it never edits the source
+README or publishes the result.
+
+The card schema and privacy/provenance validator are documented in
+[CoderCards-inspired documentation integration](codercards-documentation-integration.md).
+The Markdown artifact can be included by mdBook, MkDocs, Docusaurus, Pandoc,
+or GitBook through their normal include/page mechanisms. Engine-specific
+build adapters, automatic collection, profile/organization propagation, and
+publication are not enabled by this preview adapter.
