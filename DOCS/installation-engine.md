@@ -70,7 +70,31 @@ A plan must include:
 
 The planner is read-only. Any future executor must obtain a fresh #1011 authorization decision bound to the exact target, adapter revision, plan digest, operation, and mutation class. A user must explicitly approve destructive storage changes, package transactions, kernel replacement, bootloader/initramfs changes, remote service exposure, reboot, or kexec. A failed or ambiguous step must stop and report partial state; it must not blindly retry non-idempotent actions.
 
-## Offline planner implementation\n\nThe current implementation is deliberately plan-only:\n\n- Request contract: `schemas/installation-request.schema.json` (JSON Schema Draft 2020-12).\n- CLI: `python3 scripts/installation-plan.py request.json [--output plan.json]`.\n- Tests: `tests/test_installation_plan.py`, included in the repository-wide pytest suite.\n- Required pins: full immutable source and adapter commit SHAs, SHA-256 artifact digest, explicit license identifier, target identity, and adapter-declared installation classes.\n- Output: deterministic request digest, ordered preflight steps, explicit blocked reasons, `execution_enabled: false`, and `side_effects: none`.\n\nThe planner does not fetch the repository or artifact, verify remote bytes/signatures, probe a target, call an adapter, resolve #1011 authorization, or execute any step. It always blocks because no executor exists; a supplied authorization reference is metadata only and is not accepted as an authorization decision. The Validate Config workflow association is validation-only, not an operational binding.\n\n## Security and non-goals
+## Offline planner implementation
+
+The current implementation is deliberately plan-only:
+
+- Request contract: `schemas/installation-request.schema.json` (JSON Schema Draft 2020-12).
+- CLI: `python3 scripts/installation-plan.py request.json [--output plan.json]`.
+- Tests: `tests/test_installation_plan.py`, included in the repository-wide pytest suite.
+- Required pins: full immutable source and adapter commit SHAs, SHA-256 artifact digest, explicit license identifier, target identity, and adapter-declared installation classes.
+- Output: deterministic request digest, ordered preflight steps, explicit blocked reasons, `execution_enabled: false`, and `side_effects: none`.
+
+The planner does not fetch the repository or artifact, verify remote bytes/signatures, probe a target, call an adapter, resolve #1011 authorization, or execute any step. It always blocks because no executor exists; a supplied authorization reference is metadata only and is not accepted as an authorization decision. The Validate Config workflow association is validation-only, not an operational binding.
+
+## Full-chain and release-build integration
+
+The planner is included in the repository test suite, so the existing Validate Config test stage exercises it during the Full Chain Flush validation path. The reusable workflow `.github/workflows/installation-engine-build.yml` provides a separate installation-engine build boundary:
+
+- Relevant pull requests run planner and manifest contract tests.
+- A deterministic example plan is generated and asserted to remain blocked (`execution_enabled: false`, `side_effects: none`).
+- A reproducible source bundle includes the planner, request schema, example request, and engine specification.
+- The workflow emits a SHA-256 checksum and source-commit-bound build manifest, then uploads a short-lived Actions artifact.
+- `workflow_call` exposes the same build contract for a future reviewed release workflow.
+
+This is a validation/build artifact, not a published GitHub Release. The reusable workflow does not create tags, publish releases, call adapters, or install software. No existing release publisher currently calls it. The protected Full Chain Flush orchestrator remains unchanged because it performs repository synchronization and mirror operations; adding an installation job to its live DAG requires a separately reviewed #1175 binding and explicit governance approval. The engine remains pending and has no operational installation binding.
+
+## Security and non-goals
 
 - No `curl | sh`, `wget | bash`, `iwr | iex`, or equivalent remote script execution as an FSA-managed default. Download, inspect, pin, verify, and execute reviewed artifacts as separate steps.
 - No implicit root/sudo, privileged container, host mount, raw disk, bootloader, package-manager, or kernel write access.
