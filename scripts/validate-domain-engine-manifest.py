@@ -9,6 +9,60 @@ ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")
 LIFECYCLES = {"pending", "planned", "partial", "operational", "blocked", "deprecated"}
 SAFETY_CLASSES = {"read_only", "planned_mutation", "mutation", "protected_mutation"}
 BINDING_STATES = {"missing", "planned", "partial", "operational", "blocked"}
+ALIAS_STATUSES = {"proposed", "active", "deprecated"}
+ALIAS_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+-]{1,63}$")
+
+def normalize_alias(value: str) -> str:
+    """Normalize display aliases for case-insensitive, whitespace-stable lookup."""
+    return " ".join(value.split()).casefold()
+
+def _validate_aliases(value: Any, field: str, errors: list[str], *, present: bool = True) -> list[dict[str, Any]]:
+    if not present:
+        return []
+    if not isinstance(value, list):
+        errors.append(f"{field} must be an array")
+        return []
+    seen: set[str] = set()
+    aliases: list[dict[str, Any]] = []
+    for index, alias in enumerate(value):
+        path = f"{field}[{index}]"
+        if not isinstance(alias, dict):
+            errors.append(f"{path} must be an object")
+            continue
+        if set(alias) - {"value", "status", "provenance", "replaced_by", "deprecated_at"}:
+            errors.append(f"{path} contains unknown properties")
+        name = alias.get("value")
+        if not isinstance(name, str) or not ALIAS_RE.fullmatch(name) or name != name.strip():
+            errors.append(f"{path}.value must be a trimmed 2-64 character alias")
+        else:
+            key = normalize_alias(name)
+            if key in seen:
+                errors.append(f"{path}.value duplicates an alias after normalization")
+            seen.add(key)
+        if alias.get("status") not in ALIAS_STATUSES:
+            errors.append(f"{path}.status must be proposed, active, or deprecated")
+        if not isinstance(alias.get("provenance"), str) or not alias.get("provenance", "").strip():
+            errors.append(f"{path}.provenance must be a non-empty string")
+        replacement = alias.get("replaced_by")
+        if replacement is not None:
+            if alias.get("status") != "deprecated":
+                errors.append(f"{path}.replaced_by is only valid for deprecated aliases")
+            if not isinstance(replacement, str) or not ID_RE.fullmatch(replacement):
+                errors.append(f"{path}.replaced_by must be a stable canonical identifier")
+        deprecated_at = alias.get("deprecated_at")
+        if deprecated_at is not None:
+            if alias.get("status") != "deprecated":
+                errors.append(f"{path}.deprecated_at is only valid for deprecated aliases")
+            if not isinstance(deprecated_at, str):
+                errors.append(f"{path}.deprecated_at must be an ISO date")
+            else:
+                try:
+                    from datetime import date
+                    date.fromisoformat(deprecated_at)
+                except ValueError:
+                    errors.append(f"{path}.deprecated_at must be an ISO date")
+        aliases.append(alias)
+    return aliases
 
 def _strings(value: Any, field: str, errors: list[str], *, present: bool = True) -> list[str]:
     if not present: return []
@@ -49,6 +103,7 @@ def validate_manifest(data: Any) -> list[str]:
         if not _in(entry.get("safety_class"), SAFETY_CLASSES): errors.append(f"{p}.safety_class is invalid")
         if not isinstance(entry.get("contract_version"), str) or not entry.get("contract_version", "").strip():
             errors.append(f"{p}.contract_version is required")
+        _validate_aliases(entry.get("aliases"), f"{p}.aliases", errors, present="aliases" in entry)
         if kind == "engine":
             _strings(entry.get("provides"), f"{p}.provides", errors, present="provides" in entry)
             _strings(entry.get("consumes"), f"{p}.consumes", errors, present="consumes" in entry)
@@ -94,6 +149,7 @@ def validate_manifest(data: Any) -> list[str]:
                 for field in ("workflow_file", "invocation", "verification"):
                     if field in b and not isinstance(b[field], str):
                         errors.append(f"{bp}.{field} must be a string")
+                _validate_aliases(b.get("aliases"), f"{bp}.aliases", errors, present="aliases" in b)
                 if state == "operational":
                     found_operational = True
                     if entry.get("lifecycle") == "operational":
@@ -146,6 +202,40 @@ def validate_manifest(data: Any) -> list[str]:
                     for ref in refs:
                         if isinstance(ref, str) and ref not in engine_ids:
                             errors.append(f"entry {eid}.{field} references unknown engine: {ref}")
+    # Canonical IDs and aliases share one case-insensitive namespace. Alias
+    # collisions are rejected even when an alias is only proposed or deprecated.
+    claimed_names: dict[str, str] = {}
+    for entry_id in indexed:
+        key = normalize_alias(entry_id)
+        if key in claimed_names:
+            errors.append(f"canonical identifier collides after normalization: {entry_id}")
+        claimed_names[key] = f"canonical id {entry_id}"
+    for entry_id, entry in indexed.items():
+        alias_groups = [("aliases", entry.get("aliases", []))]
+        bindings = entry.get("workflow_bindings", [])
+        if isinstance(bindings, list):
+            for index, binding in enumerate(bindings):
+                if isinstance(binding, dict):
+                    alias_groups.append((f"workflow_bindings[{index}].aliases", binding.get("aliases", [])))
+        for field, values in alias_groups:
+            if not isinstance(values, list):
+                continue
+            for index, alias in enumerate(values):
+                if not isinstance(alias, dict) or not isinstance(alias.get("value"), str):
+                    continue
+                key = normalize_alias(alias["value"])
+                previous = claimed_names.get(key)
+                if previous:
+                    errors.append(
+                        f"alias collision for {alias['value']!r} on {entry_id}.{field}[{index}]; already claimed by {previous}"
+                    )
+                else:
+                    claimed_names[key] = f"alias {alias['value']!r} on {entry_id}"
+                replacement = alias.get("replaced_by")
+                if isinstance(replacement, str) and replacement not in indexed:
+                    errors.append(
+                        f"{entry_id}.{field}[{index}].replaced_by references unknown canonical id: {replacement}"
+                    )
     return errors
 
 def main() -> int:
