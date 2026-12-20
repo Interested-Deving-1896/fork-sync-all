@@ -24,9 +24,9 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
       - name: Set up Ruby
-        uses: ruby/setup-ruby@ec02537da5712d66d4d50a0f33b7eb52773b5ed1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
         with:
-          ruby-version: "3.2.0"
+          ruby-version: "3.3"
       - name: Validate integration manifest
         run: ruby fsa-ai/scripts/validate_manifest.rb
       - name: Run deterministic manifest tests
