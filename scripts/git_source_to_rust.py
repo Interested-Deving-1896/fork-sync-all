@@ -77,6 +77,7 @@ def validate(e: dict[str, Any], policy: dict[str, Any]) -> list[str]:
 def build_manifest(e: dict[str, Any], blockers: list[str], policy: dict[str, Any]) -> dict[str, Any]:
     source, flush, rust, trust = (obj(e, k) for k in ("git_repository_release", "full_pipeline_flush", "rust_build", "trust"))
     repo = obj(source, "repository")
+    flush_repo = obj(flush, "repository")
     identity = json.dumps({
         "format": policy.get("package_format", "fsa-rust-git-source-v1"),
         "repository": repo.get("canonical_url"),
