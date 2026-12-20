@@ -661,6 +661,13 @@
       "workflow_bindings": [
         {
           "status": "partial",
+          "workflow_file": ".github/workflows/installation-engine-build.yml",
+          "invocation": "Pull-request path validation and reusable workflow_call build validate the offline planner, generate a deterministic blocked example plan, and package a reproducible non-publishing bundle.",
+          "verification": "The workflow asserts execution_enabled=false, side_effects=none, and status=blocked; it uploads a 30-day Actions artifact with SHA-256 and source-commit metadata. It does not publish a GitHub Release or install anything.",
+          "role": "validation_only"
+        },
+        {
+          "status": "partial",
           "workflow_file": ".github/workflows/validate-config.yml",
           "invocation": "Validation-only shared CI runs python3 -m pytest tests/ -v --tb=short on pull-request events.",
           "verification": "The tests validate the offline request schema and deterministic planner only; they do not invoke an installer, adapter, provider, host, package manager, disk, kernel, bootloader, reboot, or kexec.",
