@@ -6,7 +6,7 @@ The **Agnostic Git Repo Installer / Installation Engine** is a proposed FSA cont
 
 FSA should own the provider-neutral contract, source identity and provenance, compatibility checks, deterministic plans, adapter capability declarations, policy gates, and evidence correlation. The project that owns a package, kernel, image, desktop, or operating-system profile remains authoritative for its native build and installation semantics.
 
-This is a **pending candidate** in the proposed domain-engine manifest on the stacked draft PR for #1168. It is not yet a canonical or operational engine. There is no executable FSA installer, live adapter, workflow binding, host mutation, or Full Pipeline membership in this proposal.
+This is a **pending candidate** in the proposed domain-engine manifest on the stacked draft PR for #1168. It is not yet a canonical or operational engine. A small offline request validator and deterministic blocked-plan generator now exist, but there is no live adapter, executor, operational workflow binding, host mutation, or Full Pipeline membership.
 
 ## Separate installation classes
 
@@ -70,7 +70,7 @@ A plan must include:
 
 The planner is read-only. Any future executor must obtain a fresh #1011 authorization decision bound to the exact target, adapter revision, plan digest, operation, and mutation class. A user must explicitly approve destructive storage changes, package transactions, kernel replacement, bootloader/initramfs changes, remote service exposure, reboot, or kexec. A failed or ambiguous step must stop and report partial state; it must not blindly retry non-idempotent actions.
 
-## Security and non-goals
+## Offline planner implementation\n\nThe current implementation is deliberately plan-only:\n\n- Request contract: `schemas/installation-request.schema.json` (JSON Schema Draft 2020-12).\n- CLI: `python3 scripts/installation-plan.py request.json [--output plan.json]`.\n- Tests: `tests/test_installation_plan.py`, included in the repository-wide pytest suite.\n- Required pins: full immutable source and adapter commit SHAs, SHA-256 artifact digest, explicit license identifier, target identity, and adapter-declared installation classes.\n- Output: deterministic request digest, ordered preflight steps, explicit blocked reasons, `execution_enabled: false`, and `side_effects: none`.\n\nThe planner does not fetch the repository or artifact, verify remote bytes/signatures, probe a target, call an adapter, resolve #1011 authorization, or execute any step. It always blocks because no executor exists; a supplied authorization reference is metadata only and is not accepted as an authorization decision. The Validate Config workflow association is validation-only, not an operational binding.\n\n## Security and non-goals
 
 - No `curl | sh`, `wget | bash`, `iwr | iex`, or equivalent remote script execution as an FSA-managed default. Download, inspect, pin, verify, and execute reviewed artifacts as separate steps.
 - No implicit root/sudo, privileged container, host mount, raw disk, bootloader, package-manager, or kernel write access.
@@ -84,7 +84,7 @@ The planner is read-only. Any future executor must obtain a fresh #1011 authoriz
 ## Delivery sequence
 
 1. Complete the source/license/security/maintenance audit for each proposed adapter at an immutable commit.
-2. Implement the offline request schema, compatibility matrix, deterministic planner, and fake-adapter tests.
+2. **Implemented in this proposal:** offline request schema, deterministic blocked-plan generator, and validation tests. A full target compatibility matrix and fake provider/adapter contract tests remain outstanding.
 3. Add read-only source/artifact verification and target capability probes with bounded inputs.
 4. Integrate one low-risk release-artifact adapter first; do not begin with disk, OS, kernel, or boot mutation.
 5. Add per-consumer profiles only in the owning repositories, each with its own PR and target-specific tests.
@@ -93,4 +93,4 @@ The planner is read-only. Any future executor must obtain a fresh #1011 authoriz
 
 ## Current status
 
-This document and the two provisional registry records are proposed on a stacked draft PR based on draft PR #1250. The canonical #1168 registry and #1175 workflow-binding contracts remain open. The installation engine has no implementation entrypoint, adapter, workflow, or operational capability yet. No downstream repository was modified and no installation command was run.
+This document and the two provisional registry records are proposed on stacked draft PRs based on #1250. An offline-only planner now exists at `scripts/installation-plan.py`, with a versioned request schema and unit tests. The candidate remains pending; its Validate Config association is validation-only, and it has no concrete adapter, executor, target probe, operational workflow binding, or Full Pipeline membership. The canonical #1168 registry and #1175 workflow-binding contracts remain open. No downstream repository was modified and no installation command was run.
