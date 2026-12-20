@@ -192,6 +192,12 @@ class LayeredGateTests(unittest.TestCase):
         data["head"]["checks"][0].pop("observed_at")
         self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "unknown")
 
+    def test_missing_run_identity_never_passes(self):
+        data = fixture()
+        data["head"]["required_checks"][0].pop("run_id")
+        data["head"]["checks"][0].pop("run_id")
+        self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "stale")
+
 
 if __name__ == "__main__":
     unittest.main()
