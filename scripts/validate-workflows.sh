@@ -166,6 +166,7 @@ ALLOWED_WORKFLOWS=(
   "flush-lifecycle.yml"
   "forge-readme-parity.yml"
   "fsa-api.yml"
+  "fsa-ai-contract.yml" # local offline-only FSA-AI contract validation; not exported to consumers
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
   "full-audit.yml"
   "full-chain-flush.yml"

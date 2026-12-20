@@ -1,0 +1,37 @@
+name: FSA-AI Contract
+
+on:
+  pull_request:
+    paths:
+      - "fsa-ai/**"
+      - ".github/workflows/fsa-ai-contract.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "fsa-ai/**"
+      - ".github/workflows/fsa-ai-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  manifest-contract:
+    name: Validate FSA-AI downstream contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: "3.3"
+      - name: Validate integration manifest
+        run: ruby fsa-ai/scripts/validate_manifest.rb
+      - name: Run deterministic manifest tests
+        run: ruby fsa-ai/tests/test_manifest.rb
+      - name: Install JSON Schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+      - name: Validate ARTEX JSON Schema contracts and adversarial fixtures
+        run: python3 fsa-ai/scripts/validate_artex_schemas.py
