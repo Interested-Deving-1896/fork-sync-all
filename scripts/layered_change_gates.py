@@ -165,12 +165,18 @@ def evaluate_head(head: Any, request: Any) -> dict[str, Any]:
             reasons.append(f"required check {name!r} has mismatched repository or provider event provenance")
             states.append("stale")
             continue
+        expected_run_id = requirement.get("run_id")
+        expected_attempt = requirement.get("run_attempt")
+        valid_run_id = (
+            isinstance(expected_run_id, int) and not isinstance(expected_run_id, bool) and expected_run_id > 0
+        ) or _nonempty(expected_run_id)
+        valid_attempt = isinstance(expected_attempt, int) and not isinstance(expected_attempt, bool) and expected_attempt > 0
         if not _nonempty(requirement.get("workflow_identity")) or item.get("workflow_identity") != requirement.get("workflow_identity"):
             reasons.append(f"required check {name!r} has mismatched workflow identity")
             states.append("stale")
             continue
-        if item.get("run_id") != requirement.get("run_id") or item.get("run_attempt") != requirement.get("run_attempt"):
-            reasons.append(f"required check {name!r} has stale or mismatched run/attempt evidence")
+        if not valid_run_id or not valid_attempt or item.get("run_id") != expected_run_id or item.get("run_attempt") != expected_attempt:
+            reasons.append(f"required check {name!r} has stale, missing, or mismatched run/attempt evidence")
             states.append("stale")
             continue
         if not _nonempty(item.get("observed_at")):
