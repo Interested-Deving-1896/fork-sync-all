@@ -12,7 +12,7 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
-def engine(identifier, aliases=None, bindings=None, owner="FSA Naming Tests"):
+def engine(identifier, aliases=None, bindings=None, owner="FSA Naming Tests", display_name=None):
     value = {
         "id": identifier,
         "kind": "engine",
@@ -22,6 +22,8 @@ def engine(identifier, aliases=None, bindings=None, owner="FSA Naming Tests"):
         "safety_class": "read_only",
         "provides": [],
     }
+    if display_name is not None:
+        value["display_name"] = display_name
     if aliases is not None:
         value["aliases"] = aliases
     if bindings is not None:
@@ -150,7 +152,8 @@ def test_suggestions_are_deterministic_collision_checked_and_never_activated():
         engine("release.pipeline", [alias("ARPE")]),
         engine(
             "kport.package-engine",
-            owner="KPort — Package Engine",
+            owner="KPort package team",
+            display_name="KPort Package Engine",
             bindings=[{
                 "status": "planned",
                 "workflow_file": ".github/workflows/arpe.yml",
