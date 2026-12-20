@@ -188,6 +188,7 @@ def resolve_name(data: dict[str, Any], query: str) -> dict[str, Any]:
                 "owner": entry["owner"],
                 "matched_name": alias["value"],
                 "provenance": alias["provenance"],
+                "introduced_at": alias.get("introduced_at"),
                 "entity_ref": alias.get("entity_ref", entry["id"]),
             }
             if alias["status"] == "proposed":
