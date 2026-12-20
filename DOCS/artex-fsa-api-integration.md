@@ -15,7 +15,7 @@ The fork is currently byte-for-byte aligned at the Git commit level with upstrea
 
 ARTEX is an autonomous, multi-agent offensive-security application. It plans and executes security-testing tasks, uses external tools and network access, and stores target assets, task state, findings, and evidence. It is not a passive scanner library.
 
-FSA-API remains the FSA control-plane API. Its ARTEX integration is limited to discovering a configured ARTEX service and consuming explicitly selected, sanitized assessment metadata. BDFS owns the canonical provider-neutral assessment evidence contract, provenance, qualification, and BUN mapping; UAAPI supplies the reusable ARTEX-specific transport/mapping adapter; FSA-API consumes the BDFS-qualified evidence through those contracts. ARTEX remains responsible for its own task planner, workers, execution isolation, scope enforcement, approvals, budgets, and evidence capture.
+FSA-API remains the FSA control-plane API. The intended ARTEX integration is limited to consuming explicitly selected, sanitized assessment metadata after the required contracts and security reviews are accepted; no such runtime integration is currently available. BDFS is the intended owner of the canonical provider-neutral assessment evidence contract, provenance, qualification, and BUN mapping; UAAPI is the intended reusable ARTEX-specific transport/mapping adapter; FSA-API may consume only evidence conforming to an accepted BDFS contract. ARTEX remains responsible for its own task planner, workers, execution isolation, scope enforcement, approvals, budgets, and evidence capture.
 
 FSA-API must not:
 - embed or vendor ARTEX's autonomous execution engine;
@@ -26,7 +26,7 @@ FSA-API must not:
 
 ## Initial integration surface
 
-The first implementation tranche is read-only and opt-in:
+A future implementation tranche, if separately approved, is intended to be read-only and opt-in. These are target capabilities, not current functionality or authorization to establish a live connection:
 
 1. Report integration configuration state without disclosing credentials.
 2. Perform a bounded health/connectivity check against one explicitly configured ARTEX origin.
@@ -91,3 +91,8 @@ The BDFS repository currently has no verified security-assessment evidence schem
 A separate BDFS branch now contains a draft provider-neutral schema proposal at `schemas/bdfs/security-assessment-evidence.schema.json`, version `0.1.0-draft`, with synthetic fixtures and a lightweight standard-library structural guard. It is explicitly a review proposal, not an accepted canonical contract, qualification policy, or BUN mapping. It does not authorize ingestion or runtime activation.
 
 FSA-API must continue to treat ARTEX as unavailable/deferred. It must not consume or label data as BDFS-qualified based on the draft schema. Adoption requires BDFS maintainer approval, independent security review, full pinned JSON Schema validation in CI, and a reviewed UAAPI mapper/MCP client with synthetic-only tests. Even after schema adoption, records remain unqualified until the BDFS qualification process explicitly records an authorized reviewer, timestamp, and policy.
+
+
+## UAAPI MCP process-boundary decision
+
+UAAPI's current runtime is Bash-script/HTTP-route oriented and does not contain an established MCP client or subprocess-isolation layer. The UAAPI branch records a dedicated [ARTEX MCP client readiness decision](https://github.com/Interested-Deving-1896/unified-agnostic-api/blob/codex/artex-interoperability-contract-20261219/docs/artex-mcp-client-readiness.md), including the required isolated runtime, exact tool allowlist, process/resource bounds, and offline acceptance tests. Until those requirements and the BDFS contract are independently reviewed and accepted, FSA-API must not attempt to launch the ARTEX MCP server, call an invented REST endpoint, or expose an ARTEX route.
