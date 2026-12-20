@@ -14,6 +14,7 @@ EXPECTED_GITHUB_ONLY = {
     "readme-updater-validation.yml",
     "test-monorepo-import.yml",
     "xnulinux-evidence-gate.yml",
+    "default-branch-validation-remediation.yml",
 }
 FULL_SHA = re.compile(r"^[0-9a-fA-F]{40}$")
 
@@ -53,6 +54,18 @@ class DefaultBranchValidationRemediationTests(unittest.TestCase):
             EXPECTED_GITHUB_ONLY.issubset(registered),
             f"missing manifest entries: {sorted(EXPECTED_GITHUB_ONLY - registered)}",
         )
+
+    def test_offline_workflow_is_branch_scoped_and_read_only(self):
+        path = ROOT / ".github/workflows/default-branch-validation-remediation.yml"
+        content = path.read_text(encoding="utf-8")
+        self.assertIn("branches:\\n      - fix/default-branch-validation-remediation-1011", content)
+        self.assertNotIn("workflow_dispatch:", content)
+        self.assertNotIn("contents: write", content)
+        self.assertIn("persist-credentials: false", content)
+        uses = re.findall(r"^\\s*-?\\s*uses:\\s*([^\\s#]+)", content, re.MULTILINE)
+        self.assertTrue(uses, "expected a pinned checkout action")
+        for reference in uses:
+            self.assertRegex(reference.rsplit("@", 1)[-1], FULL_SHA, reference)
 
     def test_registered_workflows_exist(self):
         for filename in EXPECTED_GITHUB_ONLY:
