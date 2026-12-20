@@ -5,6 +5,12 @@ on:
       - "config/git-source-to-rust.json"
       - "schemas/git-source-to-rust-evidence.schema.json"
       - "scripts/git_source_to_rust.py"
+      - "scripts/full_chain_flush_attestation.py"
+      - "tests/test_full_chain_flush_attestation.py"
+      - ".github/workflows/full-chain-flush.yml"
+      - "scripts/full_chain_flush_attestation.py"
+      - "tests/test_full_chain_flush_attestation.py"
+      - ".github/workflows/full-chain-flush.yml"
       - "tests/test_git_source_to_rust.py"
       - "DOCS/git-source-to-rust.md"
       - ".github/workflows/git-source-to-rust-tests.yml"
@@ -38,9 +44,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile
-        run: python -m py_compile scripts/git_source_to_rust.py tests/test_git_source_to_rust.py
+        run: python -m py_compile scripts/git_source_to_rust.py scripts/full_chain_flush_attestation.py tests/test_git_source_to_rust.py tests/test_full_chain_flush_attestation.py
       - name: Unit tests
-        run: python -m unittest tests/test_git_source_to_rust.py -v
+        run: python -m unittest tests/test_git_source_to_rust.py tests/test_full_chain_flush_attestation.py -v
       - name: JSON validation
         run: |
           python -m json.tool config/git-source-to-rust.json >/dev/null
