@@ -19,6 +19,8 @@ on:
       - "tests/test_mirror_verified_release_build.py"
       - "DOCS/agnostic-mirror-verified-release-build.md"
       - ".github/workflows/mirror-verified-release-build-tests.yml"
+      - "config/workflow-sync.yml"
+      - "scripts/validate-workflows.sh"
 
 permissions:
   contents: read
