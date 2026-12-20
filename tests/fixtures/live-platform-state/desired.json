@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "resource_type": "repository",
+      "native_id": "repo-17",
+      "attributes": {"name": "kernel", "default_branch": "main", "archived": false}
+    },
+    {
+      "resource_type": "branch",
+      "native_id": "ref-29",
+      "attributes": {"name": "main", "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+    },
+    {
+      "resource_type": "pull_request",
+      "native_id": "pr-42",
+      "attributes": {"number": 42, "state": "open", "draft": true}
+    },
+    {
+      "resource_type": "workflow_run",
+      "native_id": "run-88",
+      "attributes": {"status": "completed", "conclusion": "success"}
+    }
+  ]
+}
