@@ -645,6 +645,61 @@
       ],
       "consumer_engines": [],
       "notes": "Pending reusable capability. Aliases are human-facing labels only and never dependency/reference keys. Workflow-binding aliases are scoped to their owning engine and workflow file. Action, stage and API aliases may only be added where the accepted #1168 record model provides a canonical owner; no separate namespace is created."
+    },
+    {
+      "id": "agnostic-git-repo-installer",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Git Repo Installer / Installation Engine proposal",
+      "display_name": "Agnostic Git Repo Installer / Installation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "planned_mutation",
+      "provides": [
+        "installation.plan-and-adapter-contract"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow currently invokes and independently verifies an installation lifecycle. The candidate is documentation/contract-only; no operational binding, host installation, reboot, Full Pipeline membership or live provider execution is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on the stacked draft PR for #1250 only. FSA owns provider-neutral planning, policy, provenance and adapter contracts; downstream projects own their native build, package, image and OS semantics. The upstream installer/installer release installer and Interested-Deving-1896/instl are release-artifact/script-generation options, not full OS installers. OneClickDesktop, GuiLinuxInstaller, kernel-installer, Architect, os-postinstall-scripts and linux-kexec are distinct optional post-install, desktop, kernel, or boot-transition tools and must not be treated as interchangeable backends. Every host mutation, package transaction, kernel replacement, reboot or kexec action requires explicit per-operation authorization and a separately reviewed executor. No remote shell-pipe execution, implicit root, unattended destructive install, automatic reboot, or live activation is enabled."
+    },
+    {
+      "id": "installation.plan-and-adapter-contract",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Git Repo Installer / Installation Engine proposal",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "planned_mutation",
+      "contract": {
+        "inputs": [
+          "Canonical Git repository identity, immutable source revision or release identity, provenance and license evidence",
+          "Target project/profile identity, operating system, distribution/version, architecture, init/system constraints and declared prerequisites",
+          "Requested installation class: release artifact, package/application, desktop environment, kernel, OS image, or post-install configuration",
+          "Explicit adapter capability declaration, version pin, trust policy, permissions, resource bounds and operation-bound authorization reference"
+        ],
+        "outputs": [
+          "Deterministic read-only installation plan with ordered steps, exact source revisions/digests, target compatibility and prerequisite checks",
+          "Adapter capability and unsupported-feature report that distinguishes artifact installation, package installation, OS provisioning, post-install configuration and boot transition",
+          "Risk summary, required privilege/consent/reboot declarations, rollback or recovery limits, and explicit blocked reasons",
+          "Execution evidence contract for per-step result, installed artifact/package/kernel identity, postconditions and exact target state"
+        ],
+        "errors": [
+          "Unknown or ambiguous repository, source revision, release artifact, license or provenance",
+          "Unsupported target distribution, architecture, ABI, boot mode or adapter capability",
+          "Missing or stale authorization, excessive privilege request or unbounded/destructive operation",
+          "Checksum/signature mismatch, dependency conflict, unavailable package source or failed precondition",
+          "Partial installation, failed postcondition, ambiguous reboot/kexec completion or unavailable recovery path"
+        ],
+        "side_effects": "declared"
+      },
+      "implementation_engines": [
+        "agnostic-git-repo-installer"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Planning and adapter boundaries are specified; executable planner, adapters, fake-provider tests and workflow bindings are not yet implemented. Capability does not grant permission to run installers or mutate target hosts."
     }
   ]
 }
