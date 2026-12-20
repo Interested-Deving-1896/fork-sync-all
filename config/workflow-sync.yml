@@ -570,6 +570,9 @@ github_only:
   - workflow_file: pr-gate.yml
     reason: Required status check gate for incoming PRs — GitHub API only
 
+  - workflow_file: source-pipeline-validation.yml
+    reason: Validates immutable source locks and deterministic assembly plans with read-only offline tests; GitHub Actions only
+
 # ── GitLab-only jobs ──────────────────────────────────────────────────────────
 # These GitLab CI jobs have no GitHub Actions counterpart. Intentional.
 
