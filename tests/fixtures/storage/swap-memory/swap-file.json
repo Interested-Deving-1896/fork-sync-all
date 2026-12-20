@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "revision": "fixture-r1",
+  "capacity": {
+    "unit": "bytes",
+    "total_bytes": 1073741824,
+    "available_bytes": 536870912,
+    "used_bytes": 536870912
+  },
+  "priority": 10,
+  "visibility": {
+    "scope": "host",
+    "isolation": "isolated"
+  },
+  "availability": "available",
+  "capabilities": [],
+  "constraints": [],
+  "freshness": {
+    "state": "fresh",
+    "observed_at": "2026-12-06T00:00:00Z"
+  },
+  "provenance": {
+    "source_kind": "synthetic_fixture",
+    "source_id": "offline-fixture",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "safety": {
+    "authorization_granted": false,
+    "mutation_enabled": false,
+    "implicit_conversion": false
+  },
+  "profile_id": "swap-file-fixture",
+  "engine_kind": "agnostic_swap_memory",
+  "subengine_kind": "swap_file",
+  "role": "active_swap_backing",
+  "activation": {
+    "state": "inactive",
+    "evidence_ref": null
+  },
+  "backing": {
+    "file": {
+      "filesystem_kind": "ext4",
+      "filesystem_support": "supported",
+      "allocation_state": "preallocated",
+      "fragmentation_state": "low",
+      "opaque_filesystem_ref": "fs:fixture"
+    }
+  }
+}

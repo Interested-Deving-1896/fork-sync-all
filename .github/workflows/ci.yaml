@@ -6,12 +6,20 @@ on:
     paths:
       - 'tests/run-tests.sh'
       - 'profiles/**'
+      - 'scripts/storage-profile-select.py'
+      - 'scripts/swap-memory-profile-validate.py'
+      - 'tests/test_swap_memory_profile_validate.py'
+      - 'tests/test_storage_profile_select.py'
+      - 'tests/fixtures/storage/**'
       - '.github/workflows/ci.yaml'
   pull_request:
     branches: [main]
     paths:
       - 'tests/run-tests.sh'
       - 'profiles/**'
+      - 'scripts/swap-memory-profile-validate.py'
+      - 'tests/test_swap_memory_profile_validate.py'
+      - 'tests/fixtures/storage/**'
       - '.github/workflows/ci.yaml'
 
 permissions:
@@ -41,6 +49,32 @@ jobs:
 
       - name: Run tests
         run: ./tests/run-tests.sh
+
+  storage-profile-tests:
+    name: Storage Profile Selection Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Install pytest
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Run offline storage selection tests
+        run: python -m pytest -q tests/test_storage_profile_select.py
+
+  swap-memory-profile-tests:
+    name: Swap Memory Profile Contract Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Install pytest
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Run offline swap-memory profile tests
+        run: python -m pytest -q tests/test_swap_memory_profile_validate.py
 
   validate:
     name: Profile Validation
