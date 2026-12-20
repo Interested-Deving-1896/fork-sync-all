@@ -149,6 +149,7 @@ def test_suggestions_are_deterministic_collision_checked_and_never_activated():
         engine("release.pipeline", [alias("ARPE")]),
         engine(
             "kport.package-engine",
+            owner="KPort — Package Engine",
             bindings=[{
                 "status": "planned",
                 "workflow_file": ".github/workflows/arpe.yml",
