@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Offline regression tests for the default-branch validation remediation."""
+
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+EVIDENCE_WORKFLOW = ROOT / ".github/workflows/xnulinux-evidence-gate.yml"
+SYNC_MANIFEST = ROOT / "config/workflow-sync.yml"
+
+EXPECTED_GITHUB_ONLY = {
+    "fsa-api-containment.yml",
+    "readme-updater-validation.yml",
+    "test-monorepo-import.yml",
+    "xnulinux-evidence-gate.yml",
+}
+FULL_SHA = re.compile(r"^[0-9a-fA-F]{40}$")
+
+
+class DefaultBranchValidationRemediationTests(unittest.TestCase):
+    def test_evidence_workflow_external_actions_are_immutable(self):
+        content = EVIDENCE_WORKFLOW.read_text(encoding="utf-8")
+        uses = re.findall(r"^\s*-\s*uses:\s*([^\s#]+)", content, re.MULTILINE)
+        self.assertTrue(uses, "expected at least one action reference")
+        for reference in uses:
+            self.assertIn("@", reference, reference)
+            self.assertRegex(reference.rsplit("@", 1)[-1], FULL_SHA, reference)
+
+    def test_missing_workflows_are_registered_as_github_only(self):
+        content = SYNC_MANIFEST.read_text(encoding="utf-8")
+        marker = re.search(r"^github_only:\s*$", content, re.MULTILINE)
+        self.assertIsNotNone(marker, "github_only section must exist")
+        github_only_content = content[marker.end():]
+        registered = set(
+            re.findall(
+                r"^\s+-\s+workflow_file:\s*([^\s#]+)",
+                github_only_content,
+                re.MULTILINE,
+            )
+        )
+        self.assertTrue(
+            EXPECTED_GITHUB_ONLY.issubset(registered),
+            f"missing manifest entries: {sorted(EXPECTED_GITHUB_ONLY - registered)}",
+        )
+
+    def test_registered_workflows_exist(self):
+        for filename in EXPECTED_GITHUB_ONLY:
+            self.assertTrue(
+                (ROOT / ".github/workflows" / filename).is_file(),
+                f"manifest entry has no workflow file: {filename}",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
