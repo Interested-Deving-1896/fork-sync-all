@@ -527,6 +527,117 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Metadata-first and link-out by default; no restricted scraping, content republication, user profiling, identity inference, student records, telemetry, curriculum/legal/clinical advice, source mutation or automatic publication. SOGI 123 source continuity and BC government policy status must be separately dated and attributed; unknown license/freshness/status remains unknown."
+    },
+    {
+      "id": "kport-package-engine",
+      "kind": "engine",
+      "owner": "KPort — package and target-qualification engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "planned_mutation",
+      "aliases": [
+        {
+          "value": "KPE",
+          "status": "proposed",
+          "provenance": "Illustrative proposal recorded in FSA #1606; not approved or active"
+        }
+      ],
+      "notes": "External KPort project candidate. KPort owns package identity, dependency/backend semantics, target package qualification and package delivery. KPort PR #72 adds a provider-neutral Git-source/Rust-processing/BDFS-namespace intake slice; this record does not claim FSA workflow binding, package-build qualification, publication or operational registration."
+    },
+    {
+      "id": "agnostic-release-pipeline",
+      "kind": "engine",
+      "owner": "BDFS #205 — Rust/Cargo release and BDFS artifact owner",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "planned_mutation",
+      "aliases": [
+        {
+          "value": "ARPE",
+          "status": "active",
+          "provenance": "Established project abbreviation used across KPort PR #72, BDFS #205/#206 and FSA #1295"
+        }
+      ],
+      "notes": "Cross-project Agnostic Release Pipeline Engine candidate. BDFS owns Rust/Cargo inspection, isolated build qualification, BDFS artifact creation and blended-namespace export; KPort owns source/package semantics and its current import adapter; FSA #1295 owns orchestration/evidence correlation. BDFS PR #206 is read-only planning only. No complete build/export lifecycle, operational workflow binding or release qualification is claimed."
+    },
+    {
+      "id": "fsa-release-pipeline-orchestration",
+      "kind": "engine",
+      "owner": "FSA #1295 — ARPE orchestration and governance",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "planned_mutation",
+      "notes": "FSA-side orchestration candidate only. It must reuse forge adapters, #1011 authorization, existing BDFS job/evidence contracts, #1168 registry and #1175 workflow bindings. It is not a second compiler, builder, artifact store, scheduler, runner, package manager or namespace manager. No live dispatch or release is claimed."
+    },
+    {
+      "id": "fsa-naming-abbreviation",
+      "kind": "engine",
+      "owner": "FSA #1606 — FSA Naming & Abbreviation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "registry.naming-alias-resolution"
+      ],
+      "aliases": [
+        {
+          "value": "FSA-NAE",
+          "status": "proposed",
+          "provenance": "Proposed in FSA #1606; awaiting review and canonical #1168 acceptance"
+        }
+      ],
+      "implementation": {
+        "entrypoint": "scripts/fsa_naming_abbreviation.py",
+        "scope": "Offline/read-only canonical-ID and alias resolution plus deterministic glossary projection from a caller-supplied #1168 manifest snapshot."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Repository validation runs the offline domain-engine manifest and naming/alias tests on this candidate branch.",
+          "verification": "CI validates the supplied candidate manifest and alias resolver only; it does not create or activate aliases or operate a live naming service.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No operational naming service or workflow binding exists. #1168 canonical schema/path acceptance and #1175 binding review remain outstanding."
+        }
+      ],
+      "notes": "Provisional candidate on draft PR #1250 and FSA #1606. Canonical machine IDs remain authoritative. Proposed aliases are non-resolving; active aliases resolve uniquely; deprecated aliases retain historical ownership and warnings. No parallel registry or automated abbreviation assignment."
+    },
+    {
+      "id": "registry.naming-alias-resolution",
+      "kind": "capability",
+      "owner": "FSA #1606 — FSA Naming & Abbreviation Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Caller-supplied versioned canonical domain-engine manifest snapshot",
+          "Exact canonical ID or human-readable alias query",
+          "Alias lifecycle, ownership and provenance metadata"
+        ],
+        "outputs": [
+          "Exact canonical ID and owning record for canonical IDs and active aliases",
+          "Deprecated alias resolution to its original owner with a warning",
+          "Proposed-alias and unknown-name outcomes without false resolution",
+          "Deterministic searchable glossary projection and collision findings"
+        ],
+        "errors": [
+          "Malformed manifest or unsupported contract version",
+          "Duplicate alias or case/whitespace-normalized collision",
+          "Alias colliding with a canonical ID or another entity kind",
+          "Unknown replacement target or invalid alias lifecycle metadata",
+          "Ambiguous, malformed or unknown lookup"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "fsa-naming-abbreviation"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending reusable capability. Aliases are human-facing labels only and never dependency/reference keys. Workflow-binding aliases are scoped to their owning engine and workflow file. Action, stage and API aliases may only be added where the accepted #1168 record model provides a canonical owner; no separate namespace is created."
     }
   ]
 }
