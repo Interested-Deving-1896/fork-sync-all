@@ -66,7 +66,7 @@ Each alias preserves its original display spelling and declares:
 - `value`: human-readable alias (2–64 characters);
 - `status`: `proposed`, `active` or `deprecated`;
 - `provenance`: why the alias exists and who proposed/approved it;
-- optional `replaced_by` and `deprecated_at` history for deprecated aliases.
+- optional `introduced_at`, `replaced_by` and `deprecated_at` metadata to preserve alias history.
 
 Alias lookup case-folds and collapses whitespace without rewriting the stored spelling. Canonical IDs remain the only dependency/reference keys. Active aliases resolve to one canonical owner; deprecated aliases continue to resolve to their original owner with a warning; proposed aliases are visible but never resolve as active names. All aliases, including proposed and deprecated ones, participate in global collision detection against other aliases and canonical IDs.
 
