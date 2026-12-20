@@ -11,18 +11,18 @@ class FullChainFlushAttestationTests(unittest.TestCase):
     def test_all_successful_phases_emit_complete_attestation(self):
         a=module.build_attestation(needs(),META)
         self.assertEqual("success",a["conclusion"])
-        self.assertTrue(a["stage_inventory_complete"])
+        self.assertTrue(a["phase_inventory_complete"])
         self.assertEqual("success",a["phase_results"]["finalize"])
         self.assertEqual(META["source_revision"],a["source_revision"])
     def test_missing_phase_blocks_complete_inventory(self):
         n=needs(); del n["mirror_phase"]
         a=module.build_attestation(n,META)
         self.assertEqual("failure",a["conclusion"])
-        self.assertFalse(a["stage_inventory_complete"])
+        self.assertFalse(a["phase_inventory_complete"])
     def test_failed_phase_blocks_complete_inventory(self):
         n=needs(); n["gitlab_mirror_phase"]["result"]="failure"
         a=module.build_attestation(n,META)
-        self.assertFalse(a["stage_inventory_complete"])
+        self.assertFalse(a["phase_inventory_complete"])
     def test_attestation_is_bound_to_repository(self):
         a=module.build_attestation(needs(),META)
         self.assertEqual("https://github.com/"+META["repository"],a["repository"]["canonical_url"])
