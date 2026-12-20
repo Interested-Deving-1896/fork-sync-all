@@ -158,3 +158,54 @@ def test_assembly_rejects_missing_lock_file(tmp_path):
     missing = str(tmp_path / "missing.json")
     code, output = run_validator("source-pipeline.py", "consume", missing)
     assert code == 2 and "cannot read source lock" in output
+
+
+def test_assembly_rejects_nested_destination_overlap(tmp_path):
+    assembly = assembly_fixture()
+    assembly["entries"][1]["destination"] = "components/runtime/vendor"
+    code, output = run_assemble(tmp_path, lock_fixture(), assembly)
+    assert code == 1 and "destination collision or overlap" in output
+
+
+def test_assembly_allows_explicit_ordered_overlay(tmp_path):
+    assembly = assembly_fixture()
+    assembly["entries"][1].update({
+        "destination": assembly["entries"][0]["destination"],
+        "integration_mode": "overlay",
+        "overlay_on": "runtime-a"
+    })
+    code, output = run_assemble(tmp_path, lock_fixture(), assembly)
+    assert code == 0
+    plan = json.loads(output)
+    assert plan["entries"][1]["integration_mode"] == "overlay"
+
+
+def test_assembly_rejects_self_overlay(tmp_path):
+    assembly = assembly_fixture()
+    assembly["entries"][0].update({
+        "integration_mode": "overlay",
+        "overlay_on": "runtime-a"
+    })
+    code, output = run_assemble(tmp_path, lock_fixture(), assembly)
+    assert code == 1 and "cannot refer to the overlay source itself" in output
+
+
+def test_assembly_rejects_unhashable_source_id_without_crashing(tmp_path):
+    assembly = assembly_fixture()
+    assembly["entries"][0]["source_id"] = ["runtime-a"]
+    code, output = run_assemble(tmp_path, lock_fixture(), assembly)
+    assert code == 1 and "not present in the source lock" in output
+
+
+def test_consumption_rejects_unhashable_license_status_without_crashing(tmp_path):
+    lock = lock_fixture()
+    lock["sources"][0]["license_status"] = {"state": "identified"}
+    code, output = run_consume(tmp_path, lock)
+    assert code == 1 and "license_status" in output
+
+
+def test_consumption_allows_explicit_repository_root_subdirectory(tmp_path):
+    lock = lock_fixture()
+    lock["sources"][0]["subdirectory"] = "."
+    code, output = run_consume(tmp_path, lock)
+    assert code == 0
