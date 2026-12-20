@@ -190,3 +190,43 @@ This implementation remains a proposal branch. It is not registered in the
 authoritative engine registry, bound to workflows, or enabled for automatic
 README/documentation publication. Independent review and separate registry,
 workflow, provider, and publication approvals remain required.
+
+
+## Offline Markdown renderer and README preview
+
+The offline implementation includes `scripts/render_documentation_card.py`.
+It validates a card before rendering and currently supports Markdown output.
+This common Markdown artifact can be included by mdBook, MkDocs, Docusaurus,
+Pandoc, or GitBook using each engine's normal include/page mechanism; those
+engine-specific build adapters are not yet enabled.
+
+Render a standalone card:
+
+```bash
+python3 scripts/render_documentation_card.py \
+  tests/fixtures/documentation-card-v1.json \
+  --output /tmp/fsa-documentation-card.md
+```
+
+To preview a README managed region, place these markers in a README template:
+
+```markdown
+<!-- FSA:DOCUMENTATION-CARD:START -->
+<!-- FSA:DOCUMENTATION-CARD:END -->
+```
+
+Then render to a separate preview path:
+
+```bash
+python3 scripts/render_documentation_card.py \
+  tests/fixtures/documentation-card-v1.json \
+  --readme-template README.template.md \
+  --output /tmp/README.preview.md
+```
+
+The command refuses to overwrite the README template, requires exactly one
+ordered marker pair, preserves all content outside that region, and writes
+only a separate preview artifact. It does not edit a repository README,
+collect remote evidence, call CoderCards, or publish output. The current
+renderer is Markdown-only; HTML/SVG, image export, and engine-specific build
+adapters remain future work behind accessibility and security tests.
