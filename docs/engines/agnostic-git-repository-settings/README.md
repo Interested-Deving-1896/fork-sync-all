@@ -13,7 +13,7 @@ It is not an authorization authority, policy engine, repository inventory, provi
 
 ## Contract documents
 
-The v1 JSON Schema pack is `schemas/agnostic-git-repository-settings/v1/contracts.schema.json`. The dependency-free reference evaluator is `fsa_engines/agnostic_git_repository_settings.py`. The pack defines provider capabilities, observations, desired state, drift findings, remediation plans, and verification results. Every document has `contract_version: 1.0.0`.
+The v1 JSON Schema pack includes a typed repository-setting catalog (value type, scope, mutability, provider-native key, constraints and extensions) as well as provider capabilities, observations, desired state, findings, plans and verification. It is `schemas/agnostic-git-repository-settings/v1/contracts.schema.json`. The dependency-free reference evaluator is `fsa_engines/agnostic_git_repository_settings.py`. The pack defines provider capabilities, observations, desired state, drift findings, remediation plans, and verification results. Every document has `contract_version: 1.0.0`.
 
 Desired entries explicitly distinguish a value from unset; omission is not unset. Provider-native semantics are preserved and no GitHub/GitLab equivalence is inferred. Observations carry API and collector versions, timestamps, coverage and pagination completeness. Secret/write-only values are not disclosed.
 
