@@ -23,6 +23,12 @@ class DefaultBranchValidationRemediationTests(unittest.TestCase):
         content = EVIDENCE_WORKFLOW.read_text(encoding="utf-8")
         uses = re.findall(r"^\s*-\s*uses:\s*([^\s#]+)", content, re.MULTILINE)
         self.assertTrue(uses, "expected at least one action reference")
+        expected = {
+            "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+            "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+            "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+        }
+        self.assertEqual(set(uses), expected)
         for reference in uses:
             self.assertIn("@", reference, reference)
             self.assertRegex(reference.rsplit("@", 1)[-1], FULL_SHA, reference)
