@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/schemas/polling-checkpoint-v1.schema.json",
+  "title": "Agnostic Polling Checkpoint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "target_id", "consecutive_failures", "paused", "read_only"],
+  "properties": {
+    "schema": {"const": "agnostic-polling-checkpoint/v1"},
+    "target_id": {"type": "string", "minLength": 1},
+    "consecutive_failures": {"type": "integer", "minimum": 0},
+    "last_attempt_at": {"type": "string", "format": "date-time"},
+    "lease_expires_at": {"type": "string", "format": "date-time"},
+    "cursor": {"type": "string", "description": "Opaque provider cursor; never a credential or secret."},
+    "paused": {"type": "boolean"},
+    "read_only": {"const": true}
+  }
+}

@@ -12,6 +12,11 @@
 
 routes:
 
+  # ── Agnostic Polling Engine ─────────────────────────────────────────────────
+  - path: /api/fsa/polling/capabilities
+    script: core/adapters/polling/capabilities.sh
+    method: GET
+
   # ── Workflows ───────────────────────────────────────────────────────────────
   - path: /api/fsa/workflows
     script: core/adapters/workflows/list.sh

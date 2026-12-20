@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/schemas/polling-observation-v1.schema.json",
+  "title": "Agnostic Polling Observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "target_id", "provider_id", "observed_at", "status", "read_only", "provenance"],
+  "properties": {
+    "schema": {"const": "agnostic-polling-observation/v1"},
+    "target_id": {"type": "string", "minLength": 1},
+    "provider_id": {"type": "string", "minLength": 1},
+    "resource_kind": {"type": "string", "minLength": 1},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["ok", "unchanged", "changed", "unavailable", "error", "not_authorized"]},
+    "read_only": {"const": true},
+    "digest": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter_id", "adapter_version", "evidence_source"],
+      "properties": {
+        "adapter_id": {"type": "string", "minLength": 1},
+        "adapter_version": {"type": "string", "minLength": 1},
+        "evidence_source": {"type": "string", "minLength": 1},
+        "request_id": {"type": "string"},
+        "scope": {"type": "string"}
+      }
+    },
+    "data": {"type": ["object", "array", "string", "number", "boolean", "null"]}
+  }
+}
