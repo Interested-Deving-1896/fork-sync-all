@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Any, Mapping
 
 VERSION = "1.0.0"
-KINDS = {"capabilities", "observation", "desired_state", "drift_finding", "remediation_plan", "verification_result"}
+KINDS = {"repository_settings", "capabilities", "observation", "desired_state", "drift_finding", "remediation_plan", "verification_result"}
 PROVIDERS = {"github", "gitlab", "gitea", "forgejo", "codeberg", "other"}
 IDENTITY = ("provider", "host", "namespace", "immutable_id", "canonical_path")
 STATES = {"observed", "unset", "inherited", "inaccessible", "write_only", "unsupported", "conflicting", "unknown"}
@@ -50,7 +50,21 @@ def validate(kind: str, value: Any) -> dict[str, Any]:
     if kind not in KINDS: raise ContractError(f"unknown document kind: {kind}")
     doc = dict(_obj(value, kind))
     if doc.get("contract_version") != VERSION: raise ContractError(f"{kind} contract_version must be {VERSION}")
-    if kind == "capabilities":
+    if kind == "repository_settings":
+        identity(doc.get("target"))
+        for key, spec in _obj(doc.get("settings"), "settings").items():
+            s = _obj(spec, f"settings.{key}")
+            _text(key, "setting identifier")
+            if s.get("value_type") not in {"boolean", "string", "integer", "number", "array", "object"}:
+                raise ContractError(f"{key}.value_type invalid")
+            if s.get("scope") not in {"repository", "project", "group", "organization", "enterprise"}:
+                raise ContractError(f"{key}.scope invalid")
+            if s.get("mutability") not in {"read_write", "read_only", "write_only", "immutable"}:
+                raise ContractError(f"{key}.mutability invalid")
+            _text(s.get("provider_native_key"), f"{key}.provider_native_key")
+            if "constraints" in s: _obj(s["constraints"], f"{key}.constraints")
+            if "extensions" in s: _obj(s["extensions"], f"{key}.extensions")
+    elif kind == "capabilities":
         identity(doc.get("target"))
         for key, cap in _obj(doc.get("settings"), "settings").items():
             c = _obj(cap, f"settings.{key}")
