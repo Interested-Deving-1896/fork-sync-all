@@ -37,5 +37,8 @@
     "namespace_mutation": false,
     "merge": false,
     "authorization_authority": "FSA Global Authorization Gate #1011"
-  }
+  },
+  "require_flush_repository_identity_match": true,
+  "require_flush_run_attempt": true,
+  "require_complete_phase_inventory": true
 }
