@@ -27,7 +27,7 @@ def build_attestation(needs: dict[str, Any], metadata: dict[str, Any]) -> dict[s
             "canonical_url": f"https://github.com/{metadata.get('repository', '')}",
         },
         "source_revision": metadata.get("source_revision"),
-        "stage_inventory_complete": complete,
+        "phase_inventory_complete": complete,
         "phase_results": phases,
     }
 
