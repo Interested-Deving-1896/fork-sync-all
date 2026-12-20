@@ -13,7 +13,7 @@ def evidence():
         "repository":{"provider":"github","owner":"example","name":"repo","canonical_url":"https://github.com/example/repo"},
         "source_revision":REV,"source_bundle_sha256":DIGEST},
       "full_pipeline_flush":{"workflow_name":"Full Chain Flush","run_id":"12345","conclusion":"success","execution_mode":"live",
-        "source_revision":REV,"stage_inventory_complete":True,"phase_results":dict(PHASES)},
+        "source_revision":REV,"repository":{"provider":"github","canonical_url":"https://github.com/example/repo"},"stage_inventory_complete":True,"phase_results":dict(PHASES)},
       "rust_build":{"status":"success","adapter_id":"example-rust-adapter","source_revision":REV,"toolchain":"stable",
         "target":"x86_64-unknown-linux-gnu","cargo_lock_sha256":DIGEST,"artifact_sha256":DIGEST,"locked":True,"network_disabled":True},
       "trust":{"status":"verified","verifier_id":"trusted-verifier","statement_sha256":DIGEST}}
@@ -43,6 +43,9 @@ class GitSourceToRustTests(unittest.TestCase):
         self.assertTrue(gate.validate(e,POLICY))
     def test_missing_phase_blocks(self):
         e=evidence(); del e["full_pipeline_flush"]["phase_results"]["finalize"]
+        self.assertTrue(gate.validate(e,POLICY))
+    def test_flush_repository_must_match_source_repository(self):
+        e=evidence(); e["full_pipeline_flush"]["repository"]["canonical_url"]="https://github.com/other/repo"
         self.assertTrue(gate.validate(e,POLICY))
     def test_rust_build_must_be_project_specific(self):
         e=evidence(); e["rust_build"]["adapter_id"]=""
