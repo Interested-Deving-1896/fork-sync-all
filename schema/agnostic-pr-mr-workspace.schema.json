@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schema/agnostic-pr-mr-workspace.schema.json",
+  "title": "Agnostic PR/MR Engine Workspace",
+  "description": "Provider-neutral, offline branch-bound operation workspace. This schema does not grant authorization or permit provider mutations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "provider", "repository", "base_ref", "operation_branch",
+    "source_sha", "head_sha", "operation_id", "state", "branch_verified",
+    "base_read_only", "review_object"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "provider": { "enum": ["github", "gitlab", "forge"] },
+    "repository": { "type": "string", "minLength": 3, "pattern": "^[^/]+/[^/]+$" },
+    "base_ref": { "type": "string", "minLength": 1 },
+    "operation_branch": { "type": "string", "minLength": 1 },
+    "source_sha": { "type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" },
+    "head_sha": { "type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" },
+    "operation_id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]+$" },
+    "state": {
+      "enum": ["requested", "branch_prepared", "planning", "dry_run", "changes_staged", "validation_pending", "reviewable", "merged_verified", "closed", "blocked"]
+    },
+    "branch_verified": { "type": "boolean" },
+    "base_read_only": { "const": true },
+    "review_object": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["provider", "id", "branch"],
+          "properties": {
+            "provider": { "enum": ["github", "gitlab", "forge"] },
+            "id": { "type": ["string", "integer"] },
+            "branch": { "type": "string", "minLength": 1 },
+            "url": { "type": "string" },
+            "extensions": { "type": "object" }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "extensions": { "type": "object" }
+  }
+}
