@@ -118,6 +118,7 @@ This project automates repository management tasks for git-based platforms, addr
 | [Quota Costs](DOCS/quota-costs.md) | Per-workflow REST call estimates (p50/p95) |
 | [Workflow Scheduling](DOCS/workflow-scheduling.md) | Optimal dispatch windows, quota floors, EST/UTC timing |
 | [Runbooks](DOCS/runbooks.md) | Incident response and operational procedures |
+| [Source Consumption & Tree Assembly Engines](DOCS/source-consumption-and-assembly-engines.md) | Immutable source locks, deterministic assembly plans, and gated downstream hand-offs |
 
 ---
 
