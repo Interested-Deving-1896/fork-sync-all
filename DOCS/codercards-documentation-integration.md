@@ -178,7 +178,7 @@ Run the local checks with:
 
 ```bash
 python3 scripts/validate_documentation_card.py tests/fixtures/documentation-card-v1.json
-python3 -m unittest discover -s tests -p 'test_documentation_card_contract.py'
+python3 -m unittest discover -s tests -p 'test_documentation_card_*.py'
 ```
 
 The validator is intentionally not a collector, provider client, renderer, or
