@@ -527,6 +527,223 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Metadata-first and link-out by default; no restricted scraping, content republication, user profiling, identity inference, student records, telemetry, curriculum/legal/clinical advice, source mutation or automatic publication. SOGI 123 source continuity and BC government policy status must be separately dated and attributed; unknown license/freshness/status remains unknown."
+    },
+    {
+      "id": "agnostic-mirror-verified-release-build",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Mirror Verified Release Build Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "mirror.verified-release.package-eligibility"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/mirror_verified_release_build.py",
+        "scope": "Offline evidence gate and deterministic package-manifest planner proposed in companion draft PR #1597. It validates source-bound AFPAE assembly, separate full-pipeline execution and complete stage evidence, mirror destination equality, project-specific Rust build attestations, and trusted-verifier results. It does not execute builds, contact providers, publish packages, or mutate BDFS."
+      },
+      "workflow_bindings": [
+        {
+          "status": "planned",
+          "workflow_file": ".github/workflows/mirror-verified-release-build-tests.yml",
+          "invocation": "Read-only offline unit/schema validation proposed in companion draft PR #1597.",
+          "verification": "Exact-head offline tests validate evidence eligibility and deterministic manifest planning; this is validation-only, not a release/publisher workflow.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No canonical-default-branch operational workflow currently collects trusted full-pipeline, mirror, Rust-build and signature-verification evidence and independently verifies BDFS ingest. No provider writer, publisher, namespace mutation or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on stacked draft PR only. Depends conceptually on AFPAE (#1596) and BDFS namespace contracts in companion PR #281; KPort consumer contract is in companion PR #41. Arbitrary source repositories cannot be mechanically translated semantics-preservingly into Rust; each repository requires an explicit Rust build profile/adapter. Keep pending until #1168 accepts the canonical manifest and #1175 establishes real operational bindings."
+    },
+    {
+      "id": "mirror.verified-release.package-eligibility",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Mirror Verified Release Build Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical repository identity and exact source commit SHA",
+          "AFPAE verified source-assembly result and assembly digest for the required workflow group",
+          "Separate successful full-pipeline workflow-group run ID and complete successful stage inventory for the same source revision",
+          "Successful mirror run ID and every required destination revision, all bound to the same source SHA",
+          "Project-specific locked, network-disabled Rust build attestation with toolchain, target, Cargo.lock digest and artifact digest",
+          "Trusted verifier result binding the complete evidence statement and versioned release policy"
+        ],
+        "outputs": [
+          "Deterministic content-addressed Meta Mirror BDFS Blended Namespace package manifest",
+          "Eligible or blocked result with explicit blockers and source-bound provenance",
+          "Repository, assembly, full-pipeline, mirror, Rust-build and trust evidence references",
+          "Explicit publication=false, namespace_mutated=false, provider_write=false, merge_authorized=false"
+        ],
+        "errors": [
+          "Missing or stale source revision, assembly or full-pipeline run evidence",
+          "Incomplete stage inventory or any failed workflow-group stage",
+          "Missing mirror destination or destination commit mismatch",
+          "Missing Rust build profile, unlocked dependencies, network access or artifact digest mismatch",
+          "Missing/untrusted attestation verifier result or inconsistent evidence provenance",
+          "Unsupported package schema or content identity mismatch"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-mirror-verified-release-build"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending capability contract only. The initial offline implementation is proposed in companion draft PR #1597. It does not execute workflow/build code, query GitHub/GitLab, verify cryptographic signatures itself, publish package objects, or authorize BDFS/KPort transactions."
+    },
+    {
+      "id": "agnostic-git-repository-verified-release-build",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Git Repository Verified Release Build Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "git.repository.verified-release"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/git_repository_verified_release_build.py",
+        "scope": "Offline evidence gate and deterministic Git repository source-release manifest planner proposed in companion draft PR #1599. It consumes existing FSA Git-Source evidence, exact-revision integrity verification, source-policy validation and trusted verifier evidence. It does not fetch repositories, execute repository code, publish releases or mutate providers."
+      },
+      "workflow_bindings": [
+        {
+          "status": "planned",
+          "workflow_file": ".github/workflows/git-repository-verified-release-build-tests.yml",
+          "invocation": "Read-only offline unit/schema validation proposed in companion draft PR #1599.",
+          "verification": "Exact-head tests validate Git-Source evidence consistency and deterministic source-release manifest planning; this is validation-only, not a live Git-Source or release-publisher workflow.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No canonical-default-branch operational binding currently collects and cryptographically verifies Git-Source, integrity and source-policy attestations. No live provider adapter, release publisher or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on stacked draft registry PR only. Upstream source-release producer for the downstream agnostic-mirror-verified-release-build engine. Its manifest does not prove full-pipeline execution, mirror success, Rust build success or Meta Mirror BDFS namespace eligibility. Keep pending until #1168 accepts the canonical manifest and #1175 establishes real operational bindings."
+    },
+    {
+      "id": "git.repository.verified-release",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Git Repository Verified Release Build Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical Git provider/repository identity and exact immutable source commit SHA",
+          "FSA Git-Source verified acquisition result, source ref, resolved commit, fetch-run ID and source-bundle SHA-256",
+          "Git object integrity verification bound to the exact source commit and declared object format",
+          "Source-policy validation result and policy identifier bound to the same source commit",
+          "Trusted verifier statement digest and verifier identity"
+        ],
+        "outputs": [
+          "Deterministic content-addressed FSA Git Repository Verified Release manifest",
+          "Eligible or blocked result with explicit blockers and source-bound provenance",
+          "Exact repository, source revision, Git-Source run, bundle digest, integrity and policy evidence references",
+          "Explicit publication=false, provider_write=false, namespace_mutated=false and merge_authorized=false",
+          "Explicit downstream handoff marker requiring independent full-pipeline, mirror and Rust-build evidence"
+        ],
+        "errors": [
+          "Missing or ambiguous canonical repository identity",
+          "Missing, non-immutable or mismatched Git-Source resolved revision",
+          "Missing source bundle digest or fetch-run identity",
+          "Missing or failed Git object integrity verification",
+          "Missing or failed source-policy validation or revision mismatch",
+          "Missing/untrusted verifier statement or malformed digest",
+          "Unsupported evidence schema or inconsistent provenance"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-git-repository-verified-release-build"
+      ],
+      "consumer_engines": [
+        "agnostic-mirror-verified-release-build",
+        "git-source-to-rust"
+      ],
+      "notes": "Pending capability contract only. Initial offline implementation is proposed in companion draft PR #1599. This capability does not prove Full Pipeline Workflow Group success, mirror synchronization, Rust build success, package publication or Meta Mirror BDFS namespace eligibility."
+    },
+    {
+      "id": "git-source-to-rust",
+      "kind": "engine",
+      "owner": "FSA — Git-Source-To-Rust / Rust-Git-Source",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "rust.git-source.verified"
+      ],
+      "consumes": [
+        "git.repository.verified-release"
+      ],
+      "dependencies": [
+        {
+          "id": "agnostic-git-repository-verified-release-build",
+          "kind": "engine",
+          "reason": "Consumes the eligible immutable FSA Git-Source release manifest before the mandatory Full Chain Flush and project-specific Rust adapter gates."
+        }
+      ],
+      "implementation": {
+        "entrypoint": "scripts/git_source_to_rust.py",
+        "scope": "Offline evidence gate and deterministic Rust-Git-Source manifest planner proposed in companion draft PR #1600. Requires a successful live Full Chain Flush with every required phase successful and complete stage inventory, then a locked network-disabled project-specific Rust adapter attestation for the same source SHA. It does not dispatch flush, execute repository code or build Rust."
+      },
+      "workflow_bindings": [
+        {
+          "status": "planned",
+          "workflow_file": ".github/workflows/git-source-to-rust-tests.yml",
+          "invocation": "Read-only offline unit/schema validation proposed in companion draft PR #1600.",
+          "verification": "Exact-head tests validate Full Chain Flush phase completeness, source revision binding, Rust build attestation and deterministic Rust-Git-Source manifest planning; validation-only, not a live flush or conversion workflow.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No canonical-default-branch workflow currently collects and independently verifies a completed live Full Chain Flush plus project-specific Rust adapter evidence and hands the resulting artifact to BDFS. No operational binding, BDFS ingest, or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on stacked draft registry PR. Depends on the Git Repository Verified Release engine and a successful FSA Full Chain Flush. Project-specific Rust adapters are required; generic semantics-preserving transpilation is not claimed. Keep pending until #1168 accepts the canonical manifest and #1175 establishes operational bindings."
+    },
+    {
+      "id": "rust.git-source.verified",
+      "kind": "capability",
+      "owner": "FSA — Git-Source-To-Rust / Rust-Git-Source",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Eligible fsa-git-repository-release-v1 manifest from FSA Git-Source, bound to canonical repository identity, exact immutable source SHA, source bundle digest and source-release ID",
+          "Full Chain Flush attestation for the same source SHA: live execution mode, successful workflow conclusion, complete phase inventory, immutable run ID and successful result for every required phase",
+          "Project-specific Rust adapter build attestation for the same source SHA, including toolchain, target, locked Cargo dependencies, Cargo.lock SHA-256 and Rust artifact SHA-256",
+          "Trusted verifier identity and statement digest covering the combined source, flush and Rust build evidence"
+        ],
+        "outputs": [
+          "Deterministic content-addressed fsa-rust-git-source-v1 manifest preserving repository identity, source revision and provenance",
+          "Eligible or blocked result with explicit blockers and complete source/flush/Rust evidence references",
+          "Explicit publication=false, provider_write=false, namespace_mutated=false, merge_authorized=false",
+          "BDFS Rust Git-Source handoff eligibility only after every upstream gate succeeds"
+        ],
+        "errors": [
+          "Missing, ineligible or revision-mismatched FSA Git-Source release evidence",
+          "Missing, failed, rehearsal-only, plan-only, cancelled, skipped or incomplete Full Chain Flush evidence",
+          "Missing or unsuccessful required flush phase or incomplete phase inventory",
+          "Project-specific Rust adapter missing, wrong revision, unlocked, network-enabled or missing artifact/Cargo.lock digest",
+          "Missing/untrusted verifier statement or malformed provenance digest",
+          "Unsupported schema or inconsistent content identity"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "git-source-to-rust"
+      ],
+      "consumer_engines": [
+        "git-source-to-rust"
+      ],
+      "notes": "Pending capability contract only. Offline evidence validation and manifest planning are proposed in companion draft PR #1600. It does not execute Full Chain Flush, translate arbitrary repositories to Rust, publish artifacts, or mutate BDFS. BDFS contract is proposed in companion draft PR #282."
     }
   ]
 }

@@ -226,7 +226,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "agnostic-mirror-verified-release-build", "mirror.verified-release.package-eligibility", "agnostic-git-repository-verified-release-build", "git.repository.verified-release", "git-source-to-rust", "rust.git-source.verified"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -363,3 +363,40 @@ def test_appwrite_candidate_remains_pending_and_read_only_until_integrated():
         assert capability["implementation_engines"] == ["agnostic-appwrite"]
     assert entries["appwrite.project.readonly-inspection"]["contract"]["side_effects"] == "read_only"
     assert entries["appwrite.openapi.offline-discovery"]["contract"]["side_effects"] == "none"
+
+
+def test_mirror_verified_release_engine_candidate_remains_pending_and_unbound():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-mirror-verified-release-build"]
+    capability = entries["mirror.verified-release.package-eligibility"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == ["mirror.verified-release.package-eligibility"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["planned", "missing"]
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["implementation_engines"] == ["agnostic-mirror-verified-release-build"]
+
+def test_git_source_to_rust_candidate_is_pending_and_requires_flush_before_bdfs():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["git-source-to-rust"]
+    capability = entries["rust.git-source.verified"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == ["rust.git-source.verified"]
+    assert engine["consumes"] == ["git.repository.verified-release"]
+    assert capability["consumer_engines"] == ["git-source-to-rust"]
+    assert "git-source-to-rust" in entries["git.repository.verified-release"]["consumer_engines"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["planned", "missing"]
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["implementation_engines"] == ["git-source-to-rust"]
+    assert any("Full Chain Flush" in item for item in capability["contract"]["inputs"])
