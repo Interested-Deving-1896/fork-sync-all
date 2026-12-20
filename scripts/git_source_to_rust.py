@@ -52,7 +52,7 @@ def validate(e: dict[str, Any], policy: dict[str, Any]) -> list[str]:
     for phase in REQUIRED_PHASES:
         if phases.get(phase) != "success":
             errors.append(f"Full Chain Flush phase did not succeed: {phase}")
-    if flush.get("stage_inventory_complete") is not True:
+    if flush.get("phase_inventory_complete") is not True:
         errors.append("Full Chain Flush stage inventory is not attested complete")
     rust = obj(e, "rust_build")
     if rust.get("status") != "success":
@@ -100,7 +100,7 @@ def build_manifest(e: dict[str, Any], blockers: list[str], policy: dict[str, Any
             "run_id": str(flush.get("run_id", "")),
             "conclusion": flush.get("conclusion"),
             "execution_mode": flush.get("execution_mode"),
-            "stage_inventory_complete": flush.get("stage_inventory_complete"),
+            "phase_inventory_complete": flush.get("phase_inventory_complete"),
             "phase_results": obj(flush, "phase_results"),
         },
         "rust": {
