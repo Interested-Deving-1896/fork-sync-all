@@ -14,8 +14,10 @@ The FSA AVE discovers and classifies vault-related repositories and produces det
 | `audit` | Central audit/evidence storage | Governed by FSA #1446 |
 | `knowledge` | Notes/document vaults | mcpvault / Obsidian |
 | `snippet` | Developer snippet stores | Code-Vault |
+| `key_recovery` | Specialized key-recovery primitives; not general vault storage | fuzzy-encryption |
+| `credential_vault` | Software that may maintain local credential material; classification only | Proton Drive Linux CLI |
 
-These classes are deliberately distinct. A repository's name or README claim does not qualify it as a secrets backend.
+These classes are deliberately distinct. A repository's name or README claim does not qualify it as a secrets backend. `key_recovery` is not a storage provider. `credential_vault` is a high-sensitivity classification only: FSA does not read, migrate, expose, broker, or operate its credentials.
 
 ## Trust and qualification
 
