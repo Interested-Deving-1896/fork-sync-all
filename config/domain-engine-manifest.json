@@ -663,7 +663,8 @@
         "agnostic-git-repository-verified-release-build"
       ],
       "consumer_engines": [
-        "agnostic-mirror-verified-release-build"
+        "agnostic-mirror-verified-release-build",
+        "git-source-to-rust"
       ],
       "notes": "Pending capability contract only. Initial offline implementation is proposed in companion draft PR #1599. This capability does not prove Full Pipeline Workflow Group success, mirror synchronization, Rust build success, package publication or Meta Mirror BDFS namespace eligibility."
     },
@@ -739,7 +740,9 @@
       "implementation_engines": [
         "git-source-to-rust"
       ],
-      "consumer_engines": [],
+      "consumer_engines": [
+        "git-source-to-rust"
+      ],
       "notes": "Pending capability contract only. Offline evidence validation and manifest planning are proposed in companion draft PR #1600. It does not execute Full Chain Flush, translate arbitrary repositories to Rust, publish artifacts, or mutate BDFS. BDFS contract is proposed in companion draft PR #282."
     }
   ]
