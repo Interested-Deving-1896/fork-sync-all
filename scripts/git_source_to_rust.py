@@ -101,6 +101,7 @@ def build_manifest(e: dict[str, Any], blockers: list[str], policy: dict[str, Any
             "conclusion": flush.get("conclusion"),
             "execution_mode": flush.get("execution_mode"),
             "phase_inventory_complete": flush.get("phase_inventory_complete"),
+            "repository": flush_repo,
             "phase_results": obj(flush, "phase_results"),
         },
         "rust": {
