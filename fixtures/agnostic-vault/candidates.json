@@ -43,5 +43,35 @@
     "capabilities": ["snippet_storage"],
     "enabled": false,
     "notes": "Developer snippet store; do not treat as a credential vault."
+  },
+  {
+    "schema_version": "1.0",
+    "vault_id": "fuzzy-encryption",
+    "display_name": "fuzzy-encryption",
+    "kind": "key_recovery",
+    "provider": "local_cryptographic_primitive",
+    "repository_url": "https://github.com/Interested-Deving-1896/fuzzy-encryption",
+    "default_branch": "master",
+    "source_sha": null,
+    "license_status": "declared_unverified",
+    "trust_state": "reference_only",
+    "capabilities": ["specialized_key_recovery"],
+    "enabled": false,
+    "notes": "Specialized recovery primitive; not a general vault or storage provider. Repository metadata reports Apache-2.0, pending independent license and source review."
+  },
+  {
+    "schema_version": "1.0",
+    "vault_id": "proton-drive-linux-cli",
+    "display_name": "Proton Drive Linux CLI",
+    "kind": "credential_vault",
+    "provider": "local_application",
+    "repository_url": "https://github.com/Interested-Deving-1896/Proton-Drive_Linux-CLI-Client_Unofficial-Community",
+    "default_branch": "main",
+    "source_sha": null,
+    "license_status": "unknown",
+    "trust_state": "unreviewed",
+    "capabilities": ["credential_vault_metadata"],
+    "enabled": false,
+    "notes": "High-sensitivity classification only. No credentials are read, migrated, exposed, or operated. Repository license metadata is NOASSERTION."
   }
 ]
