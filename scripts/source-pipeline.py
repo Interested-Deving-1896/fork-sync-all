@@ -82,9 +82,10 @@ def validate_lock(lock: Any) -> list[str]:
             errors.append(f"{where}.commit must be a full 40- or 64-character immutable Git object ID")
         if not isinstance(source.get("source_digest"), str) or not DIGEST.fullmatch(source["source_digest"]):
             errors.append(f"{where}.source_digest must be a sha256:<64 lowercase hex> digest")
-        if source.get("license_status") not in LICENSE_STATES:
+        license_status = source.get("license_status")
+        if not isinstance(license_status, str) or license_status not in LICENSE_STATES:
             errors.append(f"{where}.license_status must explicitly record license review state")
-        if "subdirectory" in source and not safe_relative_path(source["subdirectory"]):
+        if "subdirectory" in source and source["subdirectory"] != "." and not safe_relative_path(source["subdirectory"]):
             errors.append(f"{where}.subdirectory must be a safe relative path")
     return errors
 
@@ -110,7 +111,7 @@ def validate_assembly(assembly: Any, lock: dict[str, Any]) -> list[str]:
     entries = assembly.get("entries")
     if not isinstance(entries, list) or not entries:
         return errors + ["entries must be a non-empty array"]
-    destinations: dict[str, str] = {}
+    destinations: dict[str, dict[str, Any]] = {}
     orders: set[int] = set()
     for i, entry in enumerate(entries):
         where = f"entries[{i}]"
@@ -118,15 +119,11 @@ def validate_assembly(assembly: Any, lock: dict[str, Any]) -> list[str]:
             errors.append(f"{where} must be an object")
             continue
         sid = entry.get("source_id")
-        if sid not in locked:
+        if not isinstance(sid, str) or sid not in locked:
             errors.append(f"{where}.source_id is not present in the source lock")
         dest = entry.get("destination")
         if not safe_relative_path(dest):
             errors.append(f"{where}.destination must be a safe relative path")
-        elif dest in destinations:
-            errors.append(f"destination collision: {dest} is assigned to {destinations[dest]} and {sid}")
-        else:
-            destinations[dest] = str(sid)
         order = entry.get("order")
         if not isinstance(order, int) or isinstance(order, bool) or order < 0:
             errors.append(f"{where}.order must be a non-negative integer")
@@ -134,17 +131,46 @@ def validate_assembly(assembly: Any, lock: dict[str, Any]) -> list[str]:
             errors.append(f"duplicate assembly order: {order}")
         else:
             orders.add(order)
-        if entry.get("integration_mode") not in MODES:
+        mode = entry.get("integration_mode")
+        if not isinstance(mode, str) or mode not in MODES:
             errors.append(f"{where}.integration_mode is invalid")
         for field in ("include", "exclude"):
             patterns = entry.get(field, [])
             if not isinstance(patterns, list) or any(not isinstance(p, str) or not p.strip() for p in patterns):
                 errors.append(f"{where}.{field} must be an array of non-empty glob strings")
-        if entry.get("integration_mode") == "overlay":
-            if not isinstance(entry.get("overlay_on"), str) or not entry["overlay_on"].strip():
+        if safe_relative_path(dest):
+            for prior_dest, prior in destinations.items():
+                overlaps = (dest == prior_dest or dest.startswith(prior_dest + "/")
+                            or prior_dest.startswith(dest + "/"))
+                if not overlaps:
+                    continue
+                overlay_pair = (
+                    dest == prior_dest and mode == "overlay"
+                    and isinstance(entry.get("overlay_on"), str)
+                    and entry.get("overlay_on") == prior.get("source_id")
+                    and isinstance(order, int) and isinstance(prior.get("order"), int)
+                    and order > prior["order"]
+                )
+                if not overlay_pair:
+                    errors.append(f"destination collision or overlap: {dest} conflicts with {prior_dest}")
+            destinations[dest] = entry
+        if mode == "overlay":
+            base_id = entry.get("overlay_on")
+            if not isinstance(base_id, str) or not base_id.strip():
                 errors.append(f"{where}.overlay_on is required for overlay mode")
-            elif entry["overlay_on"] not in {e.get("source_id") for e in entries if isinstance(e, dict)}:
+            elif base_id == sid:
+                errors.append(f"{where}.overlay_on cannot refer to the overlay source itself")
+            elif not any(isinstance(other, dict) and other.get("source_id") == base_id
+                         for other in entries):
                 errors.append(f"{where}.overlay_on must identify another assembly source")
+            else:
+                base = next((other for other in entries if isinstance(other, dict)
+                             and other.get("source_id") == base_id), None)
+                if base is not None:
+                    if base.get("destination") != dest:
+                        errors.append(f"{where}.overlay_on base must use the same destination")
+                    if not isinstance(order, int) or not isinstance(base.get("order"), int) or order <= base["order"]:
+                        errors.append(f"{where}.overlay order must follow its base source")
     return errors
 
 
