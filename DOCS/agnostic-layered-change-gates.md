@@ -35,7 +35,7 @@ The evaluator reads one local JSON file and emits a deterministic JSON verdict. 
 
 ## Provider adapters and integration gaps
 
-This PR establishes the shared contract and evaluator only. It does **not** implement authenticated GitHub or GitLab collectors. A future adapter must bind provider event identity, repository/project IDs, exact source/target refs and SHAs, required-check configuration, workflow/job identity, run/attempt identity, and trusted result provenance. GitHub and GitLab evidence must retain provider-specific fields rather than pretending their status models are identical.
+This PR establishes the shared contract and evaluator only. It does **not** implement authenticated GitHub or GitLab collectors. A future adapter must authenticate provider event identity, repository/project IDs, exact source/target refs and SHAs, required-check configuration, workflow/job identity, run ID and attempt, observation time, and trusted result provenance. GitHub and GitLab evidence must retain provider-specific fields rather than pretending their status models are identical.
 
 Do not register a second workflow/engine authority. Canonical registration remains with #1168, bindings with #1175, and workflow catalog/dispatch with #1136 after those owners accept the contract. #1011 remains the sole authorization authority for mutations and protected operations.
 
