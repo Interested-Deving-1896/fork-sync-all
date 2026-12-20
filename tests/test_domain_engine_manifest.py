@@ -392,6 +392,8 @@ def test_git_source_to_rust_candidate_is_pending_and_requires_flush_before_bdfs(
     assert engine["safety_class"] == "read_only"
     assert engine["provides"] == ["rust.git-source.verified"]
     assert engine["consumes"] == ["git.repository.verified-release"]
+    assert capability["consumer_engines"] == ["git-source-to-rust"]
+    assert "git-source-to-rust" in entries["git.repository.verified-release"]["consumer_engines"]
     assert [binding["status"] for binding in engine["workflow_bindings"]] == ["planned", "missing"]
     assert capability["lifecycle"] == "pending"
     assert capability["safety_class"] == "read_only"
