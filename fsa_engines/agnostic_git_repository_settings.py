@@ -153,14 +153,24 @@ def plan(desired: Mapping[str, Any], observation: Mapping[str, Any], capabilitie
     target = identity(d["target"])
     if target != identity(o["target"]) or target != identity(c["target"]): raise ContractError("plan inputs must bind same target")
     actions = []
-    for f in sorted(findings, key=lambda x: str(x.get("setting_id", ""))):
-        if f.get("classification") != "drifted": continue
-        sid = f.get("setting_id"); cap = c["settings"].get(sid, {}); got = o["settings"].get(sid); want = d["settings"].get(sid)
+    for raw_finding in sorted(findings, key=lambda x: str(x.get("setting_id", ""))):
+        finding = validate("drift_finding", raw_finding)
+        if identity(finding["target"]) != target: raise ContractError("finding target does not match plan target")
+        evidence = _obj(finding.get("evidence"), "finding.evidence")
+        if evidence.get("desired_digest") != digest(d) or evidence.get("observation_digest") != digest(o) or evidence.get("capabilities_digest") != digest(c):
+            raise ContractError("finding evidence digests do not match the exact plan inputs")
+        if evidence.get("coverage_complete") is not True: continue
+        age = evidence.get("age_seconds")
+        if not isinstance(age, (int, float)) or age < 0 or age > 86400: continue
+        if finding.get("classification") != "drifted": continue
+        sid = finding.get("setting_id"); cap = c["settings"].get(sid, {}); got = o["settings"].get(sid); want = d["settings"].get(sid)
         if cap.get("access") != "read_write" or not cap.get("operation") or not got or got.get("state") != "observed" or want is None: continue
+        if want["state"] == "value" and canonical_json(got.get("value")) == canonical_json(want.get("value")): continue
+        if want["state"] == "unset" and got.get("state") == "unset": continue
         actions.append({"action_id": digest({"target": target, "setting_id": sid, "desired": want}), "setting_id": sid,
                         "operation": cap["operation"], "expected_prior_value": got.get("value"), "proposed_state": want,
                         "precondition": "exact_target_and_expected_prior_value", "postcondition": "independent_readback_matches_desired_state",
-                        "risk_class": cap.get("risk_class", "repository_settings"), "dependencies": [], "source_finding_id": f.get("finding_id")})
+                        "risk_class": cap.get("risk_class", "repository_settings"), "dependencies": [], "source_finding_id": finding.get("finding_id")})
     result = {"contract_version": VERSION, "plan_id": digest({"target": target, "actions": actions}), "target": target,
               "mode": "plan_only", "execution_authorized": False, "desired_state_digest": digest(d),
               "observation_digest": digest(o), "capabilities_digest": digest(c), "actions": actions,
@@ -170,14 +180,17 @@ def plan(desired: Mapping[str, Any], observation: Mapping[str, Any], capabilitie
     result["plan_digest"] = digest(result)
     return validate("remediation_plan", result)
 
-def verify(plan_doc: Mapping[str, Any], observation: Mapping[str, Any], *, verified_at: str | datetime) -> dict[str, Any]:
+def verify(plan_doc: Mapping[str, Any], observation: Mapping[str, Any], *, verified_at: str | datetime, max_age_seconds: int = 600) -> dict[str, Any]:
     p, o = validate("remediation_plan", plan_doc), validate("observation", observation)
     target = identity(p["target"])
     if target != identity(o["target"]): raise ContractError("verification target mismatch")
+    if not isinstance(max_age_seconds, int) or max_age_seconds < 0: raise ContractError("max_age_seconds must be non-negative")
+    age = (_utc(verified_at) - _time(o["observed_at"], "observed_at")).total_seconds()
+    fresh = 0 <= age <= max_age_seconds
     results = []
     for action in p["actions"]:
         got, want = o["settings"].get(action["setting_id"]), action["proposed_state"]
-        if not o["complete"] or not o["pagination_complete"] or got is None or got["state"] in {"inaccessible","unknown","write_only","inherited","conflicting"}: state = "unknown"
+        if not fresh or not o["complete"] or not o["pagination_complete"] or got is None or got["state"] in {"inaccessible","unknown","write_only","inherited","conflicting"}: state = "unknown"
         elif got["state"] == "unsupported": state = "failed"
         elif want["state"] == "unset": state = "verified" if got["state"] == "unset" else "failed"
         else: state = "verified" if got["state"] == "observed" and canonical_json(got.get("value")) == canonical_json(want.get("value")) else "failed"
@@ -186,4 +199,4 @@ def verify(plan_doc: Mapping[str, Any], observation: Mapping[str, Any], *, verif
     overall = "verified" if not results or states == {"verified"} else ("failed" if states == {"failed"} else ("unknown" if states == {"unknown"} else "partial"))
     return validate("verification_result", {"contract_version": VERSION, "target": target, "plan_digest": p["plan_digest"],
         "verified_at": _utc(verified_at).isoformat().replace("+00:00","Z"), "status": overall, "results": results,
-        "observation_digest": digest(o), "independent_readback": True, "execution_authorized": False})
+        "observation_digest": digest(o), "independent_readback": False, "execution_authorized": False})
