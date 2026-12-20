@@ -54,3 +54,29 @@ def test_authorization_cannot_be_disabled():
 def test_unknown_top_level_fields_are_rejected():
     value = request(); value["execute"] = True
     assert any("unknown top-level properties" in e for e in MODULE.validate_request(value))
+
+def test_json_schema_validates_request_and_rejects_unknown_properties():
+    import json
+    import jsonschema
+    schema = json.loads((ROOT / "schemas" / "installation-request.schema.json").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    validator = jsonschema.Draft202012Validator(schema)
+    assert list(validator.iter_errors(request())) == []
+    invalid = request()
+    invalid["source"]["token"] = "must-not-be-accepted"
+    assert list(validator.iter_errors(invalid))
+
+
+def test_malformed_nested_types_fail_closed_without_crashing():
+    value = request()
+    value["target"]["installation_class"] = []
+    assert MODULE.validate_request(value)
+    value = request()
+    value["adapter"]["supported_installation_classes"] = [{}]
+    assert MODULE.validate_request(value)
+
+
+def test_unknown_nested_properties_are_rejected():
+    value = request()
+    value["adapter"]["run"] = "shell"
+    assert any("adapter has unknown properties" in e for e in MODULE.validate_request(value))
