@@ -76,6 +76,9 @@ The offline implementation is `scripts/fsa_naming_abbreviation.py`:
 ```sh
 python3 scripts/fsa_naming_abbreviation.py config/domain-engine-manifest.json --resolve ARPE
 python3 scripts/fsa_naming_abbreviation.py config/domain-engine-manifest.json --glossary
+python3 scripts/fsa_naming_abbreviation.py config/domain-engine-manifest.json --suggest
 ```
+
+The suggestion command derives deterministic initials from canonical engine owner/title text, capability IDs and workflow filenames. It reports collisions against canonical IDs, existing aliases and other suggestions. Every result is proposed-only and marked `never_automatic`; a human owner must review and explicitly add an alias to the canonical manifest before it can resolve.
 
 The engine and capability are provisional candidates in draft PR #1250 and issue #1606. `FSA-NAE` and `KPE` are recorded only as proposed aliases; they are not active. `ARPE` is an active alias for the pending canonical ARPE engine candidate. No alias is automatically assigned, no canonical ID is changed, and no live service or workflow binding is claimed until #1168 and #1175 accept their respective contracts.
