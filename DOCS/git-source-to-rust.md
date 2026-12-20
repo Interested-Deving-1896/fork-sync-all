@@ -12,7 +12,7 @@ The gate consumes:
 
 ## Full Chain Flush is mandatory
 
-The accepted flush must be the `Full Chain Flush` workflow, conclude `success`, use `live` execution mode (not plan or rehearsal), attest a complete stage inventory, and report success for every required workflow phase: source, content, README finish, enrichment, source mirror, mirror, GitLab mirror, reconcile, post-reconcile, publish, deploy, and finalize. The source revision must exactly match the Git-Source release.
+The FSA Full Chain Flush workflow now emits a machine-readable run artifact only when its required phase jobs and finalization succeed. That artifact is explicitly bound to the FSA repository identity and the exact FSA workflow commit (`github.sha`). The accepted flush must be the `Full Chain Flush` workflow, conclude `success`, use `live` execution mode (not plan or rehearsal), attest a complete stage inventory, and report success for every required workflow phase: source, content, README finish, enrichment, source mirror, mirror, GitLab mirror, reconcile, post-reconcile, publish, deploy, and finalize. The source revision must exactly match the Git-Source release.
 
 A rehearsal or cheap plan is useful for validation but is not evidence that the operational Full Chain Flush completed. Missing, skipped, cancelled, failed, incomplete, or revision-mismatched stages block conversion.
 
