@@ -660,11 +660,22 @@
       "consumes": [],
       "workflow_bindings": [
         {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Validation-only shared CI runs python3 -m pytest tests/ -v --tb=short on pull-request events.",
+          "verification": "The tests validate the offline request schema and deterministic planner only; they do not invoke an installer, adapter, provider, host, package manager, disk, kernel, bootloader, reboot, or kexec.",
+          "role": "validation_only"
+        },
+        {
           "status": "missing",
-          "reason": "No workflow currently invokes and independently verifies an installation lifecycle. The candidate is documentation/contract-only; no operational binding, host installation, reboot, Full Pipeline membership or live provider execution is claimed."
+          "reason": "No workflow invokes and independently verifies an installation lifecycle against an authorized target. No operational binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate on the stacked draft PR for #1250 only. FSA owns provider-neutral planning, policy, provenance and adapter contracts; downstream projects own their native build, package, image and OS semantics. The upstream installer/installer release installer and Interested-Deving-1896/instl are release-artifact/script-generation options, not full OS installers. OneClickDesktop, GuiLinuxInstaller, kernel-installer, Architect, os-postinstall-scripts and linux-kexec are distinct optional post-install, desktop, kernel, or boot-transition tools and must not be treated as interchangeable backends. Every host mutation, package transaction, kernel replacement, reboot or kexec action requires explicit per-operation authorization and a separately reviewed executor. No remote shell-pipe execution, implicit root, unattended destructive install, automatic reboot, or live activation is enabled."
+      "notes": "Provisional candidate on the stacked draft PR for #1250 only. FSA owns provider-neutral planning, policy, provenance and adapter contracts; downstream projects own their native build, package, image and OS semantics. The upstream installer/installer release installer and Interested-Deving-1896/instl are release-artifact/script-generation options, not full OS installers. OneClickDesktop, GuiLinuxInstaller, kernel-installer, Architect, os-postinstall-scripts and linux-kexec are distinct optional post-install, desktop, kernel, or boot-transition tools and must not be treated as interchangeable backends. Every host mutation, package transaction, kernel replacement, reboot or kexec action requires explicit per-operation authorization and a separately reviewed executor. No remote shell-pipe execution, implicit root, unattended destructive install, automatic reboot, or live activation is enabled.",
+      "implementation": {
+        "entrypoint": "scripts/installation-plan.py",
+        "scope": "Offline request validation and deterministic plan generation only. The planner reads a supplied JSON request and emits a blocked, non-executable plan; it performs no network access, credential lookup, package transaction, filesystem installation, provider call, or host mutation. No concrete adapter or executor is implemented."
+      }
     },
     {
       "id": "installation.plan-and-adapter-contract",
@@ -699,7 +710,7 @@
         "agnostic-git-repo-installer"
       ],
       "consumer_engines": [],
-      "notes": "Pending contract only. Planning and adapter boundaries are specified; executable planner, adapters, fake-provider tests and workflow bindings are not yet implemented. Capability does not grant permission to run installers or mutate target hosts."
+      "notes": "Pending contract. The offline planner validates pinned request metadata and emits a deterministic non-executable plan. It does not verify remote artifact bytes or signatures, probe targets, call adapters, resolve #1011 authorization, install packages/images/kernels, change boot state, or establish downstream compatibility."
     }
   ]
 }
