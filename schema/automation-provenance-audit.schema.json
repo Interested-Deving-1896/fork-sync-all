@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/automation-provenance-audit.schema.json",
+  "title": "FSA Automation Asset Git History Provenance Observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "audit_kind",
+    "repository_head",
+    "repository_history_shallow",
+    "coverage",
+    "assets",
+    "summary",
+    "semantics",
+    "report_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "audit_kind": {
+      "const": "automation-asset-git-history-provenance-observation"
+    },
+    "repository_head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "repository_history_shallow": {
+      "type": "boolean"
+    },
+    "coverage": {
+      "enum": [
+        "complete-for-supplied-assets",
+        "partial"
+      ]
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "history_state",
+          "available_commit_count",
+          "earliest_observed_commit",
+          "earliest_observed_at",
+          "latest_observed_commit",
+          "history_complete",
+          "origin_classification",
+          "origin_claimed"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "history_state": {
+            "enum": [
+              "history-available",
+              "no-history-available",
+              "path-missing-or-symlink"
+            ]
+          },
+          "available_commit_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "earliest_observed_commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "earliest_observed_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latest_observed_commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "history_complete": {
+            "type": "boolean"
+          },
+          "origin_classification": {
+            "const": "unknown-or-unverified"
+          },
+          "origin_claimed": {
+            "const": false
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_count",
+        "history_available_count",
+        "history_complete_count",
+        "origin_claim_count"
+      ],
+      "properties": {
+        "asset_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "history_available_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "history_complete_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "origin_claim_count": {
+          "const": 0
+        }
+      }
+    },
+    "semantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository_presence_is_not_authorship_proof",
+        "commit_author_identity_is_not_authorship_proof",
+        "earliest_observed_commit_is_not_proven_origin",
+        "upstream_or_import_lineage_not_inferred",
+        "secret_values_collected",
+        "repository_modified"
+      ],
+      "properties": {
+        "repository_presence_is_not_authorship_proof": {
+          "const": true
+        },
+        "commit_author_identity_is_not_authorship_proof": {
+          "const": true
+        },
+        "earliest_observed_commit_is_not_proven_origin": {
+          "const": true
+        },
+        "upstream_or_import_lineage_not_inferred": {
+          "const": true
+        },
+        "secret_values_collected": {
+          "const": false
+        },
+        "repository_modified": {
+          "const": false
+        }
+      }
+    },
+    "report_id": {
+      "type": "string",
+      "pattern": "^git-history:[0-9a-f]{24}$"
+    }
+  }
+}

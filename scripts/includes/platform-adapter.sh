@@ -244,6 +244,7 @@ pa_list_project_coordinates() {
   local namespace="$1"
   local include_nested="${2:-false}"
   local page=1 page_size=100
+
   [[ "$PA_PLATFORM" =~ ^(gitea|forgejo|codeberg)$ ]] && page_size=50
 
   while true; do
@@ -251,25 +252,55 @@ pa_list_project_coordinates() {
     case "$PA_PLATFORM" in
       github)
         url="${PA_API}/orgs/${namespace}/repos?per_page=100&page=${page}&type=all"
-        projects_json=$(pa_api_get "$url" 2>/dev/null)
-        if [[ -z "$projects_json" || "$projects_json" == "[]" ]]; then
+        if ! projects_json=$(pa_api_get "$url" 2>/dev/null); then
           url="${PA_API}/users/${namespace}/repos?per_page=100&page=${page}&type=all"
-          projects_json=$(pa_api_get "$url" 2>/dev/null || echo "[]")
+          projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+            _pa_warn "Could not list GitHub repositories for namespace ${namespace}"
+            return 1
+          }
+        elif [[ -z "$projects_json" || "$projects_json" == "[]" ]]; then
+          url="${PA_API}/users/${namespace}/repos?per_page=100&page=${page}&type=all"
+          projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+            _pa_warn "Could not list GitHub user repositories for namespace ${namespace}"
+            return 1
+          }
         fi
+        coordinates=$(echo "$projects_json" | python3 -c \
+          'import sys,json; namespace=sys.argv[1]; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get("full_name") or namespace+"/"+p["name"]) for p in data if isinstance(p,dict) and p.get("name")]' \
+          "$namespace" 2>/dev/null) || {
+            _pa_warn "GitHub repository listing returned invalid data for namespace ${namespace}"
+            return 1
+          }
         ;;
       gitlab)
         encoded_namespace=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe=''))" "$namespace")
         url="${PA_API}/groups/${encoded_namespace}/projects?per_page=100&page=${page}&include_subgroups=${include_nested}&archived=false"
-        projects_json=$(pa_api_get "$url" 2>/dev/null || echo "[]")
+        projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+          _pa_warn "Could not list GitLab projects for namespace ${namespace}"
+          return 1
+        }
+        coordinates=$(echo "$projects_json" | python3 -c \
+          "import sys,json; data=json.load(sys.stdin); assert isinstance(data,list); [print(p['path_with_namespace']) for p in data if isinstance(p,dict) and p.get('path_with_namespace')]" \
+          2>/dev/null) || {
+            _pa_warn "GitLab project listing returned invalid data for namespace ${namespace}"
+            return 1
+          }
         ;;
       gitea|forgejo|codeberg)
         url="${PA_API}/orgs/${namespace}/repos?limit=50&page=${page}"
-        projects_json=$(pa_api_get "$url" 2>/dev/null || echo "[]")
+        projects_json=$(pa_api_get "$url" 2>/dev/null) || {
+          _pa_warn "Could not list ${PA_PLATFORM} repositories for namespace ${namespace}"
+          return 1
+        }
+        coordinates=$(echo "$projects_json" | python3 -c \
+          'import sys,json; namespace=sys.argv[1]; data=json.load(sys.stdin); assert isinstance(data,list); [print(p.get("full_name") or namespace+"/"+p["name"]) for p in data if isinstance(p,dict) and p.get("name")]' \
+          "$namespace" 2>/dev/null) || {
+            _pa_warn "${PA_PLATFORM} repository listing returned invalid data for namespace ${namespace}"
+            return 1
+          }
         ;;
     esac
-    coordinates=$(echo "$projects_json" | python3 -c \
-      "import sys,json; [print(p.get('path_with_namespace') or p.get('full_name') or '${namespace}/'+p['name']) for p in json.load(sys.stdin)]" \
-      2>/dev/null || true)
+
     [[ -z "$coordinates" ]] && break
     echo "$coordinates"
     (( $(echo "$coordinates" | wc -l) < page_size )) && break
@@ -324,7 +355,8 @@ pa_read_project_file() {
   encoded_ref=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe=''))" "$ref")
   case "$PA_PLATFORM" in
     github|gitea|forgejo|codeberg)
-      url="${PA_API}/repos/${namespace}/${project}/contents/${path}?ref=${encoded_ref}"
+      encoded_path=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe='/'))" "$path")
+      url="${PA_API}/repos/${namespace}/${project}/contents/${encoded_path}?ref=${encoded_ref}"
       ;;
     gitlab)
       encoded_project=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1],safe=''))" "${namespace}/${project}")
@@ -334,7 +366,7 @@ pa_read_project_file() {
   esac
   result=$(pa_api_get "$url" 2>/dev/null) || return 1
   echo "$result" | python3 -c \
-    "import base64,json,sys; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)['content']))" \
+    "import base64,json,sys; data=json.load(sys.stdin); content=data.get('content'); assert data.get('encoding') == 'base64' and isinstance(content,str); sys.stdout.buffer.write(base64.b64decode(''.join(content.split()),validate=True))" \
     2>/dev/null
 }
 
