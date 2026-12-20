@@ -104,6 +104,10 @@ def validate_manifest(data: Any) -> list[str]:
         if not _in(entry.get("safety_class"), SAFETY_CLASSES): errors.append(f"{p}.safety_class is invalid")
         if not isinstance(entry.get("contract_version"), str) or not entry.get("contract_version", "").strip():
             errors.append(f"{p}.contract_version is required")
+        if "display_name" in entry and (
+            not isinstance(entry["display_name"], str) or not entry["display_name"].strip()
+        ):
+            errors.append(f"{p}.display_name must be a non-empty string when present")
         _validate_aliases(entry.get("aliases"), f"{p}.aliases", errors, present="aliases" in entry)
         if kind == "engine":
             _strings(entry.get("provides"), f"{p}.provides", errors, present="provides" in entry)
