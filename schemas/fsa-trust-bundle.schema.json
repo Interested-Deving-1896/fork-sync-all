@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/fsa-trust-bundle.schema.json",
+  "title": "FSA trusted receipt verification trust bundle",
+  "description": "Offline contract for versioned public-key metadata and append-only revocation state. Schema validation does not authenticate a bundle or establish a production trust root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "bundle_id", "issuer", "sequence", "generated_at", "valid_from", "valid_until", "keys", "revocations"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "bundle_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "issuer": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "valid_from": { "type": "string", "format": "date-time" },
+    "valid_until": { "type": "string", "format": "date-time" },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key_id", "algorithm", "public_key_hex", "not_before", "not_after", "state"],
+        "properties": {
+          "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "algorithm": { "const": "Ed25519" },
+          "public_key_hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "not_before": { "type": "string", "format": "date-time" },
+          "not_after": { "type": "string", "format": "date-time" },
+          "state": { "enum": ["active", "retired", "revoked"] }
+        }
+      }
+    },
+    "revocations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key_id", "revoked_at", "reason", "sequence"],
+        "properties": {
+          "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "revoked_at": { "type": "string", "format": "date-time" },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "sequence": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}

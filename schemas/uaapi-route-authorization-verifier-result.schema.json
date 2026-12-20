@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/uaapi-route-authorization-verifier-result.schema.json",
+  "title": "FSA #1011 UAAPI route verifier result",
+  "description": "Internal verifier output bound to an exact UAAPI mutation request. This result is not a grant unless independently validated against current #1011 authority evidence by the trusted FSA verifier.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "authority_issue", "authorized", "decision_ref", "operation_id", "input_digest", "expires_at", "policy_revision"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "authority_issue": {"const": 1011},
+    "authorized": {"type": "boolean"},
+    "decision_ref": {"type": "string", "minLength": 1},
+    "operation_id": {"type": "string", "minLength": 1},
+    "input_digest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "policy_revision": {"type": "string", "minLength": 1}
+  }
+}

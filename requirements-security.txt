@@ -1,0 +1,3 @@
+# Security verifier dependencies; install with: python -m pip install -r requirements-security.txt
+# Ed25519 implementation and tests use the vetted cryptography package.
+cryptography==46.0.3

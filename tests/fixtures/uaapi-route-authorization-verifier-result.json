@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "authority_issue": 1011,
+  "authorized": true,
+  "decision_ref": "fixture-only:not-a-real-grant",
+  "operation_id": "fixture-operation-001",
+  "input_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "expires_at": "2099-01-01T00:00:00Z",
+  "policy_revision": "fixture-policy-revision"
+}
