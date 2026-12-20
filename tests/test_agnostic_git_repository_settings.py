@@ -53,3 +53,11 @@ def test_readback_verification_requires_exact_target():
 def test_package_exposes_no_writer_or_transport_api():
     import fsa_engines.agnostic_git_repository_settings as module
     assert not ({"apply","dispatch","request","client","execute","write_settings"} & set(dir(module)))
+
+def test_repository_settings_catalog_is_typed_and_rejects_invalid_mutability():
+    document={"contract_version":"1.0.0","target":{"provider":"github","host":"https://api.github.com","namespace":"org","immutable_id":"repo:123","canonical_path":"org/example"},
+              "settings":{"issues_enabled":{"value_type":"boolean","scope":"repository","mutability":"read_write","provider_native_key":"has_issues","constraints":{},"extensions":{"github":{"api_field":"has_issues"}}}}}
+    assert validate("repository_settings",document)==document
+    invalid=copy.deepcopy(document)
+    invalid["settings"]["issues_enabled"]["mutability"]="sometimes"
+    with pytest.raises(ContractError): validate("repository_settings",invalid)
