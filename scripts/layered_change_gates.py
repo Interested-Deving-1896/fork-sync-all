@@ -39,17 +39,22 @@ def evaluate_capacity(data: Any) -> dict[str, Any]:
     reasons: list[str] = []
     if data.get("observed_at") is None or not _nonempty(data.get("observed_at")):
         reasons.append("capacity observation timestamp is missing")
+    for field in ("api_available", "runner_available", "queue_healthy"):
+        if not isinstance(data.get(field), bool):
+            reasons.append(f"{field} evidence is missing or invalid")
+    minimum = data.get("minimum_quota")
+    remaining = data.get("quota_remaining")
+    if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 0:
+        reasons.append("minimum quota policy is missing or invalid")
+    if not isinstance(remaining, int) or isinstance(remaining, bool) or remaining < 0:
+        reasons.append("API quota evidence is missing or invalid")
     if data.get("api_available") is False or data.get("runner_available") is False:
         reasons.append("API or runner capacity is unavailable")
         return _status("unavailable", reasons)
-    if data.get("quota_remaining") is None or not isinstance(data.get("quota_remaining"), int) or isinstance(data.get("quota_remaining"), bool):
-        reasons.append("API quota evidence is missing or invalid")
-    elif data["quota_remaining"] < data.get("minimum_quota", 0):
-        reasons.append("API quota is below the configured minimum")
     if data.get("queue_healthy") is False:
         reasons.append("runner queue is constrained")
-    if data.get("api_available") is not True or data.get("runner_available") is not True or data.get("queue_healthy") is None:
-        reasons.append("API, runner, or queue health is unknown")
+    if isinstance(minimum, int) and not isinstance(minimum, bool) and isinstance(remaining, int) and not isinstance(remaining, bool) and remaining >= 0 and remaining < minimum:
+        reasons.append("API quota is below the configured minimum")
     if reasons:
         if any("below" in r or "constrained" in r for r in reasons):
             return _status("constrained", reasons)
@@ -103,8 +108,8 @@ def evaluate_branch(branch: Any, request: Any) -> dict[str, Any]:
         reasons.append("target SHA differs from the request's expected base SHA")
     if branch.get("comparison_consistent") is not True:
         reasons.append("ancestry/comparison evidence is missing or inconsistent")
-    if branch.get("protected") is None:
-        reasons.append("branch protection evidence is unknown")
+    if not isinstance(branch.get("protected"), bool):
+        reasons.append("branch protection evidence is missing or invalid")
     if reasons:
         if any("differs" in r for r in reasons):
             return _status("stale", reasons)
@@ -143,16 +148,15 @@ def evaluate_head(head: Any, request: Any) -> dict[str, Any]:
             reasons.append(f"required check {name!r} is missing")
             states.append("missing")
             continue
-        exact = [c for c in matches if c.get("head_sha") == expected_head and c.get("base_sha") == expected_base]
-        if not exact:
-            reasons.append(f"required check {name!r} is bound to another or unknown revision")
-            states.append("stale")
-            continue
-        if len(exact) != 1:
+        if len(matches) != 1:
             reasons.append(f"required check {name!r} has ambiguous duplicate evidence")
             states.append("unknown")
             continue
-        item = exact[0]
+        item = matches[0]
+        if item.get("head_sha") != expected_head or item.get("base_sha") != expected_base:
+            reasons.append(f"required check {name!r} is bound to another or unknown revision")
+            states.append("stale")
+            continue
         if item.get("repository") != request.get("target_project") or item.get("event") not in ("pull_request", "merge_request"):
             reasons.append(f"required check {name!r} has mismatched repository or event provenance")
             states.append("stale")
