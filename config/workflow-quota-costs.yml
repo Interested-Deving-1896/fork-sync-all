@@ -1892,3 +1892,11 @@ workflows:
   basis: code-audit
   synopsis: Weekly sync of CODEOWNERS entries and org members into VOUCHED.td via
     vouch-seed.sh. Opens a PR if VOUCHED.td changed.
+- name: Default-Branch Validation Remediation Offline Tests
+  workflow_file: default-branch-validation-remediation.yml
+  min_quota: 10
+  cost_low: 0
+  cost_mid: 0
+  cost_high: 0
+  basis: code-audit
+  synopsis: Runs branch-scoped offline regression tests and the read-only workflow guard validator.
