@@ -1,0 +1,250 @@
+{
+  "$schema": "../../schemas/research-project-catalog.schema.json",
+  "catalog_version": "1.0.0",
+  "catalog_id": "fsa-research-evaluation-project-family",
+  "governance": {
+    "status": "intake_pending_independent_review",
+    "registry_authority": "#1168",
+    "workflow_binding_authority": "#1175",
+    "authorization_authority": "#1011",
+    "default_execution": "disabled",
+    "source_revision_policy": "resolve_and_pin_full_commit_sha_before_any_consumption",
+    "source_integrity": "require_verified_git_source_release_and_full_chain_flush_evidence",
+    "independent_review_required": true,
+    "automatic_import": false,
+    "automatic_execution": false,
+    "automatic_model_api_calls": false,
+    "automatic_dataset_access": false,
+    "automatic_artifact_download": false,
+    "automatic_publication": false
+  },
+  "project_families": [
+    {
+      "id": "emergent-misalignment-research",
+      "title": "Emergent misalignment and safety framing",
+      "purpose": "Research code and evaluations concerning emergent misalignment, model behavior under safety framing, and related mechanistic hypotheses.",
+      "projects": [
+        "model-organisms-for-EM",
+        "safety-framing-eval"
+      ]
+    },
+    {
+      "id": "mechanistic-interpretability-and-tokenization",
+      "title": "Mechanistic interpretability, memorisation and tokenization",
+      "purpose": "Research code for probing model internals, memorisation, retokenization, neuron activations and cross-layer representations.",
+      "projects": [
+        "Memorisation-GPT2",
+        "Retokenization-Probing",
+        "Neuroscope",
+        "Crosscoders"
+      ]
+    },
+    {
+      "id": "model-evaluation-and-benchmarking",
+      "title": "Model evaluation and benchmarking",
+      "purpose": "Evaluation harnesses and benchmark datasets for model reasoning and performance measurement.",
+      "projects": [
+        "measuring-performance-of-OR-models",
+        "nocot-bench"
+      ]
+    },
+    {
+      "id": "developer-productivity",
+      "title": "Developer productivity and human-computer interaction",
+      "purpose": "Local productivity tooling that may inspect user-visible screen content and call external model APIs.",
+      "projects": [
+        "productivity_guard"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "model-organisms-for-em",
+      "repository": "Interested-Deving-1896/model-organisms-for-EM",
+      "url": "https://github.com/Interested-Deving-1896/model-organisms-for-EM",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/model-organisms-for-EM",
+      "family": "emergent-misalignment-research",
+      "intake_status": "review_required",
+      "classification": [
+        "research-code",
+        "fine-tuning",
+        "model-weights-or-adapters",
+        "evaluation",
+        "activation-steering"
+      ],
+      "execution_profile": "research-code-isolated",
+      "special_controls": [
+        "Treat fine-tuned model artifacts and steering vectors as untrusted research inputs.",
+        "No model loading, training, inference, dataset unprotection or external API calls in FSA CI.",
+        "Require dataset and model-artifact provenance plus license review before redistribution."
+      ],
+      "license_status": "not_declared_in_repository_metadata"
+    },
+    {
+      "id": "safety-framing-eval",
+      "repository": "Interested-Deving-1896/safety-framing-eval",
+      "url": "https://github.com/Interested-Deving-1896/safety-framing-eval",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/safety-framing-eval",
+      "family": "emergent-misalignment-research",
+      "intake_status": "review_required",
+      "classification": [
+        "safety-evaluation",
+        "coding-agent-evaluation",
+        "prompt-datasets",
+        "model-api-evaluation",
+        "research-results"
+      ],
+      "execution_profile": "evaluation-code-isolated",
+      "special_controls": [
+        "Treat prompts, task repositories, transcripts and evaluation fixtures as untrusted content.",
+        "Do not execute coding-agent tasks or invoke model APIs from ordinary CI.",
+        "Require dataset/release provenance, consent and safety review before importing episode data."
+      ],
+      "license_status": "MIT"
+    },
+    {
+      "id": "memorisation-gpt2",
+      "repository": "Interested-Deving-1896/Memorisation-GPT2",
+      "url": "https://github.com/Interested-Deving-1896/Memorisation-GPT2",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/Memorisation-GPT2",
+      "family": "mechanistic-interpretability-and-tokenization",
+      "intake_status": "review_required",
+      "classification": [
+        "memorisation-research",
+        "model-probing"
+      ],
+      "execution_profile": "research-code-isolated",
+      "special_controls": [
+        "README and project-specific execution contract not yet verified; retain metadata-only intake until inspected.",
+        "No model downloads, inference or dataset access in CI."
+      ],
+      "license_status": "MIT"
+    },
+    {
+      "id": "retokenization-probing",
+      "repository": "Interested-Deving-1896/Retokenization-Probing",
+      "url": "https://github.com/Interested-Deving-1896/Retokenization-Probing",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/Retokenization-Probing",
+      "family": "mechanistic-interpretability-and-tokenization",
+      "intake_status": "review_required",
+      "classification": [
+        "tokenization-research",
+        "model-probing"
+      ],
+      "execution_profile": "research-code-isolated",
+      "special_controls": [
+        "README and project-specific execution contract not yet verified; retain metadata-only intake until inspected.",
+        "No model downloads, inference or dataset access in CI."
+      ],
+      "license_status": "MIT"
+    },
+    {
+      "id": "neuroscope",
+      "repository": "Interested-Deving-1896/Neuroscope",
+      "url": "https://github.com/Interested-Deving-1896/Neuroscope",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/Neuroscope",
+      "family": "mechanistic-interpretability-and-tokenization",
+      "intake_status": "review_required",
+      "classification": [
+        "interpretability-visualization",
+        "activation-datasets",
+        "web-application"
+      ],
+      "execution_profile": "web-app-isolated",
+      "special_controls": [
+        "Treat activation datasets and serialized model data as untrusted.",
+        "No deployment, data ingestion or public hosting from FSA workflows."
+      ],
+      "license_status": "MIT"
+    },
+    {
+      "id": "crosscoders",
+      "repository": "Interested-Deving-1896/Crosscoders",
+      "url": "https://github.com/Interested-Deving-1896/Crosscoders",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/Crosscoders",
+      "family": "mechanistic-interpretability-and-tokenization",
+      "intake_status": "review_required",
+      "classification": [
+        "mechanistic-interpretability",
+        "crosscoder-training",
+        "model-activations"
+      ],
+      "execution_profile": "research-code-isolated",
+      "special_controls": [
+        "Treat model checkpoints, activation caches and serialized tensors as untrusted artifacts.",
+        "No training or model execution in FSA CI."
+      ],
+      "license_status": "MIT"
+    },
+    {
+      "id": "measuring-performance-of-or-models",
+      "repository": "Interested-Deving-1896/measuring-performance-of-OR-models",
+      "url": "https://github.com/Interested-Deving-1896/measuring-performance-of-OR-models",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/measuring-performance-of-OR-models",
+      "family": "model-evaluation-and-benchmarking",
+      "intake_status": "review_required",
+      "classification": [
+        "model-benchmarking",
+        "external-model-api",
+        "performance-measurement",
+        "multimodal-evaluation"
+      ],
+      "execution_profile": "budget-gated-evaluation",
+      "special_controls": [
+        "No API keys or external model calls in CI.",
+        "Long-context benchmark modes require explicit cost approval and bounded token/concurrency limits.",
+        "Require reproducible prompt sets, model identifiers, rate-limit policy and result provenance."
+      ],
+      "license_status": "not_declared_in_repository_metadata"
+    },
+    {
+      "id": "nocot-bench",
+      "repository": "Interested-Deving-1896/nocot-bench",
+      "url": "https://github.com/Interested-Deving-1896/nocot-bench",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/nocot-bench",
+      "family": "model-evaluation-and-benchmarking",
+      "intake_status": "review_required",
+      "classification": [
+        "reasoning-benchmark",
+        "sealed-evaluation",
+        "benchmark-results"
+      ],
+      "execution_profile": "sealed-evaluation-isolated",
+      "special_controls": [
+        "Preserve sealed evaluation banks and frozen placement rules; do not expose hidden labels or test answers.",
+        "No model API calls or benchmark execution in CI.",
+        "Verify data release provenance and license/usage terms before replication."
+      ],
+      "license_status": "NOASSERTION"
+    },
+    {
+      "id": "productivity-guard",
+      "repository": "Interested-Deving-1896/productivity_guard",
+      "url": "https://github.com/Interested-Deving-1896/productivity_guard",
+      "default_branch": "main",
+      "upstream_repository": "neelnanda-io/productivity_guard",
+      "family": "developer-productivity",
+      "intake_status": "review_required",
+      "classification": [
+        "desktop-productivity",
+        "screen-capture",
+        "external-model-api"
+      ],
+      "execution_profile": "user-consent-required",
+      "special_controls": [
+        "Screen capture must remain disabled by default and require explicit local user consent, visible indicators and a pause/stop control.",
+        "Never capture, upload or retain screen content in FSA CI or shared services.",
+        "External model API access requires a user-owned credential and explicit per-run consent; never use FSA platform credentials."
+      ],
+      "license_status": "not_declared_in_repository_metadata"
+    }
+  ]
+}
