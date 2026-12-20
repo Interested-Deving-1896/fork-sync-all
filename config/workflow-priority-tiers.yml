@@ -114,6 +114,9 @@ tiers:
     tier: 2
   # ── Tier 3: MEDIUM ──────────────────────────────────────────────────────────
   # README management, CI checks, and secondary maintenance.
+  - name: "Default-Branch Validation Remediation Offline Tests"
+    tier: 3
+
   # Default tier for workflows not listed here.
   - name: "Auto-merge PRs"
     tier: 3
