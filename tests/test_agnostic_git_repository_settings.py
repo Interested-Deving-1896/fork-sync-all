@@ -70,6 +70,8 @@ def test_planner_rejects_findings_from_different_inputs_and_does_not_trust_forge
     # Even a forged drift classification cannot create a no-op write proposal.
     x["desired"]["settings"]["allow_squash_merge"]["value"]=True
     forged=copy.deepcopy(findings)
+    forged[0]["desired"]=x["desired"]["settings"]["allow_squash_merge"]
+    forged[0]["finding_id"]=__import__("fsa_engines.agnostic_git_repository_settings",fromlist=["digest"]).digest({"target":forged[0]["target"],"setting_id":forged[0]["setting_id"],"desired":forged[0]["desired"],"observed":forged[0]["observed"],"classification":forged[0]["classification"]})
     forged[0]["evidence"]["desired_digest"]=__import__("fsa_engines.agnostic_git_repository_settings",fromlist=["digest"]).digest(x["desired"])
     assert plan(x["desired"],x["observation"],x["capabilities"],forged)["actions"]==[]
 def test_verification_rejects_stale_readback_as_unknown():
