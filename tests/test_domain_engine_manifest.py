@@ -226,7 +226,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -363,3 +363,23 @@ def test_appwrite_candidate_remains_pending_and_read_only_until_integrated():
         assert capability["implementation_engines"] == ["agnostic-appwrite"]
     assert entries["appwrite.project.readonly-inspection"]["contract"]["side_effects"] == "read_only"
     assert entries["appwrite.openapi.offline-discovery"]["contract"]["side_effects"] == "none"
+
+
+def test_agnostic_git_repo_installer_candidate_is_pending_and_not_operational():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-git-repo-installer"]
+    capability = entries["installation.plan-and-adapter-contract"]
+    assert engine["kind"] == "engine"
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "planned_mutation"
+    assert engine["provides"] == ["installation.plan-and-adapter-contract"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
+    assert "implementation" not in engine
+    assert capability["kind"] == "capability"
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "planned_mutation"
+    assert capability["contract"]["side_effects"] == "declared"
+    assert capability["implementation_engines"] == ["agnostic-git-repo-installer"]
