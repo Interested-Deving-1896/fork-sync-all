@@ -64,6 +64,20 @@ class VaultEngineTests(unittest.TestCase):
         with self.assertRaises(VaultManifestError):
             validate_descriptor(descriptor(kind="generic_secret_store"))
 
+    def test_key_recovery_is_a_distinct_non_storage_class(self):
+        item = descriptor(kind="key_recovery", vault_id="fuzzy-encryption")
+        plan = build_plan([item], inventory_complete=False)
+        self.assertEqual(plan["records"][0]["kind"], "key_recovery")
+        self.assertFalse(plan["records"][0]["enabled"])
+        self.assertEqual(plan["side_effects"], [])
+
+    def test_credential_vault_is_classified_without_credential_access(self):
+        item = descriptor(kind="credential_vault", vault_id="proton-drive-cli")
+        plan = build_plan([item], inventory_complete=False)
+        self.assertEqual(plan["records"][0]["kind"], "credential_vault")
+        self.assertFalse(plan["records"][0]["enabled"])
+        self.assertEqual(plan["side_effects"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
