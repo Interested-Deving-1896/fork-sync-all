@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "targets": {
+    "Interested-Deving-1896/xnulinux": {
+      "base_branch": "main",
+      "allowed_path_prefixes": ["common", "docs/shared"]
+    },
+    "Interested-Deving-1896/ntlinux": {
+      "base_branch": "main",
+      "allowed_path_prefixes": ["common", "docs/shared"]
+    },
+    "Interested-Deving-1896/gkilinux": {
+      "base_branch": "main",
+      "allowed_path_prefixes": ["common", "docs/shared"]
+    }
+  }
+}

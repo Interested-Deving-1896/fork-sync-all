@@ -1,0 +1,54 @@
+{
+  "fixture_schema_version": 1,
+  "source": {
+    "repository": "Interested-Deving-1896/gkilinux",
+    "pull_request": 1,
+    "branch": "feat/gki-base-overlay-bootstrap",
+    "path": "overlays/manifest.json",
+    "blob_sha": "c8b9f4a6e4e806c1f602a5efe8d1116462ee47baea1e0f7ffe1bf73332dce11b",
+    "purpose": "Pinned review snapshot; update only after reviewing the consumer manifest change."
+  },
+  "manifest": {
+    "contract_version": 1,
+    "engine": "shared-overlay-engine",
+    "family": "gkilinux",
+    "status": "inventory_pending",
+    "base": {
+      "id": "gki-base",
+      "source": {
+        "repository": "https://android.googlesource.com/kernel/common",
+        "revision": null,
+        "pin_status": "unresolved"
+      },
+      "owns": [
+        "shared orchestration",
+        "source provenance and immutable revision policy",
+        "patch ordering and evidence normalization",
+        "configuration validation",
+        "common GKI contract and adapter lifecycle"
+      ]
+    },
+    "overlay_policy": {
+      "inheritance": "base_contract_only",
+      "kernel_and_binary_sharing": false,
+      "implicit_vendor_module_compatibility": false,
+      "unknown_capabilities": "fail_closed",
+      "artifact_isolation": true,
+      "target_validation_required": true,
+      "proprietary_inputs_require_explicit_license_review": true,
+      "sensitive_artifacts": [
+        "vendor_modules",
+        "abi_kmi",
+        "boot",
+        "vendor_boot",
+        "init_boot",
+        "dtbo",
+        "device_tree",
+        "avb_keys",
+        "proprietary_components",
+        "device_configuration"
+      ]
+    },
+    "overlays": []
+  }
+}
