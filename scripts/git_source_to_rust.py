@@ -126,7 +126,7 @@ def main() -> int:
         blockers = validate(evidence, policy)
         manifest = build_manifest(evidence, blockers, policy)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"status": manifest["status"], "package_id": manifest["package_id"], "blockers": blockers}))
         return 0 if not blockers else 2
     except (OSError, ValueError, json.JSONDecodeError) as exc:
