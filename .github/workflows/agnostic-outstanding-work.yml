@@ -1,0 +1,26 @@
+name: Agnostic Outstanding Work Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_outstanding_work.py'
+      - 'tests/test_agnostic_outstanding_work.py'
+      - '.github/workflows/agnostic-outstanding-work.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_outstanding_work.py'
+      - 'tests/test_agnostic_outstanding_work.py'
+      - '.github/workflows/agnostic-outstanding-work.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run outstanding-work contract tests
+        run: python3 -m unittest discover -s tests -p 'test_agnostic_outstanding_work.py' -v

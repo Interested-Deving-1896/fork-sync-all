@@ -1,0 +1,32 @@
+name: Agnostic Repository Engines Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_checkout.py'
+      - 'scripts/agnostic_manifest.py'
+      - 'scripts/agnostic_enhancement.py'
+      - 'scripts/agnostic_component.py'
+      - 'tests/test_agnostic_repository_engines.py'
+      - '.github/workflows/agnostic-repository-engines.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/agnostic_checkout.py'
+      - 'scripts/agnostic_manifest.py'
+      - 'scripts/agnostic_enhancement.py'
+      - 'scripts/agnostic_component.py'
+      - 'tests/test_agnostic_repository_engines.py'
+      - '.github/workflows/agnostic-repository-engines.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run Agnostic repository engine tests
+        run: python3 -m unittest discover -s tests -p 'test_agnostic_repository_engines.py' -v
