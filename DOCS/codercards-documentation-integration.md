@@ -156,3 +156,37 @@ governance approvals.
 - No external service is required for offline validation.
 - Provider use and publication remain disabled until separately reviewed and
   authorized.
+
+## Offline contract delivered in the FSA proposal branch
+
+The initial machine-readable contract and validator are now provided as
+reviewable, offline-only artifacts:
+
+- `schemas/documentation-card-v1.schema.json` is a closed JSON Schema. It
+  requires a full immutable source commit SHA, field-level provenance, an
+  allowlisted evidence class, and an accessible text fallback.
+- `tests/fixtures/documentation-card-v1.json` is a deterministic example
+  based only on checked-in public documentation.
+- `scripts/validate_documentation_card.py` performs dependency-free structural
+  and privacy checks. It rejects unknown fields, unpinned provenance,
+  contributor-profile data, sensitive fact keys, credentials, private data,
+  and publication-enabled cards.
+- `tests/test_documentation_card_contract.py` covers the accepted fixture and
+  negative cases for privacy, provenance, and unexpected fields.
+
+Run the local checks with:
+
+```bash
+python3 scripts/validate_documentation_card.py tests/fixtures/documentation-card-v1.json
+python3 -m unittest tests/test_documentation_card_contract.py
+```
+
+The validator is intentionally not a collector, provider client, renderer, or
+publisher. It does not access GitHub, CoderCards, OAuth, network resources, or
+workflow credentials. The sample card is illustrative and does not represent
+a live activity feed or a claim about current repository status.
+
+This implementation remains a proposal branch. It is not registered in the
+authoritative engine registry, bound to workflows, or enabled for automatic
+README/documentation publication. Independent review and separate registry,
+workflow, provider, and publication approvals remain required.
