@@ -142,6 +142,7 @@ def build_glossary(data: dict[str, Any]) -> dict[str, Any]:
                 "value": alias["value"],
                 "status": alias["status"],
                 "provenance": alias["provenance"],
+                "introduced_at": alias.get("introduced_at"),
                 "replaced_by": alias.get("replaced_by"),
                 "deprecated_at": alias.get("deprecated_at"),
                 "entity_type": alias.get("entity_type", entry["kind"]),
