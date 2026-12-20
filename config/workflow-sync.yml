@@ -677,6 +677,8 @@ github_only:
   - workflow_file: xnulinux-evidence-gate.yml
     reason: Cross-repository evidence reconciliation contract and workflow; no GitLab CI counterpart
 
+  - workflow_file: default-branch-validation-remediation.yml
+    reason: Branch-scoped offline regression tests and read-only workflow guard validation; no GitLab counterpart
 gitlab_only:
   - job: secret-scan
     reason: Scans for secrets in GitLab repo — GitLab-native security stage
