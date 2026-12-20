@@ -13,7 +13,7 @@ REQUIRED_PHASES = (
 
 def build_attestation(needs: dict[str, Any], metadata: dict[str, Any]) -> dict[str, Any]:
     phases = {name: (needs.get(name) or {}).get("result", "missing") for name in REQUIRED_PHASES}
-    phases["finalize"] = "success"
+    phases["finalize"] = (needs.get("finalize") or {}).get("result", "missing")
     complete = all(value == "success" for value in phases.values())
     return {
         "schema_version": 1,
