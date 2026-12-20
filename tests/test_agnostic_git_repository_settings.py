@@ -47,7 +47,8 @@ def test_readback_verification_requires_exact_target():
     x=case(); fs=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
     proposal=plan(x["desired"],x["observation"],x["capabilities"],fs); post=copy.deepcopy(x["observation"])
     post["settings"]["allow_squash_merge"]={"state":"observed","value":False}
-    checked=verify(proposal,post,verified_at="2026-12-20T12:01:00Z")\n    assert checked["status"]=="verified" and checked["independent_readback"] is False
+    checked=verify(proposal,post,verified_at="2026-12-20T12:01:00Z")
+    assert checked["status"]=="verified" and checked["independent_readback"] is False
     post["target"]["immutable_id"]="repo:other"
     with pytest.raises(ContractError): verify(proposal,post,verified_at="2026-12-20T12:01:00Z")
 def test_package_exposes_no_writer_or_transport_api():
