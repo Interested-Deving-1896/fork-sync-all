@@ -56,3 +56,26 @@ The proposed canonical manifest path in this PR is `config/domain-engine-manifes
 The provisional Appwrite candidate adds one pending engine and two pending read-only capabilities. Its implementation is proposed separately in draft PR #1370; the registry candidate does not claim that code is present on this branch or on `main`. The shared Validate Config binding is validation-only, and the operational Appwrite lifecycle binding is explicitly missing. Appwrite Reviews remains outside the registry because #1391 has not established a documented external request/result interface or stable machine-readable result contract.
 
 The `pending` lifecycle is reserved for candidates awaiting implementation, binding, and evidence review; the one `partial` capability record describes only the evidenced partial contract. The canonical path becomes authoritative only when this contract is accepted into `main`; the full inventory and ownership audit remain pending under #1168.
+
+
+## Naming and abbreviation aliases (provisional #1606 extension)
+
+The candidate manifest supports aliases as metadata on an existing canonical engine/capability record and on a typed workflow binding. This is an extension of #1168's single manifest, not a second naming database.
+
+Each alias preserves its original display spelling and declares:
+- `value`: human-readable alias (2–64 characters);
+- `status`: `proposed`, `active` or `deprecated`;
+- `provenance`: why the alias exists and who proposed/approved it;
+- optional `replaced_by` and `deprecated_at` history for deprecated aliases.
+
+Alias lookup case-folds and collapses whitespace without rewriting the stored spelling. Canonical IDs remain the only dependency/reference keys. Active aliases resolve to one canonical owner; deprecated aliases continue to resolve to their original owner with a warning; proposed aliases are visible but never resolve as active names. All aliases, including proposed and deprecated ones, participate in global collision detection against other aliases and canonical IDs.
+
+Workflow-binding aliases resolve to the owning engine plus the exact workflow file. Actions/operations, pipeline stages and API/interface names must be attached to a canonical owner already represented by the accepted #1168 record model; the naming engine must not create a parallel entity registry or invent owners.
+
+The offline implementation is `scripts/fsa_naming_abbreviation.py`:
+```sh
+python3 scripts/fsa_naming_abbreviation.py config/domain-engine-manifest.json --resolve ARPE
+python3 scripts/fsa_naming_abbreviation.py config/domain-engine-manifest.json --glossary
+```
+
+The engine and capability are provisional candidates in draft PR #1250 and issue #1606. `FSA-NAE` and `KPE` are recorded only as proposed aliases; they are not active. `ARPE` is an active alias for the pending canonical ARPE engine candidate. No alias is automatically assigned, no canonical ID is changed, and no live service or workflow binding is claimed until #1168 and #1175 accept their respective contracts.
