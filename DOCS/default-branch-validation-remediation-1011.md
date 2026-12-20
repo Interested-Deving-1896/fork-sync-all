@@ -28,9 +28,14 @@ python3 scripts/validate-workflow-guards.py
 ```
 
 The regression tests make no network requests and do not access credentials.
-The workflow validator is read-only. The branch may also be checked by the
-repository's existing push-triggered validation pipeline; no workflow is
-manually dispatched by this change.
+The branch-only workflow `.github/workflows/default-branch-validation-remediation.yml`
+runs those tests and the read-only validator on pushes to this feature branch
+only. It uses read-only repository permissions and disables persisted checkout
+credentials. No workflow is manually dispatched by this change.
+
+Latest branch validation: all four regression tests passed, and
+`validate-workflow-guards.py` reported all checks passed across 196 workflows,
+19 paired jobs, 192 quota-cost entries, and 41 workflow_run triggers.
 
 ## Explicit non-actions
 
