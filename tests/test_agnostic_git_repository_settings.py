@@ -1,0 +1,55 @@
+import copy, json
+from pathlib import Path
+import pytest
+from fsa_engines.agnostic_git_repository_settings import ContractError, digest, evaluate, plan, validate, verify
+
+FIXTURES=Path(__file__).parent/"fixtures"/"agnostic-git-repository-settings"/"cases.json"
+def case(provider="github"):
+    return json.loads(FIXTURES.read_text())[provider]
+def test_github_drift_plan_is_deterministic_and_non_executable():
+    x=case(); findings=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
+    assert [(f["setting_id"],f["classification"]) for f in findings]==[("allow_squash_merge","drifted"),("topics","compliant")]
+    proposal=plan(x["desired"],x["observation"],x["capabilities"],findings)
+    assert proposal["execution_authorized"] is False and proposal["mode"]=="plan_only"
+    assert len(proposal["actions"])==1 and proposal["actions"][0]["setting_id"]=="allow_squash_merge"
+    assert proposal["plan_digest"]==digest({k:v for k,v in proposal.items() if k!="plan_digest"})
+    assert proposal==plan(x["desired"],x["observation"],x["capabilities"],findings)
+@pytest.mark.parametrize("state,expected",[("inaccessible","inaccessible"),("inherited","inherited"),("write_only","unknown"),("unsupported","unsupported"),("conflicting","conflicting"),("unknown","unknown")])
+def test_unsafe_or_ambiguous_states_fail_closed(state,expected):
+    x=case(); x["observation"]["settings"]["allow_squash_merge"]["state"]=state
+    assert evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")[0]["classification"]==expected
+def test_stale_partial_and_missing_observations_never_pass():
+    x=case(); old=copy.deepcopy(x["observation"]); old["observed_at"]="2026-12-18T12:00:00Z"
+    assert evaluate(x["desired"],old,x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")[0]["classification"]=="stale"
+    partial=copy.deepcopy(x["observation"]); partial["pagination_complete"]=False
+    assert evaluate(x["desired"],partial,x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")[0]["classification"]=="unknown"
+    missing=copy.deepcopy(x["observation"]); missing["settings"].pop("allow_squash_merge")
+    assert evaluate(x["desired"],missing,x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")[0]["classification"]=="unknown"
+def test_exact_provider_and_immutable_target_identity_are_mandatory():
+    x=case(); x["observation"]["target"]["immutable_id"]="repo:elsewhere"
+    with pytest.raises(ContractError): evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
+def test_malformed_contract_version_and_shapes_rejected():
+    x=case(); bad=copy.deepcopy(x["desired"]); bad["contract_version"]="0.9.0"
+    with pytest.raises(ContractError): validate("desired_state",bad)
+    bad=copy.deepcopy(x["observation"]); bad["complete"]="yes"
+    with pytest.raises(ContractError): validate("observation",bad)
+def test_gitlab_native_semantics_not_assumed_equivalent():
+    x=case("gitlab"); findings=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
+    assert {f["classification"] for f in findings}=={"compliant","unsupported"}
+def test_write_only_capability_is_unknown_and_never_planned():
+    x=case(); x["desired"]["settings"]["secret_setting"]={"state":"value","value":True}
+    x["capabilities"]["settings"]["secret_setting"]={"supported":True,"access":"write_only","scope":"repository","operation":"set_secret_setting"}
+    x["observation"]["settings"]["secret_setting"]={"state":"write_only"}
+    fs=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
+    assert next(f for f in fs if f["setting_id"]=="secret_setting")["classification"]=="unknown"
+    assert all(a["setting_id"]!="secret_setting" for a in plan(x["desired"],x["observation"],x["capabilities"],fs)["actions"])
+def test_readback_verification_requires_exact_target():
+    x=case(); fs=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
+    proposal=plan(x["desired"],x["observation"],x["capabilities"],fs); post=copy.deepcopy(x["observation"])
+    post["settings"]["allow_squash_merge"]={"state":"observed","value":False}
+    assert verify(proposal,post,verified_at="2026-12-20T12:01:00Z")["status"]=="verified"
+    post["target"]["immutable_id"]="repo:other"
+    with pytest.raises(ContractError): verify(proposal,post,verified_at="2026-12-20T12:01:00Z")
+def test_package_exposes_no_writer_or_transport_api():
+    import fsa_engines.agnostic_git_repository_settings as module
+    assert not ({"apply","dispatch","request","client","execute","write_settings"} & set(dir(module)))
