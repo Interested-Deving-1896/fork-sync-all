@@ -21,7 +21,7 @@ class DocumentationCardRendererTests(unittest.TestCase):
         first = render_card(self.card)
         self.assertEqual(first, render_card(self.card))
         self.assertIn("| documentation\\_contract |", first)
-        self.assertIn("preview, not published", first)
+        self.assertIn("preview only, not published", first)
 
     def test_escapes_markdown_injection(self):
         self.card["facts"][0]["value"] = "[link](javascript:alert(1))"
