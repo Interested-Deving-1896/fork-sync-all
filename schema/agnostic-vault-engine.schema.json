@@ -9,7 +9,7 @@
     "schema_version": {"const": "1.0"},
     "vault_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,79}$"},
     "display_name": {"type": "string", "minLength": 1, "maxLength": 120},
-    "kind": {"enum": ["encrypted_file", "secret_encryption", "kms", "audit", "knowledge", "snippet"]},
+    "kind": {"enum": ["encrypted_file", "secret_encryption", "kms", "audit", "knowledge", "snippet", "key_recovery", "credential_vault"]},
     "provider": {"type": "string", "minLength": 1, "maxLength": 80},
     "repository_url": {"type": "string", "format": "uri", "pattern": "^https://github\\.com/"},
     "default_branch": {"type": "string", "minLength": 1, "maxLength": 120},
