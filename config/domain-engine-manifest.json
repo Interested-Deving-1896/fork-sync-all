@@ -666,6 +666,81 @@
         "agnostic-mirror-verified-release-build"
       ],
       "notes": "Pending capability contract only. Initial offline implementation is proposed in companion draft PR #1599. This capability does not prove Full Pipeline Workflow Group success, mirror synchronization, Rust build success, package publication or Meta Mirror BDFS namespace eligibility."
+    },
+    {
+      "id": "git-source-to-rust",
+      "kind": "engine",
+      "owner": "FSA — Git-Source-To-Rust / Rust-Git-Source",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "rust.git-source.verified"
+      ],
+      "consumes": [
+        "git.repository.verified-release"
+      ],
+      "dependencies": [
+        {
+          "id": "agnostic-git-repository-verified-release-build",
+          "kind": "engine",
+          "reason": "Consumes the eligible immutable FSA Git-Source release manifest before the mandatory Full Chain Flush and project-specific Rust adapter gates."
+        }
+      ],
+      "implementation": {
+        "entrypoint": "scripts/git_source_to_rust.py",
+        "scope": "Offline evidence gate and deterministic Rust-Git-Source manifest planner proposed in companion draft PR #1600. Requires a successful live Full Chain Flush with every required phase successful and complete stage inventory, then a locked network-disabled project-specific Rust adapter attestation for the same source SHA. It does not dispatch flush, execute repository code or build Rust."
+      },
+      "workflow_bindings": [
+        {
+          "status": "planned",
+          "workflow_file": ".github/workflows/git-source-to-rust-tests.yml",
+          "invocation": "Read-only offline unit/schema validation proposed in companion draft PR #1600.",
+          "verification": "Exact-head tests validate Full Chain Flush phase completeness, source revision binding, Rust build attestation and deterministic Rust-Git-Source manifest planning; validation-only, not a live flush or conversion workflow.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No canonical-default-branch workflow currently collects and independently verifies a completed live Full Chain Flush plus project-specific Rust adapter evidence and hands the resulting artifact to BDFS. No operational binding, BDFS ingest, or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on stacked draft registry PR. Depends on the Git Repository Verified Release engine and a successful FSA Full Chain Flush. Project-specific Rust adapters are required; generic semantics-preserving transpilation is not claimed. Keep pending until #1168 accepts the canonical manifest and #1175 establishes operational bindings."
+    },
+    {
+      "id": "rust.git-source.verified",
+      "kind": "capability",
+      "owner": "FSA — Git-Source-To-Rust / Rust-Git-Source",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Eligible fsa-git-repository-release-v1 manifest from FSA Git-Source, bound to canonical repository identity, exact immutable source SHA, source bundle digest and source-release ID",
+          "Full Chain Flush attestation for the same source SHA: live execution mode, successful workflow conclusion, complete stage inventory, immutable run ID and successful result for every required phase",
+          "Project-specific Rust adapter build attestation for the same source SHA, including toolchain, target, locked Cargo dependencies, Cargo.lock SHA-256 and Rust artifact SHA-256",
+          "Trusted verifier identity and statement digest covering the combined source, flush and Rust build evidence"
+        ],
+        "outputs": [
+          "Deterministic content-addressed fsa-rust-git-source-v1 manifest preserving repository identity, source revision and provenance",
+          "Eligible or blocked result with explicit blockers and complete source/flush/Rust evidence references",
+          "Explicit publication=false, provider_write=false, namespace_mutated=false, merge_authorized=false",
+          "BDFS Rust Git-Source handoff eligibility only after every upstream gate succeeds"
+        ],
+        "errors": [
+          "Missing, ineligible or revision-mismatched FSA Git-Source release evidence",
+          "Missing, failed, rehearsal-only, plan-only, cancelled, skipped or incomplete Full Chain Flush evidence",
+          "Missing or unsuccessful required flush phase or incomplete stage inventory",
+          "Project-specific Rust adapter missing, wrong revision, unlocked, network-enabled or missing artifact/Cargo.lock digest",
+          "Missing/untrusted verifier statement or malformed provenance digest",
+          "Unsupported schema or inconsistent content identity"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "git-source-to-rust"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending capability contract only. Offline evidence validation and manifest planning are proposed in companion draft PR #1600. It does not execute Full Chain Flush, translate arbitrary repositories to Rust, publish artifacts, or mutate BDFS. BDFS contract is proposed in companion draft PR #282."
     }
   ]
 }
