@@ -93,7 +93,16 @@ Versioned JSON Schemas define the static ARTEX capability descriptor and offline
 - `schema/artex-capability-descriptor-v1.schema.json`
 - `schema/artex-evidence-import-v1.schema.json`
 
-Fixture records live under `tests/fixtures/`. The tests assert the offline-only posture, BDFS namespace authority, immutable source-revision shape, quarantined trust state, and SHA-256 integrity of the fixture evidence bytes. The sample revisions are synthetic test values, not approved upstream pins. The tests do not connect to ARTEX, parse unbounded exports, access targets, or execute tools.
+Fixture records live under `tests/fixtures/`. The Ruby tests assert the
+offline-only posture, BDFS namespace authority, immutable source-revision
+shape, quarantined trust state, and SHA-256 integrity of the fixture evidence
+bytes. The Python conformance runner validates both schemas against the
+Draft 2020-12 meta-schema, checks fixtures with format validation, and rejects
+adversarial mutations including enabled execution, unpinned revisions,
+unknown fields, timezone-less timestamps, path traversal, malformed digests,
+and oversized target-scope fields. The sample revisions are synthetic test
+values, not approved upstream pins. The tests do not connect to ARTEX, parse
+unbounded exports, access targets, or execute tools.
 
 ## Contract validation
 
@@ -108,12 +117,14 @@ Run locally from the repository root:
 ```sh
 ruby fsa-ai/scripts/validate_manifest.rb
 ruby fsa-ai/tests/test_manifest.rb
+python3 -m pip install jsonschema==4.25.1
+python3 fsa-ai/scripts/validate_artex_schemas.py
 ```
 
 The `FSA-AI Contract` pull-request workflow runs these checks when FSA-AI
-files change. This validates the manifest contract only; it does not prove
-that upstream framework adapters, BDFS runtime connectivity, or live execution
-are operational.
+files change. This validates the manifest and static JSON contracts only; it
+does not prove that upstream framework adapters, BDFS runtime connectivity,
+or live execution are operational.
 
 ## Current implementation status
 
