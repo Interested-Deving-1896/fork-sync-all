@@ -313,6 +313,8 @@ paired:
 # are interactive tools not suited to scheduled CI.
 
 github_only:
+  - workflow_file: git-source-to-rust-tests.yml
+    reason: Offline Full Chain Flush-gated Rust Git-Source evidence validation; no provider writes
   - workflow_file: full-pipeline-assembly-tests.yml
     reason: Read-only offline source assembly validation for GitHub Actions workflow YAML; no GitLab execution counterpart
   - workflow_file: mirror-verified-release-build-tests.yml
