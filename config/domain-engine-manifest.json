@@ -539,7 +539,8 @@
         {
           "value": "KPE",
           "status": "proposed",
-          "provenance": "Illustrative proposal recorded in FSA #1606; not approved or active"
+          "provenance": "Illustrative proposal recorded in FSA #1606; not approved or active",
+          "introduced_at": "2026-12-20"
         }
       ],
       "notes": "External KPort project candidate. KPort owns package identity, dependency/backend semantics, target package qualification and package delivery. KPort PR #72 adds a provider-neutral Git-source/Rust-processing/BDFS-namespace intake slice; this record does not claim FSA workflow binding, package-build qualification, publication or operational registration."
@@ -555,7 +556,8 @@
         {
           "value": "ARPE",
           "status": "active",
-          "provenance": "Established project abbreviation used across KPort PR #72, BDFS #205/#206 and FSA #1295"
+          "provenance": "Established project abbreviation used across KPort PR #72, BDFS #205/#206 and FSA #1295",
+          "introduced_at": "2026-12-20"
         }
       ],
       "notes": "Cross-project Agnostic Release Pipeline Engine candidate. BDFS owns Rust/Cargo inspection, isolated build qualification, BDFS artifact creation and blended-namespace export; KPort owns source/package semantics and its current import adapter; FSA #1295 owns orchestration/evidence correlation. BDFS PR #206 is read-only planning only. No complete build/export lifecycle, operational workflow binding or release qualification is claimed."
@@ -583,7 +585,8 @@
         {
           "value": "FSA-NAE",
           "status": "proposed",
-          "provenance": "Proposed in FSA #1606; awaiting review and canonical #1168 acceptance"
+          "provenance": "Proposed in FSA #1606; awaiting review and canonical #1168 acceptance",
+          "introduced_at": "2026-12-20"
         }
       ],
       "implementation": {
