@@ -44,6 +44,10 @@ def validate(e: dict[str, Any], policy: dict[str, Any]) -> list[str]:
         errors.append("Full Chain Flush run_id is missing")
     if flush.get("source_revision") != revision:
         errors.append("Full Chain Flush source revision does not match Git-Source release")
+    flush_repo = obj(flush, "repository")
+    source_repo = obj(source, "repository")
+    if flush_repo.get("canonical_url") != source_repo.get("canonical_url"):
+        errors.append("Full Chain Flush repository identity does not match Git-Source release")
     phases = obj(flush, "phase_results")
     for phase in REQUIRED_PHASES:
         if phases.get(phase) != "success":
