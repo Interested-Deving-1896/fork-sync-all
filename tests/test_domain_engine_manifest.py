@@ -377,9 +377,10 @@ def test_agnostic_git_repo_installer_candidate_is_pending_and_not_operational():
     assert engine["safety_class"] == "planned_mutation"
     assert engine["provides"] == ["installation.plan-and-adapter-contract"]
     assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "missing"]
+    assert engine["workflow_bindings"][0]["workflow_file"] == ".github/workflows/validate-config.yml"
     assert engine["workflow_bindings"][0]["role"] == "validation_only"
     assert engine["workflow_bindings"][1]["status"] == "missing"
-    assert "implementation" not in engine
+    assert engine["implementation"]["entrypoint"] == "scripts/installation-plan.py"
     assert capability["kind"] == "capability"
     assert capability["lifecycle"] == "pending"
     assert capability["safety_class"] == "planned_mutation"
