@@ -22,12 +22,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@ec02537da5712d66d4d50a0f33b7eb52773b5ed1
         with:
           ruby-version: "3.3"
       - name: Validate integration manifest
         run: ruby fsa-ai/scripts/validate_manifest.rb
       - name: Run deterministic manifest tests
         run: ruby fsa-ai/tests/test_manifest.rb
+      - name: Install JSON Schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+      - name: Validate ARTEX JSON Schema contracts and adversarial fixtures
+        run: python3 fsa-ai/scripts/validate_artex_schemas.py
