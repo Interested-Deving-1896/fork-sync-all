@@ -5,7 +5,9 @@ SCRIPT = Path(__file__).parents[1] / "scripts" / "full_chain_flush_attestation.p
 SPEC = importlib.util.spec_from_file_location("flush_attestation", SCRIPT)
 module = importlib.util.module_from_spec(SPEC); SPEC.loader.exec_module(module)
 def needs():
-    return {name: {"result":"success"} for name in module.REQUIRED_PHASES}
+    value = {name: {"result":"success"} for name in module.REQUIRED_PHASES}
+    value["finalize"] = {"result":"success"}
+    return value
 META={"run_id":"123","run_attempt":"1","execution_mode":"live","repository":"Interested-Deving-1896/fork-sync-all","source_revision":"a"*40}
 class FullChainFlushAttestationTests(unittest.TestCase):
     def test_all_successful_phases_emit_complete_attestation(self):
