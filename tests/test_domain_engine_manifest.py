@@ -281,6 +281,9 @@ def test_three_evidence_engines_are_registered_as_pending_read_only_candidates()
         assert capability["contract"]["side_effects"] == "none"
         assert capability["implementation_engines"] == [engine_id]
 
+    assert engine["workflow_bindings"][0]["role"] == "validation_only"
+    assert engine["workflow_bindings"][1]["status"] == "missing"
+
 
 def test_engine_dependencies_and_supported_interfaces_are_validated():
     producer = engine(id="engine.core", provides=[])
