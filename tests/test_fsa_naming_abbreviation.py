@@ -60,11 +60,12 @@ def test_proposed_alias_is_visible_but_never_resolves_as_active():
 def test_deprecated_alias_resolves_to_original_owner_with_warning():
     data = manifest(engine(
         "release.pipeline",
-        [alias("old-arpe", "deprecated", deprecated_at="2026-12-20")],
+        [alias("old-arpe", "deprecated", introduced_at="2026-12-01", deprecated_at="2026-12-20")],
     ))
     result = MODULE.resolve_name(data, "OLD-ARPE")
     assert result["status"] == "deprecated_alias"
     assert result["canonical_id"] == "release.pipeline"
+    assert result["introduced_at"] == "2026-12-01"
     assert "historical alias" in result["warning"]
 
 
