@@ -78,7 +78,7 @@ class FsaAiArtexContractTest < Minitest::Test
     assert_equal "untrusted-quarantined", evidence.dig("trust", "state")
     assert_equal "not-verified", evidence.dig("trust", "verification_state")
     assert_equal false, evidence.dig("trust", "reported_verified")
-    assert evidence.dig("evidence", "bdfs_uri").start_with?("bdfs://"), evidence.dig("evidence", "bdfs_uri"))
+    assert evidence.dig("evidence", "bdfs_uri").start_with?("bdfs://"), evidence.dig("evidence", "bdfs_uri")
   end
 
   def test_evidence_digest_matches_fixture_bytes
