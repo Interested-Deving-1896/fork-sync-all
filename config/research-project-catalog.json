@@ -1,5 +1,4 @@
 {
-  "$schema": "../../schemas/research-project-catalog.schema.json",
   "catalog_version": "1.0.0",
   "catalog_id": "fsa-research-evaluation-project-family",
   "governance": {
