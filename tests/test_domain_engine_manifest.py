@@ -275,12 +275,7 @@ def test_three_evidence_engines_are_registered_as_pending_read_only_candidates()
         assert engine["safety_class"] == "read_only"
         assert engine["provides"] == [capability_id]
         assert engine["implementation"]["entrypoint"] == entrypoint
-        assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "partial", "missing"]
-    assert engine["workflow_bindings"][0]["workflow_file"] == ".github/workflows/installation-engine-build.yml"
-    assert engine["workflow_bindings"][0]["role"] == "validation_only"
-    assert engine["workflow_bindings"][1]["workflow_file"] == ".github/workflows/validate-config.yml"
-    assert engine["workflow_bindings"][1]["role"] == "validation_only"
-    assert engine["workflow_bindings"][2]["status"] == "missing"
+        assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "missing"]
         assert capability["lifecycle"] == "pending"
         assert capability["safety_class"] == "read_only"
         assert capability["contract"]["side_effects"] == "none"
@@ -381,7 +376,12 @@ def test_agnostic_git_repo_installer_candidate_is_pending_and_not_operational():
     assert engine["lifecycle"] == "pending"
     assert engine["safety_class"] == "planned_mutation"
     assert engine["provides"] == ["installation.plan-and-adapter-contract"]
-    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "partial", "missing"]
+    assert engine["workflow_bindings"][0]["workflow_file"] == ".github/workflows/installation-engine-build.yml"
+    assert engine["workflow_bindings"][0]["role"] == "validation_only"
+    assert engine["workflow_bindings"][1]["workflow_file"] == ".github/workflows/validate-config.yml"
+    assert engine["workflow_bindings"][1]["role"] == "validation_only"
+    assert engine["workflow_bindings"][2]["status"] == "missing"
     assert "implementation" not in engine
     assert capability["kind"] == "capability"
     assert capability["lifecycle"] == "pending"
