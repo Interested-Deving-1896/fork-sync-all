@@ -31,7 +31,8 @@ def validate(card: dict) -> None:
         fail("unsupported schema_version")
     if not isinstance(card["card_id"], str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,79}", card["card_id"]):
         fail("invalid card_id")
-    if card["kind"] not in {"repository_overview", "architecture", "build_validation", "documentation_index", "project_activity"}:
+    allowed_kinds = {"repository_overview", "architecture", "build_validation", "documentation_index", "project_activity"}
+    if not isinstance(card["kind"], str) or card["kind"] not in allowed_kinds:
         fail("unsupported card kind")
     if not isinstance(card["title"], str) or not 1 <= len(card["title"]) <= 120:
         fail("title must contain 1..120 characters")
@@ -48,9 +49,11 @@ def validate(card: dict) -> None:
     if not isinstance(source["collected_at"], str):
         fail("source.collected_at must be an ISO-8601 timestamp")
     try:
-        datetime.fromisoformat(source["collected_at"].replace("Z", "+00:00"))
+        collected_at = datetime.fromisoformat(source["collected_at"].replace("Z", "+00:00"))
+        if collected_at.tzinfo is None:
+            fail("source.collected_at must include a timezone")
     except ValueError:
-        fail("source.collected_at must be an ISO-8601 timestamp")
+        fail("source.collected_at must be an ISO-8601 timestamp with timezone")
 
     facts = card["facts"]
     if not isinstance(facts, list) or not 1 <= len(facts) <= 100:
@@ -74,13 +77,13 @@ def validate(card: dict) -> None:
             fail(f"facts[{index}].source_path is invalid")
         if not isinstance(fact["source_revision"], str) or not SHA1.fullmatch(fact["source_revision"]):
             fail(f"facts[{index}].source_revision must be a full lowercase commit SHA")
-        if fact["evidence_class"] not in allowed_evidence:
+        if not isinstance(fact["evidence_class"], str) or fact["evidence_class"] not in allowed_evidence:
             fail(f"facts[{index}].evidence_class is not allowlisted")
 
     presentation = card["presentation"]
     if not isinstance(presentation, dict) or set(presentation) != {"format", "text_fallback", "alt_text"}:
         fail("presentation has an invalid field set")
-    if presentation["format"] not in {"markdown", "html", "svg"}:
+    if not isinstance(presentation["format"], str) or presentation["format"] not in {"markdown", "html", "svg"}:
         fail("unsupported presentation format")
     for field, limit in (("text_fallback", 2000), ("alt_text", 300)):
         if not isinstance(presentation[field], str) or not 1 <= len(presentation[field]) <= limit:
