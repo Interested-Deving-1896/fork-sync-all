@@ -24,3 +24,6 @@ def test_propagation_checks_runtime_budget():
 def test_rate_limit_pause_only_follows_real_writes():
     assert 'COMMIT_FILE_CHANGED="true"' in SCRIPT
     assert '"$write_changed" == "true"' in SCRIPT
+
+def test_namespaced_import_workflow_is_globally_excluded_from_template_sync():
+    assert '".github/workflows/import-namespaced-ref.yml"' in SCRIPT

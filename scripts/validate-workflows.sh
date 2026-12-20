@@ -129,6 +129,7 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "import-namespaced-ref.yml" # local, explicitly gated upstream import; not exported by template profiles
   "book-export.yml"
   "bootstrap-org.yml"
   "branch-hygiene-report.yml"
