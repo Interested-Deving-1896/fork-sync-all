@@ -23,7 +23,7 @@ offline regression tests, and documentation.
 Run from the repository root:
 
 ```sh
-python3 -m unittest tests.test_default_branch_validation_remediation -v
+python3 -m unittest discover -s tests -p 'test_default_branch_validation_remediation.py' -v
 python3 scripts/validate-workflow-guards.py
 ```
 
