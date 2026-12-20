@@ -18,6 +18,10 @@ def load_json(path: Path) -> dict[str, Any]:
         raise ValueError(f"{path}: top-level JSON value must be an object")
     return value
 
+def object_at(value: dict[str, Any], key: str) -> dict[str, Any]:
+    candidate = value.get(key)
+    return candidate if isinstance(candidate, dict) else {}
+
 def validate(evidence: dict[str, Any], policy: dict[str, Any]) -> list[str]:
     blockers: list[str] = []
     revision = evidence.get("source_revision")
@@ -28,27 +32,65 @@ def validate(evidence: dict[str, Any], policy: dict[str, Any]) -> list[str]:
         blockers.append("unsupported evidence schema_version")
     if evidence.get("engine_id") != "agnostic-mirror-verified-release-build":
         blockers.append("wrong evidence engine_id")
-    assembly = evidence.get("assembly") if isinstance(evidence.get("assembly"), dict) else {}
+
+    repository = object_at(evidence, "repository")
+    for field in ("provider", "owner", "name", "canonical_url"):
+        if not isinstance(repository.get(field), str) or not repository[field]:
+            blockers.append(f"repository identity field missing: {field}")
+
+    assembly = object_at(evidence, "assembly")
     if assembly.get("status") != "verified":
-        blockers.append("full-pipeline assembly is not verified")
+        blockers.append("source assembly is not verified")
     if assembly.get("group_id") != policy.get("required_full_pipeline_group"):
         blockers.append("assembly group does not match required full-pipeline group")
     if assembly.get("source_revision") != revision:
         blockers.append("assembly source revision mismatch")
-    if not isinstance(assembly.get("assembly_sha256"), str) or not HEX64.fullmatch(assembly["assembly_sha256"]):
+    if not isinstance(assembly.get("assembly_sha256"), str) or not HEX64.fullmatch(assembly.get("assembly_sha256", "")):
         blockers.append("assembly_sha256 missing or invalid")
-    mirror = evidence.get("mirror") if isinstance(evidence.get("mirror"), dict) else {}
+
+    pipeline = object_at(evidence, "full_pipeline")
+    if pipeline.get("status") != "success":
+        blockers.append("full-pipeline workflow group did not succeed")
+    if pipeline.get("group_id") != policy.get("required_full_pipeline_group"):
+        blockers.append("full-pipeline run group mismatch")
+    if pipeline.get("source_revision") != revision:
+        blockers.append("full-pipeline run source revision mismatch")
+    if not isinstance(pipeline.get("run_id"), str) or not pipeline.get("run_id"):
+        blockers.append("full-pipeline run_id missing")
+    if policy.get("require_complete_stage_inventory", True) and pipeline.get("stage_inventory_complete") is not True:
+        blockers.append("full-pipeline stage inventory is not complete")
+    stages = pipeline.get("stages")
+    if not isinstance(stages, list) or not stages:
+        blockers.append("full-pipeline stage evidence is missing")
+        stages = []
+    seen_stages = set()
+    for stage in stages:
+        if not isinstance(stage, dict) or not isinstance(stage.get("id"), str) or not stage.get("id"):
+            blockers.append("full-pipeline stage has no valid id")
+            continue
+        if stage["id"] in seen_stages:
+            blockers.append(f"duplicate full-pipeline stage id: {stage['id']}")
+        seen_stages.add(stage["id"])
+        if stage.get("status") != "success":
+            blockers.append(f"full-pipeline stage did not succeed: {stage['id']}")
+
+    mirror = object_at(evidence, "mirror")
     if mirror.get("status") != "success":
         blockers.append("mirror run did not succeed")
     if mirror.get("source_revision") != revision:
         blockers.append("mirror source revision mismatch")
-    if not isinstance(mirror.get("run_id"), str) or not mirror["run_id"]:
+    if not isinstance(mirror.get("run_id"), str) or not mirror.get("run_id"):
         blockers.append("mirror run_id missing")
     destinations = mirror.get("destinations")
     if not isinstance(destinations, list):
         blockers.append("mirror destinations must be an array")
         destinations = []
-    by_id = {x.get("id"): x for x in destinations if isinstance(x, dict)}
+    by_id: dict[str, dict[str, Any]] = {}
+    for item in destinations:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            if item["id"] in by_id:
+                blockers.append(f"duplicate mirror destination: {item['id']}")
+            by_id[item["id"]] = item
     for required in policy.get("required_mirror_destinations", []):
         item = by_id.get(required)
         if not isinstance(item, dict):
@@ -58,7 +100,8 @@ def validate(evidence: dict[str, Any], policy: dict[str, Any]) -> list[str]:
                 blockers.append(f"mirror destination failed: {required}")
             if item.get("revision") != revision:
                 blockers.append(f"mirror destination revision mismatch: {required}")
-    rust = evidence.get("rust_build") if isinstance(evidence.get("rust_build"), dict) else {}
+
+    rust = object_at(evidence, "rust_build")
     if rust.get("status") != "success":
         blockers.append("Rust build did not succeed")
     if rust.get("source_revision") != revision:
@@ -69,7 +112,12 @@ def validate(evidence: dict[str, Any], policy: dict[str, Any]) -> list[str]:
     for field in ("cargo_lock_sha256", "artifact_sha256"):
         if not isinstance(rust.get(field), str) or not HEX64.fullmatch(rust.get(field, "")):
             blockers.append(f"Rust build digest missing or invalid: {field}")
-    trust = evidence.get("trust") if isinstance(evidence.get("trust"), dict) else {}
+    if rust.get("locked_dependencies") is not True:
+        blockers.append("Rust build did not use locked dependencies")
+    if rust.get("network_accessed") is not False:
+        blockers.append("Rust build was not proven network-disabled")
+
+    trust = object_at(evidence, "trust")
     if trust.get("status") != "verified":
         blockers.append("trusted evidence verification absent")
     if not isinstance(trust.get("verifier_id"), str) or not trust.get("verifier_id"):
@@ -79,23 +127,35 @@ def validate(evidence: dict[str, Any], policy: dict[str, Any]) -> list[str]:
     return sorted(set(blockers))
 
 def build_manifest(evidence: dict[str, Any], blockers: list[str], policy: dict[str, Any]) -> dict[str, Any]:
-    assembly = evidence.get("assembly", {})
-    rust = evidence.get("rust_build", {})
-    identity = json.dumps({"source_revision": evidence.get("source_revision"),
+    repository = object_at(evidence, "repository")
+    assembly = object_at(evidence, "assembly")
+    pipeline = object_at(evidence, "full_pipeline")
+    mirror = object_at(evidence, "mirror")
+    rust = object_at(evidence, "rust_build")
+    trust = object_at(evidence, "trust")
+    package_policy = object_at(policy, "package")
+    identity = json.dumps({
+        "repository": repository.get("canonical_url"),
+        "source_revision": evidence.get("source_revision"),
         "assembly_sha256": assembly.get("assembly_sha256"),
+        "full_pipeline_run_id": pipeline.get("run_id"),
+        "mirror_run_id": mirror.get("run_id"),
         "rust_artifact_sha256": rust.get("artifact_sha256"),
-        "format": "bdfs-meta-mirror-package-v1"}, sort_keys=True, separators=(",", ":")).encode()
+        "format": "bdfs-meta-mirror-package-v1"
+    }, sort_keys=True, separators=(",", ":")).encode()
     package_id = hashlib.sha256(identity).hexdigest()
     return {
         "schema_version": 1, "format": "bdfs-meta-mirror-package-v1", "package_id": package_id,
-        "namespace": policy.get("package", {}).get("namespace", "Meta Mirror BDFS Blended Namespace"),
+        "namespace": package_policy.get("namespace", "Meta Mirror BDFS Blended Namespace"),
         "status": "eligible" if not blockers else "blocked",
+        "repository": repository,
         "source_revision": evidence.get("source_revision"),
         "assembly_sha256": assembly.get("assembly_sha256"),
-        "mirror_run_id": evidence.get("mirror", {}).get("run_id"),
+        "full_pipeline_run_id": pipeline.get("run_id"),
+        "mirror_run_id": mirror.get("run_id"),
         "rust_artifact_sha256": rust.get("artifact_sha256"),
         "rust_build_profile": rust.get("build_profile"), "rust_target": rust.get("target"),
-        "trust": evidence.get("trust"), "blockers": blockers,
+        "trust": trust, "blockers": blockers,
         "publication": {"published": False, "namespace_mutated": False, "provider_write": False},
         "merge": {"requested": False, "authorized": False}
     }
