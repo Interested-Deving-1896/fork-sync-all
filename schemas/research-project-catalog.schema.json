@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/research-project-catalog.schema.json",
+  "title": "FSA Research Project Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "catalog_version",
+    "catalog_id",
+    "governance",
+    "project_families",
+    "projects"
+  ],
+  "properties": {
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "catalog_id": {
+      "const": "fsa-research-evaluation-project-family"
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "registry_authority",
+        "workflow_binding_authority",
+        "authorization_authority",
+        "default_execution",
+        "source_revision_policy",
+        "source_integrity",
+        "independent_review_required",
+        "automatic_import",
+        "automatic_execution",
+        "automatic_model_api_calls",
+        "automatic_dataset_access",
+        "automatic_artifact_download",
+        "automatic_publication"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "intake_pending_independent_review",
+            "approved"
+          ]
+        },
+        "registry_authority": {
+          "const": "#1168"
+        },
+        "workflow_binding_authority": {
+          "const": "#1175"
+        },
+        "authorization_authority": {
+          "const": "#1011"
+        },
+        "default_execution": {
+          "const": "disabled"
+        },
+        "source_revision_policy": {
+          "type": "string"
+        },
+        "source_integrity": {
+          "type": "string"
+        },
+        "independent_review_required": {
+          "const": true
+        },
+        "automatic_import": {
+          "const": false
+        },
+        "automatic_execution": {
+          "const": false
+        },
+        "automatic_model_api_calls": {
+          "const": false
+        },
+        "automatic_dataset_access": {
+          "const": false
+        },
+        "automatic_artifact_download": {
+          "const": false
+        },
+        "automatic_publication": {
+          "const": false
+        }
+      }
+    },
+    "project_families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "purpose",
+          "projects"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "projects": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "repository",
+          "url",
+          "default_branch",
+          "upstream_repository",
+          "family",
+          "intake_status",
+          "classification",
+          "execution_profile",
+          "special_controls",
+          "license_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "default_branch": {
+            "type": "string",
+            "minLength": 1
+          },
+          "upstream_repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "family": {
+            "type": "string"
+          },
+          "intake_status": {
+            "const": "review_required"
+          },
+          "classification": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "execution_profile": {
+            "enum": [
+              "research-code-isolated",
+              "evaluation-code-isolated",
+              "web-app-isolated",
+              "budget-gated-evaluation",
+              "sealed-evaluation-isolated",
+              "user-consent-required"
+            ]
+          },
+          "special_controls": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "license_status": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
