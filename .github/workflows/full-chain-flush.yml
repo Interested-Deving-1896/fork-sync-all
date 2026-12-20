@@ -1239,14 +1239,56 @@ jobs:
           source scripts/includes/pipeline-guard.sh
           pipeline_guard_end "Full Chain Flush"
 
+      - name: Write summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: bash scripts/write-summary.sh
+
+  emit_flush_attestation:
+    name: Emit verified Full Chain Flush evidence
+    needs:
+      - source_phase
+      - content_phase
+      - readme_finish_phase
+      - enrichment_phase
+      - source_mirror_phase
+      - mirror_phase
+      - gitlab_mirror_phase
+      - reconcile_phase
+      - post_reconcile_phase
+      - publish_phase
+      - deploy_phase
+      - finalize
+    if: >-
+      always() &&
+      needs.finalize.result == 'success' &&
+      needs.source_phase.result == 'success' &&
+      needs.content_phase.result == 'success' &&
+      needs.readme_finish_phase.result == 'success' &&
+      needs.enrichment_phase.result == 'success' &&
+      needs.source_mirror_phase.result == 'success' &&
+      needs.mirror_phase.result == 'success' &&
+      needs.gitlab_mirror_phase.result == 'success' &&
+      needs.reconcile_phase.result == 'success' &&
+      needs.post_reconcile_phase.result == 'success' &&
+      needs.publish_phase.result == 'success' &&
+      needs.deploy_phase.result == 'success' &&
+      inputs.execution_mode != 'rehearsal' &&
+      inputs.execution_mode != 'plan' &&
+      github.event.inputs.execution_mode != 'plan' &&
+      inputs.dry_run != true &&
+      github.event.inputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact flush source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
       - name: Create successful live Full Chain Flush attestation
-        if: >-
-          success() &&
-          inputs.execution_mode != 'rehearsal' &&
-          inputs.execution_mode != 'plan' &&
-          github.event.inputs.execution_mode != 'plan' &&
-          inputs.dry_run != true &&
-          github.event.inputs.dry_run != 'true'
         env:
           FLUSH_NEEDS_JSON: ${{ toJSON(needs) }}
           FLUSH_RUN_ID: ${{ github.run_id }}
@@ -1255,25 +1297,10 @@ jobs:
           FLUSH_REPOSITORY: ${{ github.repository }}
           FLUSH_EXECUTION_MODE: ${{ inputs.execution_mode == 'rehearsal' && 'rehearsal' || 'live' }}
         run: python3 scripts/full_chain_flush_attestation.py --output artifacts/full-chain-flush-attestation.json
-
       - name: Upload Full Chain Flush attestation
-        if: >-
-          success() &&
-          inputs.execution_mode != 'rehearsal' &&
-          inputs.execution_mode != 'plan' &&
-          github.event.inputs.execution_mode != 'plan' &&
-          inputs.dry_run != true &&
-          github.event.inputs.dry_run != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
         with:
           name: full-chain-flush-attestation-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/full-chain-flush-attestation.json
           if-no-files-found: error
           retention-days: 90
-
-      - name: Write summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          INPUTS_JSON: ${{ toJSON(inputs) }}
-        run: bash scripts/write-summary.sh
