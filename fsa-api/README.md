@@ -326,4 +326,4 @@ To use UAA in your own repo:
 
 ## ARTEX interoperability
 
-FSA-API's ARTEX integration boundary is documented in [ARTEX interoperability contract](../DOCS/artex-fsa-api-integration.md). ARTEX remains a separately operated offensive-security service; the initial integration scope is opt-in, read-only health and sanitized assessment metadata. It does not dispatch scans or control ARTEX workers.
+FSA-API's ARTEX integration boundary is documented in [ARTEX interoperability contract](../DOCS/artex-fsa-api-integration.md). ARTEX remains a separately operated offensive-security service. Integration is currently unavailable/deferred: UAAPI has only default-off policy metadata, no executable MCP client or live connection, and BDFS's evidence schema remains a draft proposal. No ARTEX health check, assessment import, scan dispatch, or worker control is currently exposed by FSA-API. Runtime integration requires BDFS contract adoption, a reviewed UAAPI MCP client/mapper, and independent security review.
