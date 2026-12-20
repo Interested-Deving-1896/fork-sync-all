@@ -149,6 +149,24 @@ class LayeredGateTests(unittest.TestCase):
         with self.assertRaises(MODULE.GateInputError):
             MODULE.evaluate(data)
 
+    def test_malformed_capacity_policy_and_queue_fail_closed(self):
+        for field, value in (("minimum_quota", None), ("queue_healthy", "yes")):
+            data = fixture()
+            data["capacity"][field] = value
+            self.assertEqual(MODULE.evaluate(data)["capacity"]["status"], "unknown")
+
+    def test_non_boolean_protection_evidence_is_unknown(self):
+        data = fixture()
+        data["branch"]["protected"] = "false"
+        self.assertEqual(MODULE.evaluate(data)["branch"]["status"], "unknown")
+
+    def test_duplicate_check_name_is_ambiguous_even_if_one_is_old(self):
+        data = fixture()
+        old = dict(data["head"]["checks"][0])
+        old["head_sha"] = "c" * 40
+        data["head"]["checks"].append(old)
+        self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "unknown")
+
 
 if __name__ == "__main__":
     unittest.main()
