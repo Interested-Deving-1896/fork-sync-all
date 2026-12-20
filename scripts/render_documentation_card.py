@@ -69,6 +69,8 @@ def main() -> int:
     try:
         card = json.loads(args.card.read_text(encoding="utf-8"))
         markdown = render_card(card)
+        if args.output and args.output.resolve() == args.card.resolve():
+            raise ValueError("output must not overwrite the card input")
         if args.readme_template:
             if args.output is None:
                 raise ValueError("--output is required with --readme-template so the source README is never overwritten")
