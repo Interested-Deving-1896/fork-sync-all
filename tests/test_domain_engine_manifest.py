@@ -376,7 +376,9 @@ def test_agnostic_git_repo_installer_candidate_is_pending_and_not_operational():
     assert engine["lifecycle"] == "pending"
     assert engine["safety_class"] == "planned_mutation"
     assert engine["provides"] == ["installation.plan-and-adapter-contract"]
-    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "missing"]
+    assert engine["workflow_bindings"][0]["role"] == "validation_only"
+    assert engine["workflow_bindings"][1]["status"] == "missing"
     assert "implementation" not in engine
     assert capability["kind"] == "capability"
     assert capability["lifecycle"] == "pending"
