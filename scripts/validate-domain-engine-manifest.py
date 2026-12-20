@@ -39,7 +39,7 @@ def _validate_aliases(value: Any, field: str, errors: list[str], *, present: boo
             if key in seen:
                 errors.append(f"{path}.value duplicates an alias after normalization")
             seen.add(key)
-        if alias.get("status") not in ALIAS_STATUSES:
+        if not _in(alias.get("status"), ALIAS_STATUSES):
             errors.append(f"{path}.status must be proposed, active, or deprecated")
         if not isinstance(alias.get("provenance"), str) or not alias.get("provenance", "").strip():
             errors.append(f"{path}.provenance must be a non-empty string")
