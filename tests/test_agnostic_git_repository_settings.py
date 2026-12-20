@@ -47,7 +47,7 @@ def test_readback_verification_requires_exact_target():
     x=case(); fs=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
     proposal=plan(x["desired"],x["observation"],x["capabilities"],fs); post=copy.deepcopy(x["observation"])
     post["settings"]["allow_squash_merge"]={"state":"observed","value":False}
-    assert verify(proposal,post,verified_at="2026-12-20T12:01:00Z")["status"]=="verified"
+    checked=verify(proposal,post,verified_at="2026-12-20T12:01:00Z")\n    assert checked["status"]=="verified" and checked["independent_readback"] is False
     post["target"]["immutable_id"]="repo:other"
     with pytest.raises(ContractError): verify(proposal,post,verified_at="2026-12-20T12:01:00Z")
 def test_package_exposes_no_writer_or_transport_api():
@@ -61,3 +61,19 @@ def test_repository_settings_catalog_is_typed_and_rejects_invalid_mutability():
     invalid=copy.deepcopy(document)
     invalid["settings"]["issues_enabled"]["mutability"]="sometimes"
     with pytest.raises(ContractError): validate("repository_settings",invalid)
+
+def test_planner_rejects_findings_from_different_inputs_and_does_not_trust_forged_drift():
+    x=case(); findings=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
+    tampered=copy.deepcopy(findings); tampered[0]["evidence"]["observation_digest"]="0"*64
+    with pytest.raises(ContractError): plan(x["desired"],x["observation"],x["capabilities"],tampered)
+    # Even a forged drift classification cannot create a no-op write proposal.
+    x["desired"]["settings"]["allow_squash_merge"]["value"]=True
+    forged=copy.deepcopy(findings)
+    forged[0]["evidence"]["desired_digest"]=__import__("fsa_engines.agnostic_git_repository_settings",fromlist=["digest"]).digest(x["desired"])
+    assert plan(x["desired"],x["observation"],x["capabilities"],forged)["actions"]==[]
+def test_verification_rejects_stale_readback_as_unknown():
+    x=case(); findings=evaluate(x["desired"],x["observation"],x["capabilities"],evaluated_at="2026-12-20T12:00:00Z")
+    proposal=plan(x["desired"],x["observation"],x["capabilities"],findings)
+    stale=copy.deepcopy(x["observation"]); stale["observed_at"]="2026-12-20T10:00:00Z"
+    result=verify(proposal,stale,verified_at="2026-12-20T12:01:00Z")
+    assert result["status"]=="unknown"
