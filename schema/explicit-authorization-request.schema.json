@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/explicit-authorization-request.schema.json",
+  "title": "FSA Explicit Authorization Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "authority",
+    "request_id",
+    "operation_id",
+    "target",
+    "operation",
+    "ref",
+    "inputs_sha256",
+    "plan_sha256",
+    "mutation_class",
+    "credential_class",
+    "preconditions_sha256",
+    "expires_at",
+    "scope"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "authority": {
+      "const": "fsa-global-authorization-gate-1011"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "operation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "inputs_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "plan_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "mutation_class": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "credential_class": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "preconditions_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scope": {
+      "type": "object",
+      "minProperties": 1
+    }
+  }
+}\n
