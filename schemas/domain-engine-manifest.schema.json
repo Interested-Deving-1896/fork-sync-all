@@ -74,6 +74,10 @@
             "$ref": "#/$defs/alias"
           },
           "uniqueItems": true
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
