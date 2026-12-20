@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # For every repo present on both UPSTREAM_OWNER and OSP_ORG, does a
-# bare clone of the upstream and git push --mirror into OSP, syncing
-# all branches, tags, and refs exactly.
+# bare clone of the upstream and fast-forward-push branches plus additive tags.
+# Destination-only refs are retained; divergent refs are rejected for review.
 #
 # Repos that exist only in OSP (org-native, not mirrored) are skipped
 # automatically — they won't be found on UPSTREAM_OWNER.
@@ -171,7 +171,10 @@ mirror_repo() {
 
   local attempt=0 push_ok=false push_output push_exit sanitized
   while (( attempt < 3 )); do
-    push_output=$(git push --mirror "$target_url" 2>&1)
+    # Update branches only by fast-forward and add tags without replacing
+    # conflicting tag names. Do not use --mirror: it force-updates and deletes
+    # destination refs that are absent from the upstream clone.
+    push_output=$(git push "$target_url" 'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*' 2>&1)
     push_exit=$?
     sanitized=$(echo "$push_output" | sanitize)
     echo "$sanitized"
