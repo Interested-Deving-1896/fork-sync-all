@@ -54,8 +54,6 @@ jobs:
           PY
 
       - name: Build reproducible installation-engine bundle
-        env:
-          SOURCE_DATE_EPOCH: ${{ github.event.repository.updated_at && '0' || '0' }}
         run: |
           tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
             -cf - \
