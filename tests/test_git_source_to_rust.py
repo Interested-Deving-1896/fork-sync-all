@@ -12,7 +12,7 @@ def evidence():
       "git_repository_release": {"format":"fsa-git-repository-release-v1","status":"eligible","release_id":DIGEST,
         "repository":{"provider":"github","owner":"example","name":"repo","canonical_url":"https://github.com/example/repo"},
         "source_revision":REV,"source_bundle_sha256":DIGEST},
-      "full_pipeline_flush":{"workflow_name":"Full Chain Flush","run_id":"12345","conclusion":"success","execution_mode":"live",
+      "full_pipeline_flush":{"workflow_name":"Full Chain Flush","run_id":"12345","run_attempt":"1","conclusion":"success","execution_mode":"live",
         "source_revision":REV,"repository":{"provider":"github","canonical_url":"https://github.com/example/repo"},"phase_inventory_complete":True,"phase_results":dict(PHASES)},
       "rust_build":{"status":"success","adapter_id":"example-rust-adapter","source_revision":REV,"toolchain":"stable",
         "target":"x86_64-unknown-linux-gnu","cargo_lock_sha256":DIGEST,"artifact_sha256":DIGEST,"locked":True,"network_disabled":True},
