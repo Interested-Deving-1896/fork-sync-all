@@ -1,0 +1,30 @@
+name: Default-Branch Validation Remediation Offline Tests
+
+on:
+  push:
+    branches:
+      - fix/default-branch-validation-remediation-1011
+    paths:
+      - .github/workflows/xnulinux-evidence-gate.yml
+      - .github/workflows/default-branch-validation-remediation.yml
+      - config/workflow-sync.yml
+      - tests/test_default_branch_validation_remediation.py
+      - scripts/validate-workflow-guards.py
+      - DOCS/default-branch-validation-remediation-1011.md
+
+permissions:
+  contents: read
+
+jobs:
+  offline-validation:
+    name: Offline validation only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # ratchet:actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run remediation regression tests
+        run: python3 -m unittest discover -s tests -p 'test_default_branch_validation_remediation.py' -v
+      - name: Run read-only workflow guard validator
+        run: python3 scripts/validate-workflow-guards.py
