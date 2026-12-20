@@ -11,6 +11,12 @@ EXPECTED = {
 }
 
 class ResearchProjectCatalogTests(unittest.TestCase):
+    def test_schema_is_closed_and_declares_catalog_fields(self):
+        schema = json.loads((ROOT / "schemas/research-project-catalog.schema.json").read_text())
+        self.assertIs(schema["additionalProperties"], False)
+        self.assertIn("projects", schema["properties"])
+        self.assertIn("governance", schema["properties"])
+
     def test_exact_project_inventory(self):
         actual = {item["repository"].split("/", 1)[1] for item in CATALOG["projects"]}
         self.assertEqual(actual, EXPECTED)
