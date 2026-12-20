@@ -98,6 +98,8 @@ def build_manifest(e: dict[str, Any], blockers: list[str], policy: dict[str, Any
         "full_pipeline_flush": {
             "workflow_name": flush.get("workflow_name"),
             "run_id": str(flush.get("run_id", "")),
+            "run_attempt": str(flush.get("run_attempt", "1")),
+            "source_revision": flush.get("source_revision"),
             "conclusion": flush.get("conclusion"),
             "execution_mode": flush.get("execution_mode"),
             "phase_inventory_complete": flush.get("phase_inventory_complete"),
