@@ -104,6 +104,8 @@ def evaluate_branch(branch: Any, request: Any) -> dict[str, Any]:
         reasons.append("source ref identity does not match the change request")
     if branch.get("target_project") != request.get("target_project") or branch.get("target_branch") != request.get("target_branch"):
         reasons.append("target ref identity does not match the change request")
+    if branch.get("source_sha") != request.get("expected_head_sha"):
+        reasons.append("source SHA differs from the request's expected head SHA")
     if branch.get("target_sha") != request.get("expected_target_sha"):
         reasons.append("target SHA differs from the request's expected base SHA")
     if branch.get("comparison_consistent") is not True:
@@ -138,11 +140,13 @@ def evaluate_head(head: Any, request: Any) -> dict[str, Any]:
         if isinstance(item, dict) and _nonempty(item.get("name")):
             by_name.setdefault(item["name"], []).append(item)
     states: list[str] = []
-    for name in required:
-        if not _nonempty(name):
-            reasons.append("required-check name is invalid")
+    expected_event = "pull_request" if request.get("provider") == "github" else "merge_request"
+    for requirement in required:
+        if not isinstance(requirement, dict) or not _nonempty(requirement.get("name")):
+            reasons.append("required-check requirement is malformed")
             states.append("unknown")
             continue
+        name = requirement["name"]
         matches = by_name.get(name, [])
         if not matches:
             reasons.append(f"required check {name!r} is missing")
@@ -157,9 +161,21 @@ def evaluate_head(head: Any, request: Any) -> dict[str, Any]:
             reasons.append(f"required check {name!r} is bound to another or unknown revision")
             states.append("stale")
             continue
-        if item.get("repository") != request.get("target_project") or item.get("event") not in ("pull_request", "merge_request"):
-            reasons.append(f"required check {name!r} has mismatched repository or event provenance")
+        if item.get("repository") != request.get("target_project") or item.get("event") != expected_event:
+            reasons.append(f"required check {name!r} has mismatched repository or provider event provenance")
             states.append("stale")
+            continue
+        if not _nonempty(requirement.get("workflow_identity")) or item.get("workflow_identity") != requirement.get("workflow_identity"):
+            reasons.append(f"required check {name!r} has mismatched workflow identity")
+            states.append("stale")
+            continue
+        if item.get("run_id") != requirement.get("run_id") or item.get("run_attempt") != requirement.get("run_attempt"):
+            reasons.append(f"required check {name!r} has stale or mismatched run/attempt evidence")
+            states.append("stale")
+            continue
+        if not _nonempty(item.get("observed_at")):
+            reasons.append(f"required check {name!r} observation timestamp is missing")
+            states.append("unknown")
             continue
         if item.get("status") != "completed":
             state = item.get("status") if item.get("status") in CHECK_STATES else "unknown"
