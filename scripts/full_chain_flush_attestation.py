@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create a machine-readable attestation for a successful FSA Full Chain Flush."""
 from __future__ import annotations
-import argparse, json, os, sys
+import argparse, json, os, re, sys
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +49,7 @@ def main() -> int:
         attestation = build_attestation(needs, metadata)
         if attestation["conclusion"] != "success" or metadata["execution_mode"] != "live":
             raise ValueError("only a complete successful live Full Chain Flush can emit release evidence")
-        if not metadata["source_revision"] or len(metadata["source_revision"]) != 40:
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", metadata["source_revision"]):
             raise ValueError("Full Chain Flush source revision must be a full commit SHA")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(attestation, sort_keys=True, indent=2) + "\n", encoding="utf-8")
