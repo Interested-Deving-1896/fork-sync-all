@@ -130,7 +130,17 @@ def main() -> int:
     args=parser.parse_args()
     try:
         data=json.loads(Path(args.input).read_text(encoding="utf-8"))
-        result=recommend_milestones(data.get("candidates",[])) if args.mode=="milestones" else evaluate_completion(data) if args.mode=="completion" else assess_trust_evidence(data)
+        if not isinstance(data, dict):
+            raise ValueError("input must be a JSON object")
+        if args.mode=="milestones":
+            candidates=data.get("candidates")
+            if not isinstance(candidates, list):
+                raise ValueError("milestones input must contain a candidates array")
+            result=recommend_milestones(candidates)
+        elif args.mode=="completion":
+            result=evaluate_completion(data)
+        else:
+            result=assess_trust_evidence(data)
         rendered=json.dumps(result,indent=2,sort_keys=True)+"\n"
     except (OSError,json.JSONDecodeError,ValueError,TypeError) as exc:
         print(f"progress-verdicts: rejected: {exc}",file=sys.stderr); return 1
