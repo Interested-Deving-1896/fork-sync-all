@@ -68,3 +68,8 @@ The stacked candidate branch adds two pending/read-only records:
 The proposed implementation is in companion draft PR #1597. Its planned validation-only workflow binding is not an operational release workflow. A separate operational binding remains explicitly missing. The contract distinguishes AFPAE source assembly from actual full-pipeline execution, requires complete stage evidence, all required mirror destinations at the same source SHA, a project-specific Rust build attestation, and trusted verifier evidence. It also records that the FSA release gate does not itself perform cryptographic signature verification or publish to BDFS.
 
 These records remain pending on this draft candidate branch. They do not make #1168 canonical, establish #1175 operational binding, claim Full Pipeline membership, or authorize any provider/namespace write.
+
+
+## Git-Source-To-Rust candidate
+
+The pending `git-source-to-rust` engine consumes the eligible `git.repository.verified-release` capability and produces `rust.git-source.verified`. Its contract requires a completed live FSA Full Chain Flush with a complete successful phase inventory before accepting a project-specific locked, network-disabled Rust adapter attestation. The implementation and BDFS handoff are proposed in draft PRs #1600 and #282. Validation workflow bindings are planned only; operational Full Pipeline membership and BDFS ingest remain missing. The candidate remains pending under #1168/#1175.
