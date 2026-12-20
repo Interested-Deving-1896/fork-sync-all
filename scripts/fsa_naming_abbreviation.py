@@ -63,8 +63,8 @@ def suggest_aliases(data: dict[str, Any]) -> dict[str, Any]:
     candidates: list[dict[str, Any]] = []
     for entry in data["entries"]:
         if entry["kind"] == "engine":
-            title = entry["owner"].rsplit("—", 1)[-1].strip()
-            candidate = _initialism(title or entry["id"])
+            title = entry.get("display_name") or entry["id"]
+            candidate = _initialism(title)
             if len(candidate) >= 2:
                 candidates.append({
                     "canonical_id": entry["id"],
