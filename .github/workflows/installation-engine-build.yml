@@ -1,0 +1,89 @@
+name: Installation Engine Build
+
+# Reusable, non-publishing build for the installation-engine release bundle.
+# PR runs validate the planner and produce a short-lived Actions artifact.
+# A future release workflow may call this workflow, then independently gate
+# publication. This workflow never installs software or mutates a target.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/installation-plan.py'
+      - 'schemas/installation-request.schema.json'
+      - 'tests/fixtures/installation-request.example.json'
+      - 'tests/test_installation_plan.py'
+      - 'tests/test_domain_engine_manifest.py'
+      - 'DOCS/installation-engine.md'
+      - '.github/workflows/installation-engine-build.yml'
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installation-engine-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-package:
+    name: Validate and package installation engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+
+      - name: Install validation dependencies
+        run: python3 -m pip install --disable-pip-version-check pytest jsonschema==4.23.0
+
+      - name: Validate planner and registry contracts
+        run: python3 -m pytest tests/test_installation_plan.py tests/test_domain_engine_manifest.py -q
+
+      - name: Generate deterministic blocked example plan
+        run: |
+          mkdir -p dist
+          python3 scripts/installation-plan.py tests/fixtures/installation-request.example.json --output dist/installation-plan.example.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          plan = json.loads(Path("dist/installation-plan.example.json").read_text())
+          assert plan["execution_enabled"] is False
+          assert plan["side_effects"] == "none"
+          assert plan["status"] == "blocked"
+          assert "executor_not_implemented" in plan["blocked_reasons"]
+          PY
+
+      - name: Build reproducible installation-engine bundle
+        env:
+          SOURCE_DATE_EPOCH: ${{ github.event.repository.updated_at && '0' || '0' }}
+        run: |
+          tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
+            -cf - \
+            scripts/installation-plan.py \
+            schemas/installation-request.schema.json \
+            DOCS/installation-engine.md \
+            tests/fixtures/installation-request.example.json \
+            | gzip -n > "dist/fsa-installation-engine-${GITHUB_SHA}.tar.gz"
+          sha256sum dist/fsa-installation-engine-*.tar.gz > dist/SHA256SUMS
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          archive = next(Path("dist").glob("fsa-installation-engine-*.tar.gz"))
+          manifest = {
+              "schema_version": 1,
+              "artifact": archive.name,
+              "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+              "source_commit": os.environ["GITHUB_SHA"],
+              "publication": "not_published",
+              "installation_enabled": False
+          }
+          Path("dist/build-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+          PY
+
+      - name: Upload build artifact (not a GitHub Release)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7.0.2
+        with:
+          name: fsa-installation-engine-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
