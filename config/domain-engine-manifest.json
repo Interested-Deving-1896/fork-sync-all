@@ -716,7 +716,7 @@
       "contract": {
         "inputs": [
           "Eligible fsa-git-repository-release-v1 manifest from FSA Git-Source, bound to canonical repository identity, exact immutable source SHA, source bundle digest and source-release ID",
-          "Full Chain Flush attestation for the same source SHA: live execution mode, successful workflow conclusion, complete stage inventory, immutable run ID and successful result for every required phase",
+          "Full Chain Flush attestation for the same source SHA: live execution mode, successful workflow conclusion, complete phase inventory, immutable run ID and successful result for every required phase",
           "Project-specific Rust adapter build attestation for the same source SHA, including toolchain, target, locked Cargo dependencies, Cargo.lock SHA-256 and Rust artifact SHA-256",
           "Trusted verifier identity and statement digest covering the combined source, flush and Rust build evidence"
         ],
@@ -729,7 +729,7 @@
         "errors": [
           "Missing, ineligible or revision-mismatched FSA Git-Source release evidence",
           "Missing, failed, rehearsal-only, plan-only, cancelled, skipped or incomplete Full Chain Flush evidence",
-          "Missing or unsuccessful required flush phase or incomplete stage inventory",
+          "Missing or unsuccessful required flush phase or incomplete phase inventory",
           "Project-specific Rust adapter missing, wrong revision, unlocked, network-enabled or missing artifact/Cargo.lock digest",
           "Missing/untrusted verifier statement or malformed provenance digest",
           "Unsupported schema or inconsistent content identity"
