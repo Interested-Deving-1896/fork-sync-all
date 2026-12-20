@@ -80,3 +80,23 @@ def test_verification_rejects_stale_readback_as_unknown():
     stale=copy.deepcopy(x["observation"]); stale["observed_at"]="2026-12-20T10:00:00Z"
     result=verify(proposal,stale,verified_at="2026-12-20T12:01:00Z")
     assert result["status"]=="unknown"
+
+def test_schema_pack_defines_all_seven_contract_documents():
+    schema_path=Path(__file__).parents[1]/"schemas"/"agnostic-git-repository-settings"/"v1"/"contracts.schema.json"
+    schema=json.loads(schema_path.read_text(encoding="utf-8"))
+    expected={"repository_settings","provider_capabilities","observation","desired_state","drift_finding","remediation_plan","verification_result"}
+    assert expected.issubset(set(schema["$defs"]))
+    refs={entry["$ref"].rsplit("/",1)[-1] for entry in schema["oneOf"]}
+    assert expected.issubset(refs)
+def test_reference_module_has_no_network_or_mutation_imports():
+    import ast
+    source=(Path(__file__).parents[1]/"fsa_engines"/"agnostic_git_repository_settings.py").read_text(encoding="utf-8")
+    tree=ast.parse(source)
+    forbidden={"requests","httpx","urllib","socket","subprocess","aiohttp","boto3"}
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Import):
+            assert not any(alias.name.split(".")[0] in forbidden for alias in node.names)
+        elif isinstance(node,ast.ImportFrom):
+            assert (node.module or "").split(".")[0] not in forbidden
+        elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
+            assert node.name not in {"apply","dispatch","execute","write_settings","update_settings","delete_settings"}
