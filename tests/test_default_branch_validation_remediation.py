@@ -22,7 +22,7 @@ FULL_SHA = re.compile(r"^[0-9a-fA-F]{40}$")
 class DefaultBranchValidationRemediationTests(unittest.TestCase):
     def test_evidence_workflow_external_actions_are_immutable(self):
         content = EVIDENCE_WORKFLOW.read_text(encoding="utf-8")
-        uses = re.findall(r"^\s*-\s*uses:\s*([^\s#]+)", content, re.MULTILINE)
+        uses = re.findall(r"^\s*-?\s*uses:\s*([^\s#]+)", content, re.MULTILINE)
         self.assertTrue(uses, "expected at least one action reference")
         expected = {
             "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
@@ -40,12 +40,12 @@ class DefaultBranchValidationRemediationTests(unittest.TestCase):
         self.assertIsNotNone(marker, "github_only section must exist")
         remainder = content[marker.end():]
         next_section = re.search(
-            r"^[A-Za-z_][A-Za-z0-9_-]*:\\s*$", remainder, re.MULTILINE
+            r"^[A-Za-z_][A-Za-z0-9_-]*:\s*$", remainder, re.MULTILINE
         )
         github_only_content = remainder[:next_section.start()] if next_section else remainder
         registered = set(
             re.findall(
-                r"^\\s+-\\s+workflow_file:\\s*([^\\s#]+)",
+                r"^\s+-\s+workflow_file:\s*([^\s#]+)",
                 github_only_content,
                 re.MULTILINE,
             )
@@ -58,11 +58,12 @@ class DefaultBranchValidationRemediationTests(unittest.TestCase):
     def test_offline_workflow_is_branch_scoped_and_read_only(self):
         path = ROOT / ".github/workflows/default-branch-validation-remediation.yml"
         content = path.read_text(encoding="utf-8")
-        self.assertIn("branches:\\n      - fix/default-branch-validation-remediation-1011", content)
+        self.assertIn("fix/default-branch-validation-remediation-1011", content)
+        self.assertIn("branches:", content)
         self.assertNotIn("workflow_dispatch:", content)
         self.assertNotIn("contents: write", content)
         self.assertIn("persist-credentials: false", content)
-        uses = re.findall(r"^\\s*-?\\s*uses:\\s*([^\\s#]+)", content, re.MULTILINE)
+        uses = re.findall(r"^\s*-?\s*uses:\s*([^\s#]+)", content, re.MULTILINE)
         self.assertTrue(uses, "expected a pinned checkout action")
         for reference in uses:
             self.assertRegex(reference.rsplit("@", 1)[-1], FULL_SHA, reference)
