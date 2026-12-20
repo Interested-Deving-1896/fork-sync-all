@@ -543,7 +543,8 @@
           "introduced_at": "2026-12-20"
         }
       ],
-      "notes": "External KPort project candidate. KPort owns package identity, dependency/backend semantics, target package qualification and package delivery. KPort PR #72 adds a provider-neutral Git-source/Rust-processing/BDFS-namespace intake slice; this record does not claim FSA workflow binding, package-build qualification, publication or operational registration."
+      "notes": "External KPort project candidate. KPort owns package identity, dependency/backend semantics, target package qualification and package delivery. KPort PR #72 adds a provider-neutral Git-source/Rust-processing/BDFS-namespace intake slice; this record does not claim FSA workflow binding, package-build qualification, publication or operational registration.",
+      "display_name": "KPort Package Engine"
     },
     {
       "id": "agnostic-release-pipeline",
@@ -560,7 +561,8 @@
           "introduced_at": "2026-12-20"
         }
       ],
-      "notes": "Cross-project Agnostic Release Pipeline Engine candidate. BDFS owns Rust/Cargo inspection, isolated build qualification, BDFS artifact creation and blended-namespace export; KPort owns source/package semantics and its current import adapter; FSA #1295 owns orchestration/evidence correlation. BDFS PR #206 is read-only planning only. No complete build/export lifecycle, operational workflow binding or release qualification is claimed."
+      "notes": "Cross-project Agnostic Release Pipeline Engine candidate. BDFS owns Rust/Cargo inspection, isolated build qualification, BDFS artifact creation and blended-namespace export; KPort owns source/package semantics and its current import adapter; FSA #1295 owns orchestration/evidence correlation. BDFS PR #206 is read-only planning only. No complete build/export lifecycle, operational workflow binding or release qualification is claimed.",
+      "display_name": "Agnostic Release Pipeline Engine"
     },
     {
       "id": "fsa-release-pipeline-orchestration",
@@ -569,7 +571,8 @@
       "lifecycle": "pending",
       "contract_version": "0.1",
       "safety_class": "planned_mutation",
-      "notes": "FSA-side orchestration candidate only. It must reuse forge adapters, #1011 authorization, existing BDFS job/evidence contracts, #1168 registry and #1175 workflow bindings. It is not a second compiler, builder, artifact store, scheduler, runner, package manager or namespace manager. No live dispatch or release is claimed."
+      "notes": "FSA-side orchestration candidate only. It must reuse forge adapters, #1011 authorization, existing BDFS job/evidence contracts, #1168 registry and #1175 workflow bindings. It is not a second compiler, builder, artifact store, scheduler, runner, package manager or namespace manager. No live dispatch or release is claimed.",
+      "display_name": "FSA Release Pipeline Orchestration Engine"
     },
     {
       "id": "fsa-naming-abbreviation",
@@ -606,7 +609,8 @@
           "reason": "No operational naming service or workflow binding exists. #1168 canonical schema/path acceptance and #1175 binding review remain outstanding."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 and FSA #1606. Canonical machine IDs remain authoritative. Proposed aliases are non-resolving; active aliases resolve uniquely; deprecated aliases retain historical ownership and warnings. No parallel registry or automated abbreviation assignment."
+      "notes": "Provisional candidate on draft PR #1250 and FSA #1606. Canonical machine IDs remain authoritative. Proposed aliases are non-resolving; active aliases resolve uniquely; deprecated aliases retain historical ownership and warnings. No parallel registry or automated abbreviation assignment.",
+      "display_name": "FSA Naming & Abbreviation Engine"
     },
     {
       "id": "registry.naming-alias-resolution",
