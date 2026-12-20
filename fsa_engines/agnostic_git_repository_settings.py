@@ -164,6 +164,10 @@ def plan(desired: Mapping[str, Any], observation: Mapping[str, Any], capabilitie
         if not isinstance(age, (int, float)) or age < 0 or age > 86400: continue
         if finding.get("classification") != "drifted": continue
         sid = finding.get("setting_id"); cap = c["settings"].get(sid, {}); got = o["settings"].get(sid); want = d["settings"].get(sid)
+        if finding.get("desired") != want or finding.get("observed") != got:
+            raise ContractError("finding values do not match the exact plan inputs")
+        expected_finding_id = digest({"target": target, "setting_id": sid, "desired": want, "observed": got, "classification": finding["classification"]})
+        if finding.get("finding_id") != expected_finding_id: raise ContractError("finding identifier does not match its content")
         if cap.get("access") != "read_write" or not cap.get("operation") or not got or got.get("state") != "observed" or want is None: continue
         if want["state"] == "value" and canonical_json(got.get("value")) == canonical_json(want.get("value")): continue
         if want["state"] == "unset" and got.get("state") == "unset": continue
