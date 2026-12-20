@@ -13,6 +13,11 @@ DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 def _nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
+def _reject_unknown(value: dict[str, Any], allowed: set[str], path: str, errors: list[str]) -> None:
+    extra = set(value) - allowed
+    if extra:
+        errors.append(f"{path} has unknown properties: " + ", ".join(sorted(extra)))
+
 def _safe_repository_url(value: Any) -> bool:
     if not _nonempty(value): return False
     parsed = urlsplit(value)
@@ -28,6 +33,7 @@ def validate_request(data: Any) -> list[str]:
     source = data.get("source")
     if not isinstance(source, dict): errors.append("source must be an object")
     else:
+        _reject_unknown(source, {"repository", "revision", "artifact_sha256", "license_id"}, "source", errors)
         if not _safe_repository_url(source.get("repository")): errors.append("source.repository must be an HTTPS repository URL without credentials, query, or fragment")
         if not isinstance(source.get("revision"), str) or not SHA_RE.fullmatch(source["revision"]): errors.append("source.revision must be a full 40- or 64-character lowercase commit SHA")
         if not isinstance(source.get("artifact_sha256"), str) or not DIGEST_RE.fullmatch(source["artifact_sha256"]): errors.append("source.artifact_sha256 must be a 64-character lowercase SHA-256 digest")
@@ -35,20 +41,23 @@ def validate_request(data: Any) -> list[str]:
     target = data.get("target")
     if not isinstance(target, dict): errors.append("target must be an object")
     else:
+        _reject_unknown(target, {"project", "os", "distribution", "version", "architecture", "installation_class"}, "target", errors)
         for field in ("project", "os", "distribution", "version", "architecture"):
             if not _nonempty(target.get(field)): errors.append(f"target.{field} must be a non-empty string")
-        if target.get("installation_class") not in INSTALLATION_CLASSES: errors.append("target.installation_class is unsupported")
+        if not isinstance(target.get("installation_class"), str) or target["installation_class"] not in INSTALLATION_CLASSES: errors.append("target.installation_class is unsupported")
     adapter = data.get("adapter")
     if not isinstance(adapter, dict): errors.append("adapter must be an object")
     else:
+        _reject_unknown(adapter, {"id", "revision", "supported_installation_classes"}, "adapter", errors)
         if not _nonempty(adapter.get("id")): errors.append("adapter.id must be a non-empty string")
         if not isinstance(adapter.get("revision"), str) or not SHA_RE.fullmatch(adapter["revision"]): errors.append("adapter.revision must be a full 40- or 64-character lowercase commit SHA")
         classes = adapter.get("supported_installation_classes")
-        if not isinstance(classes, list) or not classes or not all(x in INSTALLATION_CLASSES for x in classes): errors.append("adapter.supported_installation_classes must be a non-empty array of supported classes")
-        if isinstance(target, dict) and target.get("installation_class") in INSTALLATION_CLASSES and isinstance(classes, list) and target["installation_class"] not in classes: errors.append("adapter does not declare support for target.installation_class")
+        if not isinstance(classes, list) or not classes or not all(isinstance(x, str) and x in INSTALLATION_CLASSES for x in classes): errors.append("adapter.supported_installation_classes must be a non-empty array of supported classes")
+        if isinstance(target, dict) and isinstance(target.get("installation_class"), str) and target["installation_class"] in INSTALLATION_CLASSES and isinstance(classes, list) and target["installation_class"] not in classes: errors.append("adapter does not declare support for target.installation_class")
     authorization = data.get("authorization")
     if not isinstance(authorization, dict): errors.append("authorization must be an object")
     else:
+        _reject_unknown(authorization, {"required", "reference"}, "authorization", errors)
         if authorization.get("required") is not True: errors.append("authorization.required must be true")
         reference = authorization.get("reference")
         if reference is not None and not _nonempty(reference): errors.append("authorization.reference must be null or a non-empty reference")
