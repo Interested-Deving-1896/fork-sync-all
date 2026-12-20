@@ -1,0 +1,40 @@
+{
+  "schema_version": "fsa-documentation-card-v1",
+  "card_id": "fork-sync-all.overview",
+  "kind": "repository_overview",
+  "title": "Fork-Sync-All",
+  "summary": "A public repository overview card generated from explicitly allowlisted repository metadata.",
+  "source": {
+    "repository": "Interested-Deving-1896/fork-sync-all",
+    "revision": "4ca409025066d04ae64c0598b8029868bdab3dcf",
+    "collected_at": "2026-12-20T00:00:00Z"
+  },
+  "facts": [
+    {
+      "key": "documentation_contract",
+      "value": "fsa-documentation-card-v1",
+      "source_path": "DOCS/codercards-documentation-integration.md",
+      "source_revision": "4ca409025066d04ae64c0598b8029868bdab3dcf",
+      "evidence_class": "checked_in_documentation"
+    },
+    {
+      "key": "provider_mode",
+      "value": "offline_provider_neutral",
+      "source_path": "DOCS/codercards-documentation-integration.md",
+      "source_revision": "4ca409025066d04ae64c0598b8029868bdab3dcf",
+      "evidence_class": "checked_in_documentation"
+    }
+  ],
+  "presentation": {
+    "format": "markdown",
+    "text_fallback": "Fork-Sync-All documentation card contract: provider-neutral, offline-first, and provenance-bearing.",
+    "alt_text": "Text summary of the Fork-Sync-All documentation card contract."
+  },
+  "policy": {
+    "visibility": "public",
+    "private_data_included": false,
+    "credentials_included": false,
+    "contributor_profile": false,
+    "publication_enabled": false
+  }
+}
