@@ -668,6 +668,15 @@ github_only:
   - workflow_file: bdfs-dev-overlay.yml
     reason: bdfs overlay backend — local runner tool, no GitLab equivalent
 
+  - workflow_file: fsa-api-containment.yml
+    reason: Local FSA API containment and loopback safety validation; no GitLab CI counterpart
+  - workflow_file: readme-updater-validation.yml
+    reason: PR-only documentation updater validation; no GitLab CI counterpart
+  - workflow_file: test-monorepo-import.yml
+    reason: Offline monorepo import safety regression tests; no GitLab CI counterpart
+  - workflow_file: xnulinux-evidence-gate.yml
+    reason: Cross-repository evidence reconciliation contract and workflow; no GitLab CI counterpart
+
 gitlab_only:
   - job: secret-scan
     reason: Scans for secrets in GitLab repo — GitLab-native security stage
@@ -687,11 +696,3 @@ gitlab_only:
     reason: Syncs KDE Neon mirrors within GitLab
   - job: sync-pieroproietti-gl-forks
     reason: Syncs pieroproietti GitLab forks — GitLab-native operation
-  - workflow_file: fsa-api-containment.yml
-    reason: Local FSA API containment and loopback safety validation; no GitLab CI counterpart
-  - workflow_file: readme-updater-validation.yml
-    reason: PR-only documentation updater validation; no GitLab CI counterpart
-  - workflow_file: test-monorepo-import.yml
-    reason: Offline monorepo import safety regression tests; no GitLab CI counterpart
-  - workflow_file: xnulinux-evidence-gate.yml
-    reason: Cross-repository evidence reconciliation contract and workflow; no GitLab CI counterpart
