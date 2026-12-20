@@ -144,6 +144,32 @@ def test_unknown_name_is_not_guessed_or_fuzzy_matched():
     assert result == {"status": "not_found", "query": "ARPE"}
 
 
+def test_suggestions_are_deterministic_collision_checked_and_never_activated():
+    data = manifest(
+        engine("release.pipeline", [alias("ARPE")]),
+        engine(
+            "kport.package-engine",
+            bindings=[{
+                "status": "planned",
+                "workflow_file": ".github/workflows/arpe.yml",
+            }],
+        ),
+    )
+    first = MODULE.suggest_aliases(data)
+    second = MODULE.suggest_aliases(data)
+    assert first == second
+    assert first["proposed_only"] is True
+    assert first["automatic_activation"] is False
+    arpe = [item for item in first["suggestions"] if item["suggested_alias"] == "ARPE"]
+    assert arpe
+    assert all(item["status"] == "needs_review" for item in arpe)
+    assert all(item["activation"] == "never_automatic" for item in arpe)
+    assert any(
+        item["suggested_alias"] == "KPE" and item["status"] == "proposed"
+        for item in first["suggestions"]
+    )
+
+
 def test_candidate_manifest_registers_naming_engine_as_pending_and_read_only():
     data = json.loads((ROOT / "config" / "domain-engine-manifest.json").read_text())
     assert MODULE.validate_input(data) == []
