@@ -27,7 +27,7 @@ class DocumentationCardRendererTests(unittest.TestCase):
         self.card["facts"][0]["value"] = "[link](javascript:alert(1))"
         rendered = render_card(self.card)
         self.assertNotIn("[link]", rendered)
-        self.assertIn("\\\\[link\\\\]", rendered)
+        self.assertIn("\\[link\\]", rendered)
 
     def test_rejects_non_markdown_renderer(self):
         self.card["presentation"]["format"] = "svg"
@@ -35,10 +35,10 @@ class DocumentationCardRendererTests(unittest.TestCase):
             render_card(self.card)
 
     def test_replaces_only_managed_readme_region(self):
-        template = f"# Human intro\\n\\n{START}\\nold generated block\\n{END}\\n\\n# Human ending\\n"
+        template = f"# Human intro\n\n{START}\nold generated block\n{END}\n\n# Human ending\n"
         result = render_readme_preview(template, render_card(self.card))
         self.assertTrue(result.startswith("# Human intro"))
-        self.assertTrue(result.endswith("# Human ending\\n"))
+        self.assertTrue(result.endswith("# Human ending\n"))
         self.assertNotIn("old generated block", result)
         self.assertEqual(result.count(START), 1)
         self.assertEqual(result.count(END), 1)
@@ -47,7 +47,7 @@ class DocumentationCardRendererTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly one"):
             render_readme_preview("# README", "card")
         with self.assertRaisesRegex(ValueError, "out of order"):
-            render_readme_preview(f"{END}\\n{START}", "card")
+            render_readme_preview(f"{END}\n{START}", "card")
 
 
 if __name__ == "__main__":
