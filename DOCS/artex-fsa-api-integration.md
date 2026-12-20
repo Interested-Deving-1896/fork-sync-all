@@ -84,3 +84,10 @@ The inspected BDFS repository tree currently contains filesystem/Linux profile s
 UAAPI's corresponding feature branch now carries a default-off ARTEX policy manifest and CI test for the exact eight-tool read-only allowlist, the two prohibited operator-action tools, and the absence of registered ARTEX routes. This is policy metadata and containment only; there is still no executable MCP client or live ARTEX connection. FSA-API must therefore treat ARTEX integration as unavailable/deferred, not as a functioning provider.
 
 The BDFS repository currently has no verified security-assessment evidence schema. FSA-API must not persist, publish, or label imported ARTEX data as BDFS-qualified until BDFS establishes and reviews that canonical contract and UAAPI implements a conforming mapper. The current work remains branch-only and requires independent review before any PR or runtime activation.
+
+
+## BDFS draft evidence contract proposal (2026-12-19)
+
+A separate BDFS branch now contains a draft provider-neutral schema proposal at `schemas/bdfs/security-assessment-evidence.schema.json`, version `0.1.0-draft`, with synthetic fixtures and a lightweight standard-library structural guard. It is explicitly a review proposal, not an accepted canonical contract, qualification policy, or BUN mapping. It does not authorize ingestion or runtime activation.
+
+FSA-API must continue to treat ARTEX as unavailable/deferred. It must not consume or label data as BDFS-qualified based on the draft schema. Adoption requires BDFS maintainer approval, independent security review, full pinned JSON Schema validation in CI, and a reviewed UAAPI mapper/MCP client with synthetic-only tests. Even after schema adoption, records remain unqualified until the BDFS qualification process explicitly records an authorized reviewer, timestamp, and policy.
