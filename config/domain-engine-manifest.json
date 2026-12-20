@@ -527,8 +527,7 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Metadata-first and link-out by default; no restricted scraping, content republication, user profiling, identity inference, student records, telemetry, curriculum/legal/clinical advice, source mutation or automatic publication. SOGI 123 source continuity and BC government policy status must be separately dated and attributed; unknown license/freshness/status remains unknown."
-    }
-,
+    },
     {
       "id": "agnostic-mirror-verified-release-build",
       "kind": "engine",
@@ -536,7 +535,9 @@
       "lifecycle": "pending",
       "contract_version": "0.1.0",
       "safety_class": "read_only",
-      "provides": ["mirror.verified-release.package-eligibility"],
+      "provides": [
+        "mirror.verified-release.package-eligibility"
+      ],
       "consumes": [],
       "implementation": {
         "entrypoint": "scripts/mirror_verified_release_build.py",
@@ -589,9 +590,82 @@
         ],
         "side_effects": "none"
       },
-      "implementation_engines": ["agnostic-mirror-verified-release-build"],
+      "implementation_engines": [
+        "agnostic-mirror-verified-release-build"
+      ],
       "consumer_engines": [],
       "notes": "Pending capability contract only. The initial offline implementation is proposed in companion draft PR #1597. It does not execute workflow/build code, query GitHub/GitLab, verify cryptographic signatures itself, publish package objects, or authorize BDFS/KPort transactions."
+    },
+    {
+      "id": "agnostic-git-repository-verified-release-build",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Git Repository Verified Release Build Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "git.repository.verified-release"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/git_repository_verified_release_build.py",
+        "scope": "Offline evidence gate and deterministic Git repository source-release manifest planner proposed in companion draft PR #1599. It consumes existing FSA Git-Source evidence, exact-revision integrity verification, source-policy validation and trusted verifier evidence. It does not fetch repositories, execute repository code, publish releases or mutate providers."
+      },
+      "workflow_bindings": [
+        {
+          "status": "planned",
+          "workflow_file": ".github/workflows/git-repository-verified-release-build-tests.yml",
+          "invocation": "Read-only offline unit/schema validation proposed in companion draft PR #1599.",
+          "verification": "Exact-head tests validate Git-Source evidence consistency and deterministic source-release manifest planning; this is validation-only, not a live Git-Source or release-publisher workflow.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No canonical-default-branch operational binding currently collects and cryptographically verifies Git-Source, integrity and source-policy attestations. No live provider adapter, release publisher or Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Provisional candidate on stacked draft registry PR only. Upstream source-release producer for the downstream agnostic-mirror-verified-release-build engine. Its manifest does not prove full-pipeline execution, mirror success, Rust build success or Meta Mirror BDFS namespace eligibility. Keep pending until #1168 accepts the canonical manifest and #1175 establishes real operational bindings."
+    },
+    {
+      "id": "git.repository.verified-release",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Git Repository Verified Release Build Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical Git provider/repository identity and exact immutable source commit SHA",
+          "FSA Git-Source verified acquisition result, source ref, resolved commit, fetch-run ID and source-bundle SHA-256",
+          "Git object integrity verification bound to the exact source commit and declared object format",
+          "Source-policy validation result and policy identifier bound to the same source commit",
+          "Trusted verifier statement digest and verifier identity"
+        ],
+        "outputs": [
+          "Deterministic content-addressed FSA Git Repository Verified Release manifest",
+          "Eligible or blocked result with explicit blockers and source-bound provenance",
+          "Exact repository, source revision, Git-Source run, bundle digest, integrity and policy evidence references",
+          "Explicit publication=false, provider_write=false, namespace_mutated=false and merge_authorized=false",
+          "Explicit downstream handoff marker requiring independent full-pipeline, mirror and Rust-build evidence"
+        ],
+        "errors": [
+          "Missing or ambiguous canonical repository identity",
+          "Missing, non-immutable or mismatched Git-Source resolved revision",
+          "Missing source bundle digest or fetch-run identity",
+          "Missing or failed Git object integrity verification",
+          "Missing or failed source-policy validation or revision mismatch",
+          "Missing/untrusted verifier statement or malformed digest",
+          "Unsupported evidence schema or inconsistent provenance"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-git-repository-verified-release-build"
+      ],
+      "consumer_engines": [
+        "agnostic-mirror-verified-release-build"
+      ],
+      "notes": "Pending capability contract only. Initial offline implementation is proposed in companion draft PR #1599. This capability does not prove Full Pipeline Workflow Group success, mirror synchronization, Rust build success, package publication or Meta Mirror BDFS namespace eligibility."
     }
   ]
 }
