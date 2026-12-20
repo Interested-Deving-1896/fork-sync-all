@@ -254,3 +254,10 @@ routes:
     method: POST
     auth: true
     # body: {"enabled":true|false}
+
+  # ── Agnostic SemVer policy (offline; disabled pending acceptance) ────────────
+  - path: /api/fsa/semver/evaluate
+    script: core/adapters/semver/evaluate.sh
+    method: POST
+    auth: true
+    toggle: semver

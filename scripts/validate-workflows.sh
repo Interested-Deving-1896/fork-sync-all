@@ -145,6 +145,7 @@ ALLOWED_WORKFLOWS=(
   "check-ooc-ci.yml"
   "check-shell-tools-ci.yml"
   "checks.yml"
+  "semver-policy.yml" # offline SemVer policy conformance; no provider writes
   "ci.yaml"
   "clear-notifications.yml"
   "codeql-analysis.yml"

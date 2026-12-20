@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uaapi.openos.dev/schemas/semver-operation.schema.json",
+  "title": "UAAPI SemVer operation request",
+  "type": "object",
+  "required": ["operation"],
+  "properties": {
+    "operation": {"enum": ["parse", "validate", "compare", "sort", "increment", "satisfies"]},
+    "version": {"type": "string"},
+    "left": {"type": "string"},
+    "right": {"type": "string"},
+    "versions": {"type": "array", "items": {"type": "string"}},
+    "part": {"enum": ["major", "minor", "patch"]},
+    "constraint": {"type": "string"}
+  },
+  "additionalProperties": false
+}

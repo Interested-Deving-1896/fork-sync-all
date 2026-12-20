@@ -1,0 +1,5 @@
+name: semver
+description: Provider-neutral strict SemVer 2.0.0 parsing, precedence, increments and constraints
+version: 0.1.0
+upstream: []
+env: {}

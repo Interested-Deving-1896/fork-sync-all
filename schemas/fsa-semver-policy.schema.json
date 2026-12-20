@@ -1,0 +1,14 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"FSA SemVer policy evaluation request",
+  "type":"object",
+  "required":["schema_version","context","version"],
+  "properties":{
+    "schema_version":{"const":1},
+    "context":{"enum":["tag","release","mirror","ota","compatibility"]},
+    "version":{"type":"string","minLength":1},
+    "tag_prefix":{"type":"string","minLength":1},
+    "constraint":{"type":"string"}
+  },
+  "additionalProperties":false
+}

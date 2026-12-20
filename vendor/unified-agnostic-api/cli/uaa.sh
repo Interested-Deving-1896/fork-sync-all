@@ -42,6 +42,7 @@ Adapters:
   browser       screenshot, scrape, automate
   os            info, processes, clipboard
   ai            complete, shell, bom
+  semver        parse, validate, compare, sort, increment, satisfies
 
 Options:
   --server URL  Proxy calls to a running uaa server instead of running locally
@@ -164,6 +165,9 @@ case "$ADAPTER" in
         ;;
       *) error "unknown os command: $COMMAND"; exit 1 ;;
     esac
+    ;;
+  semver)
+    python3 "$REPO_ROOT/lib/semver.py" "$COMMAND" "$@"
     ;;
   ai)
     case "$COMMAND" in
