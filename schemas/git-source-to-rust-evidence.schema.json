@@ -63,7 +63,8 @@
         "source_revision",
         "phase_inventory_complete",
         "phase_results",
-        "repository"
+        "repository",
+        "run_attempt"
       ],
       "properties": {
         "workflow_name": {
@@ -123,6 +124,10 @@
         },
         "phase_inventory_complete": {
           "const": true
+        },
+        "run_attempt": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
