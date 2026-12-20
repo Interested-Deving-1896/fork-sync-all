@@ -12,11 +12,11 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
-def engine(identifier, aliases=None, bindings=None):
+def engine(identifier, aliases=None, bindings=None, owner="FSA Naming Tests"):
     value = {
         "id": identifier,
         "kind": "engine",
-        "owner": "FSA Naming Tests",
+        "owner": owner,
         "lifecycle": "pending",
         "contract_version": "1.0",
         "safety_class": "read_only",
