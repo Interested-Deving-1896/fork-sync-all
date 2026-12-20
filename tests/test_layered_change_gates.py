@@ -35,9 +35,13 @@ def fixture():
                    "target_project": "owner/repo", "target_branch": "main",
                    "target_sha": BASE, "target_ref_exists": True,
                    "comparison_consistent": True, "protected": True},
-        "head": {"head_sha": HEAD, "base_sha": BASE, "required_checks": ["unit-tests"],
+        "head": {"head_sha": HEAD, "base_sha": BASE,
+                 "required_checks": [{"name": "unit-tests", "workflow_identity": "ci.yml",
+                                      "run_id": 1234, "run_attempt": 2}],
                  "checks": [{"name": "unit-tests", "repository": "owner/repo",
-                             "event": "pull_request", "head_sha": HEAD, "base_sha": BASE,
+                             "event": "pull_request", "workflow_identity": "ci.yml",
+                             "run_id": 1234, "run_attempt": 2, "observed_at": "2026-12-20T00:00:00Z",
+                             "head_sha": HEAD, "base_sha": BASE,
                              "status": "completed", "conclusion": "success"}]},
     }
 
@@ -165,6 +169,27 @@ class LayeredGateTests(unittest.TestCase):
         old = dict(data["head"]["checks"][0])
         old["head_sha"] = "c" * 40
         data["head"]["checks"].append(old)
+        self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "unknown")
+
+    def test_source_sha_must_match_request_head_sha(self):
+        data = fixture()
+        data["branch"]["source_sha"] = "c" * 40
+        self.assertEqual(MODULE.evaluate(data)["branch"]["status"], "stale")
+
+    def test_provider_specific_event_must_match(self):
+        data = fixture()
+        data["request"]["provider"] = "gitlab"
+        self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "stale")
+
+    def test_workflow_identity_and_run_attempt_are_revision_bound(self):
+        for field, value in (("workflow_identity", "other.yml"), ("run_id", 1235), ("run_attempt", 1)):
+            data = fixture()
+            data["head"]["checks"][0][field] = value
+            self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "stale")
+
+    def test_missing_check_observation_time_is_unknown(self):
+        data = fixture()
+        data["head"]["checks"][0].pop("observed_at")
         self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "unknown")
 
 
