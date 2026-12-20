@@ -129,6 +129,16 @@ def test_malformed_aliases_and_unknown_replacement_ids_fail_closed():
     assert any("only valid for deprecated aliases" in error for error in errors)
 
 
+def test_malformed_alias_status_type_is_rejected_without_validator_crash():
+    data = manifest(engine("release.pipeline", [{
+        "value": "ARPE",
+        "status": [],
+        "provenance": "fixture:test",
+    }]))
+    errors = MODULE.validate_input(data)
+    assert any(".status must be proposed, active, or deprecated" in error for error in errors)
+
+
 def test_unknown_name_is_not_guessed_or_fuzzy_matched():
     result = MODULE.resolve_name(manifest(engine("release.pipeline")), "ARPE")
     assert result == {"status": "not_found", "query": "ARPE"}
