@@ -87,7 +87,11 @@ def suggest_aliases(data: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(binding, dict) or not isinstance(binding.get("workflow_file"), str):
                 continue
             workflow_name = Path(binding["workflow_file"]).stem
-            candidate = _initialism(workflow_name)
+            candidate = (
+                workflow_name.upper()
+                if re.fullmatch(r"[A-Za-z0-9]{2,16}", workflow_name)
+                else _initialism(workflow_name)
+            )
             if len(candidate) >= 2:
                 candidates.append({
                     "canonical_id": entry["id"],
