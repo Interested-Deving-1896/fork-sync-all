@@ -200,6 +200,8 @@ def evaluate(request: Any) -> dict:
         "execution_enabled": False,
         "authorization_granted": False,
         "side_effects": "none",
+        "evidence_validation_scope": "caller_supplied_claims_only",
+        "provider_evidence_verified_by_engine": False,
         "authority_note": "Review disposition is evidence only; it grants no merge, dispatch, release, credential, mirror, or production authority and does not satisfy #1011.",
     }
     packet["decision_sha256"] = hashlib.sha256(canonical_json(packet)).hexdigest()
