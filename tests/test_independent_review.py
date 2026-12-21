@@ -1,0 +1,128 @@
+import importlib.util
+import json
+from pathlib import Path
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("independent_review", ROOT / "scripts" / "independent_review.py")
+assert SPEC and SPEC.loader
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+def request():
+    return {
+        "schema_version": 1,
+        "change": {
+            "repository": "https://github.com/example/repo",
+            "number": 42,
+            "base_sha": "a" * 40,
+            "head_sha": "b" * 40,
+            "changed_files": ["README.md", "src/main.py"],
+            "author_id": "author-1",
+            "contributor_ids": ["author-1", "contributor-2"],
+        },
+        "policy": {
+            "version": "policy-1",
+            "required_independent_reviewers": 1,
+            "exclude_contributors": True,
+            "require_ci_success": True,
+            "allow_automation_reviewers": False,
+        },
+        "reviews": [{
+            "reviewer_id": "reviewer-9", "actor_type": "human", "state": "approved",
+            "commit_sha": "b" * 40, "submitted_at": "2026-12-20T12:00:00Z", "identity_verified": True,
+        }],
+        "checks": [{"name": "unit-tests", "conclusion": "success", "head_sha": "b" * 40, "required": True}],
+    }
+
+def test_sufficient_independent_review_is_deterministic_and_non_executable():
+    data = request()
+    first = MODULE.evaluate(data)
+    second = MODULE.evaluate(data)
+    assert first == second
+    assert first["disposition"] == "sufficient"
+    assert first["execution_enabled"] is False
+    assert first["authorization_granted"] is False
+    assert first["side_effects"] == "none"
+    assert len(first["decision_sha256"]) == 64
+
+def test_author_cannot_review_own_change():
+    data = request()
+    data["reviews"][0]["reviewer_id"] = "author-1"
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "insufficient"
+    assert result["excluded_reviews"][0]["reason"] == "author_self_review_excluded"
+
+def test_contributor_is_excluded_when_policy_requires_separation():
+    data = request()
+    data["reviews"][0]["reviewer_id"] = "contributor-2"
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "insufficient"
+    assert result["excluded_reviews"][0]["reason"] == "contributor_review_excluded"
+
+def test_automation_is_not_a_human_reviewer_by_default():
+    data = request()
+    data["reviews"][0]["actor_type"] = "agent"
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "insufficient"
+    assert result["excluded_reviews"][0]["reason"] == "automation_reviewer_not_eligible"
+
+def test_stale_review_does_not_count():
+    data = request()
+    data["reviews"][0]["commit_sha"] = "c" * 40
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "insufficient"
+    assert result["excluded_reviews"][0]["reason"] == "stale_head_review_ignored"
+
+def test_dismissed_review_does_not_count():
+    data = request()
+    data["reviews"][0]["state"] = "dismissed"
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "insufficient"
+    assert result["excluded_reviews"][0]["reason"] == "dismissed_review_ignored"
+
+def test_unverified_identity_blocks_review_completion():
+    data = request()
+    data["reviews"][0]["identity_verified"] = False
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "blocked"
+
+def test_changes_requested_on_current_head_takes_precedence():
+    data = request()
+    data["reviews"].append({**data["reviews"][0], "reviewer_id": "reviewer-10", "state": "changes_requested"})
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "changes_requested"
+
+def test_required_check_must_match_exact_head_and_succeed():
+    data = request()
+    data["checks"][0]["head_sha"] = "c" * 40
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "insufficient"
+    assert result["failed_or_stale_checks"][0]["reason"] == "check_head_mismatch"
+
+def test_missing_required_ci_evidence_is_insufficient():
+    data = request()
+    data["checks"] = []
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "insufficient"
+    assert "required_ci_evidence_missing" in result["reason_codes"]
+
+@pytest.mark.parametrize("mutation", [
+    lambda d: d.update(extra=True),
+    lambda d: d["change"].update(head_sha="not-a-sha"),
+    lambda d: d["policy"].update(required_independent_reviewers=True),
+    lambda d: d["reviews"][0].update(state="approved-ish"),
+])
+def test_malformed_or_unknown_inputs_fail_closed(mutation):
+    data = request()
+    mutation(data)
+    with pytest.raises(MODULE.ReviewRequestError):
+        MODULE.evaluate(data)
+
+def test_example_fixture_passes_schema_and_evaluator():
+    import jsonschema
+    schema = json.loads((ROOT / "schemas" / "independent-review-request.schema.json").read_text())
+    fixture = json.loads((ROOT / "tests" / "fixtures" / "independent-review-request.example.json").read_text())
+    jsonschema.Draft202012Validator.check_schema(schema)
+    assert list(jsonschema.Draft202012Validator(schema).iter_errors(fixture)) == []
+    assert MODULE.evaluate(fixture)["disposition"] == "sufficient"
