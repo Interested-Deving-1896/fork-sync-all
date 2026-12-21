@@ -395,7 +395,10 @@ def test_agnostic_independent_review_engine_is_pending_and_read_only():
     assert engine["lifecycle"] == "pending"
     assert engine["safety_class"] == "read_only"
     assert engine["provides"] == ["review.independence-and-evidence"]
-    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "missing"]
+    assert engine["workflow_bindings"][0]["workflow_file"] == ".github/workflows/validate-config.yml"
+    assert engine["workflow_bindings"][0]["role"] == "validation_only"
+    assert engine["workflow_bindings"][1]["status"] == "missing"
     assert engine["implementation"]["entrypoint"] == "scripts/independent_review.py"
     assert capability["lifecycle"] == "pending"
     assert capability["safety_class"] == "read_only"
