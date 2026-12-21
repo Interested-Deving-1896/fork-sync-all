@@ -719,7 +719,11 @@
           "reason": "No dedicated review-evidence workflow currently enforces independent reviewer identity, exact-head evidence coverage, and auditable review disposition. Existing PR review and CI systems remain evidence sources; this candidate does not create approvals or authorize merges."
         }
       ],
-      "notes": "Provisional candidate stacked on the Agnostic Git Repo Installer proposal branch. The engine evaluates review independence and evidence sufficiency; it does not replace GitHub/GitLab review systems, CI, #1011 authorization, CODEOWNERS, or merge policy. Author/contributor identities and automation identities must be distinguished from reviewers. Self-review, same-actor approval, stale-head review, missing required evidence, and untrusted or unverifiable reviewer provenance cannot satisfy independent review. Verdicts are evidence classifications only and never merge or dispatch authority."
+      "notes": "Provisional candidate stacked on the Agnostic Git Repo Installer proposal branch. The offline evaluator is implemented, but provider evidence adapters and an operational workflow binding are not. The engine evaluates review independence and evidence sufficiency; it does not replace GitHub/GitLab review systems, CI, #1011 authorization, CODEOWNERS, or merge policy. Author/contributor identities and automation identities must be distinguished from reviewers. Self-review, same-actor approval, stale-head review, missing required evidence, and untrusted or unverifiable reviewer provenance cannot satisfy independent review. Verdicts are evidence classifications only and never merge or dispatch authority.",
+      "implementation": {
+        "entrypoint": "scripts/independent_review.py",
+        "scope": "Offline deterministic evaluation of caller-supplied, provider-provenance review and exact-head check evidence. No network, forge mutation, review submission, or authorization."
+      }
     },
     {
       "id": "review.independence-and-evidence",
@@ -757,7 +761,7 @@
         "agnostic-independent-review"
       ],
       "consumer_engines": [],
-      "notes": "Pending, read-only contract. Reuses provider review/check APIs and #1168/#1175 registry contracts. It is an evidence evaluator, not an approval identity, reviewer bot, merge queue, authorization gate, or policy bypass."
+      "notes": "Pending, read-only contract with an offline deterministic evaluator at scripts/independent_review.py. Provider adapters and operational workflow binding remain missing. Reuses provider review/check APIs and #1168/#1175 registry contracts. It is an evidence evaluator, not an approval identity, reviewer bot, merge queue, authorization gate, or policy bypass."
     }
   ]
 }
