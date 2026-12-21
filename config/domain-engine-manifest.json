@@ -715,8 +715,15 @@
       "consumes": [],
       "workflow_bindings": [
         {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "The Validate Config pull_request workflow runs python3 -m pytest tests/ -v --tb=short, including the offline independent-review evaluator tests.",
+          "verification": "The test suite validates deterministic decisions, self-review and contributor exclusion, automation eligibility, stale/dismissed reviews, unverified identities, changes-requested precedence, exact-head required checks, malformed input rejection, and the example request schema. This is validation-only and does not invoke provider APIs or enforce merge policy.",
+          "role": "validation_only"
+        },
+        {
           "status": "missing",
-          "reason": "No dedicated review-evidence workflow currently enforces independent reviewer identity, exact-head evidence coverage, and auditable review disposition. Existing PR review and CI systems remain evidence sources; this candidate does not create approvals or authorize merges."
+          "reason": "No operational provider-evidence collection or review-policy enforcement workflow exists. This candidate does not submit reviews, change mergeability, or authorize merges."
         }
       ],
       "notes": "Provisional candidate stacked on the Agnostic Git Repo Installer proposal branch. The offline evaluator is implemented, but provider evidence adapters and an operational workflow binding are not. The engine evaluates review independence and evidence sufficiency; it does not replace GitHub/GitLab review systems, CI, #1011 authorization, CODEOWNERS, or merge policy. Author/contributor identities and automation identities must be distinguished from reviewers. Self-review, same-actor approval, stale-head review, missing required evidence, and untrusted or unverifiable reviewer provenance cannot satisfy independent review. Verdicts are evidence classifications only and never merge or dispatch authority.",
