@@ -74,4 +74,4 @@ The engine produces an auditable review-evidence packet and a read-only disposit
 
 ## Current status
 
-This is a pending registry and contract proposal on a draft PR stacked on the installation-engine proposal. No evaluator, provider adapter, operational workflow, approval bot, merge gate, or production policy enforcement is claimed. The proposal itself requires independent review before acceptance.
+This is a pending registry and contract proposal on a draft PR stacked on the installation-engine proposal. The offline deterministic evaluator, request schema, fixture, and unit tests are now included. Provider evidence adapters and an operational workflow binding remain missing; no approval bot, merge gate, or production policy enforcement is claimed. The proposal itself requires independent review before acceptance.
