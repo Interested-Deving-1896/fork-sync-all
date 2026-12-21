@@ -103,6 +103,26 @@ A read-only metadata and root-license pass was completed for all eleven nominate
 - Security policies, dependency manifests/lockfiles, workflow permissions, install scripts, network access, secret handling and local fork modifications remain to be reviewed per source.
 - No code is approved for vendoring or execution by this snapshot. Initial capability placement remains conceptual until those checks and fixture-backed adapter tests pass.
 
+### Repository surface and security-policy scan
+
+A recursive Git tree metadata scan was also completed on each fork's observed default-branch tip. This checked only tracked path names and tree metadata; it did not fetch or execute scripts, inspect secrets, or audit workflow contents.
+
+| Fork | Security policy file at root | Notable tracked surface |
+|---|---|---|
+| AGI-Super-Team | `SECURITY.md` present | `package.json`, `requirements-dev.txt`, `install.sh`, multiple GitHub workflows including npm publish and self-hosted-runner probe. |
+| codex-orchestrator | Not detected | `pyproject.toml`; no root workflow files detected. |
+| dsh-council | `SECURITY.md` present | `package.json`, `pnpm-lock.yaml`, CI workflow. |
+| moai-adk | `SECURITY.md` present | Rust `Cargo.toml`/`Cargo.lock`, numerous audit, candidate, land-gate and release workflows. |
+| ai-software-factory | Not detected | Root README, decisions and license only in the scanned top-level surface; deeper tree still requires review. |
+| claude-pr-review | Not detected | `INSTALL.md` and `model-routing.env`; inspect configuration templates and secret handling before any use. |
+| code-review-gate-skill | Not detected | Multiple validation, release and synchronization workflows. |
+| ai-hotbox | Not detected | Research scripts and `requirements-research.txt`; a tracked `.admin_credentials` path is present. **Do not fetch, print, copy, execute or ingest this file. Treat the repository as quarantined until the owner confirms it contains no live credential and provides a safe remediation/rotation plan if needed.** |
+| rejudge | Not detected | `package.json`, `bun.lock`, release workflow and gitleaks configuration. |
+| pullboard | `SECURITY.md` present | `package.json`, application specification and security policy. |
+| council | Not detected | `requirements-dev.txt`, validation workflow, acknowledgments and third-party license notices referenced by LICENSE. |
+
+Missing root `SECURITY.md` does not prove that a project is insecure, and a present policy does not prove that code is safe. Workflow files, dependency lockfiles, install scripts, runtime permissions, credential paths, local fork diffs and upstream divergence still require content-level review. The presence of `.admin_credentials` in AI Hotbox is a concrete stop condition, not a reason to inspect its contents.
+
 ## UAAPI boundary
 
 Expose versioned provider-neutral capabilities for agent/runtime discovery; skill/team manifests; run creation/status/cancellation/results; council sessions; review requests/findings/coverage/verdicts; task/workboard items; CI/check evidence; and artifact metadata.
