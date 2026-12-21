@@ -82,19 +82,19 @@ These projects overlap. Implement interchangeable adapters against shared contra
 
 A read-only metadata and root-license pass was completed for all eleven nominated forks. All eleven repositories are public and non-archived. The default-branch and root-license observations below are a screening snapshot, not a complete legal or security approval. No source code, installer, prompt, workflow or binary was executed or imported.
 
-| Fork | Upstream parent | Default branch | Root license observed | Qualification note |
+| Fork | Upstream parent | Default branch | Observed fork HEAD (2026-12-20) | Root license observed | Qualification note |
 |---|---|---|---|---|
-| AGI-Super-Team | [aAAaqwq/AGI-Super-Team](https://github.com/aAAaqwq/AGI-Super-Team) | `main` | MIT | Pin fork and upstream revisions; inspect dependency and skill notices. |
-| codex-orchestrator | [alexzh3/codex-orchestrator](https://github.com/alexzh3/codex-orchestrator) | `main` | MIT | Review orchestration permissions, subprocess and tool execution paths. |
-| dsh-council | [a1exsun/dsh-council](https://github.com/a1exsun/dsh-council) | `main` | MIT | Verify model-provider handling, anonymity claims and evidence retention. |
-| moai-adk | [modu-ai/moai-adk](https://github.com/modu-ai/moai-adk) | `main` | Apache-2.0 | Preserve Apache notices and inspect extension/plugin execution boundaries. |
-| ai-software-factory | [coleam00/ai-software-factory](https://github.com/coleam00/ai-software-factory) | `main` | MIT | Inspect generated workflow permissions, staging and deployment paths. |
-| claude-pr-review | [GGGODLIN/claude-pr-review](https://github.com/GGGODLIN/claude-pr-review) | `master` | MIT | Review prompt/tool boundaries and ensure model perspectives are advisory. |
-| code-review-gate-skill | [kyy-logs/code-review-gate-skill](https://github.com/kyy-logs/code-review-gate-skill) | `main` | MIT | Validate gate inputs and ensure findings cannot forge provider approval. |
-| ai-hotbox | [LynnColeArt/ai-hotbox](https://github.com/LynnColeArt/ai-hotbox) | `master` | MIT | Research-only; separate privacy, reproducibility and safety review required. |
-| rejudge | [syabro/rejudge](https://github.com/syabro/rejudge) | `main` | MIT | Inspect model routing, judge independence and tool permissions. |
-| pullboard | [pullboard-dev/pullboard](https://github.com/pullboard-dev/pullboard) | `main` | MIT | Review persistence, access control and proof/acceptance semantics. |
-| council | [chaseai-yt/council](https://github.com/chaseai-yt/council) | `main` | MIT with embedded third-party notices | Root license identifies adapted Matt Pocock skills and points to `THIRD-PARTY-NOTICES.md`; preserve and verify those notices before any reuse. |
+| AGI-Super-Team | [aAAaqwq/AGI-Super-Team](https://github.com/aAAaqwq/AGI-Super-Team) | `main` | `505d626d5b9442fc94e922e04e816ee515e6ad6b` | MIT | Pin fork and upstream revisions; inspect dependency and skill notices. |
+| codex-orchestrator | [alexzh3/codex-orchestrator](https://github.com/alexzh3/codex-orchestrator) | `main` | `14aeca170895e37caaa427e243459fcf19969964` | MIT | Review orchestration permissions, subprocess and tool execution paths. |
+| dsh-council | [a1exsun/dsh-council](https://github.com/a1exsun/dsh-council) | `main` | `df2318bf19539b97e59db5ebe67abc5664980bf8` | MIT | Verify model-provider handling, anonymity claims and evidence retention. |
+| moai-adk | [modu-ai/moai-adk](https://github.com/modu-ai/moai-adk) | `main` | `fa783a9095155dae2b23cd3bff4e2a23f2a1b05e` | Apache-2.0 | Preserve Apache notices and inspect extension/plugin execution boundaries. |
+| ai-software-factory | [coleam00/ai-software-factory](https://github.com/coleam00/ai-software-factory) | `main` | `3c696c853f519da20459e91fc52c1112c5d262f8` | MIT | Inspect generated workflow permissions, staging and deployment paths. |
+| claude-pr-review | [GGGODLIN/claude-pr-review](https://github.com/GGGODLIN/claude-pr-review) | `master` | `4aa8f53d35a6fb73f0472152c83d59a3a8057d57` | MIT | Review prompt/tool boundaries and ensure model perspectives are advisory. |
+| code-review-gate-skill | [kyy-logs/code-review-gate-skill](https://github.com/kyy-logs/code-review-gate-skill) | `main` | `a686bc0ca836c9e613ba5b3a5606e1a9befe16ba` | MIT | Validate gate inputs and ensure findings cannot forge provider approval. |
+| ai-hotbox | [LynnColeArt/ai-hotbox](https://github.com/LynnColeArt/ai-hotbox) | `master` | `a0f63f0c2806c3dc91ecd418c0d54db9bbc38f72` | MIT | Research-only; separate privacy, reproducibility and safety review required. |
+| rejudge | [syabro/rejudge](https://github.com/syabro/rejudge) | `main` | `e34671d389b9f1386a2cc3dbeed2e76e22c27437` | MIT | Inspect model routing, judge independence and tool permissions. |
+| pullboard | [pullboard-dev/pullboard](https://github.com/pullboard-dev/pullboard) | `main` | `785c401e4becf6c88068dcf5af9c6977e8df740e` | MIT | Review persistence, access control and proof/acceptance semantics. |
+| council | [chaseai-yt/council](https://github.com/chaseai-yt/council) | `main` | `e254e9cb8c26b9974e1a835d37f5a91e75939c36` | MIT with embedded third-party notices | Root license identifies adapted Matt Pocock skills and points to `THIRD-PARTY-NOTICES.md`; preserve and verify those notices before any reuse. |
 
 ### Inventory limits and next qualification gate
 
