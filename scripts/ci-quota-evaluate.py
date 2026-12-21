@@ -97,11 +97,14 @@ def evaluate(request: Mapping[str, Any], now: datetime) -> dict[str, Any]:
             continue
 
         observed_at = parse_time(match["observed_at"], "observed_at")
+        minimum_confidence = requirement.get("minimum_confidence", "low")
+        if minimum_confidence not in CONFIDENCE:
+            raise EvaluationError("minimum_confidence must be unknown, low, medium or high")
         max_age = requirement.get("max_age_seconds", 900)
         if isinstance(max_age, bool) or not isinstance(max_age, int) or max_age < 0:
             raise EvaluationError("max_age_seconds must be a non-negative integer")
         fresh_until = parse_time(match["fresh_until"], "fresh_until") if match.get("fresh_until") else None
-        if (now - observed_at).total_seconds() > max_age or (fresh_until and now > fresh_until):
+        if observed_at > now or (now - observed_at).total_seconds() > max_age or (fresh_until and now > fresh_until):
             status, reason = "stale", "observation is outside its freshness policy"
         elif match["status"] in {"unknown", "unsupported", "error"}:
             status, reason = "unknown", match.get("reason") or f"observation status is {match['status']}"
@@ -122,7 +125,7 @@ def evaluate(request: Mapping[str, Any], now: datetime) -> dict[str, Any]:
                 status, reason = "unavailable", "remaining capacity is below the required minimum"
             elif warning is not None and match["remaining"] < warning:
                 status, reason = "constrained", "remaining capacity is below the warning threshold"
-            elif CONFIDENCE[match["confidence"]] < CONFIDENCE.get(requirement.get("minimum_confidence", "low"), -1):
+            elif CONFIDENCE[match["confidence"]] < CONFIDENCE[minimum_confidence]:
                 status, reason = "constrained", "observation confidence is below the required confidence"
             else:
                 status, reason = "ready", "fresh observation satisfies the declared requirement"
