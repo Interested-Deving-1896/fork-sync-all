@@ -73,6 +73,7 @@ Costs are estimated from code audit (Phase 1). Phase 2 will replace these with o
 ### Tier 4 — Low (cancelled first)
 
 | Workflow | min_quota | Low | Mid | High | Notes |
+| Bugzilla Read-only Query Engine | 0 | 0 | 0 | 0 | Public HTTPS GET to Bugzilla; no GitHub REST quota or credentials |
 |---|---|---|---|---|---|
 | Translate READMEs | 1500 | 10 | 40 | 100 | File read + write per README |
 | LTS README Standardisation | 1500 | 10 | 40 | 100 | File read + write per LTS repo |
