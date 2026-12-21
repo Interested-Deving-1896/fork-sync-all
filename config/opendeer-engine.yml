@@ -1,0 +1,18 @@
+schema_version: 1
+engine:
+  enabled: false
+  mode: read_only
+  provider: opendeer
+  discovery:
+    website: https://opendeer.net/en/
+    github_organization: OpenDeernet
+    max_records: 50
+    allow_experimental_html_parser: false
+  contributions:
+    enabled: false
+    treat_as_independent_review: false
+  network:
+    allow_network: false
+    allow_credentials: false
+    allow_remote_writes: false
+    timeout_seconds: 10
