@@ -44,6 +44,8 @@ def test_sufficient_independent_review_is_deterministic_and_non_executable():
     assert first["execution_enabled"] is False
     assert first["authorization_granted"] is False
     assert first["side_effects"] == "none"
+    assert first["evidence_validation_scope"] == "caller_supplied_claims_only"
+    assert first["provider_evidence_verified_by_engine"] is False
     assert len(first["decision_sha256"]) == 64
 
 def test_author_cannot_review_own_change():
