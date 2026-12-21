@@ -77,6 +77,32 @@ An adapter is not operational merely because these methods exist. Each capabilit
 
 These projects overlap. Implement interchangeable adapters against shared contracts rather than hard-coding one tool or copying all repositories into FSA.
 
+
+## Initial source inventory snapshot (2026-12-20)
+
+A read-only metadata and root-license pass was completed for all eleven nominated forks. All eleven repositories are public and non-archived. The default-branch and root-license observations below are a screening snapshot, not a complete legal or security approval. No source code, installer, prompt, workflow or binary was executed or imported.
+
+| Fork | Upstream parent | Default branch | Root license observed | Qualification note |
+|---|---|---|---|---|
+| AGI-Super-Team | [aAAaqwq/AGI-Super-Team](https://github.com/aAAaqwq/AGI-Super-Team) | `main` | MIT | Pin fork and upstream revisions; inspect dependency and skill notices. |
+| codex-orchestrator | [alexzh3/codex-orchestrator](https://github.com/alexzh3/codex-orchestrator) | `main` | MIT | Review orchestration permissions, subprocess and tool execution paths. |
+| dsh-council | [a1exsun/dsh-council](https://github.com/a1exsun/dsh-council) | `main` | MIT | Verify model-provider handling, anonymity claims and evidence retention. |
+| moai-adk | [modu-ai/moai-adk](https://github.com/modu-ai/moai-adk) | `main` | Apache-2.0 | Preserve Apache notices and inspect extension/plugin execution boundaries. |
+| ai-software-factory | [coleam00/ai-software-factory](https://github.com/coleam00/ai-software-factory) | `main` | MIT | Inspect generated workflow permissions, staging and deployment paths. |
+| claude-pr-review | [GGGODLIN/claude-pr-review](https://github.com/GGGODLIN/claude-pr-review) | `master` | MIT | Review prompt/tool boundaries and ensure model perspectives are advisory. |
+| code-review-gate-skill | [kyy-logs/code-review-gate-skill](https://github.com/kyy-logs/code-review-gate-skill) | `main` | MIT | Validate gate inputs and ensure findings cannot forge provider approval. |
+| ai-hotbox | [LynnColeArt/ai-hotbox](https://github.com/LynnColeArt/ai-hotbox) | `master` | MIT | Research-only; separate privacy, reproducibility and safety review required. |
+| rejudge | [syabro/rejudge](https://github.com/syabro/rejudge) | `main` | MIT | Inspect model routing, judge independence and tool permissions. |
+| pullboard | [pullboard-dev/pullboard](https://github.com/pullboard-dev/pullboard) | `main` | MIT | Review persistence, access control and proof/acceptance semantics. |
+| council | [chaseai-yt/council](https://github.com/chaseai-yt/council) | `main` | MIT with embedded third-party notices | Root license identifies adapted Matt Pocock skills and points to `THIRD-PARTY-NOTICES.md`; preserve and verify those notices before any reuse. |
+
+### Inventory limits and next qualification gate
+
+- The fork/upstream parent relationship is recorded, but exact fork HEAD and upstream comparison SHAs, content digests and divergence reports still need to be pinned before any adapter is qualified.
+- Root LICENSE files were detected for all eleven forks. This does not establish that every dependency, prompt, bundled skill, sample, model, generated artifact or nested component has compatible licensing. Council's referenced third-party notices require a dedicated check.
+- Security policies, dependency manifests/lockfiles, workflow permissions, install scripts, network access, secret handling and local fork modifications remain to be reviewed per source.
+- No code is approved for vendoring or execution by this snapshot. Initial capability placement remains conceptual until those checks and fixture-backed adapter tests pass.
+
 ## UAAPI boundary
 
 Expose versioned provider-neutral capabilities for agent/runtime discovery; skill/team manifests; run creation/status/cancellation/results; council sessions; review requests/findings/coverage/verdicts; task/workboard items; CI/check evidence; and artifact metadata.
