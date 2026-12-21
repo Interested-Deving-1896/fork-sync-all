@@ -46,6 +46,8 @@ A request may declare requirements for multiple resource classes. Evaluate each 
 - **unknown** — required evidence is missing, unsupported, conflicting or errored;
 - **stale** — required evidence exceeds its freshness policy.
 
+The first offline evaluator is implemented at `scripts/ci-quota-evaluate.py`, with its observation envelope at `schemas/ci-quota-observation.schema.json` and synthetic tests/fixtures under `tests/`. It matches requirements by resource class/name, exact scope and unit; it never derives missing balances. It rejects malformed or timezone-naive inputs, treats future-dated observations as stale, and emits `dispatch_authorized: false` unconditionally. The evaluator is deliberately a policy/evaluation layer, not a provider normalizer.
+
 The evaluation records per-resource decisions and reasons. Unknown, stale, unsupported or conflicting evidence is never treated as ready. A ready result only means capacity appears available; it does not mean tests passed, a PR/MR is eligible, a commit is merge-ready, or an operation is authorized.
 
 ## Existing FSA integration points
@@ -90,14 +92,21 @@ The initial implementation is read-only and offline-testable:
 
 ## Relationship to UAAPI
 
-FSA should reuse the provider-neutral quota observation foundation in UAAPI (lib/domain/quota.py) where the contract is suitable. This document does not define a competing domain normalizer. Any FSA-specific additions should be limited to FSA workflow requirements, capacity policy inputs, provenance and integration with #1593.
+The earlier proposed path `lib/domain/quota.py` is not present on the currently inspected UAAPI `main` tree. The current UAAPI repository tree exposes a shell adapter/API layout and does not presently expose that quota-domain module at the referenced path. Therefore this PR does **not** claim direct code reuse or duplicate UAAPI normalization. The evaluator accepts the versioned normalized observation envelope as an input boundary; a future adapter bridge must be added only after the current UAAPI contract and ownership are located and reconciled.
 
-## Next implementation steps
+## Implemented offline foundation
 
-1. Compare the UAAPI quota observation schema/normalizer with the FSA requirements in #1618.
-2. Audit the existing quota-cost, snapshot, instrumentation, queue and Forge Capacity code paths.
-3. Agree versioned observation, requirement and evaluation contracts before adding duplicate schemas.
-4. Add synthetic GitHub/GitLab fixtures, including unknown GitLab minute/reset data.
-5. Implement deterministic offline evaluation and tests.
-6. Integrate the read-only result with #1593 after its contract is accepted.
-7. Complete #1168 registration and #1175 binding only through their canonical processes.
+- `schemas/ci-quota-observation.schema.json`: versioned observation envelope for resource class, provider scope, units, optional balances, accounting windows, freshness, confidence, evidence and native metadata.
+- `scripts/ci-quota-evaluate.py`: deterministic, provider-I/O-free evaluator with exact scope/unit matching and fail-closed states.
+- `tests/fixtures/ci-quota/request-ready.json`: synthetic GitHub REST/core observation plus an unknown GitLab shared-runner-minute observation.
+- `tests/test_ci_quota_evaluate.py`: tests for ready, unknown, stale, exhausted, constrained, mismatched scope, missing balance, duplicate IDs and malformed timestamps/requirements.
+
+The evaluator is intentionally not yet wired into the existing runner admission/dispatcher or #1593 gate. The existing Forge Capacity Governor remains responsible for runner-slot admission; this engine evaluates additional normalized budget evidence. No live provider adapter is included.
+
+## Remaining integration steps
+
+1. Locate and reconcile the current UAAPI quota contract before implementing any adapter bridge.
+2. Validate the observation JSON Schema with the repository's supported schema validator.
+3. Run the targeted pytest suite and the normal PR checks on the exact head revision.
+4. Integrate the read-only result with #1593 after its contract is accepted.
+5. Complete #1168 registration and #1175 binding only through their canonical processes.
