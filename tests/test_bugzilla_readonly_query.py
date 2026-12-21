@@ -57,7 +57,8 @@ class BugzillaReadOnlyQueryTests(unittest.TestCase):
 
     def test_redirects_are_disabled(self):
         handler = MODULE.NoRedirect()
-        self.assertIsNone(handler.redirect_request(None, None, 302, "Found", {}, "https://example.org"))
+        with self.assertRaises(MODULE.urllib.error.HTTPError):
+            handler.redirect_request(None, None, 302, "Found", {}, "https://example.org")
 
 
 if __name__ == "__main__":
