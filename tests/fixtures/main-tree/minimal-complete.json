@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "provider": "github",
+  "repository": {
+    "id": "repo-123",
+    "full_name": "example/project",
+    "default_branch": "main"
+  },
+  "ref": "refs/heads/main",
+  "commit_sha": "1111111111111111111111111111111111111111",
+  "tree_sha": "2222222222222222222222222222222222222222",
+  "observed_at": "2026-12-21T20:00:00Z",
+  "coverage": {
+    "complete": true,
+    "scanned_entries": 2,
+    "unavailable_paths": []
+  },
+  "entries": [
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3333333333333333333333333333333333333333",
+      "size": 120,
+      "ownership": {
+        "class": "project_owned",
+        "evidence": [
+          "fixture"
+        ],
+        "confidence": "high"
+      }
+    },
+    {
+      "path": "scripts/check.sh",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "4444444444444444444444444444444444444444",
+      "size": 64,
+      "ownership": {
+        "class": "fsa_managed",
+        "evidence": [
+          "fixture"
+        ],
+        "confidence": "medium"
+      }
+    }
+  ],
+  "exclusions": [],
+  "provenance": [
+    "synthetic fixture; not a live repository observation"
+  ]
+}
