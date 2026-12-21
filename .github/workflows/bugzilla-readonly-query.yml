@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
           repository: Interested-Deving-1896/fork-sync-all
-          ref: ${{ github.workflow_sha }}
+          ref: 7ba4026210d9f6bf3b100bce80ba6ac760efed34
           path: fsa
 
       - name: Query public Bugzilla data (GET only)
