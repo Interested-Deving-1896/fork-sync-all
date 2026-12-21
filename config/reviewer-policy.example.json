@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "policy_id": "fsa.agnostic-independent-reviewer",
+  "scope": {
+    "personal_owner": "Interested-Deving-1896",
+    "organizations": [
+      "OpenOS-Project-OSP",
+      "OpenOS-Project-Ecosystem-OOC"
+    ]
+  },
+  "defaults": {
+    "primary_human_maintainer": "Interested-Deving-1896",
+    "default_touching_member": "Interested-Deving-1896",
+    "default_reviewer_for_others_work": "Interested-Deving-1896"
+  },
+  "routing": {
+    "exclude_author": true,
+    "exclude_conflicted": true,
+    "require_permission_verification": true,
+    "fallback_order": [
+      "primary_human_maintainer",
+      "eligible_codeowners",
+      "eligible_team_reviewers",
+      "approved_reviewer_pool"
+    ],
+    "no_reviewer_behavior": "sole_contributor_attestation_or_block"
+  },
+  "self_attestation": {
+    "enabled": true,
+    "record_type": "sole_contributor_attestation",
+    "counts_as_independent_approval": false,
+    "may_satisfy_low_risk_local_checkpoint": true,
+    "blocked_risk_classes": [
+      "security_sensitive",
+      "authorization_control",
+      "workflow_privilege",
+      "credential",
+      "infrastructure_control",
+      "data_loss",
+      "production",
+      "release_or_deployment",
+      "mirror_propagation"
+    ]
+  },
+  "evidence": {
+    "vouch_is_trust_only": true,
+    "automated_checks_are_not_human_approval": true,
+    "bind_to_head_sha": true,
+    "invalidate_on_head_change": true
+  },
+  "enforcement": {
+    "mode": "report_only",
+    "merge_authorized": false,
+    "provider_writes_authorized": false,
+    "engine_registration": "pending_1168_1175"
+  }
+}
