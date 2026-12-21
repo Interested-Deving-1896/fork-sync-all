@@ -116,6 +116,7 @@ This project automates repository management tasks for git-based platforms, addr
 | [AI Agent Costs](DOCS/ai-agent-costs.md) | OCU pricing, tokenizer reference, per-task estimates |
 | [AI-Agnostic Skills API](DOCS/agent-skills-api.md) | Discover, validate, and export portable skills across AI providers |
 | [Agnostic Installation Engine](DOCS/installation-engine.md) | Provider-neutral installation planning, adapter boundaries, and downstream OS/kernel consumers |
+| [Agnostic Independent Review Engine](DOCS/independent-review-engine.md) | Provider-neutral reviewer independence, exact-head evidence, and auditable review dispositions |
 | [Quota Costs](DOCS/quota-costs.md) | Per-workflow REST call estimates (p50/p95) |
 | [Workflow Scheduling](DOCS/workflow-scheduling.md) | Optimal dispatch windows, quota floors, EST/UTC timing |
 | [Runbooks](DOCS/runbooks.md) | Incident response and operational procedures |
