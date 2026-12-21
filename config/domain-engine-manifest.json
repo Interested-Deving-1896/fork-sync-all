@@ -700,6 +700,64 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Planning and adapter boundaries are specified; executable planner, adapters, fake-provider tests and workflow bindings are not yet implemented. Capability does not grant permission to run installers or mutate target hosts."
+    },
+    {
+      "id": "agnostic-independent-review",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Independent Review Engine proposal",
+      "display_name": "Agnostic Independent Review Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "review.independence-and-evidence"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No dedicated review-evidence workflow currently enforces independent reviewer identity, exact-head evidence coverage, and auditable review disposition. Existing PR review and CI systems remain evidence sources; this candidate does not create approvals or authorize merges."
+        }
+      ],
+      "notes": "Provisional candidate stacked on the Agnostic Git Repo Installer proposal branch. The engine evaluates review independence and evidence sufficiency; it does not replace GitHub/GitLab review systems, CI, #1011 authorization, CODEOWNERS, or merge policy. Author/contributor identities and automation identities must be distinguished from reviewers. Self-review, same-actor approval, stale-head review, missing required evidence, and untrusted or unverifiable reviewer provenance cannot satisfy independent review. Verdicts are evidence classifications only and never merge or dispatch authority."
+    },
+    {
+      "id": "review.independence-and-evidence",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Independent Review Engine proposal",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical repository and change identity, pull/merge request identifier, exact head commit SHA, base commit SHA, and changed-file manifest",
+          "Author, contributor, commit, automation, reviewer, and organization/team identities with provider-sourced provenance",
+          "Required review policy for change risk, protected paths, reviewer count, separation of duties, and eligible reviewer classes",
+          "Exact-head CI/check results, test and security evidence, artifact attestations, review submissions, and timestamps",
+          "Applicable #1011 authorization metadata as a separate evidence reference; never treat review as authorization"
+        ],
+        "outputs": [
+          "Deterministic reviewer-independence matrix distinguishing author, contributor, automation, reviewer, team, and policy roles",
+          "Evidence coverage report bound to exact base/head SHAs and changed-file set, including stale or missing evidence",
+          "Review disposition: sufficient, insufficient, blocked, or changes-requested, with machine-readable reasons and evidence references",
+          "Auditable review packet containing provider provenance, policy version, evaluator version, timestamps, and reproducible decision digest",
+          "Explicit statement that review disposition grants no merge, dispatch, release, credential, mirror, or production authority"
+        ],
+        "errors": [
+          "Unknown or unverifiable author, contributor, reviewer, team, or automation identity",
+          "Reviewer is the author, a contributor to the change, or an ineligible same-actor identity under separation-of-duties policy",
+          "Review or CI evidence refers to a stale or different head commit or incomplete changed-file set",
+          "Missing, contradictory, revoked, dismissed, or insufficient review/check evidence",
+          "Ambiguous team membership, policy version, provider provenance, or reviewer eligibility",
+          "Attempt to convert review sufficiency into merge, dispatch, release, or #1011 authorization"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-independent-review"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending, read-only contract. Reuses provider review/check APIs and #1168/#1175 registry contracts. It is an evidence evaluator, not an approval identity, reviewer bot, merge queue, authorization gate, or policy bypass."
     }
   ]
 }
