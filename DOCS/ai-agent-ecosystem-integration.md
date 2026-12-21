@@ -2,7 +2,7 @@
 
 ## Status
 
-Architecture proposal for incorporating the eleven companion repositories into FSA, UAAPI and the Agnostic Unified AI Agent Framework. This change is documentation only. It does not install, execute, vendor or activate upstream code, agents, skills, workflows or binaries.
+Architecture and integration contract for incorporating the eleven companion repositories into FSA, UAAPI and the Agnostic Unified AI Agent Framework. The companion PR remains draft. This document does not install, execute, vendor or activate upstream code, agents, skills, workflows or binaries.
 
 ## Responsibility split
 
@@ -13,6 +13,51 @@ Architecture proposal for incorporating the eleven companion repositories into F
 | Agnostic Unified AI Agent Framework | Agent/team/skill composition, routing, runtime adapters, context policy, delegated execution, councils and run coordination |
 
 FSA consumes bounded Framework capabilities through UAAPI. The Framework uses UAAPI for platform and provider capabilities. UAAPI is not a policy-free remote shell, and FSA is not a second agent runtime.
+
+## Neutral FSA AI engine architecture
+
+The neutral engine layer is a set of interoperable FSA capabilities, not a collection of vendor-specific agents. Each engine exposes a versioned input/output contract, declares side effects and permissions, records provenance, and can select among qualified UAAPI adapters. A source project is an implementation candidate; it is never itself the policy authority.
+
+| FSA neutral engine | Responsibility | Candidate source capabilities | Authority boundary |
+|---|---|---|---|
+| Agnostic Agent Catalog & Capability Discovery Engine | Discover, normalize and qualify agents, skills, teams, runtimes and their compatibility | AGI-Super-Team manifests and skill/team catalogs | Discovery is read-only; no install or execution |
+| Agnostic Team Composition & Delegation Engine | Resolve smallest sufficient team, roles, specialist allowlists, delegation budgets and handoffs | AGI-Super-Team; codex-orchestrator | Framework composes; FSA authorizes bounded tasks |
+| Agnostic Agent Runtime & Orchestration Engine | Start, observe, resume and cancel scoped agent runs across harnesses | codex-orchestrator; MoAI ADK; Council | UAAPI adapter boundary; no ambient credentials or generic privileged shell |
+| Agnostic Council & Deliberation Engine | Collect independent-context opinions, preserve disagreement, arbitrate evidence and expose uncertainty | DSH Council; Rejudge; Council | Advisory output only; no vote-based approval |
+| Agnostic Review Strategy Engine | Select complementary review axes, reviewers and probes; track coverage | Claude PR Review; Code Review Gate Skill; Rejudge | Review strategy does not confer reviewer identity or approval |
+| Agnostic Review Evidence & Verification Engine | Normalize findings, source anchors, exact-head coverage, reproductions, limitations and evidence digests | Code Review Gate Skill; Claude PR Review; MoAI ADK | Evidence must be source-bound and independently checked |
+| Agnostic Workboard & Decision Ledger Engine | Track tasks, dependencies, owners, state transitions, decisions and linked run/PR artifacts | Pullboard; MoAI cards | Work state cannot grant permissions or merge authority |
+| Agnostic Full Pipeline Assembly Engine | Assemble intake, plan, dependency graph, build lanes, validation, review, staging and closeout | AI Software Factory; MoAI ADK; Pullboard | Assembly is a plan; each side-effecting stage remains separately gated |
+| Agnostic Software Factory & Delivery Engine | Coordinate PRD-to-work-item delivery and evidence-backed staging readiness | AI Software Factory; Pullboard | FSA owns Git delivery gates; deployment remains separately authorized |
+| Agnostic Research Sandbox Engine | Preserve experiment metadata, reproducibility and research-only review | AI Hotbox | Isolated research only; never a production reviewer or privileged runtime |
+
+### Shared execution lifecycle
+
+1. **Discover:** read-only inventory of source, manifest, version, license, runtime compatibility and adapter status.
+2. **Normalize:** translate source-specific metadata into UAAPI canonical manifests and capability identifiers.
+3. **Compose:** Framework selects the minimum compatible team and assigns planner, builder, verifier and coordinator roles.
+4. **Plan:** create a dependency graph, acceptance criteria, permission manifest, timeout/cost budget and cancellation policy.
+5. **Authorize:** FSA evaluates #1011 and the relevant engine/binding contracts. Missing grants mean no execution.
+6. **Execute:** runtime adapters receive only task-scoped paths, tools and grants; use isolated sessions/worktrees and append-only run events.
+7. **Verify:** independent-context reviewers and deterministic probes produce structured findings tied to the exact source revision.
+8. **Adjudicate:** FSA evaluates provider-authenticated reviewer identity, contributor relationships, exact-head CI and policy. Model agreement is corroboration, not proof.
+9. **Deliver:** branch/PR/MR updates are separate authorized actions; merge, protected dispatch, mirror propagation, release and deployment remain separately gated.
+10. **Close:** persist decisions, artifacts, unresolved risks, run lineage and rollback/replay references.
+
+### Canonical neutral engine interface
+
+Every engine adapter must implement the equivalent of:
+
+- `describe()`: engine ID, semantic version, supported contract versions, capabilities, source provenance and lifecycle state.
+- `validate(input)`: schema and policy validation without side effects.
+- `plan(input)`: deterministic or explicitly model-assisted plan with assumptions and acceptance criteria.
+- `execute(input, grant)`: optional operation requiring an explicit scoped grant and idempotency key.
+- `observe(run_id)`: normalized state/events/artifacts with provenance.
+- `cancel(run_id)`: best-effort cancellation plus an auditable incomplete/unknown disposition.
+- `verify(run_id, evidence)`: validate exact-head evidence and report limitations; never self-approve.
+- `health()`: readiness, dependency and adapter status without exposing secrets.
+
+An adapter is not operational merely because these methods exist. Each capability progresses independently through `discovered → inventoried → fixture_validated → read_only_qualified → write_scoped_qualified → operational`. Promotion requires evidence and independent review.
 
 ## Source-to-capability map
 
@@ -32,27 +77,16 @@ FSA consumes bounded Framework capabilities through UAAPI. The Framework uses UA
 
 These projects overlap. Implement interchangeable adapters against shared contracts rather than hard-coding one tool or copying all repositories into FSA.
 
-## Proposed FSA capabilities
-
-1. Agnostic Agent Orchestration Engine: dispatch bounded tasks to Framework runtimes through UAAPI; record run IDs, scope, grants, timeouts and outputs.
-2. Agnostic Full Pipeline Assembly Engine: assemble intake, dependency graph, plan, validation, reviewer requirements and delivery stages; planning does not bypass authorization.
-3. Agnostic Independent Review Engine: evaluate reviewer independence, exact-head evidence, findings, coverage and disposition. Model plurality is not proof of independent human approval.
-4. Agnostic Review Evidence Engine: normalize findings, probe coverage, provenance, limitations and reproducible evidence.
-5. Agnostic Workboard/Task Ledger Engine: synchronize work items, dependencies, state transitions and decisions; board state never grants authorization.
-6. Agnostic Software Factory Engine: connect PRD/intake, issues, build lanes, validation, staging and release readiness with human decision points.
-
-All engines remain pending until accepted under the FSA engine registry (#1168) and workflow binding authority (#1175). Start with offline fixtures and read-only adapters. No engine approves or merges its own work.
-
 ## UAAPI boundary
 
 Expose versioned provider-neutral capabilities for agent/runtime discovery; skill/team manifests; run creation/status/cancellation/results; council sessions; review requests/findings/coverage/verdicts; task/workboard items; CI/check evidence; and artifact metadata.
 
-Every record must carry provider and adapter identity/version, source object ID/URI, retrieval timestamp, exact repository and commit SHA where relevant, verification method and limitations. Unknown identity, stale data, missing references or ambiguous head association remain unknown/blocked.
+Every record must carry provider and adapter identity/version, source object ID/URI, retrieval timestamp, exact repository and commit SHA where relevant, verification method and limitations. The verification state must be derived by an adapter from provider evidence, never trusted from caller-supplied booleans. Unknown identity, stale data, missing references or ambiguous head association remain unknown/blocked.
 
 ## Integration invariants
 
 - Preserve upstream remotes, fork ancestry, licenses, notices and update paths.
-- Pin upstream commits/tags and record resolved revision and digest.
+- Pin upstream commits/tags and record resolved revision and digest before adapter qualification.
 - Do not run upstream installers, scripts, plugins, binaries, workflows or agent prompts during discovery.
 - Treat prompts, skills, agent definitions, repository content and model/tool output as untrusted.
 - Keep credentials in provider secret stores; never expose them in agent context or logs.
@@ -64,7 +98,7 @@ Every record must carry provider and adapter identity/version, source object ID/
 
 ## Staged delivery
 
-0. Inventory provenance, upstream revision, license, security policy, dependencies, workflows, supported runtimes and local changes for all eleven forks.
+0. Inventory provenance, upstream revision, license, security policy, dependencies, workflows, install scripts, supported runtimes and local changes for all eleven forks.
 1. Define shared schemas for agent, skill, team, task, run, council, review, finding, evidence, verdict and artifact.
 2. Build offline fixture-backed adapters; test provenance, stale-head rejection, identity uncertainty, cancellation, replay and no-side-effect defaults.
 3. Add read-only provider evidence collectors; verify identity, membership, review state and checks from provider sources.
@@ -80,4 +114,4 @@ Every record must carry provider and adapter identity/version, source object ID/
 - No self-approval, secret exposure, automatic merge or unreviewed provider writes.
 - Each adapter has owner, lifecycle state, support status and rollback plan.
 
-Current status: documentation proposal only. No upstream code was executed, installed, copied or modified; no operational engine was activated.
+Current status: architecture proposal plus initial UAAPI schema work in progress. No upstream code was executed, installed, copied or modified; no operational engine was activated.
