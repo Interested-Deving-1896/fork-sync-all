@@ -84,7 +84,7 @@ A read-only metadata and root-license pass was completed for all eleven nominate
 
 | Fork | Upstream parent | Default branch | Observed fork HEAD (2026-12-20) | Root license observed | Qualification note |
 |---|---|---|---|---|
-| AGI-Super-Team | [aAAaqwq/AGI-Super-Team](https://github.com/aAAaqwq/AGI-Super-Team) | `main` | `505d626d5b9442fc94e922e04e816ee515e6ad6b` | MIT | Pin fork and upstream revisions; inspect dependency and skill notices. |
+| AGI-Super-Team | [aAAaqwq/AGI-Super-Team](https://github.com/aAAaqwq/AGI-Super-Team) | `main` | `505d626d5b9442fc94e922e04e816ee515e6ad6b` | MIT | Compare this pinned fork revision against upstream; inspect dependency and skill notices. |
 | codex-orchestrator | [alexzh3/codex-orchestrator](https://github.com/alexzh3/codex-orchestrator) | `main` | `14aeca170895e37caaa427e243459fcf19969964` | MIT | Review orchestration permissions, subprocess and tool execution paths. |
 | dsh-council | [a1exsun/dsh-council](https://github.com/a1exsun/dsh-council) | `main` | `df2318bf19539b97e59db5ebe67abc5664980bf8` | MIT | Verify model-provider handling, anonymity claims and evidence retention. |
 | moai-adk | [modu-ai/moai-adk](https://github.com/modu-ai/moai-adk) | `main` | `fa783a9095155dae2b23cd3bff4e2a23f2a1b05e` | Apache-2.0 | Preserve Apache notices and inspect extension/plugin execution boundaries. |
@@ -98,7 +98,7 @@ A read-only metadata and root-license pass was completed for all eleven nominate
 
 ### Inventory limits and next qualification gate
 
-- The fork/upstream parent relationship is recorded, but exact fork HEAD and upstream comparison SHAs, content digests and divergence reports still need to be pinned before any adapter is qualified.
+- The fork/upstream parent relationship and observed fork HEADs are recorded. Upstream comparison SHAs, content digests and fork-divergence reports still need to be captured before any adapter is qualified.
 - Root LICENSE files were detected for all eleven forks. This does not establish that every dependency, prompt, bundled skill, sample, model, generated artifact or nested component has compatible licensing. Council's referenced third-party notices require a dedicated check.
 - Security policies, dependency manifests/lockfiles, workflow permissions, install scripts, network access, secret handling and local fork modifications remain to be reviewed per source.
 - No code is approved for vendoring or execution by this snapshot. Initial capability placement remains conceptual until those checks and fixture-backed adapter tests pass.
