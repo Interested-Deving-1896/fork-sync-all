@@ -300,6 +300,8 @@ tiers:
 
   - name: "Bugzilla Failure Reporter"
     tier: 4
+  - name: "Bugzilla Read-only Query Engine"
+    tier: 4
 
   - name: "Bugzilla Milestone Ship"
     tier: 4
