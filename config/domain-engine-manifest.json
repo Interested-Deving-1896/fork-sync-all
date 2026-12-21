@@ -760,7 +760,8 @@
           "Review or CI evidence refers to a stale or different head commit or incomplete changed-file set",
           "Missing, contradictory, revoked, dismissed, or insufficient review/check evidence",
           "Ambiguous team membership, policy version, provider provenance, or reviewer eligibility",
-          "Attempt to convert review sufficiency into merge, dispatch, release, or #1011 authorization"
+          "Attempt to convert review sufficiency into merge, dispatch, release, or #1011 authorization",
+          "Self-review or contributor-overlap identity that violates separation-of-duties policy"
         ],
         "side_effects": "none"
       },
