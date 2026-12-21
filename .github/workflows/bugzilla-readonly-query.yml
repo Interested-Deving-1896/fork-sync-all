@@ -1,0 +1,75 @@
+name: Bugzilla Read-only Query Engine
+
+on:
+  workflow_call:
+    inputs:
+      source_id:
+        description: "Registered FSA Bugzilla source ID"
+        required: false
+        type: string
+        default: "kde-bugzilla"
+      product:
+        description: "Exact Bugzilla product name; required to bound the query"
+        required: true
+        type: string
+      component:
+        description: "Optional exact Bugzilla component"
+        required: false
+        type: string
+      status:
+        description: "Optional status filter (NEW, ASSIGNED, etc.)"
+        required: false
+        type: string
+      limit:
+        description: "Maximum number of records (1-50)"
+        required: false
+        type: number
+        default: 25
+      offset:
+        description: "Pagination offset (0-10000)"
+        required: false
+        type: number
+        default: 0
+    outputs:
+      bug_json:
+        description: "Normalized, bounded, public Bugzilla response JSON"
+        value: ${{ jobs.query.outputs.bug_json }}
+
+permissions:
+  contents: read
+
+jobs:
+  query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      bug_json: ${{ steps.query.outputs.bug_json }}
+    steps:
+      - name: Checkout FSA engine at the reusable workflow revision
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          repository: Interested-Deving-1896/fork-sync-all
+          ref: ${{ github.workflow_sha }}
+          path: fsa
+
+      - name: Query public Bugzilla data (GET only)
+        id: query
+        env:
+          SOURCE_ID: ${{ inputs.source_id }}
+          PRODUCT: ${{ inputs.product }}
+          COMPONENT: ${{ inputs.component }}
+          STATUS: ${{ inputs.status }}
+          LIMIT: ${{ inputs.limit }}
+          OFFSET: ${{ inputs.offset }}
+        run: |
+          args=(--source "$SOURCE_ID" --product "$PRODUCT" --limit "$LIMIT" --offset "$OFFSET")
+          [[ -n "$COMPONENT" ]] && args+=(--component "$COMPONENT")
+          [[ -n "$STATUS" ]] && args+=(--status "$STATUS")
+          python3 fsa/scripts/bugzilla-readonly-query.py "${args[@]}" > /tmp/bugzilla.json
+          python3 -c 'import json; d=json.load(open("/tmp/bugzilla.json")); print("FSA Bugzilla read-only query returned", d["count"], "records")'
+          {
+            echo "bug_json<<FSA_BUGZILLA_JSON"
+            cat /tmp/bugzilla.json
+            echo
+            echo "FSA_BUGZILLA_JSON"
+          } >> "$GITHUB_OUTPUT"
