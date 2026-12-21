@@ -74,6 +74,10 @@ permissions:
 
 jobs:
   rebase:
+    # workflow_run fires for both successful and failed/cancelled runs. This job
+    # mutates PR branches and may post comments, so only successful validation
+    # runs may reach it; schedule/manual invocations retain their existing path.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
