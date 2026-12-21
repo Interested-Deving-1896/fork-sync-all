@@ -26,7 +26,7 @@ The review packet binds together:
 - Applicable review policy version, protected-path rules, reviewer eligibility, and required reviewer count.
 - A reference to any #1011 authorization decision as separate evidence only.
 
-Provider adapters preserve source IDs and URLs, distinguish missing data from negative evidence, and fail closed when identity or provenance cannot be established.
+Provider adapters preserve source IDs and URLs, distinguish missing data from negative evidence, and fail closed when identity or provenance cannot be established. **The current offline evaluator does not authenticate these claims:** its `identity_verified` and check-result fields are caller-supplied assertions. Its output therefore states `evidence_validation_scope=caller_supplied_claims_only` and `provider_evidence_verified_by_engine=false`; a sufficient result is not proof that GitHub/GitLab identities or checks were independently fetched or verified.
 
 ## Decision model
 
