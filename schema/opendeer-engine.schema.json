@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schema/opendeer-engine.schema.json",
+  "title": "FSA Agnostic OpenDeer Engine Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "mode", "provider", "discovery", "contributions", "network"],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": false,
+          "description": "Keep disabled until a documented source interface and offline validation suite are implemented."
+        },
+        "mode": {
+          "type": "string",
+          "const": "read_only"
+        },
+        "provider": {
+          "type": "string",
+          "const": "opendeer"
+        },
+        "discovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["website", "github_organization", "max_records"],
+          "properties": {
+            "website": {
+              "type": "string",
+              "format": "uri",
+              "const": "https://opendeer.net/en/"
+            },
+            "github_organization": {
+              "type": "string",
+              "const": "OpenDeernet"
+            },
+            "max_records": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "allow_experimental_html_parser": {
+              "type": "boolean",
+              "const": false
+            }
+          }
+        },
+        "contributions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "treat_as_independent_review"],
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "const": false
+            },
+            "treat_as_independent_review": {
+              "type": "boolean",
+              "const": false
+            }
+          }
+        },
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allow_network", "allow_credentials", "allow_remote_writes", "timeout_seconds"],
+          "properties": {
+            "allow_network": {
+              "type": "boolean",
+              "const": false
+            },
+            "allow_credentials": {
+              "type": "boolean",
+              "const": false
+            },
+            "allow_remote_writes": {
+              "type": "boolean",
+              "const": false
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        }
+      }
+    }
+  }
+}
