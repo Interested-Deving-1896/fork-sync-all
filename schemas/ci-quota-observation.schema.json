@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/ci-quota-observation.schema.json",
+  "title": "Agnostic CI quota observation",
+  "description": "Provider-neutral, read-only observation envelope. Values are supplied by a provider adapter or an upstream normalizer; this schema performs no collection or inference.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "observation_id", "provider", "resource", "scope", "unit", "observed_at", "confidence", "source", "status"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "observation_id": { "type": "string", "minLength": 1 },
+    "provider": { "type": "string", "minLength": 1 },
+    "adapter": { "type": ["string", "null"] },
+    "resource": {
+      "type": "object",
+      "required": ["class", "name"],
+      "properties": {
+        "class": { "enum": ["api_request", "ci_execution", "runner_capacity", "concurrency", "queue_pressure", "other"] },
+        "name": { "type": "string", "minLength": 1 },
+        "native_name": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "scope": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "enum": ["account", "installation", "group", "project", "repository", "runner_pool", "unknown"] },
+        "id": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "unit": { "type": "string", "minLength": 1 },
+    "limit": { "type": ["number", "integer", "null"], "minimum": 0 },
+    "used": { "type": ["number", "integer", "null"], "minimum": 0 },
+    "remaining": { "type": ["number", "integer", "null"], "minimum": 0 },
+    "window": {
+      "type": ["object", "null"],
+      "properties": {
+        "starts_at": { "type": ["string", "null"], "format": "date-time" },
+        "ends_at": { "type": ["string", "null"], "format": "date-time" },
+        "resets_at": { "type": ["string", "null"], "format": "date-time" },
+        "id": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "fresh_until": { "type": ["string", "null"], "format": "date-time" },
+    "confidence": { "enum": ["high", "medium", "low", "unknown"] },
+    "source": { "type": "string", "minLength": 1 },
+    "evidence_ref": { "type": ["string", "null"] },
+    "status": { "enum": ["available", "constrained", "exhausted", "unknown", "unsupported", "error"] },
+    "reason": { "type": ["string", "null"] },
+    "native": { "type": "object" }
+  }
+}
