@@ -67,9 +67,15 @@ jobs:
           [[ -n "$STATUS" ]] && args+=(--status "$STATUS")
           python3 fsa/scripts/bugzilla-readonly-query.py "${args[@]}" > /tmp/bugzilla.json
           python3 -c 'import json; d=json.load(open("/tmp/bugzilla.json")); print("FSA Bugzilla read-only query returned", d["count"], "records")'
+          # Bugzilla text is untrusted. Use a cryptographically random output delimiter
+          # and reject collisions so returned data cannot terminate the GITHUB_OUTPUT block.
+          delimiter="$(python3 -c 'import secrets; print("FSA_BUGZILLA_" + secrets.token_hex(32))')"
+          while grep -Fq "$delimiter" /tmp/bugzilla.json; do
+            delimiter="$(python3 -c 'import secrets; print("FSA_BUGZILLA_" + secrets.token_hex(32))')"
+          done
           {
-            echo "bug_json<<FSA_BUGZILLA_JSON"
+            echo "bug_json<<$delimiter"
             cat /tmp/bugzilla.json
             echo
-            echo "FSA_BUGZILLA_JSON"
+            echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
