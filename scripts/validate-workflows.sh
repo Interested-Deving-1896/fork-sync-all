@@ -134,6 +134,7 @@ ALLOWED_WORKFLOWS=(
   "branch-hygiene-report.yml"
   "btrfs-devel-sync.yml"
   "bugzilla-failure-report.yml"
+  "bugzilla-readonly-query.yml" # reusable public read-only Bugzilla query engine for downstream consumers
   "bugzilla-milestone-ship.yml"
   "build-arm64.yml"
   "build-selfhosted.yml"
