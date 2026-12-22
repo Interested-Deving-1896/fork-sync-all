@@ -1,0 +1,46 @@
+name: Agnostic OpenDeer Engine
+
+on:
+  pull_request:
+    paths:
+      - 'DOCS/agnostic-opendeer-engine.md'
+      - 'config/opendeer-engine.yml'
+      - 'schema/opendeer-engine.schema.json'
+      - 'scripts/agnostic-opendeer-engine.py'
+      - 'tests/fixtures/opendeer-engine/**'
+      - 'tests/test_agnostic_opendeer_engine.py'
+      - '.github/workflows/agnostic-opendeer-engine.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'DOCS/agnostic-opendeer-engine.md'
+      - 'config/opendeer-engine.yml'
+      - 'schema/opendeer-engine.schema.json'
+      - 'scripts/agnostic-opendeer-engine.py'
+      - 'tests/fixtures/opendeer-engine/**'
+      - 'tests/test_agnostic_opendeer_engine.py'
+      - '.github/workflows/agnostic-opendeer-engine.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agnostic-opendeer-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source without persisted credentials
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
+      - name: Validate fixture and generate read-only plan
+        run: |
+          python3 scripts/agnostic-opendeer-engine.py validate --input tests/fixtures/opendeer-engine/catalog.json
+          python3 scripts/agnostic-opendeer-engine.py plan --input tests/fixtures/opendeer-engine/catalog.json --output "$RUNNER_TEMP/opendeer-plan.json"
+      - name: Run offline regression tests
+        run: python3 -m unittest discover -s tests -p 'test_agnostic_opendeer_engine.py' -v
