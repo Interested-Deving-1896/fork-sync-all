@@ -87,7 +87,7 @@ def evaluate(snapshot: dict[str, Any], policy: dict[str, Any] | None = None) -> 
     attestation = snapshot.get("self_attestation") or {}
     valid_attestation = (
         attestation.get("record_type") == "sole_contributor_attestation"
-        and attestation.get("author_login", "").casefold() == author
+        and str(attestation.get("author_login") or "").casefold() == author
         and attestation.get("head_sha") == head_sha
         and bool(attestation.get("reason_no_reviewer"))
         and attestation.get("self_authored") is True
@@ -95,7 +95,7 @@ def evaluate(snapshot: dict[str, Any], policy: dict[str, Any] | None = None) -> 
     blocked_risks = sorted(risks & BLOCKED_RISK_CLASSES)
     if independent_approvals:
         status = "independent_approval_observed"
-    elif valid_attestation and not blocked_risks:
+    elif valid_attestation and not eligible and not blocked_risks:
         status = "sole_contributor_attestation_only"
     elif not eligible:
         status = "blocked_no_eligible_independent_reviewer"
