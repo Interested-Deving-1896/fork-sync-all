@@ -38,7 +38,7 @@ def assess_branch_update(o):
     r=o.get("merge_readiness",{})
     if not isinstance(r,dict): r={}
     allowed={"checks":{"success","failure","pending","missing","unknown","incomplete"},"reviews":{"satisfied","required","stale","unknown","incomplete"},"codeowners":{"satisfied","required","unknown","incomplete"},"draft":{True,False,"unknown"},"conflicts":{"none","present","unknown"},"protection":{"satisfied","blocked","unknown","inaccessible"},"freshness":{"current","stale","unknown"}}
-    dims={k:(r.get(k) if r.get(k) in allowed[k] else "unknown") for k in allowed}
+    dims={k:(r.get(k) if isinstance(r.get(k),(str,bool)) and r.get(k) in allowed[k] else "unknown") for k in allowed}
     ready=(dims["checks"]=="success" and dims["reviews"]=="satisfied" and dims["codeowners"]=="satisfied" and dims["draft"] is False and dims["conflicts"]=="none" and dims["protection"]=="satisfied" and dims["freshness"]=="current")
     overall="ready" if ready else ("stale" if dims["freshness"]=="stale" else "unknown")
     policy_evidence=policy.get("evidence",[])
@@ -46,7 +46,7 @@ def assess_branch_update(o):
     policy_evidence=[x for x in policy_evidence if isinstance(x,str)]
     identity=o.get("repository_identity") if nonempty(o.get("repository_identity")) else None
     request_id=o.get("change_request_id") if nonempty(o.get("change_request_id")) else None
-    provider=o.get("provider") if o.get("provider") in {"github","gitlab","other","unknown"} else "unknown"
+    provider=o.get("provider") if isinstance(o.get("provider"),str) and o.get("provider") in {"github","gitlab","other","unknown"} else "unknown"
     source_ref=src.get("ref") if nonempty(src.get("ref")) else None
     target_ref=tgt.get("ref") if nonempty(tgt.get("ref")) else None
     source_sha=src.get("sha") if valid_sha(src.get("sha")) else None
