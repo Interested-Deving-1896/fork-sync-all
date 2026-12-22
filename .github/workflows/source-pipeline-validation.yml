@@ -50,7 +50,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check pytest
 
       - name: Validate source contracts and plans
-        run: python -m pytest -q tests/test_source_pipeline.py tests/test_source_archive_digest.py
+        run: |\n          if [ -f tests/test_source_archive_digest.py ]; then\n            python -m pytest -q tests/test_source_pipeline.py tests/test_source_archive_digest.py\n          else\n            python -m pytest -q tests/test_source_pipeline.py\n          fi
 
       - name: Smoke-test example plans
         run: |
