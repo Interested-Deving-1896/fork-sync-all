@@ -168,3 +168,11 @@ def test_container_vm_and_bare_metal_observation_fixtures_validate():
   normalized=ENGINE.validate_observation(load(filename))
   assert normalized["identity"]["execution_class"]==execution_class
   assert normalized["source"]["kind"]=="synthetic_fixture"
+
+
+def test_coverage_gaps_must_be_explicit_to_match_observation_schema():
+ obs=load("github-hosted-runner.json")
+ obs["coverage"].pop("gaps")
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "coverage.gaps" in str(exc)
+ else: raise AssertionError("missing coverage.gaps accepted")
