@@ -27,14 +27,23 @@ class ArchiveError(ValueError):
 def normalized_name(raw: str) -> str:
     if not isinstance(raw, str) or not raw or "\0" in raw or "\\" in raw:
         raise ArchiveError("archive contains an invalid path")
+    # Reject rather than silently canonicalize repeated separators or dot
+    # components; otherwise two distinct archive names could alias.
+    raw_parts = raw.split("/")
+    if any(part in ("", ".", "..") for part in raw_parts):
+        raise ArchiveError(f"unsafe archive path: {raw!r}")
     path = PurePosixPath(raw)
-    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+    if path.is_absolute():
         raise ArchiveError(f"unsafe archive path: {raw!r}")
     parts = list(path.parts)
     if parts and parts[0].endswith(":"):
         raise ArchiveError(f"unsafe archive path: {raw!r}")
     if ".git" in parts:
         return ""
+    try:
+        "/".join(parts).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ArchiveError("archive path is not valid UTF-8") from exc
     return "/".join(parts)
 
 
@@ -54,7 +63,8 @@ def snapshot_digest(archive: str, strip_root: bool, max_files: int, max_bytes: i
             raise ArchiveError("archive member count exceeds safety limit")
         raw_files = []
         for member in members:
-            name = normalized_name(member.name.rstrip("/") if member.isdir() else member.name)
+            member_name = member.name[:-1] if member.isdir() and member.name.endswith("/") else member.name
+            name = normalized_name(member_name)
             if not name or member.isdir():
                 continue
             if not member.isfile():
