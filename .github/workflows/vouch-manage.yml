@@ -94,7 +94,9 @@ jobs:
                   f.write("action=none\n")
               sys.exit(0)
 
-          action, username, reason = m.group(1), m.group(2), (m.group(3) or "").strip()
+          action, username = m.group(1), m.group(2)
+          reason = re.sub(r"[\\x00-\\x1f\\x7f]+", " ", m.group(3) or "")
+          reason = " ".join(reason.split())[:500]
           with open(output, "a") as f:
               f.write(f"action={action}\n")
               f.write(f"username={username}\n")
