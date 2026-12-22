@@ -72,13 +72,32 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--registry", type=Path, default=Path("config/agnostic-engines-runner.yml"))
     parser.add_argument("--root", type=Path, default=Path.cwd())
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("list", help="List registered engines without executing them")
+    inspect = sub.add_parser("inspect", help="Show one registered engine")
+    inspect.add_argument("--engine", required=True)
     for name in ("plan", "run"):
         cmd = sub.add_parser(name); cmd.add_argument("--engine", required=True)
         cmd.add_argument("--input", type=Path); cmd.add_argument("--output", type=Path)
         if name == "run": cmd.add_argument("--allow-execution", action="store_true")
     args = parser.parse_args(argv)
     try:
-        registry = load_yaml(args.registry); payload = load_input(args.input)
+        registry = load_yaml(args.registry)
+        if args.command in {"list", "inspect"}:
+            engines = registry.get("engines")
+            if not isinstance(engines, list) or not all(isinstance(e, dict) and isinstance(e.get("id"), str) for e in engines):
+                raise RunnerError("registry engines must be a list of entries with string IDs")
+            ids = [e["id"] for e in engines]
+            if len(ids) != len(set(ids)):
+                raise RunnerError("registry engine IDs must be unique")
+            if args.command == "inspect":
+                matches = [e for e in engines if e["id"] == args.engine]
+                if not matches: raise RunnerError(f"unknown engine {args.engine!r}")
+                result = {"version": 1, "engine": matches[0]}
+            else:
+                result = {"version": 1, "engines": sorted(engines, key=lambda e: e["id"])}
+            sys.stdout.write(json.dumps(result, indent=2, sort_keys=True) + "\n")
+            return 0
+        payload = load_input(args.input)
         engine = resolve_engine(registry, args.engine); plan = build_plan(registry, args.engine, payload, args.root)
         if args.command == "run":
             if not args.allow_execution: raise RunnerError("run requires explicit --allow-execution; use plan for read-only planning")
