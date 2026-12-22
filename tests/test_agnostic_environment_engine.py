@@ -227,3 +227,14 @@ def test_requirements_reject_schema_unknown_fields():
  try: ENGINE.evaluate_compatibility(obs,requirements,now=now())
  except ENGINE.EnvironmentError as exc: assert "requirements" in str(exc)
  else: raise AssertionError("unknown requirements field accepted")
+
+
+def test_observation_identity_enums_match_schema_case_sensitively():
+ obs=load("github-hosted-runner.json"); obs["identity"]["provider"]["kind"]="GitHub"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "schema enum" in str(exc)
+ else: raise AssertionError("non-canonical provider kind accepted")
+ obs=load("github-hosted-runner.json"); obs["identity"]["execution_class"]="HOSTED_RUNNER"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "schema enum" in str(exc)
+ else: raise AssertionError("non-canonical execution class accepted")
