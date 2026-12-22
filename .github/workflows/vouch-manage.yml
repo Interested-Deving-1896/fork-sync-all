@@ -36,7 +36,6 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  administration: read
   contents: read
   pull-requests: read
   issues: write
@@ -59,8 +58,9 @@ jobs:
 
       - name: Check commenter permissions
         id: perms
+        if: github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           COMMENTER: ${{ github.event.comment.user.login }}
           REPO: ${{ github.repository }}
         run: |
