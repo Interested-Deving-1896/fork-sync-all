@@ -35,7 +35,9 @@ def sha256(value: Any) -> str:
 def reject_secrets(value: Any, path: str = "$") -> None:
     if isinstance(value, dict):
         for key, child in value.items():
-            normalized_key = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(key)).lower()
+            raw_key = str(key)
+            normalized_key = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", raw_key)
+            normalized_key = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", normalized_key).lower()
             if SECRET_KEY.search(normalized_key):
                 raise EnvironmentError(f"secret-bearing field prohibited at {path}.{key}")
             reject_secrets(child, f"{path}.{key}")
