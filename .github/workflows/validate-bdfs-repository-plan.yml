@@ -1,0 +1,28 @@
+name: Validate BDFS repository plan
+
+on:
+  pull_request:
+    paths:
+      - "scripts/bdfs-repository-plan.py"
+      - "tests/test_bdfs_repository_plan.py"
+      - "docs/integrations/bdfs-repository-plan.md"
+      - ".github/workflows/validate-bdfs-repository-plan.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-bdfs-repository-plan-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Check Python syntax
+        run: python3 -m py_compile scripts/bdfs-repository-plan.py tests/test_bdfs_repository_plan.py
+      - name: Run planner regression tests
+        run: python3 -m unittest discover -s tests -p 'test_bdfs_repository_plan.py' -v
