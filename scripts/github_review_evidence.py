@@ -94,6 +94,33 @@ def _read_pages(
     return values
 
 
+def _read_check_runs(
+    url: str,
+    token: str | None,
+    get_json: Callable[[str, str | None], tuple[Any, str | None]],
+) -> list[dict]:
+    values: list[dict] = []
+    seen: set[str] = set()
+    current: str | None = url
+    for _ in range(MAX_PAGES):
+        if current is None:
+            return values
+        _safe_api_url(current)
+        if current in seen:
+            raise EvidenceCollectionError("github_pagination_loop")
+        seen.add(current)
+        payload, link = get_json(current, token)
+        if not isinstance(payload, dict) or not isinstance(payload.get("check_runs"), list):
+            raise EvidenceCollectionError("check_runs_response_invalid")
+        if any(not isinstance(item, dict) for item in payload["check_runs"]):
+            raise EvidenceCollectionError("check_run_record_invalid")
+        values.extend(payload["check_runs"])
+        current = _next_url(link)
+    if current is not None:
+        raise EvidenceCollectionError("github_pagination_limit_exceeded")
+    return values
+
+
 def _actor(user: Any) -> dict:
     if not isinstance(user, dict):
         return {"account_id": None, "login": None, "account_type": "unknown", "account_identity_verified": False}
@@ -141,9 +168,7 @@ def collect_pull_request(
     reviews = _read_pages(f"{root}/reviews?per_page={PER_PAGE}", token, get_json)
     files = _read_pages(f"{root}/files?per_page={PER_PAGE}", token, get_json)
     checks_url = f"{API}/repos/{repository}/commits/{head}/check-runs?per_page={PER_PAGE}"
-    checks_payload = _read_json(checks_url, token, get_json)
-    if not isinstance(checks_payload, dict) or not isinstance(checks_payload.get("check_runs"), list):
-        raise EvidenceCollectionError("check_runs_response_invalid")
+    check_runs = _read_check_runs(checks_url, token, get_json)
 
     # Re-read the PR after pagination to reject evidence collected across a head move.
     final = _read_json(root, token, get_json)
@@ -173,7 +198,7 @@ def collect_pull_request(
             "source_url": review.get("html_url"),
         })
     check_records = []
-    for check in checks_payload["check_runs"]:
+    for check in check_runs:
         check_records.append({
             "check_run_id": check.get("id"),
             "name": check.get("name"),
