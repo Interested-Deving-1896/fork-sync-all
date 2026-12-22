@@ -1,0 +1,38 @@
+[
+  {
+    "requirement_id": "approval:review-1",
+    "provider": "github",
+    "requiredness": "required",
+    "owner_type": "human",
+    "state": "open",
+    "blocking_phase": "before_merge",
+    "rationale": "Required review missing.",
+    "provenance": [
+      "github:review-1"
+    ],
+    "api_token": "fixture-secret-must-redact"
+  },
+  {
+    "requirement_id": "approval:review-1",
+    "provider": "gitlab",
+    "requiredness": "required",
+    "owner_type": "human",
+    "state": "open",
+    "blocking_phase": "before_merge",
+    "rationale": "Required review missing.",
+    "provenance": [
+      "gitlab:review-1"
+    ]
+  },
+  {
+    "requirement_id": "quota:manual",
+    "provider": "unknown",
+    "requiredness": "unknown",
+    "owner_type": "unknown",
+    "state": "unknown",
+    "rationale": "Quota evidence unavailable.",
+    "provenance": [
+      "fixture:quota"
+    ]
+  }
+]

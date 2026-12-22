@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Offline PR/MR operator assistance. No provider access or write capability."""
+import argparse, json, re, sys
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+VERSION="1.0.0"
+SECRET=re.compile(r"(?:secret|password|passwd|token|private.?key|access.?key|client.?secret|api.?key)",re.I)
+def nonempty(v): return isinstance(v,str) and bool(v.strip())
+def valid_sha(v): return isinstance(v,str) and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}",v) is not None
+def valid_time(v):
+    try: datetime.fromisoformat(v.replace("Z","+00:00")); return nonempty(v)
+    except (ValueError,AttributeError): return False
+
+def assess_branch_update(o):
+    src,tgt=o.get("source",{}),o.get("target",{})
+    ev,policy=o.get("comparison_evidence"),o.get("policy",{})
+    complete=o.get("inventory_complete") is True and o.get("pagination_complete") is True
+    state,reason="unknown","Evidence is incomplete or ambiguous."
+    if o.get("inaccessible") is True: state,reason="inaccessible","Provider evidence is inaccessible."
+    elif o.get("stale") is True or not valid_time(o.get("observed_at")): state,reason="stale","Observation is stale or lacks a valid timestamp."
+    elif not complete: state,reason="unknown","Inventory or pagination is incomplete."
+    elif not all(nonempty(x) for x in (o.get("provider"),o.get("repository_identity"),o.get("change_request_id"),src.get("ref"),tgt.get("ref"))) or not all(valid_sha(x) for x in (src.get("sha"),tgt.get("sha"))): state,reason="unknown","Identity, refs, or immutable SHAs are missing or invalid."
+    elif not isinstance(ev,dict) or ev.get("complete") is not True or not nonempty(ev.get("reference")): state,reason="unknown","Complete provider-native comparison evidence is unavailable."
+    elif ev.get("head_sha")!=src.get("sha") or ev.get("base_sha")!=tgt.get("sha"): state,reason="stale","Comparison evidence does not match observed head/base SHAs."
+    elif policy.get("update_required") is True and policy.get("source")=="repository_policy" and policy.get("evidence") and ev.get("relation") in {"behind","diverged"}: state,reason="update_required","Repository policy and SHA-bound comparison evidence require an update."
+    elif policy.get("update_recommended") is True and ev.get("relation") in {"behind","diverged"}: state,reason="update_recommended","Update is recommended, not established as required."
+    elif ev.get("relation") in {"equal","ahead"}: state,reason="up_to_date","Complete comparison shows source is not behind target."
+    elif ev.get("relation") in {"behind","diverged"}: state,reason="unknown","Behind/diverged relation alone does not establish a required update."
+    route_ok=nonempty(o.get("implemented_update_route")) and o.get("route_verified") is True
+    actionable=state=="update_required" and route_ok
+    if state=="update_required" and not route_ok: reason+=" No verified implemented route; excluded from actionable results."
+    r=o.get("merge_readiness",{})
+    dims={k:r.get(k,"unknown") for k in ("checks","reviews","codeowners","draft","conflicts","protection","freshness")}
+    ready=(dims["checks"]=="success" and dims["reviews"]=="satisfied" and dims["codeowners"]=="satisfied" and dims["draft"] is False and dims["conflicts"]=="none" and dims["protection"]=="satisfied" and dims["freshness"]=="current")
+    overall="ready" if ready else ("stale" if dims["freshness"]=="stale" else "unknown")
+    return {"schema_version":VERSION,"provider":o.get("provider","unknown"),"repository":{"identity":o.get("repository_identity")},"change_request":{"id":o.get("change_request_id")},"source":{"repository_identity":o.get("repository_identity"),**src},"target":{"repository_identity":o.get("repository_identity"),**tgt},"observed_at":o.get("observed_at"),"inventory_complete":complete,"update_assessment":{"state":state,"reason":reason,"policy_evidence":policy.get("evidence",[]),"implemented_route":o.get("implemented_update_route") if route_ok else None,"route_verified":route_ok},"merge_readiness":{"overall":overall,**dims},"actionable":actionable,"evidence":[{"kind":"provider_comparison","reference":ev["reference"],"observed_at":o["observed_at"]}] if isinstance(ev,dict) and nonempty(ev.get("reference")) and valid_time(o.get("observed_at")) else [],"exclusion_reason":None if actionable else reason}
+
+def redact(v):
+    if isinstance(v,dict): return {k:("[REDACTED]" if SECRET.search(k) else redact(x)) for k,x in v.items()}
+    if isinstance(v,list): return [redact(x) for x in v]
+    if isinstance(v,str): return re.sub(r"(?i)\b(password|passwd|token|secret|api[_-]?key)\s*[:=]\s*\S+",r"\1=[REDACTED]",v)
+    return v
+
+GROUPS=("blocking_now","before_merge","before_release_deployment","recommended","external_party","unknown")
+def evaluate_human_requirements(requirements):
+    by_id={}
+    for raw in requirements:
+        item=redact(raw); rid=item.get("requirement_id")
+        if not nonempty(rid): rid="unknown:"+str(len(by_id)); item["requirement_id"]=rid; item["state"]="unknown"
+        if item.get("state")=="satisfied" and item.get("completion_verified") is not True: item["state"]="unverified"
+        if item.get("state")=="waived_with_authority" and not nonempty(item.get("waiver_evidence")): item["state"]="unknown"
+        if rid in by_id:
+            old=by_id[rid]; old["provenance"]=sorted(set(old.get("provenance",[]))|set(item.get("provenance",[])))
+            if old.get("state")!=item.get("state"): old["state"]="unknown"; old["rationale"]="Conflicting observations; manual verification required."
+        else: by_id[rid]=item
+    groups={g:[] for g in GROUPS}
+    for x in by_id.values():
+        state,req,owner,phase=x.get("state","unknown"),x.get("requiredness","unknown"),x.get("owner_type","unknown"),x.get("blocking_phase")
+        if state in {"satisfied","waived_with_authority"}: group="recommended" if req=="recommended" else "unknown"
+        elif state in {"unknown","unverified","expired"} or req=="unknown": group="unknown"
+        elif owner=="external_party": group="external_party"
+        elif phase=="now": group="blocking_now"
+        elif phase=="before_merge": group="before_merge"
+        elif phase in {"before_release","before_deployment"}: group="before_release_deployment"
+        else: group="recommended" if req=="recommended" else "unknown"
+        groups[group].append(x)
+    for values in groups.values(): values.sort(key=lambda x:x.get("requirement_id",""))
+    return {"schema_version":VERSION,"total_unique":len(by_id),"groups":groups,"items":sorted(by_id.values(),key=lambda x:x.get("requirement_id",""))}
+
+def build_report(observations,requirements):
+    assessments=[assess_branch_update(x) for x in observations]
+    human=evaluate_human_requirements(requirements)
+    return {"schema_version":VERSION,"generated_at":datetime.now(timezone.utc).isoformat(),"branch_update":{"total":len(assessments),"actionable":[x for x in assessments if x["actionable"]],"assessments":assessments,"counts":dict(sorted(Counter(x["update_assessment"]["state"] for x in assessments).items()))},"human_requirements":human,"safety":{"read_only":True,"provider_writes_performed":False,"workflow_dispatch_performed":False,"approvals_submitted":False,"secret_values_emitted":False,"authorization_authority":"#1011","lifecycle_state":"pending_unregistered_unbound"}}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument("input",type=Path); p.add_argument("--output",type=Path); a=p.parse_args()
+    data=json.loads(a.input.read_text()); out=json.dumps(build_report(data.get("observations",[]),data.get("requirements",[])),indent=2,sort_keys=True)+"\n"
+    a.output.write_text(out) if a.output else sys.stdout.write(out)
+if __name__=="__main__": main()

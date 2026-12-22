@@ -1,0 +1,8 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://fsa.invalid/schemas/prmr-operator-report.schema.json","title":"FSA PR/MR Operator Assistance Report","type":"object","additionalProperties":false,
+ "required":["schema_version","generated_at","branch_update","human_requirements","safety"],
+ "properties":{"schema_version":{"const":"1.0.0"},"generated_at":{"type":"string","format":"date-time"},
+ "branch_update":{"type":"object","required":["total","actionable","assessments","counts"],"properties":{"total":{"type":"integer","minimum":0},"actionable":{"type":"array","items":{"$ref":"prmr-branch-update-assessment.schema.json"}},"assessments":{"type":"array","items":{"$ref":"prmr-branch-update-assessment.schema.json"}},"counts":{"type":"object","additionalProperties":{"type":"integer","minimum":0}}}},
+ "human_requirements":{"$ref":"prmr-human-action-register.schema.json"},
+ "safety":{"type":"object","required":["read_only","provider_writes_performed","workflow_dispatch_performed","approvals_submitted","secret_values_emitted","authorization_authority","lifecycle_state"],"properties":{"read_only":{"const":true},"provider_writes_performed":{"const":false},"workflow_dispatch_performed":{"const":false},"approvals_submitted":{"const":false},"secret_values_emitted":{"const":false},"authorization_authority":{"const":"#1011"},"lifecycle_state":{"const":"pending_unregistered_unbound"}}}}
+}

@@ -1,0 +1,28 @@
+{
+  "provider": "gitlab",
+  "repository_identity": "gitlab:group/project",
+  "change_request_id": "merge_request/17",
+  "source": {
+    "ref": "topic",
+    "sha": "cccccccccccccccccccccccccccccccccccccccc"
+  },
+  "target": {
+    "ref": "default",
+    "sha": "dddddddddddddddddddddddddddddddddddddddd"
+  },
+  "observed_at": "2026-12-22T09:00:00Z",
+  "inventory_complete": true,
+  "pagination_complete": true,
+  "comparison_evidence": {
+    "complete": true,
+    "reference": "gitlab:compare:17",
+    "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "base_sha": "dddddddddddddddddddddddddddddddddddddddd",
+    "relation": "behind"
+  },
+  "policy": {
+    "update_recommended": true
+  },
+  "implemented_update_route": null,
+  "route_verified": false
+}

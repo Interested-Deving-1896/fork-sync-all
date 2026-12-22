@@ -1,0 +1,41 @@
+{
+  "provider": "github",
+  "repository_identity": "github:org/repo",
+  "change_request_id": "pull/42",
+  "source": {
+    "ref": "feature",
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "target": {
+    "ref": "main",
+    "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "observed_at": "2026-12-22T09:00:00Z",
+  "inventory_complete": true,
+  "pagination_complete": true,
+  "comparison_evidence": {
+    "complete": true,
+    "reference": "compare:42:sha-pinned",
+    "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "relation": "behind"
+  },
+  "policy": {
+    "update_required": true,
+    "source": "repository_policy",
+    "evidence": [
+      "branch-policy:require-update"
+    ]
+  },
+  "implemented_update_route": "workflow:rebase-prs",
+  "route_verified": true,
+  "merge_readiness": {
+    "checks": "unknown",
+    "reviews": "unknown",
+    "codeowners": "unknown",
+    "draft": false,
+    "conflicts": "unknown",
+    "protection": "unknown",
+    "freshness": "current"
+  }
+}
