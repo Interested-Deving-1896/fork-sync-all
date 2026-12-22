@@ -4,16 +4,25 @@ status: prototype-contract
 owner_repository: Interested-Deving-1896/btrfs-dwarfs-framework
 coordination_repository: Interested-Deving-1896/fork-sync-all
 sources:
-  - repository: https://github.com/AppScale
-    role: upstream-reference
-    revision: unpinned
+  - repository: https://github.com/AppScale/gts
+    role: primary-upstream-reference
+    default_branch: master
+    revision: 46f909cf5dc5ba81faf9d81dc9af598dcf8a82a9
+    version: 3.8.1
+    release_date: 2019-10
+    last_recorded_commit: 2020-05-26
+    license: Apache-2.0
+    support_status: commercial-support-ended-2019
   - repository: https://github.com/Interested-Deving-1896/eager-appscale
     default_branch: master
-    role: user-supplied-reference
+    role: user-supplied-legacy-reference
     revision: unpinned
+    version: 1.13.0
+    release_date: 2013-12
+    root_license: Apache-2.0
     compatibility_note: >-
-      Supplied README describes AppScale 1.13.0 from 2013. Verify current
-      maintenance, exact revision, licenses, dependencies and compatibility.
+      Keep distinct from AppScale GTS 3.8.1. Verify exact fork revision and
+      per-component/dependency licensing before any reuse.
 bdfs:
   pull_request: 301
   branch: proposal/agnostic-appscale-engine
@@ -35,8 +44,9 @@ capabilities:
   credential_handling: not-authorized
   mirror_propagation: not-authorized
 gates:
-  upstream_revision_pin: required
-  license_and_dependency_inventory: required
+  upstream_revision_pin: recorded-for-primary-reference
+  eager_appscale_revision_pin: required-before-reuse
+  component_and_dependency_license_inventory: required
   compatibility_matrix: required
   independent_review: required
   required_ci: required
