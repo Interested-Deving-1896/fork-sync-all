@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -33,12 +34,40 @@ def _status(status: str, reasons: list[str]) -> dict[str, Any]:
     return {"status": status, "reasons": sorted(set(reasons))}
 
 
-def evaluate_capacity(data: Any) -> dict[str, Any]:
+def _parse_timestamp(value: Any) -> datetime | None:
+    if not _nonempty(value):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+
+def _freshness(observed_at: Any, evaluation_time: Any, max_age_seconds: Any) -> str:
+    if not isinstance(max_age_seconds, int) or isinstance(max_age_seconds, bool) or max_age_seconds < 0:
+        return "unknown"
+    observed = _parse_timestamp(observed_at)
+    evaluated = _parse_timestamp(evaluation_time)
+    if observed is None or evaluated is None:
+        return "unknown"
+    age_seconds = (evaluated - observed).total_seconds()
+    if age_seconds < 0:
+        return "unknown"
+    return "stale" if age_seconds > max_age_seconds else "fresh"
+
+
+def evaluate_capacity(data: Any, evaluation_time: Any, max_age_seconds: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         return _status("unknown", ["capacity evidence is missing or malformed"])
     reasons: list[str] = []
-    if data.get("observed_at") is None or not _nonempty(data.get("observed_at")):
-        reasons.append("capacity observation timestamp is missing")
+    freshness = _freshness(data.get("observed_at"), evaluation_time, max_age_seconds)
+    if freshness == "stale":
+        reasons.append("capacity observation is stale")
+    elif freshness == "unknown":
+        reasons.append("capacity observation freshness is unknown")
     for field in ("api_available", "runner_available", "queue_healthy"):
         if not isinstance(data.get(field), bool):
             reasons.append(f"{field} evidence is missing or invalid")
@@ -56,6 +85,8 @@ def evaluate_capacity(data: Any) -> dict[str, Any]:
     if isinstance(minimum, int) and not isinstance(minimum, bool) and isinstance(remaining, int) and not isinstance(remaining, bool) and remaining >= 0 and remaining < minimum:
         reasons.append("API quota is below the configured minimum")
     if reasons:
+        if freshness == "stale":
+            return _status("stale", reasons)
         if any("below" in r or "constrained" in r for r in reasons):
             return _status("constrained", reasons)
         return _status("unknown", reasons)
@@ -89,11 +120,16 @@ def evaluate_request(request: Any, policy: Any) -> dict[str, Any]:
     return _status("eligible", [])
 
 
-def evaluate_branch(branch: Any, request: Any) -> dict[str, Any]:
+def evaluate_branch(branch: Any, request: Any, evaluation_time: Any, max_age_seconds: Any) -> dict[str, Any]:
     if not isinstance(branch, dict) or not isinstance(request, dict):
         return _status("unknown", ["branch or request evidence is missing"])
     reasons: list[str] = []
-    for field in ("source_project", "source_branch", "source_sha", "target_project", "target_branch", "target_sha", "observed_at"):
+    freshness = _freshness(branch.get("observed_at"), evaluation_time, max_age_seconds)
+    if freshness == "stale":
+        reasons.append("branch observation is stale")
+    elif freshness == "unknown":
+        reasons.append("branch observation freshness is unknown")
+    for field in ("source_project", "source_branch", "source_sha", "target_project", "target_branch", "target_sha"):
         if not _nonempty(branch.get(field)):
             reasons.append(f"branch {field} is missing")
     if not _sha(branch.get("source_sha")) or not _sha(branch.get("target_sha")):
@@ -113,13 +149,13 @@ def evaluate_branch(branch: Any, request: Any) -> dict[str, Any]:
     if not isinstance(branch.get("protected"), bool):
         reasons.append("branch protection evidence is missing or invalid")
     if reasons:
-        if any("differs" in r for r in reasons):
+        if freshness == "stale" or any("differs" in r for r in reasons):
             return _status("stale", reasons)
         return _status("invalid" if any("does not match" in r or "not positively" in r for r in reasons) else "unknown", reasons)
     return _status("valid", [])
 
 
-def evaluate_head(head: Any, request: Any) -> dict[str, Any]:
+def evaluate_head(head: Any, request: Any, evaluation_time: Any, max_age_seconds: Any) -> dict[str, Any]:
     if not isinstance(head, dict) or not isinstance(request, dict):
         return _status("unknown", ["head or request evidence is missing"])
     reasons: list[str] = []
@@ -179,8 +215,13 @@ def evaluate_head(head: Any, request: Any) -> dict[str, Any]:
             reasons.append(f"required check {name!r} has stale, missing, or mismatched run/attempt evidence")
             states.append("stale")
             continue
-        if not _nonempty(item.get("observed_at")):
-            reasons.append(f"required check {name!r} observation timestamp is missing")
+        freshness = _freshness(item.get("observed_at"), evaluation_time, max_age_seconds)
+        if freshness == "stale":
+            reasons.append(f"required check {name!r} observation is stale")
+            states.append("stale")
+            continue
+        if freshness == "unknown":
+            reasons.append(f"required check {name!r} observation freshness is unknown")
             states.append("unknown")
             continue
         if item.get("status") != "completed":
@@ -213,10 +254,12 @@ def evaluate(snapshot: Any) -> dict[str, Any]:
         raise GateInputError("input must be an object with schema_version: 1")
     request = snapshot.get("request")
     policy = snapshot.get("policy")
-    capacity = evaluate_capacity(snapshot.get("capacity"))
+    evaluation_time = snapshot.get("evaluation_time")
+    max_age_seconds = policy.get("max_evidence_age_seconds") if isinstance(policy, dict) else None
+    capacity = evaluate_capacity(snapshot.get("capacity"), evaluation_time, max_age_seconds)
     request_result = evaluate_request(request, policy)
-    branch_result = evaluate_branch(snapshot.get("branch"), request)
-    head_result = evaluate_head(snapshot.get("head"), request)
+    branch_result = evaluate_branch(snapshot.get("branch"), request, evaluation_time, max_age_seconds)
+    head_result = evaluate_head(snapshot.get("head"), request, evaluation_time, max_age_seconds)
     blockers = []
     if request_result["status"] != "eligible":
         blockers.append("request_policy")
