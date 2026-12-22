@@ -20,6 +20,8 @@ def make_archive(path, entries):
                 info.linkname = payload.decode()
                 archive.addfile(info)
 
+    return str(path)
+
 
 def run_digest(path, *args):
     return run_validator("source-archive-digest.py", path, *args)
