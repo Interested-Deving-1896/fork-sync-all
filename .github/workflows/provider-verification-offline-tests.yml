@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/provider_verification.py"
       - "tests/test_provider_verification.py"
+      - "tests/validate_provider_verification_schemas.py"
       - "tests/fixtures/provider-verification/**"
       - "schema/provider-*.schema.json"
       - "schema/mirror-parity.schema.json"
@@ -35,23 +36,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile provider verification implementation and tests
-        run: python -m py_compile scripts/provider_verification.py tests/test_provider_verification.py
+        run: python -m py_compile scripts/provider_verification.py tests/test_provider_verification.py tests/validate_provider_verification_schemas.py
       - name: Run offline regression suite
         run: python -m unittest -v tests.test_provider_verification
-      - name: Parse provider schemas and synthetic fixtures
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          paths = [
-              *Path("schema").glob("provider-*.schema.json"),
-              Path("schema/mirror-parity.schema.json"),
-              *Path("tests/fixtures/provider-verification").glob("*.json"),
-          ]
-          if not paths:
-              raise SystemExit("No schema or fixture files were discovered")
-          for path in sorted(paths):
-              json.loads(path.read_text(encoding="utf-8"))
-              print(f"valid JSON: {path}")
-          PY
+      - name: Install pinned JSON Schema validator
+        run: python -m pip install --disable-pip-version-check "jsonschema==4.23.0"
+      - name: Validate Draft 2020-12 schemas and offline instances
+        run: python tests/validate_provider_verification_schemas.py
