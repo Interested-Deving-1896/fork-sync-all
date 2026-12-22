@@ -136,7 +136,7 @@ print('\n'.join(tier1))
         workflows+=("$wf")
     done <<< "$all_workflows"
 
-    if (("${#workflows[@]}" == "0")); then
+    if [[ ${#workflows[@]} -eq 0 ]]; then
         echo "[]"
     else
         python3 -c "import json,sys; print(json.dumps(sys.argv[1:]))" "${workflows[@]}"
