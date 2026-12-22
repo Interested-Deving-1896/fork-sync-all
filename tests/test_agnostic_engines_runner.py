@@ -84,3 +84,19 @@ def test_invalid_timeout_is_rejected(tmp_path):
     registry["engines"][0]["timeout_seconds"] = 0
     with pytest.raises(runner.RunnerError, match="timeout_seconds"):
         runner.build_plan(registry, "sample", {}, tmp_path)
+
+def test_registry_discovery_includes_disabled_engines(tmp_path, capsys):
+    runner = load_module(); path, registry = fixture_registry(tmp_path)
+    registry["engines"][0]["enabled"] = False
+    path.write_text(yaml.safe_dump(registry), encoding="utf-8")
+    assert runner.main(["--registry", str(path), "list"]) == 0
+    assert json.loads(capsys.readouterr().out)["engines"][0]["enabled"] is False
+    assert runner.main(["--registry", str(path), "inspect", "--engine", "sample"]) == 0
+    assert json.loads(capsys.readouterr().out)["engine"]["id"] == "sample"
+    assert runner.main(["--registry", str(path), "inspect", "--engine", "missing"]) == 2
+
+def test_discovery_rejects_duplicate_ids(tmp_path):
+    runner = load_module(); path, registry = fixture_registry(tmp_path)
+    registry["engines"].append(dict(registry["engines"][0]))
+    path.write_text(yaml.safe_dump(registry), encoding="utf-8")
+    assert runner.main(["--registry", str(path), "list"]) == 2
