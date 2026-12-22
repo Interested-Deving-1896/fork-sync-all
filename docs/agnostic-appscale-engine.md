@@ -4,18 +4,23 @@
 
 Coordinate source provenance, reviewed integration and portable application
 platform contracts for the BDFS Agnostic AppScale Engine. The BDFS companion
-PR now contains an initial offline manifest validator, JSON Schema, deterministic
-plan generator, fixture-backed tests and secretless pull-request CI. This is not
-an enabled deployment or authorization to execute upstream code.
+PR contains an initial offline manifest validator, JSON Schema, deterministic
+plan generator, fixture-backed tests and secretless pull-request CI. This is
+not an enabled deployment or authorization to execute upstream code.
 
-Sources:
-- https://github.com/AppScale
-- https://github.com/Interested-Deving-1896/eager-appscale (default branch: master)
+## Source of record
 
-The supplied repository README describes AppScale 1.13.0, dated December 2013,
-and historically lists Python, Java, PHP and Go. Do not interpret that as a
-current support guarantee. Exact source revisions, licenses, dependencies and
-compatibility still require verification.
+- Primary upstream: https://github.com/AppScale/gts
+- Pinned assessment commit: `46f909cf5dc5ba81faf9d81dc9af598dcf8a82a9`
+  (2020-05-26).
+- Upstream version/release: AppScale GTS 3.8.1, October 2019.
+- Upstream README states commercial support ended in 2019; source remains
+  available. Treat it as a legacy platform requiring compatibility assessment.
+- Upstream root LICENSE is Apache-2.0; component and bundled dependency review
+  remains mandatory.
+- The supplied https://github.com/Interested-Deving-1896/eager-appscale fork is
+  a separate legacy reference. Its README describes 1.13.0 (December 2013) and
+  its root LICENSE states Apache-2.0. Do not confuse this snapshot with GTS 3.8.1.
 
 ## Division of responsibility
 
@@ -23,18 +28,18 @@ compatibility still require verification.
   offline application-platform adapters.
 - FSA coordinates source provenance, reviewed changes and integration tracking;
   it does not become a second application runtime.
-- Preserve upstream attribution and license notices; inventory components and
-  pin exact source revisions before proposing any import.
+- Preserve upstream attribution and license notices; pin source revisions and
+  inventory components/dependencies before proposing any import.
 - Capability requests remain unverified until evidence and a reviewed matrix
   exist. No feature is silently translated into an AppScale-specific behavior.
 
 ## Milestones
 
 1. [x] Create the FSA coordination entry and document the BDFS/FSA boundary.
-2. [x] Record the upstream source URLs and legacy-status caveat.
-3. [x] Define the initial BDFS offline manifest/plan implementation.
-4. [ ] Record exact upstream revisions, component inventory and license review.
-5. [ ] Agree on verified runtime/capability matrix and compatibility evidence.
+2. [x] Identify AppScale GTS as the primary upstream and pin its assessment commit.
+3. [x] Record release, support-status caveat and upstream root license.
+4. [x] Define the initial BDFS offline manifest/plan implementation.
+5. [ ] Complete per-component/dependency license inventory and runtime/API matrix.
 6. [ ] Submit implementation and tests for independent review.
 7. [ ] Seek separate approval for any isolated runtime prototype or deployment.
 
