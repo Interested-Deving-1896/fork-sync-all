@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/integrations/akamai-linode-import/manifest.schema.json",
+  "title": "Akamai and Linode Offline Import Manifest",
+  "description": "Evidence-only candidate inventory. This schema does not authorize cloning, importing, publishing, registration, or provider actions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scope", "repositories"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_organizations", "destination_owner", "purpose"],
+      "properties": {
+        "source_organizations": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["akamai-developers", "linode"] }
+        },
+        "destination_owner": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
+        "purpose": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/repository" }
+    }
+  },
+  "$defs": {
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_platform", "source_owner", "source_repo", "source_default_branch",
+        "source_commit_sha", "source_visibility", "archived", "fork",
+        "license_spdx", "license_evidence_url", "provenance_url",
+        "source_size_kb", "lfs_present", "submodules_present",
+        "include_branches", "include_tags", "destination_owner",
+        "destination_repo", "collision_check", "allowlist_status"
+      ],
+      "properties": {
+        "source_platform": { "const": "github" },
+        "source_owner": { "enum": ["akamai-developers", "linode"] },
+        "source_repo": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "source_default_branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "source_commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "source_visibility": { "enum": ["public", "private", "internal", "unknown"] },
+        "archived": { "type": "boolean" },
+        "fork": { "type": "boolean" },
+        "license_spdx": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "license_evidence_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "provenance_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "source_size_kb": { "type": "integer", "minimum": 0, "description": "GitHub repository API size value, reported in KiB; not an exact byte count." },
+        "lfs_present": { "type": "boolean" },
+        "submodules_present": { "type": "boolean" },
+        "include_branches": { "type": "boolean" },
+        "include_tags": { "type": "boolean" },
+        "destination_owner": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
+        "destination_repo": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "collision_check": { "enum": ["not_checked", "clear", "collision"] },
+        "allowlist_status": { "enum": ["not_reviewed", "approved", "rejected"] },
+        "review_notes": { "type": "string", "maxLength": 4000 }
+      }
+    }
+  }
+}
