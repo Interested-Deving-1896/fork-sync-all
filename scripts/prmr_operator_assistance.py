@@ -14,8 +14,12 @@ def valid_time(v):
     except (ValueError,AttributeError): return False
 
 def assess_branch_update(o):
+    if not isinstance(o,dict): o={}
     src,tgt=o.get("source",{}),o.get("target",{})
     ev,policy=o.get("comparison_evidence"),o.get("policy",{})
+    if not isinstance(src,dict): src={}
+    if not isinstance(tgt,dict): tgt={}
+    if not isinstance(policy,dict): policy={}
     complete=o.get("inventory_complete") is True and o.get("pagination_complete") is True
     state,reason="unknown","Evidence is incomplete or ambiguous."
     if o.get("inaccessible") is True: state,reason="inaccessible","Provider evidence is inaccessible."
@@ -32,12 +36,23 @@ def assess_branch_update(o):
     actionable=state=="update_required" and route_ok
     if state=="update_required" and not route_ok: reason+=" No verified implemented route; excluded from actionable results."
     r=o.get("merge_readiness",{})
-    dims={k:r.get(k,"unknown") for k in ("checks","reviews","codeowners","draft","conflicts","protection","freshness")}
+    if not isinstance(r,dict): r={}
+    allowed={"checks":{"success","failure","pending","missing","unknown","incomplete"},"reviews":{"satisfied","required","stale","unknown","incomplete"},"codeowners":{"satisfied","required","unknown","incomplete"},"draft":{True,False,"unknown"},"conflicts":{"none","present","unknown"},"protection":{"satisfied","blocked","unknown","inaccessible"},"freshness":{"current","stale","unknown"}}
+    dims={k:(r.get(k) if r.get(k) in allowed[k] else "unknown") for k in allowed}
     ready=(dims["checks"]=="success" and dims["reviews"]=="satisfied" and dims["codeowners"]=="satisfied" and dims["draft"] is False and dims["conflicts"]=="none" and dims["protection"]=="satisfied" and dims["freshness"]=="current")
     overall="ready" if ready else ("stale" if dims["freshness"]=="stale" else "unknown")
     policy_evidence=policy.get("evidence",[])
     if not isinstance(policy_evidence,list): policy_evidence=[]
-    return {"schema_version":VERSION,"provider":o.get("provider","unknown"),"repository":{"identity":o.get("repository_identity")},"change_request":{"id":o.get("change_request_id")},"source":{"repository_identity":o.get("repository_identity"),"ref":src.get("ref"),"sha":src.get("sha")},"target":{"repository_identity":o.get("repository_identity"),"ref":tgt.get("ref"),"sha":tgt.get("sha")},"observed_at":o.get("observed_at"),"inventory_complete":complete,"update_assessment":{"state":state,"reason":reason,"policy_evidence":policy_evidence,"implemented_route":o.get("implemented_update_route") if route_ok else None,"route_verified":route_ok},"merge_readiness":{"overall":overall,**dims},"actionable":actionable,"evidence":[{"kind":"provider_comparison","reference":ev["reference"],"observed_at":o["observed_at"]}] if isinstance(ev,dict) and nonempty(ev.get("reference")) and valid_time(o.get("observed_at")) else [],"exclusion_reason":None if actionable else reason}
+    policy_evidence=[x for x in policy_evidence if isinstance(x,str)]
+    identity=o.get("repository_identity") if nonempty(o.get("repository_identity")) else None
+    request_id=o.get("change_request_id") if nonempty(o.get("change_request_id")) else None
+    provider=o.get("provider") if o.get("provider") in {"github","gitlab","other","unknown"} else "unknown"
+    source_ref=src.get("ref") if nonempty(src.get("ref")) else None
+    target_ref=tgt.get("ref") if nonempty(tgt.get("ref")) else None
+    source_sha=src.get("sha") if valid_sha(src.get("sha")) else None
+    target_sha=tgt.get("sha") if valid_sha(tgt.get("sha")) else None
+    observed_at=o.get("observed_at") if valid_time(o.get("observed_at")) else None
+    return {"schema_version":VERSION,"provider":provider,"repository":{"identity":identity},"change_request":{"id":request_id},"source":{"repository_identity":identity,"ref":source_ref,"sha":source_sha},"target":{"repository_identity":identity,"ref":target_ref,"sha":target_sha},"observed_at":observed_at,"inventory_complete":complete,"update_assessment":{"state":state,"reason":reason,"policy_evidence":policy_evidence,"implemented_route":o.get("implemented_update_route") if route_ok else None,"route_verified":route_ok},"merge_readiness":{"overall":overall,**dims},"actionable":actionable,"evidence":[{"kind":"provider_comparison","reference":ev["reference"],"observed_at":observed_at}] if isinstance(ev,dict) and nonempty(ev.get("reference")) and observed_at else [],"exclusion_reason":None if actionable else reason}
 
 def redact(v):
     if isinstance(v,dict): return {k:("[REDACTED]" if SECRET.search(k) else redact(x)) for k,x in v.items()}
@@ -49,7 +64,8 @@ GROUPS=("blocking_now","before_merge","before_release_deployment","recommended",
 def evaluate_human_requirements(requirements):
     by_id={}
     for raw in requirements:
-        item=redact(raw); rid=item.get("requirement_id")
+        item=redact(raw) if isinstance(raw,dict) else {"rationale":"Malformed requirement input.","provenance":[],"state":"unknown","requiredness":"unknown","owner_type":"unknown"}
+        rid=item.get("requirement_id")
         if not nonempty(rid): rid="unknown:"+str(len(by_id)); item["requirement_id"]=rid; item["state"]="unknown"
         if item.get("state")=="satisfied" and item.get("completion_verified") is not True: item["state"]="unverified"
         if item.get("state")=="waived_with_authority" and not nonempty(item.get("waiver_evidence")): item["state"]="unknown"
@@ -72,6 +88,8 @@ def evaluate_human_requirements(requirements):
     return {"schema_version":VERSION,"total_unique":len(by_id),"groups":groups,"items":sorted(by_id.values(),key=lambda x:x.get("requirement_id",""))}
 
 def build_report(observations,requirements):
+    observations=observations if isinstance(observations,list) else []
+    requirements=requirements if isinstance(requirements,list) else []
     assessments=[assess_branch_update(x) for x in observations]
     human=evaluate_human_requirements(requirements)
     return {"schema_version":VERSION,"generated_at":datetime.now(timezone.utc).isoformat(),"branch_update":{"total":len(assessments),"actionable":[x for x in assessments if x["actionable"]],"assessments":assessments,"counts":dict(sorted(Counter(x["update_assessment"]["state"] for x in assessments).items()))},"human_requirements":human,"safety":{"read_only":True,"provider_writes_performed":False,"workflow_dispatch_performed":False,"approvals_submitted":False,"secret_values_emitted":False,"authorization_authority":"#1011","lifecycle_state":"pending_unregistered_unbound"}}
