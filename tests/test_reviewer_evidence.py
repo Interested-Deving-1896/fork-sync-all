@@ -67,6 +67,19 @@ class ReviewerEvidenceTests(unittest.TestCase):
         with self.assertRaises(MODULE.EvidenceError):
             MODULE.build_report(evidence(checks=[{"name": "ci", "state": "green"}]))
 
+    def test_rejects_boolean_schema_version(self):
+        with self.assertRaises(MODULE.EvidenceError):
+            MODULE.build_report(evidence(schema_version=True))
+
+    def test_rejects_non_string_check_state_without_crashing(self):
+        with self.assertRaises(MODULE.EvidenceError):
+            MODULE.build_report(evidence(checks=[{"name": "ci", "state": []}]))
+
+    def test_rejects_non_string_finding_severity_without_crashing(self):
+        finding = {"id": "X", "severity": [], "title": "bad", "evidence": "bad", "confidence": "low"}
+        with self.assertRaises(MODULE.EvidenceError):
+            MODULE.build_report(evidence(findings=[finding]))
+
     def test_rejects_approval_or_merge_authority(self):
         governance = {"authorization_recorded": True, "independent_human_review": True,
                       "authorize_merge": True}
