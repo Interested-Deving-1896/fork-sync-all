@@ -23,6 +23,20 @@ These classes are deliberately distinct. A repository's name or README claim doe
 
 Descriptors move through `unreviewed`, `reference_only`, `quarantined`, `offline_qualified`, and `adapter_ready`. The offline planner never activates a provider. Qualified states require a pinned Git object ID and independently verified license status. Unknown or unsupported behavior remains blocked.
 
+## Candidate source snapshot audit (metadata/readme only)
+
+The fixture pins the inspected repository branch heads so plans are reproducible. These pins identify snapshots; they are not trust endorsements or proof of cryptographic safety. The following checks were limited to public repository metadata and README text; no source code was executed and no cryptographic review was performed.
+
+| Candidate | Observed repository metadata | Disposition |
+|---|---|---|
+| ZeroVault | MIT declared; Rust encrypted-document CLI claims AES-256-GCM and Ed25519; last push observed 2025-05-01 | Keep `encrypted_file`, unreviewed; stale maintenance signal and crypto audit outstanding. |
+| mcpvault | User-owned fork has no declared license and a template-style README with pending description/architecture; upstream `bitbonsai/mcpvault` separately declares MIT and describes Obsidian note/file read and edit operations | Keep `knowledge`, reference-only; do not conflate the fork snapshot with upstream or qualify either as a secrets backend. |
+| Code-Vault | MIT declared; local SQLite developer-snippet manager; last push observed 2026-11-21 | Keep `snippet`, reference-only; license and source review outstanding. |
+| fuzzy-encryption | Apache-2.0 declared; C++/Python Fuzzy Vault key-recovery library; last push observed 2021-02-07 | Keep `key_recovery`, reference-only; old maintenance signal and independent cryptographic review outstanding. |
+| Proton Drive Linux CLI | Repository metadata reports `NOASSERTION` while README displays a GPLv3 badge; last push observed 2025-11-19 | Keep `credential_vault`, unreviewed; license conflict and credential-handling audit unresolved. |
+
+The pinned `source_sha` values are the inspected branch heads at the time of this audit. License values remain `declared_unverified` or `unknown`; no candidate is `offline_qualified` or `adapter_ready`. Candidate descriptions and README claims are not security evidence. The Proton Drive CLI remains a classification-only high-sensitivity record; no credential or provider access is authorized.
+
 ## Usage
 
 Run the planner against a JSON array of non-secret descriptors:
