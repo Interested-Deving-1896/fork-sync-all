@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Build a commit-bound, advisory FSA review evidence report.
+
+This tool validates evidence structure and policy gates. It does not perform semantic
+code review, grant GitHub approval, or authorize merge/deployment.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+SEVERITIES = {"critical", "high", "medium", "low", "info"}
+CHECK_STATES = {"success", "failure", "pending", "skipped", "cancelled", "neutral"}
+REQUIRED = {"schema_version", "repository", "pull_request", "head_sha", "base_sha",
+            "author", "checks", "tests", "findings", "governance"}
+
+
+class EvidenceError(ValueError):
+    """Raised when evidence is incomplete or malformed."""
+
+
+def require_sha(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not SHA_RE.fullmatch(value):
+        raise EvidenceError(f"{field} must be a full 40-character lowercase commit SHA")
+    return value
+
+
+def validate_evidence(data: Any) -> dict[str, Any]:
+    if not isinstance(data, dict):
+        raise EvidenceError("evidence root must be an object")
+    missing = sorted(REQUIRED - data.keys())
+    if missing:
+        raise EvidenceError("missing required fields: " + ", ".join(missing))
+    if data["schema_version"] != 1:
+        raise EvidenceError("unsupported schema_version")
+    for field in ("repository", "author"):
+        if not isinstance(data[field], str) or not data[field].strip():
+            raise EvidenceError(f"{field} must be a non-empty string")
+    pr = data["pull_request"]
+    if not isinstance(pr, int) or isinstance(pr, bool) or pr < 1:
+        raise EvidenceError("pull_request must be a positive integer")
+    head = require_sha(data["head_sha"], "head_sha")
+    base = require_sha(data["base_sha"], "base_sha")
+
+    checks = data["checks"]
+    if not isinstance(checks, list):
+        raise EvidenceError("checks must be an array")
+    for index, item in enumerate(checks):
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip():
+            raise EvidenceError(f"checks[{index}] requires a non-empty name")
+        if item.get("state") not in CHECK_STATES:
+            raise EvidenceError(f"checks[{index}].state is invalid")
+
+    tests = data["tests"]
+    if not isinstance(tests, dict) or not isinstance(tests.get("executed"), bool):
+        raise EvidenceError("tests.executed must be boolean")
+    if tests["executed"] and tests.get("result") not in {"passed", "failed"}:
+        raise EvidenceError("executed tests require result=passed or failed")
+    if not tests["executed"] and tests.get("result") not in {None, "not_run"}:
+        raise EvidenceError("unexecuted tests must use result=not_run")
+
+    findings = data["findings"]
+    if not isinstance(findings, list):
+        raise EvidenceError("findings must be an array")
+    for index, finding in enumerate(findings):
+        if not isinstance(finding, dict):
+            raise EvidenceError(f"findings[{index}] must be an object")
+        if finding.get("severity") not in SEVERITIES:
+            raise EvidenceError(f"findings[{index}].severity is invalid")
+        for field in ("id", "title", "evidence"):
+            if not isinstance(finding.get(field), str) or not finding[field].strip():
+                raise EvidenceError(f"findings[{index}].{field} must be non-empty")
+        if finding.get("confidence") not in {"low", "medium", "high"}:
+            raise EvidenceError(f"findings[{index}].confidence is invalid")
+
+    governance = data["governance"]
+    if not isinstance(governance, dict):
+        raise EvidenceError("governance must be an object")
+    for field in ("authorization_recorded", "independent_human_review"):
+        if not isinstance(governance.get(field), bool):
+            raise EvidenceError(f"governance.{field} must be boolean")
+    # Explicitly reject attempts to turn an advisory report into an approval signal.
+    if governance.get("request_approval") is True or governance.get("authorize_merge") is True:
+        raise EvidenceError("review evidence engine cannot request approval or authorize merge")
+
+    return {"head_sha": head, "base_sha": base, "checks": checks, "tests": tests,
+            "findings": findings, "governance": governance}
+
+
+def build_report(data: dict[str, Any]) -> dict[str, Any]:
+    validated = validate_evidence(data)
+    checks = validated["checks"]
+    failures = [c["name"] for c in checks if c["state"] == "failure"]
+    pending = [c["name"] for c in checks if c["state"] in {"pending", "cancelled"}]
+    critical = [f for f in validated["findings"] if f["severity"] == "critical"]
+    high = [f for f in validated["findings"] if f["severity"] == "high"]
+    tests_failed = validated["tests"]["executed"] and validated["tests"]["result"] == "failed"
+    if critical or failures or tests_failed:
+        disposition = "block"
+    elif high or pending or not validated["tests"]["executed"]:
+        disposition = "needs_attention"
+    else:
+        disposition = "advisory_clear"
+    # A clean automated report is never equivalent to independent human review.
+    if not validated["governance"]["independent_human_review"]:
+        merge_gate = "not_satisfied_independent_review_required"
+    elif not validated["governance"]["authorization_recorded"]:
+        merge_gate = "not_satisfied_authorization_record_required"
+    else:
+        merge_gate = "evidence_only_no_merge_authorization"
+    return {
+        "schema_version": 1,
+        "report_type": "fsa_advisory_review_evidence",
+        "repository": data["repository"],
+        "pull_request": data["pull_request"],
+        "head_sha": validated["head_sha"],
+        "base_sha": validated["base_sha"],
+        "review_engine": {"id": "fsa-agnostic-reviewer-evidence", "version": "0.1.0",
+                          "mode": "deterministic-evidence-validation"},
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "disposition": disposition,
+        "merge_gate": merge_gate,
+        "counts": {"checks": len(checks), "check_failures": len(failures),
+                   "check_pending_or_cancelled": len(pending),
+                   "findings": len(validated["findings"]),
+                   "critical_findings": len(critical), "high_findings": len(high)},
+        "failed_checks": failures,
+        "pending_checks": pending,
+        "findings": validated["findings"],
+        "tests": validated["tests"],
+        "governance": validated["governance"],
+        "limitations": [
+            "This report validates supplied evidence; it does not independently inspect the diff.",
+            "A clean report is not an independent human approval or GitHub APPROVE review.",
+            "The report is bound to the supplied head_sha and is stale if the PR head changes.",
+            "No merge, deployment, release, provider write, or production activation is authorized."
+        ],
+        "approval": None,
+        "merge_authorized": False
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidence", type=Path, help="JSON evidence input")
+    parser.add_argument("--output", type=Path, help="write report to this path (default stdout)")
+    args = parser.parse_args()
+    try:
+        data = json.loads(args.evidence.read_text(encoding="utf-8"))
+        report = build_report(data)
+        rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
+        if args.output:
+            args.output.write_text(rendered, encoding="utf-8")
+        else:
+            sys.stdout.write(rendered)
+        return 0
+    except (OSError, json.JSONDecodeError, EvidenceError) as exc:
+        print(f"fsa-review-evidence: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
