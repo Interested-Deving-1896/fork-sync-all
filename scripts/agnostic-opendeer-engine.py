@@ -79,7 +79,7 @@ def validate_contribution(record: Any) -> dict[str, Any]:
         "event_type": record["event_type"],
         "status": record["status"],
         "actor": record.get("actor") if isinstance(record.get("actor"), str) else None,
-        "external_reference": record.get("external_reference") if isinstance(record.get("external_reference"), str) else None,
+        "external_reference": external_reference,
         "approval": False,
         "requires_independent_review": True,
     }
