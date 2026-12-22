@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Create a read-only, manifest-driven documentation migration plan."""
+from __future__ import annotations
+import argparse, json, sys
+from pathlib import Path
+from typing import Any
+TEXT_SUFFIXES={".md",".markdown",".rst",".adoc",".asciidoc",".html",".htm",".txt"}
+MAX_BYTES=1_048_576
+def validate_manifest(data: Any) -> list[str]:
+    errors=[]
+    if not isinstance(data,dict): return ["manifest root must be a JSON object"]
+    for key in ("schema_version","migration_id","source_revision","files","mappings"):
+        if key not in data: errors.append(f"missing required field '{key}'")
+    if data.get("schema_version")!="1.0": errors.append("schema_version must be '1.0'")
+    if not isinstance(data.get("migration_id"),str) or not data.get("migration_id","").strip(): errors.append("migration_id must be a non-empty string")
+    revision=data.get("source_revision")
+    if not isinstance(revision,str) or len(revision)!=40 or any(c not in "0123456789abcdefABCDEF" for c in revision): errors.append("source_revision must be a full 40-character commit SHA")
+    files=data.get("files")
+    if not isinstance(files,list) or not files: errors.append("files must be a non-empty list of repository-relative paths")
+    else:
+        for item in files:
+            if not isinstance(item,str) or not item or Path(item).is_absolute() or ".." in Path(item).parts: errors.append(f"unsafe file path in files: {item!r}")
+            elif Path(item).suffix.lower() not in TEXT_SUFFIXES: errors.append(f"unsupported documentation file type: {item}")
+    mappings=data.get("mappings")
+    if not isinstance(mappings,list): errors.append("mappings must be a list")
+    else:
+        seen=set()
+        for index,mapping in enumerate(mappings):
+            if not isinstance(mapping,dict) or not all(isinstance(mapping.get(k),str) and mapping[k] for k in ("from","to","classification")): errors.append(f"mappings[{index}] requires non-empty from, to and classification strings"); continue
+            if mapping["from"]==mapping["to"]: errors.append(f"mappings[{index}] has identical from and to values")
+            if mapping["from"] in seen: errors.append(f"duplicate mapping source: {mapping['from']}")
+            seen.add(mapping["from"])
+    return errors
+def transform_text(text,mappings):
+    output=[]; changed=[]; in_fence=False
+    for line_number,line in enumerate(text.splitlines(keepends=True),1):
+        stripped=line.lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"): in_fence=not in_fence; output.append(line); continue
+        new_line=line
+        if not in_fence:
+            for mapping in mappings:
+                count=new_line.count(mapping["from"])
+                if count:
+                    new_line=new_line.replace(mapping["from"],mapping["to"])
+                    changed.append({"line":line_number,"classification":mapping["classification"],"from":mapping["from"],"to":mapping["to"],"occurrences":count})
+        output.append(new_line)
+    return "".join(output),changed
+def build_plan(root,manifest):
+    root=root.resolve(strict=True); files=[]; blockers=[]
+    for relative in sorted(set(manifest["files"])):
+        candidate=root/relative
+        try:
+            resolved=candidate.resolve(strict=True); resolved.relative_to(root)
+        except (OSError,ValueError): blockers.append(f"{relative}: missing file or path escapes declared root"); continue
+        if candidate.is_symlink() or not resolved.is_file(): blockers.append(f"{relative}: symlinks and non-regular files are excluded"); continue
+        if resolved.stat().st_size>MAX_BYTES: blockers.append(f"{relative}: exceeds {MAX_BYTES}-byte limit"); continue
+        try: before=resolved.read_text(encoding="utf-8")
+        except (OSError,UnicodeDecodeError): blockers.append(f"{relative}: unreadable or non-UTF-8 file"); continue
+        after,changes=transform_text(before,manifest["mappings"])
+        files.append({"path":relative,"changed":bool(changes),"change_count":len(changes),"changes":changes,"before_bytes":len(before.encode("utf-8")),"after_bytes":len(after.encode("utf-8"))})
+    return {"schema_version":"1.0","migration_id":manifest["migration_id"],"source_revision":manifest["source_revision"].lower(),"dry_run":True,"execution_enabled":False,"files_scanned":len(files),"files_changed":sum(1 for item in files if item["changed"]),"blockers":blockers,"files":files,"preservation":{"fenced_code_blocks":True,"unlisted_files":True,"binary_and_oversized_files":True,"writes_performed":0}}
+def main():
+    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("manifest"); parser.add_argument("--root",required=True); parser.add_argument("--output"); args=parser.parse_args()
+    try:
+        manifest=json.loads(Path(args.manifest).read_text(encoding="utf-8")); root=Path(args.root)
+        if not root.is_dir(): raise OSError("root must be an existing directory")
+    except (OSError,json.JSONDecodeError) as exc: print(f"docs-migration-plan: cannot read inputs: {exc}",file=sys.stderr); return 2
+    errors=validate_manifest(manifest)
+    if errors:
+        print(f"docs-migration-plan: rejected ({len(errors)} validation error(s))",file=sys.stderr)
+        for error in errors: print(f"  - {error}",file=sys.stderr)
+        return 1
+    rendered=json.dumps(build_plan(root,manifest),indent=2,sort_keys=True)+"\n"
+    if args.output: Path(args.output).write_text(rendered,encoding="utf-8")
+    else: sys.stdout.write(rendered)
+    return 0
+if __name__=="__main__": raise SystemExit(main())
