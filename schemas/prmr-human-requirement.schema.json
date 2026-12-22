@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/prmr-human-requirement.schema.json",
+  "title": "FSA PR/MR Human or Manual Requirement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "requirement_id",
+    "provider",
+    "target",
+    "category",
+    "requiredness",
+    "owner_type",
+    "state",
+    "rationale",
+    "blocking_impact",
+    "safe_next_step",
+    "completion_condition",
+    "provenance",
+    "observed_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "requirement_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "provider": {
+      "enum": [
+        "github",
+        "gitlab",
+        "other",
+        "unknown"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository_identity",
+        "change_request_id"
+      ],
+      "properties": {
+        "repository_identity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "change_request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "category": {
+      "enum": [
+        "decision",
+        "review",
+        "approval",
+        "metadata",
+        "configuration",
+        "access",
+        "credential_reference",
+        "ci_intervention",
+        "branch_update",
+        "merge_readiness",
+        "release",
+        "deployment",
+        "external_dependency",
+        "other"
+      ]
+    },
+    "requiredness": {
+      "enum": [
+        "required",
+        "recommended",
+        "optional",
+        "unknown"
+      ]
+    },
+    "owner_type": {
+      "enum": [
+        "human",
+        "automation",
+        "external_party",
+        "unknown"
+      ]
+    },
+    "responsible_role": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "state": {
+      "enum": [
+        "open",
+        "blocked",
+        "waiting",
+        "satisfied",
+        "waived_with_authority",
+        "expired",
+        "unknown",
+        "unverified"
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "blocking_impact": {
+      "type": "string"
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "safe_next_step": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authoritative_destination": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "completion_condition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "opaque_credential_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "secret_value_present": {
+      "const": false
+    }
+  }
+}
