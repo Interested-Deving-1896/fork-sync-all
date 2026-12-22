@@ -11,6 +11,8 @@ def test_privileged_onboarding_has_no_public_issue_event_trigger_or_body_interpo
     assert "github.event.issue.body" not in WORKFLOW
     assert "workflow_dispatch:" in WORKFLOW
     assert "schedule:" in WORKFLOW
+    assert "INPUT_GITHUB_HANDLE" not in WORKFLOW
+    assert 'REQUESTER_GITHUB: ${{ inputs.github_handle }}' in WORKFLOW
 
 
 def test_registry_values_are_passed_to_serializer_as_arguments_not_python_source():
