@@ -40,11 +40,11 @@ _No response_
     result = PARSER.parse_issue_body(body)
     assert result["gitlab_handles"] == payload + " second-line"
     assert result["profile_url"] == payload
-    assert "\\n" not in result["profile_url"]
+    assert "\n" not in result["profile_url"]
 
 
 def test_oversized_issue_field_is_rejected():
-    body = "### Canonical profile URL\\n" + ("x" * 2049) + "\\n"
+    body = "### Canonical profile URL\n" + ("x" * 2049) + "\n"
     try:
         PARSER.parse_issue_body(body)
     except ValueError as exc:
