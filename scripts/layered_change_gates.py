@@ -87,6 +87,8 @@ def evaluate_capacity(data: Any, evaluation_time: Any, max_age_seconds: Any) -> 
     if reasons:
         if freshness == "stale":
             return _status("stale", reasons)
+        if freshness == "unknown" or any("missing or invalid" in r for r in reasons):
+            return _status("unknown", reasons)
         if any("below" in r or "constrained" in r for r in reasons):
             return _status("constrained", reasons)
         return _status("unknown", reasons)
