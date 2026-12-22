@@ -3,12 +3,12 @@
  "required":["schema_version","provider","repository","change_request","source","target","observed_at","inventory_complete","update_assessment","merge_readiness","actionable","evidence"],
  "properties":{
   "schema_version":{"const":"1.0.0"},"provider":{"enum":["github","gitlab","other","unknown"]},
-  "repository":{"type":"object","required":["identity"],"properties":{"identity":{"type":"string","minLength":1},"url":{"type":"string","format":"uri"}}},
-  "change_request":{"type":"object","required":["id"],"properties":{"id":{"type":"string","minLength":1},"url":{"type":"string","format":"uri"}}},
-  "source":{"$ref":"#/$defs/ref"},"target":{"$ref":"#/$defs/ref"},"observed_at":{"type":"string","format":"date-time"},"inventory_complete":{"type":"boolean"},
+  "repository":{"type":"object","required":["identity"],"properties":{"identity":{"type":["string","null"]},"url":{"type":"string","format":"uri"}}},
+  "change_request":{"type":"object","required":["id"],"properties":{"id":{"type":["string","null"]},"url":{"type":"string","format":"uri"}}},
+  "source":{"$ref":"#/$defs/ref"},"target":{"$ref":"#/$defs/ref"},"observed_at":{"type":["string","null"],"format":"date-time"},"inventory_complete":{"type":"boolean"},
   "update_assessment":{"type":"object","additionalProperties":false,"required":["state","reason","policy_evidence","implemented_route","route_verified"],"properties":{"state":{"enum":["update_required","update_recommended","up_to_date","update_unsupported","unknown","stale","inaccessible"]},"reason":{"type":"string"},"policy_evidence":{"type":"array","items":{"type":"string"}},"implemented_route":{"type":["string","null"]},"route_verified":{"type":"boolean"}}},
   "merge_readiness":{"type":"object","additionalProperties":false,"required":["overall","checks","reviews","codeowners","draft","conflicts","protection","freshness"],"properties":{"overall":{"enum":["ready","not_ready","unknown","stale","incomplete"]},"checks":{"enum":["success","failure","pending","missing","unknown","incomplete"]},"reviews":{"enum":["satisfied","required","stale","unknown","incomplete"]},"codeowners":{"enum":["satisfied","required","unknown","incomplete"]},"draft":{"enum":[true,false,"unknown"]},"conflicts":{"enum":["none","present","unknown"]},"protection":{"enum":["satisfied","blocked","unknown","inaccessible"]},"freshness":{"enum":["current","stale","unknown"]}}},
   "actionable":{"type":"boolean"},"evidence":{"type":"array","items":{"type":"object","required":["kind","reference","observed_at"],"properties":{"kind":{"type":"string"},"reference":{"type":"string","minLength":1},"observed_at":{"type":"string","format":"date-time"}}}},"exclusion_reason":{"type":["string","null"]}
  },
- "$defs":{"ref":{"type":"object","additionalProperties":false,"required":["repository_identity","ref","sha"],"properties":{"repository_identity":{"type":"string","minLength":1},"ref":{"type":"string","minLength":1},"sha":{"type":"string","pattern":"^[0-9a-fA-F]{40,64}$"}}}}
+ "$defs":{"ref":{"type":"object","required":["repository_identity","ref","sha"],"properties":{"repository_identity":{"type":["string","null"]},"ref":{"type":["string","null"]},"sha":{"type":["string","null"],"pattern":"^[0-9a-fA-F]{40,64}$"}}}}
 }
