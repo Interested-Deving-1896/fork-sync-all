@@ -20,7 +20,7 @@ def test_rebase_writer_only_runs_after_successful_validate_config() -> None:
         text,
     ), "workflow_run completion events must remain explicit"
     assert re.search(
-        r"(?m)^jobs:\s*\n\s+rebase:\s*\n\s+if:\s*"
+        r"(?m)^jobs:\s*\n\s+rebase:\s*\n(?:[ \t]*#.*\n|[ \t]*\n)*\s+if:\s*"
         r"\$\{\{\s*github\.event_name\s*!=\s*'workflow_run'"
         r"\s*\|\|\s*github\.event\.workflow_run\.conclusion"
         r"\s*==\s*'success'\s*\}\}",
