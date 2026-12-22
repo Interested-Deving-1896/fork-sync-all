@@ -20,11 +20,11 @@ The layered gate model separates operational CI capacity from change-request pol
 3. **Branch Gate** validates immutable source and target SHAs, ref existence, request identity, comparison consistency, expected base SHA, and observed protection evidence. A changed base is stale.
 4. **Head Gate** requires each configured check exactly once, completed successfully, from the expected repository and provider event, bound to the exact head and base SHAs. Missing, skipped, neutral, pending, failed, cancelled, stale, duplicate, mismatched, or unknown evidence is never a pass.
 
-The aggregate returns separate dimension results and `pass`, `block`, or `defer`. Capacity constraints defer validation; request/branch/head failures block it.
+The aggregate returns separate dimension results and `pass`, `block`, or `defer`. Capacity constraints defer validation; request/branch/head failures block it. Evidence freshness is evaluated deterministically against the required top-level `evaluation_time` and policy `max_evidence_age_seconds`. Missing, malformed, timezone-naive, future-dated, or over-age observations are `unknown` or `stale`, never fresh. Capacity, branch, and each required head-check observation are all subject to this bound.
 
 ## Offline input and use
 
-The versioned input contract is `schemas/layered-change-gates.schema.json`. A complete sample is intentionally not treated as authenticated provider evidence: callers must collect and verify provenance before supplying the snapshot.
+The versioned input contract is `schemas/layered-change-gates.schema.json`. Every snapshot supplies an ISO-8601 timezone-aware `evaluation_time`, and policy must set a non-negative `max_evidence_age_seconds`. A complete sample is intentionally not treated as authenticated provider evidence: callers must collect and verify provenance before supplying the snapshot.
 
 ```sh
 python3 scripts/layered_change_gates.py --input gate-snapshot.json
