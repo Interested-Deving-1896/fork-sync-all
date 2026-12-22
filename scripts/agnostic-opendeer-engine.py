@@ -45,6 +45,8 @@ def validate_project(record: Any) -> dict[str, Any]:
     if not REPO_URL.fullmatch(repository_url + ("/" if not repository_url.endswith("/") else "")):
         raise OpenDeerError("repository_url must identify a GitHub owner/repository")
     source_url = _https_url(record.get("source_url", "https://opendeer.net/en/"), "source_url")
+    if urlparse(source_url).hostname not in {"opendeer.net", "www.opendeer.net"}:
+        raise OpenDeerError("source_url must belong to the OpenDeer website")
     topics = record.get("topics", [])
     if not isinstance(topics, list) or any(not isinstance(x, str) or not x.strip() for x in topics):
         raise OpenDeerError("topics must be an array of non-empty strings")
