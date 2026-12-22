@@ -55,6 +55,18 @@ class OpenDeerEngineTests(unittest.TestCase):
         with self.assertRaises(self.engine.OpenDeerError):
             self.engine.build_plan(duplicate)
 
+    def test_rejects_duplicate_repository_identity(self):
+        duplicate = dict(self.payload)
+        second = dict(duplicate["projects"][0], project_id="another-id")
+        duplicate["projects"] = duplicate["projects"] + [second]
+        with self.assertRaises(self.engine.OpenDeerError):
+            self.engine.build_plan(duplicate)
+
+    def test_rejects_non_https_external_reference(self):
+        event = dict(self.payload["contributions"][0], external_reference="http://example.org/pr/1")
+        with self.assertRaises(self.engine.OpenDeerError):
+            self.engine.validate_contribution(event)
+
     def test_cli_validate_and_plan(self):
         import subprocess
         with tempfile.TemporaryDirectory() as directory:
