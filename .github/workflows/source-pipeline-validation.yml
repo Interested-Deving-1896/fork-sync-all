@@ -7,7 +7,9 @@ on:
       - 'schema/source-*.schema.json'
       - 'config/source-*.example.json'
       - 'scripts/source-pipeline.py'
+      - 'scripts/source-archive-digest.py'
       - 'tests/test_source_pipeline.py'
+      - 'tests/test_source_archive_digest.py'
       - 'DOCS/source-consumption-and-assembly-engines.md'
       - '.github/workflows/source-pipeline-validation.yml'
   push:
@@ -17,7 +19,9 @@ on:
       - 'schema/source-*.schema.json'
       - 'config/source-*.example.json'
       - 'scripts/source-pipeline.py'
+      - 'scripts/source-archive-digest.py'
       - 'tests/test_source_pipeline.py'
+      - 'tests/test_source_archive_digest.py'
       - 'DOCS/source-consumption-and-assembly-engines.md'
       - '.github/workflows/source-pipeline-validation.yml'
 
@@ -48,7 +52,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check pytest
 
       - name: Validate source contracts and plans
-        run: python -m pytest -q tests/test_source_pipeline.py
+        run: python -m pytest -q tests/test_source_pipeline.py tests/test_source_archive_digest.py
 
       - name: Smoke-test example plans
         run: |
