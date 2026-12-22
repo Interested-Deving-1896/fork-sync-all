@@ -8,6 +8,9 @@ on:
       - 'config/source-*.example.json'
       - 'scripts/source-pipeline.py'
       - 'scripts/source-archive-digest.py'
+      - 'scripts/provider-evidence.py'
+      - 'tests/test_provider_evidence.py'
+      - 'config/provider-evidence.*.example.json'
       - 'tests/test_source_pipeline.py'
       - 'tests/test_source_archive_digest.py'
       - 'DOCS/source-consumption-and-assembly-engines.md'
@@ -52,9 +55,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check pytest
 
       - name: Validate source contracts and plans
-        run: python -m pytest -q tests/test_source_pipeline.py tests/test_source_archive_digest.py
+        run: python -m pytest -q tests/test_source_pipeline.py tests/test_source_archive_digest.py tests/test_provider_evidence.py
 
       - name: Smoke-test example plans
         run: |
           python scripts/source-pipeline.py consume config/source-lock.example.json
           python scripts/source-pipeline.py assemble config/source-lock.example.json config/source-assembly.example.json
+          python scripts/provider-evidence.py config/provider-evidence.github.example.json
