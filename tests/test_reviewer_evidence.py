@@ -51,6 +51,10 @@ class ReviewerEvidenceTests(unittest.TestCase):
         data = evidence(checks=[{"name": "ci", "state": "pending"}])
         self.assertEqual(MODULE.build_report(data)["disposition"], "needs_attention")
 
+    def test_skipped_check_needs_attention(self):
+        data = evidence(checks=[{"name": "optional-looking-gate", "state": "skipped"}])
+        self.assertEqual(MODULE.build_report(data)["disposition"], "needs_attention")
+
     def test_unrun_tests_need_attention(self):
         data = evidence(tests={"executed": False, "result": "not_run"})
         self.assertEqual(MODULE.build_report(data)["disposition"], "needs_attention")
