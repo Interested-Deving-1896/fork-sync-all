@@ -167,6 +167,10 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
     return result
 
 def fresh(observed_at: str, now: datetime, max_age_seconds: int) -> bool:
+    if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+        raise EnvironmentError("now must be a timezone-aware datetime")
+    if type(max_age_seconds) is not int or max_age_seconds <= 0:
+        raise EnvironmentError("max_age_seconds must be positive")
     age = (now.astimezone(timezone.utc)-timestamp(observed_at,"observed_at")).total_seconds()
     return 0 <= age <= max_age_seconds
 
