@@ -85,7 +85,7 @@ using a versioned domain separator. File modes, timestamps, ownership,
 directory entries, and archive compression metadata do not affect the digest.
 Any path containing a `.git` component is excluded. Symbolic links, hard links,
 devices, FIFOs, unsafe paths, duplicate normalized paths, and configured
-resource-limit overruns fail closed. A single common top-level archive folder
+resource-limit overruns fail closed. Non-canonical path components (including repeated separators and dot segments) are rejected rather than silently rewritten. A single common top-level archive folder
 may be removed with `--strip-root`.
 
 Example:
