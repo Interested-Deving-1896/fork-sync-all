@@ -176,3 +176,54 @@ def test_coverage_gaps_must_be_explicit_to_match_observation_schema():
  try: ENGINE.validate_observation(obs)
  except ENGINE.EnvironmentError as exc: assert "coverage.gaps" in str(exc)
  else: raise AssertionError("missing coverage.gaps accepted")
+
+
+def test_observation_rejects_schema_unknown_fields_at_each_boundary():
+ obs=load("github-hosted-runner.json")
+ obs["unexpected"]="value"
+ for candidate in (obs,):
+  try: ENGINE.validate_observation(candidate)
+  except ENGINE.EnvironmentError as exc: assert "unsupported fields" in str(exc)
+  else: raise AssertionError("unknown observation field accepted")
+ obs=load("github-hosted-runner.json"); obs["identity"]["display_name"]="mutable"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "identity" in str(exc)
+ else: raise AssertionError("unknown identity field accepted")
+ obs=load("github-hosted-runner.json"); obs["identity"]["provider"]["region"]="ca"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "identity.provider" in str(exc)
+ else: raise AssertionError("unknown provider field accepted")
+ obs=load("github-hosted-runner.json"); obs["source"]["adapter_extra"]="x"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "source" in str(exc)
+ else: raise AssertionError("unknown source field accepted")
+ obs=load("github-hosted-runner.json"); obs["capabilities"]["cpu.cores"]["adapter_extra"]="x"
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "capabilities.cpu.cores" in str(exc)
+ else: raise AssertionError("unknown capability field accepted")
+
+
+def test_evidence_and_gap_arrays_reject_duplicates_and_untrimmed_values():
+ obs=load("github-hosted-runner.json"); obs["evidence_refs"].append(obs["evidence_refs"][0])
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "unique trimmed" in str(exc)
+ else: raise AssertionError("duplicate evidence reference accepted")
+ obs=load("github-hosted-runner.json"); obs["coverage"]={"complete":False,"gaps":["missing gpu","missing gpu"]}
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "unique trimmed" in str(exc)
+ else: raise AssertionError("duplicate coverage gap accepted")
+
+
+def test_camel_case_secret_fields_are_rejected_recursively():
+ obs=load("github-hosted-runner.json"); obs["metadata"]={"clientSecret":"not-real"}
+ try: ENGINE.validate_observation(obs)
+ except ENGINE.EnvironmentError as exc: assert "secret-bearing" in str(exc)
+ else: raise AssertionError("camel-case secret field accepted")
+
+
+def test_requirements_reject_schema_unknown_fields():
+ obs=load("github-hosted-runner.json")
+ requirements={"schema_version":1,"capabilities":{"os.family":"linux"},"unexpected":True}
+ try: ENGINE.evaluate_compatibility(obs,requirements,now=now())
+ except ENGINE.EnvironmentError as exc: assert "requirements" in str(exc)
+ else: raise AssertionError("unknown requirements field accepted")
