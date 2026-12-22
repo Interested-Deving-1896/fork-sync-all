@@ -36,8 +36,9 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  administration: read
+  contents: read
+  pull-requests: read
   issues: write
 
 jobs:
@@ -58,7 +59,7 @@ jobs:
       - name: Check commenter permissions
         id: perms
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           COMMENTER: ${{ github.event.comment.user.login }}
           REPO: ${{ github.repository }}
         run: |
@@ -190,7 +191,7 @@ jobs:
       - name: React to comment
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           COMMENT_ID: ${{ github.event.comment.id }}
           REPO: ${{ github.repository }}
           AUTHORIZED: ${{ steps.perms.outputs.authorized }}
