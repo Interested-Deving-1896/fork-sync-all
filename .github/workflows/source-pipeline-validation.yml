@@ -7,7 +7,9 @@ on:
       - 'schema/source-*.schema.json'
       - 'config/source-*.example.json'
       - 'scripts/source-pipeline.py'
+      - 'scripts/source-archive-digest.py'
       - 'tests/test_source_pipeline.py'
+      - 'tests/test_source_archive_digest.py'
       - 'DOCS/source-consumption-and-assembly-engines.md'
       - '.github/workflows/source-pipeline-validation.yml'
   push:
