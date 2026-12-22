@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "operation_id": "fixture-rename-001",
+  "provider": {
+    "provider_id": "github",
+    "host": "github.com",
+    "repository_id": 12345
+  },
+  "source": {
+    "owner": "example-org",
+    "name": "old-name"
+  },
+  "target": {
+    "owner": "example-org",
+    "name": "new-name"
+  },
+  "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "dry_run": true
+}
