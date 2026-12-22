@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Authorization Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy",
+    "request"
+  ],
+  "properties": {
+    "policy": {
+      "type": "object",
+      "required": [
+        "policy_id",
+        "version",
+        "default_effect",
+        "rules"
+      ],
+      "properties": {
+        "policy_id": {
+          "type": "string"
+        },
+        "version": {
+          "const": "1.0.0"
+        },
+        "default_effect": {
+          "const": "deny"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "identity",
+        "action",
+        "resource",
+        "approval_granted"
+      ],
+      "properties": {
+        "identity": {
+          "type": "object",
+          "required": [
+            "authenticated",
+            "assurance",
+            "principal",
+            "scopes",
+            "roles",
+            "mfa_verified"
+          ],
+          "properties": {
+            "authenticated": {
+              "type": "boolean"
+            },
+            "assurance": {
+              "enum": [
+                "verified",
+                "unverified"
+              ]
+            },
+            "principal": {
+              "type": "string"
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mfa_verified": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "action": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "approval_granted": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effect",
+        "subject",
+        "action",
+        "resource",
+        "required_scopes",
+        "required_roles",
+        "mfa_required",
+        "approval_required"
+      ],
+      "properties": {
+        "effect": {
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_scopes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required_roles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mfa_required": {
+          "type": "boolean"
+        },
+        "approval_required": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

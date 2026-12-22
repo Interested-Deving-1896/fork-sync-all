@@ -1,0 +1,6 @@
+{
+  "engine_id":"explicit-authorization-controls","domain":"security","version":"1.0.0","lifecycle":"preview","authority":"consumer-owned",
+  "upstream":{"repository":"Interested-Deving-1896/unified-agnostic-api","engine_id":"explicit-authorization-controls","contract_version":"1.0.0","integration":"review-based pinned UAAPI consumer sync; provider identity verification remains external","revision":"ccd9f8800176d98ea8d7352553c64dbc65d3226e","revision_status":"proposed-PR-head; refresh after UAAPI merge"},
+  "operations":[{"operation_id":"evaluate-access","access":"read-only","side_effects":false,"approval_required":false,"entrypoint":"fsa-api/core/engines/authorization/evaluate.py","runtime_enforcement_enabled":false}],
+  "policy":{"default_effect":"deny","explicit_deny_overrides_allow":true,"authn_provider":"external-trusted-boundary","token_issuance":false,"credential_storage":false,"route_middleware_wired":false}
+}

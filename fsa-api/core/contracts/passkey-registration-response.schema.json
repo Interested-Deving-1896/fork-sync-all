@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UAAPI WebAuthn Registration Credential Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "rawId",
+    "type",
+    "response"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "rawId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "type": {
+      "const": "public-key"
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clientDataJSON",
+        "attestationObject"
+      ],
+      "properties": {
+        "clientDataJSON": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "attestationObject": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "transports": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "usb",
+              "nfc",
+              "ble",
+              "internal",
+              "hybrid",
+              "smart-card",
+              "cable"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

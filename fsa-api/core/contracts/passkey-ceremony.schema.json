@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UAAPI Passkey Ceremony",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ceremony_id",
+    "expires_at",
+    "public_key"
+  ],
+  "properties": {
+    "ceremony_id": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 100,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "expires_at": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "public_key": {
+      "type": "object",
+      "minProperties": 1
+    }
+  }
+}

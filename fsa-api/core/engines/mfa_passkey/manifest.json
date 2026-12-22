@@ -1,0 +1,69 @@
+{
+  "engine_id": "agnostic-mfa-passkey-authentication",
+  "domain": "security",
+  "version": "1.0.0",
+  "lifecycle": "preview",
+  "authority": "consumer-owned",
+  "upstream": {
+    "repository": "Interested-Deving-1896/unified-agnostic-api",
+    "engine_id": "agnostic-mfa-passkey-authentication",
+    "contract_version": "1.0.0",
+    "integration": "review-based pinned UAAPI consumer sync; host-owned identity/session/storage and lifecycle adapters",
+    "revision": "da1871cf67bbe63dbb3c99232f0e46f1d33aba8b",
+    "revision_status": "proposed-PR-head; refresh after UAAPI merge"
+  },
+  "implementation": {
+    "entrypoint": "fsa-api/core/engines/mfa_passkey/passkey_authentication.py",
+    "browser_helper": "fsa-api/core/engines/mfa_passkey/passkeys.js",
+    "verifier": "webauthn==3.0.1"
+  },
+  "operations": [
+    {
+      "operation_id": "begin-registration",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "begin_registration",
+      "input_schema": "contracts/passkey-ceremony.schema.json",
+      "output_schema": "contracts/passkey-ceremony.schema.json"
+    },
+    {
+      "operation_id": "finish-registration",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "finish_registration",
+      "input_schema": "contracts/passkey-registration-response.schema.json",
+      "output_schema": "contracts/passkey-registration-result.schema.json"
+    },
+    {
+      "operation_id": "begin-authentication",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "begin_authentication",
+      "input_schema": "contracts/passkey-ceremony.schema.json",
+      "output_schema": "contracts/passkey-ceremony.schema.json"
+    },
+    {
+      "operation_id": "finish-authentication",
+      "access": "authenticated-mutate",
+      "side_effects": true,
+      "approval_required": false,
+      "entrypoint": "finish_authentication",
+      "input_schema": "contracts/passkey-authentication-response.schema.json",
+      "output_schema": "contracts/passkey-authentication-evidence.schema.json"
+    }
+  ],
+  "security": {
+    "require_user_verification": true,
+    "attestation": "none",
+    "challenge_single_use": true,
+    "challenge_session_bound": true,
+    "tenant_scoped_credentials": true,
+    "credential_private_keys_stored": false,
+    "token_issuance": false,
+    "route_middleware_wired": false,
+    "runtime_enforcement_enabled": false
+  }
+}
