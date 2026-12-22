@@ -239,3 +239,35 @@ def test_observation_identity_enums_match_schema_case_sensitively():
  try: ENGINE.validate_observation(obs)
  except ENGINE.EnvironmentError as exc: assert "schema enum" in str(exc)
  else: raise AssertionError("non-canonical execution class accepted")
+
+
+def test_freshness_rejects_naive_clock_values():
+ obs=load("github-hosted-runner.json")
+ req={"schema_version":1,"capabilities":{"os.family":"linux"}}
+ try:
+  ENGINE.evaluate_compatibility(obs,req,now=datetime(2026,12,18,13,0))
+ except ENGINE.EnvironmentError as exc:
+  assert "timezone-aware" in str(exc)
+ else:
+  raise AssertionError("naive clock accepted")
+
+
+def test_lifecycle_rejects_invalid_freshness_windows():
+ obs=load("github-hosted-runner.json")
+ for invalid in (0,-1,1.5,True):
+  try:
+   ENGINE.transition_lifecycle("validating","ready",observation=obs,now=now(),max_age_seconds=invalid)
+  except ENGINE.EnvironmentError as exc:
+   assert "max_age_seconds" in str(exc)
+  else:
+   raise AssertionError(f"invalid freshness window accepted: {invalid}")
+
+
+def test_lifecycle_rejects_naive_clock_values():
+ obs=load("github-hosted-runner.json")
+ try:
+  ENGINE.transition_lifecycle("validating","ready",observation=obs,now=datetime(2026,12,18,13,0))
+ except ENGINE.EnvironmentError as exc:
+  assert "timezone-aware" in str(exc)
+ else:
+  raise AssertionError("naive lifecycle clock accepted")
