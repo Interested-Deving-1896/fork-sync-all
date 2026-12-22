@@ -103,6 +103,10 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(raw_provider, dict):
         raise EnvironmentError("identity.provider must be an object")
     only_keys(raw_provider, {"kind","host","stable_id"}, "identity.provider")
+    if raw_provider.get("kind") not in PROVIDERS:
+        raise EnvironmentError("identity.provider.kind must use its schema enum spelling")
+    if raw_identity.get("execution_class") not in EXECUTION_CLASSES:
+        raise EnvironmentError("identity.execution_class must use its schema enum spelling")
     identity = normalize_identity(raw_identity)
     observed_dt = timestamp(observation.get("observed_at"), "observed_at")
     observed_at = observed_dt.isoformat().replace("+00:00","Z")
