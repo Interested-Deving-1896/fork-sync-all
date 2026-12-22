@@ -27,6 +27,14 @@ planned, invoked, timed, and reported.
 
 ## Usage
 
+Discover registered engines (including disabled entries):
+
+    python3 scripts/agnostic-engines-runner.py list
+    python3 scripts/agnostic-engines-runner.py inspect --engine example-engine
+
+The registry is empty until engines are explicitly registered. Discovery does
+not execute engines; inspect reports the declared contract for one ID.
+
 Plan (default):
 
     python3 scripts/agnostic-engines-runner.py plan --engine example-engine
