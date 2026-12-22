@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/reviewer-evidence.schema.json",
+  "title": "FSA Advisory Reviewer Evidence Input",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "repository", "pull_request", "head_sha", "base_sha", "author", "checks", "tests", "findings", "governance"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "repository": {"type": "string", "minLength": 1},
+    "pull_request": {"type": "integer", "minimum": 1},
+    "head_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "base_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "author": {"type": "string", "minLength": 1},
+    "checks": {"type": "array", "items": {"type": "object", "required": ["name", "state"], "properties": {"name": {"type": "string", "minLength": 1}, "state": {"enum": ["success", "failure", "pending", "skipped", "cancelled", "neutral"]}}}},
+    "tests": {"type": "object", "required": ["executed"], "properties": {"executed": {"type": "boolean"}, "result": {"enum": ["passed", "failed", "not_run"]}}},
+    "findings": {"type": "array", "items": {"type": "object", "required": ["id", "severity", "title", "evidence", "confidence"], "properties": {"id": {"type": "string", "minLength": 1}, "severity": {"enum": ["critical", "high", "medium", "low", "info"]}, "title": {"type": "string", "minLength": 1}, "evidence": {"type": "string", "minLength": 1}, "confidence": {"enum": ["low", "medium", "high"]}, "file": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}}},
+    "governance": {"type": "object", "required": ["authorization_recorded", "independent_human_review"], "properties": {"authorization_recorded": {"type": "boolean"}, "independent_human_review": {"type": "boolean"}, "request_approval": {"const": false}, "authorize_merge": {"const": false}}}
+  }
+}
