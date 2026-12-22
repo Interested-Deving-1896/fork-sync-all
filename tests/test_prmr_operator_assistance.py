@@ -36,3 +36,16 @@ def test_conflicting_duplicate_observations_become_unknown():
 def test_report_is_read_only_and_pending():
  r=m.build_report([load("github-required-update.json")],load("human-requirements.json"))
  assert r["safety"]["read_only"] and not r["safety"]["provider_writes_performed"] and r["safety"]["lifecycle_state"]=="pending_unregistered_unbound"
+
+
+def test_malformed_observation_normalizes_to_unknown():
+ r=m.assess_branch_update({"provider":[],"source":[],"target":[],"merge_readiness":{"draft":[]}})
+ assert r["update_assessment"]["state"]=="stale" or r["update_assessment"]["state"]=="unknown"
+ assert r["repository"]["identity"] is None and r["source"]["ref"] is None
+ assert r["merge_readiness"]["draft"]=="unknown"
+
+def test_malformed_human_requirement_normalizes_safely():
+ r=m.evaluate_human_requirements([{"requirement_id":"bad","state":[],"requiredness":[],"owner_type":[],"provenance":None,"rationale":None}])
+ item=r["items"][0]
+ assert item["state"]=="unknown" and item["requiredness"]=="unknown" and item["owner_type"]=="unknown"
+ assert item["provenance"]==[] and isinstance(item["rationale"],str)
