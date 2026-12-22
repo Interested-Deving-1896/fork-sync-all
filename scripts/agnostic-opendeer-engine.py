@@ -72,6 +72,9 @@ def validate_contribution(record: Any) -> dict[str, Any]:
         raise OpenDeerError("unsupported contribution event_type")
     if record["status"] not in ALLOWED_STATUSES:
         raise OpenDeerError("unsupported contribution status")
+    external_reference = record.get("external_reference")
+    if external_reference is not None:
+        external_reference = _https_url(external_reference, "external_reference")
     # External claims are evidence only. They never constitute FSA approval.
     return {
         "event_id": record["event_id"].strip(),
