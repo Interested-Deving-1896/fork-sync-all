@@ -123,7 +123,7 @@ def _read_check_runs(
 
 def _actor(user: Any) -> dict:
     if not isinstance(user, dict):
-        return {"account_id": None, "login": None, "account_type": "unknown", "account_identity_verified": False}
+        return {"account_id": None, "login": None, "account_type": "unknown", "account_identity_verified": False, "natural_person_verified": False}
     account_id = user.get("id")
     login = user.get("login")
     account_type = user.get("type")
