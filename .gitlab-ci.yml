@@ -87,6 +87,27 @@ readme-subsystem:
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
     - when: manual
 
+# ── Agnostic OpenDeer Engine offline validation ──────────────────────────────
+opendeer-engine:
+  stage: maintain
+  image: python:3.12-alpine
+  script:
+    - python3 scripts/agnostic-opendeer-engine.py validate --input tests/fixtures/opendeer-engine/catalog.json
+    - python3 scripts/agnostic-opendeer-engine.py plan --input tests/fixtures/opendeer-engine/catalog.json --output /tmp/opendeer-plan.json
+    - python3 -m unittest discover -s tests -p 'test_agnostic_opendeer_engine.py' -v
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - DOCS/agnostic-opendeer-engine.md
+        - config/opendeer-engine.yml
+        - schema/opendeer-engine.schema.json
+        - scripts/agnostic-opendeer-engine.py
+        - tests/fixtures/opendeer-engine/**/*
+        - tests/test_agnostic_opendeer_engine.py
+        - .gitlab-ci.yml
+    - when: manual
+  allow_failure: false
+
 # ── Sanitized support bundle (manual, downloadable GitLab artifact) ──────────
 support-bundle:
   stage: critical
