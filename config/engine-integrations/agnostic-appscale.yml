@@ -9,8 +9,8 @@ sources:
     default_branch: master
     revision: 46f909cf5dc5ba81faf9d81dc9af598dcf8a82a9
     version: 3.8.1
-    release_date: 2019-10
-    last_recorded_commit: 2020-05-26
+    release_date: "2019-10"
+    last_recorded_commit: "2020-05-26"
     license: Apache-2.0
     support_status: commercial-support-ended-2019
   - repository: https://github.com/Interested-Deving-1896/eager-appscale
@@ -18,7 +18,7 @@ sources:
     role: user-supplied-legacy-reference
     revision: unpinned
     version: 1.13.0
-    release_date: 2013-12
+    release_date: "2013-12"
     root_license: Apache-2.0
     compatibility_note: >-
       Keep distinct from AppScale GTS 3.8.1. Verify exact fork revision and
