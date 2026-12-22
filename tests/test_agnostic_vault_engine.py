@@ -78,6 +78,24 @@ class VaultEngineTests(unittest.TestCase):
         self.assertFalse(plan["records"][0]["enabled"])
         self.assertEqual(plan["side_effects"], [])
 
+    def test_unknown_fields_are_rejected(self):
+        with self.assertRaises(VaultManifestError):
+            validate_descriptor(descriptor(unreviewed_metadata="unexpected"))
+
+    def test_wrong_types_and_unhashable_enum_values_fail_closed(self):
+        for change in ({"kind": []}, {"trust_state": {}}, {"license_status": []}, {"vault_id": 123}):
+            with self.subTest(change=change), self.assertRaises(VaultManifestError):
+                validate_descriptor(descriptor(**change))
+
+    def test_duplicate_or_empty_capabilities_are_rejected(self):
+        for capabilities in (["read", "read"], [""]):
+            with self.subTest(capabilities=capabilities), self.assertRaises(VaultManifestError):
+                validate_descriptor(descriptor(capabilities=capabilities))
+
+    def test_non_boolean_inventory_complete_is_rejected(self):
+        with self.assertRaises(VaultManifestError):
+            build_plan([descriptor()], inventory_complete="yes")
+
 
 if __name__ == "__main__":
     unittest.main()
