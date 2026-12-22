@@ -2,7 +2,7 @@ name: Source Pipeline Validation
 
 on:
   pull_request:
-    branches: [main, 'fsa/source-consumption-tree-assembly']
+    branches: [main, 'fsa/source-consumption-tree-assembly', 'fsa/source-archive-digest-rebased']
     paths:
       - 'schema/source-*.schema.json'
       - 'config/source-*.example.json'
