@@ -100,6 +100,9 @@ def build_plan(payload: Any) -> dict[str, Any]:
     project_ids = [item["project_id"] for item in normalized_projects]
     if len(project_ids) != len(set(project_ids)):
         raise OpenDeerError("project_id values must be unique")
+    repository_ids = [item["repository_url"].casefold() for item in normalized_projects]
+    if len(repository_ids) != len(set(repository_ids)):
+        raise OpenDeerError("duplicate repository identities require upstream reconciliation before planning")
     event_ids = [item["event_id"] for item in normalized_contributions]
     if len(event_ids) != len(set(event_ids)):
         raise OpenDeerError("event_id values must be unique")
