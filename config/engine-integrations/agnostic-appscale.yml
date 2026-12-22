@@ -1,0 +1,43 @@
+id: agnostic-appscale
+name: Agnostic AppScale Engine
+status: prototype-contract
+owner_repository: Interested-Deving-1896/btrfs-dwarfs-framework
+coordination_repository: Interested-Deving-1896/fork-sync-all
+sources:
+  - repository: https://github.com/AppScale
+    role: upstream-reference
+    revision: unpinned
+  - repository: https://github.com/Interested-Deving-1896/eager-appscale
+    default_branch: master
+    role: user-supplied-reference
+    revision: unpinned
+    compatibility_note: >-
+      Supplied README describes AppScale 1.13.0 from 2013. Verify current
+      maintenance, exact revision, licenses, dependencies and compatibility.
+bdfs:
+  pull_request: 301
+  branch: proposal/agnostic-appscale-engine
+  implementation:
+    - integrations/appscale/application.schema.json
+    - integrations/appscale/plan.py
+    - integrations/appscale/examples/hello-python.json
+    - integrations/appscale/tests/test_plan.py
+    - .github/workflows/appscale-contract.yml
+fsa:
+  pull_request: 1634
+  branch: proposal/agnostic-appscale-engine
+  role: provenance-and-review-coordination
+capabilities:
+  planning: implemented-offline
+  runtime_execution: not-implemented
+  deployment: not-authorized
+  cloud_provisioning: not-authorized
+  credential_handling: not-authorized
+  mirror_propagation: not-authorized
+gates:
+  upstream_revision_pin: required
+  license_and_dependency_inventory: required
+  compatibility_matrix: required
+  independent_review: required
+  required_ci: required
+  merge: not-authorized
