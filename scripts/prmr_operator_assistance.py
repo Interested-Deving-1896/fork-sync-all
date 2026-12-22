@@ -20,6 +20,7 @@ def assess_branch_update(o):
     if not isinstance(src,dict): src={}
     if not isinstance(tgt,dict): tgt={}
     if not isinstance(policy,dict): policy={}
+    relation=ev.get("relation") if isinstance(ev,dict) and isinstance(ev.get("relation"),str) else "unknown"
     complete=o.get("inventory_complete") is True and o.get("pagination_complete") is True
     state,reason="unknown","Evidence is incomplete or ambiguous."
     if o.get("inaccessible") is True: state,reason="inaccessible","Provider evidence is inaccessible."
@@ -28,9 +29,9 @@ def assess_branch_update(o):
     elif not all(nonempty(x) for x in (o.get("provider"),o.get("repository_identity"),o.get("change_request_id"),src.get("ref"),tgt.get("ref"))) or not all(valid_sha(x) for x in (src.get("sha"),tgt.get("sha"))): state,reason="unknown","Identity, refs, or immutable SHAs are missing or invalid."
     elif not isinstance(ev,dict) or ev.get("complete") is not True or not nonempty(ev.get("reference")): state,reason="unknown","Complete provider-native comparison evidence is unavailable."
     elif ev.get("head_sha")!=src.get("sha") or ev.get("base_sha")!=tgt.get("sha"): state,reason="stale","Comparison evidence does not match observed head/base SHAs."
-    elif policy.get("update_required") is True and policy.get("source")=="repository_policy" and isinstance(policy.get("evidence"),list) and policy["evidence"] and ev.get("relation") in {"behind","diverged"}: state,reason="update_required","Repository policy and SHA-bound comparison evidence require an update."
+    elif policy.get("update_required") is True and policy.get("source")=="repository_policy" and isinstance(policy.get("evidence"),list) and policy["evidence"] and relation in {"behind","diverged"}: state,reason="update_required","Repository policy and SHA-bound comparison evidence require an update."
     elif policy.get("update_recommended") is True and ev.get("relation") in {"behind","diverged"}: state,reason="update_recommended","Update is recommended, not established as required."
-    elif ev.get("relation") in {"equal","ahead"}: state,reason="up_to_date","Complete comparison shows source is not behind target."
+    elif relation in {"equal","ahead"}: state,reason="up_to_date","Complete comparison shows source is not behind target."
     elif ev.get("relation") in {"behind","diverged"}: state,reason="unknown","Behind/diverged relation alone does not establish a required update."
     route_ok=nonempty(o.get("implemented_update_route")) and o.get("route_verified") is True
     actionable=state=="update_required" and route_ok
@@ -69,9 +70,9 @@ def evaluate_human_requirements(requirements):
         if not nonempty(rid): rid="unknown:"+str(len(by_id)); item["requirement_id"]=rid; item["state"]="unknown"
         item["provenance"]=[v for v in item.get("provenance",[]) if isinstance(v,str)] if isinstance(item.get("provenance",[]),list) else []
         if not isinstance(item.get("rationale"),str): item["rationale"]="Requirement evidence is incomplete."
-        if item.get("state") not in {"open","blocked","waiting","satisfied","waived_with_authority","expired","unknown","unverified"}: item["state"]="unknown"
-        if item.get("requiredness") not in {"required","recommended","optional","unknown"}: item["requiredness"]="unknown"
-        if item.get("owner_type") not in {"human","automation","external_party","unknown"}: item["owner_type"]="unknown"
+        if not isinstance(item.get("state"),str) or item.get("state") not in {"open","blocked","waiting","satisfied","waived_with_authority","expired","unknown","unverified"}: item["state"]="unknown"
+        if not isinstance(item.get("requiredness"),str) or item.get("requiredness") not in {"required","recommended","optional","unknown"}: item["requiredness"]="unknown"
+        if not isinstance(item.get("owner_type"),str) or item.get("owner_type") not in {"human","automation","external_party","unknown"}: item["owner_type"]="unknown"
         if item.get("state")=="satisfied" and item.get("completion_verified") is not True: item["state"]="unverified"
         if item.get("state")=="waived_with_authority" and not nonempty(item.get("waiver_evidence")): item["state"]="unknown"
         if rid in by_id:
