@@ -1,0 +1,40 @@
+name: AppScale Provenance Contract
+
+on:
+  pull_request:
+    paths:
+      - "config/engine-integrations/agnostic-appscale.yml"
+      - ".github/workflows/appscale-provenance.yml"
+  push:
+    branches:
+      - "proposal/agnostic-appscale-engine"
+    paths:
+      - "config/engine-integrations/agnostic-appscale.yml"
+      - ".github/workflows/appscale-provenance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate AppScale provenance record
+        run: |
+          ruby -ryaml -e '
+            record = YAML.safe_load_file(
+              "config/engine-integrations/agnostic-appscale.yml",
+              permitted_classes: [],
+              aliases: false
+            )
+            abort "wrong engine id" unless record["id"] == "agnostic-appscale"
+            abort "missing BDFS owner" unless record["owner_repository"] == "Interested-Deving-1896/btrfs-dwarfs-framework"
+            primary = record.fetch("sources").find { |source| source["role"] == "primary-upstream-reference" }
+            abort "primary upstream must be pinned" unless primary && primary["revision"] == "46f909cf5dc5ba81faf9d81dc9af598dcf8a82a9"
+            abort "runtime execution must remain disabled" unless record.dig("capabilities", "runtime_execution") == "not-implemented"
+            abort "deployment must remain unauthorized" unless record.dig("capabilities", "deployment") == "not-authorized"
+            abort "independent review gate missing" unless record.dig("gates", "independent_review") == "required"
+            puts "AppScale provenance contract is valid"
+          '
