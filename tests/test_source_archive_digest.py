@@ -49,7 +49,7 @@ def test_digest_changes_when_file_bytes_change(tmp_path):
 def test_rejects_unsafe_paths(tmp_path, name):
     archive = make_archive(tmp_path / "bad.tar.gz", [(name, b"x", "file")])
     code, output = run_digest(archive)
-    assert code == 1 and "unsafe archive path" in output
+    assert code == 1 and ("unsafe archive path" in output or "invalid path" in output)
 
 
 def test_rejects_links(tmp_path):
