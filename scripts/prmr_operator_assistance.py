@@ -67,10 +67,15 @@ def evaluate_human_requirements(requirements):
         item=redact(raw) if isinstance(raw,dict) else {"rationale":"Malformed requirement input.","provenance":[],"state":"unknown","requiredness":"unknown","owner_type":"unknown"}
         rid=item.get("requirement_id")
         if not nonempty(rid): rid="unknown:"+str(len(by_id)); item["requirement_id"]=rid; item["state"]="unknown"
+        item["provenance"]=[v for v in item.get("provenance",[]) if isinstance(v,str)] if isinstance(item.get("provenance",[]),list) else []
+        if not isinstance(item.get("rationale"),str): item["rationale"]="Requirement evidence is incomplete."
+        if item.get("state") not in {"open","blocked","waiting","satisfied","waived_with_authority","expired","unknown","unverified"}: item["state"]="unknown"
+        if item.get("requiredness") not in {"required","recommended","optional","unknown"}: item["requiredness"]="unknown"
+        if item.get("owner_type") not in {"human","automation","external_party","unknown"}: item["owner_type"]="unknown"
         if item.get("state")=="satisfied" and item.get("completion_verified") is not True: item["state"]="unverified"
         if item.get("state")=="waived_with_authority" and not nonempty(item.get("waiver_evidence")): item["state"]="unknown"
         if rid in by_id:
-            old=by_id[rid]; old["provenance"]=sorted(set(old.get("provenance",[]))|set(item.get("provenance",[])))
+            old=by_id[rid]; old["provenance"]=sorted(set(old["provenance"])|set(item["provenance"]))
             if old.get("state")!=item.get("state"): old["state"]="unknown"; old["rationale"]="Conflicting observations; manual verification required."
         else: by_id[rid]=item
     groups={g:[] for g in GROUPS}
@@ -96,6 +101,8 @@ def build_report(observations,requirements):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument("input",type=Path); p.add_argument("--output",type=Path); a=p.parse_args()
-    data=json.loads(a.input.read_text()); out=json.dumps(build_report(data.get("observations",[]),data.get("requirements",[])),indent=2,sort_keys=True)+"\n"
+    data=json.loads(a.input.read_text())
+    if not isinstance(data,dict): data={}
+    out=json.dumps(build_report(data.get("observations",[]),data.get("requirements",[])),indent=2,sort_keys=True)+"\n"
     a.output.write_text(out) if a.output else sys.stdout.write(out)
 if __name__=="__main__": main()
