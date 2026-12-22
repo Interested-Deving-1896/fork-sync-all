@@ -214,11 +214,12 @@ def test_evidence_and_gap_arrays_reject_duplicates_and_untrimmed_values():
  else: raise AssertionError("duplicate coverage gap accepted")
 
 
-def test_camel_case_secret_fields_are_rejected_recursively():
- obs=load("github-hosted-runner.json"); obs["metadata"]={"clientSecret":"not-real"}
- try: ENGINE.validate_observation(obs)
- except ENGINE.EnvironmentError as exc: assert "secret-bearing" in str(exc)
- else: raise AssertionError("camel-case secret field accepted")
+def test_camel_case_and_acronym_secret_fields_are_rejected_recursively():
+ for secret_key in ("clientSecret", "APIKey", "clientAPIKey"):
+  obs=load("github-hosted-runner.json"); obs["metadata"]={secret_key:"not-real"}
+  try: ENGINE.validate_observation(obs)
+  except ENGINE.EnvironmentError as exc: assert "secret-bearing" in str(exc)
+  else: raise AssertionError(f"secret field {secret_key} accepted")
 
 
 def test_requirements_reject_schema_unknown_fields():
