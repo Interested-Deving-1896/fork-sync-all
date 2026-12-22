@@ -37,7 +37,7 @@ def validate_evidence(data: Any) -> dict[str, Any]:
     missing = sorted(REQUIRED - data.keys())
     if missing:
         raise EvidenceError("missing required fields: " + ", ".join(missing))
-    if data["schema_version"] != 1:
+    if isinstance(data["schema_version"], bool) or data["schema_version"] != 1:
         raise EvidenceError("unsupported schema_version")
     for field in ("repository", "author"):
         if not isinstance(data[field], str) or not data[field].strip():
@@ -54,13 +54,13 @@ def validate_evidence(data: Any) -> dict[str, Any]:
     for index, item in enumerate(checks):
         if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip():
             raise EvidenceError(f"checks[{index}] requires a non-empty name")
-        if item.get("state") not in CHECK_STATES:
+        if not isinstance(item.get("state"), str) or item["state"] not in CHECK_STATES:
             raise EvidenceError(f"checks[{index}].state is invalid")
 
     tests = data["tests"]
     if not isinstance(tests, dict) or not isinstance(tests.get("executed"), bool):
         raise EvidenceError("tests.executed must be boolean")
-    if tests["executed"] and tests.get("result") not in {"passed", "failed"}:
+    if tests["executed"] and (not isinstance(tests.get("result"), str) or tests["result"] not in {"passed", "failed"}):
         raise EvidenceError("executed tests require result=passed or failed")
     if not tests["executed"] and tests.get("result") not in {None, "not_run"}:
         raise EvidenceError("unexecuted tests must use result=not_run")
@@ -71,12 +71,12 @@ def validate_evidence(data: Any) -> dict[str, Any]:
     for index, finding in enumerate(findings):
         if not isinstance(finding, dict):
             raise EvidenceError(f"findings[{index}] must be an object")
-        if finding.get("severity") not in SEVERITIES:
+        if not isinstance(finding.get("severity"), str) or finding["severity"] not in SEVERITIES:
             raise EvidenceError(f"findings[{index}].severity is invalid")
         for field in ("id", "title", "evidence"):
             if not isinstance(finding.get(field), str) or not finding[field].strip():
                 raise EvidenceError(f"findings[{index}].{field} must be non-empty")
-        if finding.get("confidence") not in {"low", "medium", "high"}:
+        if not isinstance(finding.get("confidence"), str) or finding["confidence"] not in {"low", "medium", "high"}:
             raise EvidenceError(f"findings[{index}].confidence is invalid")
 
     governance = data["governance"]
