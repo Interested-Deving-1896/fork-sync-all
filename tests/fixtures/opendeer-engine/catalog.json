@@ -1,0 +1,21 @@
+{
+  "projects": [
+    {
+      "project_id": "sample-project",
+      "name": "Sample Project",
+      "repository_url": "https://github.com/example/sample-project",
+      "source_url": "https://opendeer.net/en/",
+      "topics": ["automation", "linux", "automation"]
+    }
+  ],
+  "contributions": [
+    {
+      "event_id": "sample-event-001",
+      "repository_url": "https://github.com/example/sample-project",
+      "event_type": "pull_request",
+      "status": "submitted",
+      "actor": "OpenDeernet",
+      "external_reference": "https://github.com/example/sample-project/pull/1"
+    }
+  ]
+}
