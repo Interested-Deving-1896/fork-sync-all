@@ -93,3 +93,9 @@ def test_rejects_gitlab_archive_path_for_wrong_project(tmp_path):
     doc = fixture("gitlab")
     doc["archive_url"] = f"https://gitlab.com/acme/other/-/archive/{SHA}/other-{SHA}.tar.gz"
     assert run_doc(tmp_path, doc).returncode == 1
+
+
+def test_rejects_noncanonical_trailing_slash(tmp_path):
+    doc = fixture()
+    doc["repository_url"] += "/"
+    assert run_doc(tmp_path, doc).returncode == 1
