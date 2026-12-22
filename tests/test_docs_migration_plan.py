@@ -1,0 +1,28 @@
+"""Tests for the read-only documentation migration planner."""
+import json
+from conftest import run_validator
+def manifest(files=None):
+    return {"schema_version":"1.0","migration_id":"docs-demo-001","source_revision":"b"*40,"files":files or ["README.md"],"mappings":[{"from":"old-owner/old-repo","to":"new-owner/new-repo","classification":"canonical_repository_url"}]}
+def run_plan(tmp_path,root,data):
+    path=tmp_path/"manifest.json"; path.write_text(json.dumps(data)); return run_validator("docs-migration-plan.py",str(path),"--root",str(root))
+def test_plans_exact_reference_replacement_without_writing(tmp_path):
+    root=tmp_path/"repo"; root.mkdir(); readme=root/"README.md"; original="See https://github.com/old-owner/old-repo for details.\n"; readme.write_text(original)
+    code,output=run_plan(tmp_path,root,manifest()); assert code==0
+    plan=json.loads(output); assert plan["files_changed"]==1 and plan["files"][0]["change_count"]==1
+    assert readme.read_text()==original and plan["preservation"]["writes_performed"]==0
+def test_preserves_fenced_code_blocks(tmp_path):
+    root=tmp_path/"repo"; root.mkdir(); (root/"README.md").write_text("Outside old-owner/old-repo\n\n```bash\ngit clone old-owner/old-repo\n```\n")
+    code,output=run_plan(tmp_path,root,manifest()); assert code==0
+    assert json.loads(output)["files"][0]["change_count"]==1
+def test_rejects_parent_traversal_path(tmp_path):
+    root=tmp_path/"repo"; root.mkdir(); code,output=run_plan(tmp_path,root,manifest(["../README.md"]))
+    assert code==1 and "unsafe file path" in output
+def test_reports_missing_file_as_blocker(tmp_path):
+    root=tmp_path/"repo"; root.mkdir(); code,output=run_plan(tmp_path,root,manifest())
+    assert code==0 and json.loads(output)["blockers"]==["README.md: missing file or path escapes declared root"]
+def test_rejects_unsupported_file_type(tmp_path):
+    root=tmp_path/"repo"; root.mkdir(); code,output=run_plan(tmp_path,root,manifest(["archive.zip"]))
+    assert code==1 and "unsupported documentation file type" in output
+def test_rejects_duplicate_mapping_source(tmp_path):
+    root=tmp_path/"repo"; root.mkdir(); data=manifest(); data["mappings"].append(data["mappings"][0]); code,output=run_plan(tmp_path,root,data)
+    assert code==1 and "duplicate mapping source" in output
