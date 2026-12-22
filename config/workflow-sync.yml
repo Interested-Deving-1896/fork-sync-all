@@ -668,6 +668,9 @@ github_only:
   - workflow_file: bdfs-dev-overlay.yml
     reason: bdfs overlay backend — local runner tool, no GitLab equivalent
 
+  - workflow_file: xnulinux-evidence-gate.yml
+    reason: Runs offline XNU/Linux evidence reconciliation tests and exposes a separately gated manual GitHub evidence collector; no GitLab CI counterpart
+
 gitlab_only:
   - job: secret-scan
     reason: Scans for secrets in GitLab repo — GitLab-native security stage
