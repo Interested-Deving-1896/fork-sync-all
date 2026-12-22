@@ -1,0 +1,8 @@
+version: 1
+description: Provider-neutral registry for locally executable FSA engines.
+defaults:
+  mode: plan
+  timeout_seconds: 300
+  network_access: false
+  provider_writes: false
+engines: []
