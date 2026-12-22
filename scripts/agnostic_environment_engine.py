@@ -103,7 +103,9 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
     coverage = observation.get("coverage")
     if not isinstance(coverage, dict) or type(coverage.get("complete")) is not bool:
         raise EnvironmentError("coverage.complete must be explicit boolean")
-    gaps = coverage.get("gaps", [])
+    if "gaps" not in coverage:
+        raise EnvironmentError("coverage.gaps must be explicit")
+    gaps = coverage["gaps"]
     if not isinstance(gaps,list) or any(not isinstance(x,str) or not x for x in gaps):
         raise EnvironmentError("coverage.gaps must be an array of non-empty strings")
     if coverage["complete"] and gaps:
@@ -210,7 +212,8 @@ def transition_lifecycle(current_state:str, requested_state:str, *, observation:
                          now:datetime|None=None, max_age_seconds:int=86400)->dict[str,Any]:
     if current_state not in LIFECYCLE or requested_state not in LIFECYCLE:
         raise EnvironmentError("unknown lifecycle state")
-    accepted=requested_state in TRANSITIONS[current_state]; reasons=[]; obs=None
+    accepted=requested_state in TRANSITIONS[current_state]
+    reasons=[]; obs=None
     if not accepted: reasons.append(f"transition from {current_state} to {requested_state} is not allowed")
     if observation is not None:
         obs=validate_observation(observation)
