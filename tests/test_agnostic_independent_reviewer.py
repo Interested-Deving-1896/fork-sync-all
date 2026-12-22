@@ -94,3 +94,17 @@ def test_every_decision_is_report_only_and_never_authorizes_merge_or_writes():
     assert result["mode"] == "report_only"
     assert result["merge_permitted"] is False
     assert result["provider_writes_performed"] is False
+
+
+def test_attestation_does_not_replace_an_available_independent_reviewer():
+    snapshot = base_snapshot()
+    snapshot["self_attestation"] = {
+        "record_type": "sole_contributor_attestation",
+        "author_login": "Interested-Deving-1896",
+        "head_sha": "abc123",
+        "reason_no_reviewer": "No other eligible contributor is available.",
+        "self_authored": True,
+    }
+    result = MODULE.evaluate(snapshot)
+    assert result["preferred_reviewer"] == "reviewer-one"
+    assert result["status"] == "review_required"
