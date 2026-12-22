@@ -26,6 +26,8 @@ def test_registry_values_are_passed_to_serializer_as_arguments_not_python_source
 def test_vouch_comment_workflow_keeps_pat_behind_associate_gate_and_writer_step():
     assert "contents: write" not in VOUCH_MANAGE
     assert "pull-requests: write" not in VOUCH_MANAGE
+    assert "workflow_dispatch:" not in VOUCH_MANAGE
+    assert "pull-requests: read" not in VOUCH_MANAGE
     check = VOUCH_MANAGE.split("- name: Check commenter permissions", 1)[1].split("- name: Parse command", 1)[0]
     assert "author_association == 'OWNER'" in check
     assert "author_association == 'MEMBER'" in check
