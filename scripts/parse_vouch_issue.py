@@ -17,7 +17,7 @@ def parse_issue_body(body: str) -> dict[str, str]:
     parsed: dict[str, str] = {}
     for key, label in FIELDS.items():
         pattern = re.compile(
-            rf"^### {re.escape(label)}\\s*\\n(.*?)(?=^### |\\Z)",
+            rf"^### {re.escape(label)}\s*\n(.*?)(?=^### |\Z)",
             re.MULTILINE | re.DOTALL,
         )
         match = pattern.search(body)
@@ -39,7 +39,8 @@ def main() -> int:
         values = parse_issue_body(os.environ.get("ISSUE_BODY", ""))
         with open(output_path, "a", encoding="utf-8") as output:
             for key, value in values.items():
-                output.write(f"{key}={value}\\n")
+                # Values are normalized to one line, preventing output-command injection.
+                output.write(f"{key}={value}\n")
     except (OSError, ValueError) as exc:
         print(f"parse-vouch-issue: {exc}", file=sys.stderr)
         return 2
