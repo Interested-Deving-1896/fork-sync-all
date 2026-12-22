@@ -1,6 +1,6 @@
 # Agnostic Independent Reviewer Engine
 
-**Status:** proposed, offline policy contract; not registered or activated  
+**Status:** proposed, offline policy contract and snapshot evaluator; not registered or activated  
 **Canonical owner:** Fork-Sync-All (FSA)  
 **Related governance:** #1011, #1168, #1175, #1526
 
@@ -77,6 +77,27 @@ Each evidence item must retain provider, producer, subject revision, timestamp, 
 5. If no independent reviewer is available, request a sole-contributor attestation and report the exact residual gate. Do not silently waive required independent approval.
 6. Aggregate automated and human evidence against the exact head SHA.
 7. Emit a report-only readiness decision. Merge and all other mutations remain with their existing owners and #1011 authorization.
+
+## Offline evaluator
+
+The branch includes `scripts/agnostic_independent_reviewer.py`, a deterministic
+snapshot evaluator. It accepts a JSON PR/MR snapshot and emits a JSON report.
+Example:
+
+```sh
+python scripts/agnostic_independent_reviewer.py /path/to/review-snapshot.json
+pytest -q tests/test_reviewer_policy.py tests/test_agnostic_independent_reviewer.py
+```
+
+The evaluator filters the author, conflicted identities, unverified permissions,
+and ineligible candidates; prioritizes the configured maintainer only when
+eligible; counts only exact-head, permission-verified, non-conflicted human
+`APPROVED` reviews; separates stale evidence; and labels sole-contributor
+attestation distinctly. An attestation is considered only when no eligible
+independent reviewer is present, and never clears a blocked risk class.
+All output is explicitly report-only with merge permission false and no
+provider writes. It consumes a supplied snapshot; it does not yet fetch GitHub,
+GitLab, CODEOWNERS, Vouch, Dependabot, or scanner data itself.
 
 ## Integration boundaries
 
