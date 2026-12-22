@@ -32,6 +32,8 @@ def test_vouch_comment_workflow_keeps_pat_behind_authorized_writer_step():
     assert "- name: Open PR with change\n        if: steps.apply.outputs.changed == 'true'\n        env:\n          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" in VOUCH_MANAGE
     assert "- name: React to comment" in VOUCH_MANAGE
     assert "GH_TOKEN: ${{ github.token }}" in VOUCH_MANAGE
+    assert "persist-credentials: false" in VOUCH_MANAGE
+    assert "gh auth setup-git" in VOUCH_MANAGE
 
 
 def test_vouch_comment_reason_is_single_line_bounded_data():
