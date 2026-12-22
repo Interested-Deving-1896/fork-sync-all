@@ -23,18 +23,21 @@ def test_registry_values_are_passed_to_serializer_as_arguments_not_python_source
 
 
 
-def test_vouch_comment_workflow_keeps_pat_behind_authorized_writer_step():
-    assert "administration: read" in VOUCH_MANAGE
+def test_vouch_comment_workflow_keeps_pat_behind_associate_gate_and_writer_step():
     assert "contents: write" not in VOUCH_MANAGE
     assert "pull-requests: write" not in VOUCH_MANAGE
-    assert "- name: Check commenter permissions" in VOUCH_MANAGE
-    assert "GH_TOKEN: ${{ github.token }}" in VOUCH_MANAGE
-    assert "- name: Open PR with change\n        if: steps.apply.outputs.changed == 'true'\n        env:\n          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" in VOUCH_MANAGE
-    assert "- name: React to comment" in VOUCH_MANAGE
-    assert "GH_TOKEN: ${{ github.token }}" in VOUCH_MANAGE
+    check = VOUCH_MANAGE.split("- name: Check commenter permissions", 1)[1].split("- name: Parse command", 1)[0]
+    assert "author_association == 'OWNER'" in check
+    assert "author_association == 'MEMBER'" in check
+    assert "author_association == 'COLLABORATOR'" in check
+    assert "GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" in check
+    writer = VOUCH_MANAGE.split("- name: Open PR with change", 1)[1].split("- name: React to comment", 1)[0]
+    assert "if: steps.apply.outputs.changed == 'true'" in writer
+    assert "GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" in writer
+    reaction = VOUCH_MANAGE.split("- name: React to comment", 1)[1]
+    assert "GH_TOKEN: ${{ github.token }}" in reaction
     assert "persist-credentials: false" in VOUCH_MANAGE
     assert "gh auth setup-git" in VOUCH_MANAGE
-
 
 def test_vouch_comment_reason_is_single_line_bounded_data():
     assert 'reason = re.sub(r"[\\x00-\\x1f\\x7f]+", " ", m.group(3) or "")' in VOUCH_MANAGE
