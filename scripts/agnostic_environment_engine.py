@@ -35,12 +35,18 @@ def sha256(value: Any) -> str:
 def reject_secrets(value: Any, path: str = "$") -> None:
     if isinstance(value, dict):
         for key, child in value.items():
-            if SECRET_KEY.search(str(key)):
+            normalized_key = re.sub(r"([a-z0-9])([A-Z])", r"\\1_\\2", str(key)).lower()
+            if SECRET_KEY.search(normalized_key):
                 raise EnvironmentError(f"secret-bearing field prohibited at {path}.{key}")
             reject_secrets(child, f"{path}.{key}")
     elif isinstance(value, list):
         for i, child in enumerate(value):
             reject_secrets(child, f"{path}[{i}]")
+
+def only_keys(value: dict[str, Any], allowed: set[str], field: str) -> None:
+    extra = set(value) - allowed
+    if extra:
+        raise EnvironmentError(f"{field} contains unsupported fields: {', '.join(sorted(extra))}")
 
 def text(value: Any, field: str) -> str:
     if not isinstance(value, str) or not value.strip() or value != value.strip():
@@ -86,28 +92,43 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(observation, dict):
         raise EnvironmentError("observation must be an object")
     reject_secrets(observation)
+    only_keys(observation, {"schema_version","verifier_version","identity","observed_at","source","evidence_refs","coverage","capabilities"}, "observation")
     if type(observation.get("schema_version")) is not int or observation["schema_version"] != 1:
         raise EnvironmentError("schema_version must be integer 1")
-    identity = normalize_identity(observation.get("identity"))
+    raw_identity = observation.get("identity")
+    if not isinstance(raw_identity, dict):
+        raise EnvironmentError("identity must be an object")
+    only_keys(raw_identity, {"provider","object_kind","stable_object_id","execution_class","scope"}, "identity")
+    raw_provider = raw_identity.get("provider")
+    if not isinstance(raw_provider, dict):
+        raise EnvironmentError("identity.provider must be an object")
+    only_keys(raw_provider, {"kind","host","stable_id"}, "identity.provider")
+    identity = normalize_identity(raw_identity)
     observed_dt = timestamp(observation.get("observed_at"), "observed_at")
     observed_at = observed_dt.isoformat().replace("+00:00","Z")
     verifier_version = text(observation.get("verifier_version"),"verifier_version")
     source = observation.get("source")
     if not isinstance(source, dict):
         raise EnvironmentError("source must be an object")
+    only_keys(source, {"kind","stable_ref","revision"}, "source")
     source_norm = {k:text(source.get(k),f"source.{k}") for k in ("kind","stable_ref","revision")}
     evidence_refs = observation.get("evidence_refs")
     if not isinstance(evidence_refs,list) or not evidence_refs or any(not isinstance(x,str) or not x.strip() for x in evidence_refs):
         raise EnvironmentError("evidence_refs must be a non-empty array of stable references")
-    evidence_refs = sorted(set(evidence_refs))
+    if len(evidence_refs) != len(set(evidence_refs)) or any(x != x.strip() for x in evidence_refs):
+        raise EnvironmentError("evidence_refs must be unique trimmed references")
+    evidence_refs = sorted(evidence_refs)
     coverage = observation.get("coverage")
     if not isinstance(coverage, dict) or type(coverage.get("complete")) is not bool:
         raise EnvironmentError("coverage.complete must be explicit boolean")
+    only_keys(coverage, {"complete","gaps"}, "coverage")
     if "gaps" not in coverage:
         raise EnvironmentError("coverage.gaps must be explicit")
     gaps = coverage["gaps"]
     if not isinstance(gaps,list) or any(not isinstance(x,str) or not x for x in gaps):
         raise EnvironmentError("coverage.gaps must be an array of non-empty strings")
+    if len(gaps) != len(set(gaps)) or any(x != x.strip() for x in gaps):
+        raise EnvironmentError("coverage.gaps must contain unique trimmed strings")
     if coverage["complete"] and gaps:
         raise EnvironmentError("complete coverage cannot report gaps")
     if not coverage["complete"] and not gaps:
@@ -119,6 +140,9 @@ def validate_observation(observation: dict[str, Any]) -> dict[str, Any]:
     for name, record in sorted(caps.items()):
         if not isinstance(name,str) or not name.strip() or not isinstance(record,dict):
             raise EnvironmentError("capability entries must be named objects")
+        only_keys(record, {"value","evidence_class","source_ref","observed_at"}, f"capabilities.{name}")
+        if "value" not in record:
+            raise EnvironmentError(f"{name}: value is required")
         evidence = record.get("evidence_class")
         if evidence not in EVIDENCE_CLASSES:
             raise EnvironmentError(f"{name}: invalid evidence_class")
@@ -146,6 +170,7 @@ def evaluate_compatibility(observation: dict[str,Any], requirements: dict[str,An
     obs = validate_observation(observation)
     if not isinstance(requirements,dict) or type(requirements.get("schema_version")) is not int or requirements["schema_version"] != 1:
         raise EnvironmentError("requirements schema_version 1 is required")
+    only_keys(requirements, {"schema_version","capabilities"}, "requirements")
     required = requirements.get("capabilities")
     if not isinstance(required,dict) or not required:
         raise EnvironmentError("requirements.capabilities must be a non-empty object")
