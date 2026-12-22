@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fsa.invalid/schema/opendeer-engine.schema.json",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/opendeer-engine.schema.json",
   "title": "FSA Agnostic OpenDeer Engine Configuration",
   "type": "object",
   "additionalProperties": false,
