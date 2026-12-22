@@ -19,7 +19,9 @@ on:
       - 'schema/source-*.schema.json'
       - 'config/source-*.example.json'
       - 'scripts/source-pipeline.py'
+      - 'scripts/source-archive-digest.py'
       - 'tests/test_source_pipeline.py'
+      - 'tests/test_source_archive_digest.py'
       - 'DOCS/source-consumption-and-assembly-engines.md'
       - '.github/workflows/source-pipeline-validation.yml'
 
@@ -50,12 +52,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check pytest
 
       - name: Validate source contracts and plans
-        run: |
-          if [ -f tests/test_source_archive_digest.py ]; then
-            python -m pytest -q tests/test_source_pipeline.py tests/test_source_archive_digest.py
-          else
-            python -m pytest -q tests/test_source_pipeline.py
-          fi
+        run: python -m pytest -q tests/test_source_pipeline.py tests/test_source_archive_digest.py
 
       - name: Smoke-test example plans
         run: |
