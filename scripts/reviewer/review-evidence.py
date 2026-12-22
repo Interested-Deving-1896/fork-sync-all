@@ -97,7 +97,7 @@ def build_report(data: dict[str, Any]) -> dict[str, Any]:
     validated = validate_evidence(data)
     checks = validated["checks"]
     failures = [c["name"] for c in checks if c["state"] == "failure"]
-    pending = [c["name"] for c in checks if c["state"] in {"pending", "cancelled"}]
+    pending = [c["name"] for c in checks if c["state"] in {"pending", "cancelled", "skipped", "neutral"}]
     critical = [f for f in validated["findings"] if f["severity"] == "critical"]
     high = [f for f in validated["findings"] if f["severity"] == "high"]
     tests_failed = validated["tests"]["executed"] and validated["tests"]["result"] == "failed"
