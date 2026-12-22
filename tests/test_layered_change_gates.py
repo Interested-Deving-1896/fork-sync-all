@@ -24,8 +24,9 @@ def fixture():
         "expected_head_sha": HEAD, "expected_target_sha": BASE,
     }
     return {
-        "schema_version": 1, "request": request,
-        "policy": {"allowed_target_branches": ["main"], "expected_target_project": "owner/repo"},
+        "schema_version": 1, "evaluation_time": "2026-12-20T00:10:00Z", "request": request,
+        "policy": {"allowed_target_branches": ["main"], "expected_target_project": "owner/repo",
+                  "max_evidence_age_seconds": 3600},
         "capacity": {"observed_at": "2026-12-20T00:00:00Z", "api_available": True,
                      "runner_available": True, "queue_healthy": True,
                      "quota_remaining": 900, "minimum_quota": 400},
@@ -191,6 +192,41 @@ class LayeredGateTests(unittest.TestCase):
         data = fixture()
         data["head"]["checks"][0].pop("observed_at")
         self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "unknown")
+
+    def test_stale_capacity_observation_is_stale(self):
+        data = fixture()
+        data["capacity"]["observed_at"] = "2026-12-19T21:00:00Z"
+        self.assertEqual(MODULE.evaluate(data)["capacity"]["status"], "stale")
+        self.assertEqual(MODULE.evaluate(data)["overall"], "defer")
+
+    def test_stale_branch_observation_is_stale(self):
+        data = fixture()
+        data["branch"]["observed_at"] = "2026-12-19T21:00:00Z"
+        self.assertEqual(MODULE.evaluate(data)["branch"]["status"], "stale")
+
+    def test_stale_head_check_observation_is_stale(self):
+        data = fixture()
+        data["head"]["checks"][0]["observed_at"] = "2026-12-19T21:00:00Z"
+        self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "stale")
+
+    def test_future_observation_time_is_unknown(self):
+        data = fixture()
+        data["head"]["checks"][0]["observed_at"] = "2026-12-20T00:11:00Z"
+        self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "unknown")
+
+    def test_missing_evaluation_time_or_freshness_policy_fails_closed(self):
+        data = fixture()
+        data.pop("evaluation_time")
+        self.assertEqual(MODULE.evaluate(data)["capacity"]["status"], "unknown")
+        data = fixture()
+        data["policy"].pop("max_evidence_age_seconds")
+        self.assertEqual(MODULE.evaluate(data)["head_evidence"]["status"], "unknown")
+
+    def test_naive_or_malformed_timestamp_is_unknown(self):
+        for timestamp in ("2026-12-20T00:00:00", "not-a-timestamp"):
+            data = fixture()
+            data["branch"]["observed_at"] = timestamp
+            self.assertEqual(MODULE.evaluate(data)["branch"]["status"], "unknown")
 
     def test_missing_run_identity_never_passes(self):
         data = fixture()
