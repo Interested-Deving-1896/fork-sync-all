@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/afpio-output.schema.json",
+  "title": "FSA Agnostic Free-Form Output Envelope",
+  "description": "Versioned output record. Lifecycle states describe distinct evidence-backed stages; envelope creation alone never proves delivery.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "output_id",
+    "content_type",
+    "status",
+    "payload",
+    "payload_sha256",
+    "input_refs",
+    "warnings",
+    "delivery",
+    "execution"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "output_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "content_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "status": {
+      "enum": [
+        "generated",
+        "transformed",
+        "verified",
+        "published",
+        "delivered",
+        "consumed",
+        "partial",
+        "failed"
+      ]
+    },
+    "payload": {
+      "description": "Data only; never evaluated as code or instructions."
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "input_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 200
+      },
+      "maxItems": 1000,
+      "uniqueItems": true
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "idempotency_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      },
+      "maxItems": 100
+    },
+    "destination_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempted",
+        "delivered",
+        "receipt_ref"
+      ],
+      "properties": {
+        "attempted": {
+          "type": "boolean"
+        },
+        "delivered": {
+          "type": "boolean"
+        },
+        "receipt_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_accessed",
+        "external_delivery",
+        "mutation_enabled",
+        "payload_executed"
+      ],
+      "properties": {
+        "network_accessed": {
+          "const": false
+        },
+        "external_delivery": {
+          "type": "boolean"
+        },
+        "mutation_enabled": {
+          "const": false
+        },
+        "payload_executed": {
+          "const": false
+        }
+      }
+    },
+    "verification_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "published",
+              "delivered",
+              "consumed"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "delivery": {
+            "properties": {
+              "attempted": {
+                "const": true
+              },
+              "delivered": {
+                "const": true
+              },
+              "receipt_ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "execution": {
+            "properties": {
+              "external_delivery": {
+                "const": true
+              }
+            },
+            "required": [
+              "external_delivery"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "verification_ref"
+        ]
+      }
+    }
+  ]
+}

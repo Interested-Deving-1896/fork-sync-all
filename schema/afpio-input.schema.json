@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/afpio-input.schema.json",
+  "title": "FSA Agnostic Free-Form Input Envelope",
+  "description": "Bounded, non-executable, provider-neutral input envelope for the AFPIO engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "input_id", "content_type", "origin", "trust", "payload"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "input_id": {"type": "string", "minLength": 8, "maxLength": 200, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"},
+    "content_type": {"type": "string", "minLength": 1, "maxLength": 160},
+    "encoding": {"type": "string", "minLength": 1, "maxLength": 40},
+    "origin": {"enum": ["user_supplied", "provider_supplied", "generated", "extracted", "transformed"]},
+    "trust": {"enum": ["untrusted", "validated", "verified"]},
+    "source_ref": {"type": "string", "maxLength": 1000},
+    "schema_ref": {"type": "string", "maxLength": 1000},
+    "correlation_id": {"type": "string", "maxLength": 200},
+    "idempotency_key": {"type": "string", "maxLength": 200},
+    "metadata": {"type": "object", "maxProperties": 100},
+    "payload": {
+      "description": "Data only. This value is never evaluated as code or instructions.",
+      "oneOf": [
+        {"type": "string"},
+        {"type": "object", "maxProperties": 10000},
+        {"type": "array", "maxItems": 10000},
+        {"type": ["number", "integer", "boolean", "null"]}
+      ]
+    }
+  }
+}
