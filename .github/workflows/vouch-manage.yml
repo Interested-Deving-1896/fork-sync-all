@@ -55,6 +55,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Check commenter permissions
         id: perms
@@ -180,6 +181,7 @@ jobs:
           branch="vouch/${ACTION}-${USERNAME}-$(date +%s)"
           git config user.name "vouch-bot"
           git config user.email "vouch@fork-sync-all"
+          gh auth setup-git
           git checkout -b "$branch"
           git add .github/VOUCHED.td
           git commit -m $'chore(vouch): '"${CHANGE_SUMMARY}"$'\n\nRequested by @'"${COMMENTER}"$' in #'"${ISSUE_NUMBER}"$'\n\nCo-authored-by: Ona <no-reply@ona.com>'
