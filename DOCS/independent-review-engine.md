@@ -75,3 +75,12 @@ The engine produces an auditable review-evidence packet and a read-only disposit
 ## Current status
 
 This is a pending registry and contract proposal on a draft PR stacked on the installation-engine proposal. The offline deterministic evaluator, request schema, fixture, and unit tests are now included. The existing Validate Config pull-request workflow provides a validation-only binding by running the repository pytest suite, including these evaluator tests. Provider evidence adapters and an operational workflow binding remain missing; no approval bot, merge gate, or production policy enforcement is claimed. The proposal itself requires independent review before acceptance.
+
+
+## Read-only GitHub evidence collector (initial adapter)
+
+The feature branch now includes `scripts/github_review_evidence.py`, a bounded, read-only GitHub REST collector. It retrieves the PR metadata, commit contributors, review submissions, changed-file manifest, and check runs for the exact PR head. It re-reads PR metadata after collection and fails closed if the head changes during pagination. Pagination is bounded and restricted to `api.github.com`; requests use GET only. A read-only token may be supplied through `GITHUB_TOKEN` or an injected test transport; the token is never included in output.
+
+The adapter is deliberately **not yet an approval evaluator or operational gate**. It preserves GitHub account IDs, logins, account types, source URLs, review commit SHAs, check-run head SHAs, and the changed-file list. It does not equate a GitHub `User` account with a verified natural person, and it explicitly leaves required-check policy unknown because branch-protection/ruleset evidence has not been collected. Team membership, delegated identities, and organization policy are not inferred. Missing contributor identity, malformed provider responses, pagination errors, and a moving PR head fail closed.
+
+Offline tests use an injected fake transport and cover successful collection, head movement, API failure, invalid request parameters, and rejection of pagination links outside GitHub. The adapter has no workflow binding, no credentials configured by this change, no write endpoints, and no authority under #1011. Its output is provider-sourced evidence for a later schema/evaluator integration step; it must not be treated as independent human approval.
