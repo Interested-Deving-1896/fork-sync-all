@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/vendor-evidence.schema.json",
+  "title": "FSA Vendor Operation Evidence Record",
+  "description": "Versioned, non-secret evidence envelope for operation identity, warning signals, proof evaluations, semantic distinctions, and read-only adapter observations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation",
+    "observation",
+    "evidence",
+    "evaluation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "namespace",
+        "kind",
+        "state"
+      ],
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "state": {
+          "enum": [
+            "planned",
+            "attempted",
+            "accepted",
+            "running",
+            "completed",
+            "failed",
+            "cancelled",
+            "unknown"
+          ]
+        },
+        "parent_operation_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 200
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 200
+        },
+        "retry_of": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 200
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "adapter_id",
+        "observed_at",
+        "completeness"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "adapter_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "adapter_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "provider_object_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completeness": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "pagination_complete": {
+          "type": "boolean"
+        },
+        "raw_evidence_digest": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "redactions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "claim_scope",
+          "digest",
+          "verification"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "claim_scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "media_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "verification": {
+            "enum": [
+              "verified",
+              "unverified",
+              "failed",
+              "not_applicable"
+            ]
+          },
+          "verifier": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signal_id",
+          "code",
+          "severity",
+          "confidence",
+          "evidence_refs"
+        ],
+        "properties": {
+          "signal_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim",
+        "result",
+        "evidence_refs",
+        "limitations"
+      ],
+      "properties": {
+        "claim": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "result": {
+          "enum": [
+            "proven",
+            "disproven",
+            "inconclusive"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evaluated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evaluator": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "distinctions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "concept_a",
+          "concept_b",
+          "rule_id",
+          "outcome"
+        ],
+        "properties": {
+          "concept_a": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "concept_b": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "outcome": {
+            "enum": [
+              "distinct",
+              "equivalent_for_claim",
+              "undetermined"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_accessed",
+        "mutation_enabled"
+      ],
+      "properties": {
+        "network_accessed": {
+          "const": false
+        },
+        "mutation_enabled": {
+          "const": false
+        }
+      }
+    }
+  }
+}

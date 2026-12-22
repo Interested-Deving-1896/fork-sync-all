@@ -1,0 +1,28 @@
+name: PR Automation
+
+# Fail-closed bootstrap. The former implementation used write permissions and
+# SYNC_TOKEN on untrusted PR events. Restore automation only after a separately
+# reviewed policy-enforced writer adapter is available.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-automation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  safety-boundary:
+    name: PR automation deferred (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Report safe deferral
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "PR #${PR_NUMBER}: write-capable automation is disabled pending #1011 enforcement."
+          echo "No checkout, contributor code execution, labels, comments, reviewer requests, or auto-merge."

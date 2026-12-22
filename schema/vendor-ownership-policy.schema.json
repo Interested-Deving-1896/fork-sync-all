@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Vendor Ownership Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policies"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["policy_id", "provider_id", "direction", "authority", "object_scope", "allow_mutation", "approval_required", "conflict_strategy"],
+        "properties": {
+          "policy_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"},
+          "provider_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"},
+          "direction": {"enum": ["to_vendor", "from_vendor", "serve_as_vendor"]},
+          "authority": {"enum": ["fsa_canonical", "external_provider", "consumer_contract"]},
+          "object_scope": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 256}},
+          "allow_mutation": {"type": "boolean"},
+          "approval_required": {"const": true},
+          "conflict_strategy": {"enum": ["reject", "manual_review"]}
+        }
+      }
+    }
+  }
+}

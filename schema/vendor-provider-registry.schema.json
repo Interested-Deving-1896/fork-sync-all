@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Vendor Provider Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "providers"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider_id", "provider_type", "host", "enabled", "capabilities"],
+        "properties": {
+          "provider_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"},
+          "provider_type": {"enum": ["git", "package_registry", "artifact_store", "ota_catalog", "api"]},
+          "host": {"type": "string", "minLength": 1, "maxLength": 253},
+          "enabled": {"type": "boolean"},
+          "capabilities": {"type": "array", "uniqueItems": true, "items": {"enum": ["discover", "read", "export", "import", "serve_metadata", "serve_artifacts"]}},
+          "credential_ref": {"type": "string", "minLength": 1, "maxLength": 256},
+          "trust_level": {"enum": ["untrusted", "reviewed", "trusted"]},
+          "notes": {"type": "string", "maxLength": 512}
+        }
+      }
+    }
+  }
+}
