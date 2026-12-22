@@ -3,9 +3,10 @@
   "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/layered-change-gates.schema.json",
   "title": "Agnostic Layered Change Gates input",
   "type": "object",
-  "required": ["schema_version", "request", "policy", "capacity", "branch", "head"],
+  "required": ["schema_version", "evaluation_time", "request", "policy", "capacity", "branch", "head"],
   "properties": {
     "schema_version": { "const": 1 },
+    "evaluation_time": { "type": "string", "format": "date-time" },
     "request": {
       "type": "object",
       "required": ["provider", "request_id", "state", "draft", "source_project", "target_project", "source_branch", "target_branch", "author", "expected_head_sha", "expected_target_sha"],
@@ -26,10 +27,11 @@
     },
     "policy": {
       "type": "object",
-      "required": ["allowed_target_branches"],
+      "required": ["allowed_target_branches", "max_evidence_age_seconds"],
       "properties": {
         "allowed_target_branches": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
-        "expected_target_project": { "type": "string", "minLength": 1 }
+        "expected_target_project": { "type": "string", "minLength": 1 },
+        "max_evidence_age_seconds": { "type": "integer", "minimum": 0 }
       },
       "additionalProperties": true
     },
