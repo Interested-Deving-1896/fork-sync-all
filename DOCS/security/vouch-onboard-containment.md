@@ -16,10 +16,13 @@ This is a code-injection risk, not merely malformed registry data.
 - Replaced interpolated Python source with `scripts/vouch_entry_builder.py`, which receives each field as a separate process argument and serializes it with `yaml.safe_dump`.
 - Validated tier, entry type, dispatch scope, and dispatch-workflow JSON shape before serialization.
 - Added adversarial tests for quote-breaking and Python-looking payloads in registry fields.
+- Hardened the separate comment-driven vouch manager: its permission check and reaction use the workflow token; the PAT is scoped to the authorized PR-opening step only. The job's repository permissions are read-only except for issue reactions.
+- Normalized and bounded denouncement reasons before writing them to workflow outputs and the trust registry.
 
 ## Remaining gates
 
-- The manual-dispatch and scheduled paths still perform privileged registry writes. Their authorization, token scope, protected-branch behavior, and #1011 enforcement require independent review before production use.
+- The manual-dispatch and scheduled onboarding paths still perform privileged registry writes. Their authorization, token scope, protected-branch behavior, and #1011 enforcement require independent review before production use.
+- The comment-driven vouch manager still uses a PAT to push a dedicated branch and open a PR after a successful maintainer permission check. The default-branch ruleset and independent review path must be verified before that writer is enabled operationally.
 - The public issue intake is intentionally paused. Re-enabling it requires a read-only intake path plus a separately authorized writer boundary; parsing untrusted input safely is not itself authorization.
 - No workflow was dispatched, no credentials or settings were changed, no registry or default-branch write was performed, and no mirror propagation was attempted.
 - This branch has not been independently reviewed or merged. Do not treat the changes as deployed containment until an independent reviewer and safe integration path confirm them.
