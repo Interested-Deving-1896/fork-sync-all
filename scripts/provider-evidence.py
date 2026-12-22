@@ -12,7 +12,6 @@ import json
 import re
 import sys
 from datetime import datetime
-from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 COMMIT = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
@@ -42,7 +41,7 @@ def _https_parts(value, expected_host):
         if (u.scheme != "https" or u.hostname != expected_host or u.username
                 or u.password or u.port not in (None, 443) or u.query or u.fragment):
             return None
-        if not u.path.startswith("/") or "//" in u.path or "\\\\" in u.path:
+        if not u.path.startswith("/") or u.path.endswith("/") or "//" in u.path or "\\\\" in u.path:
             return None
         parts = u.path.strip("/").split("/")
         if not parts or any(not p or p in {".", ".."} or not SAFE_SEGMENT.fullmatch(p) for p in parts):
