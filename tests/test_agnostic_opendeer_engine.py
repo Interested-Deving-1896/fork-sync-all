@@ -49,6 +49,11 @@ class OpenDeerEngineTests(unittest.TestCase):
         with self.assertRaises(self.engine.OpenDeerError):
             self.engine.validate_project(record)
 
+    def test_rejects_non_opendeer_source_url(self):
+        record = dict(self.payload["projects"][0], source_url="https://example.org/listing")
+        with self.assertRaises(self.engine.OpenDeerError):
+            self.engine.validate_project(record)
+
     def test_rejects_duplicate_identifiers(self):
         duplicate = dict(self.payload)
         duplicate["projects"] = duplicate["projects"] * 2
