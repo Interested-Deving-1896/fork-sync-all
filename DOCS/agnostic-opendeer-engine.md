@@ -189,7 +189,7 @@ inspection, validation, and planning.
 
 - Offline validation succeeds with no network or secrets.
 - Invalid, incomplete, and hostile fixture data fails closed.
-- Duplicate repository identities normalize deterministically.
+- Conflicting duplicate repository identities fail closed for explicit reconciliation.
 - Every imported field retains source provenance.
 - Unknown values remain unknown.
 - No discovery operation can write to a remote service.
