@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "assembly_id": "example-runtime-assembly",
+  "target": {
+    "repository": "Interested-Deving-1896/example-monorepo",
+    "branch": "fsa/assembly-preview",
+    "layout_contract": "fsa-managed"
+  },
+  "conflict_policy": "reject",
+  "entries": [
+    {
+      "source_id": "example-runtime",
+      "destination": "components/runtime",
+      "order": 10,
+      "integration_mode": "snapshot",
+      "include": ["**"],
+      "exclude": [".git/**"]
+    }
+  ]
+}
