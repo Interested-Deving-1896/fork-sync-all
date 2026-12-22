@@ -16,7 +16,7 @@ This is a code-injection risk, not merely malformed registry data.
 - Replaced interpolated Python source with `scripts/vouch_entry_builder.py`, which receives each field as a separate process argument and serializes it with `yaml.safe_dump`.
 - Validated tier, entry type, dispatch scope, and dispatch-workflow JSON shape before serialization.
 - Added adversarial tests for quote-breaking and Python-looking payloads in registry fields.
-- Hardened the separate comment-driven vouch manager: its permission check and reaction use the workflow token; the PAT is scoped to the authorized PR-opening step only. The job's repository permissions are read-only except for issue reactions. Checkout does not persist the read-only token; Git authentication is configured from the PAT only inside the authorized writer step.
+- Hardened the separate comment-driven vouch manager: its permission lookup is prefiltered to GitHub-classified owners, members, or collaborators; the PAT is scoped to that lookup and the authorized PR-opening step, while the reaction uses the workflow token. The job's repository permissions are read-only except for issue reactions. Checkout does not persist the read-only token; Git authentication is configured from the PAT only inside the authorized writer step.
 - Normalized and bounded denouncement reasons before writing them to workflow outputs and the trust registry.
 
 ## Remaining gates
