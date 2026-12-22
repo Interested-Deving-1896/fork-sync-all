@@ -78,3 +78,19 @@ def test_rejects_invalid_request(repository, number):
 def test_rejects_pagination_links_to_non_github_hosts():
     with pytest.raises(MODULE.EvidenceCollectionError, match="outside_github"):
         MODULE._safe_api_url("https://attacker.invalid/steal")
+
+
+def test_paginates_check_runs_without_dropping_later_pages():
+    fake = FakeGitHub()
+    original = fake.get
+    next_url = "https://api.github.com/repos/example/repo/commits/" + HEAD + "/check-runs?per_page=100&page=2"
+    def paged(url, token):
+        if "/check-runs?" in url and "page=2" not in url:
+            payload, _ = original(url, token)
+            return (payload, '<' + next_url + '>; rel="next"')
+        if url == next_url:
+            return ({"check_runs": [{"id": 23, "name": "security", "status": "completed",
+                    "conclusion": "success", "head_sha": HEAD}]}, None)
+        return original(url, token)
+    result = MODULE.collect_pull_request("example/repo", 7, get_json=paged)
+    assert {item["check_run_id"] for item in result["check_runs"]} == {22, 23}
