@@ -91,6 +91,29 @@ does not validate network provenance. The adapter layer must therefore validate
 source payloads before normalization and must never accept untrusted source
 content as executable instructions.
 
+### Initial `downdetector-mcp` repository inspection
+
+The reviewed repository currently declares an MIT license for its own source
+code and identifies version 1.0.1 in `package.json`. The MIT grant applies
+to that repository's code subject to its notice requirements; it does not by
+itself grant rights to Downdetector's service, website, datasets, or the
+separate `downdetector-api` dependency.
+
+The inspected MCP implementation is a thin stdio wrapper around the
+`downdetector-api` package. Its handler returns human-readable text rather
+than a stable machine-readable observation. It formats report timestamps with
+locale-dependent `toLocaleString()`, and an empty response is described as
+possibly caused by Cloudflare rate limiting. The README also warns that the
+public interface may be rate-limited and intermittently unavailable.
+
+Consequently, this MCP server is useful as an integration reference, but is
+not yet a drop-in production adapter. Before reuse, independently inspect and
+pin the exact upstream revision and transitive package versions; review the
+`downdetector-api` package's license, source, network behavior, and terms
+compatibility; and replace text parsing with a typed, timestamp-preserving
+adapter over an authorized interface. A returned error or empty response
+must be classified as unavailable/unknown, never as operational.
+
 ## Operational safeguards for a future collector
 
 Before any read-only collector is enabled, require:
