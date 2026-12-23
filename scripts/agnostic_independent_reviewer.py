@@ -33,6 +33,10 @@ def evaluate(snapshot: dict[str, Any], policy: dict[str, Any] | None = None) -> 
     evidence = snapshot.get("evidence") or []
     risks = set(snapshot.get("risk_classes") or [])
 
+    exemption = policy.get("author_exemption") or {}
+    exempt_logins = {str(value).casefold() for value in exemption.get("logins", [])}
+    author_exempt = bool(author and author in exempt_logins and exemption.get("enabled") is True)
+
     eligible: list[dict[str, str]] = []
     rejected: list[dict[str, str]] = []
     for candidate in candidates:
@@ -93,7 +97,9 @@ def evaluate(snapshot: dict[str, Any], policy: dict[str, Any] | None = None) -> 
         and attestation.get("self_authored") is True
     )
     blocked_risks = sorted(risks & BLOCKED_RISK_CLASSES)
-    if independent_approvals:
+    if author_exempt:
+        status = "author_exempt_but_other_gates_blocked" if blocked_risks else "author_exempt_review_not_required"
+    elif independent_approvals:
         status = "independent_approval_observed"
     elif valid_attestation and not eligible and not blocked_risks:
         status = "sole_contributor_attestation_only"
@@ -119,7 +125,11 @@ def evaluate(snapshot: dict[str, Any], policy: dict[str, Any] | None = None) -> 
         "automated_evidence_is_human_approval": False,
         "vouch_is_approval": False,
         "sole_contributor_attestation_valid": valid_attestation,
+        "independent_review_exempt": author_exempt,
+        "review_required": not author_exempt and not bool(independent_approvals),
+        "review_exemption_reason": exemption.get("reason") if author_exempt else None,
         "blocked_risk_classes": blocked_risks,
+        "other_gates_clear": not bool(blocked_risks),
         "status": status,
         "merge_permitted": False,
         "provider_writes_performed": False,
