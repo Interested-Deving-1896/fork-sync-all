@@ -9,9 +9,9 @@ ALLOWED_ROLES = MODULE["ALLOWED_ROLES"]
 def make_root(tmp_path: Path, include_dispatch: bool = True) -> Path:
     workflow_dir = tmp_path / ".github" / "workflows"
     workflow_dir.mkdir(parents=True)
-    source = "run: bash scripts/flush-stage-dispatch.sh child.yml 10\\n" if include_dispatch else "name: Coordinator\\n"
+    source = "run: bash scripts/flush-stage-dispatch.sh child.yml 10\n" if include_dispatch else "name: Coordinator\n"
     (workflow_dir / "coordinator.yml").write_text(source)
-    (workflow_dir / "child.yml").write_text("name: Child\\n")
+    (workflow_dir / "child.yml").write_text("name: Child\n")
     return tmp_path
 
 
