@@ -30,7 +30,7 @@
       "properties": {
         "enabled": {"const": true},
         "logins": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"const": "Interested-Deving-1896"}},
-        "role_basis": {"type": "array", "uniqueItems": true, "items": {"enum": ["creator", "founder", "lead_maintainer", "lead_developer"}},
+        "role_basis": {"type": "array", "uniqueItems": true, "items": {"enum": ["creator", "founder", "lead_maintainer", "lead_developer"]}},
         "reason": {"type": "string", "minLength": 20},
         "scope": {"const": "author_identity_only"},
         "does_not_bypass": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["required_ci", "security_and_policy_checks", "authorization_gate_1011", "branch_protection", "protected_workflow_controls", "credential_and_production_safeguards", "merge_authorization"]}}
