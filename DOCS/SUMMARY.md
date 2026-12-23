@@ -23,6 +23,7 @@
 - [Codex Cloud Migration](codex-cloud-migration.md)
 - [AI Agent Compute-Budget Governor](agent-budget-governor.md)
 - [Git Platform Health and Agent-Load Resilience](platform-health-engine.md)
+- [Platform Health Adapter Contract](platform-health-adapter-contract.md)
 - [AI-Agnostic Skills API](agent-skills-api.md)
 - [OTA System](ota-system.md)
 - [OTA Reconciliation](ota-reconcile.md)
