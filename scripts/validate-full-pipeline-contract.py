@@ -18,8 +18,8 @@ ALLOWED_ROLES = {
     "observability", "template",
 }
 DISPATCH_PATTERNS = (
-    re.compile(r"(?:flush-stage-dispatch|dispatch-and-wait)\\.sh\\s+([A-Za-z0-9_.-]+)\\s+[0-9]+"),
-    re.compile(r"gh workflow run\\s+([A-Za-z0-9_.-]+)"),
+    re.compile(r"(?:flush-stage-dispatch|dispatch-and-wait)\.sh\s+([A-Za-z0-9_.-]+)\s+[0-9]+"),
+    re.compile(r"gh workflow run\s+([A-Za-z0-9_.-]+)"),
 )
 
 
