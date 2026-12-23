@@ -47,6 +47,16 @@ class AssessmentValidatorTests(unittest.TestCase):
         with self.assertRaises(MODULE.ValidationError):
             MODULE.validate(self.data)
 
+    def test_malformed_domain_type_rejected_without_crash(self):
+        self.data["controls"][0]["domain"] = []
+        with self.assertRaises(MODULE.ValidationError):
+            MODULE.validate(self.data)
+
+    def test_malformed_authorization_mode_rejected_without_crash(self):
+        self.data["authorization"]["mode"] = []
+        with self.assertRaises(MODULE.ValidationError):
+            MODULE.validate(self.data)
+
     def test_independent_review_cannot_be_disabled(self):
         self.data["authorization"]["independent_review_required"] = False
         with self.assertRaises(MODULE.ValidationError):
