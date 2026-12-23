@@ -162,3 +162,31 @@ Evaluate [downdetector-mcp](https://github.com/Interested-Deving-1896/downdetect
 - Adapter failure or throttling produces an explicit unknown observation without retry storms.
 - Offline policy evaluation remains available without network access or an MCP server.
 - Source provenance and source disagreements remain visible in the health snapshot.
+
+## Offline implementation status
+
+The PR now includes a first, deliberately narrow implementation slice:
+
+- `scripts/platform-health-engine.py` evaluates normalized observations without network access or provider credentials.
+- `schemas/platform-health-snapshot.schema.json` defines the versioned input snapshot.
+- `tests/test_platform_health_engine.py` covers official degradation, stale data, conflicting official observations, secondary signals, regional Downdetector reports, and the invariant that high-impact operations are never authorized.
+- `tests/fixtures/platform-health/downdetector-regional-conflict.json` records an official-operational / regional-crowd-degraded fixture.
+
+Run the evaluator with:
+
+```bash
+python3 scripts/platform-health-engine.py tests/fixtures/platform-health/downdetector-regional-conflict.json
+```
+
+Run its focused tests with:
+
+```bash
+python3 -m pytest -q tests/test_platform_health_engine.py
+```
+
+This is an offline policy evaluator, not a live source adapter or workflow gate. The evaluator preserves crowd/aggregator observations as evidence, but only fresh official observations determine the provider policy mode. With no fresh official observation it returns `unknown` and defers non-urgent provider writes. It always denies high-impact operations.
+
+### Remaining implementation boundary
+
+Not implemented or activated in this PR: GitHub/GitLab/Downdetector live polling; StatusGator transport; source authentication or licensing review; persistent queue and concurrency integration; scheduler/workflow enforcement; GitLab-specific mapping; operational dashboards; alert delivery; and live end-to-end tests. These require additional adapter-specific contracts, environment credentials or provider approvals, and separately authorized activation. Do not describe the engine as production-ready until those stages are complete.
+
