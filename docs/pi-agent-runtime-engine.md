@@ -76,3 +76,32 @@ All actions must be re-evaluated by the existing FSA policy/control plane outsid
 ## Current state
 
 No Pi process is run by this proposal. No provider calls, credentials, dispatches, repository writes, or live mutations are enabled. This proposal is not a completed FSA engine registration.
+
+
+## Superfly / Sprites execution-environment qualification
+
+The [superfly organization](https://github.com/superfly) publishes agent-oriented remote-computing integrations. The highest-priority candidates are [pi-sprites](https://github.com/superfly/pi-sprites), [pi-durable-sprites](https://github.com/superfly/pi-durable-sprites), [sprites-js](https://github.com/superfly/sprites-js), [sprites-py](https://github.com/superfly/sprites-py), [sprites-openai-agents](https://github.com/superfly/sprites-openai-agents), [strands-sprites](https://github.com/superfly/strands-sprites), [skills](https://github.com/superfly/skills), and [sprites-codex-plugin](https://github.com/superfly/sprites-codex-plugin).
+
+### FSA and FSA-AI responsibilities
+
+- Treat Sprites as an optional execution environment, not as a model/provider registry or an authorization service.
+- FSA owns discovery, engine lifecycle, workflow binding, policy, exact-head evidence, audit and repository delivery.
+- FSA-AI consumes FSA's canonical agent/skill/runtime contracts; it must not create an independent runner, bypass #1011, or treat skill instructions as permissions.
+- UAAPI owns provider-neutral model and agent API contracts. Keep model selection independent of execution-environment selection.
+- Framework owns the environment-neutral agent/runtime abstractions. BDFS must compare Sprites with Incus and local disposable environments rather than introducing a Fly-only dependency.
+- Consider pi-sprites and pi-durable-sprites as possible downstream adapters to the existing Pi backend proposal, not as replacements for the Pi runtime.
+
+### Candidate job envelope extensions
+
+For any future Sprite-backed run, record the immutable repository/ref/head SHA; workflow/run and event IDs; FSA engine and adapter versions; upstream source commits, package versions, lockfile and SBOM digests; selected environment and region (where relevant); policy decision; filesystem/network/process grants; timeout, CPU, memory, disk, output and cost budgets; artifact hashes; usage and billing metadata; cancellation request and remote termination evidence; checkpoint references; teardown result; and reviewer/evaluator evidence. Missing provenance or uncertain teardown must fail closed.
+
+### Operational hazards requiring explicit tests
+
+- Persistent environments and checkpoints create data-retention and tenant-isolation obligations.
+- SDK access tokens must remain outside agent tool contexts and remote guests.
+- The Strands adapter documents that its working directory is not a filesystem boundary, output is unbounded, and cancellation is not proof that remote execution stopped.
+- Fly skills expose potentially billable or disruptive operations such as deploys, secrets, networking, machine lifecycle and storage; these must be separate capabilities with confirmation and authorization.
+- Fly.io and Sprites plugins have distinct OAuth grants; no grant or token reuse is assumed.
+- Remote execution must be isolated from privileged Git credentials, host sockets and sensitive home directories.
+
+Initial integration is source inspection, offline schemas/fixtures and mock adapters only. Exact source pins, license/dependency/security audit, containment proof, bounded cost/resource policy, cancellation/teardown conformance, and independent review precede any live Sprite execution. FSA #1011 remains authoritative; no OAuth, tokens, account linking, live resources, remote commands, deployments, billing-impacting actions, protected dispatch, merges, releases or mirror propagation are authorized by this proposal.
