@@ -70,6 +70,9 @@ def validate_registry(registry: dict, root: Path = ROOT) -> list[str]:
         missing = sorted(set(dispatches) - actual)
         if missing:
             errors.append(f"{filename}: registry dispatches not found in workflow source: {', '.join(missing)}")
+        unregistered = sorted(actual - set(dispatches))
+        if unregistered:
+            errors.append(f"{filename}: runtime dispatches missing from registry: {', '.join(unregistered)}")
         for target in dispatches:
             if target not in workflows:
                 # Child workflows outside the group are valid, but must exist.
