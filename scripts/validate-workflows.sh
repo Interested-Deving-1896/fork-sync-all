@@ -121,6 +121,7 @@ ALLOWED_WORKFLOWS=(
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
   "agent-budget-governor.yml"
+  "agnostic-app-project-contract.yml" # shared project manifest contract tests; read-only
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
