@@ -1,0 +1,114 @@
+version: 1
+group: Full Pipeline
+description: >-
+  Functional workflow group. Membership is a catalog classification and does
+  not imply that every member runs in every lifecycle.
+roles:
+  - lifecycle_coordinator
+  - required_stage
+  - conditional_stage
+  - main_operation
+  - emergency_entrypoint
+  - recovery_support
+  - observability
+  - template
+workflows:
+  flush-lifecycle.yml:
+    role: lifecycle_coordinator
+    entrypoint: true
+    dispatches:
+      - pre-flush-prep.yml
+      - resolve-ci.yml
+      - full-chain-flush.yml
+  pre-flush-prep.yml:
+    role: required_stage
+    entrypoint: false
+    dispatches:
+      - flush-lifecycle.yml
+    dispatch_condition: standalone continuation only; disabled when lifecycle-managed
+  resolve-ci.yml:
+    role: conditional_stage
+    entrypoint: false
+    dispatches: []
+    dispatch_condition: lifecycle-managed preparation path
+  full-chain-flush.yml:
+    role: main_operation
+    entrypoint: false
+    dispatches:
+      - sync-forks.yml
+      - sync-registered-imports.yml
+      - sync-fsa-forks.yml
+      - sync-uaa-vendor.yml
+      - sync-shell-tools.yml
+      - integrate-shell-tools.yml
+      - create-readmes.yml
+      - update-readmes.yml
+      - validate-readme-render.yml
+      - inject-badges.yml
+      - lts-readmes.yml
+      - inject-motto.yml
+      - generate-repo-descriptions.yml
+      - translate-readmes.yml
+      - sync-template.yml
+      - pin-manager.yml
+      - reconcile-org-refs.yml
+      - reconcile-identity-assets.yml
+      - pre-mirror-ci-gate.yml
+      - mirror-to-osp.yml
+      - verify-mirror-integrity.yml
+      - manage-repo-settings.yml
+      - mirror-chain-dispatch.yml
+      - check-ci.yml
+      - check-ooc-ci.yml
+      - mirror-osp-to-gitlab.yml
+      - git-platform-sync.yml
+      - upstream-commits.yml
+      - upstream-prs.yml
+      - cleanup-branches.yml
+      - post-flush-prep.yml
+      - generate-book-pages.yml
+      - update-book-index.yml
+      - sync-eggs-docs-to-book.yml
+      - generate-dep-graph.yml
+      - generate-sbom.yml
+      - deploy-book.yml
+      - bdfs-package.yml
+      - validate-config.yml
+      - check-accessibility.yml
+  post-flush-prep.yml:
+    role: conditional_stage
+    entrypoint: false
+    dispatches: []
+    dispatch_condition: Full Chain Flush verification stage; skipped only when skip_post_flush is true
+  critical-deploy.yml:
+    role: emergency_entrypoint
+    entrypoint: true
+    dispatches: []
+  critical-deploy-all.yml:
+    role: emergency_entrypoint
+    entrypoint: true
+    dispatches: []
+  critical-deploy-github-ooc.yml:
+    role: emergency_entrypoint
+    entrypoint: true
+    dispatches: []
+  critical-deploy-github-osp.yml:
+    role: emergency_entrypoint
+    entrypoint: true
+    dispatches: []
+  critical-deploy-gitlab.yml:
+    role: emergency_entrypoint
+    entrypoint: true
+    dispatches: []
+  flush-active-watchdog.yml:
+    role: recovery_support
+    entrypoint: false
+    dispatches: []
+  pipeline-telemetry.yml:
+    role: observability
+    entrypoint: false
+    dispatches: []
+  critical-deploy-stub.yml:
+    role: template
+    entrypoint: false
+    dispatches: []
