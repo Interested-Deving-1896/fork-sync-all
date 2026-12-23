@@ -50,3 +50,9 @@ def test_unknown_role_is_rejected(tmp_path):
     root = make_root(tmp_path)
     errors = validate_registry(registry(role="miscellaneous"), root)
     assert any("invalid role" in error for error in errors)
+
+def test_unregistered_runtime_dispatch_is_rejected(tmp_path):
+    root = make_root(tmp_path)
+    data = registry(dispatches=[])
+    errors = validate_registry(data, root)
+    assert any("runtime dispatches missing from registry" in error for error in errors)
