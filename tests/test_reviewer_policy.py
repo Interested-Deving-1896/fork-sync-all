@@ -18,6 +18,16 @@ def test_default_maintainer_is_configured_for_personal_and_osp_ooc_scope():
     assert POLICY["defaults"]["default_reviewer_for_others_work"] == "Interested-Deving-1896"
 
 
+def test_founder_lead_maintainer_author_exemption_is_explicit_and_narrow():
+    exemption = POLICY["author_exemption"]
+    assert exemption["enabled"] is True
+    assert exemption["logins"] == ["Interested-Deving-1896"]
+    assert set(exemption["role_basis"]) == {"creator", "founder", "lead_maintainer", "lead_developer"}
+    assert exemption["scope"] == "author_identity_only"
+    assert "authorization_gate_1011" in exemption["does_not_bypass"]
+    assert "merge_authorization" in exemption["does_not_bypass"]
+
+
 def test_author_and_conflicted_reviewer_are_never_independent():
     assert POLICY["routing"]["exclude_author"] is True
     assert POLICY["routing"]["exclude_conflicted"] is True
@@ -31,15 +41,9 @@ def test_sole_contributor_attestation_is_not_independent_approval():
     assert attestation["counts_as_independent_approval"] is False
     assert attestation["may_satisfy_low_risk_local_checkpoint"] is True
     assert {
-        "security_sensitive",
-        "authorization_control",
-        "workflow_privilege",
-        "credential",
-        "infrastructure_control",
-        "data_loss",
-        "production",
-        "release_or_deployment",
-        "mirror_propagation",
+        "security_sensitive", "authorization_control", "workflow_privilege",
+        "credential", "infrastructure_control", "data_loss", "production",
+        "release_or_deployment", "mirror_propagation",
     } <= set(attestation["blocked_risk_classes"])
 
 
@@ -63,12 +67,6 @@ def test_schema_is_closed_and_requires_core_policy_sections():
     assert SCHEMA["$schema"] == "https://json-schema.org/draft/2020-12/schema"
     assert SCHEMA["additionalProperties"] is False
     assert set(SCHEMA["required"]) == {
-        "schema_version",
-        "policy_id",
-        "scope",
-        "defaults",
-        "routing",
-        "self_attestation",
-        "evidence",
-        "enforcement",
+        "schema_version", "policy_id", "scope", "defaults", "author_exemption",
+        "routing", "self_attestation", "evidence", "enforcement",
     }
