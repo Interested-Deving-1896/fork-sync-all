@@ -32,24 +32,24 @@ def validate_manifest(data: Any) -> list[str]:
             seen.add(mapping["from"])
     return errors
 def _fence_marker(line):
-    """Return (character, length) for a CommonMark-style fenced block delimiter."""
+    """Return (character, length, trailing text) for a fenced block delimiter."""
     match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*?)(?:\\r?\\n)?$",line)
     if not match: return None
     marker=match.group(1)
     info=match.group(2)
     if marker[0]=="`" and "`" in info: return None
-    return marker[0],len(marker)
+    return marker[0],len(marker),info.strip()
 
 def transform_text(text,mappings):
     output=[]; changed=[]; fence=None
     for line_number,line in enumerate(text.splitlines(keepends=True),1):
         marker=_fence_marker(line)
         if fence is not None:
-            if marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[0]=="`" or (marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[1] < fence[1]):
+            if marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[2]:
                 fence=None
             output.append(line); continue
         if marker:
-            fence=marker; output.append(line); continue
+            fence=(marker[0],marker[1]); output.append(line); continue
         new_line=line
         for mapping in mappings:
             count=new_line.count(mapping["from"])
@@ -58,6 +58,7 @@ def transform_text(text,mappings):
                 changed.append({"line":line_number,"classification":mapping["classification"],"from":mapping["from"],"to":mapping["to"],"occurrences":count})
         output.append(new_line)
     return "".join(output),changed
+
 def build_plan(root,manifest):
     root=root.resolve(strict=True); files=[]; blockers=[]
     for relative in sorted(set(manifest["files"])):
