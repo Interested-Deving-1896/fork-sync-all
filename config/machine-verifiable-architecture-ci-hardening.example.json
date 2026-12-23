@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "assessment_id": "fsa-baseline-deferred",
+  "repository": {
+    "provider": "github",
+    "name": "Interested-Deving-1896/fork-sync-all",
+    "default_branch": "main"
+  },
+  "source": {
+    "commit": "a3bacb1bfd7f3a321edeccf3d4ef41eaf980606b",
+    "event": "pull_request"
+  },
+  "policy": {
+    "version": "1.0.0",
+    "reference": "DOCS/agnostic-machine-verifiable-architecture-ci-hardening-engine.md"
+  },
+  "controls": [
+    {
+      "control_id": "workflow-security.pr-untrusted-input",
+      "domain": "workflow_security",
+      "status": "not_assessed",
+      "requirement": "Untrusted pull-request validation must not receive privileged credentials or write-capable tokens.",
+      "evidence": [],
+      "finding": "Deferred example only; no repository-wide live audit has been performed."
+    },
+    {
+      "control_id": "ci-completeness.required-checks",
+      "domain": "ci_completeness",
+      "status": "not_assessed",
+      "requirement": "Required checks must be enumerated and failed, skipped, missing, or stale results must remain visible.",
+      "evidence": [],
+      "finding": "Deferred example only; required-check configuration and complete workflow coverage are not yet collected."
+    }
+  ],
+  "authorization": {
+    "mode": "read_only",
+    "writes_performed": false,
+    "independent_review_required": true
+  }
+}
