@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "status": "proposal-only",
+  "sources": [
+    {
+      "id": "gnustep-projectcenter",
+      "repository": "https://github.com/Interested-Deving-1896/apps-projectcenter",
+      "branch": "master",
+      "pinned_commit": "15abfe7e77f10557d0f17de0eb7bf92763060bee",
+      "license": "GPL-3.0-only",
+      "commit_signature_status": "unsigned",
+      "consumers": [
+        "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "Interested-Deving-1896/KPort"
+      ],
+      "activation": "manual-review-required"
+    }
+  ]
+}
