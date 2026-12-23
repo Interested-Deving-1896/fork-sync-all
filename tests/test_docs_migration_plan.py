@@ -26,3 +26,29 @@ def test_rejects_unsupported_file_type(tmp_path):
 def test_rejects_duplicate_mapping_source(tmp_path):
     root=tmp_path/"repo"; root.mkdir(); data=manifest(); data["mappings"].append(data["mappings"][0]); code,output=run_plan(tmp_path,root,data)
     assert code==1 and "duplicate mapping source" in output
+
+
+def test_long_fence_requires_matching_closer(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"README.md").write_text("old-owner/old-repo\n\n````python\nold-owner/old-repo\n```\nold-owner/old-repo\n````\nold-owner/old-repo\n")
+    code,output=run_plan(tmp_path,root,manifest()); assert code==0
+    plan=json.loads(output)
+    assert plan["files"][0]["change_count"]==3
+
+def test_tilde_fence_is_preserved_until_matching_closer(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"README.md").write_text("~~~text\nold-owner/old-repo\n```\nold-owner/old-repo\n~~~~\nold-owner/old-repo\n")
+    code,output=run_plan(tmp_path,root,manifest()); assert code==0
+    assert json.loads(output)["files"][0]["change_count"]==1
+
+def test_unclosed_fence_preserves_remaining_content(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"README.md").write_text("old-owner/old-repo\n\n```sh\nold-owner/old-repo\n")
+    code,output=run_plan(tmp_path,root,manifest()); assert code==0
+    assert json.loads(output)["files"][0]["change_count"]==1
+
+def test_four_space_indented_code_is_not_a_fence_delimiter(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"README.md").write_text("    old-owner/old-repo\n")
+    code,output=run_plan(tmp_path,root,manifest()); assert code==0
+    assert json.loads(output)["files"][0]["change_count"]==1
