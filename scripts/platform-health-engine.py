@@ -55,8 +55,8 @@ def normalize(item, now, max_age_seconds):
     }
 
 def evaluate(snapshot, now=None):
-    if not isinstance(snapshot, dict) or not isinstance(snapshot.get("observations"), list):
-        raise ValueError("input must contain an observations array")
+    if not isinstance(snapshot, dict) or snapshot.get("schema_version") != 1 or not isinstance(snapshot.get("observations"), list):
+        raise ValueError("input must be a version 1 object containing an observations array")
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
@@ -80,6 +80,8 @@ def evaluate(snapshot, now=None):
         mode, reason = "cautious", "official-maintenance"
     elif not official:
         mode, reason = "unknown", "no-fresh-official-observation"
+    elif not official_operational:
+        mode, reason = "unknown", "official-status-unknown"
     else:
         mode, reason = "normal", "official-provider-operational"
     crowd_impaired = [x for x in crowd if x["status"] in IMPAIRED]
