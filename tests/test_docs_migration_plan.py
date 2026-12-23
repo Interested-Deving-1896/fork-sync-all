@@ -33,7 +33,7 @@ def test_long_fence_requires_matching_closer(tmp_path):
     (root/"README.md").write_text("old-owner/old-repo\n\n````python\nold-owner/old-repo\n```\nold-owner/old-repo\n````\nold-owner/old-repo\n")
     code,output=run_plan(tmp_path,root,manifest()); assert code==0
     plan=json.loads(output)
-    assert plan["files"][0]["change_count"]==3
+    assert plan["files"][0]["change_count"]==2
 
 def test_tilde_fence_is_preserved_until_matching_closer(tmp_path):
     root=tmp_path/"repo"; root.mkdir()
