@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "max_age_seconds": 900,
+  "max_age_seconds": 86400,
   "observations": [
     {
       "provider": "github",
