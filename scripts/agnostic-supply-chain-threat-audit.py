@@ -38,7 +38,8 @@ TEXT_SUFFIXES = {
 }
 PACKAGE_VERSION = re.compile(
     r"(?i)(?:pymilvus\s*(?:==|=|@\s*[^\s]+\s*==?\s*)|"
-    r"name\s*=\s*['\"]pymilvus['\"].{0,300}?version\s*=\s*['\"])(3\.0\.6|3\.1\.0rc122)"
+    r"name\s*=\s*['\"]pymilvus['\"].{0,300}?version\s*=\s*['\"])(3\.0\.6|3\.1\.0rc122)",
+    re.IGNORECASE | re.DOTALL,
 )
 HEX_SHA256 = re.compile(r"(?i)\b[a-f0-9]{64}\b")
 
