@@ -25,6 +25,7 @@ workflows:
     entrypoint: false
     dispatches:
       - flush-lifecycle.yml
+      - resolve-ci.yml
     dispatch_condition: standalone continuation only; disabled when lifecycle-managed
   resolve-ci.yml:
     role: conditional_stage
