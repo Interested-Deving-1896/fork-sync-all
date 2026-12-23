@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schemas/machine-verifiable-architecture-ci-hardening-assessment.schema.json",
+  "title": "AMVACH Assessment",
+  "description": "Provider-neutral, evidence-backed architecture and CI hardening assessment manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "assessment_id", "repository", "source", "policy", "controls", "authorization"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "assessment_id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,127}$" },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "name"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "default_branch": { "type": "string", "minLength": 1 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit"],
+      "properties": {
+        "commit": { "type": "string", "pattern": "^[0-9a-fA-F]{7,64}$" },
+        "event": { "type": "string", "minLength": 1 },
+        "assessed_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "reference": { "type": "string" }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["control_id", "domain", "status", "requirement", "evidence"],
+        "properties": {
+          "control_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$" },
+          "domain": {
+            "enum": ["architecture", "workflow_security", "ci_completeness", "tests_schemas", "supply_chain", "reproducibility", "governance", "operational_evidence"]
+          },
+          "status": { "enum": ["verified", "partial", "failed", "not_assessed"] },
+          "requirement": { "type": "string", "minLength": 1 },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "reference", "commit"],
+              "properties": {
+                "kind": { "type": "string", "minLength": 1 },
+                "reference": { "type": "string", "minLength": 1 },
+                "commit": { "type": "string", "pattern": "^[0-9a-fA-F]{7,64}$" },
+                "observed_at": { "type": "string", "format": "date-time" },
+                "result": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "finding": { "type": "string" },
+          "remediation": { "type": "string" }
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "writes_performed", "independent_review_required"],
+      "properties": {
+        "mode": { "enum": ["read_only", "proposal_only"] },
+        "writes_performed": { "const": false },
+        "independent_review_required": { "const": true }
+      }
+    }
+  }
+}
