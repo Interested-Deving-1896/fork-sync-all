@@ -6,6 +6,39 @@ This proposal defines the provider-neutral **Agnostic Ready-to-Merge Engine (ART
 
 The initial milestone is a policy and data contract. It does not claim that a complete cross-forge collector, evaluator, scheduled auditor, or report publisher is implemented.
 
+
+## Implemented offline evaluator slice
+
+The current implementation branch now includes `scripts/agnostic-ready-to-merge.py` and
+`tests/test_agnostic_ready_to_merge.py`. The evaluator consumes a captured register
+and emits a deterministic JSON report without network access, credentials, or writes.
+
+Example:
+
+```sh
+python3 scripts/agnostic-ready-to-merge.py readiness-register.json \
+  --max-age-seconds 3600 --output readiness-report.json
+python3 -m pytest -q tests/test_agnostic_ready_to_merge.py
+```
+
+The first evaluator slice deliberately uses a strict contract: only open, non-draft
+candidates targeting the configured default branch can be considered; every gate
+must be affirmative; each passing gate must reference supporting evidence tied to
+the exact candidate head SHA; and evidence timestamps must be timezone-aware,
+not future-dated, and within the configured freshness window. Failed gates become
+`not_ready`, pending gates become `waiting`, and missing, stale, mismatched,
+contradictory, or unsupported evidence becomes `needs_attention`. The evaluator
+does not trust an incoming candidate verdict.
+
+This is an offline evaluator milestone, not yet a complete runtime engine. The
+current adapter-neutral input still requires upstream collectors to establish
+provider-specific required-check sets, mergeability, review eligibility and
+dismissal semantics, unresolved discussions, branch protection/rulesets, base-SHA
+freshness, and specialist policy evidence. Those inputs must be normalized by
+provider adapters without losing provider semantics before the evaluator can
+claim complete readiness. No live provider collector, scheduled audit, or report
+PR/MR publisher is enabled by this change.
+
 ## Purpose
 
 ARTM answers:
