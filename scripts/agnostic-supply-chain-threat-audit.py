@@ -34,7 +34,7 @@ RULES = {
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox"}
 TEXT_SUFFIXES = {
     ".txt", ".lock", ".toml", ".cfg", ".ini", ".json", ".yaml", ".yml",
-    ".md", ".py", ".sh", ".env", ".requirements", ". Dockerfile",
+    ".md", ".py", ".sh", ".env", ".requirements", ".whl", ".gz", ".zip", ".tar",
 }
 PACKAGE_VERSION = re.compile(
     r"(?i)(?:pymilvus\s*(?:==|=|@\s*[^\s]+\s*==?\s*)|"
@@ -76,14 +76,16 @@ def scan_file(path: Path) -> list[dict[str, Any]]:
             "sha256": digest, "advisory": rule["advisory"],
         })
 
-    for number, line in enumerate(lines, 1):
-        if PACKAGE_VERSION.search(line):
-            findings.append({
+    for match in PACKAGE_VERSION.finditer(text):
+        number = text.count("\n", 0, match.start()) + 1
+        findings.append({
                 "rule_id": "PYPI-PYMILVUS-2026-001", "severity": "critical",
                 "path": str(path), "line": number,
                 "evidence": "pymilvus compromised version reference",
                 "advisory": rule["advisory"],
             })
+
+    for number, line in enumerate(lines, 1):
         if any(marker.casefold() in line.casefold() for marker in rule["markers"]):
             findings.append({
                 "rule_id": "PYPI-PYMILVUS-2026-001", "severity": "critical",
