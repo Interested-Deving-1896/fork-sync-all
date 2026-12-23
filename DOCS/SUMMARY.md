@@ -13,6 +13,7 @@
 # Reference
 
 - [Architecture](architecture.md)
+- [Full Pipeline Contract](full-pipeline-contract.md)
 - [Workflow Triggers](workflow-triggers.md)
 - [Workflow Scheduling Guide](workflow-scheduling.md)
 - [Quota Cost Registry](quota-costs.md)
