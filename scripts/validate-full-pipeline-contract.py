@@ -17,8 +17,9 @@ ALLOWED_ROLES = {
     "main_operation", "emergency_entrypoint", "recovery_support",
     "observability", "template",
 }
-DISPATCH_RE = re.compile(
-    r"(?:flush-stage-dispatch|dispatch-and-wait)\\.sh\\s+([A-Za-z0-9_.-]+)\\s+[0-9]+"
+DISPATCH_PATTERNS = (
+    re.compile(r"(?:flush-stage-dispatch|dispatch-and-wait)\\.sh\\s+([A-Za-z0-9_.-]+)\\s+[0-9]+"),
+    re.compile(r"gh workflow run\\s+([A-Za-z0-9_.-]+)"),
 )
 
 
@@ -65,7 +66,7 @@ def validate_registry(registry: dict, root: Path = ROOT) -> list[str]:
             errors.append(f"{filename}: workflow file does not exist")
             continue
         text = path.read_text()
-        actual = set(DISPATCH_RE.findall(text))
+        actual = {target for pattern in DISPATCH_PATTERNS for target in pattern.findall(text)}
         missing = sorted(set(dispatches) - actual)
         if missing:
             errors.append(f"{filename}: registry dispatches not found in workflow source: {', '.join(missing)}")
@@ -87,7 +88,7 @@ def main() -> None:
         fail(f"cannot load registry: {exc}")
     errors = validate_registry(registry)
     if errors:
-        fail("\\n  " + "\\n  ".join(errors))
+        fail("\n  " + "\n  ".join(errors))
     print(f"Validated Full Pipeline role registry: {len(registry['workflows'])} workflows")
 
 
