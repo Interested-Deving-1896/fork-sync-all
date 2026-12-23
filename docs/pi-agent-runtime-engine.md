@@ -123,3 +123,7 @@ The following are exact upstream main-branch commit snapshots retrieved during t
 | superfly/sprites-codex-plugin | 26eca37b4cdea649867e912014e622651aa3fca6 | MIT |
 
 These SHAs pin the inspected repository snapshots only. Package releases, transitive dependency versions, security advisories, workflow permissions, install scripts, and source provenance still require separate qualification.
+
+## Shared execution-environment contract
+
+The Framework now owns the provider-neutral execution-environment lifecycle and request schema in [Framework PR #2](https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework/pull/2): `docs/execution-environment-contract.md`, `schemas/execution-environment-request.schema.json`, and synthetic mock fixtures/tests. FSA must consume that contract through its existing #1011 authorization gate and #1168/#1175 registry/binding. This FSA proposal must not fork the schema or introduce a parallel runner. The Framework's [Superfly source qualification notes](https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework/blob/docs/agent-ecosystem-architecture-20261220/docs/superfly-source-qualification.md) record initial package/dependency observations and outstanding audit gates.
