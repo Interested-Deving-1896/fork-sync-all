@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create a read-only, manifest-driven documentation migration plan."""
 from __future__ import annotations
-import argparse, json, sys
+import argparse, json, re, sys
 from pathlib import Path
 from typing import Any
 TEXT_SUFFIXES={".md",".markdown",".rst",".adoc",".asciidoc",".html",".htm",".txt"}
@@ -31,18 +31,31 @@ def validate_manifest(data: Any) -> list[str]:
             if mapping["from"] in seen: errors.append(f"duplicate mapping source: {mapping['from']}")
             seen.add(mapping["from"])
     return errors
+def _fence_marker(line):
+    """Return (character, length) for a CommonMark-style fenced block delimiter."""
+    match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*?)(?:\\r?\\n)?$",line)
+    if not match: return None
+    marker=match.group(1)
+    info=match.group(2)
+    if marker[0]=="`" and "`" in info: return None
+    return marker[0],len(marker)
+
 def transform_text(text,mappings):
-    output=[]; changed=[]; in_fence=False
+    output=[]; changed=[]; fence=None
     for line_number,line in enumerate(text.splitlines(keepends=True),1):
-        stripped=line.lstrip()
-        if stripped.startswith("```") or stripped.startswith("~~~"): in_fence=not in_fence; output.append(line); continue
+        marker=_fence_marker(line)
+        if fence is not None:
+            if marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[0]=="`" or (marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[1] < fence[1]):
+                fence=None
+            output.append(line); continue
+        if marker:
+            fence=marker; output.append(line); continue
         new_line=line
-        if not in_fence:
-            for mapping in mappings:
-                count=new_line.count(mapping["from"])
-                if count:
-                    new_line=new_line.replace(mapping["from"],mapping["to"])
-                    changed.append({"line":line_number,"classification":mapping["classification"],"from":mapping["from"],"to":mapping["to"],"occurrences":count})
+        for mapping in mappings:
+            count=new_line.count(mapping["from"])
+            if count:
+                new_line=new_line.replace(mapping["from"],mapping["to"])
+                changed.append({"line":line_number,"classification":mapping["classification"],"from":mapping["from"],"to":mapping["to"],"occurrences":count})
         output.append(new_line)
     return "".join(output),changed
 def build_plan(root,manifest):
