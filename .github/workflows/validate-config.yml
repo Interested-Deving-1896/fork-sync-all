@@ -12,6 +12,7 @@ on:
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
       - config/full-pipeline-workflow-roles.yml
+      - config/full-pipeline-workflow-roles.yml
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
@@ -47,6 +48,7 @@ on:
       - config/gitlab-subgroups.yml
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
+      - config/full-pipeline-workflow-roles.yml
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
