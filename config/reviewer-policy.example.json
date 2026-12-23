@@ -13,6 +13,22 @@
     "default_touching_member": "Interested-Deving-1896",
     "default_reviewer_for_others_work": "Interested-Deving-1896"
   },
+  "author_exemption": {
+    "enabled": true,
+    "logins": ["Interested-Deving-1896"],
+    "role_basis": ["creator", "founder", "lead_maintainer", "lead_developer"],
+    "reason": "Independent-review requirements do not apply to contributions authored by the designated creator, founder, lead maintainer, and lead developer.",
+    "scope": "author_identity_only",
+    "does_not_bypass": [
+      "required_ci",
+      "security_and_policy_checks",
+      "authorization_gate_1011",
+      "branch_protection",
+      "protected_workflow_controls",
+      "credential_and_production_safeguards",
+      "merge_authorization"
+    ]
+  },
   "routing": {
     "exclude_author": true,
     "exclude_conflicted": true,
