@@ -105,3 +105,21 @@ For any future Sprite-backed run, record the immutable repository/ref/head SHA; 
 - Remote execution must be isolated from privileged Git credentials, host sockets and sensitive home directories.
 
 Initial integration is source inspection, offline schemas/fixtures and mock adapters only. Exact source pins, license/dependency/security audit, containment proof, bounded cost/resource policy, cancellation/teardown conformance, and independent review precede any live Sprite execution. FSA #1011 remains authoritative; no OAuth, tokens, account linking, live resources, remote commands, deployments, billing-impacting actions, protected dispatch, merges, releases or mirror propagation are authorized by this proposal.
+
+
+### Initial immutable source snapshot (2026-12-23)
+
+The following are exact upstream main-branch commit snapshots retrieved during this qualification pass. They are audit starting points, not approved dependency pins; re-check before consumption.
+
+| Repository | Commit | License evidence from repository metadata / source |
+|---|---|---|
+| superfly/pi-sprites | 10dc7fa23194bebe722d06c40b6bbd6eb214a9a1 | MIT |
+| superfly/pi-durable-sprites | 1f49eb705aaef82bae8e09c8333f407771e9f7b8 | MIT; LICENSE attributes src/connection.ts to derived pi-env code under MIT |
+| superfly/sprites-js | 1128985d1f30c1d4f8afe1812e9a301f12157918 | MIT |
+| superfly/sprites-py | 6b59b9929dc1e1c94fac604e14dea5358b67d764 | MIT |
+| superfly/sprites-openai-agents | 70214d278706b4cd63365e91f31467d2c2955bd7 | MIT |
+| superfly/strands-sprites | 55e3fcbf1ecb129289d2c5435b8e105dc8ab41eb | Apache-2.0 |
+| superfly/skills | db0f50b492772ed4cafa011199a088d518262269 | MIT |
+| superfly/sprites-codex-plugin | 26eca37b4cdea649867e912014e622651aa3fca6 | MIT |
+
+These SHAs pin the inspected repository snapshots only. Package releases, transitive dependency versions, security advisories, workflow permissions, install scripts, and source provenance still require separate qualification.
