@@ -38,6 +38,10 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           persist-credentials: false
+      - name: Check JSON syntax
+        run: |
+          python3 -m json.tool schemas/machine-verifiable-architecture-ci-hardening-assessment.schema.json > /dev/null
+          python3 -m json.tool config/machine-verifiable-architecture-ci-hardening.example.json > /dev/null
       - name: Validate example assessment
         run: python3 scripts/validate_machine_verifiable_architecture_ci_hardening.py config/machine-verifiable-architecture-ci-hardening.example.json
       - name: Run unit tests
