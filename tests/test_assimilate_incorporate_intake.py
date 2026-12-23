@@ -59,6 +59,22 @@ class AssimilateIncorporateIntakeTests(unittest.TestCase):
         self.record["capabilities"].append(self.record["capabilities"][0])
         self.assertTrue(any("must be unique" in error for error in MODULE.validate(self.record)))
 
+    def test_malformed_enum_types_fail_closed_without_crashing(self):
+        self.record["source"]["kind"] = []
+        self.record["disposition"] = {}
+        self.record["assessment"]["status"] = []
+        errors = MODULE.validate(self.record)
+        self.assertTrue(any("source.kind" in error for error in errors))
+        self.assertTrue(any("disposition" in error for error in errors))
+        self.assertTrue(any("assessment.status" in error for error in errors))
+
+    def test_unexpected_fields_are_rejected(self):
+        self.record["unreviewed_write_permission"] = True
+        self.record["source"]["extra"] = "unexpected"
+        errors = MODULE.validate(self.record)
+        self.assertTrue(any("unexpected top-level" in error for error in errors))
+        self.assertTrue(any("source has unexpected" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
