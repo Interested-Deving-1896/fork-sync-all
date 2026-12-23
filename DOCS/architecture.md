@@ -52,21 +52,39 @@ mirror-to-osp.yml  ──►  mirror-osp-to-ooc.yml  ──►  GitLab CI (sync-
    (every 6h at :13)     (every 6h at :45)           (on OSP push)
 ```
 
-`flush-lifecycle.yml` is the top-level entry point for a full pipeline run. It
-sets `FLUSH_ACTIVE=true`, holds a sentinel runner slot, and coordinates the
-three-stage sequence with quota reservation and pause/resume at reset windows:
+The **Full Pipeline** workflow group is a functional catalog of related
+orchestration, execution, emergency-recovery, lease-repair, and observability
+workflows. Group membership is not a runtime dependency and does not mean every
+member runs in every lifecycle.
+
+`flush-lifecycle.yml` is the canonical coordinator for the normal flush
+lifecycle. It owns quota reservation/checkpoints, the `FLUSH_ACTIVE` lease,
+stage dispatch, and cleanup:
 
 ```
 flush-lifecycle.yml
-  └─ pre-flush-prep.yml    ← cancels stale runs, merges PRs, validates config
-  └─ full-chain-flush.yml  ← all mirror + README + CI stages in order
-  └─ post-flush-prep.yml   ← integrity checks and queue health verification
+  ├─ pre-flush-prep.yml       ← lifecycle Stage 1
+  ├─ quota checkpoint/pause-resume
+  └─ full-chain-flush.yml     ← lifecycle Stage 2; main flush workload
+       └─ post-flush-prep.yml ← verification stage inside Full Chain Flush
 ```
 
-`full-chain-flush.yml` orchestrates the pipeline stages themselves — mirror
-chain, README updates, sync, and validation — but should be triggered via
-`flush-lifecycle.yml` rather than directly, so the `FLUSH_ACTIVE` mutex and
-quota reservation are active for the full run.
+**Full Chain Flush** (`full-chain-flush.yml`) is one operation within the
+broader Full Pipeline workflow group. It runs the ordered source, README,
+repository, mirror, CI, verification, documentation, and validation workload.
+Its post-flush verification is dispatched internally as a stage of that
+workload; it is not a third sibling stage after the Full Chain Flush.
+
+The critical-deploy workflows are independent emergency-recovery entrypoints.
+The flush-active watchdog repairs stale lease state, and pipeline telemetry
+observes completed runs. These are supporting workflows, not ordinary stages
+or prerequisites of every canonical lifecycle run.
+
+Use `flush-lifecycle.yml` for the normal coordinated lifecycle. Directly
+dispatching `full-chain-flush.yml` is a deliberate lower-level/partial
+operation and does not, by itself, establish completion of the full lifecycle.
+See [Full Pipeline Contract](full-pipeline-contract.md) for role definitions
+and completion semantics.
 
 ### GitLab subgroup placement
 
