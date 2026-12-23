@@ -1,0 +1,83 @@
+name: Validate UAAPI Runtime Vendor
+
+on:
+  pull_request:
+    paths:
+      - 'vendor/unified-agnostic-api/**'
+      - 'fsa-api/uaa/**'
+      - '.github/workflows/validate-uaa-runtime.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate both UAAPI runtime copies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # ratchet:actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install YAML parser
+        run: python -m pip install pyyaml
+      - name: Check shell and Python syntax, then merge route manifests offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          for root in vendor/unified-agnostic-api fsa-api/uaa; do
+            test -s "$root/lib/log.sh"
+            test -s "$root/lib/shared.sh"
+            test -s "$root/lib/routes.sh"
+            test -s "$root/config/routes.yml"
+            test -s "$root/server/deploy-cgi.sh"
+            test -s "$root/scripts/uaa-merge-routes.py"
+
+            bash -n "$root/lib/log.sh"
+            bash -n "$root/lib/shared.sh"
+            bash -n "$root/lib/routes.sh"
+            bash -n "$root/server/deploy-cgi.sh"
+            python -m py_compile "$root/scripts/uaa-merge-routes.py"
+
+            python - "$root/config/routes.yml" <<'PY'
+          import sys
+          import yaml
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              document = yaml.safe_load(stream)
+          assert isinstance(document, dict), "route manifest must be a mapping"
+          routes = document.get("routes")
+          assert isinstance(routes, list) and routes, "route manifest must contain routes"
+          seen = set()
+          for route in routes:
+              assert isinstance(route, dict), "each route must be a mapping"
+              path = route.get("path")
+              script = route.get("script")
+              method = route.get("method")
+              assert isinstance(path, str) and path.startswith("/"), f"invalid route path: {path!r}"
+              assert path not in seen, f"duplicate route path: {path}"
+              seen.add(path)
+              assert isinstance(script, str) and script and not script.startswith("/"), f"invalid script path: {script!r}"
+              assert method in {"GET", "POST", "PUT", "DELETE", "ANY"}, f"invalid method: {method!r}"
+              if "auth" in route:
+                  assert isinstance(route["auth"], bool), f"auth must be boolean for {path}"
+          print(f"{sys.argv[1]}: validated {len(routes)} routes")
+          PY
+
+            tmpdir="$(mktemp -d)"
+            printf 'toggles: {}\n' > "$tmpdir/toggles.yml"
+            python "$root/scripts/uaa-merge-routes.py" \
+              "$tmpdir/toggles.yml" "$tmpdir/merged-routes.yml" "$root/config/routes.yml"
+            python - "$root/config/routes.yml" "$tmpdir/merged-routes.yml" <<'PY'
+          import sys
+          import yaml
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              source = yaml.safe_load(stream)["routes"]
+          with open(sys.argv[2], encoding="utf-8") as stream:
+              merged = yaml.safe_load(stream)["routes"]
+          assert len(source) == len(merged), "offline merge changed the route count"
+          print(f"offline merge preserved {len(merged)} routes")
+          PY
+            rm -rf "$tmpdir"
+          done
