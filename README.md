@@ -70,12 +70,13 @@ Control plane for the `Interested-Deving-1896` GitHub org. Runs 147 GitHub Actio
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  Full pipeline (manual / monthly)                                           │
+│  Full Pipeline workflow group (control-plane family; see contract)          │
 │                                                                             │
-│  flush-lifecycle ──► pre-flush-prep ──► full-chain-flush (25 stages) ──► post-flush-prep │
-│       │                      │                             │                │
-│  QUOTA_SNAPSHOT          QUOTA_SNAPSHOT               QUOTA_SNAPSHOT        │
-│  (chain entry)           (chain start)                (chain exit)          │
+│  Canonical lifecycle: flush-lifecycle                                      │
+│    └─► pre-flush-prep ──► full-chain-flush                                  │
+│                              └─► post-flush-prep (verification stage)       │
+│                                                                             │
+│  Separate support: critical-deploy* (recovery), watchdog, telemetry         │
 └─────────────────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -136,7 +137,7 @@ This project automates repository management tasks for git-based platforms, addr
 | [CI & Failure Resolution](DOCS/workflow-triggers.md#ci--failure-resolution) | 7 | Rate-limit rerun, failure resolver, runner status |
 | [Documentation & Publishing](DOCS/workflow-triggers.md#documentation--publishing) | 9 | mdBook, GitBook, NotebookLM, translate docs, triggers doc |
 | [Fork & Import Sync](DOCS/workflow-triggers.md#fork--import-sync) | 20 | Upstream fork sync, registered imports, platform import |
-| [Full Pipeline](DOCS/workflow-triggers.md#full-pipeline) | 7 | pre-flush → full-chain-flush → post-flush + critical-deploy |
+| [Full Pipeline](DOCS/workflow-triggers.md#full-pipeline) | 7 | Lifecycle orchestration + Full Chain Flush; emergency recovery, watchdog, and telemetry are separate supporting workflows |
 | [Git Platform Sync](DOCS/workflow-triggers.md#git-platform-sync) | 5 | Bidirectional push/pull sync with GitLab |
 | [Infrastructure & Environment](DOCS/workflow-triggers.md#infrastructure--environment) | 4 | Dev container SDK, Incus, FSA API |
 | [Maintenance & Housekeeping](DOCS/workflow-triggers.md#maintenance--housekeeping) | 15 | Config validation, cleanup, token rotation, dep updates |

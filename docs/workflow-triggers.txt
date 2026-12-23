@@ -500,6 +500,8 @@ btrfs-devel sync  (btrfs-devel-sync.yml)
 FULL PIPELINE
 -------------
 
+Functional group, not a single run. Canonical lifecycle: flush-lifecycle -> pre-flush-prep -> full-chain-flush; post-flush-prep is dispatched inside Full Chain Flush. Critical-deploy workflows are independent recovery entrypoints; watchdog and telemetry are supporting workflows. See DOCS/full-pipeline-contract.md.
+
 Flush Lifecycle Manager  (flush-lifecycle.yml)
   Coordinates the flush pipeline with quota reservation and pause/resume at
   quota reset windows while leaving runner capacity available for dispatched

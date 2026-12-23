@@ -114,11 +114,23 @@ gh workflow run check-gitlab-sync.yml --repo Interested-Deving-1896/fork-sync-al
 | OSP → GitLab | Trigger `mirror-osp-to-gitlab.yml` manually |
 | GitLab → I-D-1896 | Trigger `git-platform-sync.yml` with `direction=pull` |
 
-For a full chain reset, trigger `flush-lifecycle.yml` — it runs pre-flush-prep,
-full-chain-flush, and post-flush-prep in sequence with quota reservation and the
-`FLUSH_ACTIVE` mutex active throughout. Trigger `full-chain-flush.yml` directly
-only when intentionally bypassing the lifecycle wrapper (e.g. quota is already
-reserved and pre-flight was run manually).
+For the normal coordinated flush lifecycle, trigger `flush-lifecycle.yml`.
+It reserves quota and owns the `FLUSH_ACTIVE` lease, dispatches
+`pre-flush-prep.yml`, then dispatches `full-chain-flush.yml`. The latter
+dispatches `post-flush-prep.yml` internally as its verification stage.
+
+Do not use "Full Pipeline" and "Full Chain Flush" interchangeably: Full Pipeline
+is the broader workflow group; Full Chain Flush is the main execution operation
+inside the canonical lifecycle. The emergency `critical-deploy*` workflows,
+watchdog, and telemetry are separate supporting workflows, not normal flush
+stages. Directly dispatch `full-chain-flush.yml` only for an intentional
+lower-level/partial operation after its preconditions have been satisfied.
+
+---
+
+## Full Pipeline terminology
+
+See [Full Pipeline Contract](full-pipeline-contract.md) for the authoritative distinction between the Full Pipeline workflow group, the canonical lifecycle, Full Chain Flush, emergency recovery, watchdog, and telemetry. Use the canonical lifecycle entrypoint for a normal coordinated run; report direct flush runs and skipped verification as partial operations.
 
 ---
 

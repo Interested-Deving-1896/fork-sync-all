@@ -370,6 +370,8 @@ Upstream Workflow Proposal  (upstream-workflow-proposal.yml)
 FULL PIPELINE
 -------------
 
+Functional group, not a single run. Canonical lifecycle: flush-lifecycle -> pre-flush-prep -> full-chain-flush; post-flush-prep is dispatched inside Full Chain Flush. Critical-deploy workflows are independent recovery entrypoints; watchdog and telemetry are supporting workflows. See DOCS/full-pipeline-contract.md.
+
 Pre-Flush Prep  (pre-flush-prep.yml)
   Prepares the system for a clean full-chain-flush — cancels stale runs,
   merges ready PRs, validates config, cleans merged branches, removes template

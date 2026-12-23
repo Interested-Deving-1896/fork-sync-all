@@ -518,6 +518,9 @@ def generate_md(grouped: dict, all_wfs: list, now: str, synopses: dict = None) -
         lines.append("")
         lines.append(f"## {group_name}")
         lines.append("")
+        if group_name == "Full Pipeline":
+            lines.append("This is a functional group, not a single workflow run. The canonical lifecycle is `flush-lifecycle` → `pre-flush-prep` → `full-chain-flush`; `post-flush-prep` is dispatched inside Full Chain Flush as its verification stage. Critical-deploy workflows are independent recovery entrypoints; the watchdog and telemetry are supporting workflows. See [Full Pipeline Contract](full-pipeline-contract.md).")
+            lines.append("")
 
         # Utility section has no schedule column
         if group_name == "Utility / On-Demand":
@@ -620,6 +623,9 @@ def generate_txt(grouped: dict, all_wfs: list, now: str, synopses: dict = None) 
         lines.append(group_name.upper())
         lines.append("-" * len(group_name))
         lines.append("")
+        if group_name == "Full Pipeline":
+            lines.append("Functional group, not a single run. Canonical lifecycle: flush-lifecycle -> pre-flush-prep -> full-chain-flush; post-flush-prep is dispatched inside Full Chain Flush. Critical-deploy workflows are independent recovery entrypoints; watchdog and telemetry are supporting workflows. See DOCS/full-pipeline-contract.md.")
+            lines.append("")
         for wf in wfs:
             lines.append(f"{wf['name']}  ({wf['file']})")
             synopsis = synopses.get(wf['name'], "")
@@ -725,7 +731,7 @@ GROUP_DESCRIPTIONS: dict[str, str] = {
     "CI & Failure Resolution":     "Rate-limit rerun, failure resolver, runner status",
     "Documentation & Publishing":  "mdBook, GitBook, NotebookLM, translate docs, triggers doc",
     "Fork & Import Sync":          "Upstream fork sync, registered imports, platform import",
-    "Full Pipeline":               "pre-flush → full-chain-flush → post-flush + critical-deploy",
+    "Full Pipeline":               "Lifecycle orchestration + Full Chain Flush; emergency recovery, watchdog, and telemetry are separate supporting workflows",
     "Git Platform Sync":           "Bidirectional push/pull sync with GitLab",
     "Infrastructure & Environment":"Dev container SDK, Incus, FSA API",
     "Maintenance & Housekeeping":  "Config validation, cleanup, token rotation, dep updates",
