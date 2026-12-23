@@ -3,9 +3,11 @@ name: Agnostic Application Project Contract
 on:
   pull_request:
     paths:
+      - "config/agnostic-app-project/**"
       - "schemas/agnostic-app-project/**"
       - "examples/agnostic-app-project/**"
       - "tests/contract/test_agnostic_app_project.py"
+      - "tests/contract/test_agnostic_app_project_registry.py"
       - ".github/workflows/agnostic-app-project-contract.yml"
   push:
     branches: [main]
@@ -28,4 +30,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate manifest contract
-        run: python -m unittest discover -s tests/contract -p 'test_agnostic_app_project.py' -v
+        run: |
+          python -m unittest discover -s tests/contract -p 'test_agnostic_app_project.py' -v
+          python -m unittest discover -s tests/contract -p 'test_agnostic_app_project_registry.py' -v
