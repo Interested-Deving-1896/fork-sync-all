@@ -28,7 +28,12 @@ def validate(record: object) -> list[str]:
     if not isinstance(record, dict):
         return ["record must be a JSON object"]
 
-    def require_object(key: str, required: set[str]) -> dict:
+    top_level = {"schema_version", "intake_id", "source", "requested_destination", "capabilities", "assessment", "disposition", "conditions", "authorization", "integration_plan"}
+    unexpected = record.keys() - top_level
+    if unexpected:
+        errors.append(f"unexpected top-level fields: {', '.join(sorted(unexpected))}")
+
+    def require_object(key: str, required: set[str], allowed: set[str]) -> dict:
         value = record.get(key)
         if not isinstance(value, dict):
             errors.append(f"{key} must be an object")
@@ -36,7 +41,13 @@ def validate(record: object) -> list[str]:
         missing = required - value.keys()
         if missing:
             errors.append(f"{key} missing required fields: {', '.join(sorted(missing))}")
+        extra = value.keys() - allowed
+        if extra:
+            errors.append(f"{key} has unexpected fields: {', '.join(sorted(extra))}")
         return value
+
+    def is_allowed(value: object, allowed: set[str]) -> bool:
+        return isinstance(value, str) and value in allowed
 
     if record.get("schema_version") != SCHEMA_VERSION:
         errors.append("schema_version must equal 1")
@@ -44,8 +55,9 @@ def validate(record: object) -> list[str]:
     if not isinstance(intake_id, str) or not INTAKE_ID.fullmatch(intake_id):
         errors.append("intake_id has invalid format")
 
-    source = require_object("source", {"kind", "name", "canonical_url", "revision"})
-    if source.get("kind") not in KINDS:
+    source = require_object("source", {"kind", "name", "canonical_url", "revision"},
+                            {"kind", "name", "canonical_url", "revision", "content_sha256", "license", "publisher", "retrieved_at"})
+    if not is_allowed(source.get("kind"), KINDS):
         errors.append("source.kind is not supported")
     for key in ("name", "revision"):
         if not isinstance(source.get(key), str) or not source[key].strip():
@@ -58,7 +70,7 @@ def validate(record: object) -> list[str]:
     if digest is not None and (not isinstance(digest, str) or not SHA256.fullmatch(digest)):
         errors.append("source.content_sha256 must be a 64-character SHA-256 hex digest")
 
-    destination = require_object("requested_destination", {"repository", "area"})
+    destination = require_object("requested_destination", {"repository", "area"}, {"repository", "area", "owner"})
     for key in ("repository", "area"):
         if not isinstance(destination.get(key), str) or not destination[key].strip():
             errors.append(f"requested_destination.{key} must be a non-empty string")
@@ -74,15 +86,16 @@ def validate(record: object) -> list[str]:
     assessment = require_object(
         "assessment",
         {"status", "provenance", "license", "security", "compatibility", "coverage_gaps", "risks"},
+        {"status", "provenance", "license", "security", "compatibility", "coverage_gaps", "risks", "evidence"},
     )
     for key, allowed in ASSESSMENT_ENUMS.items():
-        if assessment.get(key) not in allowed:
+        if not is_allowed(assessment.get(key), allowed):
             errors.append(f"assessment.{key} has an unsupported value")
     for key in ("coverage_gaps", "risks"):
         if not isinstance(assessment.get(key), list) or any(not isinstance(x, str) for x in assessment.get(key, [])):
             errors.append(f"assessment.{key} must be an array of strings")
 
-    if record.get("disposition") not in DISPOSITIONS:
+    if not is_allowed(record.get("disposition"), DISPOSITIONS):
         errors.append("disposition is not supported")
     if "conditions" in record and (
         not isinstance(record["conditions"], list)
@@ -91,11 +104,12 @@ def validate(record: object) -> list[str]:
         errors.append("conditions must be an array of strings")
 
     authorization = require_object(
-        "authorization", {"gate", "write_scope", "independent_review_required"}
+        "authorization", {"gate", "write_scope", "independent_review_required"},
+        {"gate", "write_scope", "independent_review_required", "approval_reference"}
     )
     if authorization.get("gate") != "FSA-1011":
         errors.append("authorization.gate must be FSA-1011")
-    if authorization.get("write_scope") not in {"none", "branch_and_draft_pr", "explicitly_authorized"}:
+    if not is_allowed(authorization.get("write_scope"), {"none", "branch_and_draft_pr", "explicitly_authorized"}):
         errors.append("authorization.write_scope is invalid")
     if authorization.get("independent_review_required") is not True:
         errors.append("independent review must remain required")
@@ -121,8 +135,10 @@ def validate(record: object) -> list[str]:
             if not isinstance(item, dict) or not all(
                 isinstance(item.get(field), str) and item[field].strip()
                 for field in ("action", "verification")
-            ) or not isinstance(item.get("step"), int) or item["step"] < 1:
+            ) or not isinstance(item.get("step"), int) or isinstance(item.get("step"), bool) or item["step"] < 1:
                 errors.append(f"integration_plan[{index}] requires positive step, action, and verification")
+            elif item.keys() - {"step", "action", "verification", "rollback"}:
+                errors.append(f"integration_plan[{index}] has unexpected fields")
 
     return errors
 
