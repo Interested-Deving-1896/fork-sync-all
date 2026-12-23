@@ -12,6 +12,8 @@
 
 # Reference
 
+- [Agnostic Machine-Verifiable Architecture & CI Hardening Engine](agnostic-machine-verifiable-architecture-ci-hardening-engine.md)
+
 - [Architecture](architecture.md)
 - [Workflow Triggers](workflow-triggers.md)
 - [Workflow Scheduling Guide](workflow-scheduling.md)
