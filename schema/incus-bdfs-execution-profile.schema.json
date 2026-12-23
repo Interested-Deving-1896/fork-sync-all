@@ -198,5 +198,24 @@
         "maxLength": 256
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "execute"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "authorization_ref"
+        ]
+      }
+    }
+  ]
 }
