@@ -79,3 +79,7 @@ The following are exact upstream main-branch commit snapshots retrieved during t
 | superfly/sprites-codex-plugin | 26eca37b4cdea649867e912014e622651aa3fca6 | MIT |
 
 These SHAs pin the inspected repository snapshots only. Package releases, transitive dependency versions, security advisories, workflow permissions, install scripts, and source provenance still require separate qualification.
+
+## Shared contract reference
+
+FSA-AI consumes the provider-neutral execution-environment contract being proposed in [Framework PR #2](https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework/pull/2). The canonical draft files are `docs/execution-environment-contract.md`, `schemas/execution-environment-request.schema.json`, and the synthetic fixture/test set. FSA-AI must not define a competing environment schema, runner or authorization authority. Source-level package/runtime findings and outstanding audit gates are recorded in the Framework's [Superfly source qualification notes](https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework/blob/docs/agent-ecosystem-architecture-20261220/docs/superfly-source-qualification.md).
