@@ -33,7 +33,7 @@ def validate_manifest(data: Any) -> list[str]:
     return errors
 def _fence_marker(line):
     """Return (character, length, trailing text) for a fenced block delimiter."""
-    match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*?)(?:\\r?\\n)?$",line)
+    match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$",line.rstrip("\r\n"))
     if not match: return None
     marker=match.group(1)
     info=match.group(2)
