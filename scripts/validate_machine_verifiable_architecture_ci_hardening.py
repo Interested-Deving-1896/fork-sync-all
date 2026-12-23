@@ -60,8 +60,8 @@ def validate(data: object) -> dict:
         require(isinstance(cid, str) and re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,127}", cid) is not None, f"{prefix}.control_id is invalid")
         require(cid not in seen, f"duplicate control_id: {cid}")
         seen.add(cid)
-        require(control["domain"] in DOMAINS, f"{prefix}.domain is invalid")
-        require(control["status"] in STATUSES, f"{prefix}.status is invalid")
+        require(isinstance(control["domain"], str) and control["domain"] in DOMAINS, f"{prefix}.domain is invalid")
+        require(isinstance(control["status"], str) and control["status"] in STATUSES, f"{prefix}.status is invalid")
         require(isinstance(control["requirement"], str) and control["requirement"].strip(), f"{prefix}.requirement must be non-empty")
         evidence = control["evidence"]
         require(isinstance(evidence, list), f"{prefix}.evidence must be an array")
@@ -79,7 +79,7 @@ def validate(data: object) -> dict:
 
     auth = data["authorization"]
     require(isinstance(auth, dict) and set(auth) == {"mode", "writes_performed", "independent_review_required"}, "authorization has missing or unexpected fields")
-    require(auth["mode"] in {"read_only", "proposal_only"}, "authorization.mode must be read_only or proposal_only")
+    require(isinstance(auth["mode"], str) and auth["mode"] in {"read_only", "proposal_only"}, "authorization.mode must be read_only or proposal_only")
     require(auth["writes_performed"] is False, "assessment validator accepts no claim of writes performed")
     require(auth["independent_review_required"] is True, "independent review must remain required")
 
