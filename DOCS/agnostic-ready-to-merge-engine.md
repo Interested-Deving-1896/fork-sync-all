@@ -4,7 +4,7 @@
 
 This proposal defines the provider-neutral **Agnostic Ready-to-Merge Engine (ARTM)**. ARTM audits open pull requests and merge requests, evaluates whether each candidate is demonstrably eligible to merge into its declared target branch, and produces an evidence-backed readiness register. It may prepare a separate review PR/MR containing a frozen, approved list of candidates. It never merges candidates itself.
 
-The initial milestone is a policy and data contract. It does not claim that a complete cross-forge collector, evaluator, scheduled auditor, or report publisher is implemented.
+The current milestone includes the policy/data contract and a deterministic offline evaluator. It does not yet include a complete cross-forge collector, scheduled auditor, shadow-mode audit runner, or approved report publisher.
 
 
 ## Implemented offline evaluator slice
