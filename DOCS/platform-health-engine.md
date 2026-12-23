@@ -142,3 +142,23 @@ These are proposed paths, not claims that the directories or implementation alre
 - Zen van Riel article: useful as a design prompt, but not sufficient evidence for precise platform-wide commit volumes, incident counts, or causal attribution. Validate quantitative claims against GitHub engineering/status publications before using them in capacity planning.
 
 The objective is not to make FSA stop whenever GitHub has an incident. It is to make FSA **aware, bounded, explainable, and resilient**: continue safe local work, pause or slow only the operations affected, and recover without creating a second incident through uncontrolled retries or agent-generated load.
+
+## Downdetector MCP integration proposal
+
+Evaluate [downdetector-mcp](https://github.com/Interested-Deving-1896/downdetector-mcp) as a supplementary, read-only outage-observation adapter. Its README describes a `downdetector` tool with required `serviceName` and optional regional `domain` parameters. It reports public data without authentication and notes rate limits, service-name matching, and intermittent availability. These are documented capabilities, not independently verified runtime guarantees.
+
+- Keep the MCP server independently maintained; prefer a versioned adapter contract over copying its implementation into FSA. Verify licensing, supported versions, output shape and permitted use before integration.
+- Preserve source, region, service, observation time, freshness and confidence. Treat missing, stale, malformed or unavailable results as unknown, not healthy.
+- Correlate crowd reports with official provider status, StatusGator and FSA's own operational telemetry. A crowd signal alone must not declare a confirmed provider outage or authorize an action.
+- Start with deterministic offline fixtures for regional differences, conflicting sources, rate limits, unavailable responses and recovery. Avoid requiring a live MCP server for ordinary tests.
+- Apply bounded polling, caching, request budgets and backoff; do not bypass provider access restrictions. Make live collection opt-in and subject to FSA authorization.
+- Evaluate an optional MCP transport adapter and a normalized provider interface for GitHub, GitLab and other supported services. Keep provider-specific limitations visible.
+- Require separate approval for live collection and enforcement; no source signal can bypass the global authorization gate.
+
+### Additional acceptance criteria
+
+- A fixture can represent Downdetector observations independently of official incident state.
+- Regional crowd reports retain their region and cannot silently become global outages.
+- Adapter failure or throttling produces an explicit unknown observation without retry storms.
+- Offline policy evaluation remains available without network access or an MCP server.
+- Source provenance and source disagreements remain visible in the health snapshot.
