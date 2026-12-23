@@ -23,6 +23,18 @@ class SupplyChainThreatAuditTests(unittest.TestCase):
         self.assertEqual(report["findings"][0]["severity"], "critical")
         self.assertFalse(report["packages_installed_or_imported"])
 
+
+    def test_detects_multiline_poetry_or_uv_lock_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "poetry.lock"
+            path.write_text(
+                '[[package]]\\nname = "pymilvus"\\nversion = "3.0.6"\\n',
+                encoding="utf-8",
+            )
+            report = MODULE.audit([Path(directory)])
+        self.assertEqual(report["findings_count"], 1)
+        self.assertEqual(report["findings"][0]["severity"], "critical")
+
     def test_detects_malicious_marker_and_c2_reference(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "incident.log"
