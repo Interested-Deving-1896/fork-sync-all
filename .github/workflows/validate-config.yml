@@ -11,6 +11,7 @@ on:
       - config/gitlab-subgroups.yml
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
+      - config/full-pipeline-workflow-roles.yml
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
@@ -46,6 +47,7 @@ on:
       - config/gitlab-subgroups.yml
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
+      - config/full-pipeline-workflow-roles.yml
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
       - config/agent-budget.yml
@@ -202,6 +204,9 @@ jobs:
 
       - name: Validate flush stage safety contracts
         run: python3 scripts/validate-flush-stage-contracts.py
+
+      - name: Validate Full Pipeline workflow roles and dispatch graph
+        run: python3 scripts/validate-full-pipeline-contract.py
 
       - name: Check guards, quota-costs names, workflow_run refs, GitLab CI script refs
         run: python3 scripts/validate-workflow-guards.py

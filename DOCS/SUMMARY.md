@@ -13,6 +13,7 @@
 # Reference
 
 - [Architecture](architecture.md)
+- [Full Pipeline Workflow Registry](full-pipeline-registry.md)
 - [Workflow Triggers](workflow-triggers.md)
 - [Workflow Scheduling Guide](workflow-scheduling.md)
 - [Quota Cost Registry](quota-costs.md)
