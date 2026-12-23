@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "fsa-bdfs-incus-smoke-v1",
+  "mode": "plan-only",
+  "description": "Synthetic offline fixture; identities are illustrative and do not represent live infrastructure.",
+  "source": {
+    "repository": "Interested-Deving-1896/fork-sync-all",
+    "ref": "refs/heads/fixture",
+    "commit": "1111111111111111111111111111111111111111",
+    "tree": "2222222222222222222222222222222222222222"
+  },
+  "incus": {
+    "instance_type": "container",
+    "image_alias": "ubuntu-24.04-amd64",
+    "image_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "profile_refs": [
+      "fsa-ci-base"
+    ],
+    "required_capabilities": [
+      "exec",
+      "snapshot",
+      "resource-limits"
+    ]
+  },
+  "bdfs": {
+    "contract_id": "bdfs.blended-namespace",
+    "contract_version": "pending-bdfs-owner-confirmation",
+    "namespace_ref": "fixture://workspace/0001",
+    "manifest_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "workspace_mode": "copy-on-write",
+    "input_refs": [
+      "fixture://layer/base"
+    ]
+  },
+  "resources": {
+    "cpu": 2,
+    "memory_mib": 4096,
+    "storage_gib": 20,
+    "timeout_seconds": 900,
+    "lease_seconds": 1200
+  },
+  "labels": {
+    "fixture": "synthetic",
+    "live_observation": "false"
+  }
+}
