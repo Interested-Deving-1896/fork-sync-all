@@ -22,6 +22,7 @@
 - [AI Agent Badges and Mobile Access](ai-agent-badges.md)
 - [Codex Cloud Migration](codex-cloud-migration.md)
 - [AI Agent Compute-Budget Governor](agent-budget-governor.md)
+- [Git Platform Health and Agent-Load Resilience](platform-health-engine.md)
 - [AI-Agnostic Skills API](agent-skills-api.md)
 - [OTA System](ota-system.md)
 - [OTA Reconciliation](ota-reconcile.md)
