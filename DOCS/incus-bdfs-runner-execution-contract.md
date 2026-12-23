@@ -1,0 +1,96 @@
+# Incus + BDFS Runner Execution Contract
+
+Status: proposed FSA integration contract; offline/plan-only scope.
+
+This document defines how FSA runner-backed workload stages should compose Incus and BDFS. It does **not** claim that a production runner, BDFS namespace API, or cross-repository runtime adapter is already available.
+
+## Responsibility boundaries
+
+- **FSA** resolves the workload request, applies the existing authorization decision, matches runner/environment capability, pins inputs, coordinates lifecycle, and records evidence. It does not become another scheduler, runner registry, environment registry, or authorization authority.
+- **Incus Engine Subsystem (IES)** owns Incus platform integration contracts and component lifecycle behavior. Incus is the compute/execution substrate for eligible container and VM workloads.
+- **BDFS** owns Blended Namespace representation, filesystem semantics, workspace composition/materialization, snapshot/export behavior, and any canonical namespace manifest. FSA must consume a BDFS-published contract; it must not define a competing BDFS namespace format.
+- **Forge CI** remains an event and orchestration/control plane where useful. A hosted CI job may request an approved Incus-backed execution, but the workload itself should run in the declared Incus environment.
+
+## Evidence-based integration findings
+
+The BDFS repository currently documents:
+- an Incus profile for BDFS integration-test containers;
+- an Incus-backed custom GitLab runner setup using executor scripts;
+- IncusOS workspace/export/import integration;
+- Btrfs and DwarFS composition into a unified namespace.
+
+The checked-in `ci/runner-config.toml` also contains a Docker executor example with privileged mode and Docker socket access, while `ci/runner-host-setup.md` describes a custom Incus executor. These are different execution models. Treat the TOML as a legacy/example configuration until BDFS maintainers reconcile it; do not copy it into FSA or infer that every BDFS runner already uses Incus.
+
+The currently visible BDFS filesystem-hierarchy-profile schema describes target rootfs path policy, not a general runner workspace/namespace manifest. The IncusOS integration demonstrates image/workspace operations, but it is not by itself a stable FSA runner API. Therefore the first FSA adapter must remain an interface boundary with fake fixtures until BDFS publishes or confirms the exact workspace/namespace contract.
+
+IES documents Incus as its common engine and keeps platform component implementations in their own repositories. FSA should consume that ownership model rather than vendoring Incus lifecycle logic.
+
+## Workload classification
+
+Every runner-related engine/workflow must be inventoried and classified as one of:
+
+1. **Incus + BDFS workload** — build, test, packaging, agent, or other workload requiring a controlled execution environment and BDFS workspace/artifact context.
+2. **CI orchestration only** — event intake, job fan-out, provider callback, workflow coordination, or status reporting. It may stay on hosted CI if no workload payload executes there.
+3. **Read-only control plane** — inventory, capacity observation, planning, status, and evidence aggregation.
+4. **Explicit exception** — unsupported or unsuitable for Incus/BDFS, with owner, rationale, scope, and review date.
+
+Do not force tiny control-plane operations into Incus. Do not classify a job as orchestration-only if it checks out and executes repository-controlled build/test/agent code.
+
+## Proposed execution profile
+
+The FSA profile schema at `schema/incus-bdfs-execution-profile.schema.json` is a coordination envelope, not a replacement for BDFS's canonical manifest. It pins:
+
+- workload and profile identity/version;
+- source repository, ref, commit, and tree;
+- Incus instance class, image alias or immutable image fingerprint, profile references, and required capabilities;
+- BDFS namespace contract identifier/version, namespace reference, manifest digest, workspace mode, and immutable input references;
+- bounded CPU, memory, storage, timeout, and lease requests;
+- plan-only default and explicit authorization reference (identifier only; never credentials).
+
+A concrete BDFS manifest must be obtained from BDFS and validated by its owner. The profile may carry its digest and reference, but FSA must not synthesize BDFS-specific manifest fields.
+
+## Lifecycle and result evidence
+
+The orchestrator should distinguish these states:
+
+`planned → eligible → allocated → started → completed | failed | cancelled`
+
+Cleanup is a separate lifecycle dimension: `not_required`, `pending`, `complete`, or `failed`. A workload is not fully reconciled until cleanup is complete or an explicit cleanup exception is recorded.
+
+Each result should link the exact profile digest, source pins, Incus instance/image/profile identities, BDFS namespace/manifest identities, operation ID, timestamps, exit status, artifact digests, and cleanup evidence. Never put provider credentials or secret values in the profile or result.
+
+## Offline end-to-end pilot
+
+The first pilot must use fake Incus and BDFS adapters and synthetic fixtures only:
+
+1. validate profile and immutable source pins;
+2. produce a deterministic plan without side effects;
+3. negotiate declared Incus and BDFS capabilities;
+4. simulate allocation and namespace resolution;
+5. simulate workload execution and structured result collection;
+6. simulate cleanup/reconciliation;
+7. verify success, denial, unsupported capability, stale pins, timeout, partial failure, and cleanup-pending outcomes.
+
+No real host provisioning, Incus mutation, BDFS mount/materialization/write, workflow dispatch, credential change, production activation, release, deployment, merge, or mirror propagation is part of this phase.
+
+## FSA integration ownership
+
+- #1011 remains the sole authorization authority.
+- #905 owns provider-neutral credentials and runner/provider adapters.
+- #1015 owns runner lifecycle, capacity, health, and leases.
+- #1014 owns shared worktree lifecycle.
+- #1021 owns local build/test stage orchestration.
+- #1171 owns AI harness/per-agent runner profiles.
+- #1192 owns the bootstrap/runtime/component/hardware capability foundation.
+- #1199 owns FSA orchestration of BDFS vendor/userspace/environment integration.
+- #1581 owns environment discovery, matching, and readiness.
+- #1168 remains the sole engine registry; #1175 remains the workflow-binding authority.
+- #1655 coordinates this cross-cutting Incus + BDFS runner integration.
+
+## Acceptance criteria
+
+- A complete, evidence-backed runner/workflow inventory has one of the four classifications above.
+- All eligible workload profiles reference Incus and BDFS contracts without duplicating their semantics.
+- The plan-only and fake-adapter path is deterministic and covers success and failure/reconciliation cases.
+- No existing workflow is replaced until parity, rollback, and independent review are demonstrated.
+- Real execution is enabled only after canonical IES/BDFS interfaces, platform capability, the relevant #1011 authorization, and independent review are established.
