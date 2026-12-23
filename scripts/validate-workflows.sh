@@ -166,6 +166,7 @@ ALLOWED_WORKFLOWS=(
   "flush-lifecycle.yml"
   "forge-readme-parity.yml"
   "fsa-api.yml"
+  "validate-multi-api-engine.yml" # offline Multi-API contract and route-composition validation
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
   "full-audit.yml"
   "full-chain-flush.yml"
