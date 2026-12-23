@@ -166,6 +166,8 @@ Jump to any section:
 
 ## Full Pipeline
 
+This is a functional group, not a single workflow run. The canonical lifecycle is `flush-lifecycle` → `pre-flush-prep` → `full-chain-flush`; `post-flush-prep` is dispatched inside Full Chain Flush as its verification stage. Critical-deploy workflows are independent recovery entrypoints; the watchdog and telemetry are supporting workflows. See [Full Pipeline Contract](full-pipeline-contract.md).
+
 | Workflow | Synopsis | File | Schedule | Also triggers on |
 |---|---|---|---|---|
 | Flush Lifecycle Manager [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/flush-lifecycle.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/flush-lifecycle.yml) | Coordinates the flush pipeline with quota reservation and pause/resume at quota reset windows while leaving runner capacity available for dispatched child workflows. Sets FLUSH_ACTIVE=true so queue-manager and quota-reserve protect flush stages. | `flush-lifecycle.yml` | Weekly Sun 06:00 | dispatch |
