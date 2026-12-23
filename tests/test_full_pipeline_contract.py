@@ -6,7 +6,7 @@ validate_registry = MODULE["validate_registry"]
 ALLOWED_ROLES = MODULE["ALLOWED_ROLES"]
 
 
-def make_root(tmp_path: Path) -> Path:
+def make_root(tmp_path: Path, include_dispatch: bool = True) -> Path:
     workflow_dir = tmp_path / ".github" / "workflows"
     workflow_dir.mkdir(parents=True)
     (workflow_dir / "coordinator.yml").write_text(
@@ -41,12 +41,10 @@ def test_valid_dispatch_edge_is_accepted(tmp_path):
     assert validate_registry(registry(), root) == []
 
 
-def test_missing_runtime_dispatch_is_rejected(tmp_path):
-    root = make_root(tmp_path)
-    errors = validate_registry(registry(dispatches=[]), root)
-    assert errors == []  # A registry may intentionally omit non-contractual edges.
-    errors = validate_registry(registry(dispatches=["missing.yml"]), root)
-    assert any("not registered and does not exist" in error for error in errors)
+def test_declared_dispatch_must_exist_in_runtime_source(tmp_path):
+    root = make_root(tmp_path, include_dispatch=False)
+    errors = validate_registry(registry(), root)
+    assert any("registry dispatches not found in workflow source" in error for error in errors)
 
 
 def test_unknown_role_is_rejected(tmp_path):
