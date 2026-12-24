@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schemas/platform-account-continuity-resilience.schema.json",
+  "title": "Platform Account Continuity and Repository Resilience Policy",
+  "description": "Offline declaration of platform dependencies and independent recovery coverage; not live verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "mode", "services", "recovery"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "mode": {"const": "declaration"},
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "provider", "criticality", "dependencies"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+          "kind": {"enum": ["repository", "ci", "deployment", "package_registry", "oauth", "webhook", "automation", "other"]},
+          "provider": {"type": "string", "minLength": 1, "maxLength": 128},
+          "criticality": {"enum": ["critical", "high", "medium", "low"]},
+          "dependencies": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "minLength": 1, "maxLength": 255}
+          }
+        }
+      }
+    },
+    "recovery": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["service_id", "independent_copy", "alternate_access", "backup_cadence_hours", "rpo_hours", "rto_hours", "last_verification"],
+        "properties": {
+          "service_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+          "independent_copy": {"type": "boolean"},
+          "alternate_access": {"type": "boolean"},
+          "backup_cadence_hours": {"type": "integer", "minimum": 1, "maximum": 8760},
+          "rpo_hours": {"type": "integer", "minimum": 0, "maximum": 8760},
+          "rto_hours": {"type": "integer", "minimum": 1, "maximum": 8760},
+          "last_verification": {"type": "string", "format": "date-time"}
+        }
+      }
+    }
+  }
+}
