@@ -1,0 +1,12 @@
+schema_version: "1.0"
+collision_policy: reject
+apis:
+  - id: bdfs-api
+    owner: Interested-Deving-1896/btrfs-dwarfs-framework
+    role: extension
+    contract_version: "1.2"
+    enabled: true
+    order: 30
+    routes_file: tests/fixtures/multi-api-conformance/routes.yml
+    adapter_root: tests/fixtures/multi-api-conformance
+    route_prefix: /api/bdfs
