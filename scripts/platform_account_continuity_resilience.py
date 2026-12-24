@@ -31,8 +31,8 @@ def _timestamp(value: Any) -> bool:
     if not isinstance(value, str):
         return False
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return "T" in value
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return "T" in value and parsed.tzinfo is not None
     except ValueError:
         return False
 
@@ -65,12 +65,14 @@ def validate_policy(data: Any) -> list[str]:
             errors.append(f"duplicate service id: {service_id}")
         else:
             service_ids.add(service_id)
-        if service.get("kind") not in SERVICE_KINDS:
+        kind = service.get("kind")
+        if not isinstance(kind, str) or kind not in SERVICE_KINDS:
             errors.append(f"{label}.kind is unsupported")
         provider = service.get("provider")
         if not isinstance(provider, str) or not provider.strip() or len(provider) > 128:
             errors.append(f"{label}.provider must be a non-empty string of at most 128 characters")
-        if service.get("criticality") not in CRITICALITIES:
+        criticality = service.get("criticality")
+        if not isinstance(criticality, str) or criticality not in CRITICALITIES:
             errors.append(f"{label}.criticality is unsupported")
         dependencies = service.get("dependencies")
         if not isinstance(dependencies, list) or any(not isinstance(item, str) or not item.strip() for item in dependencies):
