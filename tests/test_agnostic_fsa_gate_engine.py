@@ -160,6 +160,22 @@ class GateEngineTests(unittest.TestCase):
         with self.assertRaises(ENGINE.GateContractError):
             aggregate([descriptor()], [result()], {"provider": "github"})
 
+    def test_empty_gate_inventory_is_not_a_pass(self):
+        with self.assertRaises(ENGINE.GateContractError):
+            aggregate([], [])
+
+    def test_missing_applicability_subject_field_is_unknown_not_not_applicable(self):
+        item = descriptor(applicability={"subject_types": ["pull_request"]})
+        subject = {key: value for key, value in SUBJECT.items() if key != "subject_type"}
+        report = aggregate([item], [], subject)
+        self.assertEqual(report["status"], "unknown")
+        self.assertEqual(report["gates"][0]["status"], "unknown")
+
+    def test_malformed_evidence_subject_is_unknown(self):
+        malformed = result(subject={"provider": "github"})
+        report = aggregate([descriptor()], [malformed])
+        self.assertEqual(report["status"], "unknown")
+
     def test_fail_has_precedence_over_blocked_and_unknown(self):
         descriptors = [descriptor("a"), descriptor("b"), descriptor("c")]
         results = [
