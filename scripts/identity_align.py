@@ -59,6 +59,8 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
         status = record.get("status")
         if status not in STATUSES:
             reasons.add("invalid-status")
+        if reasons and status in {"resolved", "aligned"}:
+            status = "needs-review"
 
         digest = record.get("content_digest")
         if digest is not None:
