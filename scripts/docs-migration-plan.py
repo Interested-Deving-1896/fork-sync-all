@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse, json, re, sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 TEXT_SUFFIXES={".md",".markdown",".rst",".adoc",".asciidoc",".html",".htm",".txt"}
 MAX_BYTES=1_048_576
 def validate_manifest(data: Any) -> list[str]:
@@ -59,8 +60,19 @@ def transform_text(text,mappings):
         output.append(new_line)
     return "".join(output),changed
 
+def _local_links(text):
+    """Yield local Markdown/HTML link destinations without fetching the network."""
+    patterns=(r'!?\\[[^\\]]*\\]\\(\\s*<?([^\\s)>]+)>?',r'''(?i)\\b(?:href|src)\\s*=\\s*[\"\\']([^\"\\']+)[\"\\']''')
+    for pattern in patterns:
+        for match in re.finditer(pattern,text):
+            destination=match.group(1).strip()
+            parsed=urlsplit(destination)
+            if parsed.scheme or parsed.netloc or destination.startswith("//") or not parsed.path:
+                continue
+            yield unquote(parsed.path)
+
 def build_plan(root,manifest):
-    root=root.resolve(strict=True); files=[]; blockers=[]
+    root=root.resolve(strict=True); files=[]; blockers=[]; scanned_text={}
     for relative in sorted(set(manifest["files"])):
         candidate=root/relative
         try:
@@ -71,8 +83,21 @@ def build_plan(root,manifest):
         try: before=resolved.read_text(encoding="utf-8")
         except (OSError,UnicodeDecodeError): blockers.append(f"{relative}: unreadable or non-UTF-8 file"); continue
         after,changes=transform_text(before,manifest["mappings"])
+        scanned_text[relative]=before
         files.append({"path":relative,"changed":bool(changes),"change_count":len(changes),"changes":changes,"before_bytes":len(before.encode("utf-8")),"after_bytes":len(after.encode("utf-8"))})
-    return {"schema_version":"1.0","migration_id":manifest["migration_id"],"source_revision":manifest["source_revision"].lower(),"dry_run":True,"execution_enabled":False,"files_scanned":len(files),"files_changed":sum(1 for item in files if item["changed"]),"blockers":blockers,"files":files,"preservation":{"fenced_code_blocks":True,"unlisted_files":True,"binary_and_oversized_files":True,"writes_performed":0}}
+    links=[]
+    for source,content in sorted(scanned_text.items()):
+        for target in _local_links(content):
+            candidate=(root/Path(source).parent/target) if not target.startswith("/") else (root/target.lstrip("/"))
+            try:
+                resolved=candidate.resolve(strict=True); resolved.relative_to(root)
+                exists=resolved.is_file() or (resolved.is_dir() and any((resolved/name).is_file() for name in ("README.md","README.rst","index.md","index.html")))
+            except (OSError,ValueError):
+                exists=False
+            record={"source":source,"target":target,"exists":exists}
+            links.append(record)
+            if not exists: blockers.append(f"{source}: unresolved local link target: {target}")
+    return {"schema_version":"1.0","migration_id":manifest["migration_id"],"source_revision":manifest["source_revision"].lower(),"dry_run":True,"execution_enabled":False,"files_scanned":len(files),"files_changed":sum(1 for item in files if item["changed"]),"blockers":blockers,"files":files,"local_links_checked":len(links),"local_links":links,"preservation":{"fenced_code_blocks":True,"unlisted_files":True,"binary_and_oversized_files":True,"writes_performed":0}}
 def main():
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("manifest"); parser.add_argument("--root",required=True); parser.add_argument("--output"); args=parser.parse_args()
     try:
