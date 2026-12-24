@@ -63,6 +63,28 @@ def test_disabled_workflows_are_manual_read_only_and_have_no_writer_steps():
                     assert forbidden not in run
 
 
+def test_vouch_and_labeler_pull_request_workflows_are_read_only():
+    for path in (
+        ".github/workflows/vouch-check-pr.yml",
+        ".github/workflows/labeler.yml",
+    ):
+        data = workflow(path)
+        assert set(data["on"]) == {"pull_request"}
+        assert set(data["permissions"].values()) == {"read"}
+        assert len(data["jobs"]) == 1
+        for job in data["jobs"].values():
+            for step in job["steps"]:
+                assert "uses" not in step
+                step_text = str(step)
+                for forbidden in ("secrets.", "SYNC_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "pull_request_target"):
+                    assert forbidden not in step_text
+    vouch = workflow(".github/workflows/vouch-check-pr.yml")
+    assert set(vouch["jobs"]) == {"intake"}
+    assert "untrusted" in vouch["jobs"]["intake"]["steps"][0]["name"].lower()
+    labeler = workflow(".github/workflows/labeler.yml")
+    assert set(labeler["jobs"]) == {"disabled"}
+
+
 def test_pre_flush_merge_step_is_only_a_disabled_local_command():
     data = workflow(".github/workflows/pre-flush-prep.yml")
     assert data["permissions"]["pull-requests"] == "read"
