@@ -104,11 +104,14 @@ def validate_topology(data: Any) -> list[str]:
             errors.append(f"{label} cannot connect a node to itself")
         if not isinstance(mode, str) or mode not in MODES:
             errors.append(f"{label}.mode is unsupported")
-        if (
-            not isinstance(refs, list) or not refs
+        refs_invalid = (
+            not isinstance(refs, list)
+            or not refs
             or any(not isinstance(ref, str) or not ref.strip() for ref in refs)
-            or len(refs) != len(set(refs)) if isinstance(refs, list) and all(isinstance(r, str) for r in refs) else False
-        ):
+        )
+        if isinstance(refs, list) and all(isinstance(ref, str) for ref in refs):
+            refs_invalid = refs_invalid or len(refs) != len(set(refs))
+        if refs_invalid:
             errors.append(f"{label}.allowed_refs must be a non-empty array of unique non-empty strings")
         if (
             isinstance(source, str) and source in node_ids
@@ -119,7 +122,7 @@ def validate_topology(data: Any) -> list[str]:
             incoming[target] += 1
             if isinstance(mode, str):
                 ref_tuple = tuple(refs) if isinstance(refs, list) and all(isinstance(r, str) for r in refs) else ()
-                key = (source, target, mode, ref_tuple)
+                key = (source, target, "", ())
                 if key in edge_keys:
                     errors.append(f"duplicate edge: {source} -> {target}")
                 edge_keys.add(key)
