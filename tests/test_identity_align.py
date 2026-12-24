@@ -54,6 +54,7 @@ class IdentityAlignTests(unittest.TestCase):
         value = record("artifact", content_digest={"algorithm": "sha256", "value": "not-a-digest", "subject": "artifact-bytes"})
         result = evaluate({"records": [value]})
         self.assertIn("invalid-content-digest", result["records"][0]["reason_codes"])
+        self.assertEqual(result["records"][0]["status"], "needs-review")
 
     def test_non_object_input_record_is_reported(self):
         result = evaluate({"records": ["not-an-object"]})
