@@ -38,7 +38,7 @@ Do not force tiny control-plane operations into Incus. Do not classify a job as 
 
 ## Proposed execution profile
 
-The FSA profile schema at `schema/incus-bdfs-execution-profile.schema.json` is a coordination envelope, not a replacement for BDFS's canonical manifest. It pins:
+The FSA profile schema at `schema/incus-bdfs-execution-profile.schema.json` is a coordination envelope, not a replacement for the IES/AIE target descriptor or BDFS's canonical manifest. It pins:
 
 - workload and profile identity/version;
 - source repository, ref, commit, and tree;
@@ -94,3 +94,14 @@ No real host provisioning, Incus mutation, BDFS mount/materialization/write, wor
 - The plan-only and fake-adapter path is deterministic and covers success and failure/reconciliation cases.
 - No existing workflow is replaced until parity, rollback, and independent review are demonstrated.
 - Real execution is enabled only after canonical IES/BDFS interfaces, platform capability, the relevant #1011 authorization, and independent review are established.
+
+
+## Canonical cross-repository contract reuse (2026-12-24)
+
+The FSA coordination envelope now references, rather than reimplements, the existing shared contracts:
+
+- **IES/AIE:** [IES PR #19](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/19) owns the target descriptor, schema, validator and side-effect-free provider capability planner. [IES PRs #20–23](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pulls) add lifecycle fake, restart/checkpoint, checkpoint validation, and cleanup-failure conformance. These remain draft/unmerged; their fake provider is not a live Incus service.
+- **BDFS:** [BDFS #108](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/issues/108) tracks the verified IES-to-BDFS artifact feeder and namespace/image handoff. [BDFS PR #223](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/pull/223) documents the adapter boundary but does not yet implement the complete workspace/image handoff.
+- **FSA:** [FSA PR #1371](https://github.com/Interested-Deving-1896/fork-sync-all/pull/1371) remains the AIE architecture/adapter boundary. FSA #1655 coordinates runner workflow adoption. FSA binds the immutable job/source identity to the IES/AIE target reference and BDFS namespace/manifest reference, then routes eligible jobs through the canonical #1011, #1015, #1168 and #1175 authorities.
+
+The FSA schema intentionally contains no second Incus target schema, image selection algorithm, resource capability planner, or lifecycle state machine. The next implementation step is adapter conformance across the existing IES and BDFS drafts, not a parallel FSA implementation.
