@@ -1,0 +1,5 @@
+routes:
+  - path: /
+    method: get
+    script: adapters/health.sh
+    auth: true
