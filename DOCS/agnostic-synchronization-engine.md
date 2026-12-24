@@ -4,7 +4,7 @@
 
 ASE is a proposed provider-neutral coordination engine for synchronization across repositories, branches, files, configuration, metadata, artifacts, and compatible external systems. It defines a common synchronization contract and coordinates specialized FSA engines and provider adapters; it is not a replacement implementation for every existing sync workflow.
 
-The initial milestone is architecture documentation only. It does not add a runtime, schema, workflow, provider adapter, registry entry, or live synchronization behavior.
+The initial architecture tranche has been followed by an offline contract and read-only planning prototype. No provider adapter, network collector, workflow activation, registry entry, or live synchronization behavior has been added.
 
 ## Why this is a distinct engine
 
@@ -126,6 +126,17 @@ The architecture preserves these defaults:
 - fresh pre-write reads, conditional writes, idempotency, independent post-write read-back, and fail-closed partial-failure handling;
 - independent review and exact-head CI before any merge consideration.
 
+## Implementation tranche 1: offline contract and planner
+
+The current branch adds a deliberately narrow offline foundation:
+
+- `schemas/agnostic-sync-snapshot.schema.json` defines version-1 provider-qualified source/target identities, revision pins, authority, completeness, and per-object presence/digests. It uses JSON Schema Draft 2020-12, matching the dialect already used by FSA schemas; the draft label is a schema-standard version, not a claim about the current calendar year.
+- `scripts/ase-plan.py` validates core request invariants and emits stable per-object classifications and proposed copy directions. It has no network client, provider integration, filesystem mutation, or execution path.
+- `tests/test_ase_plan.py` covers deterministic ordering, source/target authority, incomplete evidence, ambiguous authority, non-executable observe mode, rejected reconcile mode, duplicate identities, and read-only CLI behavior.
+- `tests/fixtures/ase/source-authoritative.json` is synthetic test data only.
+
+The planner emits `execution_enabled: false` in every result. A proposed copy is a description of a possible next operation, not a queued write or authorization. Missing objects are never interpreted as deletion instructions. The schema is a published contract artifact; runtime schema validation still needs to be wired into the repository's chosen validation harness.
+
 ## Suggested implementation milestones
 
 1. **Contract and terminology** — approve this architecture and align it with #1011 and the existing engine contracts.
@@ -137,10 +148,10 @@ The architecture preserves these defaults:
 
 No later milestone is implicitly approved by acceptance of an earlier one.
 
-## Acceptance criteria for the initial architecture tranche
+## Acceptance criteria for the initial implementation tranche
 
 - The ownership boundary with #983, ABRE, registered-import synchronization, and AMCIE is explicit.
 - Authority, direction, identity, revision pins, conflicts, deletions, completeness, and partial failure are defined.
 - Read-only defaults and #1011 enforcement are explicit.
-- No existing workflow, manifest, registry, credential, provider setting, or mirror destination is changed.
+- The offline planner is deterministic and cannot execute proposed operations.\n- Synthetic tests cover the fail-closed cases.\n- No existing workflow, manifest, registry, credential, provider setting, or mirror destination is changed.
 - Independent review and exact-head CI are required before merge.
