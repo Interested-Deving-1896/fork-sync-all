@@ -49,3 +49,20 @@ untrusted upstream builds. FSA must require evidence of a disposable VM
 backend and its guest/policy digest before marking a build stage eligible.
 Until that evidence exists, keep the source registry proposal-only and stop
 the pipeline at validation/plan-only stages.
+
+
+## Host capability evidence admission
+
+BDFS now defines a versioned structural evidence contract at
+`schemas/agnostic-app-project/v1/incus-host-capability-evidence.schema.json`.
+Its offline validator intentionally reports host identity and signature as
+unverified and always returns `build_eligible: false`. A fixture or a
+structurally valid report is not proof of a real Incus host.
+
+FSA must require a separately authenticated host-broker report and a
+cryptographically verified BDFS build attestation binding the immutable
+source SHA, manifest digest, adapter/toolchain, guest image and isolation
+policy digests, target architecture, artifact hashes, and cleanup result.
+The verifier must distinguish observed host state from caller declarations.
+Until those trusted components exist and have been exercised on a dedicated
+host, the source remains proposal-only and no privileged dispatch is eligible.
