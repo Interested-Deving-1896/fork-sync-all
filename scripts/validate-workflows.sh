@@ -205,6 +205,7 @@ ALLOWED_WORKFLOWS=(
   "pin-workflows.yml"
   "pipeline-telemetry.yml"
   "post-flush-prep.yml"
+  "promoted-git-source.yml" # local offline promotion-contract validator; no provider mutations
   "pr-gate.yml"
   "pr-lifecycle-guard.yml"
   "pre-flush-prep.yml"

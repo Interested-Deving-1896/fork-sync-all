@@ -46,6 +46,7 @@ GROUPS = [
         "build", "build-x86", "build-arm64", "build-selfhosted",
         "checks", "release", "dwarfs-pack-caller",
         "push-kernel-content", "seed-patchset-branches", "gen-arch-config",
+        "promoted-git-source",
     ]),
     ("CI & Failure Resolution", [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
