@@ -58,3 +58,14 @@ This is an evidence-based first-pass inventory of the runner and workflow surfac
 3. Include GitLab runner configuration and cross-repository runner/agent engines, not only FSA's GitHub Actions workflows.
 4. Record evidence links, owning issue/repository, profile requirements, and any explicit exception for every row.
 5. Update this matrix only when source inspection supports the classification. No workflow should be migrated or disabled based solely on this first-pass inventory.
+
+
+## Cross-repository contract dependencies (not duplicated in FSA)
+
+| Contract | Canonical owner / current work | FSA consumption boundary |
+|---|---|---|
+| AIE target descriptor, provider capability manifest, side-effect-free target planner, lifecycle conformance | IES #24; IES PRs #19–23 (draft/unmerged) | Bind the immutable job/source identity to the IES target descriptor reference/digest. Reuse AIE planning and lifecycle semantics; do not add a second target schema, provider planner, or lifecycle state machine. |
+| BDFS environment, blended namespace, artifact manifest and verified Incus image/workspace feeder | BDFS #108; BDFS PR #223 (draft/unmerged); BDFS #74 source/artifact builder | Consume BDFS-owned namespace/manifest/artifact references and digests. Do not synthesize BDFS manifest internals or treat an import/export adapter as proof of a mounted workspace. |
+| FSA event admission, runner placement/lifecycle, authorization and workflow binding | FSA #1011, #1015, #1168, #1175; FSA PR #1371; parent #1655 | Correlate forge job identity and source pins, apply the canonical authorization gate, select the declared runner class, coordinate bounded leases, and bind workflow jobs through the canonical registry/binding authority. |
+
+All referenced cross-repository PRs remain draft/unmerged at the time of this inventory. The AIE lifecycle work currently uses a conformance fake only; no live Incus provider or authorized disposable host/project is available in the inspected IES issue #24. Therefore the FSA profile is a reference envelope only and does not claim execution readiness.
