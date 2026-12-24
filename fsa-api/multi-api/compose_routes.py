@@ -16,6 +16,7 @@ import yaml
 API_ID = re.compile(r"^[a-z][a-z0-9-]{1,62}$")
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "ANY"}
 SAFE_ROUTE = re.compile(r"^/[A-Za-z0-9_./:{}-]*$")
+CONTRACT_VERSION = re.compile(r"^[0-9]+(?:\.[0-9]+){0,2}$")
 
 
 class RegistryError(ValueError):
@@ -84,8 +85,9 @@ def compose(registry_path: Path, repo_root: Path):
             raise RegistryError(f"API {api_id}: owner is required")
         if api.get("role") not in {"foundation", "domain", "extension"}:
             raise RegistryError(f"API {api_id}: unsupported role")
-        if not isinstance(api.get("contract_version"), str) or not api["contract_version"]:
-            raise RegistryError(f"API {api_id}: contract_version is required")
+        version = api.get("contract_version")
+        if not isinstance(version, str) or not CONTRACT_VERSION.fullmatch(version):
+            raise RegistryError(f"API {api_id}: invalid contract_version")
         if not isinstance(api.get("enabled"), bool):
             raise RegistryError(f"API {api_id}: enabled must be boolean")
         if not api["enabled"]:
@@ -113,13 +115,14 @@ def compose(registry_path: Path, repo_root: Path):
             auth = route.get("auth", False)
             if not isinstance(auth, bool):
                 raise RegistryError(f"API {api_id}: route auth must be boolean")
-            method = str(method).upper()
-            if method not in METHODS:
-                raise RegistryError(f"API {api_id}: unsupported method {method}")
+            if not isinstance(method, str) or method.upper() not in METHODS:
+                raise RegistryError(f"API {api_id}: unsupported method {method!r}")
+            method = method.upper()
             script_path = safe_repo_path(script, adapter_root, f"API {api_id} route script")
             if not script_path.is_file():
                 raise RegistryError(f"API {api_id}: adapter script not found: {script}")
-            composed_path = f"{prefix}{path}" if prefix else path
+            composed_path = f"{prefix}{path}" if prefix and path != "/" else (prefix or path)
+            safe_route(composed_path, f"API {api_id} composed route", allow_root=True)
             key = (composed_path, method)
             if key in route_owners:
                 raise RegistryError(
@@ -129,12 +132,14 @@ def compose(registry_path: Path, repo_root: Path):
             route_owners[key] = api_id
             item = dict(route)
             item["path"] = composed_path
+            item["method"] = method
+            item["script"] = script_path.relative_to(repo_root.resolve()).as_posix()
             item["api_id"] = api_id
             item["api_owner"] = api["owner"]
             item["api_contract_version"] = api["contract_version"]
             merged.append(item)
 
-    return {"routes": merged}
+    return {"schema_version": "1.0", "collision_policy": "reject", "routes": merged}
 
 
 def main():
