@@ -30,7 +30,9 @@ The evaluator consumes descriptors and result records supplied by the caller. It
 - Every subject is bound to provider, host, repository, and exact revision.
 - Result contract versions and complete subject objects must match exactly.
 - Duplicate IDs, duplicate results, unknown gate IDs, missing dependencies, and dependency cycles are rejected.
-- Required missing, malformed, stale, future-dated, mismatched, or unavailable evidence is not a pass.
+- Required missing, malformed, stale, expired, future-dated, mismatched, or unavailable evidence is not a pass.
+- Evaluator identity/version is mandatory; result evidence and provenance are preserved in the aggregate.
+- Explicit expiry must not precede observation time; expired evidence is stale.
 - A required skipped or advisory result blocks readiness.
 - not_applicable is derived only from explicit descriptor selectors; a child result cannot self-declare it.
 - A dependency that is not pass or explicitly not_applicable blocks a dependent passing result.
