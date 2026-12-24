@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/fresh-branch-reconstruction.schema.json",
+  "title": "Agnostic Fresh-Branch Reconstruction Engine input",
+  "type": "object",
+  "required": ["schema_version", "reconstruction_id", "observed_at", "repository", "target_base", "source", "incomplete_reasons"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "reconstruction_id": { "type": "string", "minLength": 1 },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "repository": { "type": "string", "pattern": "^[^/]+/[^/]+$" },
+    "incomplete_reasons": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "target_base": {
+      "type": "object",
+      "required": ["repository", "ref", "sha", "exists", "protected"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 3 },
+        "ref": { "type": "string", "minLength": 1 },
+        "sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+        "exists": { "type": "boolean" },
+        "protected": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": ["ref", "base_sha", "head_sha", "complete", "commits"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "base_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+        "head_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+        "complete": { "type": "boolean" },
+        "commits": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["sha", "parents", "patch", "changed_paths"],
+            "properties": {
+              "sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+              "parents": { "type": "array", "items": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" } },
+              "patch": {
+                "type": "object",
+                "required": ["path", "sha256"],
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                },
+                "additionalProperties": false
+              },
+              "changed_paths": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

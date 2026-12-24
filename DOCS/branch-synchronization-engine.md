@@ -11,6 +11,10 @@ The provider-neutral Branch Synchronization Engine (#983) plans safe refreshes o
 
 The initial engine foundation is intentionally read-only. It does not invoke provider APIs, update refs, dispatch workflows, comment on PRs, merge PRs, rebase, force-push, or propagate mirrors.
 
+## Related reconstruction path
+
+For stale or divergent work where refreshing the existing PR branch is unsafe, use the [Agnostic Fresh-Branch Reconstruction Engine](agnostic-fresh-branch-reconstruction-engine.md). Branch Synchronization classifies and plans updates to an existing PR branch; AFBRE preserves the original source branch and plans a separate candidate rooted at a newly pinned authoritative base. The two engines are complementary and must not be conflated.
+
 ## Input contract
 
 The CLI accepts a JSON snapshot with `schema_version: 1`, repository identity, completeness evidence, and a `pull_requests` array. The input contract is published in `schemas/branch-sync-snapshot.schema.json`. Each PR record must include:

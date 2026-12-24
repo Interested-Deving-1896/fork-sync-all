@@ -109,6 +109,7 @@ This project automates repository management tasks for git-based platforms, addr
 | Resource | Description |
 |---|---|
 | [Full documentation](https://interested-deving-1896.github.io/fork-sync-all/) | Architecture, quota management, workflow reference, runbooks |
+| [Agnostic Fresh-Branch Reconstruction Engine](DOCS/agnostic-fresh-branch-reconstruction-engine.md) | Rebuilds intended changes on a fresh authoritative base without mutating the original branch |
 | [Workflow Triggers](DOCS/workflow-triggers.md) | All 185 workflows — schedules, triggers, synopses ([plain text](DOCS/workflow-triggers.txt) · [published](https://interested-deving-1896.github.io/fork-sync-all/workflow-triggers.html)) |
 | [OTA Reconcile](DOCS/ota-reconcile.md) | Hybrid A/B/C fallback layer for mirror-chain consumers |
 | [OTA System](DOCS/ota-system.md) | OTA delivery architecture and opt-in guide |
