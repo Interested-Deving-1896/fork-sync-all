@@ -1,4 +1,5 @@
 import importlib.util
+import yaml
 from pathlib import Path
 
 import pytest
@@ -150,3 +151,12 @@ def test_rejects_non_string_route_method(tmp_path):
     write_yaml(routes_file, doc)
     with pytest.raises(MODULE.RegistryError, match="unsupported method"):
         MODULE.compose(registry, tmp_path)
+
+
+
+def test_shared_uaapi_consumer_conformance_fixture():
+    fixture_root = Path(__file__).parent / "fixtures" / "multi-api-conformance"
+    repo_root = Path(__file__).parents[1]
+    actual = MODULE.compose(fixture_root / "registry.yml", repo_root)
+    expected = yaml.safe_load((fixture_root / "expected.yml").read_text(encoding="utf-8"))
+    assert actual == expected
