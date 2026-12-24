@@ -110,6 +110,11 @@ def validate_manifest(data: Any) -> list[str]:
             errors.append(f"{p}.display_name must be a non-empty string when present")
         _validate_aliases(entry.get("aliases"), f"{p}.aliases", errors, present="aliases" in entry)
         if kind == "engine":
+            allowed = {"id", "kind", "owner", "lifecycle", "contract_version", "safety_class", "aliases", "display_name", "provides", "consumes", "implementation", "workflow_bindings", "dependencies", "supported_interfaces", "notes"}
+            if set(entry) - allowed:
+                errors.append(f"{p} contains unknown engine properties")
+            if "notes" in entry and not isinstance(entry["notes"], str):
+                errors.append(f"{p}.notes must be a string")
             _strings(entry.get("provides"), f"{p}.provides", errors, present="provides" in entry)
             _strings(entry.get("consumes"), f"{p}.consumes", errors, present="consumes" in entry)
             _strings(entry.get("supported_interfaces"), f"{p}.supported_interfaces", errors, present="supported_interfaces" in entry)
@@ -122,6 +127,8 @@ def validate_manifest(data: Any) -> list[str]:
                 dp = f"{p}.dependencies[{j}]"
                 if not isinstance(dependency, dict):
                     errors.append(f"{dp} must be an object"); continue
+                if set(dependency) - {"id", "kind", "reason"}:
+                    errors.append(f"{dp} contains unknown properties")
                 dep_id, dep_kind = dependency.get("id"), dependency.get("kind")
                 if not isinstance(dep_id, str) or not ID_RE.fullmatch(dep_id):
                     errors.append(f"{dp}.id must be a stable lowercase dotted/dashed identifier")
@@ -137,8 +144,12 @@ def validate_manifest(data: Any) -> list[str]:
             if "implementation" in entry:
                 if not isinstance(impl, dict):
                     errors.append(f"{p}.implementation must be an object")
+                elif set(impl) - {"entrypoint", "scope"}:
+                    errors.append(f"{p}.implementation contains unknown properties")
                 elif "entrypoint" in impl and (not isinstance(impl["entrypoint"], str) or not impl["entrypoint"].strip()):
                     errors.append(f"{p}.implementation.entrypoint must be a non-empty string")
+                if isinstance(impl, dict) and "scope" in impl and not isinstance(impl["scope"], str):
+                    errors.append(f"{p}.implementation.scope must be a string")
             bindings = entry.get("workflow_bindings")
             if "workflow_bindings" in entry and not isinstance(bindings, list):
                 errors.append(f"{p}.workflow_bindings must be an array")
@@ -148,6 +159,11 @@ def validate_manifest(data: Any) -> list[str]:
                 bp = f"{p}.workflow_bindings[{j}]"
                 if not isinstance(b, dict):
                     errors.append(f"{bp} must be an object"); continue
+                if set(b) - {"status", "workflow_file", "invocation", "verification", "aliases", "reason", "role"}:
+                    errors.append(f"{bp} contains unknown properties")
+                for optional_text in ("reason", "role"):
+                    if optional_text in b and not isinstance(b[optional_text], str):
+                        errors.append(f"{bp}.{optional_text} must be a string")
                 state = b.get("status")
                 if "status" not in b or not _in(state, BINDING_STATES):
                     errors.append(f"{bp}.status is invalid")
@@ -169,14 +185,21 @@ def validate_manifest(data: Any) -> list[str]:
                 elif not found_operational:
                     errors.append(f"{p}: operational engine has no operational workflow binding")
         elif kind == "capability":
+            allowed = {"id", "kind", "owner", "lifecycle", "contract_version", "safety_class", "aliases", "display_name", "contract", "implementation_engines", "consumer_engines", "notes"}
+            if set(entry) - allowed:
+                errors.append(f"{p} contains unknown capability properties")
+            if "notes" in entry and not isinstance(entry["notes"], str):
+                errors.append(f"{p}.notes must be a string")
             contract = entry.get("contract")
             if not isinstance(contract, dict): errors.append(f"{p}.contract is required")
             else:
+                if set(contract) - {"inputs", "outputs", "errors", "side_effects"}:
+                    errors.append(f"{p}.contract contains unknown properties")
                 for field in ("inputs", "outputs", "errors"):
                     values = contract.get(field)
                     if not isinstance(values, list) or not values:
                         errors.append(f"{p}.contract.{field} must be a non-empty array")
-                    elif any(not isinstance(value, str) or not value for value in values):
+                    elif any(not isinstance(value, str) or not value.strip() for value in values):
                         errors.append(f"{p}.contract.{field} must contain only non-empty strings")
                 if not _in(contract.get("side_effects"), {"none", "read_only", "declared"}):
                     errors.append(f"{p}.contract.side_effects must be none, read_only, or declared")
