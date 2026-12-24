@@ -28,6 +28,12 @@ Example composition order:
 
 The engine rejects duplicate API IDs, duplicate order values, invalid paths, missing route manifests, unsafe script paths, unsupported methods and route collisions. Collision policy is fail-closed; there is no implicit override or last-writer-wins behavior.
 
+## UAAPI consumer conformance
+
+The current UAAPI and FSA composers have documented differences in output envelopes, method normalization, adapter path representation, contract-version validation, and root-route prefixing. See [UAAPI consumer conformance](UAAPI-CONSUMER-CONFORMANCE.md) for the exact comparison, semantic fixture, and acceptance gates.
+
+That document is a compatibility baseline, not a claim that the two implementations are already interchangeable. The path-resolution difference is explicitly reserved for separate review.
+
 ## Validate and preview
 
 From the repository root:
