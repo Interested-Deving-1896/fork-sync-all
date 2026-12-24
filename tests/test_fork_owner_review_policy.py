@@ -32,9 +32,11 @@ def evidence():
             "role_basis": "creator",
             "scope": "personal_account_owner",
             "verified_repository_owner": True,
-            "verification": {"provider": "github", "repository_id": 9001, "owner_id": 101},
+            "verification": {"provider": "github", "host": "github.com", "repository_id": 9001, "owner_id": 101, "verified_at": "2026-12-23T00:00:00Z", "provider_evidence_id": "repo-readback-1"},
             "accepted_policy": True,
-            "accepted_at": "2026-12-23T00:00:00Z"
+            "accepted_at": "2026-12-23T00:00:00Z",
+            "accepted_repository_id": 9001,
+            "accepted_owner_id": 101
         },
         "author": {"login": "new-owner", "provider_user_id": 101},
         "other_gates": {
@@ -54,6 +56,21 @@ class ForkOwnerReviewPolicyTests(unittest.TestCase):
         self.assertFalse(result["review_required"])
         self.assertFalse(result["merge_permitted"])
         self.assertFalse(result["authorization_granted"])
+
+    def test_owner_transfer_invalidates_verification_and_acceptance(self):
+        doc = evidence()
+        doc["repository"]["owner_id"] = 404
+        result = ENGINE.evaluate(doc)
+        self.assertIn("owner_verification_owner_binding_mismatch", result["errors"])
+        self.assertIn("owner_policy_acceptance_owner_binding_mismatch", result["errors"])
+        self.assertFalse(result["independent_review_exempt"])
+
+    def test_repository_recreation_invalidates_prior_acceptance(self):
+        doc = evidence()
+        doc["repository"]["repository_id"] = 9002
+        result = ENGINE.evaluate(doc)
+        self.assertIn("owner_verification_repository_binding_mismatch", result["errors"])
+        self.assertIn("owner_policy_acceptance_repository_binding_mismatch", result["errors"])
 
     def test_other_contributor_still_requires_review(self):
         doc = evidence()
@@ -97,8 +114,28 @@ class ForkOwnerReviewPolicyTests(unittest.TestCase):
         doc["repository"]["owner_login"] = "example-org"
         doc["repository"]["owner_id"] = 404
         doc["owner_principal"]["scope"] = "delegated_human_maintainer"
+        doc["owner_principal"]["verification"]["owner_id"] = 404
+        doc["owner_principal"]["accepted_owner_id"] = 404
+        doc["owner_principal"]["delegation_evidence"] = {
+            "organization_id": 404, "repository_id": 9001,
+            "delegate_user_id": 101, "delegated_by_user_id": 405,
+            "provider_evidence_id": "delegation-1", "verified_at": "2026-12-23T00:00:00Z",
+            "active": True, "revoked": False, "provider_verified": True, "owner_approved": True
+        }
         result = ENGINE.evaluate(doc)
-        self.assertIn("organization_owner_delegation_evidence_missing", result["errors"])
+        self.assertEqual(result["status"], "owner_exempt_review_not_required")
+
+    def test_revoked_org_delegation_fails_closed(self):
+        doc = evidence()
+        doc["repository"].update({"owner_type": "organization", "owner_login": "example-org", "owner_id": 404})
+        doc["owner_principal"].update({
+            "scope": "delegated_human_maintainer",
+            "verification": {"provider": "github", "host": "github.com", "repository_id": 9001, "owner_id": 404, "verified_at": "2026-12-23T00:00:00Z", "provider_evidence_id": "repo-readback-2"},
+            "accepted_owner_id": 404,
+            "delegation_evidence": {"organization_id": 404, "repository_id": 9001, "delegate_user_id": 101, "delegated_by_user_id": 405, "provider_evidence_id": "delegation-2", "verified_at": "2026-12-23T00:00:00Z", "active": False, "revoked": True, "provider_verified": True, "owner_approved": True}
+        })
+        result = ENGINE.evaluate(doc)
+        self.assertIn("organization_delegation_not_active", result["errors"])
 
     def test_clone_requires_source_provenance(self):
         doc = evidence()
