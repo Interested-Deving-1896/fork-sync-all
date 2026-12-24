@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "engine_id": "agnostic-full-pipeline-assembly",
+  "workflow_root": ".github/workflows",
+  "require_complete_inventory": true,
+  "require_immutable_external_uses": true,
+  "groups": [
+    {"id":"all-workflows","description":"Every discovered workflow source.","include_all":true,"members":[]},
+    {"id":"full-chain-flush","description":"Pre-flush preparation, lifecycle coordination, full chain, and post-flush verification.","include_all":false,"members":[".github/workflows/pre-flush-prep.yml",".github/workflows/flush-lifecycle.yml",".github/workflows/full-chain-flush.yml",".github/workflows/post-flush-prep.yml"]}
+  ],
+  "safety": {
+    "default_mode":"offline-dry-run","network":false,"workflow_dispatch":false,
+    "provider_writes":false,"branch_push":false,"pull_request_creation":false,
+    "merge":false,"mirror_propagation":false,
+    "authorization_authority":"FSA Global Authorization Gate #1011"
+  }
+}

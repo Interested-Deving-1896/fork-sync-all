@@ -1,0 +1,41 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fork-sync-all.invalid/schemas/full-pipeline-assembly-result.schema.json",
+  "title":"FSA Full Pipeline Assembly Result",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","engine_id","assembly_id","assembly_branch","group","source_revision","workflow_root","inventory_complete","inventory_count","group_member_count","dependency_closure_count","source_files","external_dependencies","blockers","status","execution","assembly_sha256"],
+  "properties":{
+    "schema_version":{"const":1},
+    "engine_id":{"const":"agnostic-full-pipeline-assembly"},
+    "assembly_id":{"type":"string","minLength":1},
+    "assembly_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "source_revision":{"type":"string","pattern":"^[0-9a-fA-F]{40}$"},
+    "workflow_root":{"type":"string","minLength":1},
+    "group":{"type":"object","additionalProperties":false,"required":["id","description"],"properties":{"id":{"type":"string"},"description":{"type":"string"}}},
+    "assembly_branch":{"type":"object","additionalProperties":false,"required":["name","base_ref","status","created","pushed","merge_requested","merge_authorized"],"properties":{
+      "name":{"type":"string","minLength":1},"base_ref":{"const":"main"},"status":{"enum":["planned","blocked"]},
+      "created":{"const":false},"pushed":{"const":false},"merge_requested":{"const":false},"merge_authorized":{"const":false}
+    }},
+    "inventory_complete":{"type":"boolean"},
+    "inventory_count":{"type":"integer","minimum":0},
+    "group_member_count":{"type":"integer","minimum":0},
+    "dependency_closure_count":{"type":"integer","minimum":0},
+    "source_files":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","sha256","size_bytes","local_workflow_dependencies","external_dependencies"],"properties":{
+      "path":{"type":"string"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"size_bytes":{"type":"integer","minimum":0},
+      "local_workflow_dependencies":{"type":"array","items":{"type":"string"}},
+      "external_dependencies":{"type":"array","items":{"type":"object","required":["reference","revision","kind","immutable"],"properties":{
+        "reference":{"type":"string"},"revision":{"type":"string"},"kind":{"type":"string"},"immutable":{"type":"boolean"}
+      }}}
+    }}},
+    "external_dependencies":{"type":"array","items":{"type":"object","required":["source","reference","revision","kind","immutable"],"properties":{
+      "source":{"type":"string"},"reference":{"type":"string"},"revision":{"type":"string"},"kind":{"type":"string"},"immutable":{"type":"boolean"}
+    }}},
+    "blockers":{"type":"array","items":{"type":"string"}},
+    "status":{"enum":["verified","blocked"]},
+    "execution":{"type":"object","additionalProperties":false,"required":["mode","workflow_content_executed","network_accessed","provider_mutations","git_refs_changed","branch_pushed","pull_request_created","merged","mirror_propagation"],"properties":{
+      "mode":{"const":"offline-dry-run"},"workflow_content_executed":{"const":false},"network_accessed":{"const":false},
+      "provider_mutations":{"const":false},"git_refs_changed":{"const":false},"branch_pushed":{"const":false},
+      "pull_request_created":{"const":false},"merged":{"const":false},"mirror_propagation":{"const":false}
+    }}
+  }
+}

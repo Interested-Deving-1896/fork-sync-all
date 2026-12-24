@@ -30,6 +30,7 @@
 - [Mirror-chain README Audit](mirror-readme-audit.md)
 - [Forge README Parity and Link Audit](forge-readme-parity.md)
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)
+- [Agnostic Full Pipeline Assembly](agnostic-full-pipeline-assembly.md)
 
 # Config Maps
 
