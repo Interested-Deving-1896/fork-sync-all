@@ -4,7 +4,7 @@ This directory is a deliberately small, dependency-free Bazel workload for a fut
 
 ## Local baseline (no network)
 
-With Bazelisk and the pinned Bazel version from `.bazelversion`:
+With Bazel 7.4.1 already installed locally (or available through a pre-cached Bazelisk installation):
 
 ```sh
 bazel build --nofetch //:smoke_artifact
@@ -25,9 +25,8 @@ Only run this after an authorized disposable NativeLink REAPI cache endpoint, TL
 
 ```sh
 export NATIVE_LINK_CACHE='grpcs://<approved-cache-host>:<port>'
-python3 ../../scripts/nativelink_adapter.py --cache "$NATIVE_LINK_CACHE"
 bazel build //:smoke_artifact \
-  --remote_cache="$NATIVE_LINK_CACHE" \
+  $(python3 ../../scripts/nativelink_adapter.py --cache "$NATIVE_LINK_CACHE") \
   --remote_upload_local_results=true \
   --remote_download_outputs=all
 sha256sum bazel-bin/smoke.txt
