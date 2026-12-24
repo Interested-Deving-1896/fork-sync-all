@@ -1,17 +1,30 @@
-name: "PR Labeler"
+name: PR Labeler (Disabled — Read Only)
+
+# The privileged pull_request_target label writer is disabled.
+# Do not restore label writes without a separately reviewed, operation-bound
+# #1011 authorization design and a safe unprivileged event boundary.
 
 on:
-  - pull_request_target
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
 
 jobs:
-  triage:
+  disabled:
+    name: Report label automation disabled
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # ratchet:actions/labeler@v6
-        with:
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Explain disabled state
+        shell: bash
+        run: |
+          {
+            echo "## PR Labeler disabled"
+            echo
+            echo "No label action, checkout, secret, token, or provider write was performed."
+            echo "Label automation remains disabled pending independent security review and explicit #1011 authorization."
+          } >> "$GITHUB_STEP_SUMMARY"
