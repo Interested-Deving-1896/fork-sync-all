@@ -82,3 +82,10 @@ python3 scripts/fsa_naming_abbreviation.py config/domain-engine-manifest.json --
 The suggestion command derives deterministic initials from canonical engine `display_name` values (falling back to stable IDs), capability IDs and workflow filenames. It reports collisions against canonical IDs, existing aliases and other suggestions. Every result is proposed-only and marked `never_automatic`; a human owner must review and explicitly add an alias to the canonical manifest before it can resolve.
 
 The engine and capability are provisional candidates in draft PR #1250 and issue #1606. `FSA-NAE` and `KPE` are recorded only as proposed aliases; they are not active. `ARPE` is an active alias for the pending canonical ARPE engine candidate. No alias is automatically assigned, no canonical ID is changed, and no live service or workflow binding is claimed until #1168 and #1175 accept their respective contracts.
+
+
+## Structural schema and semantic validator boundary
+
+The Draft 2020-12 JSON Schema and the deterministic Python validator enforce the same structural record boundary. Engine and capability records reject undeclared top-level properties. Nested implementation, workflow-binding, dependency and capability-contract objects are typed and closed to unknown properties. Optional implementation scope, workflow-binding reason/role, and explanatory notes are explicit string fields rather than untyped extension points. The schema validates local shapes, required fields, value types, enumerations and the operational-engine entrypoint/binding shape.
+
+The Python validator additionally enforces manifest-wide semantics that are not expressed by the schema: unique canonical IDs, typed reference resolution, dependency self-reference and duplicate checks, global case/whitespace-normalized alias collision detection, deprecated-alias replacement rules, and lifecycle-dependent operational-binding semantics. These checks are not replaced by schema validation. Tests exercise both validators against the canonical candidate manifest and representative malformed nested records; a candidate is accepted only when both layers accept it.
