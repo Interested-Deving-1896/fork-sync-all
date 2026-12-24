@@ -400,3 +400,38 @@ def test_schema_and_validator_have_nested_shape_and_unknown_property_parity():
     for candidate in cases:
         assert MODULE.validate_manifest(candidate), candidate
         assert list(schema_validator.iter_errors(candidate)), candidate
+
+
+def test_schema_and_validator_agree_on_operational_binding_and_all_capability_item_shapes():
+    import copy
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    schema_validator = jsonschema.Draft202012Validator(schema)
+
+    complete_operational = manifest(engine(
+        lifecycle="operational",
+        provides=[],
+        implementation={"entrypoint": "scripts/audit.py", "scope": "read-only audit"},
+        workflow_bindings=[{
+            "status": "operational",
+            "workflow_file": ".github/workflows/audit.yml",
+            "invocation": "python3 scripts/audit.py --check",
+            "verification": "assert exact-head evidence exists",
+        }],
+    ))
+    assert MODULE.validate_manifest(complete_operational) == []
+    assert not list(schema_validator.iter_errors(complete_operational))
+
+    for field in ("inputs", "outputs", "errors"):
+        invalid = capability()
+        invalid["contract"][field] = [{"malformed": "item"}]
+        candidate = manifest(invalid)
+        assert MODULE.validate_manifest(candidate), field
+        assert list(schema_validator.iter_errors(candidate)), field
+
+        whitespace = capability()
+        whitespace["contract"][field] = ["   "]
+        candidate = manifest(whitespace)
+        assert MODULE.validate_manifest(candidate), field
+        assert list(schema_validator.iter_errors(candidate)), field
