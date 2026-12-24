@@ -112,19 +112,21 @@ def test_json_schema_encodes_operational_engine_requirements():
 def test_json_schema_types_capability_contract_items():
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
     contract = schema["$defs"]["capability"]["allOf"][1]["properties"]["contract"]
+    nonblank_pattern = schema["$defs"]["base"]["properties"]["owner"]["pattern"]
     for field in ("inputs", "outputs", "errors"):
-        assert contract["properties"][field]["items"] == {"type": "string", "minLength": 1}
+        item_schema = contract["properties"][field]["items"]
+        assert item_schema["type"] == "string"
+        assert item_schema["minLength"] == 1
+        assert item_schema["pattern"] == nonblank_pattern
 
 
 def test_unknown_top_level_properties_are_rejected():
     errors = MODULE.validate_manifest({"schema_version": 1, "entries": [], "unexpected": True})
     assert any("unknown properties" in error for error in errors)
 
-
 def test_explicit_null_optional_arrays_are_rejected():
     errors = MODULE.validate_manifest(manifest(engine(provides=None)))
     assert any(".provides must be an array" in error for error in errors)
-
 
 def test_nested_engine_types_are_validated_even_when_not_operational():
     value = engine(implementation="not-an-object",
@@ -132,7 +134,6 @@ def test_nested_engine_types_are_validated_even_when_not_operational():
     errors = MODULE.validate_manifest(manifest(value))
     assert any(".implementation must be an object" in error for error in errors)
     assert any(".workflow_bindings[0].status is invalid" in error for error in errors)
-
 
 def test_non_operational_entrypoint_type_is_validated():
     value = engine(implementation={"entrypoint": 42})
@@ -403,7 +404,6 @@ def test_schema_and_validator_have_nested_shape_and_unknown_property_parity():
 
 
 def test_schema_and_validator_agree_on_operational_binding_and_all_capability_item_shapes():
-    import copy
     import jsonschema
 
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
