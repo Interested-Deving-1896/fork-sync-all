@@ -20,6 +20,8 @@ merge-queue admission, or PR merge execution.
 | `.github/workflows/auto-merge-prs.yml` / `scripts/auto-merge-prs.sh` | Manual-only, read-only placeholder; the script exits without credentials or provider calls. |
 | `.github/workflows/merge-ready-prs.yml` / `scripts/merge-ready-prs.sh` | Manual-only, read-only placeholder; the script exits without credentials or provider calls. |
 | `.github/workflows/pre-flush-prep.yml` / `scripts/pre-flush-prep.sh` | The merge-ready step is a no-op; the workflow grants only `pull-requests: read`. Other prep capabilities are unchanged and separately gated. |
+| `.github/workflows/vouch-check-pr.yml` | Converted from privileged `pull_request_target` execution to read-only `pull_request` metadata intake. No checkout, secret, script execution, comment, label, or close operation occurs. Vouch enforcement is deferred until a separately reviewed writer revalidates authoritative state and obtains a fresh #1011 decision. |
+| `.github/workflows/labeler.yml` | The privileged `pull_request_target` label writer is disabled and replaced with a read-only placeholder. Labels are not written by this workflow. |
 | `scripts/upstream-prs.sh` | Upstream PRs may still be created after the existing branch-contribution path; GraphQL native auto-merge is removed and PRs remain open for review. |
 | `scripts/sync-fsa-forks.sh` | Legacy `auto_merge: true` configuration is reported but cannot trigger a PR merge. |
 | `scripts/mirror-orgs.sh` | README fallback PRs remain open for review; the script does not claim default-branch alignment after an unmerged fallback. |
@@ -45,6 +47,8 @@ any protected live workflow.
 
 The structural regression tests parse workflow YAML, check trigger and
 permission structure, inspect the pre-flush merge step, verify removal of
-known direct PR merge/auto-merge calls, execute disabled compatibility scripts
-without credentials, and run Bash syntax checks. Skipped CI jobs are not
-passes. Exact-head CI and independent review remain required.
+known direct PR merge/auto-merge calls, assert that the Vouch and labeler
+workflows are unprivileged read-only placeholders, execute disabled
+compatibility scripts without credentials, and run Bash syntax checks.
+Skipped CI jobs are not passes. Exact-head CI and independent review remain
+required.
