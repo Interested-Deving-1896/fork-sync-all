@@ -29,7 +29,7 @@
     "owner_principal": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["principal_type", "login", "provider_user_id", "role_basis", "scope", "verified_repository_owner", "verification", "accepted_policy", "accepted_at"],
+      "required": ["principal_type", "login", "provider_user_id", "role_basis", "scope", "verified_repository_owner", "verification", "accepted_policy", "accepted_at", "accepted_repository_id", "accepted_owner_id"],
       "properties": {
         "principal_type": {"const": "human"},
         "login": {"type": "string", "minLength": 1},
@@ -37,10 +37,12 @@
         "role_basis": {"enum": ["creator", "founder", "lead_maintainer", "lead_developer"]},
         "scope": {"enum": ["personal_account_owner", "delegated_human_maintainer"]},
         "verified_repository_owner": {"const": true},
-        "verification": {"type": "object", "minProperties": 1},
+        "verification": {"type": "object", "additionalProperties": false, "required": ["provider", "host", "repository_id", "owner_id", "verified_at", "provider_evidence_id"], "properties": {"provider": {"type": "string", "minLength": 1}, "host": {"type": "string", "minLength": 1}, "repository_id": {"type": ["string", "integer"]}, "owner_id": {"type": ["string", "integer"]}, "verified_at": {"type": "string", "format": "date-time"}, "provider_evidence_id": {"type": "string", "minLength": 1}}},
         "accepted_policy": {"const": true},
         "accepted_at": {"type": "string", "format": "date-time"},
-        "delegation_evidence": {"type": "object"}
+        "accepted_repository_id": {"type": ["string", "integer"]},
+        "accepted_owner_id": {"type": ["string", "integer"]},
+        "delegation_evidence": {"type": "object", "additionalProperties": false, "required": ["organization_id", "repository_id", "delegate_user_id", "delegated_by_user_id", "provider_evidence_id", "verified_at", "active", "revoked", "provider_verified", "owner_approved"], "properties": {"organization_id": {"type": ["string", "integer"]}, "repository_id": {"type": ["string", "integer"]}, "delegate_user_id": {"type": ["string", "integer"]}, "delegated_by_user_id": {"type": ["string", "integer"]}, "provider_evidence_id": {"type": "string", "minLength": 1}, "verified_at": {"type": "string", "format": "date-time"}, "active": {"const": true}, "revoked": {"const": false}, "provider_verified": {"const": true}, "owner_approved": {"const": true}}}
       }
     },
     "author": {
