@@ -42,13 +42,12 @@ The FSA profile schema at `schema/incus-bdfs-execution-profile.schema.json` is a
 
 - workload and profile identity/version;
 - source repository, ref, commit, and tree;
-- Incus instance class, image alias or immutable image fingerprint, profile references, and required capabilities;
-- BDFS namespace contract identifier/version, namespace reference, manifest digest, workspace mode, and immutable input references;
-- bounded CPU, memory, storage, timeout, and lease requests;
-- plan-only default and explicit authorization reference (identifier only; never credentials).
+- the canonical IES/AIE target-descriptor reference and digest, plus the selected provider identity. IES/AIE owns target requirements, execution mode, image-format negotiation, resource bounds, capability matching, and lifecycle semantics; FSA must not define a second target descriptor or lifecycle state machine;
+- the BDFS namespace contract identifier/version, namespace reference, manifest digest, workspace mode, and immutable input references. BDFS owns the actual manifest and workspace semantics;
+- an FSA runner trust class and bounded lease request, coordinated through #1015 rather than a new scheduler or lease authority;
+- plan-only default and explicit authorization reference (identifier only; never credentials). Execution admission remains governed by #1011.
 
-A concrete BDFS manifest must be obtained from BDFS and validated by its owner. The profile may carry its digest and reference, but FSA must not synthesize BDFS-specific manifest fields.
-
+A concrete AIE target descriptor and BDFS manifest must be obtained from their canonical owners and validated by their respective contracts. The FSA envelope carries references and digests; it must not synthesize their internal fields.
 ## Lifecycle and result evidence
 
 The orchestrator should distinguish these states:
