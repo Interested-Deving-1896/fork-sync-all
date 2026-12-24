@@ -94,3 +94,80 @@ def test_paginates_check_runs_without_dropping_later_pages():
         return original(url, token)
     result = MODULE.collect_pull_request("example/repo", 7, get_json=paged)
     assert {item["check_run_id"] for item in result["check_runs"]} == {22, 23}
+
+
+
+def test_preserves_stale_review_and_stale_check_revisions_without_relabeling_them():
+    fake = FakeGitHub()
+    original = fake.get
+
+    def stale_evidence(url, token):
+        payload, link = original(url, token)
+        if url.endswith("/pulls/7/reviews?per_page=100"):
+            payload[0]["commit_id"] = "d" * 40
+        if "/check-runs?" in url:
+            payload["check_runs"][0]["head_sha"] = "e" * 40
+        return payload, link
+
+    result = MODULE.collect_pull_request("example/repo", 7, get_json=stale_evidence)
+    assert result["reviews"][0]["commit_sha"] == "d" * 40
+    assert result["check_runs"][0]["head_sha"] == "e" * 40
+    assert result["head_sha"] == HEAD
+
+
+def test_preserves_bot_reviewer_as_non_human_account_evidence():
+    fake = FakeGitHub()
+    original = fake.get
+
+    def bot_review(url, token):
+        payload, link = original(url, token)
+        if url.endswith("/pulls/7/reviews?per_page=100"):
+            payload[0]["user"] = {"id": 30, "login": "review-bot", "type": "Bot"}
+        return payload, link
+
+    result = MODULE.collect_pull_request("example/repo", 7, get_json=bot_review)
+    actor = result["reviews"][0]["reviewer"]
+    assert actor["account_type"] == "Bot"
+    assert actor["account_identity_verified"] is True
+    assert actor["natural_person_verified"] is False
+
+
+def test_fails_closed_when_changed_file_manifest_contains_duplicates():
+    fake = FakeGitHub()
+    original = fake.get
+
+    def duplicate_files(url, token):
+        payload, link = original(url, token)
+        if url.endswith("/pulls/7/files?per_page=100"):
+            payload.append({"filename": "README.md"})
+        return payload, link
+
+    with pytest.raises(MODULE.EvidenceCollectionError, match="duplicates"):
+        MODULE.collect_pull_request("example/repo", 7, get_json=duplicate_files)
+
+
+def test_fails_closed_when_commit_contributor_identity_is_missing():
+    fake = FakeGitHub()
+    original = fake.get
+
+    def missing_contributor(url, token):
+        payload, link = original(url, token)
+        if url.endswith("/pulls/7/commits?per_page=100"):
+            payload[0]["author"] = None
+        return payload, link
+
+    with pytest.raises(MODULE.EvidenceCollectionError, match="contributor_identity"):
+        MODULE.collect_pull_request("example/repo", 7, get_json=missing_contributor)
+
+
+def test_fails_closed_when_collection_page_is_malformed():
+    fake = FakeGitHub()
+    original = fake.get
+
+    def malformed_reviews(url, token):
+        if url.endswith("/pulls/7/reviews?per_page=100"):
+            return ({"unexpected": "object"}, None)
+        return original(url, token)
+
+    with pytest.raises(MODULE.EvidenceCollectionError, match="collection_response_invalid"):
+        MODULE.collect_pull_request("example/repo", 7, get_json=malformed_reviews)
