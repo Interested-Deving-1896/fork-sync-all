@@ -3,7 +3,7 @@
 Parent: [FSA #1655](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1655)  
 Contract: [Incus + BDFS Runner Execution Contract](incus-bdfs-runner-execution-contract.md)
 
-This is an evidence-based first-pass inventory of the runner and workflow surfaces identified in the FSA default-branch tree and targeted source inspection. A directory enumeration on 2026-12-24 found **195 workflow files** under `.github/workflows/`. This document is intentionally **not** a claim that all 195 files, every job, or every reusable workflow have been exhaustively classified; subsequent passes must inspect their execution steps and transitive scripts, not just filenames or top-level `runs-on` values.
+This is an evidence-based first-pass inventory of the runner and workflow surfaces identified in the FSA default-branch tree and targeted source inspection. A directory enumeration on 2026-12-24 found **195 workflow files** under `.github/workflows/`. A targeted second pass inspected 30 high-relevance workflow files and added job-level execution observations below. This document is still intentionally **not** a claim that all 195 files, every job, or every reusable workflow have been exhaustively classified; the remaining files and all transitive scripts still require review, not just filename or top-level `runs-on` inspection.
 
 ## Canonical engine/issue ownership
 
