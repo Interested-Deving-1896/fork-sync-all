@@ -8,7 +8,7 @@ and the FSA-owned composer extracted in
 [FSA PR #1652](https://github.com/Interested-Deving-1896/fork-sync-all/pull/1652).
 
 The UAAPI candidate is pinned for this comparison at
-`e19a02f2f5b46d82cc858bfbe7de1f8c1435dc56`. Consumers must pin an immutable
+`922a5d3bdaa432ec051edca2f08b4bdc37626374`. Consumers must pin an immutable
 source revision; a moving branch name is not a dependency contract.
 
 ## Semantic contract alignment
