@@ -62,7 +62,7 @@ def transform_text(text,mappings):
 
 def _local_links(text):
     """Yield local Markdown/HTML link destinations without fetching the network."""
-    patterns=(r'!?\\[[^\\]]*\\]\\(\\s*<?([^\\s)>]+)>?',r'''(?i)\\b(?:href|src)\\s*=\\s*[\"\\']([^\"\\']+)[\"\\']''')
+    patterns=(r'!?\[[^\]]*\]\(\s*<?([^\s)>]+)>?',r'''(?i)\b(?:href|src)\s*=\s*[\"']([^\"']+)[\"']''')
     for pattern in patterns:
         for match in re.finditer(pattern,text):
             destination=match.group(1).strip()
