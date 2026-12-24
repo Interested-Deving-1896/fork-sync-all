@@ -107,3 +107,46 @@ def test_disabled_api_is_not_loaded(tmp_path):
     entry["routes_file"] = "missing.yml"
     registry = setup_registry(tmp_path, [entry])
     assert MODULE.compose(registry, tmp_path)["routes"] == []
+
+
+def test_emits_versioned_shared_output_envelope(tmp_path):
+    registry = setup_registry(tmp_path, [api()])
+    result = MODULE.compose(registry, tmp_path)
+    assert result["schema_version"] == "1.0"
+    assert result["collision_policy"] == "reject"
+
+
+def test_normalizes_method_and_script_path(tmp_path):
+    registry = setup_registry(tmp_path, [api()])
+    routes_file = tmp_path / "routes.yml"
+    doc = __import__("yaml").safe_load(routes_file.read_text(encoding="utf-8"))
+    doc["routes"][0]["method"] = "get"
+    write_yaml(routes_file, doc)
+    result = MODULE.compose(registry, tmp_path)
+    assert result["routes"][0]["method"] == "GET"
+    assert result["routes"][0]["script"] == "adapters/ok.sh"
+
+
+def test_prefixed_root_route_maps_to_prefix_without_trailing_slash(tmp_path):
+    registry = setup_registry(tmp_path, [api("bdfs-api", 30, "/api/bdfs")], route_path="/")
+    result = MODULE.compose(registry, tmp_path)
+    assert result["routes"][0]["path"] == "/api/bdfs"
+
+
+@pytest.mark.parametrize("version", ["v1", "1.0.0.1", "", "1..2"])
+def test_rejects_non_numeric_dotted_contract_versions(tmp_path, version):
+    entry = api()
+    entry["contract_version"] = version
+    registry = setup_registry(tmp_path, [entry])
+    with pytest.raises(MODULE.RegistryError, match="invalid contract_version"):
+        MODULE.compose(registry, tmp_path)
+
+
+def test_rejects_non_string_route_method(tmp_path):
+    registry = setup_registry(tmp_path, [api()])
+    routes_file = tmp_path / "routes.yml"
+    doc = __import__("yaml").safe_load(routes_file.read_text(encoding="utf-8"))
+    doc["routes"][0]["method"] = 7
+    write_yaml(routes_file, doc)
+    with pytest.raises(MODULE.RegistryError, match="unsupported method"):
+        MODULE.compose(registry, tmp_path)
