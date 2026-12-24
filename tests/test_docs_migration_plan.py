@@ -52,3 +52,39 @@ def test_four_space_indented_code_is_not_a_fence_delimiter(tmp_path):
     (root/"README.md").write_text("    old-owner/old-repo\n")
     code,output=run_plan(tmp_path,root,manifest()); assert code==0
     assert json.loads(output)["files"][0]["change_count"]==1
+
+
+def test_validates_relative_markdown_links_without_writing(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"guide.md").write_text("# Guide\\n")
+    readme=root/"README.md"; original="[Guide](guide.md)\\n"
+    readme.write_text(original)
+    code,output=run_plan(tmp_path,root,manifest())
+    assert code==0
+    plan=json.loads(output)
+    assert plan["local_links_checked"]==1
+    assert plan["local_links"][0]["exists"] is True
+    assert readme.read_text()==original
+
+
+def test_reports_broken_relative_markdown_link(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"README.md").write_text("[Missing](docs/not-found.md)\\n")
+    code,output=run_plan(tmp_path,root,manifest())
+    assert code==0
+    plan=json.loads(output)
+    assert plan["local_links_checked"]==1
+    assert plan["local_links"][0]["exists"] is False
+    assert "unresolved local link target" in plan["blockers"][0]
+
+
+def test_validates_html_asset_paths_and_ignores_external_links(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"image.png").write_bytes(b"fixture")
+    (root/"README.md").write_text('<img src="image.png"><a href="https://example.com">External</a>\\n')
+    code,output=run_plan(tmp_path,root,manifest())
+    assert code==0
+    plan=json.loads(output)
+    assert plan["local_links_checked"]==1
+    assert plan["local_links"][0]["target"]=="image.png"
+    assert plan["local_links"][0]["exists"] is True
