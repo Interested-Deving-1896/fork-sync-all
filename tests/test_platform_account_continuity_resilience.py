@@ -102,3 +102,18 @@ def test_rejects_unknown_service_reference() -> None:
 
 def test_rejects_non_object_manifest_without_crashing() -> None:
     assert validate_policy([]) == ["manifest root must be an object"]
+
+
+def test_rejects_unhashable_enum_values_without_crashing() -> None:
+    data = manifest()
+    data["services"][0]["kind"] = []
+    data["services"][0]["criticality"] = {}
+    errors = validate_policy(data)
+    assert any(".kind is unsupported" in error for error in errors)
+    assert any(".criticality is unsupported" in error for error in errors)
+
+
+def test_rejects_timezone_naive_verification_timestamp() -> None:
+    data = manifest()
+    data["recovery"][0]["last_verification"] = "2026-12-01T00:00:00"
+    assert any("last_verification" in error for error in validate_policy(data))
