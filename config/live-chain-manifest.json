@@ -21,50 +21,11 @@
       "reason": "Forge profile surface is profile/README.md, not root README.md."
     },
     {
-      "name": "CachyOS-PKGBUILDS",
-      "readme_policy": "managed"
-    },
-    {
-      "name": "Incus-MacOS-Toolkit",
-      "readme_policy": "managed"
-    },
-    {
-      "name": "Interested-Deving-1896",
-      "readme_policy": "exception",
-      "reason": "Canonical account profile README is maintained by the dedicated profile subsystem, not the generic managed README policy."
-    },
-    {
-      "name": "KPort",
-      "readme_policy": "managed"
-    },
-    {
-      "name": "OmoiOS",
-      "readme_policy": "managed"
-    },
-    {
-      "name": "OpenOS-Project-Ecosystem-OOC",
-      "readme_policy": "exception",
-      "reason": "Organization profile repository is managed by the profile publisher."
-    },
-    {
-      "name": "OpenOS-Project-OSP",
-      "readme_policy": "exception",
-      "reason": "Organization profile repository is managed by the profile publisher."
-    },
-    {
-      "name": "PhoneixAI",
-      "readme_policy": "managed"
-    },
-    {
-      "name": "README",
-      "readme_policy": "managed"
-    },
-    {
-      "name": "User-Filesystem",
-      "readme_policy": "managed"
-    },
-    {
       "name": "accessibility-agents",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "Agnostic-Unified-AI-Agent-Framework",
       "readme_policy": "managed"
     },
     {
@@ -89,6 +50,14 @@
       "readme_policy": "managed"
     },
     {
+      "name": "apps-projectcenter",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "ARTEX",
+      "readme_policy": "managed"
+    },
+    {
       "name": "axe-core",
       "readme_policy": "managed"
     },
@@ -97,11 +66,23 @@
       "readme_policy": "managed"
     },
     {
+      "name": "blincus",
+      "readme_policy": "managed"
+    },
+    {
       "name": "browser-fs-access",
       "readme_policy": "managed"
     },
     {
       "name": "btrfs-dwarfs-framework",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "CachyOS-PKGBUILDS",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "calamares-upstream",
       "readme_policy": "managed"
     },
     {
@@ -122,6 +103,10 @@
     },
     {
       "name": "docker-images",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "downdetector-mcp",
       "readme_policy": "managed"
     },
     {
@@ -159,7 +144,15 @@
       "readme_policy": "managed"
     },
     {
+      "name": "Incus-Engine-Subsystem",
+      "readme_policy": "managed"
+    },
+    {
       "name": "incus-image-server",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "Incus-MacOS-Toolkit",
       "readme_policy": "managed"
     },
     {
@@ -176,6 +169,15 @@
       "readme_policy": "managed"
     },
     {
+      "name": "instl",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "Interested-Deving-1896",
+      "readme_policy": "exception",
+      "reason": "Canonical account profile README is maintained by the dedicated profile subsystem, not the generic managed README policy."
+    },
+    {
       "name": "ipfs-api-mount",
       "readme_policy": "managed"
     },
@@ -189,6 +191,10 @@
     },
     {
       "name": "kde-neon-editions",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "KPort",
       "readme_policy": "managed"
     },
     {
@@ -221,6 +227,14 @@
       "readme_policy": "managed"
     },
     {
+      "name": "LXD-Manager",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "magetool",
+      "readme_policy": "managed"
+    },
+    {
       "name": "mist.sh",
       "readme_policy": "managed"
     },
@@ -230,6 +244,10 @@
     },
     {
       "name": "netclaw",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "New-Democratic-Green-Liberal-Socialist-Party_NDGLSP",
       "readme_policy": "managed"
     },
     {
@@ -245,8 +263,26 @@
       "readme_policy": "managed"
     },
     {
+      "name": "ntlinux",
+      "readme_policy": "managed"
+    },
+    {
       "name": "oa-tools",
       "readme_policy": "managed"
+    },
+    {
+      "name": "OmoiOS",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "OpenOS-Project-Ecosystem-OOC",
+      "readme_policy": "exception",
+      "reason": "Organization profile repository is managed by the profile publisher."
+    },
+    {
+      "name": "OpenOS-Project-OSP",
+      "readme_policy": "exception",
+      "reason": "Organization profile repository is managed by the profile publisher."
     },
     {
       "name": "org-mirror",
@@ -299,6 +335,10 @@
       "readme_policy": "managed"
     },
     {
+      "name": "PhoneixAI",
+      "readme_policy": "managed"
+    },
+    {
       "name": "pkg-kde-dev-scripts",
       "readme_policy": "managed"
     },
@@ -320,6 +360,14 @@
     },
     {
       "name": "qt-kde-team.pages.debian.net",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "reactos",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "README",
       "readme_policy": "managed"
     },
     {
@@ -359,7 +407,19 @@
       "readme_policy": "managed"
     },
     {
+      "name": "unified-agnostic-api",
+      "readme_policy": "managed"
+    },
+    {
       "name": "unified-ai-api",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "union",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "User-Filesystem",
       "readme_policy": "managed"
     },
     {
@@ -369,6 +429,14 @@
     },
     {
       "name": "xanmod-unified-kernel",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "yamler",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "yamllint-ts",
       "readme_policy": "managed"
     },
     {
