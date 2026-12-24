@@ -35,9 +35,9 @@ def validate_snapshot(snapshot: Any) -> None:
         raise SnapshotError("unsupported schema_version")
     if not isinstance(snapshot["request_id"], str) or not snapshot["request_id"]:
         raise SnapshotError("request_id must be a non-empty string")
-    if snapshot["mode"] not in ALLOWED_MODES:
+    if not isinstance(snapshot["mode"], str) or snapshot["mode"] not in ALLOWED_MODES:
         raise SnapshotError("mode must be observe, compare, plan, or verify")
-    if snapshot["authority"] not in ALLOWED_AUTHORITY:
+    if not isinstance(snapshot["authority"], str) or snapshot["authority"] not in ALLOWED_AUTHORITY:
         raise SnapshotError("authority must be source, target, or none")
     if not isinstance(snapshot["complete"], bool):
         raise SnapshotError("complete must be a boolean")
