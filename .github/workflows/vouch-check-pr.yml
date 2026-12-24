@@ -1,61 +1,41 @@
-name: Vouch Check PR
+name: Vouch Check PR (Read Only)
 
-# Hybrid A/B/C trust gate for pull requests.
-# Reads .github/VOUCHED.td and the PR's changed paths to select a response:
-#
-#   Path C — denounced author    → auto-close, comment
-#   Path B — unknown + sensitive → fail check, comment (PR stays open)
-#   Path A — unknown + safe      → warn label + comment, check passes
-#   PASS   — vouched / bot / collaborator → no action
-#
-# Sensitive paths: .github/workflows/, scripts/, config/,
-#                  registered-imports.json, .github/VOUCHED*.td
+# PR-event data is untrusted metadata. This workflow intentionally performs
+# no trust decision and no provider write. A future writer must re-fetch
+# authoritative PR/actor state and obtain a fresh operation-bound #1011 grant.
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
-
-concurrency:
-  group: vouch-check-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: vouch-check-pr-read-only-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
-  check:
-    name: Vouch Check
+  intake:
+    name: Record untrusted PR metadata only
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
-        with:
-          ref: main
-          fetch-depth: 1
-
-      - name: Run vouch check
-        id: vouch
+      - name: Report read-only deferral
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          EVENT_ACTION: ${{ github.event.action }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          REPO: ${{ github.repository }}
-          VOUCHED_FILE: .github/VOUCHED.td
-          DRY_RUN: "false"
-          REQUIRE_VOUCH_ON_SENSITIVE: "true"
-        run: bash scripts/vouch-check-pr.sh
-
-      - name: Report status
-        if: always()
-        env:
-          STATUS: ${{ steps.vouch.outputs.status }}
+        shell: bash
         run: |
-          echo "Vouch status: ${STATUS:-unknown}"
-          case "${STATUS:-}" in
-            vouched|skipped) echo "✅ Contributor is trusted" ;;
-            warned)          echo "⚠️ Unknown contributor — warn only (non-sensitive paths)" ;;
-            blocked)         echo "❌ Unknown contributor touching sensitive paths — merge blocked" ;;
-            denounced)       echo "❌ Denounced contributor — PR closed" ;;
-          esac
+          {
+            echo "## Vouch Check — read-only"
+            echo
+            echo "The event payload is untrusted metadata, not an authorization decision."
+            echo "No checkout, secret, token, provider API call, comment, label, or close operation was performed."
+            echo "Vouch enforcement is deferred until an independently reviewed writer revalidates authoritative provider state and obtains a fresh #1011 decision."
+            echo
+            echo "Observed action: ${EVENT_ACTION:-unknown}"
+            echo "Observed PR number: ${PR_NUMBER:-unknown}"
+          } >> "$GITHUB_STEP_SUMMARY"
