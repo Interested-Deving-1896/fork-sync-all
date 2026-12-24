@@ -186,6 +186,18 @@ class GateEngineTests(unittest.TestCase):
         report = aggregate([descriptor()], [malformed])
         self.assertEqual(report["status"], "unknown")
 
+    def test_missing_evaluator_identity_is_unknown(self):
+        malformed = result(evaluator_id="", evaluator_version="")
+        self.assertEqual(aggregate([descriptor()], [malformed])["status"], "unknown")
+
+    def test_child_evidence_and_provenance_are_preserved(self):
+        child = result()
+        report = aggregate([descriptor()], [child])
+        gate = report["gates"][0]
+        self.assertEqual(gate["evidence"], child["evidence"])
+        self.assertEqual(gate["evaluator_id"], child["evaluator_id"])
+        self.assertEqual(gate["evaluator_version"], child["evaluator_version"])
+
     def test_fail_has_precedence_over_blocked_and_unknown(self):
         descriptors = [descriptor("a"), descriptor("b"), descriptor("c")]
         results = [
