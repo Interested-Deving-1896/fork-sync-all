@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/runner-profiles.schema.json",
+  "title": "FSA runner profile catalogue",
+  "type": "object",
+  "required": ["version", "default_profile", "unknown_capacity_policy", "profiles"],
+  "properties": {
+    "version": { "const": 1 },
+    "default_profile": { "const": "unassigned" },
+    "unknown_capacity_policy": { "const": "defer" },
+    "profiles": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/profile" }
+    }
+  },
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "required": ["description", "provider", "runner_class", "labels", "architecture", "isolation", "trust", "network", "credential_scope", "side_effects", "resources", "concurrency", "fallback"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "provider": { "enum": ["github", "gitlab", "gitea", "forgejo", "codeberg", "generic"] },
+        "runner_class": { "enum": ["hosted", "shared", "shared-ephemeral", "dedicated", "dedicated-or-isolated-pool", "dedicated-ephemeral", "ephemeral-isolated"] },
+        "labels": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "architecture": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["x86_64", "arm64"] } },
+        "isolation": { "type": "string", "minLength": 1 },
+        "trust": { "type": "string", "minLength": 1 },
+        "network": { "type": "string", "minLength": 1 },
+        "credential_scope": { "type": "string", "minLength": 1 },
+        "side_effects": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "resources": {
+          "type": "object",
+          "required": ["cpu_cores", "memory_gib", "disk_gib", "accelerator"],
+          "properties": {
+            "cpu_cores": { "type": ["integer", "null"], "minimum": 1 },
+            "memory_gib": { "type": ["integer", "null"], "minimum": 1 },
+            "disk_gib": { "type": ["integer", "null"], "minimum": 1 },
+            "accelerator": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "concurrency": { "type": "integer", "minimum": 1 },
+        "fallback": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
