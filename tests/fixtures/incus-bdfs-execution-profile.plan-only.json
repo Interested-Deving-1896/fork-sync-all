@@ -9,18 +9,12 @@
     "commit": "1111111111111111111111111111111111111111",
     "tree": "2222222222222222222222222222222222222222"
   },
-  "incus": {
-    "instance_type": "container",
-    "image_alias": "ubuntu-24.04-amd64",
-    "image_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "profile_refs": [
-      "fsa-ci-base"
-    ],
-    "required_capabilities": [
-      "exec",
-      "snapshot",
-      "resource-limits"
-    ]
+  "aie": {
+    "contract_id": "aie.target-descriptor",
+    "contract_version": "1",
+    "target_ref": "fixture://aie/targets/fsa-bdfs-smoke",
+    "target_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "provider_id": "bdfs-incus"
   },
   "bdfs": {
     "contract_id": "bdfs.blended-namespace",
@@ -28,15 +22,10 @@
     "namespace_ref": "fixture://workspace/0001",
     "manifest_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "workspace_mode": "copy-on-write",
-    "input_refs": [
-      "fixture://layer/base"
-    ]
+    "input_refs": ["fixture://layer/base"]
   },
-  "resources": {
-    "cpu": 2,
-    "memory_mib": 4096,
-    "storage_gib": 20,
-    "timeout_seconds": 900,
+  "runner": {
+    "class": "unprivileged",
     "lease_seconds": 1200
   },
   "labels": {
