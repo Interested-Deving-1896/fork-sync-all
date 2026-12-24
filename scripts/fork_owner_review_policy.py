@@ -38,6 +38,25 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
         errors.append("owner_policy_acceptance_missing")
     if not owner.get("accepted_at"):
         errors.append("owner_policy_acceptance_timestamp_missing")
+    if str(owner.get("accepted_repository_id", "")) != str(repo.get("repository_id", "")):
+        errors.append("owner_policy_acceptance_repository_binding_mismatch")
+    if str(owner.get("accepted_owner_id", "")) != str(repo.get("owner_id", "")):
+        errors.append("owner_policy_acceptance_owner_binding_mismatch")
+
+    verification = owner.get("verification")
+    if not isinstance(verification, dict):
+        verification = {}
+    for field in ("provider", "host", "repository_id", "owner_id", "verified_at", "provider_evidence_id"):
+        if not verification.get(field):
+            errors.append(f"owner_verification_missing_{field}")
+    if verification.get("provider") != repo.get("platform"):
+        errors.append("owner_verification_provider_mismatch")
+    if verification.get("host") != repo.get("host"):
+        errors.append("owner_verification_host_mismatch")
+    if str(verification.get("repository_id", "")) != str(repo.get("repository_id", "")):
+        errors.append("owner_verification_repository_binding_mismatch")
+    if str(verification.get("owner_id", "")) != str(repo.get("owner_id", "")):
+        errors.append("owner_verification_owner_binding_mismatch")
     if owner.get("role_basis") not in {
         "creator", "founder", "lead_maintainer", "lead_developer"
     }:
@@ -59,8 +78,23 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
     elif repo.get("owner_type") == "organization":
         if owner_scope != "delegated_human_maintainer":
             errors.append("organization_owner_requires_human_delegation")
-        if not owner.get("delegation_evidence"):
-            errors.append("organization_owner_delegation_evidence_missing")
+        delegation = owner.get("delegation_evidence")
+        if not isinstance(delegation, dict):
+            delegation = {}
+        for field in ("organization_id", "repository_id", "delegate_user_id",
+                      "delegated_by_user_id", "provider_evidence_id", "verified_at"):
+            if not delegation.get(field):
+                errors.append(f"organization_delegation_missing_{field}")
+        if str(delegation.get("organization_id", "")) != str(repo.get("owner_id", "")):
+            errors.append("organization_delegation_organization_mismatch")
+        if str(delegation.get("repository_id", "")) != str(repo.get("repository_id", "")):
+            errors.append("organization_delegation_repository_mismatch")
+        if str(delegation.get("delegate_user_id", "")) != str(owner.get("provider_user_id", "")):
+            errors.append("organization_delegation_human_identity_mismatch")
+        if delegation.get("active") is not True or delegation.get("revoked") is not False:
+            errors.append("organization_delegation_not_active")
+        if delegation.get("provider_verified") is not True or delegation.get("owner_approved") is not True:
+            errors.append("organization_delegation_not_provider_verified_and_owner_approved")
     else:
         errors.append("unsupported_repository_owner_type")
 
