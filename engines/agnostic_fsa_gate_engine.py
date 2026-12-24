@@ -192,7 +192,7 @@ def aggregate_gates(
             status, reason, source_status = "unknown", "contract version mismatch", evidence.get("status")
         elif not _subject_matches(evidence.get("subject"), subject_key):
             status, reason, source_status = "unknown", "evidence subject/revision mismatch", evidence.get("status")
-        elif evidence.get("status") not in STATUSES:
+        elif not isinstance(evidence.get("status"), str) or evidence.get("status") not in STATUSES:
             status, reason, source_status = "unknown", "unrecognized evidence status", evidence.get("status")
         else:
             source_status = evidence["status"]
@@ -203,7 +203,9 @@ def aggregate_gates(
                     status, reason = "unknown", "evidence timestamp is in the future"
                 elif age > max_age_seconds:
                     status, reason = "stale", "evidence exceeds freshness window"
-                elif source_status == "pass" and not evidence.get("evidence"):
+                elif source_status == "pass" and (
+                    not isinstance(evidence.get("evidence"), list) or not evidence["evidence"]
+                ):
                     status, reason = "unknown", "pass result has no evidence references"
                 elif source_status == "not_applicable":
                     status, reason = "unknown", "not_applicable must come from descriptor selectors"
