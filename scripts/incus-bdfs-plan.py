@@ -28,6 +28,18 @@ def require(condition: bool, message: str) -> None:
 
 def validate_plan_profile(profile: object) -> dict:
     require(isinstance(profile, dict), "profile must be a JSON object")
+    allowed = {"schema_version", "profile_id", "mode", "description", "authorization_ref",
+               "source", "incus", "bdfs", "resources", "labels"}
+    required = {"schema_version", "profile_id", "mode", "source", "incus", "bdfs", "resources"}
+    require(required.issubset(profile), "profile is missing required fields")
+    require(set(profile).issubset(allowed), "profile contains unsupported fields")
+    if "description" in profile:
+        require(isinstance(profile["description"], str) and len(profile["description"]) <= 500,
+                "description must be a string of at most 500 characters")
+    if "authorization_ref" in profile:
+        require(isinstance(profile["authorization_ref"], str) and
+                1 <= len(profile["authorization_ref"]) <= 256,
+                "authorization_ref must be a non-empty opaque reference")
     require(profile.get("schema_version") == "1.0", "unsupported schema_version")
     require(isinstance(profile.get("profile_id"), str), "profile_id is required")
     require(bool(re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,95}", profile["profile_id"])),
@@ -39,6 +51,8 @@ def validate_plan_profile(profile: object) -> dict:
 
     source = profile.get("source")
     require(isinstance(source, dict), "source must be an object")
+    require(set(source) == {"repository", "ref", "commit", "tree"},
+            "source must contain only repository, ref, commit, and tree")
     require(bool(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
                               str(source.get("repository", "")))),
             "source.repository must be owner/name")
@@ -51,6 +65,14 @@ def validate_plan_profile(profile: object) -> dict:
 
     incus = profile.get("incus")
     require(isinstance(incus, dict), "incus must be an object")
+    require({"instance_type", "image_fingerprint", "profile_refs", "required_capabilities"}.issubset(incus),
+            "incus is missing required fields")
+    require(set(incus).issubset({"instance_type", "image_alias", "image_fingerprint",
+                                 "profile_refs", "required_capabilities"}),
+            "incus contains unsupported fields")
+    if "image_alias" in incus:
+        require(isinstance(incus["image_alias"], str) and bool(incus["image_alias"]),
+                "incus.image_alias must be a non-empty string")
     require(incus.get("instance_type") in ("container", "virtual-machine"),
             "incus.instance_type is unsupported")
     require(isinstance(incus.get("image_fingerprint"), str) and
@@ -65,6 +87,11 @@ def validate_plan_profile(profile: object) -> dict:
 
     bdfs = profile.get("bdfs")
     require(isinstance(bdfs, dict), "bdfs must be an object")
+    require({"contract_id", "contract_version", "namespace_ref", "manifest_digest",
+             "workspace_mode"}.issubset(bdfs), "bdfs is missing required fields")
+    require(set(bdfs).issubset({"contract_id", "contract_version", "namespace_ref",
+                                "manifest_digest", "workspace_mode", "input_refs"}),
+            "bdfs contains unsupported fields")
     for field in ("contract_id", "contract_version", "namespace_ref"):
         require(isinstance(bdfs.get(field), str) and bool(bdfs[field]),
                 f"bdfs.{field} is required")
@@ -81,6 +108,8 @@ def validate_plan_profile(profile: object) -> dict:
 
     resources = profile.get("resources")
     require(isinstance(resources, dict), "resources must be an object")
+    require(set(resources) == {"cpu", "memory_mib", "storage_gib", "timeout_seconds", "lease_seconds"},
+            "resources must contain exactly the five bounded resource fields")
     bounds = {
         "cpu": (1, 256),
         "memory_mib": (256, 1048576),
@@ -93,6 +122,12 @@ def validate_plan_profile(profile: object) -> dict:
         require(isinstance(value, int) and not isinstance(value, bool) and
                 minimum <= value <= maximum,
                 f"resources.{field} must be an integer in [{minimum}, {maximum}]")
+
+    if "labels" in profile:
+        labels = profile["labels"]
+        require(isinstance(labels, dict) and all(
+            isinstance(k, str) and isinstance(v, str) and len(v) <= 256
+            for k, v in labels.items()), "labels must map strings to strings of at most 256 characters")
 
     return profile
 
