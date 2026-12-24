@@ -363,3 +363,40 @@ def test_appwrite_candidate_remains_pending_and_read_only_until_integrated():
         assert capability["implementation_engines"] == ["agnostic-appwrite"]
     assert entries["appwrite.project.readonly-inspection"]["contract"]["side_effects"] == "read_only"
     assert entries["appwrite.openapi.offline-discovery"]["contract"]["side_effects"] == "none"
+
+
+def test_schema_and_validator_have_nested_shape_and_unknown_property_parity():
+    import copy
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    schema_validator = jsonschema.Draft202012Validator(schema)
+    canonical = json.loads((ROOT / "config" / "domain-engine-manifest.json").read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(canonical) == []
+    assert not list(schema_validator.iter_errors(canonical))
+
+    cases = []
+    bad_engine = engine(provides=[], unexpected_engine_field=True)
+    cases.append(manifest(bad_engine))
+    bad_implementation = engine(provides=[], implementation={"entrypoint": "scripts/audit.py", "unexpected": True})
+    cases.append(manifest(bad_implementation))
+    bad_binding = engine(provides=[], workflow_bindings=[{"status": "planned", "unexpected": True}])
+    cases.append(manifest(bad_binding))
+    bad_dependency = engine(provides=[], dependencies=[{"id": "engine.core", "kind": "engine", "unexpected": True}])
+    cases.append(manifest(bad_dependency))
+    bad_capability = capability()
+    bad_capability["contract"]["unexpected"] = True
+    cases.append(manifest(bad_capability))
+    malformed_contract = capability(contract={
+        "inputs": [{"name": "not-a-string"}],
+        "outputs": ["ok"],
+        "errors": ["bad"],
+        "side_effects": "none",
+    })
+    cases.append(manifest(malformed_contract))
+    bad_capability_field = capability(unexpected_capability_field=True)
+    cases.append(manifest(bad_capability_field))
+
+    for candidate in cases:
+        assert MODULE.validate_manifest(candidate), candidate
+        assert list(schema_validator.iter_errors(candidate)), candidate
