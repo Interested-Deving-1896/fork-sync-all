@@ -1,221 +1,91 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/incus-bdfs-execution-profile.schema.json",
-  "title": "FSA Incus + BDFS Execution Profile",
-  "description": "FSA coordination envelope referencing (but not redefining) Incus and BDFS-owned contracts. Plan-only by default.",
+  "title": "FSA Incus + BDFS Runner Execution Profile",
+  "description": "FSA orchestration envelope that references the canonical IES/AIE target descriptor and BDFS namespace manifest without redefining either contract. Plan-only by default.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "profile_id",
-    "mode",
-    "source",
-    "incus",
-    "bdfs",
-    "resources"
-  ],
+  "required": ["schema_version", "profile_id", "mode", "source", "aie", "bdfs", "runner"],
   "properties": {
-    "schema_version": {
-      "const": "1.0"
-    },
+    "schema_version": { "const": "1.0" },
     "profile_id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9._-]{2,95}$"
     },
-    "mode": {
-      "enum": [
-        "plan-only",
-        "execute"
-      ]
-    },
-    "description": {
-      "type": "string",
-      "maxLength": 500
-    },
+    "mode": { "enum": ["plan-only", "execute"] },
+    "description": { "type": "string", "maxLength": 500 },
     "authorization_ref": {
       "type": "string",
       "minLength": 1,
       "maxLength": 256,
-      "description": "Opaque reference to an existing authorization decision; never a token or secret."
+      "description": "Opaque reference to an existing #1011 authorization decision; never a token or secret."
     },
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "repository",
-        "ref",
-        "commit",
-        "tree"
-      ],
+      "required": ["repository", "ref", "commit", "tree"],
       "properties": {
-        "repository": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
-        },
-        "ref": {
-          "type": "string",
-          "minLength": 1
-        },
-        "commit": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40,64}$"
-        },
-        "tree": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40,64}$"
-        }
+        "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "ref": { "type": "string", "minLength": 1 },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" },
+        "tree": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" }
       }
     },
-    "incus": {
+    "aie": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "instance_type",
-        "image_fingerprint",
-        "profile_refs",
-        "required_capabilities"
-      ],
+      "required": ["contract_id", "contract_version", "target_ref", "target_digest", "provider_id"],
       "properties": {
-        "instance_type": {
-          "enum": [
-            "container",
-            "virtual-machine"
-          ]
-        },
-        "image_alias": {
-          "type": "string",
-          "minLength": 1
-        },
-        "image_fingerprint": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "profile_refs": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "minItems": 1,
-          "uniqueItems": true
-        },
-        "required_capabilities": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "uniqueItems": true
-        }
-      }
+        "contract_id": { "const": "aie.target-descriptor" },
+        "contract_version": { "type": "string", "minLength": 1 },
+        "target_ref": { "type": "string", "minLength": 1 },
+        "target_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "provider_id": { "type": "string", "minLength": 1 }
+      },
+      "description": "Reference to the canonical IES/AIE target descriptor and provider. Target requirements, Incus image formats, execution mode, and resource bounds remain owned by IES/AIE."
     },
     "bdfs": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "contract_id",
-        "contract_version",
-        "namespace_ref",
-        "manifest_digest",
-        "workspace_mode"
-      ],
+      "required": ["contract_id", "contract_version", "namespace_ref", "manifest_digest", "workspace_mode"],
       "properties": {
-        "contract_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "contract_version": {
-          "type": "string",
-          "minLength": 1
-        },
-        "namespace_ref": {
-          "type": "string",
-          "minLength": 1
-        },
-        "manifest_digest": {
-          "type": "string",
-          "pattern": "^sha256:[0-9a-f]{64}$"
-        },
-        "workspace_mode": {
-          "enum": [
-            "read-only",
-            "copy-on-write",
-            "ephemeral-writable"
-          ]
-        },
+        "contract_id": { "type": "string", "minLength": 1 },
+        "contract_version": { "type": "string", "minLength": 1 },
+        "namespace_ref": { "type": "string", "minLength": 1 },
+        "manifest_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "workspace_mode": { "enum": ["read-only", "copy-on-write", "ephemeral-writable"] },
         "input_refs": {
           "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
+          "items": { "type": "string", "minLength": 1 },
           "uniqueItems": true
         }
-      }
+      },
+      "description": "References a BDFS-owned namespace/workspace manifest; FSA must not synthesize BDFS manifest fields."
     },
-    "resources": {
+    "runner": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "cpu",
-        "memory_mib",
-        "storage_gib",
-        "timeout_seconds",
-        "lease_seconds"
-      ],
+      "required": ["class", "lease_seconds"],
       "properties": {
-        "cpu": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 256
+        "class": {
+          "enum": ["unprivileged", "nested-container", "btrfs-fuse-privileged"],
+          "description": "BDFS/AIE-aligned workload trust class. Privileged class remains separately gated and is never selected by default."
         },
-        "memory_mib": {
-          "type": "integer",
-          "minimum": 256,
-          "maximum": 1048576
-        },
-        "storage_gib": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 65536
-        },
-        "timeout_seconds": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 86400
-        },
-        "lease_seconds": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 86400
-        }
+        "lease_seconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
       }
     },
     "labels": {
       "type": "object",
-      "additionalProperties": {
-        "type": "string",
-        "maxLength": 256
-      }
+      "additionalProperties": { "type": "string", "maxLength": 256 }
     }
   },
   "allOf": [
     {
       "if": {
-        "properties": {
-          "mode": {
-            "const": "execute"
-          }
-        },
-        "required": [
-          "mode"
-        ]
+        "properties": { "mode": { "const": "execute" } },
+        "required": ["mode"]
       },
-      "then": {
-        "required": [
-          "authorization_ref"
-        ]
-      }
+      "then": { "required": ["authorization_ref"] }
     }
   ]
 }
