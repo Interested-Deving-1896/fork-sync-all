@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/progress-audit-input.schema.json",
+  "title": "FSA Progress Audit Input",
+  "description": "Normalized, revision-pinned evidence bundle for the offline Progress Audit evaluator. Evidence admission is performed by an external trusted boundary.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository", "evaluated_at", "coverage", "evidence", "checks"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["full_name", "revision"],
+      "properties": {
+        "full_name": { "type": "string", "minLength": 3 },
+        "revision": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+      }
+    },
+    "evaluated_at": { "type": "string", "format": "date-time" },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected_stages", "observed_stages",
+        "expected_child_workflows", "observed_child_workflows",
+        "expected_contracts", "observed_contracts",
+        "expected_bindings", "observed_bindings",
+        "expected_dispatch_routes", "observed_dispatch_routes",
+        "expected_writer_routes", "observed_writer_routes",
+        "unresolved_dynamic_routes"
+      ],
+      "properties": {
+        "expected_stages": { "$ref": "#/$defs/stringSet" },
+        "observed_stages": { "$ref": "#/$defs/stringSet" },
+        "expected_child_workflows": { "$ref": "#/$defs/stringSet" },
+        "observed_child_workflows": { "$ref": "#/$defs/stringSet" },
+        "expected_contracts": { "$ref": "#/$defs/stringSet" },
+        "observed_contracts": { "$ref": "#/$defs/stringSet" },
+        "expected_bindings": { "$ref": "#/$defs/stringSet" },
+        "observed_bindings": { "$ref": "#/$defs/stringSet" },
+        "expected_dispatch_routes": { "$ref": "#/$defs/stringSet" },
+        "observed_dispatch_routes": { "$ref": "#/$defs/stringSet" },
+        "expected_writer_routes": { "$ref": "#/$defs/stringSet" },
+        "observed_writer_routes": { "$ref": "#/$defs/stringSet" },
+        "unresolved_dynamic_routes": { "$ref": "#/$defs/stringSet" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "admission", "revision", "source", "digest", "observed_at", "max_age_seconds", "coverage_complete"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "admission": { "enum": ["admitted", "pending", "rejected"] },
+          "revision": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+          "source": { "type": "string", "minLength": 1 },
+          "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "observed_at": { "type": "string", "format": "date-time" },
+          "max_age_seconds": { "type": "integer", "minimum": 1 },
+          "coverage_complete": { "type": "boolean" }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "evidence_refs"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["passed", "failed", "blocked", "unknown", "unsupported"] },
+          "evidence_refs": { "$ref": "#/$defs/stringSet" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "stringSet": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  }
+}
