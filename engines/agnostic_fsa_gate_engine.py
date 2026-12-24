@@ -49,7 +49,7 @@ def _subject_key(subject: Mapping[str, Any]) -> str:
     return json.dumps(subject, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
-def _applies(descriptor: Mapping[str, Any], subject: Mapping[str, Any]) -> bool:
+def _applies(descriptor: Mapping[str, Any], subject: Mapping[str, Any]) -> bool | None:
     applicability = descriptor.get("applicability", {})
     if not isinstance(applicability, dict):
         raise GateContractError(f"{descriptor.get('gate_id')}: applicability must be an object")
@@ -59,11 +59,24 @@ def _applies(descriptor: Mapping[str, Any], subject: Mapping[str, Any]) -> bool:
         raise GateContractError(f"{descriptor.get('gate_id')}: subject_types must be strings")
     if not isinstance(operations, list) or not all(_nonempty(x) for x in operations):
         raise GateContractError(f"{descriptor.get('gate_id')}: operations must be strings")
+    if subject_types and not _nonempty(subject.get("subject_type")):
+        return None
+    if operations and not _nonempty(subject.get("operation")):
+        return None
     if subject_types and subject.get("subject_type") not in subject_types:
         return False
     if operations and subject.get("operation") not in operations:
         return False
     return True
+
+
+def _subject_matches(candidate: Any, expected_key: str) -> bool:
+    if not isinstance(candidate, Mapping):
+        return False
+    try:
+        return _subject_key(candidate) == expected_key
+    except GateContractError:
+        return False
 
 
 def _topological_order(descriptors: Mapping[str, Mapping[str, Any]]) -> list[str]:
@@ -132,6 +145,8 @@ def aggregate_gates(
             raise GateContractError(f"duplicate gate_id: {gate_id}")
         descriptor_map[gate_id] = descriptor
 
+    if not descriptor_map:
+        raise GateContractError("at least one gate descriptor is required")
     order = _topological_order(descriptor_map)
     result_map: dict[str, Mapping[str, Any]] = {}
     for result in results:
@@ -150,12 +165,22 @@ def aggregate_gates(
     for gate_id in order:
         descriptor = descriptor_map[gate_id]
         required = descriptor["required"]
-        if not _applies(descriptor, subject):
+        applicability = _applies(descriptor, subject)
+        if applicability is False:
             evaluated[gate_id] = {
                 "gate_id": gate_id,
                 "status": "not_applicable",
                 "required": required,
                 "reason": "explicit descriptor applicability selectors do not match subject",
+                "source_status": None,
+            }
+            continue
+        if applicability is None:
+            evaluated[gate_id] = {
+                "gate_id": gate_id,
+                "status": "unknown",
+                "required": required,
+                "reason": "subject lacks fields required to determine applicability",
                 "source_status": None,
             }
             continue
@@ -165,7 +190,7 @@ def aggregate_gates(
             status, reason, source_status = "unknown", "required evidence record is missing", None
         elif evidence.get("contract_version") != descriptor["contract_version"]:
             status, reason, source_status = "unknown", "contract version mismatch", evidence.get("status")
-        elif not isinstance(evidence.get("subject"), Mapping) or _subject_key(evidence["subject"]) != subject_key:
+        elif not _subject_matches(evidence.get("subject"), subject_key):
             status, reason, source_status = "unknown", "evidence subject/revision mismatch", evidence.get("status")
         elif evidence.get("status") not in STATUSES:
             status, reason, source_status = "unknown", "unrecognized evidence status", evidence.get("status")
