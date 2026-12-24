@@ -176,6 +176,16 @@ class GateEngineTests(unittest.TestCase):
         report = aggregate([descriptor()], [malformed])
         self.assertEqual(report["status"], "unknown")
 
+    def test_unrecognized_unhashable_status_is_unknown(self):
+        malformed = result(status={"pass": True})
+        report = aggregate([descriptor()], [malformed])
+        self.assertEqual(report["status"], "unknown")
+
+    def test_pass_requires_a_list_of_evidence_references(self):
+        malformed = result(evidence={"ref": "not-an-array"})
+        report = aggregate([descriptor()], [malformed])
+        self.assertEqual(report["status"], "unknown")
+
     def test_fail_has_precedence_over_blocked_and_unknown(self):
         descriptors = [descriptor("a"), descriptor("b"), descriptor("c")]
         results = [
