@@ -113,7 +113,7 @@ def _validate_descriptor(item: Mapping[str, Any]) -> None:
     if not isinstance(item.get("required"), bool):
         raise GateContractError(f"{item['gate_id']}: required must be boolean")
     lifecycle = item.get("lifecycle", "pending")
-    if lifecycle not in LIFECYCLE:
+    if not isinstance(lifecycle, str) or lifecycle not in LIFECYCLE:
         raise GateContractError(f"{item['gate_id']}: invalid lifecycle {lifecycle!r}")
     if not isinstance(item.get("dependencies", []), list):
         raise GateContractError(f"{item['gate_id']}: dependencies must be a list")
@@ -169,19 +169,31 @@ def aggregate_gates(
         if applicability is False:
             evaluated[gate_id] = {
                 "gate_id": gate_id,
+                "owner": descriptor["owner"],
+                "contract_version": descriptor["contract_version"],
                 "status": "not_applicable",
                 "required": required,
                 "reason": "explicit descriptor applicability selectors do not match subject",
                 "source_status": None,
+                "evidence": [],
+                "evaluator_id": None,
+                "evaluator_version": None,
+                "observed_at": None,
             }
             continue
         if applicability is None:
             evaluated[gate_id] = {
                 "gate_id": gate_id,
+                "owner": descriptor["owner"],
+                "contract_version": descriptor["contract_version"],
                 "status": "unknown",
                 "required": required,
                 "reason": "subject lacks fields required to determine applicability",
                 "source_status": None,
+                "evidence": [],
+                "evaluator_id": None,
+                "evaluator_version": None,
+                "observed_at": None,
             }
             continue
 
@@ -190,6 +202,10 @@ def aggregate_gates(
             status, reason, source_status = "unknown", "required evidence record is missing", None
         elif evidence.get("contract_version") != descriptor["contract_version"]:
             status, reason, source_status = "unknown", "contract version mismatch", evidence.get("status")
+        elif not _nonempty(evidence.get("evaluator_id")) or not _nonempty(evidence.get("evaluator_version")):
+            status, reason, source_status = "unknown", "evaluator identity/version is missing", evidence.get("status")
+        elif not isinstance(evidence.get("evidence"), list):
+            status, reason, source_status = "unknown", "evidence references must be an array", evidence.get("status")
         elif not _subject_matches(evidence.get("subject"), subject_key):
             status, reason, source_status = "unknown", "evidence subject/revision mismatch", evidence.get("status")
         elif not isinstance(evidence.get("status"), str) or evidence.get("status") not in STATUSES:
@@ -225,10 +241,16 @@ def aggregate_gates(
 
         evaluated[gate_id] = {
             "gate_id": gate_id,
+            "owner": descriptor["owner"],
+            "contract_version": descriptor["contract_version"],
             "status": status,
             "required": required,
             "reason": reason,
             "source_status": source_status,
+            "evidence": list(evidence.get("evidence", [])) if isinstance(evidence, Mapping) and isinstance(evidence.get("evidence"), list) else [],
+            "evaluator_id": evidence.get("evaluator_id") if isinstance(evidence, Mapping) else None,
+            "evaluator_version": evidence.get("evaluator_version") if isinstance(evidence, Mapping) else None,
+            "observed_at": evidence.get("observed_at") if isinstance(evidence, Mapping) else None,
         }
 
     required_statuses = [item["status"] for item in evaluated.values() if item["required"]]
