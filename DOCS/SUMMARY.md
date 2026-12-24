@@ -13,6 +13,7 @@
 # Reference
 
 - [Architecture](architecture.md)
+- [Agnostic Branch Rebuilder Engine](agnostic-branch-rebuilder-engine.md)
 - [Workflow Triggers](workflow-triggers.md)
 - [Workflow Scheduling Guide](workflow-scheduling.md)
 - [Quota Cost Registry](quota-costs.md)
