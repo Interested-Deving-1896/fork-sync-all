@@ -122,7 +122,8 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
                 rows[index]["status"] = "conflicting"
                 rows[index]["reason_codes"] = sorted(set(rows[index]["reason_codes"]) | {"invalid-relationship"})
             elif relationship["target"] not in known:
-                rows[index]["status"] = "needs-review"
+                if rows[index]["status"] != "conflicting":
+                    rows[index]["status"] = "needs-review"
                 rows[index]["reason_codes"] = sorted(set(rows[index]["reason_codes"]) | {"unresolved-relationship-target"})
 
     rows.sort(key=lambda row: (
