@@ -77,7 +77,8 @@
         },
         "display_name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
         }
       }
     },
@@ -99,7 +100,8 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
               },
               "uniqueItems": true
             },
@@ -107,7 +109,8 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
               },
               "uniqueItems": true
             },
@@ -118,9 +121,12 @@
                   "type": "string",
                   "minLength": 1,
                   "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+                },
+                "scope": {
+                  "type": "string"
                 }
               },
-              "additionalProperties": true
+              "additionalProperties": false
             },
             "workflow_bindings": {
               "type": "array",
@@ -154,9 +160,15 @@
                       "$ref": "#/$defs/alias"
                     },
                     "uniqueItems": true
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
                   }
                 },
-                "additionalProperties": true
+                "additionalProperties": false
               }
             },
             "dependencies": {
@@ -195,9 +207,11 @@
                 "minLength": 1,
                 "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
               }
+            },
+            "notes": {
+              "type": "string"
             }
           },
-          "additionalProperties": true,
           "allOf": [
             {
               "if": {
@@ -267,7 +281,8 @@
             }
           ]
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "capability": {
       "allOf": [
@@ -298,7 +313,8 @@
                   "minItems": 1,
                   "items": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                   }
                 },
                 "outputs": {
@@ -306,7 +322,8 @@
                   "minItems": 1,
                   "items": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                   }
                 },
                 "errors": {
@@ -314,7 +331,8 @@
                   "minItems": 1,
                   "items": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                   }
                 },
                 "side_effects": {
@@ -325,13 +343,14 @@
                   ]
                 }
               },
-              "additionalProperties": true
+              "additionalProperties": false
             },
             "implementation_engines": {
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
               },
               "uniqueItems": true
             },
@@ -339,14 +358,18 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
               },
               "uniqueItems": true
+            },
+            "notes": {
+              "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "alias": {
       "type": "object",
