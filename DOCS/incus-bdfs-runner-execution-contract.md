@@ -60,22 +60,21 @@ Each result should link the exact profile digest, source pins, Incus instance/im
 
 ## Offline end-to-end pilot
 
-The first pilot must use fake Incus and BDFS adapters and synthetic fixtures only:
+The first pilot must reuse the canonical IES/AIE and BDFS contracts with synthetic fixtures only:
 
-1. validate profile and immutable source pins;
-2. produce a deterministic plan without side effects;
-3. negotiate declared Incus and BDFS capabilities;
-4. simulate allocation and namespace resolution;
-5. simulate workload execution and structured result collection;
-6. simulate cleanup/reconciliation;
-7. verify success, denial, unsupported capability, stale pins, timeout, partial failure, and cleanup-pending outcomes.
+1. validate the FSA envelope and immutable source pins;
+2. invoke the canonical IES/AIE target validator and side-effect-free planner against a synthetic provider-capability manifest;
+3. resolve a synthetic BDFS namespace/manifest reference through a BDFS-owned fixture contract;
+4. exercise the shared IES/AIE lifecycle conformance fake rather than implementing a second Incus lifecycle simulator in FSA;
+5. verify FSA job/runner correlation, authorization denial, stale pins, unsupported capabilities, bounded lease handling, timeout, partial failure, and cleanup-pending evidence;
+6. verify that FSA records BDFS namespace and artifact digests without interpreting or rewriting BDFS manifest internals.
 
 No real host provisioning, Incus mutation, BDFS mount/materialization/write, workflow dispatch, credential change, production activation, release, deployment, merge, or mirror propagation is part of this phase.
 
 ## FSA integration ownership
 
 - #1011 remains the sole authorization authority.
-- #905 owns provider-neutral credentials and runner/provider adapters.
+- #905 owns provider-neutral credentials and forge/provider adapters.
 - #1015 owns runner lifecycle, capacity, health, and leases.
 - #1014 owns shared worktree lifecycle.
 - #1021 owns local build/test stage orchestration.
@@ -83,6 +82,8 @@ No real host provisioning, Incus mutation, BDFS mount/materialization/write, wor
 - #1192 owns the bootstrap/runtime/component/hardware capability foundation.
 - #1199 owns FSA orchestration of BDFS vendor/userspace/environment integration.
 - #1581 owns environment discovery, matching, and readiness.
+- IES/AIE (IES PRs #19–23; tracked by IES #24) owns the shared Incus target descriptor, provider capability planner, lifecycle conformance and cleanup semantics. FSA consumes these contracts; it does not duplicate them.
+- BDFS #108 and BDFS PR #223 own the verified artifact/namespace feeder and BDFS-specific adapter boundary; FSA consumes their versioned manifest and workspace references.
 - #1168 remains the sole engine registry; #1175 remains the workflow-binding authority.
 - #1655 coordinates this cross-cutting Incus + BDFS runner integration.
 
