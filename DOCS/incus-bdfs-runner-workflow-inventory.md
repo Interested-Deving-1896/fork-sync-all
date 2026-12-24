@@ -85,3 +85,19 @@ This is an evidence-based first-pass inventory of the runner and workflow surfac
 | FSA event admission, runner placement/lifecycle, authorization and workflow binding | FSA #1011, #1015, #1168, #1175; FSA PR #1371; parent #1655 | Correlate forge job identity and source pins, apply the canonical authorization gate, select the declared runner class, coordinate bounded leases, and bind workflow jobs through the canonical registry/binding authority. |
 
 All referenced cross-repository PRs remain draft/unmerged at the time of this inventory. The AIE lifecycle work currently uses a conformance fake only; no live Incus provider or authorized disposable host/project is available in the inspected IES issue #24. Therefore the FSA profile is a reference envelope only and does not claim execution readiness.
+
+## GitLab CI first-pass inventory
+
+The FSA `.gitlab-ci.yml` was inspected on 2026-12-24. It declares generic Alpine/Python job images and no explicit Incus runner tags or BDFS namespace integration in the checked-in pipeline. The default runner executor therefore must not be described as Incus+BDFS-backed.
+
+| GitLab job family | Observed behavior | Initial classification | Required disposition |
+|---|---|---|---|
+| `readme-subsystem` | Validates README subsystem data, lock consistency, unit tests and policy quality. | CI validation workload candidate | Evaluate the Python validation/test payload on the shared AIE target + BDFS workspace; keep GitLab pipeline/event control in GitLab. |
+| `support-bundle` | Manually creates and inspects a sanitized support bundle; remote inclusion is opt-in. | Read-only diagnostic workload / explicit exception | Keep remote collection disabled by default; use a disposable BDFS workspace if the bundle needs repository checkout or artifact processing. |
+| `sync-forks`, `sync-from-gitlab`, `sync-upstream-mirrors`, `sync-kde-*`, `sync-pieroproietti-*`, `mirror-artifacts`, `mirror-to-ospf1896` | Forge synchronization and artifact/repository mirror operations. | CI orchestration / repository-write control plane | Do not treat these as Incus build workloads. Keep provider writes, credentials and mirror propagation under their existing authorization gates. |
+| `critical-deploy-gitlab`, `provision:maintenance`, `maintain:storage` | Protected project/schedule/storage maintenance and optional pipeline triggering. | High-impact control plane | Keep outside general workload guests; require existing explicit authorization and separate operational gates. |
+| `notify-poller`, `resolve-failures`, `rate-limit-rerun` | Poll GitHub notifications, AI-assisted failure resolution and workflow rerun dispatch. | Control-plane / AI remediation | Do not run with ambient provider credentials in a general build guest. Isolate any model/agent code as a separate workload, with #1011 authorization and narrowly scoped action adapters. |
+| `token-health`, `secret-scan` | Credential-health observation and secret scanning. | Security control plane | Keep secret values outside BDFS workspaces and workload guests; scan only controlled source/artifact inputs. |
+| Remaining scheduled sync/maintenance jobs | Git operations, metadata updates, branch cleanup and org maintenance. | Control-plane / repository-maintenance | Classify each script's write scope separately; do not migrate the control-plane orchestration merely to satisfy runner uniformity. |
+
+The GitLab CI configuration needs a separate runner/executor mapping pass against the GitLab Enhanced Incus custom executor documented in BDFS. No claim is made that the current FSA GitLab pipeline is already using that executor or a BDFS blended namespace.
