@@ -26,3 +26,26 @@ Events should carry repository identity, immutable source SHA, manifest schema v
 ## Shared schema
 
 The canonical project manifest schema is `schemas/agnostic-app-project/v1/project.schema.json`. BDFS owns build-environment execution and artifact attestation; KPort owns package recipes, dependency closure and repository metadata; FSA owns upstream registration, workflow orchestration and promotion governance. No component may bypass another component's validation boundary.
+
+## Trust, dispatch and promotion gates
+
+A pinned commit is an immutable locator, not proof of authorship or integrity.
+The current ProjectCenter upstream pin is recorded as unsigned and must remain
+labelled unsigned until independently verified; do not silently upgrade its
+trust status. FSA must validate the exact source repository, full commit SHA,
+license inventory, manifest digest and BDFS attestation before any downstream
+dispatch is eligible.
+
+Pull-request events may run only read-only contract validation. Never expose
+source-registration, repository-write, signing, publication or mirror
+credentials to PR code. A privileged dispatch must originate from a trusted
+default-branch workflow after policy checks, use a bounded idempotency key and
+retry budget, and pass only immutable identifiers—not executable commands.
+Promotion, live source registration, package publication and mirror
+propagation each require their own explicit approval gate.
+
+The BDFS privileged Incus container profile is not an acceptable sandbox for
+untrusted upstream builds. FSA must require evidence of a disposable VM
+backend and its guest/policy digest before marking a build stage eligible.
+Until that evidence exists, keep the source registry proposal-only and stop
+the pipeline at validation/plan-only stages.
