@@ -3,7 +3,7 @@
 Parent: [FSA #1655](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1655)  
 Contract: [Incus + BDFS Runner Execution Contract](incus-bdfs-runner-execution-contract.md)
 
-This is an evidence-based first-pass inventory of the runner and workflow surfaces identified in the FSA default-branch tree and targeted source inspection. It is intentionally **not** a claim that every workflow in the repository has been exhaustively classified. The complete repository contains many more workflows; subsequent passes must inspect all workflow jobs and reusable workflows, not just filenames or top-level `runs-on` values.
+This is an evidence-based first-pass inventory of the runner and workflow surfaces identified in the FSA default-branch tree and targeted source inspection. A directory enumeration on 2026-12-24 found **195 workflow files** under `.github/workflows/`. This document is intentionally **not** a claim that all 195 files, every job, or every reusable workflow have been exhaustively classified; subsequent passes must inspect their execution steps and transitive scripts, not just filenames or top-level `runs-on` values.
 
 ## Canonical engine/issue ownership
 
@@ -26,6 +26,11 @@ This is an evidence-based first-pass inventory of the runner and workflow surfac
 | Workflow / component | Observed behavior | Initial classification | Required disposition |
 |---|---|---|---|
 | `.github/workflows/bdfs-package.yml` | Uses `bdfs-native` runner for real export; hosted runner is intended for dry-run. Detects Incus/Btrfs/DwarFS/OSTree/bootc availability. | Incus + BDFS workload candidate | Replace implicit runner-label trust with a versioned profile and verified Incus/BDFS capability. Do not publish release assets as part of this integration phase. |
+| `.github/workflows/bdfs-dev.yml`, `bdfs-dev-btrfs.yml`, `bdfs-dev-dwarfs.yml`, `bdfs-dev-overlay.yml` | BDFS development/build/test workflow family covering filesystem backends and overlays. | Incus + BDFS workload candidates | Inspect each job's actual build/test payload, privilege/device needs, and shared scripts; use separate profiles only where capability requirements differ. |
+| `.github/workflows/dwarfs-pack-caller.yml` | Calls packaging/build logic for DwarFS. | Incus + BDFS workload candidate | Trace reusable workflow and packaging payload; retain orchestration in Forge CI. |
+| `.github/workflows/hw-detect-ci.yml` | Hardware capability detection in CI. | Read-only control plane / explicit exception | Keep hardware discovery on a suitable host; publish verified capability evidence for Incus profile matching rather than assuming guest visibility. |
+| `.github/workflows/opencode.yml` | AI coding-agent workflow. | Incus + BDFS workload candidate | Treat agent code execution as untrusted workload; require isolated Incus profile, BDFS workspace, per-agent limits, and #1011 authorization. |
+| `.github/workflows/integrate-shell-tools.yml` | Builds/tests shell tooling integration. | Incus + BDFS workload candidate | Evaluate build/test payload for the shared offline profile; keep repo orchestration separate. |
 | `.github/workflows/build-selfhosted.yml` | Full kernel build on self-hosted runner labels `self-hosted` plus architecture; installs dependencies and produces packages. | Incus + BDFS workload candidate | Move build payload to an Incus container/VM with BDFS workspace/artifact context after toolchain, resource, architecture, and device requirements are validated. |
 | `.github/workflows/build-x86.yml` | Kernel build/test on hosted Ubuntu runner. | Incus + BDFS workload candidate | Evaluate same profile path; preserve hosted orchestration and compare parity before migration. |
 | `.github/workflows/build-arm64.yml` | Kernel build/test on hosted ARM64 runner. | Incus + BDFS workload candidate | Require verified ARM64 Incus host/guest support and BDFS contract compatibility; otherwise record an explicit exception. |
