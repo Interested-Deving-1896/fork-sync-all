@@ -132,10 +132,12 @@ The current branch adds a deliberately narrow offline foundation:
 
 - `schemas/agnostic-sync-snapshot.schema.json` defines version-1 provider-qualified source/target identities, revision pins, authority, completeness, and per-object presence/digests. It uses JSON Schema Draft 2020-12, matching the dialect already used by FSA schemas; the draft label is a schema-standard version, not a claim about the current calendar year.
 - `scripts/ase-plan.py` validates core request invariants and emits stable per-object classifications and proposed copy directions. It has no network client, provider integration, filesystem mutation, or execution path.
+- `scripts/validate-ase-snapshot.py` validates input snapshots against the published Draft 2020-12 schema, including date-time format checks; it is wired into the existing validator CI job.
 - `tests/test_ase_plan.py` covers deterministic ordering, source/target authority, incomplete evidence, ambiguous authority, non-executable observe mode, rejected reconcile mode, duplicate identities, and read-only CLI behavior.
+- `tests/test_ase_schema.py` covers schema validity, fixture acceptance, missing required fields, invalid timestamps, and unknown-property rejection.
 - `tests/fixtures/ase/source-authoritative.json` is synthetic test data only.
 
-The planner emits `execution_enabled: false` in every result. A proposed copy is a description of a possible next operation, not a queued write or authorization. Missing objects are never interpreted as deletion instructions. The schema is a published contract artifact; runtime schema validation still needs to be wired into the repository's chosen validation harness.
+The planner emits `execution_enabled: false` in every result. A proposed copy is a description of a possible next operation, not a queued write or authorization. Missing objects are never interpreted as deletion instructions. The schema is now validated by a dedicated CLI and by the existing pytest CI job using `jsonschema` 4.x; this dependency is confined to the validation/test job and is not required by the offline planner.
 
 ## Suggested implementation milestones
 
