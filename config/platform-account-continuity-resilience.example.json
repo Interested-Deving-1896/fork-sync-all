@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "mode": "declaration",
+  "services": [
+    {
+      "id": "canonical-source-repository",
+      "kind": "repository",
+      "provider": "github",
+      "criticality": "critical",
+      "dependencies": ["github-account", "github-actions", "oauth-integrations"]
+    },
+    {
+      "id": "mirror-repository",
+      "kind": "repository",
+      "provider": "gitlab",
+      "criticality": "critical",
+      "dependencies": ["independent-gitlab-account"]
+    },
+    {
+      "id": "continuous-integration",
+      "kind": "ci",
+      "provider": "github-actions",
+      "criticality": "high",
+      "dependencies": ["github-account", "canonical-source-repository"]
+    }
+  ],
+  "recovery": [
+    {
+      "service_id": "canonical-source-repository",
+      "independent_copy": true,
+      "alternate_access": true,
+      "backup_cadence_hours": 24,
+      "rpo_hours": 24,
+      "rto_hours": 72,
+      "last_verification": "2026-01-01T00:00:00Z"
+    },
+    {
+      "service_id": "mirror-repository",
+      "independent_copy": true,
+      "alternate_access": true,
+      "backup_cadence_hours": 24,
+      "rpo_hours": 24,
+      "rto_hours": 72,
+      "last_verification": "2026-01-01T00:00:00Z"
+    },
+    {
+      "service_id": "continuous-integration",
+      "independent_copy": false,
+      "alternate_access": false,
+      "backup_cadence_hours": 168,
+      "rpo_hours": 168,
+      "rto_hours": 168,
+      "last_verification": "2026-01-01T00:00:00Z"
+    }
+  ]
+}
