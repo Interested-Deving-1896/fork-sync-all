@@ -94,6 +94,14 @@ class GateEngineTests(unittest.TestCase):
         future = result(observed_at="2026-12-24T00:00:00Z")
         self.assertEqual(aggregate([descriptor()], [future])["status"], "unknown")
 
+    def test_expired_evidence_is_stale(self):
+        expired = result(expires_at="2026-12-23T16:59:00Z")
+        self.assertEqual(aggregate([descriptor()], [expired])["status"], "stale")
+
+    def test_expiry_before_observation_is_unknown(self):
+        invalid = result(expires_at="2026-12-23T16:00:00Z")
+        self.assertEqual(aggregate([descriptor()], [invalid])["status"], "unknown")
+
     def test_required_skipped_is_blocked(self):
         self.assertEqual(
             aggregate([descriptor()], [result(status="skipped")])["status"],
