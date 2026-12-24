@@ -214,9 +214,15 @@ def aggregate_gates(
             source_status = evidence["status"]
             try:
                 observed = _parse_time(evidence.get("observed_at"))
+                expires_at = evidence.get("expires_at")
+                expiry = _parse_time(expires_at) if expires_at is not None else None
                 age = (current_time - observed).total_seconds()
                 if age < 0:
                     status, reason = "unknown", "evidence timestamp is in the future"
+                elif expiry is not None and expiry < observed:
+                    status, reason = "unknown", "evidence expiry precedes observation time"
+                elif expiry is not None and current_time > expiry:
+                    status, reason = "stale", "evidence has expired"
                 elif age > max_age_seconds:
                     status, reason = "stale", "evidence exceeds freshness window"
                 elif source_status == "pass" and (
@@ -251,6 +257,7 @@ def aggregate_gates(
             "evaluator_id": evidence.get("evaluator_id") if isinstance(evidence, Mapping) else None,
             "evaluator_version": evidence.get("evaluator_version") if isinstance(evidence, Mapping) else None,
             "observed_at": evidence.get("observed_at") if isinstance(evidence, Mapping) else None,
+            "expires_at": evidence.get("expires_at") if isinstance(evidence, Mapping) else None,
         }
 
     required_statuses = [item["status"] for item in evaluated.values() if item["required"]]
