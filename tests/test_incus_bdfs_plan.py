@@ -28,8 +28,12 @@ def load_fixture():
 
 def test_fixture_produces_deterministic_plan_without_side_effects():
     profile = load_fixture()
-    first = run_profile(Path(__import__("tempfile").mkdtemp()), profile)
-    second = run_profile(Path(__import__("tempfile").mkdtemp()), profile)
+    first_dir = tmp_path / "first"
+    second_dir = tmp_path / "second"
+    first_dir.mkdir()
+    second_dir.mkdir()
+    first = run_profile(first_dir, profile)
+    second = run_profile(second_dir, profile)
 
     assert first.returncode == 0, first.stderr
     assert second.returncode == 0, second.stderr
