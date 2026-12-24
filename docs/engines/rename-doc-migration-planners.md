@@ -33,6 +33,6 @@ Schema: `schema/docs-migration-manifest.schema.json`.
 
 - Tests: `tests/test_repository_rename_plan.py` and `tests/test_docs_migration_plan.py`.
 - The scripts use only the Python standard library and the repository's existing `run_validator` test helper.
-- Exact mapping is intentionally conservative; it is not a full Markdown/HTML parser and does not yet validate anchors, relative links, generated ownership or cross-file path moves.
+- Exact mapping is intentionally conservative. The planner performs offline checks for straightforward relative Markdown links and HTML `href`/`src` targets, but it is not a full Markdown/HTML parser and does not yet validate anchors, reference-style links, generated-file ownership or cross-file path moves.
 - No provider adapter, rename apply command, docs apply command, workflow dispatch, mirror propagation, release or deployment is implemented.
 - Any future writer requires a separate exact-scope authorization bound to immutable repository identity and revision, policy-gate enforcement, independent review and tested recovery semantics.
