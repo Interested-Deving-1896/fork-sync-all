@@ -1,86 +1,70 @@
 # UAAPI consumer conformance
 
-Status: **design baseline only — not an end-to-end conformance claim**.
+Status: **shared semantic fixture implemented; exact-head CI and independent review pending**.
 
 This document records the contract boundary between the provider-neutral composer in
 [UAAPI PR #12](https://github.com/Interested-Deving-1896/unified-agnostic-api/pull/12)
 and the FSA-owned composer extracted in
 [FSA PR #1652](https://github.com/Interested-Deving-1896/fork-sync-all/pull/1652).
 
-The UAAPI source under review is pinned at
-`eb64719d4a647f18bfd739936cc0c7ca0770e2e9`. A consumer must pin an immutable
+The UAAPI candidate is pinned for this comparison at
+`e19a02f2f5b46d82cc858bfbe7de1f8c1435dc56`. Consumers must pin an immutable
 source revision; a moving branch name is not a dependency contract.
 
-## Current implementation differences
+## Semantic contract alignment
 
-| Concern | UAAPI at pinned revision | FSA extraction | Required consumer rule |
-| --- | --- | --- | --- |
-| Output envelope | `schema_version`, `collision_policy`, `routes` | `routes` only | Adopt the versioned UAAPI envelope before claiming interchangeability. |
-| HTTP method | Validates and emits uppercase | Validates uppercase but preserves the source spelling in emitted route | Emit uppercase in the shared semantic result. |
-| Adapter script | Resolves and emits repository-root-relative path | Preserves the route-manifest script spelling | Define root-relative paths as the shared representation; test against the pinned source. |
-| Contract version | Numeric dotted version form in schema/composer | Any non-empty string | Align validation and test accepted/rejected values. |
-| Prefix + root route | A route `/` resolves to the prefix itself | Direct concatenation currently yields a trailing slash | Define `/api/bdfs` + `/` as `/api/bdfs`. |
-| Path resolution | Includes explicit symlink rejection and canonicalization | Uses repository-root containment resolution without the same explicit symlink rule | Do not infer equivalent path-validation semantics. Keep this separate from the non-security conformance work and require its own review. |
+The FSA candidate now emits the same versioned envelope and normalizes the shared
+route fields to the UAAPI representation:
 
-The first five rows are observable output/validation contract differences. The final
-row is deliberately not treated as solved by this document or by matching happy-path
-fixtures.
+| Concern | Shared semantic rule | FSA candidate |
+| --- | --- | --- |
+| Output envelope | `schema_version: "1.0"`, `collision_policy: reject`, `routes` | Implemented |
+| HTTP method | Validate string methods and emit uppercase | Implemented |
+| Adapter script | Emit repository-root-relative POSIX path | Implemented |
+| Contract version | Numeric dotted form: `1`, `1.2`, or `1.2.3` | Implemented in composer and registry schema |
+| Prefix + root route | `/api/bdfs` plus `/` becomes `/api/bdfs` | Implemented |
 
-## Normative semantic result for cross-implementation fixtures
+The UAAPI composer version expression was corrected in this candidate to match its
+registry schema for dotted versions. Both PRs now include accepted/rejected version
+cases.
 
-The shared result shape is:
+## Shared executable fixture
 
-```yaml
-schema_version: "1.0"
-collision_policy: reject
-routes:
-  - path: /api/bdfs
-    method: GET
-    script: integrations/bdfs/adapters/health.sh
-    api_id: bdfs-api
-    api_owner: Interested-Deving-1896/btrfs-dwarfs-framework
-    api_contract_version: "1"
-```
+Both repositories contain the same fixture files under
+`tests/fixtures/multi-api-conformance/`:
 
-This is a semantic fixture, not a claim that the current FSA composer already emits
-this exact result. The fixture deliberately exercises root-route prefixing, method
-normalization, repository-root-relative script representation, and the envelope.
+- `registry.yml` — a BDFS extension with contract version `1.2`;
+- `routes.yml` — a lowercase `get` method and root route `/`;
+- `adapters/health.sh` — a harmless fixture file that is never executed;
+- `expected.yml` — the exact semantic output, including the envelope, normalized
+  method, root-relative adapter path, route prefix, owner and API contract version.
 
-## Required conformance cases
+Each repository's unit suite runs its own composer against that same logical fixture
+and compares the complete result to the shared expected YAML. This gives both
+implementations an executable common acceptance target; it is not yet a single
+cross-repository CI workflow, and both exact-head CI runs must pass.
 
-Both implementations must be run offline against the same logical inputs and compared
-after serialization:
+## Deliberately separate path-resolution boundary
 
-1. Identical API ordering, route ordering, owner metadata, and API identifiers.
-2. Lowercase and mixed-case method input normalize to the same uppercase method.
-3. A prefixed root route maps to the prefix itself, without an extra trailing slash.
-4. Adapter paths use the agreed repository-root-relative representation.
-5. Contract-version acceptance and rejection cases are identical.
-6. Route authentication metadata is preserved without being interpreted as execution
-   permission.
-7. Duplicate API IDs, duplicate order values, and route collisions fail consistently.
-8. Disabled API entries do not load their route manifests.
-9. The plan remains offline: no adapter is imported or executed and no service,
-   provider, credential, host, repository, or downstream runtime is mutated.
-
-Path-resolution and symlink behavior are not covered by a parity assertion here.
-They require separate review; passing these semantic cases must not be represented as
-security equivalence.
+UAAPI includes explicit symlink rejection and canonicalization. FSA currently enforces
+repository-root containment but does not have identical explicit symlink behavior.
+This difference is not changed by the semantic alignment above and is not covered by
+the shared fixture. Do not infer equivalent path-validation semantics or security
+equivalence from these tests. Any change to that boundary requires separate scope and
+review.
 
 ## Integration acceptance gates
 
 - [ ] UAAPI PR #12 has an independently reviewed, immutable source revision.
-- [ ] FSA consumer uses that exact revision and records it in its vendor/provenance
-      metadata.
-- [ ] Shared fixtures are consumed by both implementations, not copied into
-      implementation-specific expected-output tests only.
-- [ ] Cross-implementation semantic comparison passes on the exact candidate heads.
-- [ ] FSA PR #1652 remains independently reviewable and exact-head CI is green.
+- [ ] FSA consumer integration uses that exact revision and records it in its
+      vendor/provenance metadata.
+- [ ] The shared fixture tests pass on the exact heads of both PRs.
+- [ ] FSA PR #1652's complete exact-head CI is green.
 - [ ] The older FSA #1070 → #1086 → #1325 stack is reconciled or explicitly superseded
       before any consumer integration is described as current.
 - [ ] Runtime startup, route authorization, provider access, credentials, deployments,
       and mirror propagation remain separate gated work; this offline contract does
       not authorize or perform them.
 
-Until these gates are satisfied, describe the state as **isolated composers with a
-documented compatibility gap**, not as an integrated end-to-end API.
+Until these gates are satisfied, describe the state as **semantic composer contract
+aligned, consumer integration still pending**, not as a fully activated end-to-end API.
