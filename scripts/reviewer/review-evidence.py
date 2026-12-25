@@ -93,8 +93,110 @@ def validate_evidence(data: Any) -> dict[str, Any]:
             "findings": findings, "governance": governance}
 
 
+REVIEW_KINDS = {
+    "code_quality", "security", "architecture", "dependencies", "licensing",
+    "tests", "documentation", "policy_compliance", "provenance", "performance",
+    "accessibility", "compatibility", "user_experience", "operational_readiness", "other"
+}
+REVIEW_MODES = {
+    "static_analysis", "semantic_review", "evidence_audit", "specialist_review",
+    "human_review", "ai_review", "combined"
+}
+REVIEW_SCOPES = {
+    "changed_files", "pull_request_or_merge_request", "branch", "repository",
+    "workflow", "release_candidate", "operation_plan"
+}
+REVIEW_OUTPUTS = {
+    "findings", "inline_comments", "general_comment", "change_request",
+    "approval_recommendation", "readiness_report", "evidence_report", "remediation_plan"
+}
+REQUIRED_ACTIONS = {
+    "no_change", "comment", "inline_comment", "request_changes", "recommend_approval",
+    "submit_approval", "branch_update", "commit_update", "rerun_validation",
+    "respond_to_comments", "resolve_discussions", "request_independent_review",
+    "assess_merge_readiness", "merge", "close"
+}
+ACTION_BOUNDARIES = {
+    "no_change": "report_only",
+    "assess_merge_readiness": "report_only",
+    "recommend_approval": "recommendation_only_never_provider_approval",
+    "submit_approval": "eligible_human_reviewer_only_and_separate_authorization_required",
+    "comment": "separate_operation_bound_1011_authorization_required",
+    "inline_comment": "separate_operation_bound_1011_authorization_required",
+    "request_changes": "separate_operation_bound_1011_authorization_required",
+    "branch_update": "separate_1011_authorization_and_change_review_required",
+    "commit_update": "separate_1011_authorization_and_change_review_required",
+    "rerun_validation": "separate_operation_bound_1011_authorization_required",
+    "respond_to_comments": "separate_operation_bound_1011_authorization_required",
+    "resolve_discussions": "separate_operation_bound_1011_authorization_required",
+    "request_independent_review": "separate_operation_bound_1011_authorization_required",
+    "merge": "independent_human_approval_and_separate_1011_authorization_required",
+    "close": "separate_operation_bound_1011_authorization_required"
+}
+
+
+def validate_review_intent(value: Any) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise EvidenceError("review_intent must be an object")
+    required = {
+        "review_kinds", "review_mode", "review_scope", "expected_outputs",
+        "required_actions", "completion_evidence"
+    }
+    if set(value) != required:
+        missing = sorted(required - set(value))
+        unknown = sorted(set(value) - required)
+        details = []
+        if missing:
+            details.append("missing " + ", ".join(missing))
+        if unknown:
+            details.append("unknown " + ", ".join(unknown))
+        raise EvidenceError("review_intent fields invalid: " + "; ".join(details))
+    enum_fields = {
+        "review_kinds": REVIEW_KINDS,
+        "expected_outputs": REVIEW_OUTPUTS,
+        "required_actions": REQUIRED_ACTIONS
+    }
+    for field, allowed in enum_fields.items():
+        items = value[field]
+        if not isinstance(items, list) or not items:
+            raise EvidenceError(f"review_intent.{field} must be a non-empty array")
+        if any(not isinstance(item, str) or item not in allowed for item in items):
+            raise EvidenceError(f"review_intent.{field} contains an unsupported value")
+        if len(items) != len(set(items)):
+            raise EvidenceError(f"review_intent.{field} must not contain duplicates")
+    if value["review_mode"] not in REVIEW_MODES:
+        raise EvidenceError("review_intent.review_mode is invalid")
+    if value["review_scope"] not in REVIEW_SCOPES:
+        raise EvidenceError("review_intent.review_scope is invalid")
+    evidence = value["completion_evidence"]
+    if not isinstance(evidence, list) or not evidence:
+        raise EvidenceError("review_intent.completion_evidence must be a non-empty array")
+    if any(not isinstance(item, str) or not item.strip() or len(item) > 200 for item in evidence):
+        raise EvidenceError("review_intent.completion_evidence entries must be non-empty strings of at most 200 characters")
+    if len(evidence) != len(set(evidence)):
+        raise EvidenceError("review_intent.completion_evidence must not contain duplicates")
+    return value
+
+
+def build_action_plan(review_intent: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if review_intent is None:
+        return []
+    return [
+        {
+            "action": action,
+            "execution_boundary": ACTION_BOUNDARIES[action],
+            "performed_by_reviewer_engine": False
+        }
+        for action in review_intent["required_actions"]
+    ]
+
+
 def build_report(data: dict[str, Any]) -> dict[str, Any]:
     validated = validate_evidence(data)
+    review_intent = validate_review_intent(data.get("review_intent"))
+    action_plan = build_action_plan(review_intent)
     checks = validated["checks"]
     failures = [c["name"] for c in checks if c["state"] == "failure"]
     pending = [c["name"] for c in checks if c["state"] in {"pending", "cancelled", "skipped", "neutral"}]
@@ -135,6 +237,9 @@ def build_report(data: dict[str, Any]) -> dict[str, Any]:
         "findings": validated["findings"],
         "tests": validated["tests"],
         "governance": validated["governance"],
+        "review_intent_status": "declared" if review_intent is not None else "not_declared",
+        "review_intent": review_intent,
+        "required_action_plan": action_plan,
         "limitations": [
             "This report validates supplied evidence; it does not independently inspect the diff.",
             "A clean report is not an independent human approval or GitHub APPROVE review.",
