@@ -82,3 +82,17 @@ def test_treatment_requires_evidence_and_never_executes():
         "evidence": [{"evidence_id": "ev2"}],
     })
     assert probable["disposition"] == "human_decision"
+
+
+def test_latest_commit_uses_complete_ancestor_evidence_for_intermediate_history():
+    rows = [
+        {"sha": SHA_A, "parent_shas": []},
+        {"sha": SHA_B, "parent_shas": [SHA_C], "ancestor_shas": [SHA_A, SHA_C]},
+    ]
+    assert MODULE.select_latest_commit(rows, complete_history=True)["selected"]["sha"] == SHA_B
+
+
+def test_latest_merge_rejects_timezone_naive_completion_timestamp():
+    row = {"state": "merged", "event_id": "m1", "merged_at": "2026-12-25T10:00:00",
+           "source_change_id": "PR-1", "target_ref": "refs/heads/main"}
+    assert MODULE.select_latest_merge([row], complete=True)["status"] == "incomplete"
