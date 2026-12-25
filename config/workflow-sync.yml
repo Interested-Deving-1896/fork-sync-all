@@ -333,10 +333,10 @@ github_only:
     reason: One-time Bugzilla setup dispatcher — GitHub Actions secrets and config commit
   - workflow_file: sync-to-bugzilla.yml
     reason: Syncs GitHub commits/PRs to Bugzilla — triggered by GitHub push/PR events
-  - workflow_file: bugzilla-readonly-query.yml
-    reason: Reusable public GET-only Bugzilla query adapter for downstream consumers; no credentials or issue mutations
   - workflow_file: bugzilla-failure-report.yml
     reason: Files Bugzilla bugs on workflow_run failure — GitHub Actions event only
+  - workflow_file: bugzilla-readonly-query.yml
+    reason: Reusable public GET-only Bugzilla query adapter for downstream consumers; no credentials or issue mutations
   - workflow_file: bugzilla-milestone-ship.yml
     reason: Marks Bugzilla milestones shipped on tag push — GitHub tag event only
   - workflow_file: mirror-osp-to-gitlab.yml
@@ -669,6 +669,15 @@ github_only:
     reason: bdfs DwarFS backend — local runner tool, no GitLab equivalent
   - workflow_file: bdfs-dev-overlay.yml
     reason: bdfs overlay backend — local runner tool, no GitLab equivalent
+
+  - workflow_file: fsa-api-containment.yml
+    reason: Focused loopback binding and host-boundary regression tests — GitHub-only security validation
+  - workflow_file: readme-updater-validation.yml
+    reason: Validates README updater shell syntax and helper scripts — GitHub-only test workflow
+  - workflow_file: test-monorepo-import.yml
+    reason: Runs monorepo import safety regression tests — GitHub-only test workflow
+  - workflow_file: xnulinux-evidence-gate.yml
+    reason: Tests cross-repository XNU Linux evidence collection and reconciliation — GitHub-only validation and gated manual reconciliation
 
 gitlab_only:
   - job: secret-scan
