@@ -141,7 +141,7 @@ def validate_review_intent(value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         raise EvidenceError("review_intent must be an object")
     required = {
-        "review_kinds", "review_mode", "review_scope", "expected_outputs",
+        "intent_version", "review_kinds", "review_mode", "review_scope", "expected_outputs",
         "required_actions", "completion_evidence"
     }
     if set(value) != required:
@@ -153,6 +153,8 @@ def validate_review_intent(value: Any) -> dict[str, Any] | None:
         if unknown:
             details.append("unknown " + ", ".join(unknown))
         raise EvidenceError("review_intent fields invalid: " + "; ".join(details))
+    if value["intent_version"] != "1.0.0":
+        raise EvidenceError("unsupported review_intent.intent_version")
     enum_fields = {
         "review_kinds": REVIEW_KINDS,
         "expected_outputs": REVIEW_OUTPUTS,
@@ -223,7 +225,7 @@ def build_report(data: dict[str, Any]) -> dict[str, Any]:
         "pull_request": data["pull_request"],
         "head_sha": validated["head_sha"],
         "base_sha": validated["base_sha"],
-        "review_engine": {"id": "fsa-agnostic-reviewer-evidence", "version": "0.1.0",
+        "review_engine": {"id": "fsa-agnostic-reviewer-evidence", "version": "0.2.0",
                           "mode": "deterministic-evidence-validation"},
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "disposition": disposition,
