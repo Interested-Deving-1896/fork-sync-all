@@ -1,6 +1,12 @@
-# Provider evidence validation (metadata-only stage)
+# Provider evidence contract and validation
 
 Implementation: `scripts/provider-evidence.py`.
+
+Machine-readable contract: `schema/provider-evidence.schema.json`.
+The schema closes the top-level object, declares required fields, and constrains
+provider/source enums, immutable object-ID shape, and timestamp format. The
+Python validator remains authoritative for cross-field equality and canonical
+provider-specific URL/path checks that JSON Schema alone does not establish.
 
 This stage validates a provider evidence record for GitHub or GitLab. It
 requires a canonical HTTPS project URL, an observed ref, a full immutable
