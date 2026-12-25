@@ -676,6 +676,15 @@ github_only:
   - workflow_file: bdfs-dev-overlay.yml
     reason: bdfs overlay backend — local runner tool, no GitLab equivalent
 
+  - workflow_file: fsa-api-containment.yml
+    reason: PR-event authorization and untrusted-code containment checks — GitHub-specific security gate
+  - workflow_file: readme-updater-validation.yml
+    reason: Validates README updater behavior and generated output on GitHub Actions
+  - workflow_file: test-monorepo-import.yml
+    reason: Exercises monorepo import behavior and fixtures — GitHub-only integration validation
+  - workflow_file: xnulinux-evidence-gate.yml
+    reason: Reconciles exact-commit evidence across xnulinux, BDFS, and KPort; GitHub Actions artifact and check APIs
+
 gitlab_only:
   - job: secret-scan
     reason: Scans for secrets in GitLab repo — GitLab-native security stage
