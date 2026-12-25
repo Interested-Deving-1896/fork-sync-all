@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interested-deving-1896.github.io/fork-sync-all/schemas/incus-artifact-plan.schema.json",
+  "title": "Incus-First Artifact Engine Plan",
+  "type": "object",
+  "required": ["schema_version", "engine", "target_runtime", "status", "execution", "source_mutation", "plans"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "engine": { "const": "incus-first-artifact-conversion" },
+    "target_runtime": { "const": "incus" },
+    "status": { "enum": ["planned", "review_required"] },
+    "execution": { "const": "none" },
+    "source_mutation": { "const": "none" },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["artifact_id", "source_type", "target", "status", "mappings", "losses", "warnings", "incus_capabilities_required", "execution", "source_mutation"],
+        "properties": {
+          "artifact_id": { "type": "string" },
+          "source_type": { "type": "string" },
+          "source_ref": { "type": ["string", "null"] },
+          "target": {
+            "type": "object",
+            "required": ["runtime", "kind"],
+            "properties": {
+              "runtime": { "const": "incus" },
+              "kind": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "status": { "enum": ["planned", "converted_with_warnings", "unsupported", "unsafe", "ambiguous", "blocked"] },
+          "mappings": { "type": "array", "items": { "type": "object" } },
+          "losses": { "type": "array", "items": { "type": "string" } },
+          "warnings": { "type": "array", "items": { "type": "string" } },
+          "incus_capabilities_required": { "type": "array", "items": { "type": "string" } },
+          "execution": { "const": "none" },
+          "source_mutation": { "const": "none" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}
