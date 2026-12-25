@@ -4,17 +4,267 @@
   "title": "FSA Advisory Reviewer Evidence Input",
   "type": "object",
   "additionalProperties": true,
-  "required": ["schema_version", "repository", "pull_request", "head_sha", "base_sha", "author", "checks", "tests", "findings", "governance"],
+  "required": [
+    "schema_version",
+    "repository",
+    "pull_request",
+    "head_sha",
+    "base_sha",
+    "author",
+    "checks",
+    "tests",
+    "findings",
+    "governance"
+  ],
   "properties": {
-    "schema_version": {"const": 1},
-    "repository": {"type": "string", "minLength": 1},
-    "pull_request": {"type": "integer", "minimum": 1},
-    "head_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
-    "base_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
-    "author": {"type": "string", "minLength": 1},
-    "checks": {"type": "array", "items": {"type": "object", "required": ["name", "state"], "properties": {"name": {"type": "string", "minLength": 1}, "state": {"enum": ["success", "failure", "pending", "skipped", "cancelled", "neutral"]}}}},
-    "tests": {"type": "object", "required": ["executed"], "properties": {"executed": {"type": "boolean"}, "result": {"enum": ["passed", "failed", "not_run"]}}},
-    "findings": {"type": "array", "items": {"type": "object", "required": ["id", "severity", "title", "evidence", "confidence"], "properties": {"id": {"type": "string", "minLength": 1}, "severity": {"enum": ["critical", "high", "medium", "low", "info"]}, "title": {"type": "string", "minLength": 1}, "evidence": {"type": "string", "minLength": 1}, "confidence": {"enum": ["low", "medium", "high"]}, "file": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}}},
-    "governance": {"type": "object", "required": ["authorization_recorded", "independent_human_review"], "properties": {"authorization_recorded": {"type": "boolean"}, "independent_human_review": {"type": "boolean"}, "request_approval": {"const": false}, "authorize_merge": {"const": false}}}
+    "schema_version": {
+      "const": 1
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pull_request": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "head_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "state"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "success",
+              "failure",
+              "pending",
+              "skipped",
+              "cancelled",
+              "neutral"
+            ]
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "object",
+      "required": [
+        "executed"
+      ],
+      "properties": {
+        "executed": {
+          "type": "boolean"
+        },
+        "result": {
+          "enum": [
+            "passed",
+            "failed",
+            "not_run"
+          ]
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "evidence",
+          "confidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "required": [
+        "authorization_recorded",
+        "independent_human_review"
+      ],
+      "properties": {
+        "authorization_recorded": {
+          "type": "boolean"
+        },
+        "independent_human_review": {
+          "type": "boolean"
+        },
+        "request_approval": {
+          "const": false
+        },
+        "authorize_merge": {
+          "const": false
+        }
+      }
+    },
+    "review_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "review_kinds",
+        "review_mode",
+        "review_scope",
+        "expected_outputs",
+        "required_actions",
+        "completion_evidence"
+      ],
+      "properties": {
+        "review_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "code_quality",
+              "security",
+              "architecture",
+              "dependencies",
+              "licensing",
+              "tests",
+              "documentation",
+              "policy_compliance",
+              "provenance",
+              "performance",
+              "accessibility",
+              "compatibility",
+              "user_experience",
+              "operational_readiness",
+              "other"
+            ]
+          }
+        },
+        "review_mode": {
+          "enum": [
+            "static_analysis",
+            "semantic_review",
+            "evidence_audit",
+            "specialist_review",
+            "human_review",
+            "ai_review",
+            "combined"
+          ]
+        },
+        "review_scope": {
+          "enum": [
+            "changed_files",
+            "pull_request_or_merge_request",
+            "branch",
+            "repository",
+            "workflow",
+            "release_candidate",
+            "operation_plan"
+          ]
+        },
+        "expected_outputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "findings",
+              "inline_comments",
+              "general_comment",
+              "change_request",
+              "approval_recommendation",
+              "readiness_report",
+              "evidence_report",
+              "remediation_plan"
+            ]
+          }
+        },
+        "required_actions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "no_change",
+              "comment",
+              "inline_comment",
+              "request_changes",
+              "recommend_approval",
+              "submit_approval",
+              "branch_update",
+              "commit_update",
+              "rerun_validation",
+              "respond_to_comments",
+              "resolve_discussions",
+              "request_independent_review",
+              "assess_merge_readiness",
+              "merge",
+              "close"
+            ]
+          }
+        },
+        "completion_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    }
   }
 }
