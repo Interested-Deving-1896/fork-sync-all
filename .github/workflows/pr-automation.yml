@@ -1,31 +1,28 @@
-name: PR Event Intake (Read Only)
+name: PR Automation
 
+# Fail-closed bootstrap. The former implementation used write permissions and
+# SYNC_TOKEN on untrusted PR events. Restore automation only after a separately
+# reviewed policy-enforced writer adapter is available.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
-  pull-requests: read
-  issues: read
 
 concurrency:
-  group: pr-event-intake-${{ github.event.pull_request.number }}
+  group: pr-automation-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  intake:
+  safety-boundary:
+    name: PR automation deferred (read-only)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 2
     steps:
-      - name: Record untrusted event metadata
+      - name: Report safe deferral
         env:
-          EVENT_ACTION: ${{ github.event.action }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          printf 'PR event received: action=%s number=%s\n' "$EVENT_ACTION" "$PR_NUMBER"
-          printf 'Revision evidence: head=%s base=%s\n' "$PR_HEAD_SHA" "$PR_BASE_SHA"
-          printf 'Actor metadata: %s\n' "$PR_AUTHOR"
+          echo "PR #${PR_NUMBER}: write-capable automation is disabled pending #1011 enforcement."
+          echo "No checkout, contributor code execution, labels, comments, reviewer requests, or auto-merge."
