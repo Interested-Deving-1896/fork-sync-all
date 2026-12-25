@@ -27,6 +27,10 @@
         "legacy-source-snapshot",
         "read-only-inputs-required",
         "not-a-package-manager"
+      ],
+      "license_classifier": "GPL-2.0",
+      "license_evidence_files": [
+        "LICENSE"
       ]
     },
     {
@@ -46,7 +50,13 @@
         "not-overlayfs",
         "no-whiteouts",
         "no-raid-parity",
-        "bundled-modified-libfuse-requires-review"
+        "bundled-modified-libfuse-requires-review",
+        "github-license-classifier-noassertion-requires-review"
+      ],
+      "license_classifier": "NOASSERTION",
+      "license_evidence_files": [
+        "LICENSE",
+        "debian/copyright"
       ]
     }
   ],
