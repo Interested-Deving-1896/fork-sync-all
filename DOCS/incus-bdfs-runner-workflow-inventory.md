@@ -101,3 +101,31 @@ The FSA `.gitlab-ci.yml` was inspected on 2026-12-24. It declares generic Alpine
 | Remaining scheduled sync/maintenance jobs | Git operations, metadata updates, branch cleanup and org maintenance. | Control-plane / repository-maintenance | Classify each script's write scope separately; do not migrate the control-plane orchestration merely to satisfy runner uniformity. |
 
 The GitLab CI configuration needs a separate runner/executor mapping pass against the GitLab Enhanced Incus custom executor documented in BDFS. No claim is made that the current FSA GitLab pipeline is already using that executor or a BDFS blended namespace.
+
+
+## Runner lifecycle, quota, and flush-control audit (2026-12-25)
+
+A targeted source-level pass inspected the following additional workflows and their invoked scripts. These are runner-related control-plane components, not build/test payloads to relocate wholesale into Incus+BDFS:
+
+| Workflow | Source-level observation | Classification / required boundary |
+|---|---|---|
+| `agent-budget-governor.yml` | Runs budget policy and billing/accounting scripts; reads provider usage and writes Actions variables/state, with provider control tokens. | Governance/control plane. Keep billing and policy credentials outside workload namespaces. Any actual agent task is a separate Incus+BDFS workload with its own profile and authorization. |
+| `quota-monitor.yml` | Polls GitHub API quota and has an optional target-workflow dispatch path; uses `actions: write` and `SYNC_TOKEN`. | Quota observation plus conditional workflow dispatch. Keep dispatch in the control plane, preserve dry-run/monitor-only behavior, and gate every target through existing authorization and workflow bindings. |
+| `quota-reserve.yml` | Computes and records quota reservation state; uses `actions: write` and the shared sync credential. | Capacity/quota control plane. Do not create a second runner scheduler; feed #1015 capacity policy and retain auditable reservation state. |
+| `runner-status.yml` | Observes queued/running jobs and forge capacity, then creates or updates the `FORGE_CAPACITY_GITHUB` Actions variable before producing a status report. | Read/observe plus bounded control-plane state write, not strictly read-only. Keep the write under its existing authority and ensure the snapshot is treated as evidence, not as a lease or execution grant. |
+| `queue-manager.yml` | Deduplicates queued workflow runs and can cancel queued runs; uses `actions: write`. | Queue/lifecycle mutation. Keep under #1015 and #1011; do not move it into a guest workload or treat queue cancellation as build execution. |
+| `flush-lifecycle.yml` | Holds a protected pipeline lease, polls quota, dispatches child workflows, and coordinates lifecycle cleanup using `SYNC_TOKEN`. | High-impact orchestration/control plane. Preserve explicit plan/rehearsal/live modes, lease ownership, fail-closed guards, and independent authorization. No Incus migration of the dispatcher itself. |
+| `full-chain-flush.yml` | Orchestrates repository sync, import, shell-tool, README and other child workflows; live mode can mutate repository/mirror state and uses forge/activity credentials. | High-impact control plane. The downstream build/test payloads may be separately eligible; dispatch, sync, publication, notification and mirror writes remain separately authorized. |
+| `flush-active-watchdog.yml` | Releases a protected lifecycle lease only when workflow/run identity matches the recorded owner. | Lifecycle recovery/control plane. Keep identity-bound compare-and-clear and evidence; do not place this in the workload guest. |
+| `list-active-runs.yml` | Lists queued and running workflow executions for operator visibility. | Read-only control-plane observation; keep lightweight and outside Incus. |
+| `resolve-ci.yml` | Discovers CI targets, then can rerun/dispatch remediation and validate/restore workflow files; has contents/issues/actions write permissions and GitHub/GitLab token access. | Mixed control plane and repository mutation. Separate discovery from remediation; actual remediation build/test payloads may use Incus+BDFS, but forge writes and reruns remain independently authorized. |
+
+### Control-plane safety findings
+
+- A `bdfs-native` or `self-hosted` runner label is not proof of an Incus instance, a BDFS namespace, or a verified workspace. Runtime identity and manifest evidence are required.
+- Runner capacity observation and quota accounting must not be confused with allocation, lease ownership, or execution authorization. #1015 remains the lifecycle/capacity authority and #1011 remains the authorization authority.
+- `runner-status.yml` writes the `FORGE_CAPACITY_GITHUB` Actions variable. Its classification is therefore observation plus a bounded state write, not purely read-only.
+- `queue-manager.yml`, `quota-monitor.yml`, `flush-lifecycle.yml`, `full-chain-flush.yml`, and `resolve-ci.yml` can mutate queue, dispatch, repository, or workflow state. These are not workload candidates merely because they consume runner capacity.
+- Secrets such as `SYNC_TOKEN`, GitLab tokens, billing/control tokens, and ActivitySmith credentials must not be mounted into general BDFS workspaces or exposed to untrusted build/agent payloads.
+- This pass inspects the named workflow sources and selected called scripts. It does not certify all downstream child workflows, reusable workflows, every script branch, or the remaining workflow files.
+
