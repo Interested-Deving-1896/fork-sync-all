@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/provider-acquisition-execution.schema.json",
+  "title": "FSA Provider Acquisition Execution Contract",
+  "description": "Declarative safety contract for a future constrained archive client. This schema does not implement or authorize acquisition.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "provider", "provider_origin", "repository_url",
+    "expected_commit", "archive_url", "request_timeout_seconds",
+    "maximum_response_bytes", "redirect_policy", "credential_mode",
+    "extraction_enabled", "source_execution_enabled",
+    "repository_writes_enabled", "mirror_propagation_enabled"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "provider": { "type": "string", "enum": ["github", "gitlab"] },
+    "provider_origin": {
+      "type": "string",
+      "enum": ["https://api.github.com", "https://gitlab.com"]
+    },
+    "repository_url": {
+      "type": "string",
+      "pattern": "^https://(github\\.com|gitlab\\.com)/[^/]+/[^/]+$"
+    },
+    "expected_commit": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "archive_url": { "type": "string", "format": "uri", "minLength": 1 },
+    "request_timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 120 },
+    "maximum_response_bytes": { "type": "integer", "minimum": 1, "maximum": 1073741824 },
+    "redirect_policy": { "const": "same_origin_only" },
+    "credential_mode": { "const": "anonymous_read_only" },
+    "extraction_enabled": { "const": false },
+    "source_execution_enabled": { "const": false },
+    "repository_writes_enabled": { "const": false },
+    "mirror_propagation_enabled": { "const": false }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "provider": { "const": "github" } }, "required": ["provider"] },
+      "then": { "properties": { "provider_origin": { "const": "https://api.github.com" }, "repository_url": { "pattern": "^https://github\\.com/" } } }
+    },
+    {
+      "if": { "properties": { "provider": { "const": "gitlab" } }, "required": ["provider"] },
+      "then": { "properties": { "provider_origin": { "const": "https://gitlab.com" }, "repository_url": { "pattern": "^https://gitlab\\.com/" } } }
+    }
+  ]
+}
