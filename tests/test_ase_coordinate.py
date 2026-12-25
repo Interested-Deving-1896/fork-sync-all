@@ -108,6 +108,11 @@ def test_rejects_malformed_mode_and_proposals_from_incomplete_plan():
     malformed_mode = record("engine-a", "a-1")
     malformed_mode["plan"]["mode"] = ["plan"]
     incomplete_with_proposal = record("engine-b", "b-1", complete=False)
+    # Keep the fixture itself valid; explicitly corrupt this case to exercise
+    # the coordinator's fail-closed validation of incomplete proposals.
+    incomplete_with_proposal["plan"]["proposed_operations"] = [
+        {"object_id": "item-a", "proposal": "must-be-rejected"}
+    ]
     for item in (malformed_mode, incomplete_with_proposal):
         try:
             coordinator.coordinate("coord-5", [item])
