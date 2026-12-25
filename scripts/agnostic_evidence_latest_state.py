@@ -31,7 +31,8 @@ def _parse_time(value: Any):
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo is not None else None
     except ValueError:
         return None
 
@@ -73,6 +74,7 @@ def select_latest_commit(candidates, *, complete_history: bool):
         row for row in rows
         if all(
             other["sha"].lower() == row["sha"].lower()
+            or other["sha"].lower() in {value.lower() for value in row.get("ancestor_shas", []) if isinstance(value, str)}
             or _ancestor(other["sha"].lower(), row["sha"].lower(), by_sha)
             for other in rows
         )
@@ -150,12 +152,13 @@ def recommend_treatment(finding: dict):
     else:
         disposition = "human_decision"
         rationale = "Confidence is missing or unsupported."
+    evidence_ids = [item.get("evidence_id") for item in (evidence or []) if isinstance(item, dict) and item.get("evidence_id")]
     return {
         "status": "evaluated",
         "finding_id": finding.get("finding_id"),
         "disposition": disposition,
         "rationale": rationale,
-        "evidence_ids": [item.get("evidence_id") for item in evidence or [] if item.get("evidence_id")],
+        "evidence_ids": evidence_ids,
         "approval_required": True,
         "execution_enabled": False,
     }
