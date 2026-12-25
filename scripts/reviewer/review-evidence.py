@@ -166,9 +166,9 @@ def validate_review_intent(value: Any) -> dict[str, Any] | None:
             raise EvidenceError(f"review_intent.{field} contains an unsupported value")
         if len(items) != len(set(items)):
             raise EvidenceError(f"review_intent.{field} must not contain duplicates")
-    if value["review_mode"] not in REVIEW_MODES:
+    if not isinstance(value["review_mode"], str) or value["review_mode"] not in REVIEW_MODES:
         raise EvidenceError("review_intent.review_mode is invalid")
-    if value["review_scope"] not in REVIEW_SCOPES:
+    if not isinstance(value["review_scope"], str) or value["review_scope"] not in REVIEW_SCOPES:
         raise EvidenceError("review_intent.review_scope is invalid")
     evidence = value["completion_evidence"]
     if not isinstance(evidence, list) or not evidence:
