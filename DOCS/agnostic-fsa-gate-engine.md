@@ -28,6 +28,7 @@ The Agnostic FSA Gate Engine is a parent coordination and deterministic aggregat
 The evaluator consumes descriptors and result records supplied by the caller. It never invokes child evaluators or provider APIs.
 
 - Every subject is bound to provider, host, repository, and exact revision.
+- Only descriptors with lifecycle `active` may produce a passing gate result; proposed, pending, registered, validating, suspended, deprecated, retired, and unknown lifecycle states remain pending.
 - Result contract versions and complete subject objects must match exactly.
 - Duplicate IDs, duplicate results, unknown gate IDs, missing dependencies, and dependency cycles are rejected.
 - Required missing, malformed, stale, expired, future-dated, mismatched, or unavailable evidence is not a pass.
