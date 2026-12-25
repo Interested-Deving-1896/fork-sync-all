@@ -123,3 +123,15 @@ ASE (#1668) may consume all four engines as evidence producers. It remains the s
 - Missing, stale, contradictory, or incomplete evidence fails closed.
 - Independent review and exact-head validation are required before merge consideration.
 - #1011 remains authoritative for all future operations.
+
+
+## Offline selector implementation
+
+The second tranche adds `scripts/agnostic_evidence_latest_state.py`, a pure-Python offline module:
+
+- `select_latest_commit` requires complete history, full SHAs, and a unique ancestry-proven descendant. It does not choose by timestamps; divergent or duplicate candidates are ambiguous.
+- `select_latest_head` requires an exact ref and a consistent full SHA across observations of that ref. Conflicts and incomplete reads fail closed.
+- `select_latest_merge` considers only authoritative `merged`/`completed` events with event identity, source change, target ref, and valid completion time. Queued/open/mergeable candidates are ignored; tied latest events are ambiguous.
+- `recommend_treatment` requires evidence and completeness, routes uncertain or contradictory findings to evidence gathering/human decision, and always marks approval as required and execution disabled.
+
+These functions accept normalized caller-supplied evidence only. They do not call GitHub/GitLab, infer provider completeness, execute treatments, or authorize actions. The selector tests are isolated from provider credentials and network access.
