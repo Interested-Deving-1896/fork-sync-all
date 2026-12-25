@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/KPort/blob/main/schemas/agnostic-filesystem-composition/v1/filesystem-composition-contract.schema.json",
+  "title": "Agnostic Filesystem Composition Contract",
+  "description": "Plan-only contract for package-layer unions and general path unions. It does not authorize mounts or host filesystem changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "engine_id",
+    "request_id",
+    "backend",
+    "source",
+    "input_roots",
+    "mount",
+    "policy",
+    "authorization"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "engine_id": {
+      "const": "agnostic-filesystem-composition"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "backend": {
+      "enum": [
+        "pkgfs",
+        "mergerfs"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fork_repository",
+        "upstream_repository",
+        "source_commit",
+        "license_spdx",
+        "signature_status"
+      ],
+      "properties": {
+        "fork_repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "upstream_repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "license_spdx": {
+          "enum": [
+            "GPL-2.0",
+            "ISC"
+          ]
+        },
+        "signature_status": {
+          "const": "unsigned"
+        }
+      }
+    },
+    "input_roots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "artifact_id",
+          "sha256",
+          "read_only",
+          "precedence"
+        ],
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "precedence": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "mount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "mode",
+        "namespace"
+      ],
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9._/-]+$"
+        },
+        "mode": {
+          "enum": [
+            "read-only",
+            "read-write"
+          ]
+        },
+        "namespace": {
+          "const": "disposable-vm"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conflict_policy",
+        "allow_write",
+        "create_policy",
+        "allow_whiteouts"
+      ],
+      "properties": {
+        "conflict_policy": {
+          "enum": [
+            "first-root-wins",
+            "backend-defined"
+          ]
+        },
+        "allow_write": {
+          "type": "boolean"
+        },
+        "create_policy": {
+          "enum": [
+            "disabled",
+            "existing-path",
+            "epmfs",
+            "mfs",
+            "ff",
+            "lus",
+            "rand",
+            "pfrd",
+            "category"
+          ]
+        },
+        "allow_whiteouts": {
+          "const": false
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_state",
+        "mount_authorized",
+        "host_identity_verified",
+        "policy_sha256"
+      ],
+      "properties": {
+        "execution_state": {
+          "const": "plan-only"
+        },
+        "mount_authorized": {
+          "const": false
+        },
+        "host_identity_verified": {
+          "const": false
+        },
+        "policy_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "backend": {
+            "const": "pkgfs"
+          }
+        },
+        "required": [
+          "backend"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "properties": {
+              "fork_repository": {
+                "const": "Interested-Deving-1896/pkgfs"
+              },
+              "upstream_repository": {
+                "const": "andrewchambers/pkgfs"
+              },
+              "source_commit": {
+                "const": "60835cf20307681c6d7bbb3047b27017ac776f2d"
+              },
+              "license_spdx": {
+                "const": "GPL-2.0"
+              }
+            }
+          },
+          "input_roots": {
+            "items": {
+              "properties": {
+                "read_only": {
+                  "const": true
+                }
+              }
+            }
+          },
+          "mount": {
+            "properties": {
+              "mode": {
+                "const": "read-only"
+              }
+            }
+          },
+          "policy": {
+            "properties": {
+              "conflict_policy": {
+                "const": "first-root-wins"
+              },
+              "allow_write": {
+                "const": false
+              },
+              "create_policy": {
+                "const": "disabled"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "backend": {
+            "const": "mergerfs"
+          }
+        },
+        "required": [
+          "backend"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "properties": {
+              "fork_repository": {
+                "const": "Interested-Deving-1896/mergerfs"
+              },
+              "upstream_repository": {
+                "const": "trapexit/mergerfs"
+              },
+              "source_commit": {
+                "const": "b302cc7d5e818a1918b1394be9b2561b678cc38e"
+              },
+              "license_spdx": {
+                "const": "ISC"
+              }
+            }
+          },
+          "policy": {
+            "properties": {
+              "conflict_policy": {
+                "const": "backend-defined"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
