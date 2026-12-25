@@ -134,6 +134,25 @@ ACTION_BOUNDARIES = {
     "close": "separate_operation_bound_1011_authorization_required"
 }
 
+ACTION_ACTORS = {
+    "no_change": "reviewer_engine",
+    "assess_merge_readiness": "readiness_engine",
+    "recommend_approval": "reviewer_engine_recommendation_only",
+    "submit_approval": "eligible_human_reviewer_only",
+    "comment": "authorized_provider_executor_after_1011",
+    "inline_comment": "authorized_provider_executor_after_1011",
+    "request_changes": "authorized_provider_executor_after_1011",
+    "branch_update": "authorized_change_executor_after_1011_and_review",
+    "commit_update": "authorized_change_executor_after_1011_and_review",
+    "rerun_validation": "authorized_workflow_executor_after_1011",
+    "respond_to_comments": "authorized_human_or_agent_executor_after_1011",
+    "resolve_discussions": "authorized_human_or_agent_executor_after_1011",
+    "request_independent_review": "authorized_maintainer_or_reviewer_coordinator_after_1011",
+    "merge": "authorized_human_maintainer_after_independent_approval_and_1011",
+    "close": "authorized_human_or_provider_executor_after_1011"
+}
+
+
 
 def validate_review_intent(value: Any) -> dict[str, Any] | None:
     if value is None:
@@ -189,6 +208,7 @@ def build_action_plan(review_intent: dict[str, Any] | None) -> list[dict[str, An
         {
             "action": action,
             "execution_boundary": ACTION_BOUNDARIES[action],
+            "permitted_actor": ACTION_ACTORS[action],
             "performed_by_reviewer_engine": False
         }
         for action in review_intent["required_actions"]
