@@ -49,3 +49,23 @@ def test_malformed_human_requirement_normalizes_safely():
  item=r["items"][0]
  assert item["state"]=="unknown" and item["requiredness"]=="unknown" and item["owner_type"]=="unknown"
  assert item["provenance"]==[] and isinstance(item["rationale"],str)
+
+
+def test_observation_timestamps_must_include_timezone():
+ assert m.valid_time("2026-12-25T15:00:00Z")
+ assert m.valid_time("2026-12-25T15:00:00+00:00")
+ assert not m.valid_time("2026-12-25T15:00:00")
+ o=load("github-required-update.json"); o["observed_at"]="2026-12-25T15:00:00"
+ assert m.assess_branch_update(o)["update_assessment"]["state"]=="stale"
+
+
+def test_same_state_duplicate_requirement_conflicts_become_unknown():
+ req=[
+  {"requirement_id":"same","state":"open","requiredness":"required","owner_type":"human","blocking_phase":"before_merge","provenance":["one"]},
+  {"requirement_id":"same","state":"open","requiredness":"optional","owner_type":"automation","blocking_phase":"now","provenance":["two"]}
+ ]
+ item=m.evaluate_human_requirements(req)["items"][0]
+ assert item["state"]=="unknown"
+ assert item["requiredness"]=="unknown" and item["owner_type"]=="unknown" and item["blocking_phase"]=="unknown"
+ assert item["conflicting_fields"]==["requiredness","owner_type","blocking_phase"]
+ assert item["provenance"]==["one","two"]
