@@ -168,3 +168,12 @@ No later milestone is implicitly approved by acceptance of an earlier one.
 - Read-only defaults and #1011 enforcement are explicit.
 - The offline planner is deterministic and cannot execute proposed operations.\n- Synthetic tests cover the fail-closed cases.\n- No existing workflow, manifest, registry, credential, provider setting, or mirror destination is changed.
 - Independent review and exact-head CI are required before merge.
+
+
+## Implementation tranche 3: typed adapter capability contract
+
+The branch now defines `schemas/agnostic-sync-adapter.schema.json`, a versioned declaration for provider adapters. It requires an adapter/provider identity, identity and revision semantics, supported object types, read/write operation declarations, pagination and inventory-completeness signals, conditional-write support, read-after-write verification, and an explicit rate-limit envelope.
+
+The schema rejects any adapter declaration that enables execution. If an adapter advertises write operations, it must also declare conditional writes and read-after-write verification; this is a capability-contract requirement, not authorization to execute. A synthetic read-only GitHub-shaped fixture exercises the contract without contacting GitHub or representing live provider evidence. Tests cover valid read-only declarations, unsafe writer capability declarations, and attempted execution enablement.
+
+The contract intentionally does not claim that a provider adapter exists. It makes the minimum guarantees and limitations machine-readable before an adapter implementation is considered. Future adapters must add provider-specific contract tests for identity stability, pagination completeness, revision pinning, rate limits, conditional requests, and independent verification.
