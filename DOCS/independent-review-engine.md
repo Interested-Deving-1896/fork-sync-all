@@ -76,7 +76,6 @@ The engine produces an auditable review-evidence packet and a read-only disposit
 
 This is a pending registry and contract proposal on a draft PR stacked on the installation-engine proposal. The offline deterministic evaluator, request schema, fixture, and unit tests are now included. The existing Validate Config pull-request workflow provides a validation-only binding by running the repository pytest suite, including these evaluator tests. Provider evidence adapters and an operational workflow binding remain missing; no approval bot, merge gate, or production policy enforcement is claimed. The proposal itself requires independent review before acceptance.
 
-
 ## Read-only GitHub evidence collector (initial adapter)
 
 The feature branch now includes `scripts/github_review_evidence.py`, a bounded, read-only GitHub REST collector. It retrieves the PR metadata, commit contributors, review submissions, changed-file manifest, and check runs for the exact PR head. It re-reads PR metadata after collection and fails closed if the head changes during pagination. Pagination is bounded and restricted to `api.github.com`; requests use GET only. A read-only token may be supplied through `GITHUB_TOKEN` or an injected test transport; the token is never included in output.
@@ -85,9 +84,12 @@ The adapter is deliberately **not yet an approval evaluator or operational gate*
 
 Offline tests use an injected fake transport and cover successful collection, head movement, API failure, invalid request parameters, and rejection of pagination links outside GitHub. The adapter has no workflow binding, no credentials configured by this change, no write endpoints, and no authority under #1011. Its output is provider-sourced evidence for a later schema/evaluator integration step; it must not be treated as independent human approval.
 
-
 ### GitHub evidence packet contract
 
 The collector output is now constrained by `schemas/github-review-evidence.schema.json` (Draft 2020-12). The schema is intentionally strict: it rejects unknown fields, malformed revision SHAs, any claim that a GitHub account establishes a natural person, any invented required-check policy or branch-protection result, and any execution/authorization/write capability. Review and check records retain provider source URLs and exact revision identifiers. Schema tests validate both a representative packet and adversarial attempts to overstate the collector's authority.
 
 This schema does **not** convert raw GitHub evidence into the offline evaluator's request format. In particular, the collector cannot determine which checks are required because branch-protection/ruleset evidence is not yet collected; mapping every observed check to `required=true` would be unsafe. A provider-to-evaluator adapter therefore remains blocked until required-check policy, historical reviewer/team identity evidence, and explicit fail-closed conversion rules are available.
+
+### Base-branch policy inspection (2026-12-25)
+
+A read-only inspection of the repository's active rulesets found one active branch ruleset named `main`. Its ref condition is `~DEFAULT_BRANCH`, and its required status checks are `CI Required` and `PR Gate`. PR #1613 targets `feat/agnostic-git-repo-installer-engine-20261220`, not the default branch, so this ruleset does not establish the required-check policy for the PR's actual base branch. The branch-protection endpoint for that feature branch returned HTTP 403 (`Resource not accessible by integration`); this is an access limitation, **not evidence that branch protection is absent**. The collector must therefore continue to emit `required_checks_policy: unknown` and must not promote observed check runs into required checks. A future adapter needs an authoritative, permissioned policy source for the exact base ref before it can construct evaluator inputs.
