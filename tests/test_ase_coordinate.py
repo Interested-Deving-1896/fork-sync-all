@@ -30,7 +30,7 @@ def plan(request_id: str, *, complete: bool = True):
         "complete": complete,
         "execution_enabled": False,
         "classifications": [{"object_id": "item-a", "classification": "divergent"}],
-        "proposed_operations": [{"object_id": "item-a", "proposal": "would-copy-source-to-target"}],
+        "proposed_operations": ([{"object_id": "item-a", "proposal": "would-copy-source-to-target"}] if complete else []),
         "blockers": [] if complete else [{"object_id": "item-a", "reason": "incomplete-inventory"}],
         "summary": {"objects": 1, "proposals": 1 if complete else 0, "blocked": 0 if complete else 1},
     }
