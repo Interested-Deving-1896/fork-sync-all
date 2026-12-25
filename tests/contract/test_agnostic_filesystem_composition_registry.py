@@ -32,6 +32,9 @@ class FilesystemCompositionRegistryTests(unittest.TestCase):
         self.assertEqual(sources["pkgfs"]["license_spdx"], "GPL-2.0")
         self.assertEqual(sources["mergerfs"]["source_commit"], "b302cc7d5e818a1918b1394be9b2561b678cc38e")
         self.assertEqual(sources["mergerfs"]["license_spdx"], "ISC")
+        self.assertEqual(sources["mergerfs"]["license_classifier"], "NOASSERTION")
+        self.assertIn("LICENSE", sources["mergerfs"]["license_evidence_files"])
+        self.assertIn("debian/copyright", sources["mergerfs"]["license_evidence_files"])
         self.assertEqual(sources["pkgfs"]["signature_status"], "unsigned")
         self.assertEqual(sources["mergerfs"]["signature_status"], "unsigned")
 
