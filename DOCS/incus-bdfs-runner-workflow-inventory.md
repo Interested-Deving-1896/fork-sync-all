@@ -129,3 +129,25 @@ A targeted source-level pass inspected the following additional workflows and th
 - Secrets such as `SYNC_TOKEN`, GitLab tokens, billing/control tokens, and ActivitySmith credentials must not be mounted into general BDFS workspaces or exposed to untrusted build/agent payloads.
 - This pass inspects the named workflow sources and selected called scripts. It does not certify all downstream child workflows, reusable workflows, every script branch, or the remaining workflow files.
 
+
+
+## Privileged maintenance and security workflow audit (2026-12-25)
+
+A further source-level pass inspected privileged deployment, maintenance, token, support, and PR lifecycle workflows. These remain control-plane/security operations; they are not Incus+BDFS workload stages:
+
+| Workflow | Observed behavior | Classification / required boundary |
+|---|---|---|
+| `critical-deploy.yml`, `critical-deploy-all.yml` | Protected, serialized deployment orchestration; uses the sync token, write-capable GitHub permissions, lifecycle sentinel/lease logic, and multiple provider deployment scripts. | High-impact control plane. Never migrate or activate as a generic guest workload. Keep protected authorization, lease ownership, quota gates, and provider-specific mutation boundaries. |
+| `provision-maintenance.yml` | Provisions GitLab maintenance schedules using a GitLab maintenance token. | Provider administration/control plane. Separate from build/test workloads; no schedule provisioning under this integration. |
+| `org-storage-maintenance.yml` | Performs GitHub/GitLab organization storage maintenance with provider tokens. | Provider administration/control plane. Keep secrets outside BDFS workspaces and require separately authorized provider writes. |
+| `rotate-token.yml` | Rotates provider credentials and updates tracked expiry metadata; follow-up cleanup has Actions write access. | Credential lifecycle/security control plane. Explicitly out of scope; no token reads, rotations, or cleanup actions performed. |
+| `token-health.yml` | Checks token availability/health and can create issue notifications using provider credential references. | Security observation/notification control plane. Do not expose token values or inject them into build/agent environments. |
+| `support-bundle.yml` | Collects and inspects diagnostic bundles, with an optional upload/send path using dedicated upload credentials. | Diagnostic control plane with separately gated data egress. Keep bundle creation/inspection distinct from upload; never place support-upload credentials in workload namespaces. |
+| `gl-storage-scan.yml` | Runs a GitLab storage scan using a GitLab sync token. | Read-oriented provider diagnostic/control plane; keep outside Incus workload execution unless a future scan payload has an explicit isolated profile and no provider secret exposure. |
+| `pr-lifecycle-guard.yml` | Reuses queue-manager logic to manage PR lifecycle/queued runs and carries Actions write permission. | Forge lifecycle control plane; use #1015/#1011 and preserve protected-workflow exclusions. |
+| `pin-workflows.yml` | Ratchets/pins workflow action references and can write repository content and pull-request changes. | Repository-maintenance control plane. Do not run as a guest build; keep repository writes independently authorized and reviewed. |
+
+### Explicit non-actions
+
+This audit did not run critical deployment, GitLab schedule provisioning, organization storage maintenance, token rotation, support-bundle upload, workflow pinning, or any provider mutation. Workflow definitions and their permission/script boundaries were inspected only. The integration branch does not grant permission to execute these operations.
+
