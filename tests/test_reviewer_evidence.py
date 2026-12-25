@@ -111,6 +111,10 @@ class ReviewerEvidenceTests(unittest.TestCase):
                          "separate_1011_authorization_and_change_review_required")
         self.assertEqual(plan["merge"]["execution_boundary"],
                          "independent_human_approval_and_separate_1011_authorization_required")
+        self.assertEqual(plan["merge"]["permitted_actor"],
+                         "authorized_human_maintainer_after_independent_approval_and_1011")
+        self.assertEqual(plan["comment"]["permitted_actor"],
+                         "authorized_provider_executor_after_1011")
         self.assertTrue(all(item["performed_by_reviewer_engine"] is False for item in plan.values()))
 
     def test_legacy_evidence_without_review_intent_remains_supported(self):
