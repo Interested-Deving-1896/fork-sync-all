@@ -46,3 +46,22 @@ A skipped check is not treated as a pass; the upstream policy must decide whethe
 - Signed or otherwise tamper-evident evidence bundle.
 
 These extensions must remain read-only and fail closed. AI-generated findings are attributed to the engine, not to a human reviewer. Any GitHub review submission or enforcement integration requires a separate governance design and authorization.
+
+## Review intent and required actions
+
+Evidence may include an optional `review_intent` object. Older evidence records without this object remain valid and are reported as `not_declared`; the evaluator never guesses the requested review type or action.
+
+A declared intent records:
+
+- **Review kinds:** code quality, security, architecture, dependencies, licensing, tests, documentation, policy compliance, provenance, performance, accessibility, compatibility, user experience, operational readiness, or another explicitly labelled kind.
+- **Review mode and scope:** static analysis, semantic review, evidence audit, specialist review, human review, AI review, or a combined mode; applied to changed files, a PR/MR, branch, repository, workflow, release candidate, or operation plan.
+- **Expected outputs:** findings, inline comments, a general comment, a change request, an approval recommendation, a readiness report, an evidence report, or a remediation plan.
+- **Required actions:** no change, comment/inline comment, request changes, recommend or submit approval, branch/commit update, validation rerun, response to comments, discussion resolution, independent-review request, merge-readiness assessment, merge, or close.
+- **Completion evidence:** explicit evidence items that must be present before the request can be considered complete.
+
+The evaluator emits a required-action plan with an execution boundary for each action. This is a declarative plan only: the reviewer evidence engine performs none of the actions. Comments, review submissions, branch/commit updates, validation reruns, discussion resolution, review requests, merges, and closures require their own operation-bound authorization under FSA #1011. Approval submission is restricted to an eligible human reviewer; an AI reviewer may only make an approval recommendation. Merge additionally requires independent human approval and separate #1011 authorization.
+
+A branch update or commit update is a requested remediation outcome, not an instruction for the review engine to write code. A merge request is a declared downstream requirement, not merge permission. A comment requirement distinguishes general PR/MR comments from inline comments through the expected-output taxonomy. Readiness remains separate from authorization and execution.
+
+The shared intent contract is designed for reuse by the independent-review and ready-to-merge capabilities. Those engines retain their own evidence, reviewer-eligibility, policy, and authorization boundaries; this contract does not replace them or create another registry.
+
