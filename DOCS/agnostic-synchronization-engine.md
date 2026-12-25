@@ -139,6 +139,17 @@ The current branch adds a deliberately narrow offline foundation:
 
 The planner emits `execution_enabled: false` in every result. A proposed copy is a description of a possible next operation, not a queued write or authorization. Missing objects are never interpreted as deletion instructions. The schema is now validated by a dedicated CLI and by the existing pytest CI job using `jsonschema` 4.x; this dependency is confined to the validation/test job and is not required by the offline planner.
 
+## Implementation tranche 2: read-only coordinator
+
+The branch now includes a first cross-engine coordination utility:
+
+- `scripts/ase-coordinate.py` accepts one JSON envelope per engine (`engine_id` plus a version-1 plan) and aggregates classifications, proposed operations, and blockers while preserving engine provenance and revision pins.
+- The coordinator sorts engines and object outcomes deterministically, rejects duplicate engine IDs, unsupported modes, malformed records, and any plan whose `execution_enabled` value is not exactly `false`.
+- Incomplete engine plans remain visible and contribute to an explicit incomplete-engine count; they are not silently dropped or promoted to complete.
+- `tests/test_ase_coordinate.py` covers deterministic aggregation, provenance, incomplete evidence, duplicate IDs, unsupported/executable plans, and the CLI output contract.
+
+This tranche coordinates already-produced plans; it does not yet invoke existing engine planners or provider collectors. It performs no network access, filesystem writes, repository mutations, workflow dispatch, or authorization decisions. Its aggregate output always sets `execution_enabled: false`.
+
 ## Suggested implementation milestones
 
 1. **Contract and terminology** — approve this architecture and align it with #1011 and the existing engine contracts.
