@@ -165,6 +165,24 @@ def aggregate_gates(
     for gate_id in order:
         descriptor = descriptor_map[gate_id]
         required = descriptor["required"]
+        lifecycle = descriptor.get("lifecycle", "pending")
+        if lifecycle != "active":
+            evidence = result_map.get(gate_id)
+            evaluated[gate_id] = {
+                "gate_id": gate_id,
+                "owner": descriptor["owner"],
+                "contract_version": descriptor["contract_version"],
+                "status": "pending",
+                "required": required,
+                "reason": f"gate lifecycle is {lifecycle!r}; only active gates may report a passing evaluation",
+                "source_status": evidence.get("status") if isinstance(evidence, Mapping) else None,
+                "evidence": list(evidence.get("evidence", [])) if isinstance(evidence, Mapping) and isinstance(evidence.get("evidence"), list) else [],
+                "evaluator_id": evidence.get("evaluator_id") if isinstance(evidence, Mapping) else None,
+                "evaluator_version": evidence.get("evaluator_version") if isinstance(evidence, Mapping) else None,
+                "observed_at": evidence.get("observed_at") if isinstance(evidence, Mapping) else None,
+                "expires_at": evidence.get("expires_at") if isinstance(evidence, Mapping) else None,
+            }
+            continue
         applicability = _applies(descriptor, subject)
         if applicability is False:
             evaluated[gate_id] = {
