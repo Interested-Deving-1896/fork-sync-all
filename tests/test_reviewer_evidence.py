@@ -93,6 +93,7 @@ class ReviewerEvidenceTests(unittest.TestCase):
 
     def test_review_intent_records_review_genre_outputs_and_actions(self):
         intent = {
+            "intent_version": "1.0.0",
             "review_kinds": ["security", "architecture"],
             "review_mode": "combined",
             "review_scope": "pull_request_or_merge_request",
@@ -120,6 +121,7 @@ class ReviewerEvidenceTests(unittest.TestCase):
 
     def test_review_intent_rejects_unknown_action(self):
         intent = {
+            "intent_version": "1.0.0",
             "review_kinds": ["security"], "review_mode": "specialist_review",
             "review_scope": "changed_files", "expected_outputs": ["findings"],
             "required_actions": ["bypass_authorization"],
@@ -130,6 +132,7 @@ class ReviewerEvidenceTests(unittest.TestCase):
 
     def test_review_intent_rejects_unknown_fields(self):
         intent = {
+            "intent_version": "1.0.0",
             "review_kinds": ["security"], "review_mode": "specialist_review",
             "review_scope": "changed_files", "expected_outputs": ["findings"],
             "required_actions": ["no_change"], "completion_evidence": ["exact head SHA"],
@@ -140,6 +143,7 @@ class ReviewerEvidenceTests(unittest.TestCase):
 
     def test_review_intent_rejects_duplicate_or_empty_taxonomy(self):
         intent = {
+            "intent_version": "1.0.0",
             "review_kinds": ["security", "security"], "review_mode": "specialist_review",
             "review_scope": "changed_files", "expected_outputs": ["findings"],
             "required_actions": ["no_change"], "completion_evidence": ["exact head SHA"]
@@ -152,6 +156,7 @@ class ReviewerEvidenceTests(unittest.TestCase):
 
     def test_review_intent_rejects_malformed_completion_evidence(self):
         intent = {
+            "intent_version": "1.0.0",
             "review_kinds": ["security"], "review_mode": "specialist_review",
             "review_scope": "changed_files", "expected_outputs": ["findings"],
             "required_actions": ["no_change"], "completion_evidence": [""]
