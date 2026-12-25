@@ -21,7 +21,10 @@
     "sha": "0123456789abcdef0123456789abcdef01234567",
     "ref": "refs/heads/main",
     "provider_object_id": "synthetic-commit-42",
-    "source_timestamp": "2026-12-25T17:58:00Z"
+    "source_timestamp": "2026-12-25T17:58:00Z",
+    "parent_shas": [
+      "abcdef0123456789abcdef0123456789abcdef01"
+    ]
   },
   "candidate_count": 12,
   "evidence": [
