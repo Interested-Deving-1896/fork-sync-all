@@ -159,6 +159,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "intent_version",
         "review_kinds",
         "review_mode",
         "review_scope",
@@ -263,6 +264,10 @@
             "minLength": 1,
             "maxLength": 200
           }
+        },
+        "intent_version": {
+          "const": "1.0.0",
+          "type": "string"
         }
       }
     }
