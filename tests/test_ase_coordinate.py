@@ -100,3 +100,30 @@ def test_cli_emits_non_executable_json(tmp_path: Path):
     payload = json.loads(result.stdout)
     assert payload["execution_enabled"] is False
     assert payload["summary"]["engines"] == 1
+
+
+
+def test_rejects_malformed_mode_and_proposals_from_incomplete_plan():
+    coordinator = load_coordinator()
+    malformed_mode = record("engine-a", "a-1")
+    malformed_mode["plan"]["mode"] = ["plan"]
+    incomplete_with_proposal = record("engine-b", "b-1", complete=False)
+    for item in (malformed_mode, incomplete_with_proposal):
+        try:
+            coordinator.coordinate("coord-5", [item])
+        except coordinator.CoordinationError:
+            pass
+        else:
+            raise AssertionError("malformed or incomplete plan unexpectedly accepted")
+
+
+def test_rejects_attempt_to_override_engine_provenance():
+    coordinator = load_coordinator()
+    item = record("engine-a", "a-1")
+    item["plan"]["classifications"][0]["engine_id"] = "spoofed-engine"
+    try:
+        coordinator.coordinate("coord-6", [item])
+    except coordinator.CoordinationError:
+        pass
+    else:
+        raise AssertionError("spoofed engine provenance unexpectedly accepted")
