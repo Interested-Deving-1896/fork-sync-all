@@ -14,7 +14,10 @@
     "status",
     "complete",
     "evidence",
-    "execution_enabled"
+    "execution_enabled",
+    "candidate_count",
+    "selection_basis",
+    "freshness"
   ],
   "properties": {
     "schema_version": {
@@ -158,6 +161,40 @@
             "null"
           ],
           "format": "date-time"
+        },
+        "parent_shas": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{40,64}$"
+          }
+        },
+        "merge_state": {
+          "enum": [
+            "completed"
+          ]
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_change_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "merge_method": {
+          "enum": [
+            "merge",
+            "squash",
+            "rebase",
+            "fast_forward",
+            "unknown"
+          ]
         }
       },
       "additionalProperties": false
@@ -466,6 +503,106 @@
             "properties": {
               "object_type": {
                 "const": "merge_event"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": false
+          }
+        },
+        "required": [
+          "complete"
+        ]
+      },
+      "then": {
+        "required": [
+          "incomplete_reasons"
+        ],
+        "properties": {
+          "incomplete_reasons": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALCE"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "required": [
+              "sha"
+            ],
+            "properties": {
+              "parent_shas": {
+                "type": "array"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALHE"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "required": [
+              "sha",
+              "ref"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALME"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "required": [
+              "provider_object_id",
+              "source_change_id",
+              "target_ref",
+              "merge_state",
+              "completed_at"
+            ],
+            "properties": {
+              "merge_state": {
+                "const": "completed"
               }
             }
           }
