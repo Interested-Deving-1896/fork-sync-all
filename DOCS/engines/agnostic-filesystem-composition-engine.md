@@ -17,7 +17,7 @@ The proposal registry records two distinct backends:
 | pkgfs | andrewchambers/pkgfs | 60835cf20307681c6d7bbb3047b27017ac776f2d | GPL-2.0 | Read-only package-root union, first-root-wins |
 | mergerfs | trapexit/mergerfs | b302cc7d5e818a1918b1394be9b2561b678cc38e | ISC | Policy-driven multi-path union |
 
-Both pinned commits are unsigned. pkgfs is a legacy source snapshot whose fork commit dates to 2020-12-11. mergerfs includes a modified bundled libfuse and additional vendored dependencies that require inventory and license review. These facts are evidence inputs, not approval.
+Both pinned commits are unsigned. pkgfs is a legacy source snapshot whose fork commit dates to 2020-12-11. mergerfs includes a modified bundled libfuse and additional vendored dependencies that require inventory and license review. Its LICENSE and Debian copyright identify ISC, while GitHub's license classifier returns NOASSERTION; the classifier discrepancy requires explicit legal review. These facts are evidence inputs, not approval.
 
 ## Canonical contract pin
 
