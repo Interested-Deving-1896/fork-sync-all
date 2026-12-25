@@ -23,11 +23,14 @@ def load_cleanup_module():
     return module
 
 
-def test_cleanup_is_integrated_and_old_workflow_is_removed():
+def test_rotation_workflow_is_fail_closed_until_secure_handoff_exists():
     assert not (ROOT / ".github/workflows/cancel-post-rotation.yml").exists()
-    assert "needs: rotate" in ROTATE_WORKFLOW
-    assert "run: python3 scripts/post-rotation-cleanup.py" in ROTATE_WORKFLOW
-    assert ROTATE_WORKFLOW.count("GH_TOKEN: ${{ github.token }}") >= 2
+    assert "workflow_dispatch:" in ROTATE_WORKFLOW
+    assert "secure-handoff-required:" in ROTATE_WORKFLOW
+    assert "exit 1" in ROTATE_WORKFLOW
+    assert "scripts/post-rotation-cleanup.py" not in ROTATE_WORKFLOW
+    assert "secrets." not in ROTATE_WORKFLOW
+    assert "inputs:" not in ROTATE_WORKFLOW
 
 
 def test_cleanup_runs_only_after_successful_rotation_job():
@@ -52,31 +55,35 @@ def test_cleanup_runs_only_after_successful_rotation_job():
     ) == (False, "post-rotation")
 
 
-def test_rotation_value_is_masked_before_third_party_actions():
-    mask = ROTATE_WORKFLOW.index("- name: Mask rotation value")
-    harden = ROTATE_WORKFLOW.index("- name: Harden runner")
-    checkout = ROTATE_WORKFLOW.index("- name: Checkout")
-    assert mask < harden < checkout
-    assert "::add-mask::${value_line}" in ROTATE_WORKFLOW
-    assert 'pop("token_value", None)' in ROTATE_WORKFLOW
-    assert "toJSON(inputs)" not in ROTATE_WORKFLOW
+def test_rotation_workflow_has_no_secret_input_or_rotation_side_effects():
+    assert "token_value:" not in ROTATE_WORKFLOW
+    assert "inputs." not in ROTATE_WORKFLOW
+    assert "secrets." not in ROTATE_WORKFLOW
+    assert "gh secret set" not in ROTATE_WORKFLOW
+    assert "scripts/rotate-token.sh" not in ROTATE_WORKFLOW
+    assert "exit 1" in ROTATE_WORKFLOW
 
 
-def test_rotation_failures_are_visible_and_expiry_commit_is_pushed():
-    assert "Failed to update ${SECRET_NAME} in ${REPO}" in ROTATE_SCRIPT
-    assert 'git -C "$REPO_ROOT" push origin' in ROTATE_SCRIPT
-    assert 'warn() { echo "[rotate-token]' in ROTATE_SCRIPT
-    assert 'ok()   { echo "[rotate-token] ✓ $*" >&2; }' in ROTATE_SCRIPT
+def test_standalone_rotation_script_is_a_fail_closed_guard():
+    assert "Credential rotation is disabled" in ROTATE_SCRIPT
+    assert "exit 1" in ROTATE_SCRIPT
+    assert "TOKEN_VALUE" not in ROTATE_SCRIPT
+    assert "GH_TOKEN" not in ROTATE_SCRIPT
+    assert "curl " not in ROTATE_SCRIPT
+    assert "gh secret set" not in ROTATE_SCRIPT
+    assert "git -C" not in ROTATE_SCRIPT
 
 
-def test_secret_values_are_read_from_stdin_instead_of_storing_a_hyphen():
+def test_remaining_helper_secret_values_use_stdin_and_rotation_guard_is_inert():
     notebooklm_script = (ROOT / "scripts/refresh-notebooklm-auth.sh").read_text()
     runbook = (ROOT / "DOCS/runbooks.md").read_text()
     agents = (ROOT / "AGENTS.md").read_text()
 
-    assert '| gh secret set "${SECRET_NAME}" --repo "${REPO}"; then' in ROTATE_SCRIPT
+    assert "gh secret set" not in ROTATE_SCRIPT
+    assert "curl " not in ROTATE_SCRIPT
+    assert "TOKEN_VALUE" not in ROTATE_SCRIPT
     assert "| gh secret set NOTEBOOKLM_AUTH_JSON --repo \"$REPO\"" in notebooklm_script
-    for content in (ROTATE_SCRIPT, notebooklm_script, MONITOR_SCRIPT, runbook, agents):
+    for content in (notebooklm_script, MONITOR_SCRIPT, runbook, agents):
         assert "gh secret set --body -" not in content
         assert "--repo %s --body -" not in content
 
