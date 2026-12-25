@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "engine_id": "ALCE",
+  "request_id": "synthetic-latest-commit-001",
+  "provider": "github",
+  "repository": "example-org/example-repo",
+  "scope": {
+    "kind": "branch",
+    "identity": "refs/heads/main",
+    "target_branch": null,
+    "since": null,
+    "until": null
+  },
+  "observed_at": "2026-12-25T18:00:00Z",
+  "status": "selected",
+  "complete": true,
+  "selection_basis": "ancestry",
+  "selected": {
+    "object_type": "commit",
+    "identity": "example-org/example-repo@main",
+    "sha": "0123456789abcdef0123456789abcdef01234567",
+    "ref": "refs/heads/main",
+    "provider_object_id": "synthetic-commit-42",
+    "source_timestamp": "2026-12-25T17:58:00Z"
+  },
+  "candidate_count": 12,
+  "evidence": [
+    {
+      "evidence_id": "synthetic-ref-read-001",
+      "source": "fixture:branch-history",
+      "observed_at": "2026-12-25T18:00:00Z",
+      "source_url": null,
+      "complete": true,
+      "limitations": []
+    }
+  ],
+  "freshness": {
+    "policy": "fixture-only; production policy must be explicit",
+    "fresh": true,
+    "max_age_seconds": 300
+  },
+  "incomplete_reasons": [],
+  "explanation": "Synthetic ancestry-ordered fixture. No provider request was made.",
+  "execution_enabled": false
+}
