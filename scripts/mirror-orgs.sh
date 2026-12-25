@@ -364,16 +364,9 @@ sync_readme_via_pr() {
   pr_url=$(jq -r '.html_url // empty' <<< "$body")
   [[ -z "$pr_number" ]] && return 1
 
-  payload=$(jq -n '{commit_title:"docs: sync canonical README",merge_method:"squash"}')
-  response=$(curl --disable --silent --write-out "\n%{http_code}" -X PUT "${AUTH[@]}" \
-    -H "Content-Type: application/json" \
-    "${API}/repos/${dst_org}/${repo}/pulls/${pr_number}/merge" -d "$payload")
-  code=$(tail -1 <<< "$response")
-  if [[ "$code" == "200" && "$(head -n -1 <<< "$response" | jq -r '.merged // false')" == "true" ]]; then
-    echo "  OK   README synchronized via ${pr_url}"
-    return 0
-  fi
-  echo "  WARN README fallback PR requires review: ${pr_url}" >&2
+  # Never merge the fallback PR from the mirror writer. Preserve the branch
+  # and PR for independent review under the separate FSA #1011 gate.
+  echo "  WARN README fallback PR requires review (automatic merge disabled): ${pr_url}" >&2
   return 1
 }
 
