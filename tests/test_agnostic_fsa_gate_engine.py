@@ -30,7 +30,7 @@ def descriptor(gate_id="gate.one", **updates):
         "owner": "test-owner",
         "category": "test",
         "required": True,
-        "lifecycle": "pending",
+        "lifecycle": "active",
         "applicability": {},
         "dependencies": [],
     }
@@ -67,6 +67,13 @@ class GateEngineTests(unittest.TestCase):
         self.assertEqual(report["authorization"], "not_evaluated")
         self.assertEqual(report["merge_permission"], "not_evaluated")
         self.assertEqual(report["execution_permission"], "not_evaluated")
+
+    def test_pending_lifecycle_cannot_report_pass(self):
+        pending = descriptor(lifecycle="pending")
+        report = aggregate([pending], [result()])
+        self.assertEqual(report["status"], "pending")
+        self.assertEqual(report["gates"][0]["status"], "pending")
+        self.assertIn("only active gates", report["gates"][0]["reason"])
 
     def test_missing_required_result_is_unknown(self):
         report = aggregate([descriptor()], [])
