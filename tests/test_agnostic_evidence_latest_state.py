@@ -23,6 +23,15 @@ def test_latest_state_engines_keep_distinct_object_types(engine_id, object_type)
     record = dict(FIXTURE)
     record["engine_id"] = engine_id
     record["selected"] = dict(FIXTURE["selected"], object_type=object_type)
+    if engine_id == "ALME":
+        record["selected"].update({
+            "provider_object_id": "synthetic-merge-7",
+            "source_change_id": "PR-17",
+            "target_ref": "refs/heads/main",
+            "merge_state": "completed",
+            "completed_at": "2026-12-25T17:59:00Z",
+            "merge_method": "squash",
+        })
     VALIDATOR.validate(record)
 
 
