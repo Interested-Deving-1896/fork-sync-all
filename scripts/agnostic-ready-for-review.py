@@ -29,7 +29,7 @@ def validate(data):
         raise EvidenceError("input must contain exactly: " + ", ".join(sorted(REQUIRED)))
     if type(data["schema_version"]) is not int or data["schema_version"] != 1:
         raise EvidenceError("schema_version must be integer 1")
-    if data["provider"] not in {"github", "gitlab"}:
+    if not isinstance(data["provider"], str) or data["provider"] not in {"github", "gitlab"}:
         raise EvidenceError("provider must be github or gitlab")
     nonempty(data["repository"], "repository")
     change = data["change"]
@@ -39,8 +39,8 @@ def validate(data):
         raise EvidenceError("change.number must be a positive integer")
     for field in ("url", "state", "title", "description"):
         nonempty(change[field], "change." + field)
-    if change["state"] != "open" or change["draft"] is not True:
-        raise EvidenceError("change must be open and currently draft")
+    if change["state"] not in {"open", "closed"} or type(change["draft"]) is not bool:
+        raise EvidenceError("change.state/draft is invalid")
     for field in ("base_sha", "head_sha"):
         if not isinstance(change[field], str) or not SHA.fullmatch(change[field]):
             raise EvidenceError("change." + field + " must be a full lowercase 40-character SHA")
@@ -64,7 +64,7 @@ def validate(data):
         if not isinstance(check, dict) or set(check) != {"name", "state", "required"}:
             raise EvidenceError(f"checks[{index}] fields are invalid")
         nonempty(check["name"], f"checks[{index}].name")
-        if check["state"] not in CHECK_STATES or type(check["required"]) is not bool:
+        if not isinstance(check["state"], str) or check["state"] not in CHECK_STATES or type(check["required"]) is not bool:
             raise EvidenceError(f"checks[{index}] state/required is invalid")
     for field in ("tests_passed", "description_complete", "scope_reviewed"):
         if type(evidence[field]) is not bool:
