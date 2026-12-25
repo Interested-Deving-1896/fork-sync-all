@@ -1,0 +1,18 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fork-sync-all.invalid/schemas/mirror-verified-release-evidence.schema.json",
+  "title":"FSA Mirror Verified Release Evidence",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","engine_id","repository","source_revision","assembly","full_pipeline","mirror","rust_build","trust"],
+  "properties":{
+    "schema_version":{"const":1},
+    "engine_id":{"const":"agnostic-mirror-verified-release-build"},
+    "repository":{"type":"object","additionalProperties":false,"required":["provider","owner","name","canonical_url"],"properties":{"provider":{"enum":["github","gitlab"]},"owner":{"type":"string","minLength":1},"name":{"type":"string","minLength":1},"canonical_url":{"type":"string","format":"uri"}}},
+    "source_revision":{"type":"string","pattern":"^[0-9a-fA-F]{40}$"},
+    "assembly":{"type":"object","additionalProperties":false,"required":["status","group_id","source_revision","assembly_sha256"],"properties":{"status":{"const":"verified"},"group_id":{"const":"full-chain-flush"},"source_revision":{"type":"string","pattern":"^[0-9a-fA-F]{40}$"},"assembly_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+    "full_pipeline":{"type":"object","additionalProperties":false,"required":["status","group_id","source_revision","run_id","stage_inventory_complete","stages"],"properties":{"status":{"const":"success"},"group_id":{"const":"full-chain-flush"},"source_revision":{"type":"string","pattern":"^[0-9a-fA-F]{40}$"},"run_id":{"type":"string","minLength":1},"stage_inventory_complete":{"const":true},"stages":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","status"],"properties":{"id":{"type":"string","minLength":1},"status":{"const":"success"}}}}}},
+    "mirror":{"type":"object","additionalProperties":false,"required":["status","source_revision","run_id","destinations"],"properties":{"status":{"const":"success"},"source_revision":{"type":"string","pattern":"^[0-9a-fA-F]{40}$"},"run_id":{"type":"string","minLength":1},"destinations":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","status","revision"],"properties":{"id":{"type":"string","minLength":1},"status":{"const":"success"},"revision":{"type":"string","pattern":"^[0-9a-fA-F]{40}$"}}}}}},
+    "rust_build":{"type":"object","additionalProperties":false,"required":["status","source_revision","build_profile","target","rustc_version","cargo_lock_sha256","artifact_sha256","locked_dependencies","network_accessed"],"properties":{"status":{"const":"success"},"source_revision":{"type":"string","pattern":"^[0-9a-fA-F]{40}$"},"build_profile":{"type":"string","minLength":1},"target":{"type":"string","minLength":1},"rustc_version":{"type":"string","minLength":1},"cargo_lock_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"artifact_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"locked_dependencies":{"const":true},"network_accessed":{"const":false}}},
+    "trust":{"type":"object","additionalProperties":false,"required":["status","verifier_id","statement_sha256"],"properties":{"status":{"const":"verified"},"verifier_id":{"type":"string","minLength":1},"statement_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}
+  }
+}

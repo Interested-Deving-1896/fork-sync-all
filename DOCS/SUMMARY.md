@@ -31,6 +31,7 @@
 - [Forge README Parity and Link Audit](forge-readme-parity.md)
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)
 - [Agnostic Full Pipeline Assembly](agnostic-full-pipeline-assembly.md)
+- [Agnostic Mirror Verified Release Build](agnostic-mirror-verified-release-build.md)
 
 # Config Maps
 

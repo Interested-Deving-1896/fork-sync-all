@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "engine_id": "agnostic-mirror-verified-release-build",
+  "required_full_pipeline_group": "full-chain-flush",
+  "require_complete_stage_inventory": true,
+  "required_mirror_destinations": ["OpenOS-Project-OSP", "OpenOS-Project-Ecosystem-OOC", "gitlab.com/openos-project"],
+  "rust_build": {"required": true, "offline": true, "locked_dependencies": true, "require_source_revision_match": true, "require_artifact_sha256": true},
+  "package": {"namespace": "Meta Mirror BDFS Blended Namespace", "format": "bdfs-meta-mirror-package-v1", "content_addressed": true},
+  "safety": {"default_mode": "offline-verify-and-plan", "network": false, "workflow_execution": false, "provider_writes": false, "package_publish": false, "namespace_mutation": false, "merge": false, "mirror_propagation": false, "authorization_authority": "FSA Global Authorization Gate #1011"}
+}

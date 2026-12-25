@@ -1,0 +1,53 @@
+name: Mirror Verified Release Build Offline Tests
+
+on:
+  pull_request:
+    paths:
+      - "config/mirror-verified-release-build.json"
+      - "schemas/mirror-verified-release-evidence.schema.json"
+      - "scripts/mirror_verified_release_build.py"
+      - "tests/test_mirror_verified_release_build.py"
+      - "DOCS/agnostic-mirror-verified-release-build.md"
+      - ".github/workflows/mirror-verified-release-build-tests.yml"
+  push:
+    branches:
+      - "feat/agnostic-mirror-verified-release-build-*"
+    paths:
+      - "config/mirror-verified-release-build.json"
+      - "schemas/mirror-verified-release-evidence.schema.json"
+      - "scripts/mirror_verified_release_build.py"
+      - "tests/test_mirror_verified_release_build.py"
+      - "DOCS/agnostic-mirror-verified-release-build.md"
+      - ".github/workflows/mirror-verified-release-build-tests.yml"
+      - "config/workflow-sync.yml"
+      - "scripts/validate-workflows.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-verified-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/mirror_verified_release_build.py tests/test_mirror_verified_release_build.py
+      - name: Unit tests
+        run: python -m unittest tests/test_mirror_verified_release_build.py -v
+      - name: JSON validation
+        run: |
+          python -m json.tool config/mirror-verified-release-build.json >/dev/null
+          python -m json.tool schemas/mirror-verified-release-evidence.schema.json >/dev/null

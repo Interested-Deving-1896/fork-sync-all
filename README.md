@@ -485,3 +485,7 @@ Direct commits to OSP or OOC are detected and opened as PRs back to `Interested-
 ## Configuration
 
 <!-- Add configuration information here. This section is yours — the AI will not modify it. -->
+
+## Agnostic Mirror Verified Release Build Engine
+
+The [Agnostic Mirror Verified Release Build Engine](DOCS/agnostic-mirror-verified-release-build.md) gates Meta Mirror BDFS packages on full-pipeline execution, verified mirror destinations, project-specific Rust build attestations, and trusted provenance. The initial implementation is offline-only and does not publish packages or mutate BDFS.
