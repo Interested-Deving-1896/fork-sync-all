@@ -24,3 +24,11 @@ FSA is the orchestration and evidence layer for read-only intake of crypto-notes
 - MIT/CC0 top-level licensing excludes third-party material; file-level rights review is mandatory before copying.
 
 Offline fixtures should cover pinned tree parsing, path normalization, digest generation, license-unknown denial, third-party quarantine, source drift, corpus limits and deterministic evidence. Tests must not fetch or execute source. This design does not authorize live provider operations, mirror propagation, protected dispatch, token changes, releases, deployments or source execution.
+
+## Evidence classification (required)
+
+Do not record one repository-wide `verified` boolean. The pinned note's own `SOUNDNESS.md` separates kernel-checked Lean theorems, paper arguments, tests, assumptions and trusted components. Its machine-code proofs cover four programs in two honest-majority Moulin forms on x86-64 and AArch64, not every crate or design. Rust refinement depends on Charon/Aeneas and stated laws; some laws are checked against code only by inspection. Timing claims for crates are tested, not generally proved. Many bounds are paper arguments, and the proof chain depends on hardness, random-oracle and processor-model assumptions.
+
+FSA evidence records should therefore be artifact- and claim-scoped: exact theorem/design/program, source blob and toolchain identities, model and assumptions, trusted base, premise-check status, architecture/target, whether evidence is kernel-checked, argued or tested, and reviewer sign-off. Missing evidence is `unknown`, never `pass`.
+
+Operational duties named by the research (fresh randomness, nonce non-reuse, approvals, counters, rollback/cloning protection, erasure and committee binding) must be separate policy controls and threat-model items. A successful CI run or proof artifact does not attest that a deployed operator follows them.
