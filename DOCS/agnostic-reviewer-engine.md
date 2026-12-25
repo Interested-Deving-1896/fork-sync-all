@@ -49,7 +49,7 @@ These extensions must remain read-only and fail closed. AI-generated findings ar
 
 ## Review intent and required actions
 
-Evidence may include an optional `review_intent` object. Older evidence records without this object remain valid and are reported as `not_declared`; the evaluator never guesses the requested review type or action.
+Evidence may include an optional, versioned `review_intent` object (currently `intent_version: 1.0.0`). Older evidence records without this object remain valid and are reported as `not_declared`; the evaluator never guesses the requested review type or action.
 
 A declared intent records:
 
