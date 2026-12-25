@@ -62,7 +62,11 @@ class ReadyForReviewTests(unittest.TestCase):
 
     def test_non_draft_excluded(self):
         data = evidence(); data["change"]["draft"] = False
-        with self.assertRaises(MODULE.EvidenceError): MODULE.evaluate(data)
+        self.assertEqual(MODULE.evaluate(data)["verdict"], "excluded")
+
+    def test_closed_change_excluded(self):
+        data = evidence(); data["change"]["state"] = "closed"
+        self.assertEqual(MODULE.evaluate(data)["verdict"], "excluded")
 
 if __name__ == "__main__":
     unittest.main()
