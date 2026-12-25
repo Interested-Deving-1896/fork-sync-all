@@ -41,6 +41,14 @@
       },
       "allOf": [
         {
+          "if": { "properties": { "pagination": { "properties": { "supported": { "const": true } }, "required": ["supported"] } }, "required": ["pagination"] },
+          "then": { "properties": { "pagination": { "properties": { "completeness_signal": { "enum": ["provider_cursor", "total_count", "bounded_inventory"] } } } } }
+        },
+        {
+          "if": { "properties": { "pagination": { "properties": { "supported": { "const": false } }, "required": ["supported"] } }, "required": ["pagination"] },
+          "then": { "properties": { "pagination": { "properties": { "completeness_signal": { "const": "none" } } } } }
+        },
+        {
           "if": { "properties": { "write_operations": { "minItems": 1 } }, "required": ["write_operations"] },
           "then": {
             "properties": {
