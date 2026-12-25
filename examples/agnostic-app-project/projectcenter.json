@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "project_id": "gnustep-projectcenter",
+  "name": "GNUstep ProjectCenter",
+  "version": "0.7.0",
+  "project_type": "ide",
+  "description": "GNUstep integrated development environment for managing GNUstep software projects.",
+  "source": {
+    "repository": "https://github.com/Interested-Deving-1896/apps-projectcenter",
+    "revision": "15abfe7e77f10557d0f17de0eb7bf92763060bee"
+  },
+  "license": {
+    "expression": "GPL-3.0-only",
+    "license_files": [
+      "COPYING",
+      "Documentation/COPYING"
+    ]
+  },
+  "build": {
+    "system": "gnustep-make",
+    "adapter": "gnustep-projectcenter",
+    "targets": [
+      "Framework",
+      "Modules",
+      "ProjectCenter"
+    ],
+    "options": {}
+  },
+  "dependencies": [
+    {
+      "name": "gnustep-make",
+      "kind": "build"
+    },
+    {
+      "name": "gnustep-base",
+      "kind": "build"
+    },
+    {
+      "name": "gnustep-gui",
+      "kind": "build"
+    }
+  ],
+  "platforms": [
+    "GNUstep",
+    "Linux",
+    "BSD"
+  ],
+  "architectures": [],
+  "outputs": [
+    {
+      "kind": "binary",
+      "path": "ProjectCenter.app"
+    },
+    {
+      "kind": "documentation",
+      "path": "Documentation"
+    }
+  ],
+  "runtime": {
+    "entrypoint": "ProjectCenter"
+  },
+  "provenance": {
+    "upstream_name": "ProjectCenter",
+    "upstream_revision": "15abfe7e77f10557d0f17de0eb7bf92763060bee",
+    "patches": []
+  }
+}

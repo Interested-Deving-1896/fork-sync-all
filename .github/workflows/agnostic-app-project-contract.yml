@@ -1,0 +1,35 @@
+name: Agnostic Application Project Contract
+
+on:
+  pull_request:
+    paths:
+      - "config/agnostic-app-project/**"
+      - "schemas/agnostic-app-project/**"
+      - "examples/agnostic-app-project/**"
+      - "tests/contract/test_agnostic_app_project.py"
+      - "tests/contract/test_agnostic_app_project_registry.py"
+      - ".github/workflows/agnostic-app-project-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "schemas/agnostic-app-project/**"
+      - "examples/agnostic-app-project/**"
+      - "tests/contract/test_agnostic_app_project.py"
+      - ".github/workflows/agnostic-app-project-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # ratchet:actions/setup-python@v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Validate manifest contract
+        run: |
+          python -m unittest discover -s tests/contract -p 'test_agnostic_app_project.py' -v
+          python -m unittest discover -s tests/contract -p 'test_agnostic_app_project_registry.py' -v

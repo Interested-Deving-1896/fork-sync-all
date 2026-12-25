@@ -677,6 +677,9 @@ github_only:
   - workflow_file: xnulinux-evidence-gate.yml
     reason: Tests cross-repository XNU Linux evidence collection and reconciliation — GitHub-only validation and gated manual reconciliation
 
+  - workflow_file: agnostic-app-project-contract.yml
+    reason: Read-only Agnostic Application Project manifest and source-registry contract tests
+
 gitlab_only:
   - job: secret-scan
     reason: Scans for secrets in GitLab repo — GitLab-native security stage
