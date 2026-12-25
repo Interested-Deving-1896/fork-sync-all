@@ -45,7 +45,7 @@ def validate_record(record: Any) -> tuple[str, dict[str, Any]]:
         raise CoordinationError(f"{engine_id}: unsupported plan schema_version")
     if not isinstance(plan["request_id"], str) or not plan["request_id"]:
         raise CoordinationError(f"{engine_id}: request_id must be non-empty")
-    if plan["mode"] not in ALLOWED_MODES:
+    if not isinstance(plan["mode"], str) or plan["mode"] not in ALLOWED_MODES:
         raise CoordinationError(f"{engine_id}: unsupported or unsafe mode")
     for key in ("source_revision", "target_revision"):
         if not isinstance(plan[key], str) or not plan[key]:
@@ -65,6 +65,11 @@ def validate_record(record: Any) -> tuple[str, dict[str, Any]]:
         raise CoordinationError(f"{engine_id}: proposed_operations must contain objects")
     if any(not isinstance(item, dict) for item in plan["blockers"]):
         raise CoordinationError(f"{engine_id}: blockers must contain objects")
+    for collection in ("classifications", "proposed_operations", "blockers"):
+        if any("engine_id" in item for item in plan[collection]):
+            raise CoordinationError(f"{engine_id}: {collection} cannot override engine provenance")
+    if (not plan["complete"] or plan["mode"] != "plan") and plan["proposed_operations"]:
+        raise CoordinationError(f"{engine_id}: proposals require a complete plan-mode result")
     return engine_id, plan
 
 
