@@ -317,6 +317,8 @@ github_only:
     reason: Read-only offline source assembly validation for GitHub Actions workflow YAML; no GitLab execution counterpart
   - workflow_file: mirror-verified-release-build-tests.yml
     reason: Read-only offline verification of full-pipeline, mirror, Rust-build, and provenance evidence; no GitLab execution counterpart
+  - workflow_file: git-repository-verified-release-build-tests.yml
+    reason: Read-only offline verification of FSA Git-Source, immutable revision, integrity, source-policy and trust evidence; no GitLab execution counterpart
   - workflow_file: dependency-risk-audit.yml
     reason: Aggregates GitHub Dependabot alerts and maintains a GitHub issue dashboard
   - workflow_file: forge-readme-parity.yml
