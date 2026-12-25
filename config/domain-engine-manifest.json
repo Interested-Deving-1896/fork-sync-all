@@ -700,6 +700,76 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Planning and adapter boundaries are specified; executable planner, adapters, fake-provider tests and workflow bindings are not yet implemented. Capability does not grant permission to run installers or mutate target hosts."
+    },
+    {
+      "id": "agnostic-independent-review",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Independent Review Engine proposal",
+      "display_name": "Agnostic Independent Review Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "review.independence-and-evidence"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "The Validate Config pull_request workflow runs python3 -m pytest tests/ -v --tb=short, including the offline independent-review evaluator tests.",
+          "verification": "The test suite validates deterministic decisions, self-review and contributor exclusion, automation eligibility, stale/dismissed reviews, unverified identities, changes-requested precedence, exact-head required checks, malformed input rejection, and the example request schema. This is validation-only and does not invoke provider APIs or enforce merge policy.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No operational provider-evidence collection or review-policy enforcement workflow exists. This candidate does not submit reviews, change mergeability, or authorize merges."
+        }
+      ],
+      "notes": "Provisional candidate stacked on the Agnostic Git Repo Installer proposal branch. The offline evaluator is implemented, but provider evidence adapters and an operational workflow binding are not. The engine evaluates review independence and evidence sufficiency; it does not replace GitHub/GitLab review systems, CI, #1011 authorization, CODEOWNERS, or merge policy. Author/contributor identities and automation identities must be distinguished from reviewers. Self-review, same-actor approval, stale-head review, missing required evidence, and untrusted or unverifiable reviewer provenance cannot satisfy independent review. Verdicts are evidence classifications only and never merge or dispatch authority.",
+      "implementation": {
+        "entrypoint": "scripts/independent_review.py",
+        "scope": "Offline deterministic evaluation of caller-supplied, provider-provenance review and exact-head check evidence. No network, forge mutation, review submission, or authorization."
+      }
+    },
+    {
+      "id": "review.independence-and-evidence",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Independent Review Engine proposal",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical repository and change identity, pull/merge request identifier, exact head commit SHA, base commit SHA, and changed-file manifest",
+          "Author, contributor, commit, automation, reviewer, and organization/team identities with provider-sourced provenance",
+          "Required review policy for change risk, protected paths, reviewer count, separation of duties, and eligible reviewer classes",
+          "Exact-head CI/check results, test and security evidence, artifact attestations, review submissions, and timestamps",
+          "Applicable #1011 authorization metadata as a separate evidence reference; never treat review as authorization"
+        ],
+        "outputs": [
+          "Deterministic reviewer-independence matrix distinguishing author, contributor, automation, reviewer, team, and policy roles",
+          "Evidence coverage report bound to exact base/head SHAs and changed-file set, including stale or missing evidence",
+          "Review disposition: sufficient, insufficient, blocked, or changes-requested, with machine-readable reasons and evidence references",
+          "Auditable review packet containing provider provenance, policy version, evaluator version, timestamps, and reproducible decision digest",
+          "Explicit statement that review disposition grants no merge, dispatch, release, credential, mirror, or production authority"
+        ],
+        "errors": [
+          "Unknown or unverifiable author, contributor, reviewer, team, or automation identity",
+          "Reviewer is the author, a contributor to the change, or an ineligible same-actor identity under separation-of-duties policy",
+          "Review or CI evidence refers to a stale or different head commit or incomplete changed-file set",
+          "Missing, contradictory, revoked, dismissed, or insufficient review/check evidence",
+          "Ambiguous team membership, policy version, provider provenance, or reviewer eligibility",
+          "Attempt to convert review sufficiency into merge, dispatch, release, or #1011 authorization",
+          "Self-review or contributor-overlap identity that violates separation-of-duties policy"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-independent-review"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending, read-only contract with an offline deterministic evaluator at scripts/independent_review.py. Provider adapters and operational workflow binding remain missing. Reuses provider review/check APIs and #1168/#1175 registry contracts. It is an evidence evaluator, not an approval identity, reviewer bot, merge queue, authorization gate, or policy bypass."
     }
   ]
 }
