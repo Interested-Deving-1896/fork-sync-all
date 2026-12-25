@@ -41,7 +41,8 @@ def test_aebte_requires_evidence_and_approval():
         "provider": "synthetic", "repository": "example/repo",
         "scope": {"kind": "finding_set", "identity": "fixture-findings"},
         "observed_at": "2026-12-25T18:00:00Z", "status": "none", "complete": True,
-        "selected": None, "candidate_count": 1,
+        "selected": None, "candidate_count": 1, "selection_basis": "not_applicable",
+        "freshness": {"policy": "fixture-only", "fresh": True, "max_age_seconds": 300},
         "evidence": [{"evidence_id": "ev-1", "source": "synthetic", "observed_at": "2026-12-25T18:00:00Z", "complete": True}],
         "treatment": {
             "finding_id": "finding-1", "confidence": "confirmed", "severity": "medium",
