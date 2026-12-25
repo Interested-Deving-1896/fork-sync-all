@@ -10,8 +10,11 @@ SECRET=re.compile(r"(?:secret|password|passwd|token|private.?key|access.?key|cli
 def nonempty(v): return isinstance(v,str) and bool(v.strip())
 def valid_sha(v): return isinstance(v,str) and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}",v) is not None
 def valid_time(v):
-    try: datetime.fromisoformat(v.replace("Z","+00:00")); return nonempty(v)
-    except (ValueError,AttributeError): return False
+    if not nonempty(v): return False
+    try:
+        parsed=datetime.fromisoformat(v.replace("Z","+00:00"))
+        return parsed.tzinfo is not None and parsed.utcoffset() is not None
+    except (ValueError,AttributeError,TypeError): return False
 
 def assess_branch_update(o):
     if not isinstance(o,dict): o={}
@@ -76,8 +79,17 @@ def evaluate_human_requirements(requirements):
         if item.get("state")=="satisfied" and item.get("completion_verified") is not True: item["state"]="unverified"
         if item.get("state")=="waived_with_authority" and not nonempty(item.get("waiver_evidence")): item["state"]="unknown"
         if rid in by_id:
-            old=by_id[rid]; old["provenance"]=sorted(set(old["provenance"])|set(item["provenance"]))
-            if old.get("state")!=item.get("state"): old["state"]="unknown"; old["rationale"]="Conflicting observations; manual verification required."
+            old=by_id[rid]
+            old["provenance"]=sorted(set(old["provenance"])|set(item["provenance"]))
+            conflict_fields=("state","requiredness","owner_type","blocking_phase")
+            conflicts=[field for field in conflict_fields if old.get(field)!=item.get(field)]
+            if conflicts:
+                old["state"]="unknown"
+                for field in conflicts:
+                    if field=="blocking_phase": old[field]="unknown"
+                    elif field in {"requiredness","owner_type"}: old[field]="unknown"
+                old["rationale"]="Conflicting observations for "+", ".join(conflicts)+"; manual verification required."
+                old["conflicting_fields"]=conflicts
         else: by_id[rid]=item
     groups={g:[] for g in GROUPS}
     for x in by_id.values():
