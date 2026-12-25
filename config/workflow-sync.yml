@@ -675,6 +675,9 @@ github_only:
   - workflow_file: test-monorepo-import.yml
     reason: Runs monorepo import safety regression tests — GitHub-only test workflow
   - workflow_file: xnulinux-evidence-gate.yml
+    reason: Offline evidence-contract tests for the xnulinux source adapter; GitHub PR validation only
+  - workflow_file: filesystem-composition-contract.yml
+    reason: Validates the plan-only filesystem-composition schema and proposal registry on pull requests; no mount or host operations
     reason: Tests cross-repository XNU Linux evidence collection and reconciliation — GitHub-only validation and gated manual reconciliation
 
 gitlab_only:
