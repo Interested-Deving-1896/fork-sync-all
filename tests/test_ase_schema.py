@@ -109,3 +109,16 @@ def test_adapter_contract_rejects_execution_enablement(tmp_path: Path):
 
     assert result.returncode == 1
     assert "execution_enabled" in result.stderr
+
+
+
+def test_adapter_contract_rejects_inconsistent_pagination_claim(tmp_path: Path):
+    adapter = json.loads(ADAPTER_FIXTURE.read_text(encoding="utf-8"))
+    adapter["capabilities"]["pagination"]["completeness_signal"] = "none"
+    path = tmp_path / "inconsistent-pagination.json"
+    path.write_text(json.dumps(adapter), encoding="utf-8")
+
+    result = run_adapter_validator(path)
+
+    assert result.returncode == 1
+    assert "completeness_signal" in result.stderr
