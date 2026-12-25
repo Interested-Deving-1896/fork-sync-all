@@ -1,0 +1,26 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "title":"FSA Agnostic AI Agent Chainloader Plan",
+ "description":"Offline plan input. Registry snapshots are evidence inputs, not authorization grants.",
+ "type":"object","additionalProperties":false,
+ "required":["schema_version","limits","agents","tools","tasks"],
+ "properties":{
+  "schema_version":{"const":1},
+  "limits":{"type":"object","additionalProperties":false,"required":["max_tasks","max_depth","max_fanout"],"properties":{
+   "max_tasks":{"type":"integer","minimum":1,"maximum":1000},
+   "max_depth":{"type":"integer","minimum":1,"maximum":32},
+   "max_fanout":{"type":"integer","minimum":1,"maximum":100}}},
+  "agents":{"type":"object","minProperties":1,"additionalProperties":{"type":"object","additionalProperties":false,"required":["enabled","verified","capabilities"],"properties":{
+   "enabled":{"type":"boolean"},"verified":{"type":"boolean"},
+   "capabilities":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}}}}},
+  "tools":{"type":"object","additionalProperties":{"type":"object","additionalProperties":false,"required":["enabled","risk"],"properties":{
+   "enabled":{"type":"boolean"},"risk":{"enum":["read-only","mutation"]}}}},
+  "tasks":{"type":"array","minItems":1,"maxItems":1000,"items":{"type":"object","additionalProperties":false,"required":["id","agent_id","tools","allowed_tools"],"properties":{
+   "id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+   "agent_id":{"type":"string","minLength":1},"parent_task_id":{"type":["string","null"]},
+   "depends_on":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+   "tools":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+   "allowed_tools":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+   "budget_units":{"type":"integer","minimum":0}}}}
+ }
+}
