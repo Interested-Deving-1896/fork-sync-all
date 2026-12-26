@@ -22,11 +22,20 @@
 #
 set -uo pipefail
 
+# Live deletion is deliberately disabled until target identity, historical
+# baseline, introducing operation, blob digests, and ownership are verified by
+# a separately reviewed evidence-backed executor. This guard runs before any
+# credentials are read or any provider request is made.
+DRY_RUN="${DRY_RUN:-true}"
+if [[ "${DRY_RUN}" != "true" ]]; then
+  echo "ERROR: live template-pollution cleanup is disabled; use DRY_RUN=true." >&2
+  exit 2
+fi
+
 : "${SYNC_TOKEN:?SYNC_TOKEN is required}"
 # GITLAB_TOKEN is optional — if unset, the GitLab cleanup section is skipped.
 GITLAB_TOKEN="${GITLAB_TOKEN:-}"
 
-DRY_RUN="${DRY_RUN:-true}"
 COMMIT_MSG="chore: remove template pollution [skip ci]"
 
 GH_API="https://api.github.com"
