@@ -1205,6 +1205,10 @@ Agent Compute Budget Governor  (agent-budget-governor.yml)
   schedule   17 * * * *  (17 * * * *)
   dispatch
 
+Agnostic Ready-for-Review Engine  (agnostic-ready-for-review.yml)
+  pull_request
+  dispatch
+
 Agnostic Safe Rebase Planner  (agnostic-safe-rebase.yml)
   push       scripts/agnostic_safe_rebase.py
   push       schemas/agnostic-safe-rebase-snapshot.schema.json
