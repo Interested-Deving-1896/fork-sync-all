@@ -1,0 +1,16 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"FSA Repository Rename Planning Manifest",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","operation_id","provider","source","target","source_revision","dry_run"],
+  "properties":{
+    "schema_version":{"const":"1.0"},
+    "operation_id":{"type":"string","minLength":1,"maxLength":128},
+    "provider":{"type":"object","additionalProperties":false,"required":["provider_id","host","repository_id"],"properties":{
+      "provider_id":{"type":"string","minLength":1},"host":{"type":"string","minLength":1},
+      "repository_id":{"type":["string","integer"],"minimum":1}}},
+    "source":{"$ref":"#/$defs/coordinate"},"target":{"$ref":"#/$defs/coordinate"},
+    "source_revision":{"type":"string","pattern":"^[a-fA-F0-9]{40}$"},"dry_run":{"const":true}},
+  "$defs":{"coordinate":{"type":"object","additionalProperties":false,"required":["owner","name"],"properties":{
+    "owner":{"type":"string","minLength":1,"maxLength":128},"name":{"type":"string","minLength":1,"maxLength":100}}}}
+}
