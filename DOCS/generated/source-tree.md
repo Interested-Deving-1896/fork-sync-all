@@ -164,6 +164,7 @@ Click any path to view it on GitHub.
 | [`a11y-pr-gate.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/a11y-pr-gate.yml) |  |
 | [`add-mirror-repo.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/add-mirror-repo.yml) |  |
 | [`agent-budget-governor.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/agent-budget-governor.yml) |  |
+| [`agnostic-ready-for-review.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/agnostic-ready-for-review.yml) |  |
 | [`agnostic-safe-rebase.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/agnostic-safe-rebase.yml) |  |
 | [`audit-arch-repos.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/audit-arch-repos.yml) |  |
 | [`auto-merge-prs.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/auto-merge-prs.yml) |  |
@@ -411,6 +412,7 @@ Click any path to view it on GitHub.
 | [`accessibility.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/accessibility.md) |  |
 | [`agent-budget-governor.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agent-budget-governor.md) |  |
 | [`agent-skills-api.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agent-skills-api.md) |  |
+| [`agnostic-ready-for-review-engine.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agnostic-ready-for-review-engine.md) |  |
 | [`agnostic-safe-rebase-engine.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agnostic-safe-rebase-engine.md) |  |
 | [`ai-agent-badges.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-badges.md) |  |
 | [`ai-agent-costs.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-costs.md) |  |
@@ -609,6 +611,7 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`pr-mr-status-truthfulness.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/pr-mr-status-truthfulness.md) |  |
 | [`workflow-triggers.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/workflow-triggers.md) |  |
 | [`workflow-triggers.txt`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/docs/workflow-triggers.txt) |  |
 
@@ -1453,8 +1456,15 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`agnostic-ready-for-review.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-ready-for-review.schema.json) |  |
 | [`agnostic-safe-rebase-snapshot.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-safe-rebase-snapshot.schema.json) |  |
 | [`branch-sync-snapshot.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/branch-sync-snapshot.schema.json) |  |
+
+### [pr-mr-status/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/schemas/pr-mr-status) {#schemas-pr-mr-status}
+
+| File | Description |
+|---|---|
+| [`pr-mr-status-snapshot.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/pr-mr-status/pr-mr-status-snapshot.schema.json) |  |
 
 ## [scripts/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/scripts) {#scripts}
 *All first-party automation scripts*
@@ -1467,6 +1477,7 @@ Click any path to view it on GitHub.
 | [`agent-budget-governor.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agent-budget-governor.py) |  |
 | [`agent-budget-ona.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agent-budget-ona.py) |  |
 | [`agent-skills.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agent-skills.py) |  |
+| [`agnostic-ready-for-review.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agnostic-ready-for-review.py) |  |
 | [`agnostic_safe_rebase.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agnostic_safe_rebase.py) |  |
 | [`apply-brand.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/apply-brand.py) |  |
 | [`audit-arch-repos.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-arch-repos.sh) |  |
@@ -1582,6 +1593,7 @@ Click any path to view it on GitHub.
 | [`post-flush-prep.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/post-flush-prep.sh) |  |
 | [`post-rotation-cleanup.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/post-rotation-cleanup.py) |  |
 | [`pr-automation.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pr-automation.sh) |  |
+| [`pr_mr_status_reconcile.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pr_mr_status_reconcile.py) |  |
 | [`pre-flush-prep.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pre-flush-prep.sh) |  |
 | [`pre-mirror-ci-gate.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pre-mirror-ci-gate.sh) |  |
 | [`provision-maintenance.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/provision-maintenance.sh) |  |
@@ -1753,6 +1765,7 @@ Click any path to view it on GitHub.
 | [`test_agent_budget_ona.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_budget_ona.py) |  |
 | [`test_agent_budget_workflow.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_budget_workflow.py) |  |
 | [`test_agent_skills.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_skills.py) |  |
+| [`test_agnostic_ready_for_review.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agnostic_ready_for_review.py) |  |
 | [`test_agnostic_safe_rebase.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agnostic_safe_rebase.py) |  |
 | [`test_audit_dependency_risk.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_dependency_risk.py) |  |
 | [`test_audit_forge_readme_parity.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_forge_readme_parity.py) |  |
@@ -1794,6 +1807,7 @@ Click any path to view it on GitHub.
 | [`test_post_flush_blocking.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_post_flush_blocking.py) |  |
 | [`test_pr_backlog_prevention.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pr_backlog_prevention.py) |  |
 | [`test_pr_lifecycle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pr_lifecycle.py) |  |
+| [`test_pr_mr_status_reconcile.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pr_mr_status_reconcile.py) |  |
 | [`test_publish_workflow_dry_run_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_publish_workflow_dry_run_safety.py) |  |
 | [`test_push_with_rebase_retry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_push_with_rebase_retry.py) |  |
 | [`test_quota_snapshot.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_quota_snapshot.py) |  |
