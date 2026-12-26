@@ -1,0 +1,396 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-vendor/contracts/three-way-snapshot.schema.json",
+  "title": "FSA Three-Way Repository Snapshot Set",
+  "description": "Read-only evidence manifest for pre-template, post-first-template-run, and current-live repository trees. Unknown history must never be represented as an empty baseline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "audit_cutoff",
+    "snapshots",
+    "comparisons"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platform",
+        "host",
+        "immutable_id",
+        "canonical_name"
+      ],
+      "properties": {
+        "platform": {
+          "enum": [
+            "github",
+            "gitlab",
+            "gitea",
+            "forgejo",
+            "codeberg",
+            "other"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "immutable_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "canonical_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "audit_cutoff": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "snapshots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pre_template",
+        "post_first_template_run",
+        "current_live"
+      ],
+      "properties": {
+        "pre_template": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "post_first_template_run": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "current_live": {
+          "$ref": "#/$defs/snapshot"
+        }
+      }
+    },
+    "comparisons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pre_to_post",
+        "post_to_current",
+        "pre_to_current"
+      ],
+      "properties": {
+        "pre_to_post": {
+          "$ref": "#/$defs/comparison"
+        },
+        "post_to_current": {
+          "$ref": "#/$defs/comparison"
+        },
+        "pre_to_current": {
+          "$ref": "#/$defs/comparison"
+        }
+      }
+    },
+    "path_dispositions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "disposition"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "disposition": {
+            "enum": [
+              "preexisting_consumer_owned",
+              "introduced_by_first_template_run",
+              "introduced_by_later_template_run",
+              "changed_by_consumer_after_template",
+              "deleted_after_template",
+              "renamed_or_moved",
+              "shared_or_conflicted_ownership",
+              "not_template_related",
+              "unknown_insufficient_evidence"
+            ]
+          },
+          "pre_blob_sha": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "post_blob_sha": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current_blob_sha": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidence_gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "audit_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "execution_enabled",
+        "mutations_performed",
+        "path_count",
+        "unknown_disposition_count"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "unknown"
+          ]
+        },
+        "execution_enabled": {
+          "const": false
+        },
+        "mutations_performed": {
+          "const": false
+        },
+        "path_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown_disposition_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "status",
+        "ref",
+        "commit_sha",
+        "tree_sha",
+        "evidence_sources"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "pre_template",
+            "post_first_template_run",
+            "current_live"
+          ]
+        },
+        "status": {
+          "enum": [
+            "captured",
+            "reconstructed",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tree_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "workflow_run_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "history_shallow": {
+          "type": "boolean",
+          "default": false
+        },
+        "history_rewritten": {
+          "type": "boolean",
+          "default": false
+        },
+        "complete": {
+          "type": "boolean",
+          "default": false
+        },
+        "unknown_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "captured",
+                  "reconstructed"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "commit_sha": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tree_sha": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "unavailable",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unknown_reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "compared_paths",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "compared_paths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modified": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deleted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "renamed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}
