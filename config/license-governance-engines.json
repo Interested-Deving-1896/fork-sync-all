@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "authority": "advisory",
+    "require_spdx_identifiers_where_available": true,
+    "preserve_license_text_and_provenance": true,
+    "compatibility_requires_context": true,
+    "never_infer_grants_from_filename": true,
+    "never_auto_relicense": true,
+    "never_auto_modify_notices": true,
+    "unknown_or_custom_license_result": "manual_review",
+    "legal_review_required_for_distribution_decisions": true
+  },
+  "engines": [
+    {
+      "id": "agnostic-common-licenses",
+      "name": "Agnostic Common Licenses Engine",
+      "role": "identification_and_normalization",
+      "capabilities": [
+        "SPDX identifier and exception recognition",
+        "license text fingerprinting with provenance",
+        "file/header/manifest evidence collection",
+        "unknown and custom license escalation"
+      ],
+      "inputs": [
+        "license files",
+        "SPDX expressions",
+        "package manifests",
+        "source headers"
+      ],
+      "outputs": [
+        "normalized identifiers",
+        "evidence records",
+        "confidence",
+        "manual-review flags"
+      ]
+    },
+    {
+      "id": "agnostic-dual-multi-licenses",
+      "name": "Agnostic Dual & Multi Licenses Engine",
+      "role": "expression_interpretation",
+      "capabilities": [
+        "SPDX AND/OR/WITH expression parsing",
+        "alternative versus cumulative grant distinction",
+        "per-file and per-component license aggregation",
+        "retain original expression and source"
+      ],
+      "inputs": [
+        "SPDX license expressions",
+        "component inventory"
+      ],
+      "outputs": [
+        "expression syntax tree",
+        "alternatives",
+        "conjunctive obligations",
+        "component-level findings"
+      ]
+    },
+    {
+      "id": "agnostic-compatible-licenses",
+      "name": "Agnostic Compatible Licenses Engine",
+      "role": "contextual_compatibility_assessment",
+      "capabilities": [
+        "directional compatibility assessment",
+        "distribution and linking context capture",
+        "license-family and exception-aware rules",
+        "explainable evidence and uncertainty"
+      ],
+      "required_context": [
+        "source license expression",
+        "destination or combined license expression",
+        "distribution model",
+        "linking or combination relationship",
+        "relevant jurisdiction and exception context"
+      ],
+      "outputs": [
+        "compatible",
+        "incompatible",
+        "conditional",
+        "unknown",
+        "manual_review"
+      ],
+      "guardrail": "No universal binary compatibility claim; no legal conclusion."
+    },
+    {
+      "id": "agnostic-lgpl",
+      "name": "Agnostic LGPL Engine",
+      "role": "specialized_obligation_assessment",
+      "license_families": [
+        "LGPL-2.0-only",
+        "LGPL-2.0-or-later",
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later"
+      ],
+      "capabilities": [
+        "version-specific obligation profiles",
+        "modified-library source and notice checks",
+        "combined-work and relinking evidence prompts",
+        "license exception and dual-license awareness"
+      ],
+      "guardrail": "Do not assume dynamic linking alone establishes compliance."
+    },
+    {
+      "id": "agnostic-gplv3",
+      "name": "Agnostic GPLv3 Engine",
+      "role": "version_three_copyleft_assessment",
+      "license_families": [
+        "GPL-3.0-only",
+        "GPL-3.0-or-later"
+      ],
+      "capabilities": [
+        "GPLv3 conveyance obligation checklist",
+        "corresponding-source evidence prompts",
+        "installation-information and user-product applicability prompts",
+        "patent and additional-terms issue flags"
+      ],
+      "guardrail": "Distinguish GPLv3 license text from the grant's SPDX version scope."
+    },
+    {
+      "id": "agnostic-agplv3",
+      "name": "Agnostic AGPLv3 Engine",
+      "role": "network_copyleft_obligation_assessment",
+      "license_families": [
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later"
+      ],
+      "capabilities": [
+        "version-aware AGPLv3 obligation prompts",
+        "modified-version and remote-network-interaction applicability evidence",
+        "corresponding-source availability and access-method evidence prompts",
+        "conveyance, notices, and license-text preservation checks",
+        "distinguish AGPL-3.0-only from AGPL-3.0-or-later"
+      ],
+      "required_context": [
+        "exact SPDX expression and version scope",
+        "whether the covered work is modified",
+        "whether users interact with the modified version remotely over a network",
+        "source availability and access method",
+        "component boundaries, combination facts, and applicable exceptions"
+      ],
+      "outputs": [
+        "applicability_questions",
+        "source_availability_evidence",
+        "conditional",
+        "unknown",
+        "manual_review"
+      ],
+      "guardrail": "Do not infer that every network-accessible service triggers AGPL obligations; assess the covered modified work and facts. This is an evidence checklist, not a legal conclusion."
+    },
+    {
+      "id": "agnostic-gpl-3-0-only",
+      "name": "Agnostic GPL-3.0-only Engine",
+      "role": "exact_spdx_profile",
+      "spdx_identifier": "GPL-3.0-only",
+      "license_text_path": "LICENSES/GPL-3.0-only.txt",
+      "capabilities": [
+        "exact SPDX identifier enforcement",
+        "GPL-3.0-only versus GPL-3.0-or-later distinction",
+        "license text and checksum provenance",
+        "no later-version grant inference"
+      ],
+      "guardrail": "The -only identifier does not grant recipients the option to use later GPL versions."
+    }
+  ],
+  "integration": {
+    "control_plane": "FSA",
+    "default_mode": "read_only_advisory",
+    "mutation_policy": "No relicensing, file rewriting, notice replacement, dependency changes, publication, or provider writes without separate authorization.",
+    "evidence_fields": [
+      "repository",
+      "commit_sha",
+      "path",
+      "spdx_expression",
+      "detected_license",
+      "detection_method",
+      "confidence",
+      "license_text_sha256",
+      "source_url",
+      "assessment_context",
+      "engine_version",
+      "timestamp"
+    ]
+  }
+}
