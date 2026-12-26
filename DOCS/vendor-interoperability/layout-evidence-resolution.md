@@ -61,8 +61,11 @@ python3 scripts/vendor-plan.py operation.json \
 ```
 
 Both paths are explicit while the canonical Layout manifest lives on the
-stacked Layout Engine branch; this avoids duplicating or shadowing that
-manifest. CI tests successful resolution, unverified-evidence rejection,
+stacked Layout Engine branch (`feature/fsa-layout-engine`, PR #1382); this avoids
+duplicating or shadowing that manifest. Until #1382 is merged, run the planner
+from a worktree that contains that branch's manifest and pass its path explicitly.
+The resolver reads only the supplied local files; it does not fetch branches or
+access the network. CI tests successful resolution, unverified-evidence rejection,
 and missing-input rejection.
 
 The operation planner remains non-executable (`dry_run: true` and
