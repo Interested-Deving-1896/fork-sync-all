@@ -120,6 +120,7 @@ ALLOWED_WORKFLOWS=(
   # through template-manifest.yml. Keeping them explicit here prevents a new
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
+  "agnostic-ready-for-review.yml" # local offline ready-for-review contract tests
   "agent-budget-governor.yml"
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
   "audit-arch-repos.yml"

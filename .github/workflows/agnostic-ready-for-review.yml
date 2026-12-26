@@ -1,0 +1,33 @@
+name: Agnostic Ready-for-Review Engine
+
+on:
+  pull_request:
+    paths:
+      - "scripts/agnostic-ready-for-review.py"
+      - "schemas/agnostic-ready-for-review.schema.json"
+      - "tests/test_agnostic_ready_for_review.py"
+      - ".github/workflows/agnostic-ready-for-review.yml"
+      - "DOCS/agnostic-ready-for-review-engine.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agnostic-ready-for-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-contract-tests:
+    name: Offline ready-for-review contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.x"
+      - name: Run regression tests
+        run: python3 -m unittest discover -s tests -p 'test_agnostic_ready_for_review.py' -v
