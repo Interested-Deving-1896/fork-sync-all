@@ -95,18 +95,15 @@ workflows:
   notes: GraphQL org repo list + per-repo existence checks.
   synopsis: Weekly audit of expected vs actual repos across Interested-Deving-1896.
     Reports missing, unexpected, and mismatched repos to the step summary.
-- name: Auto-merge PRs
-  min_quota: 300
-  cost_low: 5
-  cost_mid: 30
-  cost_high: 80
+- name: Auto-merge PRs (Disabled)
+  workflow_file: auto-merge-prs.yml
+  min_quota: 0
+  cost_low: 0
+  cost_mid: 0
+  cost_high: 0
   basis: code-audit
-  notes: 1 quota pre-flight + 1 token-owner lookup + 1 branch-protection check + 2
-    calls per PR (detail + commits for strategy detection). High end assumes 20 open
-    PRs in poll mechanism mode.
-  synopsis: 'Merges open PRs once required checks pass. Hybrid auto-detection per
-    PR: scope (label/bot/all), strategy (rebase/squash/merge), mechanism (native auto-merge
-    vs poll).'
+  notes: Disabled read-only compatibility placeholder; performs no PR reads or writes.
+  synopsis: Automatic PR merging is disabled; this workflow performs no PR operations.
 - name: BDFS Dev Workspace
   workflow_file: bdfs-dev.yml
   min_quota: 0
@@ -1111,16 +1108,15 @@ workflows:
   basis: code-audit
   synopsis: Required status check for incoming PRs. Checks quota remaining and posts
     a comment if the system is degraded. Two rate_limit calls per run.
-- name: PR Labeler
+- name: PR Labeler (Disabled — Read Only)
   workflow_file: labeler.yml
-  min_quota: 50
-  cost_low: 1
-  cost_mid: 2
-  cost_high: 5
+  min_quota: 0
+  cost_low: 0
+  cost_mid: 0
+  cost_high: 0
   basis: code-audit
-  notes: Reads PR labels and applies label rules. ~1-2 REST calls per PR.
-  synopsis: Automatically labels pull requests based on changed paths. Triggered on
-    pull_request.
+  notes: Disabled read-only placeholder; performs no label reads or writes.
+  synopsis: PR label automation is disabled; this workflow performs no provider writes.
 - name: PR Lifecycle Guard
   min_quota: 200
   cost_low: 3
@@ -1857,15 +1853,15 @@ workflows:
   synopsis: Compares default-branch HEAD SHAs between source and destination for all
     OSP-bound repos after a mirror stage. Reports mismatches as warnings; configurable
     hard-fail mode.
-- name: Vouch Check PR
-  min_quota: 30
-  cost_low: 3
-  cost_mid: 8
-  cost_high: 20
+- name: Vouch Check PR (Read Only)
+  workflow_file: vouch-check-pr.yml
+  min_quota: 0
+  cost_low: 0
+  cost_mid: 0
+  cost_high: 0
   basis: code-audit
-  synopsis: Hybrid A/B/C PR trust gate. Reads VOUCHED.td and changed file paths to
-    select response — denounced authors auto-closed, unknown authors touching sensitive
-    paths blocked, unknown authors on safe paths warned only.
+  notes: Read-only PR metadata deferral; no Vouch enforcement or provider writes.
+  synopsis: Vouch enforcement is deferred; this workflow records untrusted event metadata only.
 - name: Vouch Manage
   min_quota: 20
   cost_low: 2
