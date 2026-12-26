@@ -32,6 +32,19 @@ def manifest():
     }
 
 
+def test_checked_in_layout_manifest_is_valid():
+    manifest_path = Path(__file__).parents[1] / "config" / "fsa-layout.yml"
+    data = ENGINE.load_manifest(manifest_path)
+    assert data["layout_id"] == "fsa.repository"
+    assert data["vendor_identity"]["vendor_id"] == "fsa.vendor.fork-sync-all"
+    assert data["vendor_identity"]["relationship_types"] == [
+        "fsa_managed",
+        "fsa_mirrored",
+        "fsa_imported",
+        "fsa_template_consumer",
+    ]
+
+
 def test_manifest_rejects_vendor_identity_substitution(tmp_path):
     data = manifest()
     data["vendor_identity"]["vendor_id"] = "other.vendor"
