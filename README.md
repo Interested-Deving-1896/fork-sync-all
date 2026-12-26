@@ -33,7 +33,7 @@
 > When Git Platforms Give You Anxiety Attacks, Who Are You Going To Call? Fork-Sync-All!
 <!-- FSA-MOTTO-END -->
 
-Control plane for the `Interested-Deving-1896` GitHub org. Runs 147 GitHub Actions workflows that keep three GitHub orgs and two GitLab groups in sync, manage READMEs and badges across OSP-bound repos, resolve CI failures, and maintain registered upstream imports.
+Control plane for the `Interested-Deving-1896` GitHub org. Runs 199 GitHub Actions workflows that keep three GitHub orgs and two GitLab groups in sync, manage READMEs and badges across OSP-bound repos, resolve CI failures, and maintain registered upstream imports.
 
 > **Cloud environment transition:** Ona Cloud shuts down on October 31, 2026.
 > See the [Codex Cloud migration guide](DOCS/codex-cloud-migration.md) for the
@@ -42,7 +42,7 @@ Control plane for the `Interested-Deving-1896` GitHub org. Runs 147 GitHub Actio
 <!-- FSA-COUNTS-START — updated 2026-12-26 by generate-workflow-triggers-doc.py -->
 | | |
 |---|---|
-| Workflows | **198** |
+| Workflows | **199** |
 | Registered imports | **156** |
 | Template consumers | **88** |
 | GitLab subgroups | **14** |
