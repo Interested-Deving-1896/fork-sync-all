@@ -62,17 +62,26 @@ def test_all_publishers_expose_boolean_dry_run_dispatch_input() -> None:
 
 def test_document_generation_runs_but_git_writes_are_live_only() -> None:
     cases = (
-        ("generate-book-pages.yml", "generate", "Generate pages", "Commit if changed"),
-        ("update-book-index.yml", "update", "Regenerate all book pages", "Commit if changed"),
-        ("sync-eggs-docs-to-book.yml", "sync-docs", "Copy docs/ into book", "Commit and push if changed"),
+        ("generate-book-pages.yml", "generate", "Generate pages", "Publish generated pages as a pull request"),
+        ("update-book-index.yml", "update", "Regenerate all book pages", "Publish book index as a pull request"),
     )
     for name, job, build_name, publish_name in cases:
         assert "if" not in step(name, job, build_name), name
-        assert_live_only(step(name, job, publish_name))
+        publisher = step(name, job, publish_name)
+        assert "inputs.dry_run != true" in str(publisher.get("if", ""))
+        assert "github.event.inputs.dry_run != 'true'" in str(publisher.get("if", ""))
+        assert publisher.get("env", {}).get("GH_TOKEN") == "${{ github.token }}"
+        assert "scripts/publish-generated-pr.sh" in publisher.get("run", "")
+
+    helper = (ROOT / "scripts" / "publish-generated-pr.sh").read_text()
+    assert 'git switch -c "$branch"' in helper
+    assert 'git push origin "HEAD:refs/heads/$branch"' in helper
+    assert "gh pr create" in helper
+    assert "--base main" in helper
+    assert "git push origin main" not in helper
 
     assert_dry_run_only(step("generate-book-pages.yml", "generate", "Report dry-run changes"))
     assert_dry_run_only(step("update-book-index.yml", "update", "Report dry-run changes"))
-    assert_dry_run_only(step("sync-eggs-docs-to-book.yml", "sync-docs", "Report dry-run changes"))
 
 
 def test_dependency_graph_script_defensively_suppresses_git_writes() -> None:
