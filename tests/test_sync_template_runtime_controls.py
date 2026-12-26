@@ -39,6 +39,15 @@ def _is_rate_limit_response(status, message):
     return result.returncode == 0
 
 
+def test_sync_template_script_has_valid_bash_syntax():
+    subprocess.run(
+        ["bash", "-n", str(ROOT / "scripts" / "sync-template.sh")],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
 def test_rate_limit_classifier_distinguishes_quota_from_permission_failures():
     assert _is_rate_limit_response("429", "Too many requests")
     assert _is_rate_limit_response("403", "API rate limit exceeded")
