@@ -1,0 +1,10 @@
+schema_version: "1.0"
+collision_policy: reject
+routes:
+  - path: /api/bdfs
+    method: GET
+    script: tests/fixtures/multi-api-conformance/adapters/health.sh
+    auth: true
+    api_id: bdfs-api
+    api_owner: Interested-Deving-1896/btrfs-dwarfs-framework
+    api_contract_version: "1.2"
