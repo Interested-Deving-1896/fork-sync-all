@@ -88,6 +88,9 @@ def test_document_generation_runs_but_git_writes_are_live_only() -> None:
     assert "DOCS/generated/" in index_publish
     assert "DOCS/workflow-triggers.md" in index_publish
     # DOCS/README.md and DOCS/AGENTS.md are intentionally ignored build-time copies.
+    stage = step("update-book-index.yml", "update", "Stage README + AGENTS into DOCS/")["run"]
+    assert "cp README.md DOCS/README.md" in stage
+    assert "cp AGENTS.md DOCS/AGENTS.md" in stage
     assert "DOCS/README.md" not in index_publish
     assert "DOCS/AGENTS.md" not in index_publish
     assert "docs/workflow-triggers.md" in index_publish
