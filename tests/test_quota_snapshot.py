@@ -73,3 +73,33 @@ def test_quota_snapshot_formats_valid_rate_limit_response(tmp_path):
     assert "quota_status=ok" in output
     assert "skip=false" in output
     assert "reset_time=unknown" not in output
+
+
+
+def test_quota_snapshot_fails_closed_on_transport_failure(tmp_path):
+    output = run_quota_snapshot(
+        tmp_path,
+        "",
+        http_status="000",
+        curl_exit="7",
+    )
+
+    assert "remaining=0" in output
+    assert "reset_ts=0" in output
+    assert "reset_time=unknown" in output
+    assert "quota_status=unavailable" in output
+    assert "skip=true" in output
+
+
+def test_quota_snapshot_fails_closed_on_malformed_success_response(tmp_path):
+    output = run_quota_snapshot(
+        tmp_path,
+        "{not-json",
+        http_status="200",
+    )
+
+    assert "remaining=0" in output
+    assert "reset_ts=0" in output
+    assert "reset_time=unknown" in output
+    assert "quota_status=unavailable" in output
+    assert "skip=true" in output
