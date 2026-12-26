@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/schemas/bugzilla-readonly-sources.schema.json",
+  "title": "FSA Bugzilla read-only source registry",
+  "type": "object",
+  "required": ["schema_version", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "base_url", "authority", "access", "allowed_hosts", "mutations_enabled"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "name": {"type": "string", "minLength": 1},
+          "base_url": {"type": "string", "format": "uri", "pattern": "^https://"},
+          "authority": {"enum": ["canonical_issue_tracker", "supplementary_issue_tracker"]},
+          "access": {"const": "public_read_only"},
+          "allowed_hosts": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+          "mutations_enabled": {"const": false}
+        }
+      }
+    }
+  }
+}

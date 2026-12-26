@@ -211,6 +211,15 @@ workflows:
     calls.
   synopsis: Marks Bugzilla target milestone as shipped and notifies resolved bugs
     when a version tag is pushed.
+- name: Bugzilla Read-only Query Engine
+  workflow_file: bugzilla-readonly-query.yml
+  min_quota: 0
+  cost_low: 0
+  cost_mid: 0
+  cost_high: 0
+  basis: code-audit
+  notes: Public Bugzilla HTTPS GET only; no GitHub REST quota and no credentials.
+  synopsis: Reusable bounded read-only Bugzilla query engine for KDE and downstream consumers.
 - name: Build
   workflow_file: build.yml
   min_quota: 0

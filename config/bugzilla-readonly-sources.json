@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "kde-bugzilla",
+      "name": "KDE Bugzilla",
+      "base_url": "https://bugs.kde.org",
+      "authority": "canonical_issue_tracker",
+      "access": "public_read_only",
+      "allowed_hosts": ["bugs.kde.org"],
+      "mutations_enabled": false
+    }
+  ]
+}
