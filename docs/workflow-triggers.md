@@ -34,7 +34,7 @@ Jump to any section:
 | [Quota & Queue Management](#quota--queue-management) | 5 |
 | [README Management](#readme-management) | 10 |
 | [Security & Compliance](#security--compliance) | 6 |
-| [Utility / On-Demand](#utility--on-demand) | 35 |
+| [Utility / On-Demand](#utility--on-demand) | 36 |
 
 **Quick links:** [Glossary](#glossary) · [Schedule Summary](#schedule-summary-utc) · [Source](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/.github/workflows)
 
@@ -339,6 +339,7 @@ Jump to any section:
 | Workflow | Synopsis | File | Trigger |
 |---|---|---|---|
 | Agent Compute Budget Governor [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/agent-budget-governor.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/agent-budget-governor.yml) | Audits native AI-provider budgets, applies reserve and hysteresis policy, and gates resumable coding-agent work. Ona OCU is the first configured provider metric. | `agent-budget-governor.yml` | dispatch |
+| Agnostic Ready-for-Review Engine [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/agnostic-ready-for-review.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/agnostic-ready-for-review.yml) |  | `agnostic-ready-for-review.yml` | pull_request · dispatch |
 | Agnostic Safe Rebase Planner [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/agnostic-safe-rebase.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/agnostic-safe-rebase.yml) |  | `agnostic-safe-rebase.yml` | push to `scripts/agnostic_safe_rebase.py`, `schemas/agnostic-safe-rebase-snapshot.schema.json`, `tests/test_agnostic_safe_rebase.py` (+2 more) · pull_request |
 | Bootstrap Org [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/bootstrap-org.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/bootstrap-org.yml) | One-shot org bootstrap: fork fork-sync-all into a new org, substitute config, set secrets, dispatch post-bootstrap workflows. | `bootstrap-org.yml` | dispatch |
 | Cancel Stale Runs [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/cancel-stale-runs.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/cancel-stale-runs.yml) | Cancels queued and in-progress workflow runs older than MAX_AGE_MINUTES (default 90) or created before a fix commit, preventing stale runs from burning quota. | `cancel-stale-runs.yml` | `Rate-Limit Re-trigger` completes · dispatch |
