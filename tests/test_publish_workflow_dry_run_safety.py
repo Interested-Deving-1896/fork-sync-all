@@ -97,11 +97,11 @@ def test_document_generation_runs_but_git_writes_are_live_only() -> None:
 
 def test_cross_repository_egg_docs_sync_keeps_its_own_dry_run_guard() -> None:
     publisher = step(
-        "sync-eggs-docs-to-book", "sync-docs", "Commit and push if changed"
+        "sync-eggs-docs-to-book.yml", "sync-docs", "Commit and push if changed"
     )
     assert_live_only(publisher)
     checkout = step(
-        "sync-eggs-docs-to-book", "sync-docs", "Checkout penguins-eggs-book"
+        "sync-eggs-docs-to-book.yml", "sync-docs", "Checkout penguins-eggs-book"
     )
     assert checkout.get("with", {}).get("token") == "${{ secrets.SYNC_TOKEN }}"
 
