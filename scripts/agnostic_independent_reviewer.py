@@ -97,6 +97,8 @@ def evaluate(snapshot: dict[str, Any], policy: dict[str, Any] | None = None) -> 
         status = "independent_approval_observed"
     elif not eligible:
         status = "blocked_no_eligible_independent_reviewer"
+    elif blocked_risks:
+        status = "blocked_high_risk_pending_independent_review"
     else:
         status = "review_required"
 
