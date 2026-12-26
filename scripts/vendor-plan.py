@@ -227,9 +227,6 @@ def main() -> int:
         if result.stderr:
             print(result.stderr, file=sys.stderr, end="")
         return 1
-    if result.stdout:
-        print(result.stdout, file=sys.stderr, end="")
-
     plan = build_plan(operation)
     rendered = json.dumps(plan, indent=2, sort_keys=True) + "\n"
     if args.output:
