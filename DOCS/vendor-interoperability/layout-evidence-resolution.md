@@ -50,13 +50,20 @@ registry.
 
 ## Integration boundary
 
-The resolver is wired into `vendor-plan.py` through the explicit
-`--resolve-layout` gate. When that flag is set, the planner withholds the
-plan unless the resolver succeeds; both `--layout-manifest` and
-`--evidence-registry` are mandatory. This keeps the dependency explicit while
-the canonical Layout manifest lives on the stacked Layout Engine branch,
-without duplicating or shadowing that manifest. CI tests both successful
-resolution and plan withholding for unverified evidence.
+The resolver is a mandatory stage in `vendor-plan.py`: every plan invocation
+must supply `--layout-manifest` and `--evidence-registry`. The planner
+withholds all plan output unless the resolver succeeds. Example:
+
+```sh
+python3 scripts/vendor-plan.py operation.json \
+  --layout-manifest config/fsa-layout.yml \
+  --evidence-registry config/vendor-layout-evidence.json
+```
+
+Both paths are explicit while the canonical Layout manifest lives on the
+stacked Layout Engine branch; this avoids duplicating or shadowing that
+manifest. CI tests successful resolution, unverified-evidence rejection,
+and missing-input rejection.
 
 The operation planner remains non-executable (`dry_run: true` and
 `execution_enabled: false`). No network access, provider adapter, credential
