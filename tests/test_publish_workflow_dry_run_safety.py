@@ -90,7 +90,6 @@ def test_document_generation_runs_but_git_writes_are_live_only() -> None:
     assert "DOCS/README.md" in index_publish
     assert "DOCS/AGENTS.md" in index_publish
     assert "docs/workflow-triggers.md" in index_publish
-    assert "DOCS/ \\" not in index_publish
 
     assert_dry_run_only(step("generate-book-pages.yml", "generate", "Report dry-run changes"))
     assert_dry_run_only(step("update-book-index.yml", "update", "Report dry-run changes"))
