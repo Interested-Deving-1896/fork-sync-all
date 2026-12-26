@@ -38,13 +38,13 @@ class TestValidCases:
 
     def test_yaml_merge_defaults_remain_supported(self, tmp_yaml):
         manifest = (
-            "profiles:\\n"
-            "  defaults: &defaults\\n"
-            "    description: Shared defaults\\n"
-            "    include:\\n"
-            "      - .github/workflows/*.yml\\n"
-            "  full:\\n"
-            "    <<: *defaults\\n"
+            "profiles:\n"
+            "  defaults: &defaults\n"
+            "    description: Shared defaults\n"
+            "    include:\n"
+            "      - .github/workflows/*.yml\n"
+            "  full:\n"
+            "    <<: *defaults\n"
         )
         code, out = run(manifest, valid_consumers(), tmp_yaml)
         assert code == 0
