@@ -668,6 +668,16 @@ github_only:
   - workflow_file: bdfs-dev-overlay.yml
     reason: bdfs overlay backend — local runner tool, no GitLab equivalent
 
+  - workflow_file: fsa-layout-reconciliation.yml
+    reason: Read-only Git tree inventory, planning, and validation; no GitLab write or propagation counterpart.
+
+  - workflow_file: fsa-api-containment.yml
+    reason: Local FSA API loopback safety gate; GitHub-specific repository and workflow context.
+  - workflow_file: readme-updater-validation.yml
+    reason: PR-only shell syntax and lint validation for the GitHub README updater.
+  - workflow_file: xnulinux-evidence-gate.yml
+    reason: GitHub-authenticated cross-repository evidence collection and reconciliation; no GitLab counterpart.
+
 gitlab_only:
   - job: secret-scan
     reason: Scans for secrets in GitLab repo — GitLab-native security stage

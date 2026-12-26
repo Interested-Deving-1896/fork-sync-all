@@ -1892,3 +1892,12 @@ workflows:
   basis: code-audit
   synopsis: Weekly sync of CODEOWNERS entries and org members into VOUCHED.td via
     vouch-seed.sh. Opens a PR if VOUCHED.td changed.
+- name: FSA Layout Reconciliation Tests
+  workflow_file: fsa-layout-reconciliation.yml
+  min_quota: 0
+  cost_low: 0
+  cost_mid: 0
+  cost_high: 0
+  basis: code-audit
+  notes: Read-only local Git tree inventory and Python tests; no GitHub API calls.
+  synopsis: Inventories Git objects and plans relationship-aware layout reconciliation without modifying repositories.

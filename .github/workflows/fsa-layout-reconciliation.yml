@@ -1,0 +1,60 @@
+name: FSA Layout Reconciliation Tests
+
+on:
+  push:
+    branches:
+      - feature/fsa-layout-reconciliation-planner
+  pull_request:
+    paths:
+      - 'scripts/fsa-layout-engine.py'
+      - 'scripts/fsa-layout-reconciliation.py'
+      - 'tests/test_fsa_layout_engine.py'
+      - 'tests/test_fsa_layout_reconciliation.py'
+      - 'tests/test_sync_forks_managed_mode.py'
+      - 'config/fsa-layout.yml'
+      - '.github/workflows/fsa-layout-reconciliation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  layout-contract-tests:
+    name: Layout contract and reconciliation unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # ratchet:actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install --disable-pip-version-check pytest PyYAML
+      - name: Compile layout tools
+        run: python -m py_compile scripts/fsa-layout-engine.py scripts/fsa-layout-reconciliation.py
+      - name: Run layout contract and reconciliation tests
+        run: python -m pytest -q tests/test_fsa_layout_engine.py tests/test_fsa_layout_reconciliation.py tests/test_sync_forks_managed_mode.py
+      - name: Build read-only plan for the checked-out repository tree
+        env:
+          BASE_COMMIT: ${{ github.sha }}
+        run: |
+          base_tree="$(git rev-parse "${BASE_COMMIT}^{tree}")"
+          python scripts/fsa-layout-reconciliation.py \
+            --root . \
+            --relationship fsa_managed \
+            --base-commit "${BASE_COMMIT}" \
+            --base-tree "${base_tree}" \
+            --output /tmp/fsa-layout-plan.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          plan = json.loads(Path("/tmp/fsa-layout-plan.json").read_text(encoding="utf-8"))
+          print(f"Inventory entries: {plan['inventory_count']}")
+          print(f"Inventory SHA-256: {plan['inventory_digest_sha256']}")
+          print(f"Case-fold path collisions: {plan['summary']['casefold_path_collisions']}")
+          for group in plan["path_collisions"]:
+              print("Case-fold collision: " + " <> ".join(group))
+          print(f"Submodule gitlinks: {sum(item['kind'] == 'submodule' for item in plan['inventory'])}")
+          print(f"Git LFS pointers: {sum(item.get('git_lfs_pointer', False) for item in plan['inventory'])}")
+          print(f"Git base: {plan['base']['commit']} / {plan['base']['tree']}")
+          PY

@@ -15,6 +15,7 @@ def manifest():
         "schema_version": "1.0",
         "layout_id": "fsa.repository",
         "layout_version": "1.0.0",
+        "authority": "Interested-Deving-1896/fork-sync-all",
         "vendor_identity": {
             "vendor_id": "fsa.vendor.fork-sync-all",
             "vendor_version": "1.0.0",
@@ -81,7 +82,13 @@ def test_role_scopes_components(tmp_path):
 def test_manifest_rejects_parent_traversal(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text(
-        "schema_version: '1.0'\nvendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\ncomponents:\n"
+        "schema_version: '1.0'\n"
+        "layout_id: fsa.repository\n"
+        "layout_version: '1.0.0'\n"
+        "authority: Interested-Deving-1896/fork-sync-all\n"
+        "vendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\n"
+        "roles: {source: {}, mirror: {}, consumer: {}}\n"
+        "components:\n"
         "  - id: escape\n    path: ../outside\n"
         "    required: true\n    roles: [source]\n"
     )
@@ -93,10 +100,91 @@ def test_manifest_rejects_parent_traversal(tmp_path):
         raise AssertionError("parent traversal must be rejected")
 
 
+def test_manifest_rejects_duplicate_yaml_mapping_keys(tmp_path):
+    path = tmp_path / "layout.yml"
+    path.write_text(
+        "schema_version: '1.0'\nschema_version: '1.0'\n",
+        encoding="utf-8",
+    )
+    try:
+        ENGINE.load_manifest(path)
+    except ValueError as exc:
+        assert "duplicate key" in str(exc)
+    else:
+        raise AssertionError("duplicate YAML mapping keys must be rejected")
+
+
+def test_manifest_rejects_duplicate_relationship_types(tmp_path):
+    data = manifest()
+    data["vendor_identity"]["relationship_types"].append("fsa_managed")
+    path = tmp_path / "layout.yml"
+    import yaml
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    try:
+        ENGINE.load_manifest(path)
+    except ValueError as exc:
+        assert "relationship classes" in str(exc)
+    else:
+        raise AssertionError("duplicate relationship types must be rejected")
+
+
+def test_manifest_rejects_duplicate_component_paths(tmp_path):
+    data = manifest()
+    data["components"].append({
+        "id": "config-copy", "path": "config", "required": False, "roles": ["source"]
+    })
+    path = tmp_path / "layout.yml"
+    import yaml
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    try:
+        ENGINE.load_manifest(path)
+    except ValueError as exc:
+        assert "duplicate component path" in str(exc)
+    else:
+        raise AssertionError("duplicate component paths must be rejected")
+
+
+def test_manifest_rejects_undeclared_component_roles(tmp_path):
+    data = manifest()
+    data["components"][0]["roles"] = ["unknown"]
+    path = tmp_path / "layout.yml"
+    import yaml
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    try:
+        ENGINE.load_manifest(path)
+    except ValueError as exc:
+        assert "declared roles" in str(exc)
+    else:
+        raise AssertionError("undeclared component roles must be rejected")
+
+
+def test_inspection_rejects_symlink_escape(tmp_path):
+    root = tmp_path / "repo"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    try:
+        (root / "config").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        return
+    try:
+        ENGINE.inspect_layout(root, manifest(), "consumer")
+    except ValueError as exc:
+        assert "escapes repository root" in str(exc)
+    else:
+        raise AssertionError("component symlink escape must be rejected")
+
+
 def test_manifest_rejects_duplicate_ids(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text(
-        "schema_version: '1.0'\nvendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\ncomponents:\n"
+        "schema_version: '1.0'\n"
+        "layout_id: fsa.repository\n"
+        "layout_version: '1.0.0'\n"
+        "authority: Interested-Deving-1896/fork-sync-all\n"
+        "vendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\n"
+        "roles: {source: {}, mirror: {}, consumer: {}}\n"
+        "components:\n"
         "  - {id: same, path: one, required: true, roles: [source]}\n"
         "  - {id: same, path: two, required: false, roles: [source]}\n"
     )
