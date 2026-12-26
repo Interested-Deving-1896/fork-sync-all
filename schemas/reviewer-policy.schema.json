@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schemas/reviewer-policy.schema.json",
+  "title": "FSA Reviewer Routing Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy_id", "scope", "defaults", "routing", "self_attestation", "evidence", "enforcement"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "policy_id": {"const": "fsa.agnostic-independent-reviewer"},
+    "scope": {
+      "type": "object", "additionalProperties": false, "required": ["personal_owner", "organizations"],
+      "properties": {
+        "personal_owner": {"const": "Interested-Deving-1896"},
+        "organizations": {"type": "array", "uniqueItems": true, "items": {"enum": ["OpenOS-Project-OSP", "OpenOS-Project-Ecosystem-OOC"]}}
+      }
+    },
+    "defaults": {
+      "type": "object", "additionalProperties": false,
+      "required": ["primary_human_maintainer", "default_touching_member", "default_reviewer_for_others_work"],
+      "properties": {
+        "primary_human_maintainer": {"const": "Interested-Deving-1896"},
+        "default_touching_member": {"const": "Interested-Deving-1896"},
+        "default_reviewer_for_others_work": {"const": "Interested-Deving-1896"}
+      }
+    },
+    "routing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["exclude_author", "exclude_conflicted", "require_permission_verification", "fallback_order", "no_reviewer_behavior"],
+      "properties": {
+        "exclude_author": {"const": true}, "exclude_conflicted": {"const": true}, "require_permission_verification": {"const": true},
+        "fallback_order": {"type": "array", "uniqueItems": true, "items": {"enum": ["primary_human_maintainer", "eligible_codeowners", "eligible_team_reviewers", "approved_reviewer_pool"]}},
+        "no_reviewer_behavior": {"const": "sole_contributor_attestation_or_block"}
+      }
+    },
+    "self_attestation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["enabled", "record_type", "counts_as_independent_approval", "may_satisfy_low_risk_local_checkpoint", "blocked_risk_classes"],
+      "properties": {
+        "enabled": {"const": true}, "record_type": {"const": "sole_contributor_attestation"},
+        "counts_as_independent_approval": {"const": false}, "may_satisfy_low_risk_local_checkpoint": {"const": true},
+        "blocked_risk_classes": {"type": "array", "uniqueItems": true, "items": {"enum": ["security_sensitive", "authorization_control", "workflow_privilege", "credential", "infrastructure_control", "data_loss", "production", "release_or_deployment", "mirror_propagation"]}}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["vouch_is_trust_only", "automated_checks_are_not_human_approval", "bind_to_head_sha", "invalidate_on_head_change"],
+      "properties": {"vouch_is_trust_only": {"const": true}, "automated_checks_are_not_human_approval": {"const": true}, "bind_to_head_sha": {"const": true}, "invalidate_on_head_change": {"const": true}}
+    },
+    "enforcement": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "merge_authorized", "provider_writes_authorized", "engine_registration"],
+      "properties": {"mode": {"const": "report_only"}, "merge_authorized": {"const": false}, "provider_writes_authorized": {"const": false}, "engine_registration": {"const": "pending_1168_1175"}}
+    }
+  }
+}
