@@ -21,7 +21,19 @@
       "reason": "Forge profile surface is profile/README.md, not root README.md."
     },
     {
+      "name": "ARTEX",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "Agnostic-Unified-AI-Agent-Framework",
+      "readme_policy": "managed"
+    },
+    {
       "name": "CachyOS-PKGBUILDS",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "Incus-Engine-Subsystem",
       "readme_policy": "managed"
     },
     {
@@ -35,6 +47,14 @@
     },
     {
       "name": "KPort",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "LXD-Manager",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "New-Democratic-Green-Liberal-Socialist-Party_NDGLSP",
       "readme_policy": "managed"
     },
     {
@@ -89,6 +109,10 @@
       "readme_policy": "managed"
     },
     {
+      "name": "apps-projectcenter",
+      "readme_policy": "managed"
+    },
+    {
       "name": "axe-core",
       "readme_policy": "managed"
     },
@@ -97,11 +121,19 @@
       "readme_policy": "managed"
     },
     {
+      "name": "blincus",
+      "readme_policy": "managed"
+    },
+    {
       "name": "browser-fs-access",
       "readme_policy": "managed"
     },
     {
       "name": "btrfs-dwarfs-framework",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "calamares-upstream",
       "readme_policy": "managed"
     },
     {
@@ -122,6 +154,10 @@
     },
     {
       "name": "docker-images",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "downdetector-mcp",
       "readme_policy": "managed"
     },
     {
@@ -176,6 +212,10 @@
       "readme_policy": "managed"
     },
     {
+      "name": "instl",
+      "readme_policy": "managed"
+    },
+    {
       "name": "ipfs-api-mount",
       "readme_policy": "managed"
     },
@@ -221,6 +261,10 @@
       "readme_policy": "managed"
     },
     {
+      "name": "magetool",
+      "readme_policy": "managed"
+    },
+    {
       "name": "mist.sh",
       "readme_policy": "managed"
     },
@@ -242,6 +286,10 @@
     },
     {
       "name": "notificare",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "ntlinux",
       "readme_policy": "managed"
     },
     {
@@ -323,6 +371,10 @@
       "readme_policy": "managed"
     },
     {
+      "name": "reactos",
+      "readme_policy": "managed"
+    },
+    {
       "name": "rm-safely",
       "readme_policy": "managed"
     },
@@ -359,7 +411,15 @@
       "readme_policy": "managed"
     },
     {
+      "name": "unified-agnostic-api",
+      "readme_policy": "managed"
+    },
+    {
       "name": "unified-ai-api",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "union",
       "readme_policy": "managed"
     },
     {
@@ -369,6 +429,14 @@
     },
     {
       "name": "xanmod-unified-kernel",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "yamler",
+      "readme_policy": "managed"
+    },
+    {
+      "name": "yamllint-ts",
       "readme_policy": "managed"
     },
     {
