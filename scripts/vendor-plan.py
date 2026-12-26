@@ -100,14 +100,10 @@ def validate_operation(data: Any) -> list[str]:
             errors.append("ownership_policy.source_of_truth must be explicit")
         if not isinstance(policy.get("allow_mutation"), bool):
             errors.append("ownership_policy.allow_mutation must be boolean")
-        if not isinstance(policy.get("approval_required"), bool):
-            errors.append("ownership_policy.approval_required must be boolean")
-        if policy.get("allow_mutation") is True and policy.get("approval_required") is not True:
-            errors.append("mutations must require approval")
-        if policy.get("conflict_strategy") not in {
-            "reject", "manual_review", "source_wins", "destination_wins"
-        }:
-            errors.append("ownership_policy.conflict_strategy is invalid")
+        if policy.get("approval_required") is not True:
+            errors.append("ownership_policy.approval_required must be true")
+        if policy.get("conflict_strategy") not in {"reject", "manual_review"}:
+            errors.append("ownership_policy.conflict_strategy is invalid; use reject or manual_review")
 
     def scan_secrets(value: Any, path: str = "$") -> None:
         if isinstance(value, dict):
