@@ -105,7 +105,7 @@ quota_snapshot() {
 
   if [[ "$quota_http_status" == "200" ]]; then
     if quota_values=$(echo "$response" | python3 -c \
-      "import sys,json; d=json.load(sys.stdin); c=d['resources']['core']; r=c['remaining']; t=c['reset']; assert isinstance(r,int) and isinstance(t,int); print(r); print(t)" \
+      "import sys,json; d=json.load(sys.stdin); c=d['resources']['core']; r=c['remaining']; t=c['reset']; assert type(r) is int and type(t) is int and r >= 0 and t > 0; print(r); print(t)" \
       2>/dev/null); then
       remaining="${quota_values%%$'\n'*}"
       reset_ts="${quota_values##*$'\n'}"
