@@ -1,0 +1,153 @@
+# Runner / workflow substrate inventory (initial pass)
+
+Parent: [FSA #1655](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1655)  
+Contract: [Incus + BDFS Runner Execution Contract](incus-bdfs-runner-execution-contract.md)
+
+This is an evidence-based first-pass inventory of the runner and workflow surfaces identified in the FSA default-branch tree and targeted source inspection. A directory enumeration on 2026-12-24 found **195 workflow files** under `.github/workflows/`. A targeted second pass inspected 30 high-relevance workflow files and added job-level execution observations below. This document is still intentionally **not** a claim that all 195 files, every job, or every reusable workflow have been exhaustively classified; the remaining files and all transitive scripts still require review, not just filename or top-level `runs-on` inspection.
+
+## Canonical engine/issue ownership
+
+| Surface | Existing owner | Required relationship to Incus + BDFS |
+|---|---|---|
+| Authorization | #1011 | Must authorize any execution/mutation independently of environment readiness. |
+| Provider/runner adapters | #905 | Expose provider-neutral execution adapters; Incus adapter is a backend, not a replacement for forge adapters. |
+| Runner lifecycle/capacity/leases | #1015 | Match and lease capacity; distinguish hosted runner slots from Incus instances. |
+| Worktrees | #1014 | Allocate task workspaces using BDFS workspace semantics where supported. |
+| Local build/test | #1021 | Route eligible build/test stages through shared profiles. |
+| AI harness/per-agent profiles | #1171 | Express agent requirements as profile constraints; no second runner registry. |
+| Capability foundation | #1192 | Reuse normalized platform/runtime/hardware capabilities. |
+| BDFS orchestration | #1199 | Consume BDFS-owned workspace/environment/manifest contracts. |
+| Environment discovery/matching | #1581 | Match Incus+BDFS capabilities and report declared/observed/verified evidence distinctly. |
+| Engine registry / workflow bindings | #1168 / #1175 | Register and bind only through the canonical authorities. |
+| Cross-cutting integration | #1655 | Coordinate this migration and the evidence matrix. |
+
+## Inspected workflow candidates
+
+| Workflow / component | Observed behavior | Initial classification | Required disposition |
+|---|---|---|---|
+| `.github/workflows/bdfs-package.yml` | Uses `bdfs-native` runner for real export; hosted runner is intended for dry-run. Detects Incus/Btrfs/DwarFS/OSTree/bootc availability. | Incus + BDFS workload candidate | Replace implicit runner-label trust with a versioned profile and verified Incus/BDFS capability. Do not publish release assets as part of this integration phase. |
+| `.github/workflows/bdfs-dev.yml`, `bdfs-dev-btrfs.yml`, `bdfs-dev-dwarfs.yml`, `bdfs-dev-overlay.yml` | BDFS development/build/test workflow family covering filesystem backends and overlays. | Incus + BDFS workload candidates | Inspect each job's actual build/test payload, privilege/device needs, and shared scripts; use separate profiles only where capability requirements differ. |
+| `.github/workflows/dwarfs-pack-caller.yml` | Calls packaging/build logic for DwarFS. | Incus + BDFS workload candidate | Trace reusable workflow and packaging payload; retain orchestration in Forge CI. |
+| `.github/workflows/hw-detect-ci.yml` | Hardware capability detection in CI. | Read-only control plane / explicit exception | Keep hardware discovery on a suitable host; publish verified capability evidence for Incus profile matching rather than assuming guest visibility. |
+| `.github/workflows/opencode.yml` | AI coding-agent workflow. | Incus + BDFS workload candidate | Treat agent code execution as untrusted workload; require isolated Incus profile, BDFS workspace, per-agent limits, and #1011 authorization. |
+| `.github/workflows/integrate-shell-tools.yml` | Builds/tests shell tooling integration. | Incus + BDFS workload candidate | Evaluate build/test payload for the shared offline profile; keep repo orchestration separate. |
+| `.github/workflows/build-selfhosted.yml` | Full kernel build on self-hosted runner labels `self-hosted` plus architecture; installs dependencies and produces packages. | Incus + BDFS workload candidate | Move build payload to an Incus container/VM with BDFS workspace/artifact context after toolchain, resource, architecture, and device requirements are validated. |
+| `.github/workflows/build-x86.yml` | Kernel build/test on hosted Ubuntu runner. | Incus + BDFS workload candidate | Evaluate same profile path; preserve hosted orchestration and compare parity before migration. |
+| `.github/workflows/build-arm64.yml` | Kernel build/test on hosted ARM64 runner. | Incus + BDFS workload candidate | Require verified ARM64 Incus host/guest support and BDFS contract compatibility; otherwise record an explicit exception. |
+| `.github/workflows/runner-status.yml` | Read-only queue/capacity observation with a capacity snapshot refresh. | Read-only control plane | Keep lightweight; do not run observation itself inside an Incus workload. Any state write remains separately governed by existing ownership. |
+| `scripts/runner-status.sh`, `scripts/forge-capacity-observe.py`, `scripts/forge-capacity-manager.py` | Runner/queue observation and capacity normalization. | Read-only control plane / lifecycle input | Feed #1015 and #1581; do not create a parallel scheduler or capacity registry. |
+| `scripts/flush-sentinel.sh` and `critical-deploy*.yml` | Sentinel/keepalive slot holding and protected workflow coordination; other operations include queue mutation. | CI orchestration / lifecycle control plane | Reuse #1015 leases; keep queue mutation separate and independently authorized. Only actual build/test payloads move into Incus+BDFS. |
+| `.github/workflows/devcontainer-sdk.yml` | Validates, builds, smoke-tests, and can publish OCI devcontainer images on hosted runners. | Incus + BDFS workload candidate; publish stage separately gated | Keep validation/control steps light; pilot build/smoke-test payload in Incus+BDFS. Do not publish images as part of this phase. |
+| `.github/workflows/docker-to-incus.yml` | Hosted workflow scans repositories and generates/commits Incus config files. | CI orchestration / repository-maintenance workload | It is not itself an Incus workload. Any downstream image build/test is classified separately. |
+| `.github/workflows/build.yml` (FSA repository) | Build/test jobs use hosted Ubuntu plus an Arch Linux job container. | Incus + BDFS workload candidate | Test equivalent Incus guest profile and BDFS workspace; retain current path until parity is proven. |
+| `fsa-api/core/adapters/bdfs/{status,import,export}.sh` | BDFS API adapter surfaces, including backend detection and import/export requests. | Control-plane adapter; import/export may initiate workload actions | Reuse #1199 and BDFS-owned contracts; adapter availability is not proof that a namespace is mounted or verified. |
+
+| `.github/workflows/bdfs-dev.yml`, `bdfs-dev-btrfs.yml`, `bdfs-dev-dwarfs.yml`, `bdfs-dev-overlay.yml` | Four BDFS development workflows use the `bdfs-native` runner label and call `scripts/bdfs-dev.sh`. | Incus + BDFS workload candidates | Verify what `bdfs-native` actually provisions; bind the workload to the BDFS-owned namespace and AIE target contract. Do not equate a runner label with verified Incus execution. |
+| `.github/workflows/agent-budget-governor.yml` | Runs budget-governor scripts on hosted Ubuntu. | Read-only/governance control plane | Keep policy/budget decisions in the canonical governance authority; isolate only any actual agent execution payload. |
+| `.github/workflows/check-ci.yml`, `check-ooc-ci.yml`, `check-shell-tools-ci.yml` | Query CI status and run status-check scripts on hosted Ubuntu. | Read-only control plane | Keep forge polling/status aggregation outside Incus; any triggered remediation/build is a separately classified action. |
+| `.github/workflows/checks.yml`, `ci.yaml` | C++ lint/format and lint/test/validation jobs on hosted Ubuntu. | Incus + BDFS workload candidates | Evaluate build/test payloads against the shared AIE target and BDFS workspace; retain native/hosted paths until parity is demonstrated. |
+| `.github/workflows/devcontainer-sdk.yml` | Validates, builds, smoke-tests, and can publish OCI devcontainer images/features to GHCR. | Incus + BDFS build/test candidate; publish stage separately gated | Pilot validation/build/smoke-test payload in the shared environment; GHCR login, push and feature publication remain separate release operations. |
+| `.github/workflows/docker-to-incus.yml` | Scans repositories and generates/commits Incus configuration files after mirror events or on schedule. | CI orchestration / repository-maintenance control plane | Do not move repository-maintenance logic into workload guests. Keep writes under existing authorization and workflow-binding gates. |
+| `.github/workflows/dwarfs-pack-caller.yml` | Resolves release tags and invokes a reusable DwarFS pack workflow; optional pruning/upload is part of the called release flow. | Packaging workload candidate; release mutation separately gated | Evaluate the pack payload in Incus+BDFS; keep release attachment and original-artifact pruning separately authorized. |
+| `.github/workflows/hw-detect-ci.yml` | Runs native amd64/arm64 hardware detection and QEMU i386/riscv64 detection, then validates exported KPort build variables. | Split: host hardware observation exception; build-env validation candidate | Do not assume a guest can report host GPU/NPU/device capabilities. Keep host detection on a suitable host; route portable build-environment tests through AIE/BDFS where equivalent. |
+| `.github/workflows/integrate-shell-tools.yml` | Runs shell-tool smoke tests on hosted Ubuntu after scheduled/upstream events. | Incus + BDFS workload candidate | Move the actual smoke-test payload only after required host tools, network policy and artifact inputs are represented in the target descriptor. |
+| `.github/workflows/opencode.yml` | Invokes the OpenCode coding agent from issue/PR review comments on hosted Ubuntu; grants OIDC token permission and read permissions. | Isolated AI workload candidate (high-trust review required) | Treat comment text and repository content as untrusted. Require authenticated event admission, least-privilege credentials, disposable Incus isolation, BDFS workspace boundaries and #1011 authorization before enabling execution. |
+| `.github/workflows/pipeline-telemetry.yml` | Collects pipeline telemetry through a hosted script. | Read-only control plane | Keep lightweight telemetry collection outside workload guests; redact and retain evidence under existing policy. |
+| `.github/workflows/resolve-ci.yml` | Runs CI-target discovery and resolution scripts on hosted Ubuntu. | CI orchestration/control plane | Inspect each resolution branch for rerun/dispatch or repository writes; only the actual remediation build/test payload is an Incus workload. |
+| `.github/workflows/sync-agent-prices.yml`, `sync-shell-tools.yml`, `track-agent-costs.yml`, `update-kde-builder-vendor.yml` | Scheduled/manual metadata, dependency or vendor synchronization and cost-recording tasks. | Control-plane / repository-maintenance workflows | Do not force metadata sync into Incus; separately classify any build/test step in the called scripts. |
+| `.github/workflows/test-monorepo-import.yml` | Runs monorepo import safety tests on hosted Ubuntu. | Incus + BDFS workload candidate | Run repository-controlled test payload in a disposable workspace; keep workflow event orchestration hosted. |
+| `.github/workflows/test-time-format.yml` | Tests time-format helper on Ubuntu, Alpine and macOS. | Split: portable Linux tests candidate; native macOS compatibility exception | Preserve native macOS validation where host-specific behavior is under test; use AIE/BDFS for supported Linux lanes. |
+
+## External contract evidence and unresolved items
+
+- IES README describes Incus as its common engine and assigns component implementations to their own repositories. The subsystem registry is in `Incus-Engine-Subsystem/components.yml`.
+- BDFS README describes Btrfs subvolumes/snapshots and DwarFS images composed into a unified namespace, with IncusOS and devcontainer integrations.
+- BDFS `ci/incus-profile-bdfs.yaml` is a privileged integration-test profile. Its use must be reviewed against the exact test requirements; it is not a default profile for general builds.
+- BDFS `ci/runner-host-setup.md` documents a custom Incus executor. BDFS `ci/runner-config.toml` instead shows a privileged Docker executor and Docker socket mount. BDFS maintainers need to reconcile these as separate/legacy examples before FSA treats either as canonical.
+- The visible BDFS `filesystem-hierarchy-profile.schema.json` governs installed target RootFS path policy. It is not a general runner namespace/workspace manifest. The canonical BDFS manifest reference/version/digest contract remains to be confirmed by BDFS.
+- FSA's existing BDFS API adapters detect supported backends but do not prove that a particular runner has allocated an Incus instance or materialized a BDFS namespace.
+
+## Next inventory pass
+
+1. Enumerate every workflow job's `runs-on`, `container`, services, reusable workflow calls, and scripts that execute repository-controlled code.
+2. Trace called scripts and reusable workflows to distinguish workload execution from orchestration and control-plane operations.
+3. Include GitLab runner configuration and cross-repository runner/agent engines, not only FSA's GitHub Actions workflows.
+4. Record evidence links, owning issue/repository, profile requirements, and any explicit exception for every row.
+5. Update this matrix only when source inspection supports the classification. No workflow should be migrated or disabled based solely on this first-pass inventory.
+
+
+## Cross-repository contract dependencies (not duplicated in FSA)
+
+| Contract | Canonical owner / current work | FSA consumption boundary |
+|---|---|---|
+| AIE target descriptor, provider capability manifest, side-effect-free target planner, lifecycle conformance | IES #24; IES PRs #19–23 (draft/unmerged) | Bind the immutable job/source identity to the IES target descriptor reference/digest. Reuse AIE planning and lifecycle semantics; do not add a second target schema, provider planner, or lifecycle state machine. |
+| BDFS environment, blended namespace, artifact manifest and verified Incus image/workspace feeder | BDFS #108; BDFS PR #223 (draft/unmerged); BDFS #74 source/artifact builder | Consume BDFS-owned namespace/manifest/artifact references and digests. Do not synthesize BDFS manifest internals or treat an import/export adapter as proof of a mounted workspace. |
+| FSA event admission, runner placement/lifecycle, authorization and workflow binding | FSA #1011, #1015, #1168, #1175; FSA PR #1371; parent #1655 | Correlate forge job identity and source pins, apply the canonical authorization gate, select the declared runner class, coordinate bounded leases, and bind workflow jobs through the canonical registry/binding authority. |
+
+All referenced cross-repository PRs remain draft/unmerged at the time of this inventory. The AIE lifecycle work currently uses a conformance fake only; no live Incus provider or authorized disposable host/project is available in the inspected IES issue #24. Therefore the FSA profile is a reference envelope only and does not claim execution readiness.
+
+## GitLab CI first-pass inventory
+
+The FSA `.gitlab-ci.yml` was inspected on 2026-12-24. It declares generic Alpine/Python job images and no explicit Incus runner tags or BDFS namespace integration in the checked-in pipeline. The default runner executor therefore must not be described as Incus+BDFS-backed.
+
+| GitLab job family | Observed behavior | Initial classification | Required disposition |
+|---|---|---|---|
+| `readme-subsystem` | Validates README subsystem data, lock consistency, unit tests and policy quality. | CI validation workload candidate | Evaluate the Python validation/test payload on the shared AIE target + BDFS workspace; keep GitLab pipeline/event control in GitLab. |
+| `support-bundle` | Manually creates and inspects a sanitized support bundle; remote inclusion is opt-in. | Read-only diagnostic workload / explicit exception | Keep remote collection disabled by default; use a disposable BDFS workspace if the bundle needs repository checkout or artifact processing. |
+| `sync-forks`, `sync-from-gitlab`, `sync-upstream-mirrors`, `sync-kde-*`, `sync-pieroproietti-*`, `mirror-artifacts`, `mirror-to-ospf1896` | Forge synchronization and artifact/repository mirror operations. | CI orchestration / repository-write control plane | Do not treat these as Incus build workloads. Keep provider writes, credentials and mirror propagation under their existing authorization gates. |
+| `critical-deploy-gitlab`, `provision:maintenance`, `maintain:storage` | Protected project/schedule/storage maintenance and optional pipeline triggering. | High-impact control plane | Keep outside general workload guests; require existing explicit authorization and separate operational gates. |
+| `notify-poller`, `resolve-failures`, `rate-limit-rerun` | Poll GitHub notifications, AI-assisted failure resolution and workflow rerun dispatch. | Control-plane / AI remediation | Do not run with ambient provider credentials in a general build guest. Isolate any model/agent code as a separate workload, with #1011 authorization and narrowly scoped action adapters. |
+| `token-health`, `secret-scan` | Credential-health observation and secret scanning. | Security control plane | Keep secret values outside BDFS workspaces and workload guests; scan only controlled source/artifact inputs. |
+| Remaining scheduled sync/maintenance jobs | Git operations, metadata updates, branch cleanup and org maintenance. | Control-plane / repository-maintenance | Classify each script's write scope separately; do not migrate the control-plane orchestration merely to satisfy runner uniformity. |
+
+The GitLab CI configuration needs a separate runner/executor mapping pass against the GitLab Enhanced Incus custom executor documented in BDFS. No claim is made that the current FSA GitLab pipeline is already using that executor or a BDFS blended namespace.
+
+
+## Runner lifecycle, quota, and flush-control audit (2026-12-25)
+
+A targeted source-level pass inspected the following additional workflows and their invoked scripts. These are runner-related control-plane components, not build/test payloads to relocate wholesale into Incus+BDFS:
+
+| Workflow | Source-level observation | Classification / required boundary |
+|---|---|---|
+| `agent-budget-governor.yml` | Runs budget policy and billing/accounting scripts; reads provider usage and writes Actions variables/state, with provider control tokens. | Governance/control plane. Keep billing and policy credentials outside workload namespaces. Any actual agent task is a separate Incus+BDFS workload with its own profile and authorization. |
+| `quota-monitor.yml` | Polls GitHub API quota and has an optional target-workflow dispatch path; uses `actions: write` and `SYNC_TOKEN`. | Quota observation plus conditional workflow dispatch. Keep dispatch in the control plane, preserve dry-run/monitor-only behavior, and gate every target through existing authorization and workflow bindings. |
+| `quota-reserve.yml` | Computes and records quota reservation state; uses `actions: write` and the shared sync credential. | Capacity/quota control plane. Do not create a second runner scheduler; feed #1015 capacity policy and retain auditable reservation state. |
+| `runner-status.yml` | Observes queued/running jobs and forge capacity, then creates or updates the `FORGE_CAPACITY_GITHUB` Actions variable before producing a status report. | Read/observe plus bounded control-plane state write, not strictly read-only. Keep the write under its existing authority and ensure the snapshot is treated as evidence, not as a lease or execution grant. |
+| `queue-manager.yml` | Deduplicates queued workflow runs and can cancel queued runs; uses `actions: write`. | Queue/lifecycle mutation. Keep under #1015 and #1011; do not move it into a guest workload or treat queue cancellation as build execution. |
+| `flush-lifecycle.yml` | Holds a protected pipeline lease, polls quota, dispatches child workflows, and coordinates lifecycle cleanup using `SYNC_TOKEN`. | High-impact orchestration/control plane. Preserve explicit plan/rehearsal/live modes, lease ownership, fail-closed guards, and independent authorization. No Incus migration of the dispatcher itself. |
+| `full-chain-flush.yml` | Orchestrates repository sync, import, shell-tool, README and other child workflows; live mode can mutate repository/mirror state and uses forge/activity credentials. | High-impact control plane. The downstream build/test payloads may be separately eligible; dispatch, sync, publication, notification and mirror writes remain separately authorized. |
+| `flush-active-watchdog.yml` | Releases a protected lifecycle lease only when workflow/run identity matches the recorded owner. | Lifecycle recovery/control plane. Keep identity-bound compare-and-clear and evidence; do not place this in the workload guest. |
+| `list-active-runs.yml` | Lists queued and running workflow executions for operator visibility. | Read-only control-plane observation; keep lightweight and outside Incus. |
+| `resolve-ci.yml` | Discovers CI targets, then can rerun/dispatch remediation and validate/restore workflow files; has contents/issues/actions write permissions and GitHub/GitLab token access. | Mixed control plane and repository mutation. Separate discovery from remediation; actual remediation build/test payloads may use Incus+BDFS, but forge writes and reruns remain independently authorized. |
+
+### Control-plane safety findings
+
+- A `bdfs-native` or `self-hosted` runner label is not proof of an Incus instance, a BDFS namespace, or a verified workspace. Runtime identity and manifest evidence are required.
+- Runner capacity observation and quota accounting must not be confused with allocation, lease ownership, or execution authorization. #1015 remains the lifecycle/capacity authority and #1011 remains the authorization authority.
+- `runner-status.yml` writes the `FORGE_CAPACITY_GITHUB` Actions variable. Its classification is therefore observation plus a bounded state write, not purely read-only.
+- `queue-manager.yml`, `quota-monitor.yml`, `flush-lifecycle.yml`, `full-chain-flush.yml`, and `resolve-ci.yml` can mutate queue, dispatch, repository, or workflow state. These are not workload candidates merely because they consume runner capacity.
+- Secrets such as `SYNC_TOKEN`, GitLab tokens, billing/control tokens, and ActivitySmith credentials must not be mounted into general BDFS workspaces or exposed to untrusted build/agent payloads.
+- This pass inspects the named workflow sources and selected called scripts. It does not certify all downstream child workflows, reusable workflows, every script branch, or the remaining workflow files.
+
+
+
+## Privileged maintenance and security workflow audit (2026-12-25)
+
+A further source-level pass inspected privileged deployment, maintenance, token, support, and PR lifecycle workflows. These remain control-plane/security operations; they are not Incus+BDFS workload stages:
+
+| Workflow | Observed behavior | Classification / required boundary |
+|---|---|---|
+| `critical-deploy.yml`, `critical-deploy-all.yml` | Protected, serialized deployment orchestration; uses the sync token, write-capable GitHub permissions, lifecycle sentinel/lease logic, and multiple provider deployment scripts. | High-impact control plane. Never migrate or activate as a generic guest workload. Keep protected authorization, lease ownership, quota gates, and provider-specific mutation boundaries. |
+| `provision-maintenance.yml` | Provisions GitLab maintenance schedules using a GitLab maintenance token. | Provider administration/control plane. Separate from build/test workloads; no schedule provisioning under this integration. |
+| `org-storage-maintenance.yml` | Performs GitHub/GitLab organization storage maintenance with provider tokens. | Provider administration/control plane. Keep secrets outside BDFS workspaces and require separately authorized provider writes. |
+| `rotate-token.yml` | Rotates provider credentials and updates tracked expiry metadata; follow-up cleanup has Actions write access. | Credential lifecycle/security control plane. Explicitly out of scope; no token reads, rotations, or cleanup actions performed. |
+| `token-health.yml` | Checks token availability/health and can create issue notifications using provider credential references. | Security observation/notification control plane. Do not expose token values or inject them into build/agent environments. |
+| `support-bundle.yml` | Collects and inspects diagnostic bundles, with an optional upload/send path using dedicated upload credentials. | Diagnostic control plane with separately gated data egress. Keep bundle creation/inspection distinct from upload; never place support-upload credentials in workload namespaces. |
+| `gl-storage-scan.yml` | Runs a GitLab storage scan using a GitLab sync token. | Read-oriented provider diagnostic/control plane; keep outside Incus workload execution unless a future scan payload has an explicit isolated profile and no provider secret exposure. |
+| `pr-lifecycle-guard.yml` | Reuses queue-manager logic to manage PR lifecycle/queued runs and carries Actions write permission. | Forge lifecycle control plane; use #1015/#1011 and preserve protected-workflow exclusions. |
+| `pin-workflows.yml` | Ratchets/pins workflow action references and can write repository content and pull-request changes. | Repository-maintenance control plane. Do not run as a guest build; keep repository writes independently authorized and reviewed. |
+
+### Explicit non-actions
+
+This audit did not run critical deployment, GitLab schedule provisioning, organization storage maintenance, token rotation, support-bundle upload, workflow pinning, or any provider mutation. Workflow definitions and their permission/script boundaries were inspected only. The integration branch does not grant permission to execute these operations.
+

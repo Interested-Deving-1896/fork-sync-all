@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "fsa-bdfs-incus-smoke-v1",
+  "mode": "plan-only",
+  "description": "Synthetic offline fixture; identities are illustrative and do not represent live infrastructure.",
+  "source": {
+    "repository": "Interested-Deving-1896/fork-sync-all",
+    "ref": "refs/heads/fixture",
+    "commit": "1111111111111111111111111111111111111111",
+    "tree": "2222222222222222222222222222222222222222"
+  },
+  "aie": {
+    "contract_id": "aie.target-descriptor",
+    "contract_version": "1",
+    "target_ref": "fixture://aie/targets/fsa-bdfs-smoke",
+    "target_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "provider_id": "bdfs-incus"
+  },
+  "bdfs": {
+    "contract_id": "bdfs.blended-namespace",
+    "contract_version": "pending-bdfs-owner-confirmation",
+    "namespace_ref": "fixture://workspace/0001",
+    "manifest_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "workspace_mode": "copy-on-write",
+    "input_refs": ["fixture://layer/base"]
+  },
+  "runner": {
+    "class": "unprivileged",
+    "lease_seconds": 1200
+  },
+  "labels": {
+    "fixture": "synthetic",
+    "live_observation": "false"
+  }
+}
