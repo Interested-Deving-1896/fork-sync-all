@@ -9,12 +9,13 @@
 #   - every script listed under scripts exists in scripts/
 #   - env_vars declared here are present in both workflow files
 #
-# Entries under `github_only` and `gitlab_only` are informational — they
-# document intentional asymmetry and suppress false-positive drift warnings.
+# Entries under `github_only` and `gitlab_only` document intentional asymmetry.
+# Paired entries may declare gitlab.script when a platform-specific wrapper is used.
 #
 # Fields:
 #   name          Human-readable description of what the job does
-#   scripts       Scripts called by both sides (the shared implementation)
+#   scripts       Shared scripts, or the GitHub-side implementation when overridden
+#   gitlab.script  Optional GitLab-specific entry point, relative to scripts/
 #   github:
 #     workflow_file   Filename under .github/workflows/
 #     schedule        GitHub cron expression (if scheduled)
@@ -209,24 +210,6 @@ paired:
       - GH_TOKEN
       - GITHUB_OWNER
 
-  - name: Rate-Limit Re-trigger
-    scripts:
-      - scan-rate-limit-failures.sh
-      - rerun-after-rate-limit.sh
-    github:
-      workflow_file: rate-limit-rerun.yml
-      schedule: "*/30 * * * *"
-    gitlab:
-      job: rate-limit-rerun
-      cadence: poller
-    env_vars:
-      - GH_TOKEN
-      - GITHUB_OWNER
-      - GITHUB_REPO
-    notes: >
-      Loop guard: re-dispatched GitHub workflows carry rate_limit_rerun=true.
-      The scanner skips runs whose logs contain that marker. See DOCS/OPERATIONS.md.
-
   - name: Token Health Monitor
     scripts:
       - token-monitor.sh
@@ -256,7 +239,6 @@ paired:
 
   - name: Sync from GitLab
     scripts:
-      - sync-from-gitlab.sh
       - git-platform-sync.sh
     github:
       workflow_file: git-platform-sync.yml
@@ -264,19 +246,19 @@ paired:
     gitlab:
       job: sync-from-gitlab
       cadence: push
+      script: sync-from-gitlab.sh
     env_vars:
       - GH_TOKEN
       - GITLAB_TOKEN
       - GITHUB_OWNER
     notes: >
-      GitLab triggers on push (primary); GitHub runs daily as fallback.
-      GitLab uses GH_SYNC_TOKEN mapped to GH_TOKEN — different secret name.
-      sync-from-gitlab.yml is a deprecated stub; git-platform-sync.yml (direction=pull) is the active workflow.
+      GitHub uses the agnostic git-platform-sync.sh entry point (direction=pull).
+      GitLab retains sync-from-gitlab.sh because it preserves the existing
+      subgroup-ID allowlist, exclusions, and GitLab-to-GitHub-only direction.
+      The two entry points intentionally differ pending a separately tested
+      migration of those semantics.
 
   - name: Notification Poller
-    scripts:
-      - scan-rate-limit-failures.sh
-      - rerun-after-rate-limit.sh
     github:
       workflow_file: notify-poller.yml
       schedule: "32 */4 * * *"
@@ -286,9 +268,9 @@ paired:
     env_vars:
       - WORKFLOW_SECRET
     notes: >
-      Polls GitHub notifications API for CI activity. On GitHub, dispatches
-      resolve-failures.yml directly. On GitLab, triggers the GitHub resolver
-      via the API. Both sides share the same polling logic.
+      GitHub and GitLab implement notification polling independently. The
+      GitLab job uses inline API calls and does not invoke the rate-limit
+      scanner or re-dispatch scripts; those belong only to Rate-Limit Re-trigger.
 
   - name: GitLab Critical Deploy
     scripts:
@@ -313,6 +295,8 @@ paired:
 # are interactive tools not suited to scheduled CI.
 
 github_only:
+  - workflow_file: rate-limit-rerun.yml
+    reason: GitHub-only privileged workflow_dispatch retry after rate-limit recovery
   - workflow_file: dependency-risk-audit.yml
     reason: Aggregates GitHub Dependabot alerts and maintains a GitHub issue dashboard
   - workflow_file: forge-readme-parity.yml
@@ -674,8 +658,14 @@ github_only:
     reason: Validates README updater shell syntax and helper scripts — GitHub-only test workflow
   - workflow_file: test-monorepo-import.yml
     reason: Runs monorepo import safety regression tests — GitHub-only test workflow
+  - workflow_file: uaa-vendor-containment.yml
+    reason: Runs UAA vendor loopback and CGI deployment containment regression tests — GitHub-only security validation
   - workflow_file: xnulinux-evidence-gate.yml
     reason: Tests cross-repository XNU Linux evidence collection and reconciliation — GitHub-only validation and gated manual reconciliation
+
+  - workflow_file: fsa-layout-reconciliation.yml
+    reason: Read-only Git tree inventory, planning, and validation; no GitLab write or propagation counterpart.
+
 
 gitlab_only:
   - job: secret-scan
