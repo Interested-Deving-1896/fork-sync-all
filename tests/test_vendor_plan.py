@@ -49,7 +49,7 @@ def run_plan(tmp_path, operation, *extra):
     manifest = tmp_path / "layout.yml"
     registry = tmp_path / "evidence.json"
     path.write_text(json.dumps(operation))
-    manifest.write_text("""\\
+    manifest.write_text("""
 schema_version: "1.0"
 layout_id: "fsa.repository"
 layout_version: "1.0.0"
