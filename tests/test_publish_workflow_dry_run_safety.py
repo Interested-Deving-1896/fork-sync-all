@@ -87,9 +87,14 @@ def test_document_generation_runs_but_git_writes_are_live_only() -> None:
     )["run"]
     assert "DOCS/generated/" in index_publish
     assert "DOCS/workflow-triggers.md" in index_publish
-    assert "DOCS/README.md" in index_publish
-    assert "DOCS/AGENTS.md" in index_publish
     assert "docs/workflow-triggers.md" in index_publish
+    # Ignored README/AGENTS staging copies are generated for the build but
+    # must never be passed to git add by the publisher.
+    stage = step("update-book-index.yml", "update", "Stage README + AGENTS into DOCS/")["run"]
+    assert "cp README.md DOCS/README.md" in stage
+    assert "cp AGENTS.md DOCS/AGENTS.md" in stage
+    assert "DOCS/README.md" not in index_publish
+    assert "DOCS/AGENTS.md" not in index_publish
 
     assert_dry_run_only(step("generate-book-pages.yml", "generate", "Report dry-run changes"))
     assert_dry_run_only(step("update-book-index.yml", "update", "Report dry-run changes"))
