@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# Removes files that were incorrectly propagated from fork-sync-all to consumer
-# repos via the template sync pipeline. Only deletes files that were not present
-# in the repo before the first template-sync commit (pre-template baseline).
+# Read-only candidate report for paths historically associated with template
+# propagation. The static path/target lists below are discovery hints only:
+# they do not prove historical introduction, baseline absence, or ownership.
+# Live deletion is disabled until an evidence-backed executor is reviewed.
 #
 # Covers: Interested-Deving-1896, OpenOS-Project-OSP, OpenOS-Project-Ecosystem-OOC,
 #         and GitLab (gitlab.com/openos-project subgroups).
@@ -18,7 +19,7 @@
 #
 # Usage:
 #   DRY_RUN=true  bash scripts/cleanup-pollution.sh   # report only
-#   DRY_RUN=false bash scripts/cleanup-pollution.sh   # delete files
+#   DRY_RUN=false bash scripts/cleanup-pollution.sh   # rejected (exit 2)
 #
 set -uo pipefail
 
