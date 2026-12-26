@@ -193,17 +193,14 @@ def main() -> int:
     parser.add_argument("operation", help="Path to a vendor operation JSON document")
     parser.add_argument("--output", help="Optional path for the generated plan JSON")
     parser.add_argument(
-        "--resolve-layout", action="store_true",
-        help="require Layout manifest and verified relationship-evidence resolution before planning",
+        "--layout-manifest", type=Path, required=True,
+        help="Canonical FSA Layout YAML manifest used to resolve the operation binding",
     )
-    parser.add_argument("--layout-manifest", type=Path, help="Canonical FSA Layout YAML manifest")
-    parser.add_argument("--evidence-registry", type=Path, help="Reviewed Vendor/Layout evidence JSON registry")
+    parser.add_argument(
+        "--evidence-registry", type=Path, required=True,
+        help="Reviewed Vendor/Layout evidence JSON registry",
+    )
     args = parser.parse_args()
-
-    if not args.resolve_layout and (args.layout_manifest or args.evidence_registry):
-        parser.error("--layout-manifest and --evidence-registry require --resolve-layout")
-    if args.resolve_layout and (not args.layout_manifest or not args.evidence_registry):
-        parser.error("--resolve-layout requires both --layout-manifest and --evidence-registry")
 
     try:
         operation = json.loads(Path(args.operation).read_text(encoding="utf-8"))
@@ -217,22 +214,21 @@ def main() -> int:
             print(f"  - {error}", file=sys.stderr)
         return 1
 
-    if args.resolve_layout:
-        command = [
-            sys.executable, str(RESOLVER_PATH), str(args.operation),
-            "--layout-manifest", str(args.layout_manifest),
-            "--evidence-registry", str(args.evidence_registry),
-        ]
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
-        if result.returncode != 0:
-            print("vendor-plan: Layout evidence resolution failed; plan withheld", file=sys.stderr)
-            if result.stdout:
-                print(result.stdout, file=sys.stderr, end="")
-            if result.stderr:
-                print(result.stderr, file=sys.stderr, end="")
-            return 1
+    command = [
+        sys.executable, str(RESOLVER_PATH), str(args.operation),
+        "--layout-manifest", str(args.layout_manifest),
+        "--evidence-registry", str(args.evidence_registry),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        print("vendor-plan: Layout evidence resolution failed; plan withheld", file=sys.stderr)
         if result.stdout:
             print(result.stdout, file=sys.stderr, end="")
+        if result.stderr:
+            print(result.stderr, file=sys.stderr, end="")
+        return 1
+    if result.stdout:
+        print(result.stdout, file=sys.stderr, end="")
 
     plan = build_plan(operation)
     rendered = json.dumps(plan, indent=2, sort_keys=True) + "\n"
