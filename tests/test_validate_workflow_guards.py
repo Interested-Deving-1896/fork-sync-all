@@ -313,6 +313,47 @@ class TestSyncManifestConsistency:
         assert code == 1
         assert "ghost-job" in out
 
+    def test_gitlab_script_override_exists(self, repo):
+        repo.add_workflow("sync.yml", "on: [push]\njobs:\n  run:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n")
+        repo.add_script("github-sync.sh")
+        repo.add_script("gitlab-sync.sh")
+        repo.set_gitlab_ci("sync-job:\n  script:\n    - bash scripts/gitlab-sync.sh\n")
+        manifest = (
+            "paired:\n"
+            "  - name: sync\n"
+            "    scripts:\n"
+            "      - github-sync.sh\n"
+            "    github:\n"
+            "      workflow_file: sync.yml\n"
+            "    gitlab:\n"
+            "      job: sync-job\n"
+            "      script: gitlab-sync.sh\n"
+        )
+        repo.set_sync_manifest(manifest)
+        code, out = repo.run()
+        assert code == 0, out
+
+    def test_gitlab_script_override_missing_fails(self, repo):
+        repo.add_workflow("sync.yml", "on: [push]\njobs:\n  run:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n")
+        repo.add_script("github-sync.sh")
+        repo.set_gitlab_ci("sync-job:\n  script:\n    - echo hi\n")
+        manifest = (
+            "paired:\n"
+            "  - name: sync\n"
+            "    scripts:\n"
+            "      - github-sync.sh\n"
+            "    github:\n"
+            "      workflow_file: sync.yml\n"
+            "    gitlab:\n"
+            "      job: sync-job\n"
+            "      script: missing-gitlab-sync.sh\n"
+        )
+        repo.set_sync_manifest(manifest)
+        code, out = repo.run()
+        assert code == 1
+        assert "gitlab.script" in out
+        assert "missing-gitlab-sync.sh" in out
+
     def test_paired_missing_script(self, repo):
         repo.add_workflow("sync.yml", "on: [push]\njobs:\n  run:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n")
         repo.set_gitlab_ci("sync-job:\n  script:\n    - echo hi\n")
