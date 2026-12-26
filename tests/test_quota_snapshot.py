@@ -13,7 +13,12 @@ def run_quota_snapshot(tmp_path, body, http_status="200", curl_exit="0"):
     curl = fake_bin / "curl"
     curl.write_text(
         "#!/bin/sh\n"
-        "printf '%s\\n%s' \"$MOCK_RATE_LIMIT_BODY\" \"$MOCK_HTTP_STATUS\"\n"
+        "out=''\n"
+        "while [ \"$#\" -gt 0 ]; do\n"
+        "  if [ \"$1\" = '-o' ]; then out=\"$2\"; shift 2; else shift; fi\n"
+        "done\n"
+        "printf '%s' \"$MOCK_RATE_LIMIT_BODY\" > \"$out\"\n"
+        "printf '%s' \"$MOCK_HTTP_STATUS\"\n"
         "exit \"$MOCK_CURL_EXIT\"\n"
     )
     curl.chmod(0o755)
@@ -32,7 +37,7 @@ def run_quota_snapshot(tmp_path, body, http_status="200", curl_exit="0"):
             "QUOTA_SILENT": "true",
         }
     )
-    result = subprocess.run(
+    subprocess.run(
         ["bash", "-c", 'source "$1"; quota_snapshot', "_", str(SCRIPT)],
         cwd=ROOT,
         env=env,
@@ -40,11 +45,11 @@ def run_quota_snapshot(tmp_path, body, http_status="200", curl_exit="0"):
         capture_output=True,
         check=True,
     )
-    return output.read_text(), result.stderr
+    return output.read_text()
 
 
 def test_quota_snapshot_fails_closed_and_reports_http_failure(tmp_path):
-    output, _ = run_quota_snapshot(
+    output = run_quota_snapshot(
         tmp_path,
         '{"message":"rate limit endpoint unavailable"}',
         http_status="403",
@@ -58,7 +63,7 @@ def test_quota_snapshot_fails_closed_and_reports_http_failure(tmp_path):
 
 
 def test_quota_snapshot_formats_valid_rate_limit_response(tmp_path):
-    output, _ = run_quota_snapshot(
+    output = run_quota_snapshot(
         tmp_path,
         '{"resources":{"core":{"remaining":500,"reset":1893456000}}}',
     )
