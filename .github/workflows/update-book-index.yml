@@ -62,13 +62,13 @@ jobs:
         if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
+        # DOCS/README.md and DOCS/AGENTS.md are intentional build-time copies
+        # ignored by .gitignore; publish only tracked generated outputs.
         run: |
           bash scripts/publish-generated-pr.sh \
             "chore(docs): regenerate book index and generated pages" \
             "docs(auto): refresh book index and generated pages" \
             "Automated book/index refresh from the current main revision. Review the generated diff before merging." \
-            # DOCS/README.md and DOCS/AGENTS.md are intentional build-time copies
-            # ignored by .gitignore; publish only tracked generated outputs.
             DOCS/generated/ DOCS/workflow-triggers.md docs/workflow-triggers.md
 
       - name: Report dry-run changes
