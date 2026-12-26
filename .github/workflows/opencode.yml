@@ -25,6 +25,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Record advisory AI-agent provenance for Vouch
+        env:
+          FSA_AGENT_ID: ${{ github.workflow }}
+          FSA_AGENT_SPONSOR: ${{ github.actor }}
+        run: python3 scripts/ai-agent-vouch-bridge.py
+
       - name: Run opencode
         uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # ratchet:anomalyco/opencode/github@latest
         env:

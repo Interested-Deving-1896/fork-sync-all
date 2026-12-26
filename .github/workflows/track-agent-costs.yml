@@ -122,6 +122,12 @@ jobs:
           fetch-depth: 1
           token: ${{ secrets.SYNC_TOKEN }}
 
+      - name: Record advisory AI-agent provenance for Vouch
+        env:
+          FSA_AGENT_ID: ${{ github.workflow }}
+          FSA_AGENT_SPONSOR: ${{ github.actor }}
+        run: python3 scripts/ai-agent-vouch-bridge.py
+
       - name: Validate and record session
         id: record
         env:

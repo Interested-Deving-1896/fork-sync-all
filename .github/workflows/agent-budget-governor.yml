@@ -71,6 +71,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
 
+      - name: Record advisory AI-agent provenance for Vouch
+        env:
+          FSA_AGENT_ID: ${{ github.workflow }}
+          FSA_AGENT_SPONSOR: ${{ github.actor }}
+        run: python3 scripts/ai-agent-vouch-bridge.py
+
       - name: Quota pre-flight
         id: quota
         env:

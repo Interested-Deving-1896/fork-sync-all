@@ -1,0 +1,48 @@
+name: AI Agent Vouch Contract
+
+on:
+  pull_request:
+    paths:
+      - "config/ai-agent-vouch-bridge.json"
+      - "scripts/ai-agent-vouch-bridge.py"
+      - "tests/test_ai_agent_vouch_bridge.py"
+      - ".github/workflows/opencode.yml"
+      - ".github/workflows/agent-budget-governor.yml"
+      - ".github/workflows/track-agent-costs.yml"
+      - ".github/workflows/vouch-*.yml"
+      - "docs/ai-agent-vouch-integration.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate manifest
+        run: python3 -m json.tool config/ai-agent-vouch-bridge.json >/dev/null
+      - name: Run bridge tests
+        run: python3 -m unittest discover -s tests -p 'test_ai_agent_vouch_bridge.py' -v
+      - name: Verify workflow consumers and fail-closed policy
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("config/ai-agent-vouch-bridge.json").read_text())
+          expected = {
+              "agent_opencode", "agent_budget_governor", "agent_cost_recording",
+              "human_vouch_onboarding", "human_vouch_management", "contributor_vouch_gate"
+          }
+          assert set(manifest["consumers"]) == expected
+          for path in manifest["consumers"].values():
+              text = Path(path).read_text()
+              assert "ai-agent-vouch-bridge.py" in text, path
+          policy = manifest["policy"]
+          assert policy["agent_recommendation_is_advisory"] is True
+          assert policy["human_vouch_remains_independent"] is True
+          assert policy["#1011_is_sole_authorization_authority"] is True
+          assert manifest["execution"]["change_trust"] is False
+          assert manifest["execution"]["authorize_operations"] is False
+          PY

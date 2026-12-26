@@ -1,0 +1,8 @@
+{
+  "schema_version":"1.0",
+  "engine_id":"fsa.agnostic.genuine_e2e_operation_verification",
+  "paired_engine_id":"fsa.agnostic.genuine_e2e_operation_verified",
+  "required_stages":["request","authorization","preflight","execution","postcondition","evidence_seal"],
+  "policy":{"fail_closed":true,"partial_is_verified":false,"dry_run_is_verified":false,"skipped_stage_is_verified":false,"untrusted_evidence_is_verified":false,"#1011_is_sole_authorization_authority":true},
+  "execution":{"provider_mutations_enabled":false,"credential_access_enabled":false,"workflow_dispatch_enabled":false,"merge_enabled":false,"deployment_enabled":false,"mirror_propagation_enabled":false,"trust_mutation_enabled":false}
+}

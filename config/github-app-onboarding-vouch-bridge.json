@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "bridge_id": "fsa.github-app.onboarding-vouch",
+  "bridge_version": "1.0.0",
+  "status": "candidate",
+  "profile": "config/github-app-profile-fsa-candidate.json",
+  "attestation": "config/github-app-installation-attestation.json",
+  "validator": "scripts/validate-github-app-installation-attestation.py",
+  "consumers": {
+    "repository_onboarding": ".github/workflows/onboard-repo.yml",
+    "human_vouch_onboarding": ".github/workflows/vouch-onboard.yml",
+    "human_vouch_management": ".github/workflows/vouch-manage.yml",
+    "pull_request_vouch_gate": ".github/workflows/vouch-check-pr.yml"
+  },
+  "separation_of_concerns": {
+    "installation_evidence_is_not_human_vouch": true,
+    "installation_evidence_does_not_assign_trust_tier": true,
+    "installation_evidence_does_not_grant_mutation_authority": true,
+    "global_authorization_gate_issue": 1011
+  },
+  "execution": {
+    "observe": true,
+    "configure": false,
+    "mint_tokens": false,
+    "dispatch": false,
+    "repository_writes": false,
+    "installation_verification": false,
+    "authorization_granted": false
+  }
+}
