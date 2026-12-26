@@ -103,3 +103,16 @@ def test_quota_snapshot_fails_closed_on_malformed_success_response(tmp_path):
     assert "reset_time=unknown" in output
     assert "quota_status=unavailable" in output
     assert "skip=true" in output
+
+
+def test_quota_snapshot_fails_closed_on_invalid_numeric_fields(tmp_path):
+    output = run_quota_snapshot(
+        tmp_path,
+        '{"resources":{"core":{"remaining":500,"reset":true}}}',
+    )
+
+    assert "remaining=0" in output
+    assert "reset_ts=0" in output
+    assert "reset_time=unknown" in output
+    assert "quota_status=unavailable" in output
+    assert "skip=true" in output
