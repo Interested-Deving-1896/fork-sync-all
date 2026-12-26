@@ -153,6 +153,8 @@ def test_accessibility_dry_run_audits_without_upload_or_git_write() -> None:
     assert_live_only(step("check-accessibility.yml", "audit", "Cache npm global packages"))
     assert_live_only(step("check-accessibility.yml", "audit", "Commit audio + Braille outputs"))
     assert_dry_run_only(step("check-accessibility.yml", "audit", "Report dry-run completion"))
+    checkout = step("check-accessibility.yml", "audit", "Checkout")
+    assert checkout.get("with", {}).get("token") == "${{ github.token }}"
 
 
 def test_remaining_flush_artifacts_are_suppressed_in_dry_run() -> None:
