@@ -10,6 +10,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -131,6 +132,16 @@ def _component_index(manifest: dict, errors: list[str]) -> tuple[dict[str, dict]
     return by_id, by_path
 
 
+def _valid_timestamp(value: Any) -> bool:
+    if not _nonempty(value):
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
 def resolve_binding(operation: Any, manifest: dict, registry: dict) -> list[str]:
     errors: list[str] = []
     if not isinstance(operation, dict):
@@ -149,18 +160,23 @@ def resolve_binding(operation: Any, manifest: dict, registry: dict) -> list[str]
         "schema_version": manifest.get("schema_version"),
         "layout_version": manifest.get("layout_version"),
     }
+    if expected["schema_version"] != "1.0":
+        errors.append("canonical Layout manifest schema_version must be '1.0'")
+    if not _nonempty(expected["layout_version"]) or not SEMVER.fullmatch(expected["layout_version"]):
+        errors.append("canonical Layout manifest layout_version must be semantic version X.Y.Z")
     for field, value in expected.items():
         if not _nonempty(value) or binding.get(field) != value:
             errors.append(f"layout_binding.{field} does not match the canonical Layout manifest")
 
     relationship = binding.get("relationship")
-    if relationship not in RELATIONSHIP_AUTHORITY:
+    if not isinstance(relationship, str) or relationship not in RELATIONSHIP_AUTHORITY:
         errors.append("layout_binding.relationship is not a supported FSA relationship")
     else:
         supported = vendor.get("relationship_types", [])
         if not isinstance(supported, list) or relationship not in supported:
             errors.append("Layout manifest does not declare the bound relationship type")
-        if operation.get("direction") not in RELATIONSHIP_DIRECTIONS[relationship]:
+        direction = operation.get("direction")
+        if not isinstance(direction, str) or direction not in RELATIONSHIP_DIRECTIONS[relationship]:
             errors.append("operation direction is incompatible with the Layout relationship")
         authority = operation.get("authority")
         if not isinstance(authority, dict) or authority.get("system") != RELATIONSHIP_AUTHORITY[relationship]:
@@ -216,13 +232,18 @@ def resolve_binding(operation: Any, manifest: dict, registry: dict) -> list[str]
             errors.append("relationship evidence does not match layout_binding.relationship")
         if record.get("authority") != RELATIONSHIP_AUTHORITY.get(relationship):
             errors.append("relationship evidence authority does not match the Layout relationship")
-        if not _nonempty(record.get("reviewed_by")) or not _nonempty(record.get("reviewed_at")):
-            errors.append("verified relationship evidence requires reviewer identity and timestamp")
+        if not _nonempty(record.get("reviewed_by")) or not _valid_timestamp(record.get("reviewed_at")):
+            errors.append("verified relationship evidence requires reviewer identity and timezone-aware timestamp")
+        if not _nonempty(record.get("evidence_uri")):
+            errors.append("verified relationship evidence requires an evidence_uri")
         evidence_scope = record.get("component_scope")
-        if not isinstance(evidence_scope, list) or not set(resolved_scope).issubset(set(evidence_scope)):
-            errors.append("relationship evidence does not cover the complete resolved component scope")
-        if any(item not in by_id for item in evidence_scope if isinstance(item, str)):
-            errors.append("relationship evidence contains a component outside the canonical Layout manifest")
+        if not isinstance(evidence_scope, list) or not all(_nonempty(item) for item in evidence_scope):
+            errors.append("relationship evidence component_scope must be a list of component IDs")
+        else:
+            if not set(resolved_scope).issubset(set(evidence_scope)):
+                errors.append("relationship evidence does not cover the complete resolved component scope")
+            if any(item not in by_id for item in evidence_scope):
+                errors.append("relationship evidence contains a component outside the canonical Layout manifest")
     return errors
 
 
