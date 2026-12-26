@@ -466,4 +466,8 @@ tiers:
   # Non-critical maintenance, translation, and reporting.
   # Cancelled first when quota drops below reserve floor.
 
+  - name: "FSA Layout Reconciliation Tests"
+    tier: 3
+
+
 default_tier: 3

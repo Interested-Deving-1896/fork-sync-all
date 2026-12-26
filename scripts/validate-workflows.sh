@@ -167,6 +167,7 @@ ALLOWED_WORKFLOWS=(
   "forge-readme-parity.yml"
   "fsa-api.yml"
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
+  "fsa-layout-reconciliation.yml" # local read-only layout reconciliation tests; PR validation only
   "full-audit.yml"
   "full-chain-flush.yml"
   "gen-arch-config.yml"
