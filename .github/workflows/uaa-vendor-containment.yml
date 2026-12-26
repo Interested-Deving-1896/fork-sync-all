@@ -1,0 +1,46 @@
+name: UAA Vendor Containment
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'vendor/unified-agnostic-api/server/**'
+      - 'vendor/unified-agnostic-api/lib/**'
+      - 'vendor/unified-agnostic-api/config/**'
+      - 'vendor/unified-agnostic-api/scripts/uaa-merge-routes.py'
+      - 'vendor/unified-agnostic-api/tests/test-server-containment.sh'
+      - '.github/workflows/uaa-vendor-containment.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'vendor/unified-agnostic-api/server/**'
+      - 'vendor/unified-agnostic-api/lib/**'
+      - 'vendor/unified-agnostic-api/config/**'
+      - 'vendor/unified-agnostic-api/scripts/uaa-merge-routes.py'
+      - 'vendor/unified-agnostic-api/tests/test-server-containment.sh'
+      - '.github/workflows/uaa-vendor-containment.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uaa-vendor-containment-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  containment:
+    name: UAA loopback and CGI deployment containment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+      - name: Install test dependency
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-yaml
+      - name: Check shell syntax
+        run: |
+          bash -n vendor/unified-agnostic-api/server/start.sh
+          bash -n vendor/unified-agnostic-api/server/deploy-cgi.sh
+          bash -n vendor/unified-agnostic-api/tests/test-server-containment.sh
+      - name: Test loopback and CGI fail-closed containment
+        run: bash vendor/unified-agnostic-api/tests/test-server-containment.sh

@@ -1,25 +1,23 @@
 name: Cleanup Template Pollution
 
-# Removes files that were incorrectly propagated from fork-sync-all to consumer
-# repos via the template sync pipeline. Only deletes files that were not present
-# in the repo before the first template-sync commit (pre-template baseline).
+# Read-only candidate report for paths historically associated with template
+# propagation. This workflow cannot perform live deletion; the legacy target/path
+# lists are not provenance evidence or deletion authorization.
 #
 # Covers: Interested-Deving-1896, OpenOS-Project-OSP,
 #         OpenOS-Project-Ecosystem-OOC, and GitLab (openos-project).
 #
-# Run with dry_run=true first to see what would be deleted.
+# Read-only inventory mode only. Live deletion is disabled in the script
+# until target identity, historical provenance, and ownership are independently
+# verified and a separate executor is reviewed and authorized.
 #
 # Triggers:
-#   workflow_dispatch — manual: defaults dry_run=true for safety.
-#   workflow_run      — automatic: fires after Sync Template completes, since
-#                       template syncs are the primary source of pollution.
-#                       Runs with dry_run=true so results appear in the summary
-#                       for review without deleting anything automatically.
-#                       Set dry_run=false manually if the report shows real hits.
+#   workflow_dispatch — manual read-only report.
+#   workflow_run      — read-only report after Sync Template completes.
 #
 # Requires:
-#   SYNC_TOKEN    — GitHub PAT with repo scope on all three GitHub orgs
-#   GITLAB_TOKEN  — GitLab PAT with api + write_repository on openos-project
+#   SYNC_TOKEN    — GitHub token with repository read access
+#   GITLAB_TOKEN  — GitLab token with read_api access
 
 on:
   workflow_run:
@@ -27,12 +25,6 @@ on:
       - "Sync Template"
     types: [completed]
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Report what would be deleted without deleting anything"
-        type: boolean
-        required: false
-        default: true
 
 permissions:
   contents: read
@@ -56,8 +48,7 @@ jobs:
         env:
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          # workflow_run: always dry_run — auto-runs report only, never delete
-          DRY_RUN: ${{ github.event_name == 'workflow_run' && 'true' || inputs.dry_run }}
+          DRY_RUN: "true"
           BUDGET_MINUTES: "55"
         run: bash scripts/cleanup-pollution.sh
 
@@ -65,5 +56,4 @@ jobs:
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
-          INPUTS_JSON: ${{ toJSON(inputs) }}
         run: bash scripts/write-summary.sh
