@@ -61,8 +61,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        # The repository-scoped token is sufficient for this checkout. Keep
+        # SYNC_TOKEN for the later managed-mode, cross-repository API calls.
         with:
-          token: ${{ secrets.SYNC_TOKEN }}
+          token: ${{ github.token }}
 
       - name: Cache npm global packages
         if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
