@@ -29,6 +29,21 @@
 
 paired:
 
+  - name: Layered Change Gates Tests
+    scripts: []
+    github:
+      workflow_file: layered-change-gates-tests.yml
+      schedule: null
+    gitlab:
+      job: layered-change-gates-tests
+      cadence: push
+    env_vars: []
+    notes: >
+      Both providers run the same offline regression suite for the shared
+      layered gate evaluator on PR/MR events and main-branch pushes. This job
+      validates the shared engine only; it is not an authenticated provider
+      evidence collector or merge gate.
+
   - name: README Subsystem
     scripts:
       - readme-subsystem.py
