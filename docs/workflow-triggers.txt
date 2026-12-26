@@ -1401,6 +1401,7 @@ Support Bundle  (support-bundle.yml)
   dispatch
 
 Monorepo Import Safety Tests  (test-monorepo-import.yml)
+  Runs monorepo import safety regression tests — GitHub-only test workflow.
   push       scripts/merge-to-monorepo.sh
   push       tests/test_merge_to_monorepo.py
   push       .github/workflows/test-monorepo-import.yml
@@ -1414,6 +1415,8 @@ Trigger Artifact Mirror  (trigger-artifact-mirror.yml)
   dispatch
 
 UAA Vendor Containment  (uaa-vendor-containment.yml)
+  Runs UAA vendor loopback and CGI deployment containment regression tests —
+  GitHub-only security validation.
   push       vendor/unified-agnostic-api/server/**
   push       vendor/unified-agnostic-api/lib/**
   push       vendor/unified-agnostic-api/config/**
@@ -1441,6 +1444,8 @@ Workflow Completion Router  (workflow-completion-router.yml)
   dispatch
 
 xnulinux Evidence Gate  (xnulinux-evidence-gate.yml)
+  Tests cross-repository XNU Linux evidence collection and reconciliation —
+  GitHub-only validation and gated manual reconciliation.
   push       (any)
   pull_request
   dispatch
