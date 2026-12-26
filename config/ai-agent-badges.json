@@ -79,6 +79,32 @@
       ],
       "mobile_mode": "not-documented",
       "docs_url": "https://github.com/google-gemini/gemini-cli/blob/main/docs/index.md"
+    },
+    {
+      "id": "devin",
+      "label": "Open in Devin",
+      "image_url": "https://img.shields.io/badge/Open_in-Devin-5B5BD6?style=flat-square",
+      "launch_url": "https://app.devin.ai/",
+      "enabled": true,
+      "surfaces": [
+        "web",
+        "desktop",
+        "terminal"
+      ],
+      "mobile_mode": "not-documented",
+      "docs_url": "https://docs.devin.ai/cli/index.md"
+    },
+    {
+      "id": "devin-bots",
+      "label": "Open Devin Bots",
+      "image_url": "https://img.shields.io/badge/Open-Devin_Bots-5B5BD6?style=flat-square",
+      "launch_url": "https://devin.ai/bots",
+      "enabled": true,
+      "surfaces": [
+        "web"
+      ],
+      "mobile_mode": "not-documented",
+      "docs_url": "https://devin.ai/bots"
     }
   ],
   "legacy_markers": [

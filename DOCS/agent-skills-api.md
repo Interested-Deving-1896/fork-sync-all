@@ -30,6 +30,7 @@ The default registry includes:
 | `copilot` | `.agents/skills`, `.github/skills`, `.claude/skills` | `.github/skills` |
 | `gemini` | `.agents/skills`, `.gemini/skills` | `.gemini/skills` |
 | `ona` | `.ona/skills` legacy Markdown | `.ona/skills` legacy Markdown |
+| `devin` | `.agents/skills`, `.devin/skills`, `.windsurf/skills`, and compatible imported provider paths | `.devin/skills` |
 
 The Ona entry preserves compatibility with this repository's existing flat
 Markdown skills. Those files can be projected into a standard package by
