@@ -72,7 +72,7 @@ def validate_operation(data: Any) -> list[str]:
     action = data.get("requested_action")
     if not isinstance(action, str) or action not in ACTIONS:
         errors.append(f"requested_action must be one of: {', '.join(sorted(ACTIONS))}")
-    elif direction in ACTION_FOR_DIRECTION and action not in ACTION_FOR_DIRECTION[direction]:
+    elif isinstance(direction, str) and direction in ACTION_FOR_DIRECTION and action not in ACTION_FOR_DIRECTION[direction]:
         errors.append(f"requested_action '{action}' is not valid for direction '{direction}'")
     if data.get("dry_run") is not True:
         errors.append("only dry_run=true is accepted by this non-mutating planner")
@@ -143,13 +143,13 @@ def validate_operation(data: Any) -> list[str]:
     if not isinstance(policy, dict):
         errors.append("ownership_policy must be an object")
     else:
-        if policy.get("source_of_truth") not in {"source", "destination", "explicit_authority"}:
+        if not isinstance(policy.get("source_of_truth"), str) or policy.get("source_of_truth") not in {"source", "destination", "explicit_authority"}:
             errors.append("ownership_policy.source_of_truth must be explicit")
         if not isinstance(policy.get("allow_mutation"), bool):
             errors.append("ownership_policy.allow_mutation must be boolean")
         if policy.get("approval_required") is not True:
             errors.append("ownership_policy.approval_required must be true")
-        if policy.get("conflict_strategy") not in {"reject", "manual_review"}:
+        if not isinstance(policy.get("conflict_strategy"), str) or policy.get("conflict_strategy") not in {"reject", "manual_review"}:
             errors.append("ownership_policy.conflict_strategy is invalid; use reject or manual_review")
 
     def scan_secrets(value: Any, path: str = "$") -> None:
