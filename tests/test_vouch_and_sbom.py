@@ -428,7 +428,8 @@ def test_vouch_pr_workflow_uses_scoped_github_token():
         REPO_ROOT, ".github", "workflows", "vouch-check-pr.yml"
     )
     with open(workflow_path) as f:
-        workflow = yaml.safe_load(f)
+        workflow_text = f.read()
+    workflow = yaml.safe_load(workflow_text)
 
     permissions = workflow.get("permissions", {})
     assert permissions == {
@@ -443,7 +444,8 @@ def test_vouch_pr_workflow_uses_scoped_github_token():
         if step.get("id") == "vouch"
     )
     assert run_step["env"]["GH_TOKEN"] == "${{ github.token }}"
-    assert "SYNC_TOKEN" not in run_step["env"]["GH_TOKEN"]
-    assert workflow["on"]["pull_request_target"]["types"] == [
+    assert "secrets.SYNC_TOKEN" not in workflow_text
+    triggers = workflow.get("on", workflow.get(True, {}))
+    assert triggers["pull_request_target"]["types"] == [
         "opened", "reopened", "synchronize"
     ]
