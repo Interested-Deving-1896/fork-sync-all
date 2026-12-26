@@ -1,0 +1,30 @@
+name: ARRE FSA Fixture Tests
+
+on:
+  pull_request:
+    paths:
+      - 'integrations/arre/**'
+      - 'tests/arre/**'
+      - 'docs/arre-fsa-fixture-consumer.md'
+      - '.github/workflows/arre-fixtures.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/arre/**'
+      - 'tests/arre/**'
+      - 'docs/arre-fsa-fixture-consumer.md'
+      - '.github/workflows/arre-fixtures.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fsa-arre-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Run read-only ARRE FSA fixtures
+        run: python3 -m unittest discover -s tests/arre -p 'test_*.py' -v
