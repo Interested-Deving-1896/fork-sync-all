@@ -135,6 +135,7 @@ def inventory(root: Path, git_entries: dict[str, dict] | None = None) -> list[di
                 "sha256": None,
                 "size": None,
                 **git_entries[rel],
+                **({"tracked_in_base": rel in git_entries} if has_git_binding else {}),
             })
         dirs[:] = sorted(
             d for d in dirs
