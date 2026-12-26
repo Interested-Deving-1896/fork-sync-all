@@ -1,9 +1,6 @@
 name: FSA Layout Reconciliation Tests
 
 on:
-  push:
-    branches:
-      - feature/fsa-layout-reconciliation-mainline
   pull_request:
     paths:
       - 'scripts/fsa-layout-engine.py'
