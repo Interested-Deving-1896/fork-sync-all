@@ -421,3 +421,31 @@ def test_ota_release_calls_sbom():
         "ota-release.yml does not call generate-sbom.yml"
     assert "sbom" in content.lower(), \
         "ota-release.yml missing SBOM asset upload step"
+
+
+def test_vouch_pr_workflow_uses_scoped_github_token():
+    workflow_path = os.path.join(
+        REPO_ROOT, ".github", "workflows", "vouch-check-pr.yml"
+    )
+    with open(workflow_path) as f:
+        workflow_text = f.read()
+    workflow = yaml.safe_load(workflow_text)
+
+    permissions = workflow.get("permissions", {})
+    assert permissions == {
+        "administration": "read",
+        "contents": "read",
+        "pull-requests": "write",
+        "issues": "write",
+    }
+    run_step = next(
+        step
+        for step in workflow["jobs"]["check"]["steps"]
+        if step.get("id") == "vouch"
+    )
+    assert run_step["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "secrets.SYNC_TOKEN" not in workflow_text
+    triggers = workflow.get("on", workflow.get(True, {}))
+    assert triggers["pull_request_target"]["types"] == [
+        "opened", "reopened", "synchronize"
+    ]
