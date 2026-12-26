@@ -67,7 +67,7 @@ jobs:
             "chore(docs): regenerate book index and generated pages" \
             "docs(auto): refresh book index and generated pages" \
             "Automated book/index refresh from the current main revision. Review the generated diff before merging." \
-            DOCS/generated/ DOCS/workflow-triggers.md DOCS/README.md DOCS/AGENTS.md docs/workflow-triggers.md
+            DOCS/generated/ DOCS/workflow-triggers.md docs/workflow-triggers.md
 
       - name: Report dry-run changes
         if: ${{ inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
