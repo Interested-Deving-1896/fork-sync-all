@@ -90,7 +90,7 @@ components:
 
 def test_valid_operation_emits_non_executable_plan(tmp_path):
     code, output = run_plan(tmp_path, valid_operation())
-    assert code == 0
+    assert code == 0, output
     plan = json.loads(output)
     assert plan["status"] == "planned"
     assert plan["dry_run"] is True
