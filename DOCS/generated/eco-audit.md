@@ -75,13 +75,13 @@ infrastructure. The stub below is ready to activate when hosted on GitLab.
 
 | Metric | Value |
 |---|---|
-| Raw `.yml` workflow files | 193 |
-| `.yml` files with concurrency groups | 176 (91%) |
+| Raw  workflow files | 193 |
+|  files with concurrency groups | 176 (91%) |
 | Scripts using GraphQL | 35 |
 
-> **Inventory scope:** These two metrics count `.yml` files only. The workflow-trigger
-> documentation scans both `.yml` and `.yaml` files and includes only definitions
-> with a parsed Actions `on` mapping, so its workflow total is not directly comparable.
+> **Inventory scope:** These two metrics count  files only. The workflow-trigger
+> documentation scans both  and  files and includes only definitions
+> with a parsed Actions  mapping, so its workflow total is not directly comparable.
 | apt-get install calls | 24 |
 | pip install calls | 21 |
 | npm/yarn/bun install calls | 6 |
