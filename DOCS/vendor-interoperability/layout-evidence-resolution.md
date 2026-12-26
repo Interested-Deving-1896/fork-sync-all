@@ -50,13 +50,13 @@ registry.
 
 ## Integration boundary
 
-This resolver is a prerequisite validation stage for a future apply-capable
-Vendor integration. It remains separate from `vendor-plan.py` in this
-increment because the canonical Layout manifest currently lives on the
-stacked Layout Engine branch. The resolver accepts explicit manifest and
-registry paths so CI can validate against that branch's reviewed manifest
-without duplicating or shadowing the canonical file. Once the Layout Engine
-branch is integrated, the normal invocation can use the default paths.
+The resolver is wired into `vendor-plan.py` through the explicit
+`--resolve-layout` gate. When that flag is set, the planner withholds the
+plan unless the resolver succeeds; both `--layout-manifest` and
+`--evidence-registry` are mandatory. This keeps the dependency explicit while
+the canonical Layout manifest lives on the stacked Layout Engine branch,
+without duplicating or shadowing that manifest. CI tests both successful
+resolution and plan withholding for unverified evidence.
 
 The operation planner remains non-executable (`dry_run: true` and
 `execution_enabled: false`). No network access, provider adapter, credential
