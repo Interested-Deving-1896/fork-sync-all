@@ -319,15 +319,15 @@ class TestSyncManifestConsistency:
         repo.add_script("gitlab-sync.sh")
         repo.set_gitlab_ci("sync-job:\n  script:\n    - bash scripts/gitlab-sync.sh\n")
         manifest = (
-            "paired:\\n"
-            "  - name: sync\\n"
-            "    scripts:\\n"
-            "      - github-sync.sh\\n"
-            "    github:\\n"
-            "      workflow_file: sync.yml\\n"
-            "    gitlab:\\n"
-            "      job: sync-job\\n"
-            "      script: gitlab-sync.sh\\n"
+            "paired:\n"
+            "  - name: sync\n"
+            "    scripts:\n"
+            "      - github-sync.sh\n"
+            "    github:\n"
+            "      workflow_file: sync.yml\n"
+            "    gitlab:\n"
+            "      job: sync-job\n"
+            "      script: gitlab-sync.sh\n"
         )
         repo.set_sync_manifest(manifest)
         code, out = repo.run()
@@ -338,15 +338,15 @@ class TestSyncManifestConsistency:
         repo.add_script("github-sync.sh")
         repo.set_gitlab_ci("sync-job:\n  script:\n    - echo hi\n")
         manifest = (
-            "paired:\\n"
-            "  - name: sync\\n"
-            "    scripts:\\n"
-            "      - github-sync.sh\\n"
-            "    github:\\n"
-            "      workflow_file: sync.yml\\n"
-            "    gitlab:\\n"
-            "      job: sync-job\\n"
-            "      script: missing-gitlab-sync.sh\\n"
+            "paired:\n"
+            "  - name: sync\n"
+            "    scripts:\n"
+            "      - github-sync.sh\n"
+            "    github:\n"
+            "      workflow_file: sync.yml\n"
+            "    gitlab:\n"
+            "      job: sync-job\n"
+            "      script: missing-gitlab-sync.sh\n"
         )
         repo.set_sync_manifest(manifest)
         code, out = repo.run()
