@@ -1,0 +1,38 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/branch-update-intent.schema.json",
+  "title":"Branch Updater domain intent (plan-only)",
+  "description":"Provider-neutral branch-update intent for the canonical #1240 mutation-plan lifecycle. Not an authorization decision or executable mutation plan.",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","intent_id","provider","provider_instance","repository","source_ref","source_sha","target_ref","target_observed_sha","target_expected_sha","operation","strategy","snapshot_id","observed_at","evidence"],
+  "properties":{
+    "schema_version":{"const":1},
+    "intent_id":{"type":"string","minLength":1,"maxLength":128},
+    "provider":{"type":"string","enum":["github","gitlab","gitea","forgejo","local_git"]},
+    "provider_instance":{"type":"string","format":"uri","maxLength":2048},
+    "repository":{"type":"string","pattern":"^[^/\\s]+/[^/\\s]+$","maxLength":255},
+    "source_ref":{"type":"string","pattern":"^refs/heads/.+","maxLength":1024},
+    "source_sha":{"type":"string","pattern":"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "target_ref":{"type":"string","pattern":"^refs/heads/.+","maxLength":1024},
+    "target_observed_sha":{"type":"string","pattern":"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "target_expected_sha":{"type":"string","pattern":"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "operation":{"type":"string","enum":["no_op","provider_merge_update","manual_review"]},
+    "strategy":{"type":"string","enum":["none","provider_merge_only","manual"]},
+    "snapshot_id":{"type":"string","minLength":1,"maxLength":256},
+    "observed_at":{"type":"string","format":"date-time"},
+    "evidence":{
+      "type":"object","additionalProperties":false,
+      "required":["inventory_complete","comparison_consistent","source_ref_exists","target_ref_exists","target_protected","source_ahead_by","target_ahead_by","ancestry"],
+      "properties":{
+        "inventory_complete":{"const":true},
+        "comparison_consistent":{"const":true},
+        "source_ref_exists":{"const":true},
+        "target_ref_exists":{"const":true},
+        "target_protected":{"const":false},
+        "source_ahead_by":{"type":"integer","minimum":0},
+        "target_ahead_by":{"type":"integer","minimum":0},
+        "ancestry":{"type":"string","enum":["identical","target_behind_source","source_behind_target","diverged","unrelated","unknown"]}
+      }
+    }
+  }
+}
