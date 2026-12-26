@@ -39,7 +39,7 @@ def test_high_risk_author_work_remains_blocked_without_independent_review():
     result = MODULE.evaluate(snapshot)
     assert result["independent_review_exempt"] is False
     assert result["review_required"] is True
-    assert result["status"] == "blocked_no_eligible_independent_reviewer"
+    assert result["status"] == "blocked_high_risk_pending_independent_review"
     assert result["other_gates_clear"] is False
     assert result["blocked_risk_classes"] == ["credential", "workflow_privilege"]
     assert result["merge_permitted"] is False
