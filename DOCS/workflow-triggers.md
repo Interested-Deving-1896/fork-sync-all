@@ -30,7 +30,7 @@ Jump to any section:
 | [Mirror Chain](#mirror-chain) | 15 |
 | [OSP-Bound Repo Management](#osp-bound-repo-management) | 7 |
 | [OTA System](#ota-system) | 4 |
-| [PR Governance & Trust](#pr-governance--trust) | 10 |
+| [PR Governance & Trust](#pr-governance--trust) | 11 |
 | [Quota & Queue Management](#quota--queue-management) | 5 |
 | [README Management](#readme-management) | 10 |
 | [Security & Compliance](#security--compliance) | 6 |
@@ -285,6 +285,7 @@ Jump to any section:
 | Accessibility PR Gate [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/a11y-pr-gate.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/a11y-pr-gate.yml) | Accessibility gate on pull requests. Blocks merge if accessibility violations are found. | `a11y-pr-gate.yml` | — | pull_request |
 | PR Gate [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/pr-gate.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/pr-gate.yml) | Required status check for incoming PRs. Checks quota remaining and posts a comment if the system is degraded. Two rate_limit calls per run. | `pr-gate.yml` | — | pull_request |
 | PR Lifecycle Guard [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/pr-lifecycle-guard.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/pr-lifecycle-guard.yml) | Reusable quota + queue pre-flight called by PR-creating workflows (OTA Release, Upstream PRs, Rebase PRs). One rate_limit call plus optional queue-manager pass. | `pr-lifecycle-guard.yml` | — | — |
+| PR Labeler [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/labeler.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/labeler.yml) |  | `labeler.yml` | — | pull_request_target |
 | PR Automation [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/pr-automation.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/pr-automation.yml) | Applies size labels, path-based labels, reviewer auto-assignment, risky pattern detection, and auto-merge for low-risk PRs on every PR open or update. | `pr-automation.yml` | — | pull_request |
 | Auto-merge PRs [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/auto-merge-prs.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/auto-merge-prs.yml) | Merges open PRs once required checks pass. Hybrid auto-detection per PR: scope (label/bot/all), strategy (rebase/squash/merge), mechanism (native auto-merge vs poll). | `auto-merge-prs.yml` | Every 6h at :55 | `Validate Config` completes · dispatch |
 | Merge Ready PRs [↗](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/merge-ready-prs.yml) [▶ Run](https://github.com/Interested-Deving-1896/fork-sync-all/actions/workflows/merge-ready-prs.yml) | Waits for CI then merges all open PRs with passing checks across fork-sync-all and btrfs-dwarfs-framework. | `merge-ready-prs.yml` | — | dispatch |
