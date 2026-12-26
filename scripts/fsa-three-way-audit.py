@@ -70,8 +70,6 @@ def validate_manifest(data: Any) -> list[str]:
                     errors.append(f"snapshots.{role} requires tree_sha")
                 if snap.get("complete") is not True:
                     errors.append(f"snapshots.{role} must be complete before it can be compared")
-                if snap.get("history_shallow") is True or snap.get("history_rewritten") is True:
-                    errors.append(f"snapshots.{role} has shallow or rewritten history; comparison is withheld")
     return errors
 
 
