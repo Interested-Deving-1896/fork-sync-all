@@ -140,6 +140,7 @@ def parse_sync_manifest(path):
     """
     Returns:
       paired      — list of dicts with keys: name, scripts, github, gitlab
+                    gitlab may include an optional script override
       github_only — list of workflow_file strings
       gitlab_only — list of job strings
     """
@@ -232,6 +233,9 @@ def parse_sync_manifest(path):
                     m = re.match(r"      cadence:\s*(.+)", line)
                     if m:
                         current["gitlab"]["cadence"] = m.group(1).strip()
+                    m = re.match(r"      script:\s*([a-zA-Z0-9_./-]+)", line)
+                    if m:
+                        current["gitlab"]["script"] = m.group(1).strip()
 
         elif section == "github_only":
             m = re.match(r"  - workflow_file:\s*(.+)", line)
@@ -289,6 +293,16 @@ if os.path.exists(SYNC_MANIFEST):
                 errors.append(
                     f"[sync-manifest] paired '{entry_name}': "
                     f"script '{script}' not found in scripts/"
+                )
+
+        gitlab_script = entry.get("gitlab", {}).get("script", "")
+        if gitlab_script:
+            # The override is a path relative to scripts/, just like entries in scripts[].
+            script_path = os.path.normpath(os.path.join(SCRIPTS_DIR, gitlab_script))
+            if not script_path.startswith(SCRIPTS_DIR + os.sep) or not os.path.isfile(script_path):
+                errors.append(
+                    f"[sync-manifest] paired '{entry_name}': "
+                    f"gitlab.script '{gitlab_script}' not found in scripts/"
                 )
 
     # 3d — github_only entries
