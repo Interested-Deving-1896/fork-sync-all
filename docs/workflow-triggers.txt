@@ -8,6 +8,7 @@ Legend
   schedule       Runs automatically on a cron schedule (UTC)
   push           Runs when matching files are pushed to main
   pull_request   Runs when a PR is opened or updated
+  pull_request_target  Runs in the base-repository context for PR events
   workflow_run   Runs automatically after another workflow completes
   dispatch       Manual trigger only (workflow_dispatch)
 
@@ -1011,6 +1012,9 @@ PR Lifecycle Guard  (pr-lifecycle-guard.yml)
   Reusable quota + queue pre-flight called by PR-creating workflows (OTA
   Release, Upstream PRs, Rebase PRs). One rate_limit call plus optional queue-
   manager pass.
+
+PR Labeler  (labeler.yml)
+  pull_request_target
 
 PR Automation  (pr-automation.yml)
   Applies size labels, path-based labels, reviewer auto-assignment, risky
