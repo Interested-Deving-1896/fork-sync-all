@@ -53,9 +53,13 @@ The operation, provider-registry, and ownership-policy JSON Schemas now define t
 Every vendor operation must carry a `layout_binding` that identifies the canonical
 FSA vendor (`fsa.vendor.fork-sync-all`), layout (`fsa.repository`), schema and
 layout versions, a registered relationship class, an explicit component/path
-scope, and reviewed relationship evidence. The binding is classification and
-provenance input only; it is not an authorization grant and does not replace
-#1011, provider registration, ownership policy, or consumer approval.
+scope, and a reference to relationship evidence. The current offline planner
+checks the binding's structure and compatibility; it does not yet resolve the
+evidence reference or prove that the scope is registered in the referenced
+layout manifest. That registry-resolution step remains required before an
+apply-capable integration. The binding is classification and provenance input
+only; it is not an authorization grant and does not replace #1011, provider
+registration, ownership policy, or consumer approval.
 
 The conservative direction/authority compatibility matrix is:
 
