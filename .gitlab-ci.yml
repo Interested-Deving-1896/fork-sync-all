@@ -420,9 +420,6 @@ notify-poller:
   before_script:
     - apk add --no-cache curl jq
   timeout: 5m
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "poller"'
-    - when: never
   script:
     - |
       count=$(curl -sf \
