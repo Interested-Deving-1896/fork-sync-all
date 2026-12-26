@@ -234,6 +234,10 @@ def test_collaborator_skipped(tmp_path):
     result, outputs = _run_vouch(server, vf, "maintainer")
     assert result.returncode == 0
     assert outputs.get("status") == "skipped"
+    assert any(
+        "/collaborators/maintainer/permission" in path
+        for path in server.config.get("get_calls", [])
+    )
     server.shutdown()
 
 
@@ -421,3 +425,32 @@ def test_ota_release_calls_sbom():
         "ota-release.yml does not call generate-sbom.yml"
     assert "sbom" in content.lower(), \
         "ota-release.yml missing SBOM asset upload step"
+
+
+def test_vouch_pr_workflow_uses_scoped_github_token():
+    workflow_path = os.path.join(
+        REPO_ROOT, ".github", "workflows", "vouch-check-pr.yml"
+    )
+    with open(workflow_path) as f:
+        workflow_text = f.read()
+    workflow = yaml.safe_load(workflow_text)
+
+    permissions = workflow.get("permissions", {})
+    assert permissions == {
+        "contents": "read",
+        "pull-requests": "write",
+        "issues": "write",
+    }
+    # "administration" is not a supported GITHUB_TOKEN workflow permission.
+    assert "administration:" not in workflow_text
+    run_step = next(
+        step
+        for step in workflow["jobs"]["check"]["steps"]
+        if step.get("id") == "vouch"
+    )
+    assert run_step["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "secrets.SYNC_TOKEN" not in workflow_text
+    triggers = workflow.get("on", workflow.get(True, {}))
+    assert triggers["pull_request_target"]["types"] == [
+        "opened", "reopened", "synchronize"
+    ]

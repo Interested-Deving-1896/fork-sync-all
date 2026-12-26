@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Regenerate and validate the book index without committing or pushing'
+        description: 'Regenerate and validate the book index without opening a pull request'
         required: false
         default: false
         type: boolean
@@ -30,6 +30,7 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   update:
@@ -57,18 +58,16 @@ jobs:
       - name: Regenerate all book pages
         run: python3 scripts/generate-book-pages.py .
 
-      - name: Commit if changed
+      - name: Publish book index as a pull request
         if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add DOCS/generated/ docs/workflow-triggers.md DOCS/workflow-triggers.md
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "chore(docs): regenerate book index + glossary + source tree [skip ci]"
-            bash scripts/push-with-rebase-retry.sh
-          fi
+          bash scripts/publish-generated-pr.sh \
+            "chore(docs): regenerate book index and generated pages" \
+            "docs(auto): refresh book index and generated pages" \
+            "Automated book/index refresh from the current main revision. Review the generated diff before merging." \
+            DOCS/generated/ DOCS/workflow-triggers.md docs/workflow-triggers.md
 
       - name: Report dry-run changes
         if: ${{ inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
@@ -76,6 +75,13 @@ jobs:
           if [[ -z "$(git status --porcelain -- DOCS/ docs/workflow-triggers.md)" ]]; then
             echo "Dry-run: book pages and index are current."
           else
-            echo "Dry-run: book pages or index would change; commit and push suppressed."
+            echo "Dry-run: book pages or index would change; publication suppressed."
             git diff --stat -- DOCS/ docs/workflow-triggers.md
           fi
+
+      - name: Write summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: bash scripts/write-summary.sh

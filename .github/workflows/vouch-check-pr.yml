@@ -19,6 +19,9 @@ concurrency:
   group: vouch-check-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# The PR-target workflow never checks out or executes PR-head code. Its API
+# operations use the per-run token with only the repository permissions needed
+# for collaborator lookup, PR-file reads, labels, comments, and PR closure.
 permissions:
   contents: read
   pull-requests: write
@@ -38,7 +41,7 @@ jobs:
       - name: Run vouch check
         id: vouch
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           REPO: ${{ github.repository }}
@@ -54,8 +57,8 @@ jobs:
         run: |
           echo "Vouch status: ${STATUS:-unknown}"
           case "${STATUS:-}" in
-            vouched|skipped) echo "✅ Contributor is trusted" ;;
-            warned)          echo "⚠️ Unknown contributor — warn only (non-sensitive paths)" ;;
-            blocked)         echo "❌ Unknown contributor touching sensitive paths — merge blocked" ;;
-            denounced)       echo "❌ Denounced contributor — PR closed" ;;
+            vouched|skipped) echo "Contributor is trusted" ;;
+            warned)          echo "Unknown contributor — warn only (non-sensitive paths)" ;;
+            blocked)         echo "Unknown contributor touching sensitive paths — merge blocked" ;;
+            denounced)       echo "Denounced contributor — PR closed" ;;
           esac

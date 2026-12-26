@@ -650,6 +650,20 @@ profiles:
       Reads workflow files from upstream repos + opens PRs proposing updates.
       Weekly Monday run.
 
+  # ── FSA layout reconciliation ────────────────────────────────────────────
+  fsa-layout-reconciliation:
+    rest_calls: 0
+    graphql_calls: 0
+    gitlab_calls: 0
+    ai_calls: 0
+    scales_with: none
+    scale_factor: 0
+    minimum_rest_budget: 0
+    notes: >
+      Read-only local Git tree inventory, object inspection, and Python tests.
+      No GitHub REST/GraphQL, GitLab API, or AI inference calls.
+
+
 graphql_alternatives:
   - operation: check_run_status      # REST: GET /actions/runs/{id}
     graphql_query: repository.object.checkSuites
