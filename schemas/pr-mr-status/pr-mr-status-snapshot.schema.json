@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schemas/pr-mr-status/pr-mr-status-snapshot.schema.json",
+  "title": "PR/MR Status Truthfulness Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository_id", "request_id", "head_sha", "base_sha", "checks", "review", "lifecycle", "mergeability", "policy", "evidence"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "repository_id": {"type": "string", "minLength": 1},
+    "request_id": {"type": "string", "minLength": 1},
+    "head_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"},
+    "base_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"},
+    "checks": {"enum": ["passed", "failed", "pending", "queued", "skipped", "neutral", "cancelled", "timed_out", "stale", "incomplete", "unavailable", "unknown"]},
+    "review": {"enum": ["none_requested", "requested", "pending", "approved", "changes_requested", "dismissed", "stale", "unknown"]},
+    "lifecycle": {"enum": ["draft", "ready_for_review", "closed", "merged", "unknown"]},
+    "mergeability": {"enum": ["mergeable", "conflicting", "blocked_by_policy", "blocked_by_required_review", "blocked_by_checks", "blocked_by_draft", "blocked_by_branch_update", "unavailable", "unknown"]},
+    "policy": {"type": "object", "required": ["state"], "properties": {"state": {"enum": ["satisfied", "blocked", "unknown", "not_applicable"]}}, "additionalProperties": true},
+    "evidence": {
+      "type": "object",
+      "required": ["complete", "fresh", "observed_at"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "fresh": {"type": "boolean"},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "head_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"},
+        "base_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{40,64}$"},
+        "sources": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    }
+  }
+}
