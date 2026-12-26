@@ -169,7 +169,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", help="Snapshot-set manifest JSON")
     for role in ROLES:
-        parser.add_argument("--" + role.replace("_", "-"), required=True, dest=role,
+        parser.add_argument("--" + role.replace("_", "-"), required=False, dest=role,
                             help=f"Tree inventory JSON for {role}")
     parser.add_argument("--output", help="Write report JSON to this path (default: stdout)")
     args = parser.parse_args()
@@ -178,7 +178,26 @@ def main() -> int:
         errors = validate_manifest(manifest)
         if errors:
             raise ValueError("; ".join(errors))
-        trees = {role: load_tree(getattr(args, role)) for role in ROLES}
+        snapshots = manifest["snapshots"]
+        usable = all(
+            snapshots[role].get("status") in {"captured", "reconstructed"}
+            and snapshots[role].get("complete") is True
+            and snapshots[role].get("history_shallow") is not True
+            and snapshots[role].get("history_rewritten") is not True
+            for role in ROLES
+        )
+        if usable:
+            missing = [role for role in ROLES if not getattr(args, role)]
+            if missing:
+                raise ValueError(
+                    "complete snapshots require tree inventories for: " + ", ".join(missing)
+                )
+            trees = {role: load_tree(getattr(args, role)) for role in ROLES}
+        else:
+            # In an unknown/incomplete historical set, supplied partial trees
+            # cannot define a trustworthy comparison universe. Ignore them and
+            # emit unknown comparisons with no path-level claims.
+            trees = {role: {} for role in ROLES}
         report = audit(manifest, trees)
         rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.output:

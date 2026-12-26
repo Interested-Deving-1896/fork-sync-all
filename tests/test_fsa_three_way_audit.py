@@ -73,6 +73,16 @@ def test_unknown_snapshot_withholds_comparisons_instead_of_using_empty_tree(tmp_
     report = json.loads(result.stdout)
     assert report["audit_result"]["status"] == "unknown"
     assert report["comparisons"]["pre_to_post"]["status"] == "unknown"
+    assert report["path_dispositions"] == []
+    assert report["audit_result"]["path_count"] == 0
+
+
+
+
+def test_complete_snapshots_require_all_three_tree_inventories(tmp_path):
+    result = run(tmp_path, manifest(), [None, {"entries": {}}, {"entries": {}}])
+    assert result.returncode == 2
+    assert "complete snapshots require tree inventories" in result.stderr
 
 
 def test_rejects_incomplete_snapshot(tmp_path):
