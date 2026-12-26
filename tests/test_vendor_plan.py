@@ -104,3 +104,27 @@ def test_missing_operation_file_fails_closed(tmp_path):
     code, output = run_validator("vendor-plan.py", str(tmp_path / "missing.json"))
     assert code == 2
     assert "cannot read operation" in output
+
+
+def test_rejects_automatic_conflict_winner_strategies(tmp_path):
+    for strategy in ("source_wins", "destination_wins"):
+        operation = valid_operation()
+        operation["ownership_policy"]["conflict_strategy"] = strategy
+        code, output = run_plan(tmp_path, operation)
+        assert code == 1
+        assert "conflict_strategy is invalid" in output
+
+
+def test_requires_approval_flag_even_for_read_only_plans(tmp_path):
+    operation = valid_operation()
+    operation["ownership_policy"]["approval_required"] = False
+    code, output = run_plan(tmp_path, operation)
+    assert code == 1
+    assert "approval_required must be true" in output
+
+
+def test_accepts_manual_review_conflict_strategy(tmp_path):
+    operation = valid_operation()
+    operation["ownership_policy"]["conflict_strategy"] = "manual_review"
+    code, output = run_plan(tmp_path, operation)
+    assert code == 0
