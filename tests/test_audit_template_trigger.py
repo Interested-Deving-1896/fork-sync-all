@@ -26,12 +26,14 @@ def test_broad_profile_is_reported_as_unbounded():
     assert result["uncovered"] == []
 
 
-def test_manifest_globs_are_not_misclassified_as_literals():
+def test_manifest_globs_are_reported_as_unverified():
     result = MODULE.audit(
         {"profiles": {"wild": {"include": ["scripts/**/*.sh"]}}},
         [".github/workflows/**"],
     )
-    assert result["uncovered"] == []
+    assert result["unverified_globs"] == [
+        {"profile": "wild", "pattern": "scripts/**/*.sh"}
+    ]
 
 
 def test_yaml_boolean_on_key_is_supported():
