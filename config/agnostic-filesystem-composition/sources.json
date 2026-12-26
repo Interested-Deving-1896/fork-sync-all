@@ -1,0 +1,71 @@
+{
+  "registry_version": "1.0.0",
+  "status": "proposal-only",
+  "engine_id": "agnostic-filesystem-composition",
+  "canonical_contract": {
+    "repository": "Interested-Deving-1896/KPort",
+    "path": "schemas/agnostic-filesystem-composition/v1/filesystem-composition-contract.schema.json",
+    "commit": "bc09a67e488aec23c6a61cb90d89803632501bc7",
+    "contract_version": "1.0.0",
+    "schema_dialect": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "sources": [
+    {
+      "backend": "pkgfs",
+      "fork_repository": "Interested-Deving-1896/pkgfs",
+      "upstream_repository": "andrewchambers/pkgfs",
+      "source_commit": "60835cf20307681c6d7bbb3047b27017ac776f2d",
+      "license_spdx": "GPL-2.0",
+      "signature_status": "unsigned",
+      "last_fork_commit_at": "2020-12-11T08:51:01Z",
+      "capabilities": [
+        "read-only-union",
+        "first-root-wins",
+        "package-root-composition"
+      ],
+      "limitations": [
+        "legacy-source-snapshot",
+        "read-only-inputs-required",
+        "not-a-package-manager"
+      ],
+      "license_classifier": "GPL-2.0",
+      "license_evidence_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "backend": "mergerfs",
+      "fork_repository": "Interested-Deving-1896/mergerfs",
+      "upstream_repository": "trapexit/mergerfs",
+      "source_commit": "b302cc7d5e818a1918b1394be9b2561b678cc38e",
+      "license_spdx": "ISC",
+      "signature_status": "unsigned",
+      "last_fork_commit_at": "2026-06-09T17:11:11Z",
+      "capabilities": [
+        "multi-path-union",
+        "configurable-branch-selection",
+        "runtime-configuration"
+      ],
+      "limitations": [
+        "not-overlayfs",
+        "no-whiteouts",
+        "no-raid-parity",
+        "bundled-modified-libfuse-requires-review",
+        "github-license-classifier-noassertion-requires-review"
+      ],
+      "license_classifier": "NOASSERTION",
+      "license_evidence_files": [
+        "LICENSE",
+        "debian/copyright"
+      ]
+    }
+  ],
+  "activation": {
+    "manual_review_required": true,
+    "live_source_registration_enabled": false,
+    "mount_execution_enabled": false,
+    "privileged_dispatch_enabled": false,
+    "mirror_propagation_enabled": false,
+    "promotion_enabled": false
+  }
+}

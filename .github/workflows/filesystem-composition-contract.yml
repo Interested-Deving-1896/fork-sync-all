@@ -1,0 +1,22 @@
+name: Filesystem Composition Contract
+
+on:
+  pull_request:
+    paths:
+      - "config/agnostic-filesystem-composition/**"
+      - "schemas/agnostic-filesystem-composition/**"
+      - "DOCS/engines/agnostic-filesystem-composition-engine.md"
+      - "tests/contract/test_agnostic_filesystem_composition_registry.py"
+      - ".github/workflows/filesystem-composition-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Run contract tests
+        run: python3 -m unittest discover -s tests/contract -p 'test_agnostic_filesystem_composition_registry.py' -v
