@@ -160,3 +160,26 @@ def test_rejects_timezone_free_evidence_timestamp(tmp_path):
     result = run_resolver(tmp_path, reg=reg)
     assert result.returncode == 1
     assert "timezone-aware timestamp" in result.stderr
+
+def test_rejects_component_id_and_path_alias_in_scope(tmp_path):
+    op = operation()
+    op["layout_binding"]["component_scope"] = ["contracts", "schema"]
+    result = run_resolver(tmp_path, op=op)
+    assert result.returncode == 1
+    assert "resolves more than once" in result.stderr
+
+
+def test_rejects_duplicate_evidence_component_scope(tmp_path):
+    reg = registry()
+    reg["records"][0]["component_scope"] = ["scripts", "scripts", "contracts"]
+    result = run_resolver(tmp_path, reg=reg)
+    assert result.returncode == 1
+    assert "contains duplicate component IDs" in result.stderr
+
+
+def test_rejects_windows_drive_prefixed_component_path(tmp_path):
+    manifest = manifest_text().replace("path: scripts", "path: C:/scripts")
+    result = run_resolver(tmp_path, manifest=manifest)
+    assert result.returncode == 1
+    assert "canonical repository-relative path" in result.stderr
+
