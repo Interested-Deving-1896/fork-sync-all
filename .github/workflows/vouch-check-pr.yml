@@ -23,7 +23,6 @@ concurrency:
 # operations use the per-run token with only the repository permissions needed
 # for collaborator lookup, PR-file reads, labels, comments, and PR closure.
 permissions:
-  administration: read
   contents: read
   pull-requests: write
   issues: write
