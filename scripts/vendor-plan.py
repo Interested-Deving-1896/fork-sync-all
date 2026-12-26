@@ -3,8 +3,8 @@
 
 This first-stage planner performs no network access, credential lookup, or writes.
 It intentionally accepts dry_run=true only; execution belongs to a later,
-approval-gated implementation. Use --resolve-layout to require evidence-backed
-resolution against the canonical Layout manifest before a plan is emitted.
+approval-gated implementation. Every invocation requires the canonical Layout
+manifest and evidence registry, and withholds plan output unless resolution succeeds.
 """
 from __future__ import annotations
 
