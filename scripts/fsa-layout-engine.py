@@ -117,7 +117,7 @@ def load_manifest(path: Path) -> dict:
             or "\\" in component_path
             or any(part in {"", ".", ".."} for part in path_parts)
         ):
-            raise ValueError(f"{component_id}: path must be a canonical repository-relative POSIX path")
+            raise ValueError(f"{component_id}: path must stay inside the repository and use canonical POSIX separators")
         if component_path in seen_paths:
             raise ValueError(f"duplicate component path: {component_path}")
         seen_paths.add(component_path)

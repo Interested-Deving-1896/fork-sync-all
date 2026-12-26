@@ -69,7 +69,13 @@ def test_role_scopes_components(tmp_path):
 def test_manifest_rejects_parent_traversal(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text(
-        "schema_version: '1.0'\nvendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\ncomponents:\n"
+        "schema_version: '1.0'\n"
+        "layout_id: fsa.repository\n"
+        "layout_version: '1.0.0'\n"
+        "authority: Interested-Deving-1896/fork-sync-all\n"
+        "vendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\n"
+        "roles: {source: {}, mirror: {}, consumer: {}}\n"
+        "components:\n"
         "  - id: escape\n    path: ../outside\n"
         "    required: true\n    roles: [source]\n"
     )
@@ -84,7 +90,7 @@ def test_manifest_rejects_parent_traversal(tmp_path):
 def test_manifest_rejects_duplicate_yaml_mapping_keys(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text(
-        "schema_version: '1.0'\\nschema_version: '1.0'\\n",
+        "schema_version: '1.0'\nschema_version: '1.0'\n",
         encoding="utf-8",
     )
     try:
@@ -159,7 +165,13 @@ def test_inspection_rejects_symlink_escape(tmp_path):
 def test_manifest_rejects_duplicate_ids(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text(
-        "schema_version: '1.0'\nvendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\ncomponents:\n"
+        "schema_version: '1.0'\n"
+        "layout_id: fsa.repository\n"
+        "layout_version: '1.0.0'\n"
+        "authority: Interested-Deving-1896/fork-sync-all\n"
+        "vendor_identity: {vendor_id: fsa.vendor.fork-sync-all, vendor_version: '1.0.0', permanent: true, authority: Interested-Deving-1896/fork-sync-all, relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer], semantics: identity-and-provenance-only}\n"
+        "roles: {source: {}, mirror: {}, consumer: {}}\n"
+        "components:\n"
         "  - {id: same, path: one, required: true, roles: [source]}\n"
         "  - {id: same, path: two, required: false, roles: [source]}\n"
     )
