@@ -59,3 +59,31 @@ The layout contract binds every FSA-governed repository relationship to the cano
 This is an immutable identity/provenance binding, not a transfer of upstream ownership, a GitHub App installation grant, or a permission grant. Imported repositories retain upstream ownership and source provenance; mirrors retain directional source authority; template consumers retain consumer-owned files and explicit propagation exclusions. Relationship classification must be backed by the relevant FSA registry/policy and evidence, not inferred from names or repository markers.
 
 The shared GitHub App candidate profile in PR #1431 binds to this same vendor ID and requires independently selected, owner-approved, per-installation repository attestations. An FSA vendor identity or layout validation result never authorizes a privileged operation; #1011 remains the sole authorization authority.
+
+## Vendor interoperability binding
+
+Vendor operations consume the canonical layout identity rather than inventing a
+second repository classification. Each operation must bind to the permanent
+FSA vendor ID `fsa.vendor.fork-sync-all`, layout ID `fsa.repository`, the
+layout schema/version, one of the four relationship classes, an explicit
+component/path scope, and a reference to reviewed relationship evidence.
+The corresponding operation contract is
+`schema/vendor-operation.schema.json`; the directional mapping and policy
+boundary are documented in
+`DOCS/vendor-interoperability/architecture.md`.
+
+The compatibility matrix is intentionally conservative:
+
+| Relationship | Compatible vendor directions | Authority |
+|---|---|---|
+| `fsa_managed` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
+| `fsa_mirrored` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
+| `fsa_imported` | `from_vendor`, `serve_as_vendor` | `external_provider` |
+| `fsa_template_consumer` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
+
+These are validation constraints, not grants. A relationship label never
+authorizes a transfer, write, API read, mirror update, or publication. Provider
+registration, object-level scope, provenance/license checks, approval, and
+FSA #1011 authorization remain independently required. The first integration
+is offline and dry-run only; it does not resolve evidence references or enable
+provider transport.
