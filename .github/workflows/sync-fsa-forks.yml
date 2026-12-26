@@ -54,7 +54,9 @@ jobs:
       - name: Quota pre-flight
         id: quota
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          # The quota endpoint only needs a read-only, repository-scoped token.
+          # Keep the cross-repository SYNC_TOKEN for the actual sync step below.
+          GH_TOKEN: ${{ github.token }}
           MIN_QUOTA: "300"
         run: |
           source scripts/includes/quota-snapshot.sh
