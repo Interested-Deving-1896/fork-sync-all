@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "catalogue_id": "dripa-bc-initial",
+  "observed_at": "2026-12-17T00:00:00Z",
+  "jurisdiction": {
+    "id": "ca-bc",
+    "name": "British Columbia",
+    "country": "Canada"
+  },
+  "instrument": {
+    "id": "bc-dripa-2019",
+    "title": "Declaration on the Rights of Indigenous Peoples Act",
+    "citation": "SBC 2019, c 44",
+    "assented_on": "2019-11-28",
+    "in_force_on": "2019-11-29",
+    "current_as_of": "2026-10-27",
+    "source_url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/19044",
+    "legal_caution": "Informational metadata only, not legal advice or a legal-compliance determination. Verify the current consolidation and legislative history before relying on the Act. A stated intention to introduce repeal legislation is not an enacted repeal."
+  },
+  "resources": [
+    {
+      "id": "dripa.bc.statute",
+      "title": "B.C. Declaration on the Rights of Indigenous Peoples Act (current consolidation)",
+      "canonical_url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/19044",
+      "publisher": "King's Printer, Province of British Columbia",
+      "resource_type": "statute",
+      "source_status": "in_force_as_of_source_date",
+      "summary": "Primary legislative text for SBC 2019, c 44. The linked consolidation identifies itself as current to October 27, 2026. It defines Indigenous governing bodies and directs government, for implementation purposes, to consider the diversity of Indigenous peoples in B.C., including distinct languages, cultures, legal traditions, governance structures, relationships to territories and knowledge systems.",
+      "last_checked": "2026-12-17T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/19044",
+          "observed_at": "2026-12-17T00:00:00Z",
+          "evidence_type": "current_statute"
+        }
+      ]
+    },
+    {
+      "id": "dripa.bc.implementation",
+      "title": "Declaration Act implementation and alignment of B.C. laws",
+      "canonical_url": "https://declaration.gov.bc.ca/alignment-of-laws/alignment-of-laws-section-3-2025-2026/",
+      "publisher": "Declaration Act Secretariat, Government of British Columbia",
+      "resource_type": "government_implementation",
+      "source_status": "implementation_reference",
+      "summary": "Government implementation reference describing section 3: the Province's duty to take measures to ensure B.C. laws are consistent with the UN Declaration, in consultation and cooperation with Indigenous Peoples. This government page is an implementation source, not a substitute for the Act.",
+      "last_checked": "2026-12-17T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://declaration.gov.bc.ca/alignment-of-laws/alignment-of-laws-section-3-2025-2026/",
+          "observed_at": "2026-12-17T00:00:00Z",
+          "evidence_type": "government_implementation_page"
+        }
+      ]
+    },
+    {
+      "id": "dripa.tsilhqotin.explainer",
+      "title": "What Is DRIPA and Why Does It Matter for Aboriginal Title?",
+      "canonical_url": "https://tsilhqotin.ca/tng-blog/what-is-dripa-and-why-does-it-matter-for-aboriginal-title/",
+      "publisher": "Tŝilhqot’in National Government",
+      "resource_type": "indigenous_government_analysis",
+      "source_status": "indigenous_government_perspective",
+      "summary": "An Indigenous-government explanation of DRIPA, UNDRIP, section 7 decision-making agreements and the relationship between DRIPA and Aboriginal title. The source expressly distinguishes Aboriginal title, which it describes as arising independently under section 35 and the common law, from DRIPA as a provincial implementation framework. Preserve this attribution as the Tŝilhqot’in National Government's explanation rather than presenting it as a neutral legal opinion.",
+      "last_checked": "2026-12-17T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://tsilhqotin.ca/tng-blog/what-is-dripa-and-why-does-it-matter-for-aboriginal-title/",
+          "observed_at": "2026-12-17T00:00:00Z",
+          "evidence_type": "indigenous_government_explanation"
+        }
+      ]
+    },
+    {
+      "id": "dripa.bc.repeal-announcement.2026-12-02",
+      "title": "Attorney General's statement announcing intended spring 2027 repeal legislation",
+      "canonical_url": "https://news.gov.bc.ca/releases/2026AG0070-001157",
+      "publisher": "Ministry of Attorney General, Government of British Columbia",
+      "resource_type": "government_policy_statement",
+      "source_status": "proposed_repeal_not_enacted",
+      "summary": "The December 2, 2026 statement says the Province intends to introduce legislation in the spring 2027 legislative session to repeal DRIPA and section 8.1 of the Interpretation Act. This is a dated statement of government intent, not an enacted bill or repeal. Do not change the statute record to repealed unless authoritative legislative sources later confirm enactment and commencement.",
+      "last_checked": "2026-12-17T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://news.gov.bc.ca/releases/2026AG0070-001157",
+          "observed_at": "2026-12-17T00:00:00Z",
+          "evidence_type": "government_statement"
+        }
+      ]
+    }
+  ]
+}

@@ -194,3 +194,12 @@ to the `accessibility_deving` GitLab subgroup:
 - [WebAIM: Introduction to Web Accessibility](https://webaim.org/intro/)
 - [Deque University — axe-core rules](https://dequeuniversity.com/rules/axe/)
 - [NV Access](https://www.nvaccess.org/) — the non-profit behind NVDA
+
+## Indigenous rights and DRIPA reference catalogue
+
+FSA also maintains an offline, source-attributed reference catalogue for
+British Columbia's **Declaration on the Rights of Indigenous Peoples Act
+(DRIPA)**. This is a distinct Indigenous-rights and reconciliation framework,
+not a disability-accessibility statute or WCAG conformance standard. See
+[Accessibility, Rendering and Visual Evidence Integration](accessibility-rendering-evidence.md)
+for scope, source attribution, legal-status handling and validation boundaries.
