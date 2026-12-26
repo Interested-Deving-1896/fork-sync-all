@@ -238,8 +238,8 @@ async function setupRedisClient(): Promise<null | Redis> {
   const redisUrl = new URL(process.env.REDIS_URL ?? 'http://localhost:6379');
   const redisClient = new Redis(redisUrl.toString(), {
     name: process.env.REDIS_MASTER_NAME ?? 'shard_master0',
-    password: process.env.REDIS_PASSWORD ?? '1234',
-    sentinelPassword: process.env.REDIS_SENTINEL_PASSWORD ?? '1234',
+    password: process.env.REDIS_PASSWORD,
+    sentinelPassword: process.env.REDIS_SENTINEL_PASSWORD,
     sentinels: [{host: redisUrl.hostname}],
   });
   console.info('[swr] Connecting ioredis client...');
