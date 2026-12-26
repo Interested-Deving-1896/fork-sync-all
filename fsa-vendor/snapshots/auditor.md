@@ -8,8 +8,9 @@ library only, offline, and report-only.
 
 Provide the manifest described by
 [`three-way-snapshot.schema.json`](../contracts/three-way-snapshot.schema.json)
-and one JSON tree inventory for each of `pre_template`,
-`post_first_template_run`, and `current_live`. Each tree inventory has this
+and a JSON tree inventory for each usable captured/reconstructed snapshot.
+Tree arguments may be omitted for unavailable/unknown snapshots; they must not be
+replaced with empty-tree files. Each supplied tree inventory has this
 shape:
 
 ```json
@@ -42,8 +43,8 @@ python scripts/fsa-three-way-audit.py snapshot-set.json \
 
 - All three snapshots must be captured or reconstructed, complete, and not
   shallow or rewritten before pairwise comparisons are marked complete.
-- An unavailable/unknown snapshot withholds all pairwise comparisons; it is
-  never replaced by an empty tree.
+- An unavailable/unknown snapshot withholds all pairwise comparisons; its tree
+  argument is omitted, never replaced by an empty tree.
 - Tree differences establish structural change only. They do not establish
   ownership, consumer intent, or attribution to a template run.
 - A path disposition is retained only when the manifest supplies a recognized
