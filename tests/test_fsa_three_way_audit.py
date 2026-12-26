@@ -106,3 +106,12 @@ def test_preserves_evidence_backed_disposition(tmp_path):
     report = json.loads(result.stdout)
     item = next(x for x in report["path_dispositions"] if x["path"] == "new.txt")
     assert item["disposition"] == "introduced_by_first_template_run"
+
+def test_shallow_history_is_reported_unknown_not_compared(tmp_path):
+    doc = manifest()
+    doc["snapshots"]["post_first_template_run"]["history_shallow"] = True
+    result = run(tmp_path, doc, [{"entries": {}}, {"entries": {}}, {"entries": {}}])
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["audit_result"]["status"] == "unknown"
+    assert report["comparisons"]["pre_to_post"]["status"] == "unknown"
