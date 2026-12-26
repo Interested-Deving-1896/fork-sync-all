@@ -46,7 +46,7 @@ The three engines should use a versioned, provider-neutral operation envelope. A
 - `checkpoint`, retry budget, timeout/resource bounds, and conflict strategy
 - `result`, structured status, timestamps, and redacted audit metadata
 
-The exact JSON/YAML schema should be introduced separately with schema validation and fixtures; this document does not pretend that such a schema already exists.
+The operation, provider-registry, and ownership-policy JSON Schemas now define the initial versioned contracts. The planner and configuration validator enforce the conservative offline subset; fixture tests are the executable contract. Conflict strategies are limited to `reject` and `manual_review`, and every operation must declare `approval_required: true`. The consumer-facing gateway remains design-only; see [Provider Gateway Contract](provider-gateway-contract.md) for its read-only route and security requirements.
 
 ## Required invariants
 
