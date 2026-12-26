@@ -2,8 +2,8 @@
 """Audit whether template-manifest source paths can trigger automatic propagation.
 
 This is an offline contract check. It never dispatches workflows, queries providers,
-or changes trigger filters. It reports uncovered literal source paths and profiles
-whose effective include set is unbounded.
+or changes trigger filters. It reports uncovered literal source paths, unchecked
+glob patterns, and profiles whose effective include set is unbounded.
 """
 from __future__ import annotations
 
@@ -54,6 +54,7 @@ def audit(manifest: dict[str, Any], trigger_paths: list[str]) -> dict[str, Any]:
     if not isinstance(profiles, dict):
         raise ValueError("manifest: 'profiles' must be a mapping")
     uncovered: list[dict[str, str]] = []
+    unverified_globs: list[dict[str, str]] = []
     unbounded: list[str] = []
     malformed: list[str] = []
 
@@ -73,9 +74,10 @@ def audit(manifest: dict[str, Any], trigger_paths: list[str]) -> dict[str, Any]:
                 malformed.append(str(profile_name))
                 continue
             path = source_path(raw)
-            # Glob-to-glob containment is not generally decidable with fnmatch.
-            # Literal manifest paths can be checked exactly against trigger globs.
+            # Do not silently treat glob-to-glob containment as proven. Record
+            # every glob for explicit manual/fixture-backed analysis.
             if any(char in path for char in "*?["):
+                unverified_globs.append({"profile": str(profile_name), "pattern": path})
                 continue
             if not any(fnmatch.fnmatchcase(path, pattern) for pattern in trigger_paths):
                 uncovered.append({"profile": str(profile_name), "path": path})
@@ -83,6 +85,7 @@ def audit(manifest: dict[str, Any], trigger_paths: list[str]) -> dict[str, Any]:
     return {
         "trigger_paths": trigger_paths,
         "uncovered": uncovered,
+        "unverified_globs": unverified_globs,
         "unbounded_profiles": sorted(set(unbounded)),
         "malformed_profiles": sorted(set(malformed)),
         "automatic_propagation_safe_to_expand": False,
@@ -107,6 +110,8 @@ def main() -> int:
     print(f"uncovered literal manifest paths: {len(result['uncovered'])}")
     for item in result["uncovered"]:
         print(f"  UNTRIGGERED [{item['profile']}] {item['path']}")
+    for item in result["unverified_globs"]:
+        print(f"  UNVERIFIED GLOB [{item['profile']}] {item['pattern']}")
     for profile in result["unbounded_profiles"]:
         print(f"  UNBOUNDED [{profile}] profile has no finite include list")
     for profile in result["malformed_profiles"]:
