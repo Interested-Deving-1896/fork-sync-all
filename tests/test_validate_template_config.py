@@ -36,6 +36,20 @@ class TestValidCases:
         assert "1 profile(s) valid" in out
         assert "1 consumer(s) valid" in out
 
+    def test_yaml_merge_defaults_remain_supported(self, tmp_yaml):
+        manifest = (
+            "profiles:\n"
+            "  defaults: &defaults\n"
+            "    description: Shared defaults\n"
+            "    include:\n"
+            "      - .github/workflows/*.yml\n"
+            "  full:\n"
+            "    <<: *defaults\n"
+        )
+        code, out = run(manifest, valid_consumers(), tmp_yaml)
+        assert code == 0
+        assert "2 profile(s) valid" in out
+
     def test_multiple_profiles(self, tmp_yaml):
         manifest = (
             "profiles:\n"
@@ -211,10 +225,7 @@ class TestManifestProfileValidation:
         assert code == 1
         assert "force_update" in out
 
-    def test_duplicate_profile_names(self, tmp_yaml):
-        # The minimal YAML parser uses dict keys, so duplicates overwrite —
-        # the validator won't see them as duplicates. This tests the actual
-        # parser behaviour: second definition silently wins.
+    def test_duplicate_profile_names_are_rejected(self, tmp_yaml):
         manifest = (
             "profiles:\n"
             "  full:\n"
@@ -226,18 +237,21 @@ class TestManifestProfileValidation:
             "    include:\n"
             "      - .github/workflows/*.yml\n"
         )
-        # Both definitions have valid content — validator sees one 'full' profile
-        code, _ = run(manifest, valid_consumers(), tmp_yaml)
-        assert code == 0
+        code, out = run(manifest, valid_consumers(), tmp_yaml)
+        assert code == 1
+        assert "duplicate key" in out
 
-    def test_no_profiles_section(self, tmp_yaml):
-        # When no `profiles:` key exists, parse_manifest returns {} and the
-        # `if profiles and ...` guard skips the 'full' check — validator exits 0
-        # with "0 profile(s) valid". This is a known limitation of the minimal parser.
+    def test_no_profiles_section_fails_closed(self, tmp_yaml):
         manifest = "other_key:\n  foo: bar\n"
         code, out = run(manifest, valid_consumers(), tmp_yaml)
-        assert code == 0
-        assert "0 profile(s) valid" in out
+        assert code == 1
+        assert "missing required 'profiles' mapping" in out
+
+    def test_empty_profiles_mapping_fails_closed(self, tmp_yaml):
+        code, out = run("profiles: {}\n", valid_consumers(), tmp_yaml)
+        assert code == 1
+        assert "'profiles' must be a non-empty mapping" in out
+
 
     def test_manifest_not_found(self, tmp_path, tmp_yaml):
         c_path = tmp_yaml(valid_consumers(), "consumers.yml")
@@ -253,6 +267,17 @@ class TestManifestProfileValidation:
 # ── Consumer: required fields ─────────────────────────────────────────────────
 
 class TestConsumerRequiredFields:
+    def test_duplicate_consumer_mapping_keys_are_rejected(self, tmp_yaml):
+        consumers = (
+            "consumers:\n"
+            "  - name: first-repo\n"
+            "    name: second-repo\n"
+            "    profile: full\n"
+        )
+        code, out = run(valid_manifest(), consumers, tmp_yaml)
+        assert code == 1
+        assert "duplicate key" in out
+
     def test_missing_name(self, tmp_yaml):
         consumers = "consumers:\n  - profile: full\n"
         code, out = run(valid_manifest(), consumers, tmp_yaml)
