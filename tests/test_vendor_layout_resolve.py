@@ -125,7 +125,7 @@ def test_rejects_evidence_that_does_not_cover_scope(tmp_path):
 
 
 def test_rejects_duplicate_manifest_keys(tmp_path):
-    manifest = manifest_text() + 'layout_version: "1.0.0"\\n'
+    manifest = manifest_text() + 'layout_version: "1.0.0"\n'
     result = run_resolver(tmp_path, manifest=manifest)
     assert result.returncode == 1
     assert "duplicate manifest key" in result.stderr
@@ -148,7 +148,15 @@ def test_rejects_authority_mismatch(tmp_path):
 
 
 def test_rejects_unsupported_yaml_merge_key(tmp_path):
-    manifest = manifest_text() + "extra: &extra {x: y}\\nmerged:\\n  <<: *extra\\n"
+    manifest = manifest_text() + "extra: &extra {x: y}\nmerged:\n  <<: *extra\n"
     result = run_resolver(tmp_path, manifest=manifest)
     assert result.returncode == 1
     assert "merge keys are not supported" in result.stderr
+
+
+def test_rejects_timezone_free_evidence_timestamp(tmp_path):
+    reg = registry()
+    reg["records"][0]["reviewed_at"] = "2026-01-01T00:00:00"
+    result = run_resolver(tmp_path, reg=reg)
+    assert result.returncode == 1
+    assert "timezone-aware timestamp" in result.stderr
