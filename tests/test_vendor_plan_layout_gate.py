@@ -89,7 +89,7 @@ def run_gated_plan(tmp_path, status="verified"):
     manifest_path.write_text(layout_manifest())
     registry_path.write_text(json.dumps(evidence_registry(status)))
     return run_validator(
-        "vendor-plan.py", str(operation_path), "--resolve-layout",
+        "vendor-plan.py", str(operation_path),
         "--layout-manifest", str(manifest_path),
         "--evidence-registry", str(registry_path),
     )
@@ -112,11 +112,10 @@ def test_planner_withholds_plan_when_layout_evidence_is_unverified(tmp_path):
     assert '"execution_enabled"' not in output
 
 
-def test_layout_paths_without_explicit_resolution_flag_are_rejected(tmp_path):
+def test_planner_requires_layout_manifest_and_evidence_registry(tmp_path):
     operation_path = tmp_path / "operation.json"
     operation_path.write_text(json.dumps(valid_operation()))
-    code, output = run_validator(
-        "vendor-plan.py", str(operation_path), "--layout-manifest", "layout.yml",
-    )
+    code, output = run_validator("vendor-plan.py", str(operation_path))
     assert code == 2
-    assert "--layout-manifest and --evidence-registry require --resolve-layout" in output
+    assert "--layout-manifest" in output
+    assert "--evidence-registry" in output
