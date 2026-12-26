@@ -24,6 +24,18 @@ ACTION_FOR_DIRECTION = {
     "serve_as_vendor": {"discover", "plan_serve"},
 }
 SECRET_KEYS = {"token", "password", "secret", "private_key", "access_token", "api_key"}
+RELATIONSHIP_AUTHORITY = {
+    "fsa_managed": "fsa_canonical",
+    "fsa_mirrored": "fsa_canonical",
+    "fsa_imported": "external_provider",
+    "fsa_template_consumer": "fsa_canonical",
+}
+RELATIONSHIP_DIRECTIONS = {
+    "fsa_managed": {"to_vendor", "serve_as_vendor"},
+    "fsa_mirrored": {"to_vendor", "serve_as_vendor"},
+    "fsa_imported": {"from_vendor", "serve_as_vendor"},
+    "fsa_template_consumer": {"to_vendor", "serve_as_vendor"},
+}
 
 
 def _nonempty(value: Any) -> bool:
@@ -62,6 +74,30 @@ def validate_operation(data: Any) -> list[str]:
     if data.get("dry_run") is not True:
         errors.append("only dry_run=true is accepted by this non-mutating planner")
 
+    binding = data.get("layout_binding")
+    if not isinstance(binding, dict):
+        errors.append("layout_binding must bind the operation to the canonical FSA layout")
+    else:
+        if binding.get("vendor_id") != "fsa.vendor.fork-sync-all":
+            errors.append("layout_binding.vendor_id must identify the canonical FSA vendor")
+        if binding.get("layout_id") != "fsa.repository" or binding.get("schema_version") != "1.0":
+            errors.append("layout_binding must identify FSA repository layout schema 1.0")
+        version = binding.get("layout_version")
+        if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+            errors.append("layout_binding.layout_version must be semantic version X.Y.Z")
+        relationship = binding.get("relationship")
+        if relationship not in RELATIONSHIP_AUTHORITY:
+            errors.append("layout_binding.relationship is not a canonical FSA relationship")
+        elif direction not in RELATIONSHIP_DIRECTIONS[relationship]:
+            errors.append(f"direction '{direction}' is incompatible with relationship '{relationship}'")
+        scope = binding.get("component_scope")
+        if not isinstance(scope, list) or not scope or not all(_nonempty(item) for item in scope):
+            errors.append("layout_binding.component_scope must be a non-empty array of component/path scopes")
+        elif len(scope) != len(set(scope)):
+            errors.append("layout_binding.component_scope must not contain duplicates")
+        if not _nonempty(binding.get("evidence_ref")):
+            errors.append("layout_binding.evidence_ref must identify reviewed relationship evidence")
+
     provider = data.get("provider")
     if not isinstance(provider, dict):
         errors.append("provider must be an object")
@@ -92,6 +128,14 @@ def validate_operation(data: Any) -> list[str]:
     elif not isinstance(authority.get("object_scope"), list) or not authority["object_scope"]:
         errors.append("authority.object_scope must be a non-empty array")
 
+    if isinstance(authority, dict) and isinstance(binding, dict):
+        relationship = binding.get("relationship")
+        expected_authority = RELATIONSHIP_AUTHORITY.get(relationship)
+        if expected_authority and authority.get("system") != expected_authority:
+            errors.append(
+                f"authority.system for relationship '{relationship}' must be '{expected_authority}'"
+            )
+
     policy = data.get("ownership_policy")
     if not isinstance(policy, dict):
         errors.append("ownership_policy must be an object")
@@ -100,14 +144,10 @@ def validate_operation(data: Any) -> list[str]:
             errors.append("ownership_policy.source_of_truth must be explicit")
         if not isinstance(policy.get("allow_mutation"), bool):
             errors.append("ownership_policy.allow_mutation must be boolean")
-        if not isinstance(policy.get("approval_required"), bool):
-            errors.append("ownership_policy.approval_required must be boolean")
-        if policy.get("allow_mutation") is True and policy.get("approval_required") is not True:
-            errors.append("mutations must require approval")
-        if policy.get("conflict_strategy") not in {
-            "reject", "manual_review", "source_wins", "destination_wins"
-        }:
-            errors.append("ownership_policy.conflict_strategy is invalid")
+        if policy.get("approval_required") is not True:
+            errors.append("ownership_policy.approval_required must be true")
+        if policy.get("conflict_strategy") not in {"reject", "manual_review"}:
+            errors.append("ownership_policy.conflict_strategy is invalid; use reject or manual_review")
 
     def scan_secrets(value: Any, path: str = "$") -> None:
         if isinstance(value, dict):
@@ -136,6 +176,7 @@ def build_plan(operation: dict[str, Any]) -> dict[str, Any]:
         "source": operation["source"],
         "destination": operation["destination"],
         "authority": operation["authority"],
+        "layout_binding": operation["layout_binding"],
         "dry_run": True,
         "execution_enabled": False,
         "status": "planned",
