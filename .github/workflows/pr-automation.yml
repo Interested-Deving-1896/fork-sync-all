@@ -15,14 +15,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  safety-boundary:
+  intake:
     name: PR automation deferred (read-only)
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Report safe deferral
+      - name: Record untrusted PR metadata only
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           echo "PR #${PR_NUMBER}: write-capable automation is disabled pending #1011 enforcement."
           echo "No checkout, contributor code execution, labels, comments, reviewer requests, or auto-merge."
