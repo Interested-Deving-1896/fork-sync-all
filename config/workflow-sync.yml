@@ -674,6 +674,8 @@ github_only:
     reason: Validates README updater shell syntax and helper scripts — GitHub-only test workflow
   - workflow_file: test-monorepo-import.yml
     reason: Runs monorepo import safety regression tests — GitHub-only test workflow
+  - workflow_file: uaa-vendor-containment.yml
+    reason: Runs UAA vendor loopback and CGI deployment containment regression tests — GitHub-only security validation
   - workflow_file: xnulinux-evidence-gate.yml
     reason: Tests cross-repository XNU Linux evidence collection and reconciliation — GitHub-only validation and gated manual reconciliation
 
