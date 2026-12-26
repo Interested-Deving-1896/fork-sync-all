@@ -1,0 +1,471 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/agnostic-git-repository-settings/v1/contracts.schema.json",
+  "title": "FSA Agnostic Git Repository Settings v1 contract pack",
+  "description": "Offline-only contracts; schemas grant no authorization or execution capability.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/repository_settings"
+    },
+    {
+      "$ref": "#/$defs/provider_capabilities"
+    },
+    {
+      "$ref": "#/$defs/observation"
+    },
+    {
+      "$ref": "#/$defs/desired_state"
+    },
+    {
+      "$ref": "#/$defs/drift_finding"
+    },
+    {
+      "$ref": "#/$defs/remediation_plan"
+    },
+    {
+      "$ref": "#/$defs/verification_result"
+    }
+  ],
+  "$defs": {
+    "target": {
+      "type": "object",
+      "required": [
+        "provider",
+        "host",
+        "namespace",
+        "immutable_id",
+        "canonical_path"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "github",
+            "gitlab",
+            "gitea",
+            "forgejo",
+            "codeberg",
+            "other"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "format": "uri"
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "immutable_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "canonical_path": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "contract_version"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "1.0.0"
+        }
+      }
+    },
+    "provider_capabilities": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "target",
+            "settings"
+          ],
+          "properties": {
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+                  "supported",
+                  "access",
+                  "scope"
+                ],
+                "properties": {
+                  "supported": {
+                    "type": "boolean"
+                  },
+                  "access": {
+                    "enum": [
+                      "read_write",
+                      "read_only",
+                      "write_only",
+                      "unavailable"
+                    ]
+                  },
+                  "scope": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "operation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "risk_class": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "observation": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "target",
+            "observed_at",
+            "source_api_version",
+            "collector_version",
+            "complete",
+            "pagination_complete",
+            "settings"
+          ],
+          "properties": {
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "source_api_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "collector_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "pagination_complete": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "observed",
+                      "unset",
+                      "inherited",
+                      "inaccessible",
+                      "write_only",
+                      "unsupported",
+                      "conflicting",
+                      "unknown"
+                    ]
+                  },
+                  "value": {},
+                  "observed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "evidence": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "desired_state": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "profile_id",
+            "profile_version",
+            "target",
+            "settings"
+          ],
+          "properties": {
+            "profile_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "profile_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "value",
+                      "unset"
+                    ]
+                  },
+                  "value": {}
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drift_finding": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "finding_id",
+            "target",
+            "setting_id",
+            "classification",
+            "rationale",
+            "evidence"
+          ],
+          "properties": {
+            "finding_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "setting_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "classification": {
+              "enum": [
+                "compliant",
+                "drifted",
+                "unknown",
+                "inaccessible",
+                "unsupported",
+                "inherited",
+                "conflicting",
+                "stale",
+                "not_applicable"
+              ]
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "remediation_plan": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "plan_id",
+            "plan_digest",
+            "target",
+            "mode",
+            "execution_authorized",
+            "actions"
+          ],
+          "properties": {
+            "plan_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "plan_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "mode": {
+              "const": "plan_only"
+            },
+            "execution_authorized": {
+              "const": false
+            },
+            "actions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "action_id",
+                  "setting_id",
+                  "operation",
+                  "expected_prior_value",
+                  "proposed_state",
+                  "precondition",
+                  "postcondition"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "verification_result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "target",
+            "plan_digest",
+            "verified_at",
+            "status",
+            "results"
+          ],
+          "properties": {
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "plan_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "failed",
+                "unknown",
+                "partial"
+              ]
+            },
+            "results": {
+              "type": "array"
+            }
+          }
+        }
+      ]
+    },
+    "repository_settings": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "target",
+            "settings"
+          ],
+          "properties": {
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+                  "value_type",
+                  "scope",
+                  "mutability",
+                  "provider_native_key"
+                ],
+                "properties": {
+                  "value_type": {
+                    "enum": [
+                      "boolean",
+                      "string",
+                      "integer",
+                      "number",
+                      "array",
+                      "object"
+                    ]
+                  },
+                  "scope": {
+                    "enum": [
+                      "repository",
+                      "project",
+                      "group",
+                      "organization",
+                      "enterprise"
+                    ]
+                  },
+                  "mutability": {
+                    "enum": [
+                      "read_write",
+                      "read_only",
+                      "write_only",
+                      "immutable"
+                    ]
+                  },
+                  "provider_native_key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "constraints": {
+                    "type": "object"
+                  },
+                  "extensions": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
