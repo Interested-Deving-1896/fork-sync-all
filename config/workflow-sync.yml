@@ -258,7 +258,7 @@ paired:
       - git-platform-sync.sh
     github:
       workflow_file: git-platform-sync.yml
-      schedule: "27 4 * * *"
+      schedule: "22 4 * * *"
     gitlab:
       job: sync-from-gitlab
       cadence: push
