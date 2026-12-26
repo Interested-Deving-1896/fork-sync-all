@@ -28,11 +28,20 @@ EXCLUDED_DIRS = {".git", ".hg", ".svn"}
 
 
 def safe_relative(value: str, field: str) -> str:
-    if not isinstance(value, str) or not value or "\\" in value:
+    if (
+        not isinstance(value, str)
+        or not value
+        or "\\" in value
+        or value.startswith("/")
+        or re.match(r"^[A-Za-z]:", value)
+    ):
         raise ValueError(f"{field} must be a non-empty POSIX relative path")
-    path = PurePosixPath(value)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+    raw_parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in raw_parts):
         raise ValueError(f"{field} must stay inside the repository")
+    path = PurePosixPath(value)
+    if path.is_absolute() or path.as_posix() != value:
+        raise ValueError(f"{field} must use a canonical POSIX relative path")
     return path.as_posix()
 
 
@@ -51,6 +60,15 @@ def git_tree_entries(root: Path, commit: str, expected_tree: str) -> dict[str, d
         top_level = Path(git("rev-parse", "--show-toplevel")).resolve(strict=True)
         if top_level != root.resolve(strict=True):
             raise ValueError("--root must be the Git repository top-level directory")
+        head_commit = git("rev-parse", "HEAD")
+        if head_commit.lower() != commit.lower():
+            raise ValueError("--base-commit must match the checked-out HEAD")
+        worktree_status = git("status", "--porcelain", "--untracked-files=all")
+        if worktree_status:
+            raise ValueError(
+                "working tree must be clean of tracked modifications and untracked files "
+                "when base_commit/base_tree are supplied"
+            )
         actual_tree = git("rev-parse", f"{commit}^{{tree}}")
         if actual_tree.lower() != expected_tree.lower():
             raise ValueError("base_tree does not match the supplied base_commit")
@@ -81,6 +99,7 @@ def git_tree_entries(root: Path, commit: str, expected_tree: str) -> dict[str, d
 
 def inventory(root: Path, git_entries: dict[str, dict] | None = None) -> list[dict]:
     records = []
+    has_git_binding = git_entries is not None
     git_entries = git_entries or {}
     root = root.resolve(strict=True)
     for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
@@ -105,6 +124,7 @@ def inventory(root: Path, git_entries: dict[str, dict] | None = None) -> list[di
                 "sha256": hashlib.sha256(os.readlink(path).encode("utf-8")).hexdigest(),
                 "size": info.st_size,
                 **git_entries.get(rel, {}),
+                **({"tracked_in_base": rel in git_entries} if has_git_binding else {}),
             })
         for name in submodule_dirs:
             rel = (Path(current) / name).relative_to(root).as_posix()
@@ -149,6 +169,7 @@ def inventory(root: Path, git_entries: dict[str, dict] | None = None) -> list[di
                 "size": info.st_size,
                 "git_lfs_pointer": is_lfs_pointer if kind == "file" else False,
                 **git_entries.get(rel, {}),
+                **({"tracked_in_base": rel in git_entries} if has_git_binding else {}),
             })
     return sorted(records, key=lambda item: item["path"])
 

@@ -53,8 +53,12 @@ python3 scripts/fsa-layout-reconciliation.py \
 ```
 
 The plan is deterministic JSON on stdout. Supply both `--base-commit` and
-`--base-tree` to bind it to the exact Git checkout; both values must be
-40-character Git object IDs. The plan also contains a SHA-256 digest of the
+`--base-tree` to bind the plan to the checked-out Git revision; both values
+must be 40-character Git object IDs. The supplied commit must equal `HEAD`,
+the tree ID must match that commit, and the working tree must contain no
+tracked modifications or untracked files. Ignored build artifacts may still
+appear in the filesystem inventory; those entries are explicitly marked
+`tracked_in_base: false`. The plan also contains a SHA-256 digest of the
 sorted file inventory. With Git identity supplied, it records Git modes, blob
 object IDs, and submodule gitlinks from the selected commit. Symlinked
 directories are recorded without traversal, Git LFS pointer files are marked,

@@ -91,6 +91,16 @@ def test_inventory_is_deterministic_and_excludes_git_metadata(tmp_path):
     assert [item["path"] for item in first] == ["a", "b"]
 
 
+def test_safe_relative_rejects_noncanonical_dot_and_empty_segments():
+    for value in (".", "a/.", "a//b", "a/", "a/../b", "../a", "C:/outside"):
+        try:
+            PLANNER.safe_relative(value, "test path")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"noncanonical path must be rejected: {value}")
+
+
 def test_mapping_file_rejects_path_traversal(tmp_path):
     path = tmp_path / "mapping.json"
     path.write_text(json.dumps({
@@ -174,6 +184,66 @@ def test_plan_rejects_incomplete_or_malformed_base_git_identity(tmp_path):
             assert "base_" in str(exc)
         else:
             raise AssertionError("invalid base Git identity must be rejected")
+
+
+def test_git_bound_plan_rejects_dirty_or_untracked_checkout(tmp_path):
+    (tmp_path / "tracked.txt").write_text("initial", encoding="utf-8")
+    subprocess.run(["git", "init", str(tmp_path)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.name", "FSA tests"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.email", "fsa-tests@example.invalid"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "tracked.txt"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "fixture"], check=True, capture_output=True)
+    commit = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    tree = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD^{tree}"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
+    (tmp_path / "tracked.txt").write_text("modified", encoding="utf-8")
+    try:
+        PLANNER.build_plan(tmp_path, "fsa_managed", [], base_commit=commit, base_tree=tree)
+    except ValueError as exc:
+        assert "working tree must be clean" in str(exc)
+    else:
+        raise AssertionError("tracked modifications must invalidate a Git-bound plan")
+
+    (tmp_path / "tracked.txt").write_text("initial", encoding="utf-8")
+    (tmp_path / "untracked.txt").write_text("untracked", encoding="utf-8")
+    try:
+        PLANNER.build_plan(tmp_path, "fsa_managed", [], base_commit=commit, base_tree=tree)
+    except ValueError as exc:
+        assert "working tree must be clean" in str(exc)
+    else:
+        raise AssertionError("untracked files must invalidate a Git-bound plan")
+
+
+def test_git_bound_plan_requires_checked_out_commit(tmp_path):
+    (tmp_path / "tracked.txt").write_text("one", encoding="utf-8")
+    subprocess.run(["git", "init", str(tmp_path)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.name", "FSA tests"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.email", "fsa-tests@example.invalid"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "tracked.txt"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "first"], check=True, capture_output=True)
+    old_commit = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    old_tree = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD^{tree}"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    (tmp_path / "tracked.txt").write_text("two", encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "tracked.txt"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "second"], check=True, capture_output=True)
+    try:
+        PLANNER.build_plan(tmp_path, "fsa_managed", [], base_commit=old_commit, base_tree=old_tree)
+    except ValueError as exc:
+        assert "must match the checked-out HEAD" in str(exc)
+    else:
+        raise AssertionError("base commit must match the checked-out HEAD")
 
 
 def test_git_bound_plan_records_blob_identity_and_validates_tree(tmp_path):
