@@ -23,6 +23,7 @@
 - [Codex Cloud Migration](codex-cloud-migration.md)
 - [AI Agent Compute-Budget Governor](agent-budget-governor.md)
 - [AI-Agnostic Skills API](agent-skills-api.md)
+- [Agnostic MCP Engines](agnostic-mcp-engines.md)
 - [OTA System](ota-system.md)
 - [OTA Reconciliation](ota-reconcile.md)
 - [Organization Profile READMEs](profile-readmes.md)

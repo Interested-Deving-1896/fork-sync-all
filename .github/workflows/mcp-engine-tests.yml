@@ -1,0 +1,45 @@
+name: MCP Engine Tests
+
+on:
+  push:
+    branches:
+      - "feat/agnostic-mcp-engines-*"
+    paths:
+      - "scripts/mcp_engine.py"
+      - "tests/test_mcp_engine.py"
+      - "config/mcp-engines.yml"
+      - "DOCS/agnostic-mcp-engines.md"
+      - ".github/workflows/mcp-engine-tests.yml"
+  pull_request:
+    paths:
+      - "scripts/mcp_engine.py"
+      - "tests/test_mcp_engine.py"
+      - "config/mcp-engines.yml"
+      - "DOCS/agnostic-mcp-engines.md"
+      - ".github/workflows/mcp-engine-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-engine-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    name: Offline MCP Engine Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Compile runtime and tests
+        run: python -m py_compile scripts/mcp_engine.py tests/test_mcp_engine.py
+      - name: Run offline security and protocol tests
+        run: python -m unittest discover -s tests -p "test_mcp_engine.py" -v
