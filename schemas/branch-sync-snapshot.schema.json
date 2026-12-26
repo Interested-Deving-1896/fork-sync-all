@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/branch-sync-snapshot.schema.json",
+  "title": "Branch Synchronization Engine input snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "observed_at",
+    "repository",
+    "incomplete_reasons",
+    "pull_requests"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[^/]+/[^/]+$"
+    },
+    "incomplete_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "pull_requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "number",
+          "state",
+          "draft",
+          "base_repo",
+          "base_ref",
+          "base_sha",
+          "head_repo",
+          "head_ref",
+          "head_sha",
+          "base_ahead_by",
+          "head_ahead_by",
+          "comparison_consistent",
+          "base_ref_exists",
+          "head_ref_exists",
+          "protected",
+          "mergeable_state"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "base_repo": {
+            "type": "string",
+            "minLength": 1
+          },
+          "base_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "base_sha": {
+            "type": "string",
+            "minLength": 1
+          },
+          "head_repo": {
+            "type": "string",
+            "minLength": 1
+          },
+          "head_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "head_sha": {
+            "type": "string",
+            "minLength": 1
+          },
+          "base_ahead_by": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "head_ahead_by": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "comparison_consistent": {
+            "type": "boolean"
+          },
+          "base_ref_exists": {
+            "type": "boolean"
+          },
+          "head_ref_exists": {
+            "type": "boolean"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "mergeable_state": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "behind",
+              "dirty",
+              "conflicting",
+              "blocked",
+              "unstable",
+              "unknown"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
