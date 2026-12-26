@@ -46,8 +46,46 @@ def valid_operation():
 
 def run_plan(tmp_path, operation, *extra):
     path = tmp_path / "operation.json"
+    manifest = tmp_path / "layout.yml"
+    registry = tmp_path / "evidence.json"
     path.write_text(json.dumps(operation))
-    return run_validator("vendor-plan.py", str(path), *extra)
+    manifest.write_text("""\\
+schema_version: "1.0"
+layout_id: "fsa.repository"
+layout_version: "1.0.0"
+vendor_identity:
+  vendor_id: "fsa.vendor.fork-sync-all"
+  relationship_types: [fsa_managed, fsa_mirrored, fsa_imported, fsa_template_consumer]
+components:
+  - id: scripts
+    path: scripts
+    roles: [source, mirror]
+  - id: contracts
+    path: schema
+    roles: [source, mirror, consumer]
+""")
+    registry.write_text(json.dumps({
+        "schema_version": "1.0",
+        "vendor_id": "fsa.vendor.fork-sync-all",
+        "layout_id": "fsa.repository",
+        "layout_version": "1.0.0",
+        "records": [{
+            "evidence_ref": "fsa-layout-registry:fixture-managed",
+            "status": "verified",
+            "relationship": "fsa_managed",
+            "authority": "fsa_canonical",
+            "component_scope": ["scripts", "contracts"],
+            "reviewed_by": "fixture-only",
+            "reviewed_at": "2026-01-01T00:00:00Z",
+            "evidence_uri": "fixture://not-production-evidence",
+        }],
+    }))
+    return run_validator(
+        "vendor-plan.py", str(path),
+        "--layout-manifest", str(manifest),
+        "--evidence-registry", str(registry),
+        *extra,
+    )
 
 
 def test_valid_operation_emits_non_executable_plan(tmp_path):
@@ -110,7 +148,11 @@ def test_rejects_empty_object_scope(tmp_path):
 
 
 def test_missing_operation_file_fails_closed(tmp_path):
-    code, output = run_validator("vendor-plan.py", str(tmp_path / "missing.json"))
+    code, output = run_validator(
+        "vendor-plan.py", str(tmp_path / "missing.json"),
+        "--layout-manifest", str(tmp_path / "layout.yml"),
+        "--evidence-registry", str(tmp_path / "evidence.json"),
+    )
     assert code == 2
     assert "cannot read operation" in output
 
