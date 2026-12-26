@@ -14,7 +14,8 @@
 #
 # Fields:
 #   name          Human-readable description of what the job does
-#   scripts       Scripts called by both sides (the shared implementation)
+#   scripts       Shared scripts, or the GitHub-side implementation when overridden
+#   gitlab.script  Optional GitLab-specific entry point, relative to scripts/
 #   github:
 #     workflow_file   Filename under .github/workflows/
 #     schedule        GitHub cron expression (if scheduled)
