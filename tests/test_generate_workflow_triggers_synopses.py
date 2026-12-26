@@ -64,7 +64,7 @@ def test_primary_cost_synopsis_takes_precedence_over_fallback(tmp_path):
 
 def test_parse_workflow_documents_pull_request_target_sequence(tmp_path):
     workflow = tmp_path / "labeler.yml"
-    workflow.write_text("name: PR Labeler\\non:\\n  - pull_request_target\\n")
+    workflow.write_text("name: PR Labeler\non:\n  - pull_request_target\n")
     parsed = GENERATOR.parse_workflow(str(workflow))
     assert parsed["name"] == "PR Labeler"
     assert parsed["pr"] is False
@@ -76,7 +76,7 @@ def test_parse_workflow_documents_pull_request_target_sequence(tmp_path):
 
 def test_parse_workflow_documents_pull_request_target_mapping(tmp_path):
     workflow = tmp_path / "labeler.yml"
-    workflow.write_text("name: PR Labeler\\non:\\n  pull_request_target:\\n    types: [opened, synchronize]\\n")
+    workflow.write_text("name: PR Labeler\non:\n  pull_request_target:\n    types: [opened, synchronize]\n")
     parsed = GENERATOR.parse_workflow(str(workflow))
     assert parsed["pr_target"] is True
     assert GENERATOR.md_also_triggers(parsed) == "pull_request_target"
