@@ -31,7 +31,7 @@ def _is_rate_limit_response(status, message):
     end = SCRIPT.index("\n}", start) + 2
     function = SCRIPT[start:end]
     result = subprocess.run(
-        ["bash", "-c", function + '\\nis_rate_limit_response "$1" "$2"', "bash", status, message],
+        ["bash", "-c", function + '\nis_rate_limit_response "$1" "$2"', "bash", status, message],
         capture_output=True,
         text=True,
         check=False,
