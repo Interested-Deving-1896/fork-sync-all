@@ -1,60 +1,80 @@
 #!/usr/bin/env bash
-# Audit which expected repos exist vs are missing.
-# Outputs: /tmp/existing_repos.txt, /tmp/missing_repos.txt, /tmp/audit-summary.txt
+# Read-only expected-vs-existing architecture repository audit.
+# Refuses to publish a definitive diff if the GitHub inventory is incomplete.
 set -euo pipefail
 
 export GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-if [[ -z "$GH_TOKEN" ]]; then
-  echo "ERROR: GH_TOKEN not set" >&2
-  exit 1
-fi
-
 USER="Interested-Deving-1896"
 EXPECTED="/tmp/expected_repos.txt"
 EXISTING="/tmp/existing_repos.txt"
 MISSING="/tmp/missing_repos.txt"
+UNEXPECTED="/tmp/unexpected_repos.txt"
+
+if [[ -z "$GH_TOKEN" ]]; then
+  echo "ERROR: GH_TOKEN not set; inventory is incomplete." >&2
+  exit 1
+fi
 
 echo "=== Repo Audit ==="
 echo "Started: $(date -u)"
-
-# Generate expected list via dry-run (no API calls)
 python3 "$SCRIPT_DIR/create-arch-repos.py" --dry-run \
   --arch amd64 arm64 armhf riscv64 s390x armel ppc64el mips64el loong64 i686 \
   2>&1 | grep "\[dry-run\] gh repo create" \
-       | sed "s|.*${USER}/||" \
-       | sort > "$EXPECTED"
+       | sed "s|.*${USER}/||" | sort -u > "$EXPECTED"
 echo "Expected repos: $(wc -l < "$EXPECTED")"
 
-# Fetch all existing repos (paginated, ~3 API calls for 300 repos)
-> "$EXISTING"
+: > "$EXISTING"
 page=1
 while true; do
-  result=$(gh api "users/${USER}/repos?per_page=100&page=${page}" --jq '.[].name' 2>&1)
-  if [[ -z "$result" ]] || echo "$result" | grep -q '"message"'; then
-    break
+  response_file="$(mktemp)"
+  if ! gh api "users/${USER}/repos?per_page=100&page=${page}" > "$response_file"; then
+    rm -f "$response_file"
+    echo "ERROR: GitHub inventory failed on page $page; refusing partial audit." >&2
+    exit 1
   fi
-  echo "$result" >> "$EXISTING"
-  count=$(echo "$result" | wc -l)
-  if [[ "$count" -lt 100 ]]; then break; fi
-  ((page++))
+  if ! python3 - "$response_file" >> "$EXISTING" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as stream:
+    data = json.load(stream)
+if not isinstance(data, list):
+    raise SystemExit("GitHub returned a non-list repository response")
+for repo in data:
+    name = repo.get("name")
+    if not isinstance(name, str) or not name:
+        raise SystemExit("GitHub returned a repository without a valid name")
+    print(name)
+PY
+  then
+    rm -f "$response_file"
+    echo "ERROR: malformed GitHub inventory on page $page." >&2
+    exit 1
+  fi
+  count="$(python3 - "$response_file" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as stream:
+    print(len(json.load(stream)))
+PY
+)"
+  rm -f "$response_file"
+  [[ "$count" -lt 100 ]] && break
+  page=$((page + 1))
 done
-sort -o "$EXISTING" "$EXISTING"
-echo "Existing repos: $(wc -l < "$EXISTING")"
 
-# Diff
+sort -u -o "$EXISTING" "$EXISTING"
 comm -23 "$EXPECTED" "$EXISTING" > "$MISSING"
-echo "Missing repos:  $(wc -l < "$MISSING")"
+ARCH_REPO_PATTERN='^(amd64|arm64|armhf|riscv64|s390x|armel|ppc64el|mips64el|loong64|i686)-|^(debian|devuan|ubuntu)(-(linux|cd))?-(amd64|arm64|armhf|riscv64|s390x|armel|ppc64el|mips64el|loong64|i686)'
+{ grep -E "$ARCH_REPO_PATTERN" "$EXISTING" || true; } | comm -13 "$EXPECTED" - > "$UNEXPECTED"
+echo "Existing repos: $(wc -l < "$EXISTING")"
+echo "Missing repos: $(wc -l < "$MISSING")"
+echo "Unexpected repos: $(wc -l < "$UNEXPECTED")"
 
-# Summary by arch
 echo ""
 echo "=== Missing by architecture ==="
 for arch in amd64 arm64 armhf riscv64 s390x armel ppc64el mips64el loong64 i686; do
-  count=$(grep -c "^${arch}-\|^debian-${arch}\|^devuan-${arch}\|^ubuntu-${arch}\|^debian-linux-${arch}\|^devuan-linux-${arch}\|^ubuntu-linux-${arch}\|^debian-cd-${arch}\|^devuan-cd-${arch}\|^ubuntu-cd-${arch}" "$MISSING" 2>/dev/null || echo 0)
+  count="$(grep -cE "^(${arch}-|debian-${arch}|devuan-${arch}|ubuntu-${arch}|debian-linux-${arch}|devuan-linux-${arch}|ubuntu-linux-${arch}|debian-cd-${arch}|devuan-cd-${arch}|ubuntu-cd-${arch})" "$MISSING" || true)"
   echo "  ${arch}: ${count} missing"
 done
-
-echo ""
-echo "Missing repo list saved to: $MISSING"
+echo "Missing list: $MISSING"
+echo "Unexpected list: $UNEXPECTED"
 echo "Done: $(date -u)"
