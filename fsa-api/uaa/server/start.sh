@@ -101,7 +101,9 @@ case "$UAA_BACKEND" in
     fi
     mapfile -t ROUTE_ARGS < <(routes_to_shell2http_args "$MERGED_ROUTES")
     info "registering ${#ROUTE_ARGS[@]} route arg(s)"
-    exec shell2http -host "$UAA_HOST" -port "$UAA_PORT" -log "${ROUTE_ARGS[@]}"
+    # shell2http's -log flag consumes a filename; omitting it prevents the
+    # first route path from being mistaken for the log-file argument.
+    exec shell2http -host "$UAA_HOST" -port "$UAA_PORT" "${ROUTE_ARGS[@]}"
     ;;
 
   cgi)
