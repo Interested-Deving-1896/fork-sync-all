@@ -354,8 +354,11 @@ jobs:
             ${{ runner.os }}-pip-pytest-
             ${{ runner.os }}-pip-
 
-      - name: Install pytest
-        run: pip install pytest --quiet
+      - name: Install pytest and JSON Schema validator
+        run: pip install 'pytest' 'jsonschema[format]>=4.23,<5' --quiet
+
+      - name: Validate ASE snapshot fixture against Draft 2020-12 schema
+        run: python3 scripts/validate-ase-snapshot.py tests/fixtures/ase/source-authoritative.json
 
       - name: Run tests
         run: python3 -m pytest tests/ -v --tb=short
