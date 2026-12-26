@@ -1,0 +1,614 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-evidence-latest-state.schema.json",
+  "title": "Agnostic evidence treatment and latest-state engine result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "engine_id",
+    "request_id",
+    "provider",
+    "repository",
+    "scope",
+    "observed_at",
+    "status",
+    "complete",
+    "evidence",
+    "execution_enabled",
+    "candidate_count",
+    "selection_basis",
+    "freshness"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "engine_id": {
+      "enum": [
+        "AEBTE",
+        "ALCE",
+        "ALHE",
+        "ALME"
+      ]
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "kind",
+        "identity"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "repository",
+            "branch",
+            "ref",
+            "pull_request",
+            "merge_request",
+            "commit_history",
+            "time_window",
+            "finding_set"
+          ]
+        },
+        "identity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "since": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "selected",
+        "none",
+        "ambiguous",
+        "incomplete",
+        "unsupported"
+      ]
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "selection_basis": {
+      "enum": [
+        "ancestry",
+        "provider_order",
+        "provider_event_time",
+        "explicit_scope",
+        "not_applicable"
+      ]
+    },
+    "selected": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "object_type",
+        "identity"
+      ],
+      "properties": {
+        "object_type": {
+          "enum": [
+            "commit",
+            "branch_head",
+            "merge_event",
+            "finding_treatment"
+          ]
+        },
+        "identity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-fA-F]{40,64}$"
+        },
+        "ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider_object_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "parent_shas": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{40,64}$"
+          }
+        },
+        "merge_state": {
+          "enum": [
+            "completed"
+          ]
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_change_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "merge_method": {
+          "enum": [
+            "merge",
+            "squash",
+            "rebase",
+            "fast_forward",
+            "unknown"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "candidate_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "source",
+          "observed_at",
+          "complete"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "required": [
+        "policy",
+        "fresh"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fresh": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "max_age_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "incomplete_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "treatment": {
+      "type": "object",
+      "required": [
+        "finding_id",
+        "confidence",
+        "severity",
+        "disposition",
+        "recommendation",
+        "approval_required",
+        "verification"
+      ],
+      "properties": {
+        "finding_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "enum": [
+            "confirmed",
+            "probable",
+            "inconclusive",
+            "contradicted",
+            "stale"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "informational",
+            "unknown"
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "no_action",
+            "gather_evidence",
+            "monitor",
+            "human_decision",
+            "propose_remediation",
+            "defer",
+            "reject"
+          ]
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "approval_required": {
+          "const": true
+        },
+        "verification": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "execution_enabled": {
+      "const": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ambiguous",
+              "incomplete",
+              "unsupported",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "selected"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "selected"
+        ],
+        "properties": {
+          "selected": {
+            "type": "object"
+          },
+          "complete": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "AEBTE"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "required": [
+          "treatment"
+        ],
+        "properties": {
+          "selected": {
+            "type": "null"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "finding_set"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALCE"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "properties": {
+              "object_type": {
+                "const": "commit"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALHE"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "properties": {
+              "object_type": {
+                "const": "branch_head"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALME"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "properties": {
+              "object_type": {
+                "const": "merge_event"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": false
+          }
+        },
+        "required": [
+          "complete"
+        ]
+      },
+      "then": {
+        "required": [
+          "incomplete_reasons"
+        ],
+        "properties": {
+          "incomplete_reasons": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALCE"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "required": [
+              "sha"
+            ],
+            "properties": {
+              "parent_shas": {
+                "type": "array"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALHE"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "required": [
+              "sha",
+              "ref"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "engine_id": {
+            "const": "ALME"
+          }
+        },
+        "required": [
+          "engine_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected": {
+            "required": [
+              "provider_object_id",
+              "source_change_id",
+              "target_ref",
+              "merge_state",
+              "completed_at"
+            ],
+            "properties": {
+              "merge_state": {
+                "const": "completed"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}
