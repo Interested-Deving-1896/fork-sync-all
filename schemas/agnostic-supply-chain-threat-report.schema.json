@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.dev/schemas/agnostic-supply-chain-threat-report.schema.json",
+  "title": "Agnostic Supply-Chain Threat Audit Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "engine_version", "mode", "execution_enabled", "network_access_enabled", "packages_installed_or_imported", "scanned_files", "findings_count", "status", "scanned_paths", "findings", "limitations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "engine": {"const": "agnostic-supply-chain-threat-audit"},
+    "engine_version": {"type": "string"},
+    "mode": {"const": "offline-read-only"},
+    "execution_enabled": {"const": false},
+    "network_access_enabled": {"const": false},
+    "packages_installed_or_imported": {"const": false},
+    "scanned_files": {"type": "integer", "minimum": 0},
+    "findings_count": {"type": "integer", "minimum": 0},
+    "status": {"enum": ["no_known_ioc_detected", "attention_required"]},
+    "scanned_paths": {"type": "array", "items": {"type": "string"}},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "severity", "path", "line", "evidence"],
+        "properties": {
+          "rule_id": {"type": "string"},
+          "severity": {"enum": ["critical", "high", "moderate", "low", "unknown"]},
+          "path": {"type": "string"},
+          "line": {"type": "integer", "minimum": 0},
+          "evidence": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "advisory": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  }
+}
