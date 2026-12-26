@@ -41,7 +41,8 @@ def run(tmp_path, doc, trees):
     m = write_json(tmp_path / "manifest.json", doc)
     args = [sys.executable, str(SCRIPT), str(m)]
     for role, tree in zip(("pre-template", "post-first-template-run", "current-live"), trees):
-        args.extend(["--" + role, str(write_json(tmp_path / (role + ".json"), tree))])
+        if tree is not None:
+            args.extend(["--" + role, str(write_json(tmp_path / (role + ".json"), tree))])
     return subprocess.run(args, text=True, capture_output=True)
 
 
@@ -67,7 +68,7 @@ def test_unknown_snapshot_withholds_comparisons_instead_of_using_empty_tree(tmp_
     doc = manifest()
     doc["snapshots"]["pre_template"]["status"] = "unknown"
     doc["snapshots"]["pre_template"]["unknown_reason"] = "historical object unavailable"
-    result = run(tmp_path, doc, [{"entries": {}}, {"entries": {}}, {"entries": {}}])
+    result = run(tmp_path, doc, [None, {"entries": {}}, {"entries": {}}])
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
     assert report["audit_result"]["status"] == "unknown"
