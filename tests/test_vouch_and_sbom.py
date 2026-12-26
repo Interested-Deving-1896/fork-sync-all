@@ -234,6 +234,10 @@ def test_collaborator_skipped(tmp_path):
     result, outputs = _run_vouch(server, vf, "maintainer")
     assert result.returncode == 0
     assert outputs.get("status") == "skipped"
+    assert any(
+        "/collaborators/maintainer/permission" in path
+        for path in server.config.get("get_calls", [])
+    )
     server.shutdown()
 
 
@@ -433,11 +437,12 @@ def test_vouch_pr_workflow_uses_scoped_github_token():
 
     permissions = workflow.get("permissions", {})
     assert permissions == {
-        "administration": "read",
         "contents": "read",
         "pull-requests": "write",
         "issues": "write",
     }
+    # "administration" is not a supported GITHUB_TOKEN workflow permission.
+    assert "administration:" not in workflow_text
     run_step = next(
         step
         for step in workflow["jobs"]["check"]["steps"]
