@@ -90,7 +90,10 @@ def test_manifest_rejects_parent_traversal(tmp_path):
     except ValueError as exc:
         assert "canonical POSIX separators" in str(exc)
     else:
-        raise AssertionError("parent traversal must be rejected")def test_manifest_rejects_duplicate_ids(tmp_path):
+        raise AssertionError("parent traversal must be rejected")
+
+
+def test_manifest_rejects_duplicate_ids(tmp_path):
     data = manifest()
     data["components"].append({
         "id": "config", "path": "other", "required": False, "roles": ["source"]
@@ -103,7 +106,10 @@ def test_manifest_rejects_parent_traversal(tmp_path):
     except ValueError as exc:
         assert "duplicate component id" in str(exc)
     else:
-        raise AssertionError("duplicate ids must be rejected")def test_manifest_rejects_duplicate_yaml_mapping_keys(tmp_path):
+        raise AssertionError("duplicate ids must be rejected")
+
+
+def test_manifest_rejects_duplicate_yaml_mapping_keys(tmp_path):
     path = tmp_path / "layout.yml"
     path.write_text("schema_version: '1.0'\nschema_version: '1.0'\n", encoding="utf-8")
     try:
@@ -111,7 +117,10 @@ def test_manifest_rejects_parent_traversal(tmp_path):
     except ValueError as exc:
         assert "duplicate key" in str(exc)
     else:
-        raise AssertionError("duplicate YAML mapping keys must be rejected")def test_manifest_rejects_duplicate_relationship_types(tmp_path):
+        raise AssertionError("duplicate YAML mapping keys must be rejected")
+
+
+def test_manifest_rejects_duplicate_relationship_types(tmp_path):
     data = manifest()
     data["vendor_identity"]["relationship_types"].append("fsa_managed")
     import yaml
