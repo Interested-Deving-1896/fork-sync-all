@@ -42,8 +42,8 @@
       "properties": {
         "source_of_truth": { "enum": ["source", "destination", "explicit_authority"] },
         "allow_mutation": { "type": "boolean" },
-        "approval_required": { "type": "boolean" },
-        "conflict_strategy": { "enum": ["reject", "manual_review", "source_wins", "destination_wins"] }
+        "approval_required": { "const": true },
+        "conflict_strategy": { "enum": ["reject", "manual_review"] }
       }
     },
     "requested_action": { "enum": ["discover", "plan_export", "plan_import", "plan_serve"] },
