@@ -116,6 +116,15 @@ jobs:
             exit 0
           fi
 
+          # Bound fan-out per router invocation. Remaining completions stay
+          # beyond the persisted cursor and are handled by the next scheduled
+          # poll, preventing a backlog from creating an unbounded dispatch burst.
+          MAX_COMPLETIONS_PER_RUN=25
+          if [[ "${#pending[@]}" -gt "$MAX_COMPLETIONS_PER_RUN" ]]; then
+            echo "Capping this invocation at ${MAX_COMPLETIONS_PER_RUN} of ${#pending[@]} pending completions; the remainder will be handled by a later poll."
+            pending=( "${pending[@]:0:MAX_COMPLETIONS_PER_RUN}" )
+          fi
+
           dispatch() {
             local workflow="$1"
             shift
