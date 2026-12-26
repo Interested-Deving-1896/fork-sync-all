@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AHSE Offline Evidence Bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "target", "evaluation_time", "evidence"],
+  "properties": {
+    "schema_version": {"const": 1, "type": "integer"},
+    "evaluation_time": {"type": "string", "format": "date-time"},
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "repository", "ref", "commit_sha"],
+      "properties": {
+        "provider": {"$ref": "#/$defs/identifier"},
+        "repository": {"$ref": "#/$defs/identifier"},
+        "ref": {"$ref": "#/$defs/identifier"},
+        "commit_sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["control_id", "status", "observed_at", "provider", "repository", "ref", "commit_sha", "evidence_ref"],
+        "properties": {
+          "control_id": {"enum": [
+            "workflow.permissions.least-privilege",
+            "workflow.actions.immutable-pins",
+            "credentials.redaction-coverage",
+            "mutation.writer-coverage",
+            "mutation.dry-run-dominance",
+            "repository.protection-evidence",
+            "supply-chain.provenance",
+            "resilience.postcondition-verification"
+          ]},
+          "status": {"enum": ["pass", "fail", "unknown", "inaccessible", "unsupported", "not_applicable"]},
+          "observed_at": {"type": "string", "format": "date-time"},
+          "provider": {"$ref": "#/$defs/identifier"},
+          "repository": {"$ref": "#/$defs/identifier"},
+          "ref": {"$ref": "#/$defs/identifier"},
+          "commit_sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+          "evidence_ref": {"$ref": "#/$defs/identifier"},
+          "justification_ref": {"$ref": "#/$defs/identifier"}
+        },
+        "allOf": [{
+          "if": {"properties": {"status": {"const": "not_applicable"}}, "required": ["status"]},
+          "then": {"required": ["justification_ref"]},
+          "else": {"not": {"required": ["justification_ref"]}}
+        }]
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/#-]*$"
+    }
+  }
+}
