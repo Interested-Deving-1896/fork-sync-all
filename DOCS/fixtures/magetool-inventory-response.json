@@ -1,0 +1,22 @@
+{
+  "contract_version": "0.1.0",
+  "request_id": "fixture.inventory.001",
+  "status": "completed",
+  "workspace": {
+    "root_id": "fixture-repository",
+    "revision": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "capabilities": {
+    "filesystem_read": true,
+    "filesystem_write": false,
+    "network": false,
+    "provider_mutations": false
+  },
+  "summary": {
+    "files_examined": 12,
+    "findings_count": 0,
+    "truncated": false
+  },
+  "findings": [],
+  "diagnostics": []
+}

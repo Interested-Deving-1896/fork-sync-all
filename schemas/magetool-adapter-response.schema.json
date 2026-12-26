@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.example/schemas/magetool-adapter-response.schema.json",
+  "title": "FSA MageTool Offline Adapter Response",
+  "description": "Proposed response contract. Findings contain redacted summaries only; no source snippets, secrets, absolute paths, provider credentials, or mutation instructions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "request_id",
+    "status",
+    "workspace",
+    "capabilities",
+    "summary",
+    "findings"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "0.1.0"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "partial",
+        "rejected",
+        "timed_out",
+        "failed"
+      ]
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root_id",
+        "revision"
+      ],
+      "properties": {
+        "root_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 64,
+          "pattern": "^[a-fA-F0-9]+$"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "filesystem_read",
+        "filesystem_write",
+        "network",
+        "provider_mutations"
+      ],
+      "properties": {
+        "filesystem_read": {
+          "const": true
+        },
+        "filesystem_write": {
+          "const": false
+        },
+        "network": {
+          "const": false
+        },
+        "provider_mutations": {
+          "const": false
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files_examined",
+        "findings_count",
+        "truncated"
+      ],
+      "properties": {
+        "files_examined": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_id",
+          "severity",
+          "message",
+          "redacted"
+        ],
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Sanitized advisory text only. The host must redact detected secrets before constructing this field; the redacted flag is an assertion, not a redaction mechanism."
+          },
+          "redacted": {
+            "const": true
+          },
+          "relative_path": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^(?![\\\\/])(?![A-Za-z]:[\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).*$"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Z0-9_.:-]+$"
+      },
+      "maxItems": 50,
+      "description": "Machine-readable diagnostic codes only; free-form diagnostic text is forbidden to reduce accidental secret disclosure."
+    }
+  }
+}

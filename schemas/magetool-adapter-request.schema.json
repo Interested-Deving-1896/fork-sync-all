@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.example/schemas/magetool-adapter-request.schema.json",
+  "title": "FSA MageTool Offline Adapter Request",
+  "description": "Proposed, non-executable contract for fixture-backed offline/read-only MageTool adapter work. A root_id is resolved by the FSA host; callers never supply filesystem paths.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "request_id", "operation", "workspace"],
+  "properties": {
+    "contract_version": { "const": "0.1.0" },
+    "request_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "operation": { "enum": ["inventory", "audit", "review"] },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root_id", "revision"],
+      "properties": {
+        "root_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+        "revision": { "type": "string", "minLength": 7, "maxLength": 64, "pattern": "^[a-fA-F0-9]+$" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_files": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 2000 },
+        "max_depth": { "type": "integer", "minimum": 1, "maximum": 32, "default": 12 },
+        "max_file_bytes": { "type": "integer", "minimum": 1, "maximum": 10485760, "default": 1048576 },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 120, "default": 30 }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include_hidden": { "type": "boolean", "default": true },
+        "include_untracked": { "type": "boolean", "default": false },
+        "redact_secrets": { "const": true },
+        "network_access": { "const": false },
+        "write_access": { "const": false }
+      }
+    }
+  }
+}
