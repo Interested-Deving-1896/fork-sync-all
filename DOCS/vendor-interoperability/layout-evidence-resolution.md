@@ -60,13 +60,17 @@ python3 scripts/vendor-plan.py operation.json \
   --evidence-registry config/vendor-layout-evidence.json
 ```
 
-Both paths are explicit while the canonical Layout manifest lives on the
-stacked Layout Engine branch (`feature/fsa-layout-engine`, PR #1382); this avoids
-duplicating or shadowing that manifest. Until #1382 is merged, run the planner
-from a worktree that contains that branch's manifest and pass its path explicitly.
-The resolver reads only the supplied local files; it does not fetch branches or
-access the network. CI tests successful resolution, unverified-evidence rejection,
-and missing-input rejection.
+The canonical Layout manifest is now part of `main`; it was merged through
+PR #1382 (merge commit `274ef4741b19b29cdfd0fd2d6549a45887f17979`).
+Run the planner from a checkout containing the canonical `main` manifest and
+pass the manifest and evidence-registry paths explicitly. No stacked feature
+branch or alternate manifest copy is required. The resolver reads only the
+supplied local files; it does not fetch branches or access the network.
+
+The checked-in evidence registry remains empty, so the default repository
+state contains no production-verified relationship records. Fixture tests
+demonstrate the success path using synthetic evidence; they do not qualify a
+real repository relationship or enable a live vendor operation.
 
 The operation planner remains non-executable (`dry_run: true` and
 `execution_enabled: false`). No network access, provider adapter, credential
