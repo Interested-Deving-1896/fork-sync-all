@@ -122,6 +122,7 @@ ALLOWED_WORKFLOWS=(
   "a11y-pr-gate.yml"
   "agnostic-ready-for-review.yml" # local offline ready-for-review contract tests
   "agent-budget-governor.yml"
+  "agnostic-safe-rebase.yml" # offline, read-only planner validation
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
