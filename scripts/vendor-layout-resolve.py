@@ -118,7 +118,7 @@ def _component_index(manifest: dict, errors: list[str]) -> tuple[dict[str, dict]
         if not _nonempty(component_id) or not _nonempty(path):
             errors.append(f"{prefix} requires non-empty id and path")
             continue
-        if path.startswith("/") or "\\" in path or any(part in {"", ".", ".."} for part in path.split("/")):
+        if path.startswith("/") or re.match(r"^[A-Za-z]:", path) or "\\" in path or any(part in {"", ".", ".."} for part in path.split("/")):
             errors.append(f"{prefix} path is not a canonical repository-relative path")
             continue
         if component_id in by_id:
@@ -201,7 +201,13 @@ def resolve_binding(operation: Any, manifest: dict, registry: dict) -> list[str]
             if component is None:
                 errors.append(f"layout scope {item!r} is not declared by the canonical Layout manifest")
             else:
-                resolved_scope.append(component["id"])
+                component_id = component["id"]
+                if component_id in resolved_scope:
+                    errors.append(
+                        f"layout_binding.component_scope resolves more than once to component {component_id!r}"
+                    )
+                else:
+                    resolved_scope.append(component_id)
 
     registry_expected = {
         "vendor_id": expected["vendor_id"],
@@ -240,6 +246,8 @@ def resolve_binding(operation: Any, manifest: dict, registry: dict) -> list[str]
         if not isinstance(evidence_scope, list) or not all(_nonempty(item) for item in evidence_scope):
             errors.append("relationship evidence component_scope must be a list of component IDs")
         else:
+            if len(evidence_scope) != len(set(evidence_scope)):
+                errors.append("relationship evidence component_scope contains duplicate component IDs")
             if not set(resolved_scope).issubset(set(evidence_scope)):
                 errors.append("relationship evidence does not cover the complete resolved component scope")
             if any(item not in by_id for item in evidence_scope):
