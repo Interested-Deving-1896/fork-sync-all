@@ -10,6 +10,15 @@ def valid_operation():
         "idempotency_key": "test-idempotency-key-0001",
         "correlation_id": "trace-test-0001",
         "direction": "to_vendor",
+        "layout_binding": {
+            "vendor_id": "fsa.vendor.fork-sync-all",
+            "layout_id": "fsa.repository",
+            "schema_version": "1.0",
+            "layout_version": "1.0.0",
+            "relationship": "fsa_managed",
+            "component_scope": ["scripts", "schema"],
+            "evidence_ref": "fsa-layout-registry:fixture-managed",
+        },
         "provider": {
             "provider_id": "example-forge",
             "provider_type": "git",
@@ -138,3 +147,52 @@ def test_operation_schema_matches_fail_closed_policy_contract():
     policy = schema["properties"]["ownership_policy"]["properties"]
     assert policy["approval_required"] == {"const": True}
     assert policy["conflict_strategy"]["enum"] == ["reject", "manual_review"]
+
+ 
+def test_rejects_direction_not_allowed_by_layout_relationship(tmp_path):
+    operation = valid_operation()
+    operation["direction"] = "from_vendor"
+    operation["requested_action"] = "plan_import"
+    code, output = run_plan(tmp_path, operation)
+    assert code == 1
+    assert "incompatible with relationship 'fsa_managed'" in output
+
+
+def test_rejects_layout_relationship_authority_mismatch(tmp_path):
+    operation = valid_operation()
+    operation["direction"] = "from_vendor"
+    operation["requested_action"] = "plan_import"
+    operation["layout_binding"]["relationship"] = "fsa_imported"
+    operation["authority"]["system"] = "fsa_canonical"
+    code, output = run_plan(tmp_path, operation)
+    assert code == 1
+    assert "must be 'external_provider'" in output
+
+
+def test_rejects_unscoped_layout_binding(tmp_path):
+    operation = valid_operation()
+    operation["layout_binding"]["component_scope"] = []
+    code, output = run_plan(tmp_path, operation)
+    assert code == 1
+    assert "component_scope must be a non-empty array" in output
+
+
+def test_plan_preserves_layout_binding_identity(tmp_path):
+    code, output = run_plan(tmp_path, valid_operation())
+    assert code == 0
+    plan = json.loads(output)
+    assert plan["layout_binding"]["vendor_id"] == "fsa.vendor.fork-sync-all"
+    assert plan["layout_binding"]["relationship"] == "fsa_managed"
+
+
+def test_operation_schema_requires_layout_binding():
+    from pathlib import Path
+
+    schema_path = Path(__file__).resolve().parents[1] / "schema" / "vendor-operation.schema.json"
+    schema = json.loads(schema_path.read_text())
+    assert "layout_binding" in schema["required"]
+    binding = schema["properties"]["layout_binding"]
+    assert binding["properties"]["vendor_id"] == {"const": "fsa.vendor.fork-sync-all"}
+    assert binding["properties"]["relationship"]["enum"] == [
+        "fsa_managed", "fsa_mirrored", "fsa_imported", "fsa_template_consumer"
+    ]
