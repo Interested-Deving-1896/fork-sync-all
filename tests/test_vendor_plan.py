@@ -81,7 +81,7 @@ def test_rejects_mutation_without_approval(tmp_path):
     operation["ownership_policy"]["approval_required"] = False
     code, output = run_plan(tmp_path, operation)
     assert code == 1
-    assert "mutations must require approval" in output
+    assert "approval_required must be true" in output
 
 
 def test_rejects_raw_secret_fields(tmp_path):
