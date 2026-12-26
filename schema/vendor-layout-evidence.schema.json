@@ -16,7 +16,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["evidence_ref", "status", "relationship", "authority", "component_scope", "reviewed_by", "reviewed_at"],
+        "required": ["evidence_ref", "status", "relationship", "authority", "component_scope", "reviewed_by", "reviewed_at", "evidence_uri"],
         "properties": {
           "evidence_ref": { "type": "string", "minLength": 1, "maxLength": 512 },
           "status": { "enum": ["pending", "verified", "rejected", "revoked"] },
