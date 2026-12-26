@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "intake_id": "example-upstream-tool-001",
+  "source": {
+    "kind": "repository",
+    "name": "Example upstream tool",
+    "canonical_url": "https://github.com/example/project",
+    "revision": "0123456789abcdef0123456789abcdef01234567",
+    "license": "REVIEW_REQUIRED",
+    "publisher": "example"
+  },
+  "requested_destination": {
+    "repository": "Interested-Deving-1896/fork-sync-all",
+    "area": "engines/example-adapter",
+    "owner": "FSA maintainers"
+  },
+  "capabilities": [
+    "documented capability to evaluate",
+    "provider-neutral adapter candidate"
+  ],
+  "assessment": {
+    "status": "not_started",
+    "provenance": "unknown",
+    "license": "unknown",
+    "security": "unknown",
+    "compatibility": "unknown",
+    "coverage_gaps": ["Example record only; no source has been inspected."],
+    "risks": ["All source and publisher claims require independent verification."],
+    "evidence": []
+  },
+  "disposition": "defer",
+  "conditions": ["Verify provenance, license, security posture, compatibility, and ownership."],
+  "authorization": {
+    "gate": "FSA-1011",
+    "write_scope": "none",
+    "independent_review_required": true
+  },
+  "integration_plan": []
+}
