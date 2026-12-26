@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schemas/agnostic-vault-engine.schema.json",
+  "title": "FSA Agnostic Vault Engine descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "vault_id", "display_name", "kind", "provider", "repository_url", "default_branch", "source_sha", "license_status", "trust_state", "capabilities", "enabled"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "vault_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,79}$"},
+    "display_name": {"type": "string", "minLength": 1, "maxLength": 120},
+    "kind": {"enum": ["encrypted_file", "secret_encryption", "kms", "audit", "knowledge", "snippet", "key_recovery", "credential_vault"]},
+    "provider": {"type": "string", "minLength": 1, "maxLength": 80},
+    "repository_url": {"type": "string", "format": "uri", "pattern": "^https://github\\.com/"},
+    "default_branch": {"type": "string", "minLength": 1, "maxLength": 120},
+    "source_sha": {"type": ["string", "null"], "pattern": "^[0-9a-fA-F]{40,64}$"},
+    "license_status": {"enum": ["verified", "declared_unverified", "unknown", "not_applicable"]},
+    "trust_state": {"enum": ["unreviewed", "reference_only", "quarantined", "offline_qualified", "adapter_ready"]},
+    "capabilities": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "enabled": {"const": false},
+    "notes": {"type": "string", "maxLength": 2000}
+  }
+}

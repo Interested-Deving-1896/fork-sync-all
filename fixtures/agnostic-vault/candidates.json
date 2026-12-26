@@ -1,0 +1,89 @@
+[
+  {
+    "schema_version": "1.0",
+    "vault_id": "zerovault",
+    "display_name": "ZeroVault",
+    "kind": "encrypted_file",
+    "provider": "local",
+    "repository_url": "https://github.com/Interested-Deving-1896/ZeroVault",
+    "default_branch": "main",
+    "source_sha": "fbe42929cf3325ae37396a86087dd65fdfa5b153",
+    "license_status": "declared_unverified",
+    "trust_state": "unreviewed",
+    "capabilities": [
+      "file_encrypt",
+      "metadata_inspection",
+      "integrity_validation"
+    ],
+    "enabled": false,
+    "notes": "Candidate only; repository metadata declares MIT and describes Rust/AES-256-GCM/Ed25519 functionality. Crypto implementation and license require independent audit; last push observed 2025-05-01."
+  },
+  {
+    "schema_version": "1.0",
+    "vault_id": "mcpvault",
+    "display_name": "mcpvault",
+    "kind": "knowledge",
+    "provider": "local_mcp",
+    "repository_url": "https://github.com/Interested-Deving-1896/mcpvault",
+    "default_branch": "main",
+    "source_sha": "ff45b42fe02123db093daaf125c4762b46c37fe2",
+    "license_status": "unknown",
+    "trust_state": "reference_only",
+    "capabilities": [
+      "knowledge_vault_access"
+    ],
+    "enabled": false,
+    "notes": "Obsidian knowledge-vault integration; not a secrets manager. Repository metadata does not declare a license; source pin identifies the inspected branch snapshot only."
+  },
+  {
+    "schema_version": "1.0",
+    "vault_id": "code-vault",
+    "display_name": "Code-Vault",
+    "kind": "snippet",
+    "provider": "local_sqlite",
+    "repository_url": "https://github.com/Interested-Deving-1896/Code-Vault",
+    "default_branch": "main",
+    "source_sha": "e18549f2c87badb3abbe3bf0b8d391e1986daa33",
+    "license_status": "declared_unverified",
+    "trust_state": "reference_only",
+    "capabilities": [
+      "snippet_storage"
+    ],
+    "enabled": false,
+    "notes": "Developer snippet store; not a credential vault. Repository metadata declares MIT; license and source remain independently unverified."
+  },
+  {
+    "schema_version": "1.0",
+    "vault_id": "fuzzy-encryption",
+    "display_name": "fuzzy-encryption",
+    "kind": "key_recovery",
+    "provider": "local_cryptographic_primitive",
+    "repository_url": "https://github.com/Interested-Deving-1896/fuzzy-encryption",
+    "default_branch": "master",
+    "source_sha": "0d7205c7a444d1c4d17f57e0a706f756c1141dde",
+    "license_status": "declared_unverified",
+    "trust_state": "reference_only",
+    "capabilities": [
+      "specialized_key_recovery"
+    ],
+    "enabled": false,
+    "notes": "Specialized key-recovery primitive, not general vault storage. Repository metadata declares Apache-2.0; implementation is old (last push observed 2021-02-07) and requires independent cryptographic review."
+  },
+  {
+    "schema_version": "1.0",
+    "vault_id": "proton-drive-linux-cli",
+    "display_name": "Proton Drive Linux CLI",
+    "kind": "credential_vault",
+    "provider": "local_application",
+    "repository_url": "https://github.com/Interested-Deving-1896/Proton-Drive_Linux-CLI-Client_Unofficial-Community",
+    "default_branch": "main",
+    "source_sha": "75250ae8752463e2195c5ce3a683dc3bae6e26e1",
+    "license_status": "unknown",
+    "trust_state": "unreviewed",
+    "capabilities": [
+      "credential_vault_metadata"
+    ],
+    "enabled": false,
+    "notes": "High-sensitivity classification only. Repository metadata is NOASSERTION despite README GPLv3 badge; last push observed 2025-11-19. No credentials are read, migrated, exposed, or operated."
+  }
+]
