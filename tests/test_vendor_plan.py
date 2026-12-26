@@ -128,3 +128,13 @@ def test_accepts_manual_review_conflict_strategy(tmp_path):
     operation["ownership_policy"]["conflict_strategy"] = "manual_review"
     code, output = run_plan(tmp_path, operation)
     assert code == 0
+
+
+def test_operation_schema_matches_fail_closed_policy_contract():
+    from pathlib import Path
+
+    schema_path = Path(__file__).resolve().parents[1] / "schema" / "vendor-operation.schema.json"
+    schema = json.loads(schema_path.read_text())
+    policy = schema["properties"]["ownership_policy"]["properties"]
+    assert policy["approval_required"] == {"const": True}
+    assert policy["conflict_strategy"]["enum"] == ["reject", "manual_review"]
