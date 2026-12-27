@@ -60,6 +60,21 @@ generic quota guard, JSON helpers, multi-file route merge, capability registry.
 FSA-API overrides `quota_fetch()` with the GitHub-specific implementation;
 UAA defaults to unlimited.
 
+## FSA Layout Engine
+
+The canonical repository contract is maintained in `config/fsa-layout.yml`.
+Validate this source repository or inspect a mirror/consumer without changing it:
+
+```bash
+python3 scripts/fsa-layout-engine.py validate --role source
+python3 scripts/fsa-layout-engine.py inspect --root /path/to/repository --role consumer --format json
+```
+
+FSA-API exposes the same read-only inspection at `GET /api/fsa/layout/status`
+with `role=source|mirror|consumer` and `format=text|json`. Registered imports,
+template consumers, and mirror instances use the shared manifest as their
+layout contract; validation never implicitly migrates or writes to a target.
+
 ## Quick start
 
 ```bash
@@ -74,7 +89,7 @@ bash fsa-api/cli/fsa.sh chain status
 bash fsa-api/cli/fsa.sh toggle list
 ```
 
-## HTTP API — 63 routes total (38 FSA + 25 UAA)
+## HTTP API — 64 routes total (39 FSA + 25 UAA)
 
 ### Workflows (platform-aware)
 
