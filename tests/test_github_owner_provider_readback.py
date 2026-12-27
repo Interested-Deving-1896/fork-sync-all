@@ -1,5 +1,6 @@
 import unittest
-from unittest.mock import patch
+from urllib.error import HTTPError
+from unittest.mock import Mock, patch
 
 from scripts import github_owner_provider_readback as collector
 
@@ -58,8 +59,34 @@ class ProviderReadbackTests(unittest.TestCase):
             collector.collect("new-owner/project", "clone")
 
     def test_invalid_repository_locator_rejected(self):
-        with self.assertRaises(ValueError):
-            collector.collect("https://github.com/new-owner/project", "standalone")
+        for locator in (
+            "https://github.com/new-owner/project",
+            "../project",
+            "owner/..",
+            "./project",
+            "owner/.",
+        ):
+            with self.subTest(locator=locator):
+                with self.assertRaises(ValueError):
+                    collector.collect(locator, "standalone")
+
+    def test_source_locator_is_validated_before_any_provider_read(self):
+        with patch.object(collector, "github_get") as get:
+            with self.assertRaises(ValueError):
+                collector.collect("new-owner/project", "clone", "../upstream")
+        get.assert_not_called()
+
+    def test_redirect_is_refused_without_following_it(self):
+        opener = Mock()
+        opener.open.side_effect = HTTPError(
+            "https://api.github.com/repos/new-owner/project", 302, "Found", {}, None
+        )
+        with patch.object(collector, "build_opener", return_value=opener) as build:
+            with self.assertRaisesRegex(collector.ProviderError, "redirect refused"):
+                collector.github_get("new-owner/project", token="not-a-real-token")
+        self.assertEqual(len(build.call_args.args), 1)
+        self.assertIsInstance(build.call_args.args[0], collector._NoRedirect)
+        opener.open.assert_called_once()
 
 
 if __name__ == "__main__":
