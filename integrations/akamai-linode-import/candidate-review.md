@@ -60,3 +60,29 @@ A read of the first 55 README lines adds these distinctions:
 - **cluster-api-provider-linode** expressly creates, configures, and manages Kubernetes clusters. It is a provisioning writer and must remain outside this read-only qualification/import phase.
 
 These observations strengthen the initial preference for the Akamai Cloud MCP read-only design plus a separately implemented, tested read-only Linode API facade. They do not approve either repository for import or execution.
+
+
+## 2026-12-27 source-level qualification update
+
+This section supersedes the earlier "direct Git ref read" and fork-status gaps **only for the three repositories named below**. The reads were against public GitHub metadata and source files; no source was cloned or executed.
+
+### Akamai Cloud MCP — source-level review
+
+- Direct recursive Git tree read confirms the current `main` tree SHA is `8d4ca7d8203b6e691ed3da3dd6643a209eda0a2a`, matching the previously observed commit. The repository metadata reports `fork: false`, public visibility, unarchived state, default branch `main`, and Apache-2.0. The root `LICENSE` file was fetched and identifies Apache License 2.0.
+- The inspected tree contains no `.gitmodules` file and no gitlink/submodule entries. This is a tree-level observation, not a full dependency or LFS-content audit; LFS and transitive dependency licensing remain open.
+- Source inspection covered `client.py`, `serialize.py`, `scrub.py`, `server.py`, `domains/escape_hatch.py`, `tests/test_readonly_guard.py`, `tests/test_escape_hatch.py`, and `tests/test_scrub.py`.
+- The inspected request gateway uses the Linode SDK's `get` method and `httpx.get`; the escape hatch normalizes relative API paths, rejects absolute/protocol-relative paths and traversal, blocks several known credential-bearing endpoints, caps raw list output, and scrubs returned values. Curated serializers copy explicit field allowlists instead of dumping SDK objects. The inspected LKE serializer omits kubeconfig; Object Storage bucket serializer omits access/secret keys.
+- The repository includes a static source scan for selected mutating-call patterns, a runtime guard that replaces HTTP `post`/`put`/`delete`/`patch` with raising stubs during representative tool calls, and a check that all exposed tools carry `readOnlyHint: true`. These are useful controls, but the static scan is regex-based and the runtime exercise covers representative paths, not every possible call path. Independent test execution and broader audit are still required.
+- The HTTP transport is a sensitive deployment boundary: it uses one shared server-side account token, requires bearer authentication by default, but contains an explicit insecure override. Any later FSA reuse should prefer local stdio or a separately reviewed deployment profile; it must not enable the insecure override or expose the shared-account transport publicly.
+- The escape-hatch scrubber uses key-name and value-shape heuristics. This is defense in depth, not a formal guarantee that arbitrary future API response schemas cannot contain unrecognized sensitive fields. Keep raw escape-hatch access opt-in and separately review endpoint/data exposure before enabling it in FSA.
+- **Disposition:** best first read-only adapter candidate; not approved for import or runtime execution. Preserve its GET-only boundary, curated field allowlists, credential-denylist, scrubbing, and HTTP-auth safeguards. Require independent review, dependency/license audit, complete LFS/provenance check, and FSA-side deny-by-default tests before any import.
+
+### Linode SDKs — provenance and dependency notes
+
+- `linode/linodego` direct metadata confirms public, unarchived, non-fork repository; default branch `main`; current tree SHA `27e8186c9dec7471fb048c02abfd06d11b3335f7`; root license MIT. Its tree includes `.gitmodules`, declaring the `e2e_scripts` submodule at `https://github.com/linode/dx-e2e-test-scripts`. The submodule's pinned gitlink/revision and license have not been independently qualified. Its README explicitly documents POST/PUT writes, so it remains dependency/reference-only behind a strict FSA read-only facade.
+- `linode/linode_api4-python` direct metadata confirms public, unarchived, non-fork repository; default branch `dev`; current tree SHA `8ca158d6cf2c90aca3e7f4826d3915ad54868370`; root license BSD-3-Clause. Its `pyproject.toml` declares BSD-3-Clause. This SDK also has mutating API capabilities; no unrestricted use is approved. Its full source, submodule/LFS, and dependency audit remain outstanding.
+- The MIT and BSD-3-Clause root licenses are evidence of the root projects' declared licenses only. They do not complete third-party dependency, bundled asset, NOTICE, patent, or compatibility review.
+
+### Remaining gates
+
+No candidate has been placed in `manifest.example.json` as an approved import. The actual candidate list remains empty. No destination name is reserved. Before any source import: verify full source provenance and exact immutable revision; complete LFS/submodule and dependency/license inventory; run collision checks; prepare notices/attribution; define a per-repository allowlist; add FSA-side read-only containment and offline tests; and obtain independent review. Import, registration, monorepo creation, mirror propagation, provider execution/provisioning, account operations, credential changes, releases, and deployments remain outside this qualification work.
