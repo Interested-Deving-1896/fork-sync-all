@@ -171,3 +171,50 @@ def test_fails_closed_when_collection_page_is_malformed():
 
     with pytest.raises(MODULE.EvidenceCollectionError, match="collection_response_invalid"):
         MODULE.collect_pull_request("example/repo", 7, get_json=malformed_reviews)
+
+
+def test_rejects_pagination_loop_instead_of_returning_partial_evidence():
+    url = "https://api.github.com/repos/example/repo/pulls/7/reviews?per_page=100"
+    def looping(url_seen, token):
+        return ([{"id": 1}], '<' + url + '>; rel="next"')
+    with pytest.raises(MODULE.EvidenceCollectionError, match="pagination_loop"):
+        MODULE._read_pages(url, None, looping)
+
+
+def test_rejects_pagination_limit_instead_of_returning_partial_evidence():
+    url = "https://api.github.com/repos/example/repo/pulls/7/reviews?per_page=100"
+    def endless(url_seen, token):
+        next_url = url_seen.split("&page=")[0] + "&page=" + str(int(url_seen.rsplit("=", 1)[-1]) + 1) if "&page=" in url_seen else url_seen + "&page=2"
+        return ([{"id": 1}], '<' + next_url + '>; rel="next"')
+    with pytest.raises(MODULE.EvidenceCollectionError, match="pagination_limit_exceeded"):
+        MODULE._read_pages(url, None, endless)
+
+
+def test_preserves_review_with_missing_actor_as_explicit_unknown_identity():
+    fake = FakeGitHub()
+    original = fake.get
+
+    def missing_reviewer(url, token):
+        payload, link = original(url, token)
+        if url.endswith("/pulls/7/reviews?per_page=100"):
+            payload[0]["user"] = None
+        return payload, link
+
+    result = MODULE.collect_pull_request("example/repo", 7, get_json=missing_reviewer)
+    actor = result["reviews"][0]["reviewer"]
+    assert actor["account_type"] == "unknown"
+    assert actor["account_identity_verified"] is False
+    assert actor["natural_person_verified"] is False
+
+
+def test_rejects_malformed_check_run_page_without_partial_packet():
+    fake = FakeGitHub()
+    original = fake.get
+
+    def malformed_checks(url, token):
+        if "/check-runs?" in url:
+            return ({"check_runs": "not-an-array"}, None)
+        return original(url, token)
+
+    with pytest.raises(MODULE.EvidenceCollectionError, match="check_runs_response_invalid"):
+        MODULE.collect_pull_request("example/repo", 7, get_json=malformed_checks)
