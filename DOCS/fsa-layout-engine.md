@@ -165,6 +165,48 @@ infer support from a kernel or distribution version alone.
   a tree. Any future write must be separately planned, reviewed, authorized at
   the final writer boundary by #1011, and independently verified.
 
+### Verified upstream implementation snapshot
+
+The BDFS default branch currently contains the first executable FHE/DTE slice:
+
+- Versioned JSON Schemas for generic RootFS hierarchy profiles and directory-tree
+  manifests, plus Linux Kernel and Linux Distribution profile schemas.
+- A deterministic, read-only DTE inventory CLI that hashes regular files,
+  records symlinks without following them, rejects unsafe relative path
+  components, and avoids crossing filesystem-device boundaries.
+- FHE/distribution/kernel/tree manifest validation through the BDFS validator.
+- A deterministic expected-versus-actual tree diff/plan CLI. Its output is
+  explicitly `plan_only: true` and `executable: false`; it does not apply
+  operations to a target.
+- A BDFS FHE-DTE Contracts workflow that runs unit tests, validates profile
+  fixtures, and inventories the repository into a disposable manifest.
+- An initial Debian 12 amd64 minimal RootFS fixture and matching distribution
+  profile fixture.
+
+This is a real implementation foundation, but not a completed operational
+engine suite. The inspected BDFS profiles do not yet establish tested Devuan or
+Ubuntu release/architecture coverage, and the kernel schema is not evidence of
+a supported kernel family. The current diff-plan tool is non-executable;
+staged apply, rollback execution, package/image integration, broader profile
+coverage, and kernel Kbuild qualification remain separate implementation and
+acceptance work.
+
+### FSA registration and workflow status
+
+FSA issue #1168 remains open and owns the canonical domain-engine manifest.
+FSA issue #1175 remains open and owns engine-to-workflow bindings. The current
+candidate contract is still on draft PR #1250; it is not an accepted default-
+branch registry authority. Therefore this FHE/DTE integration is documented
+and tracked, but is not yet registered as an FSA engine/capability and has no
+accepted FSA workflow binding. Do not create a second registry or infer an
+operational binding from BDFS's own CI workflow.
+
+The next FSA implementation step is to extend the accepted #1168/#1175
+contracts after their owners' schemas and paths are authoritative, then add
+fixture-backed offline validation of the BDFS contract revision and its
+declared support states. Until then, report FHE/DTE as integration-pending in
+FSA rather than operational.
+
 Tracking: FSA issue #1741 coordinates this integration with BDFS FHE/DTE
 implementation issue #160 and the existing FSA directory-operation proposal
 #1630. This section defines the intended integration boundary; it does not
