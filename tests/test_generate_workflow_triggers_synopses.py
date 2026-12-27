@@ -100,6 +100,6 @@ def test_readme_group_counts_use_the_same_classifier(tmp_path):
     assert "3 workflows across" in rendered
     for group in ("AI & Cost Tracking", "Mirror Chain", "PR Governance & Trust"):
         assert re.search(
-            rf"\\| \\[{re.escape(group)}\\]\\([^)]*\\) \\| 1 \\|",
+            rf"\| \[{re.escape(group)}\]\([^)]*\) \| 1 \|",
             rendered,
         ), f"expected one workflow in {group}"
