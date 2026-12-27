@@ -1,0 +1,35 @@
+name: FSA-MPEF offline bridge
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/fsa_mpef_bridge.py'
+      - 'tests/test_fsa_mpef_bridge.py'
+      - 'tests/fixtures/mpef-bridge-v1.json'
+      - 'docs/fsa-mpef-bridge.md'
+      - '.github/workflows/fsa-mpef-bridge.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/fsa_mpef_bridge.py'
+      - 'tests/test_fsa_mpef_bridge.py'
+      - 'tests/fixtures/mpef-bridge-v1.json'
+      - 'docs/fsa-mpef-bridge.md'
+      - '.github/workflows/fsa-mpef-bridge.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate fixture handoff
+        run: python3 scripts/fsa_mpef_bridge.py tests/fixtures/mpef-bridge-v1.json
+      - name: Run bridge safety tests
+        run: python3 -m unittest discover -s tests -p 'test_fsa_mpef_bridge.py' -v
