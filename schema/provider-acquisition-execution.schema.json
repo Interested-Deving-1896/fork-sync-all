@@ -51,7 +51,7 @@
       "type": "string",
       "format": "uri",
       "minLength": 1,
-      "pattern": "^https://(github\\\\.com|gitlab\\\\.com)/"
+      "pattern": "^https://(github\\.com|gitlab\\.com)/"
     },
     "request_timeout_seconds": {
       "type": "integer",
@@ -103,7 +103,7 @@
             "pattern": "^https://github\\.com/"
           },
           "archive_url": {
-            "pattern": "^https://github\\\\.com/[^/]+/[^/]+/archive/(?:[0-9a-f]{40}|[0-9a-f]{64})\\\\.tar\\\\.gz$"
+            "pattern": "^https://github\\.com/[^/]+/[^/]+/archive/(?:[0-9a-f]{40}|[0-9a-f]{64})\\.tar\\.gz$"
           }
         }
       }
@@ -128,7 +128,7 @@
             "pattern": "^https://gitlab\\.com/"
           },
           "archive_url": {
-            "pattern": "^https://gitlab\\\\.com/(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+/-/archive/[0-9a-f]{40,64}/[A-Za-z0-9_.-]+-[0-9a-f]{40,64}\\\\.tar\\\\.gz$"
+            "pattern": "^https://gitlab\\.com/(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+/-/archive/[0-9a-f]{40,64}/[A-Za-z0-9_.-]+-[0-9a-f]{40,64}\\.tar\\.gz$"
           }
         }
       }
