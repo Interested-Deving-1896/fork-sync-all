@@ -20,7 +20,7 @@ class CheckStateTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("  schedule:", workflow)
         self.assertIn("  workflow_dispatch:", workflow)
-        self.assertNotIn("\\n  pull_request:", workflow)
+        self.assertNotIn("pull_request:", workflow)
         self.assertIn("if: ${{ github.ref == 'refs/heads/main' }}", workflow)
         self.assertIn("ref: main", workflow)
 
