@@ -9,12 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as FsaRouteImport } from './routes/fsa'
 import { Route as MirrorsRouteImport } from './routes/mirrors'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as PackageRepoArchPkgnameRouteImport } from './routes/package.$repo.$arch.$pkgname'
 import { Route as ApiPackageRepoArchPkgnameFilesRouteImport } from './routes/api/package.$repo.$arch.$pkgname.files'
 
+const FsaRoute = FsaRouteImport.update({
+  id: '/fsa',
+  path: '/fsa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MirrorsRoute = MirrorsRouteImport.update({
   id: '/mirrors',
   path: '/mirrors',
@@ -44,6 +50,7 @@ const ApiPackageRepoArchPkgnameFilesRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/fsa': typeof FsaRoute
   '/mirrors': typeof MirrorsRoute
   '/api/search': typeof ApiSearchRoute
   '/package/$repo/$arch/$pkgname': typeof PackageRepoArchPkgnameRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/fsa': typeof FsaRoute
   '/mirrors': typeof MirrorsRoute
   '/api/search': typeof ApiSearchRoute
   '/package/$repo/$arch/$pkgname': typeof PackageRepoArchPkgnameRoute
@@ -59,6 +67,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/fsa': typeof FsaRoute
   '/mirrors': typeof MirrorsRoute
   '/api/search': typeof ApiSearchRoute
   '/package/$repo/$arch/$pkgname': typeof PackageRepoArchPkgnameRoute
@@ -68,6 +77,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/fsa'
     | '/mirrors'
     | '/api/search'
     | '/package/$repo/$arch/$pkgname'
@@ -75,6 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/fsa'
     | '/mirrors'
     | '/api/search'
     | '/package/$repo/$arch/$pkgname'
@@ -82,6 +93,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/fsa'
     | '/mirrors'
     | '/api/search'
     | '/package/$repo/$arch/$pkgname'
@@ -90,6 +102,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FsaRoute: typeof FsaRoute
   MirrorsRoute: typeof MirrorsRoute
   ApiSearchRoute: typeof ApiSearchRoute
   PackageRepoArchPkgnameRoute: typeof PackageRepoArchPkgnameRoute
@@ -98,6 +111,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/fsa': {
+      id: '/fsa'
+      path: '/fsa'
+      fullPath: '/fsa'
+      preLoaderRoute: typeof FsaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mirrors': {
       id: '/mirrors'
       path: '/mirrors'
@@ -138,6 +158,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FsaRoute: FsaRoute,
   MirrorsRoute: MirrorsRoute,
   ApiSearchRoute: ApiSearchRoute,
   PackageRepoArchPkgnameRoute: PackageRepoArchPkgnameRoute,

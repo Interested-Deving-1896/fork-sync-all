@@ -1,8 +1,8 @@
-// SPA mode: all data fetching is client-side via fetch() against VITE_ENDPOINT_URL.
-// No server functions, no Redis cache — caching is handled by React Query.
+// SPA-facing data adapters. All browser requests use public APIs or the configured package API.
 import {z} from 'zod';
 
 import fetcher from '@/lib/fetcher';
+import {getSourceUrl as resolveSourceUrl} from '@/lib/source-url';
 import {
   type PackageDetailFilesResponse,
   PackageDetailFilesResponseSchema,
@@ -68,10 +68,8 @@ const SourceUrlInputSchema = z.object({
 });
 type SourceUrlInput = z.infer<typeof SourceUrlInputSchema>;
 
-export async function getSourceUrl(data: SourceUrlInput): Promise<string> {
-  // Source URL derivation is pure logic — no server needed
-  const {getSourceUrl: computeSourceUrl} = await import('@/lib/server/source-url');
-  return computeSourceUrl(data);
+export async function getSourceUrl(data: SourceUrlInput): Promise<null | string> {
+  return resolveSourceUrl(data);
 }
 
 export {computeMirrorsData as getMirrorsData} from '@/lib/mirrors-client';
