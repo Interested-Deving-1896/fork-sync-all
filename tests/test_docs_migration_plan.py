@@ -126,3 +126,14 @@ def test_checks_reference_style_markdown_link_definitions(tmp_path):
     assert plan["local_links"][0]["exists"] is True
     assert plan["local_links"][0]["anchor_exists"] is True
     assert plan["blockers"]==[]
+
+
+def test_ignores_links_and_headings_inside_fenced_code(tmp_path):
+    root=tmp_path/"repo"; root.mkdir()
+    (root/"README.md").write_text("# Real Heading\n\n~~~markdown\n# Fake Heading\n[Missing](does-not-exist.md#fake-heading)\n~~~\n")
+    code,output=run_plan(tmp_path,root,manifest())
+    assert code==0
+    plan=json.loads(output)
+    assert plan["local_links_checked"]==0
+    assert plan["anchors_checked"]==0
+    assert plan["blockers"]==[]
