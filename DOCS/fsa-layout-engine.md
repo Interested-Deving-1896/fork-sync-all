@@ -211,3 +211,30 @@ Tracking: FSA issue #1741 coordinates this integration with BDFS FHE/DTE
 implementation issue #160 and the existing FSA directory-operation proposal
 #1630. This section defines the intended integration boundary; it does not
 claim that FHE/DTE are registered, workflow-bound, or production-operational.
+
+
+#### Immutable upstream source pin and interface inventory
+
+The upstream evidence above is pinned to BDFS `main` commit
+`7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2` (tree
+`e8f6a7d07f372d739ba91539943eb254a361b7ea`), inspected on 2026-12-27.
+This pin is the source snapshot for the following interfaces; future BDFS
+changes must be re-audited and pinned to a new immutable revision rather than
+silently inheriting the moving `main` reference.
+
+| Interface | Exact upstream path | Contract / observed behavior |
+|---|---|---|
+| Generic FHE RootFS profile | `schemas/bdfs/filesystem-hierarchy-profile.schema.json` | JSON Schema Draft 2020-12; `schema_version: 1.0`; installed RootFS policy only |
+| Generic DTE tree manifest | `schemas/bdfs/directory-tree-manifest.schema.json` | JSON Schema Draft 2020-12; `schema_version: 1.0`; relative paths and typed entries |
+| Linux Distribution profile | `schemas/bdfs/linux-distribution-profile.schema.json` | Distribution/release/architecture/package and staging metadata |
+| Linux Kernel profile | `schemas/bdfs/linux-kernel-profile.schema.json` | Kernel profile contract; schema presence is not a qualified kernel support claim |
+| Read-only inventory | `scripts/bdfs-tree-inventory.py` | Deterministic inventory; SHA-256 regular-file hashes; symlinks recorded, not followed; no cross-device traversal |
+| Non-executable diff planner | `scripts/bdfs-tree-diff-plan.py` | Reads expected/actual manifests and emits a plan; no target apply operation |
+| Schema/profile validator | `scripts/bdfs-validate-manifests.py` | Draft 2020-12 validation for filesystem, distribution, kernel and tree documents |
+| BDFS contract CI | `.github/workflows/fhe-dte.yml` | Read-only repository permissions; unit tests, profile validation, disposable inventory output |
+
+The schema files and scripts were read from the pinned commit above. The
+inventory CLI's output file is an explicit caller-selected output path; FSA
+must direct any generated output to a disposable workspace and must never
+supply a host or production RootFS destination. The diff planner is not an
+executor. No FSA workflow binding is inferred from BDFS's own contract CI.
