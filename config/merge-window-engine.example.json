@@ -17,6 +17,13 @@
         "required check regression",
         "base SHA drift",
         "authorization revoked"
+      ],
+      "milestone_refs": [
+        {
+          "milestone_id": "fsa-milestone-example",
+          "milestone_revision": "milestone-revision-7",
+          "criteria_revision": "testable-criteria-revision-3"
+        }
       ]
     },
     "checkpoint": {
@@ -42,7 +49,8 @@
         "dependency_status": "satisfied",
         "policy_status": "clear",
         "milestone_status": "satisfied",
-        "depends_on": []
+        "depends_on": [],
+        "milestone_evidence_revision": "milestone-evidence:pull/10"
       },
       {
         "candidate_id": "change-b",
@@ -62,7 +70,8 @@
         "policy_status": "clear",
         "depends_on": [
           "change-a"
-        ]
+        ],
+        "milestone_evidence_revision": "milestone-evidence:merge-request/20"
       }
     ]
   }
