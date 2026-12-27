@@ -82,3 +82,25 @@ def test_same_revision_and_unknown_status_are_rejected():
         try: MODULE.build_changed_file_inventory(bad)
         except MODULE.ObservationError: pass
         else: raise AssertionError("invalid inventory must be rejected")
+
+def test_sha_lengths_and_unhashable_states_are_rejected_cleanly():
+    for bad in (
+        branch(observed_sha="a"*41),
+        branch(worktree_state=[]),
+        branch(relationship={}),
+    ):
+        try:
+            MODULE.validate_branch_observation(bad)
+        except MODULE.ObservationError:
+            pass
+        else:
+            raise AssertionError("malformed observation must fail closed")
+
+
+def test_unhashable_file_status_is_rejected_cleanly():
+    try:
+        MODULE.build_changed_file_inventory(inventory({"filename":"file.txt","status":[]}))
+    except MODULE.ObservationError:
+        pass
+    else:
+        raise AssertionError("malformed file status must fail closed")
