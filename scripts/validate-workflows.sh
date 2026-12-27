@@ -168,6 +168,7 @@ ALLOWED_WORKFLOWS=(
   "flush-lifecycle.yml"
   "forge-readme-parity.yml"
   "fsa-api.yml"
+  "agnostic-reviewer-evidence.yml" # read-only advisory reviewer evidence validation
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
   "fsa-layout-reconciliation.yml" # local read-only layout reconciliation tests; PR validation only
   "uaa-vendor-containment.yml" # local vendored UAA loopback and CGI containment regression gate
