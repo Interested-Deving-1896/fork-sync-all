@@ -5,7 +5,7 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "vouch-onboard.yml").read_text(enco
 
 
 def test_privileged_vouch_onboarding_has_no_public_issue_trigger():
-    assert "\\n  issues:" not in WORKFLOW
+    assert "  issues:" not in WORKFLOW
     assert "github.event.issue" not in WORKFLOW
     assert "Parse issue form" not in WORKFLOW
     assert "workflow_dispatch:" in WORKFLOW
