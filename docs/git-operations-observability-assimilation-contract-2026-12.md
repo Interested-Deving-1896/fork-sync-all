@@ -134,3 +134,16 @@ These are candidate sub-capabilities of existing engines, not a mandate to creat
 - FSA branch planner: `scripts/branch_sync_engine.py`
 - FSA workflow synchronization: `config/workflow-sync.yml`
 - Related earlier assimilation baseline: PR #1746, `docs/git-project-assimilation-contract-2026-12.md`
+
+## 10. Implementation progress — read-only Stage 1
+
+The initial fixture-backed implementation now exists on the assimilation branch:
+
+- `scripts/git_observation.py` validates provider-neutral branch observations and normalizes revision-pinned changed-file inventories. It has no provider client, Git subprocess, filesystem mutation, or writer.
+- `schemas/branch-observation.schema.json` defines stable repository/ref/SHA identity, optional upstream identity, worktree state, relationship classification, and observation time.
+- `schemas/changed-file-inventory.schema.json` defines exact base/head SHAs, completeness, and typed file-change entries.
+- `tests/test_git_observation.py` covers normalized read-only output, dirty/diverged/no-upstream states, exact SHA validation, incomplete inventories, deterministic ordering, rename pairs, duplicate paths, traversal/absolute/backslash/control-character paths, and malformed input types.
+
+The branch observation contract is evidence-only: it does not infer that a branch is safe to update. The changed-file contract treats incomplete inventories as incomplete and rejects unsafe path forms before any downstream test-selection logic. These contracts are intentionally adjacent to, not a replacement for, `scripts/branch_sync_engine.py` and its existing PR refresh planner.
+
+Validation still requires the repository's CI to execute the new test module and independent review. No provider reads/writes, webhook listener, branch update, merge, rebase, force push, pruning, workflow dispatch, mirror propagation, or deployment was performed.
