@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "proposal_id": "fsa-proposal-example-001",
+  "created_at": "2026-12-21T12:00:00Z",
+  "source": {
+    "kind": "manual",
+    "id": "example"
+  },
+  "category": "engine",
+  "title": "Example proposal",
+  "summary": "A synthetic, non-executable proposal record.",
+  "status": "submitted",
+  "requested_outcomes": [
+    "Produce a review plan"
+  ],
+  "authorization": {
+    "evaluated": false,
+    "granted": false,
+    "grant_reference": null
+  },
+  "execution": {
+    "enabled": false,
+    "dispatch_requested": false
+  }
+}
