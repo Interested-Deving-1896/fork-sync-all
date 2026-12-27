@@ -1,7 +1,7 @@
 name: Vouch Check PR
 
 # Read-only intake only. Trust decisions and all PR mutations are deferred to
-# an authorized human maintainer. Never use pull_request_target here.
+# an authorized human maintainer.
 
 on:
   pull_request:
