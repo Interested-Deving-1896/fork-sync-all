@@ -1,0 +1,58 @@
+{
+  "observations": [
+    {
+      "schema_version": "1.0",
+      "observation_id": "github-core-001",
+      "provider": "github",
+      "adapter": "synthetic-fixture",
+      "resource": {"class": "api_request", "name": "rest-core", "native_name": "core"},
+      "scope": {"type": "account", "id": "fixture-account"},
+      "unit": "requests",
+      "limit": 5000,
+      "used": 1200,
+      "remaining": 3800,
+      "window": {"resets_at": "2026-12-21T14:00:00Z"},
+      "observed_at": "2026-12-21T12:00:00Z",
+      "fresh_until": "2026-12-21T12:15:00Z",
+      "confidence": "high",
+      "source": "synthetic",
+      "evidence_ref": "fixture://github/rest-core",
+      "status": "available",
+      "native": {"fixture": true}
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "gitlab-minutes-unknown",
+      "provider": "gitlab",
+      "adapter": "synthetic-fixture",
+      "resource": {"class": "ci_execution", "name": "shared-runner-minutes"},
+      "scope": {"type": "group", "id": "fixture-group"},
+      "unit": "minutes",
+      "limit": null,
+      "used": null,
+      "remaining": null,
+      "window": null,
+      "observed_at": "2026-12-21T12:00:00Z",
+      "fresh_until": "2026-12-21T12:15:00Z",
+      "confidence": "unknown",
+      "source": "synthetic",
+      "evidence_ref": "fixture://gitlab/minutes-unavailable",
+      "status": "unknown",
+      "reason": "provider interface did not expose a reliable balance",
+      "native": {"fixture": true}
+    }
+  ],
+  "requirements": [
+    {
+      "resource_class": "api_request",
+      "resource_name": "rest-core",
+      "scope_type": "account",
+      "scope_id": "fixture-account",
+      "unit": "requests",
+      "minimum_remaining": 1000,
+      "warning_remaining": 1500,
+      "minimum_confidence": "medium",
+      "max_age_seconds": 900
+    }
+  ]
+}
