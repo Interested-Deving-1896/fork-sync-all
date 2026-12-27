@@ -136,9 +136,15 @@ def test_sync_uaa_workflow_uses_race_safe_push_helper() -> None:
     assert "sync-uaa-vendor-writer" in workflow
 
 
-def test_book_index_and_eco_audit_use_race_safe_push_helper() -> None:
+def test_book_index_and_eco_audit_publish_through_reviewable_prs() -> None:
     for workflow_path in (BOOK_WORKFLOW, ECO_WORKFLOW):
         workflow = workflow_path.read_text()
-        assert "bash scripts/push-with-rebase-retry.sh" in workflow
-        assert "git pull --rebase origin main" not in workflow
-        assert "git push" not in workflow
+        assert "bash scripts/publish-generated-pr.sh" in workflow
+        assert "gh pr create" not in workflow
+        assert "git push origin main" not in workflow
+        assert "pull-requests: write" in workflow
+
+    helper = (ROOT / "scripts" / "publish-generated-pr.sh").read_text()
+    assert 'git push origin "HEAD:refs/heads/$branch"' in helper
+    assert "gh pr create" in helper
+    assert "--base main" in helper
