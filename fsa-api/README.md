@@ -1,8 +1,12 @@
 # fsa-api — Fork-Sync-All API
 
-A two-layer HTTP API that exposes the entire fork-sync-all control plane —
+A two-layer HTTP API that exposes the fork-sync-all control plane —
 workflows, scripts, mirror chain, docs, deployments, and codebase state —
 over a uniform REST interface. Works across all 5 git platforms.
+
+**Security boundary:** the server binds to loopback (`127.0.0.1`) by default and
+refuses non-loopback binds while route-level authentication is not verified
+across all supported backends. Do not expose this API to a LAN or the Internet.
 
 ```
 fsa-api/
@@ -35,8 +39,10 @@ Android App / WebUI / CLI / any HTTP client
                        /api/fsa/codebase/*
                        /api/fsa/bdfs/*
                        /api/fsa/security/*
+                       /api/fsa/skills/*
                        /api/fsa/toggles/*
-                       (29 routes)
+                       /api/fsa/support-bundles/*
+                       (38 routes)
 ```
 
 **`uaa/`** is the generic foundation — platform-agnostic adapters for filesystem,
@@ -54,6 +60,21 @@ generic quota guard, JSON helpers, multi-file route merge, capability registry.
 FSA-API overrides `quota_fetch()` with the GitHub-specific implementation;
 UAA defaults to unlimited.
 
+## FSA Layout Engine
+
+The canonical repository contract is maintained in `config/fsa-layout.yml`.
+Validate this source repository or inspect a mirror/consumer without changing it:
+
+```bash
+python3 scripts/fsa-layout-engine.py validate --role source
+python3 scripts/fsa-layout-engine.py inspect --root /path/to/repository --role consumer --format json
+```
+
+FSA-API exposes the same read-only inspection at `GET /api/fsa/layout/status`
+with `role=source|mirror|consumer` and `format=text|json`. Registered imports,
+template consumers, and mirror instances use the shared manifest as their
+layout contract; validation never implicitly migrates or writes to a target.
+
 ## Quick start
 
 ```bash
@@ -68,7 +89,7 @@ bash fsa-api/cli/fsa.sh chain status
 bash fsa-api/cli/fsa.sh toggle list
 ```
 
-## HTTP API — 54 routes total (29 FSA + 25 UAA)
+## HTTP API — 64 routes total (39 FSA + 25 UAA)
 
 ### Workflows (platform-aware)
 
@@ -173,6 +194,37 @@ GET  /api/fsa/security/scan          dev-machine-guard scan
                                      ?format=json|text  ?categories=all|packages|agents|...
 ```
 
+### AI skills
+
+```text
+GET  /api/fsa/skills                 discover skills, optionally by provider
+GET  /api/fsa/skills/providers       list configured provider adapters
+GET  /api/fsa/skills/:name           inspect one discovered skill
+POST /api/fsa/skills/validate        validate a package inside an allowed root
+POST /api/fsa/skills/export          preview or install a validated package
+```
+
+The canonical interchange is the open `SKILL.md` Agent Skills package. Codex,
+Claude, Copilot, Gemini, Ona, and custom providers are configured in
+`config/agent-skills.yml`. The subsystem treats skills as untrusted data: it
+does not execute their instructions or bundled scripts. See
+[`DOCS/agent-skills-api.md`](../DOCS/agent-skills-api.md).
+
+### Support bundles
+
+```text
+POST /api/fsa/support-bundles              create a sanitized diagnostic ZIP
+GET  /api/fsa/support-bundles/:id          verify and inspect its manifest
+GET  /api/fsa/support-bundles/:id/download download the verified archive
+POST /api/fsa/support-bundles/:id/send     deliver through local or HTTPS transport
+```
+
+The support-bundle endpoints are marked `auth: true`, but the shared HTTP
+backend wiring does not yet enforce that manifest field consistently. Keep the
+server loopback-only; do not treat this route metadata as a verified
+authorization boundary. Collection is allowlist-based, textual payloads are
+redacted, and every included file is recorded with a SHA-256 checksum.
+
 ### Toggles
 
 ```
@@ -234,6 +286,7 @@ Each toggle gates a domain. All enabled by default.
 | `flush_pipeline` | `/api/fsa/chain/*` |
 | `bdfs` | `/api/fsa/bdfs/*` |
 | `security` | `/api/fsa/security/*` |
+| `skills` | `/api/fsa/skills/*` |
 | `docs` | `/api/fsa/docs/*` |
 | `deployments` | `/api/fsa/deployments/*` |
 | `codebase` | `/api/fsa/codebase/*` |
