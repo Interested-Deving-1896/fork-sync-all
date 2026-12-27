@@ -210,7 +210,7 @@ while IFS='|' read -r number head_ref draft title; do
   head_sha=$(echo "$pr_detail" | python3 -c \
     "import json,sys; print(json.load(sys.stdin).get('head',{}).get('sha',''))" \
     2>/dev/null || echo "")
-  base_sha=$(echo "$pr_detail" | python3 -c \\
+  base_sha=$(echo "$pr_detail" | python3 -c \
     "import json,sys; print(json.load(sys.stdin).get('base',{}).get('sha',''))" \
     2>/dev/null || echo "")
 
