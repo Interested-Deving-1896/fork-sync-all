@@ -68,8 +68,6 @@ ACTION_ACTORS = {
 
 
 def validate_review_intent(intent: Any) -> tuple[str, dict | None, list[dict], str | None]:
-    if intent is None:
-        return "not_declared", None, [], None
     if not isinstance(intent, dict) or set(intent) != REVIEW_INTENT_FIELDS:
         return "invalid", None, [], "review_intent_invalid_shape"
     if intent.get("intent_version") != "1.0.0":
@@ -130,9 +128,12 @@ def validate_request(request: Any) -> dict:
     required_root = {"schema_version", "change", "policy", "reviews", "checks"}
     if not required_root.issubset(root) or set(root) - required_root - {"review_intent"}:
         raise ReviewRequestError("request_has_missing_or_unknown_top_level_fields")
-    intent_status, intent, action_plan, intent_error = validate_review_intent(root.get("review_intent"))
-    if intent_error:
-        raise ReviewRequestError(intent_error)
+    if "review_intent" in root:
+        intent_status, intent, action_plan, intent_error = validate_review_intent(root["review_intent"])
+        if intent_error:
+            raise ReviewRequestError(intent_error)
+    else:
+        intent_status, intent, action_plan = "not_declared", None, []
     if type(root["schema_version"]) is not int or root["schema_version"] != 1:
         raise ReviewRequestError("unsupported_schema_version")
 
