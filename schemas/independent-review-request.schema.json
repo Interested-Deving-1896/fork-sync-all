@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Independent Review Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "change",
+    "policy",
+    "reviews",
+    "checks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "number",
+        "base_sha",
+        "head_sha",
+        "changed_files",
+        "author_id",
+        "contributor_ids"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "base_sha": {
+          "$ref": "#/$defs/sha"
+        },
+        "head_sha": {
+          "$ref": "#/$defs/sha"
+        },
+        "changed_files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "author_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contributor_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "required_independent_reviewers",
+        "exclude_contributors",
+        "require_ci_success",
+        "allow_automation_reviewers"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_independent_reviewers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exclude_contributors": {
+          "type": "boolean"
+        },
+        "require_ci_success": {
+          "type": "boolean"
+        },
+        "allow_automation_reviewers": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reviewer_id",
+          "actor_type",
+          "state",
+          "commit_sha",
+          "submitted_at",
+          "identity_verified"
+        ],
+        "properties": {
+          "reviewer_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actor_type": {
+            "enum": [
+              "human",
+              "bot",
+              "app",
+              "agent"
+            ]
+          },
+          "state": {
+            "enum": [
+              "approved",
+              "changes_requested",
+              "commented",
+              "dismissed"
+            ]
+          },
+          "commit_sha": {
+            "$ref": "#/$defs/sha"
+          },
+          "submitted_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "identity_verified": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "conclusion",
+          "head_sha",
+          "required"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "conclusion": {
+            "enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped",
+              "neutral",
+              "pending"
+            ]
+          },
+          "head_sha": {
+            "$ref": "#/$defs/sha"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    }
+  }
+}
