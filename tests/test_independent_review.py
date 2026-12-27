@@ -128,3 +128,50 @@ def test_example_fixture_passes_schema_and_evaluator():
     jsonschema.Draft202012Validator.check_schema(schema)
     assert list(jsonschema.Draft202012Validator(schema).iter_errors(fixture)) == []
     assert MODULE.evaluate(fixture)["disposition"] == "sufficient"
+
+
+def review_intent(actions=None):
+    return {
+        "intent_version": "1.0.0",
+        "review_kinds": ["security", "tests"],
+        "review_mode": "combined",
+        "review_scope": "pull_request_or_merge_request",
+        "expected_outputs": ["findings", "evidence_report"],
+        "required_actions": actions or ["comment", "request_independent_review", "merge"],
+        "completion_evidence": ["exact-head review record", "fresh required checks"],
+    }
+
+
+def test_legacy_request_without_intent_remains_compatible():
+    result = MODULE.evaluate(request())
+    assert result["review_intent_status"] == "not_declared"
+    assert result["review_intent"] is None
+    assert result["required_action_plan"] == []
+
+
+def test_shared_intent_is_preserved_with_action_boundaries():
+    data = request()
+    data["review_intent"] = review_intent()
+    result = MODULE.evaluate(data)
+    assert result["review_intent_status"] == "declared"
+    assert result["review_intent"] == data["review_intent"]
+    plan = result["required_action_plan"]
+    assert [item["action"] for item in plan] == ["comment", "request_independent_review", "merge"]
+    assert all(item["performed_by_independent_review_engine"] is False for item in plan)
+    assert plan[0]["execution_boundary"] == "separate_operation_bound_1011_authorization_required"
+    assert plan[2]["execution_boundary"] == "independent_human_approval_and_separate_1011_authorization_required"
+
+
+def test_invalid_or_unauthorized_intent_is_rejected():
+    data = request()
+    data["review_intent"] = review_intent(["merge"])
+    data["review_intent"]["authorize_merge"] = True
+    with pytest.raises(MODULE.ReviewRequestError, match="review_intent_invalid_shape"):
+        MODULE.evaluate(data)
+
+
+def test_unsupported_action_is_rejected():
+    data = request()
+    data["review_intent"] = review_intent(["auto_merge"])
+    with pytest.raises(MODULE.ReviewRequestError, match="review_intent_invalid_required_actions"):
+        MODULE.evaluate(data)
