@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interested-deving-1896.github.io/fork-sync-all/schemas/incus-artifact-input.schema.json",
+  "title": "Incus-First Artifact Engine Input",
+  "type": "object",
+  "required": ["schema_version", "artifacts"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source_type"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "source_type": {
+            "enum": ["dockerfile", "oci_image", "compose", "lxd_instance", "lxd_profile"]
+          },
+          "source_ref": { "type": ["string", "null"] },
+          "content": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "object" },
+              { "type": "array" },
+              { "type": "null" }
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}
