@@ -313,10 +313,16 @@ def reconcile_window(plan: dict[str, Any], post_checkpoint: dict[str, Any], obse
             status, reasons = "ambiguous", ["post_window_observation_missing"]
         elif item.get("merge_observed") is True and item.get("independently_verified") is True and _nonempty(item.get("resulting_head_sha")) and item.get("candidate_head_sha") == identity.get("head_sha") and item.get("base_sha") == identity.get("base_sha") and item.get("target_ref") == identity.get("target_ref"):
             status, reasons = "merged_verified", []
+        elif item.get("partial_application") is True and item.get("independently_verified") is True:
+            status, reasons = "partially_applied", ["partial_application_observed"]
+        elif item.get("failed") is True and item.get("independently_verified") is True:
+            status, reasons = "failed", ["failure_independently_verified"]
         elif item.get("merge_observed") is False and item.get("independently_verified") is True:
             status, reasons = "not_merged_verified", []
         elif item.get("external_change") is True:
             status, reasons = "externally_changed", ["external_writer_observed"]
+        elif item.get("unverifiable") is True:
+            status, reasons = "unverifiable", ["provider_observation_unverifiable"]
         else:
             status, reasons = "ambiguous", ["merge_outcome_not_independently_verified"]
         results.append({"candidate_id": candidate_id, "status": status, "reasons": reasons})
