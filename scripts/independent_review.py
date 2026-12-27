@@ -124,7 +124,7 @@ def require_sha(value: Any, label: str) -> str:
 
 
 def validate_request(request: Any) -> dict:
-    root = require_object(request, "request")
+    root = dict(require_object(request, "request"))
     required_root = {"schema_version", "change", "policy", "reviews", "checks"}
     if not required_root.issubset(root) or set(root) - required_root - {"review_intent"}:
         raise ReviewRequestError("request_has_missing_or_unknown_top_level_fields")
