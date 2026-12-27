@@ -39,10 +39,10 @@ Control plane for the `Interested-Deving-1896` GitHub org. Runs 147 GitHub Actio
 > See the [Codex Cloud migration guide](DOCS/codex-cloud-migration.md) for the
 > checked-in installation command, start instructions, and credential handoff.
 
-<!-- FSA-COUNTS-START — updated 2026-12-26 by generate-workflow-triggers-doc.py -->
+<!-- FSA-COUNTS-START — updated 2026-12-27 by generate-workflow-triggers-doc.py -->
 | | |
 |---|---|
-| Workflows | **196** |
+| Workflows | **200** |
 | Registered imports | **156** |
 | Template consumers | **88** |
 | GitLab subgroups | **14** |
@@ -123,8 +123,8 @@ This project automates repository management tasks for git-based platforms, addr
 
 ## Workflow groups
 
-<!-- FSA-GROUPS-START — updated 2026-12-26 by generate-workflow-triggers-doc.py -->
-159 workflows across 20 functional groups. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).
+<!-- FSA-GROUPS-START — updated 2026-12-27 by generate-workflow-triggers-doc.py -->
+160 workflows across 20 functional groups. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).
 
 | Group | Workflows | Description |
 |---|---|---|
@@ -143,7 +143,7 @@ This project automates repository management tasks for git-based platforms, addr
 | [Mirror Chain](DOCS/workflow-triggers.md#mirror-chain) | 14 | Outward mirror: I-D-1896 → OSP → OOC → GitLab |
 | [OSP-Bound Repo Management](DOCS/workflow-triggers.md#osp-bound-repo-management) | 7 | Add mirror repo, CI status, setup OSP mirrors |
 | [OTA System](DOCS/workflow-triggers.md#ota-system) | 5 | Release delivery, reconcile, self-update, discover, opt-in |
-| [PR Governance & Trust](DOCS/workflow-triggers.md#pr-governance--trust) | 10 | Vouch, PR gate, labeler, auto-merge, rebase |
+| [PR Governance & Trust](DOCS/workflow-triggers.md#pr-governance--trust) | 11 | Vouch, PR gate, labeler, auto-merge, rebase |
 | [Quota & Queue Management](DOCS/workflow-triggers.md#quota--queue-management) | 5 | Reserve, dedup, monitor, cost registry |
 | [README Management](DOCS/workflow-triggers.md#readme-management) | 10 | Create, update, badge, translate, validate READMEs |
 | [Security & Compliance](DOCS/workflow-triggers.md#security--compliance) | 6 | SBOM, CodeQL, vendor audit, arch audit, pin workflows |
