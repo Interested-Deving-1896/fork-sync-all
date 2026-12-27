@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Provide a consistent, auditable review-policy onboarding path whenever FSA creates, imports, adopts, or registers a new fork or clone. The accountable human owner of each newly established repository may receive the same author-identity-specific exemption from mandatory independent review that is defined for `Interested-Deving-1896`.
-
-The exemption is deliberately narrower than repository ownership: it applies only to contributions authored by the verified, enrolled human owner identity. It does not exempt other contributors, co-authors, bots, agents, or delegated identities merely because they have write access.
+Provide a consistent, auditable review-policy onboarding path whenever FSA creates, imports, adopts, or registers a new fork or clone. The engine records and validates the accountable human owner, repository relationship, explicit policy acceptance, and any organization delegation. These records support provenance and onboarding accountability only. **They never grant an author exemption from mandatory independent human review**, including for founders, repository owners, lead maintainers, or sole contributors. Every author must receive an eligible review from someone distinct from the author and other excluded contributors.
 
 ## Ownership and identity rules
 
@@ -20,12 +18,11 @@ The exemption is deliberately narrower than repository ownership: it applies onl
 
 The evaluator is offline and fail-closed:
 
-- `owner_exempt_review_not_required`: verified enrolled owner authored the contribution and the separately supplied CI, security, policy, and authorization gates are all clear.
-- `owner_exempt_but_other_gates_blocked`: owner exemption applies, but one or more independent gates are not clear.
-- `review_required`: author is not the enrolled owner.
-- `blocked_insufficient_or_invalid_owner_evidence`: identity, ownership, acceptance, or provenance evidence is absent or inconsistent.
+- `review_required`: ownership/enrollment evidence is valid and the independent review requirement still applies to every author.
+- `review_required_and_other_gates_blocked`: independent review is required and one or more CI, security, policy, or authorization gates are not clear.
+- `blocked_insufficient_or_invalid_owner_evidence`: identity, ownership, acceptance, or provenance evidence is absent or inconsistent. The result remains fail-closed and still requires independent review.
 
-The report always sets `merge_permitted=false`, `authorization_granted=false`, and `provider_writes_performed=false`. The review exemption is not self-approval, independent approval, merge permission, authorization, or a branch-protection bypass.
+The report always sets `independent_review_exempt=false`, `review_required=true`, `review_exemption_reason=null`, `merge_permitted=false`, `authorization_granted=false`, and `provider_writes_performed=false`. Ownership evidence is not self-approval, independent approval, merge permission, authorization, or a branch-protection bypass.
 
 ## Existing FSA lifecycle integration points
 
