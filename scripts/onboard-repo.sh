@@ -98,16 +98,54 @@ info "Actions: welcome_issue=$DO_WELCOME_ISSUE labels=$DO_APPLY_LABELS branch_pr
 # Use canonical gh_api with rate-limit retry, reset-aware backoff, 5xx retry.
 source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
 
-# Call-site wrappers: local callers pass relative paths; prepend ${API} here.
-gh_get()  { gh_api GET   "${API}${1}" "${@:2}"; }
-gh_post() { gh_api POST  "${API}${1}" "${@:2}"; }
-gh_put()  { gh_api PUT   "${API}${1}" "${@:2}"; }
-gh_patch(){ gh_api PATCH "${API}${1}" "${@:2}"; }
+# Determine whether this canonical source repo participates in the OSP/OOC
+# mirror chain. Qualified and short consumer names are both supported.
+MIRROR_CHAIN_ENABLED=$(python3 - "$OWNER" "$REPO_NAME" <<'PYEOF'
+import sys, yaml
+owner, repo = sys.argv[1:3]
+data = yaml.safe_load(open("config/template-consumers.yml")) or {}
+matches = [
+    item for item in data.get("consumers", []) or []
+    if isinstance(item, dict) and item.get("name") in (repo, f"{owner}/{repo}")
+]
+if not matches:
+    print("false")  # only explicitly registered consumers enter the mirror chain
+else:
+    item = matches[0]
+    enabled = (
+        item.get("tier", "managed") == "managed"
+        and not item.get("disabled", False)
+        and not item.get("skip_osp_setup", False)
+    )
+    print("true" if enabled else "false")
+PYEOF
+)
+info "Mirror chain enabled: ${MIRROR_CHAIN_ENABLED}"
+export MIRROR_CHAIN_ENABLED
+
+# Create the downstream repositories before applying OSP labels/protection.
+# The existing add-mirror-repo workflow is idempotent for already-created
+# destinations and seeds the OSP leg from the canonical repository.
+if [[ "$DO_OSP_SETUP" == "true" && "$MIRROR_CHAIN_ENABLED" == "true" ]]; then
+  mirror_inputs=$(python3 - "$OWNER" "$REPO_NAME" <<'PYEOF'
+import json, sys
+owner, repo = sys.argv[1:3]
+print(json.dumps({"repo_url": f"https://github.com/{owner}/{repo}"}))
+PYEOF
+)
+  if [[ "$DRY_RUN" == "true" ]]; then
+    dry "would dispatch add-mirror-repo.yml for ${OWNER}/${REPO_NAME}"
+  else
+    info "Creating/initializing OSP and OOC mirror destinations..."
+    bash scripts/dispatch-and-wait.sh add-mirror-repo.yml 90 "$mirror_inputs" \
+      || fail "add-mirror-repo.yml failed for ${OWNER}/${REPO_NAME}"
+  fi
+fi
 
 # Resolve default branch
 default_branch() {
   local owner="$1" repo="$2"
-  gh_get "/repos/${owner}/${repo}" | python3 -c "import json,sys; print(json.load(sys.stdin).get('default_branch','main'))" 2>/dev/null || echo "main"
+  gh_get "${API}/repos/${owner}/${repo}" | python3 -c "import json,sys; print(json.load(sys.stdin).get('default_branch','main'))" 2>/dev/null || echo "main"
 }
 
 # ── 1. Apply labels ───────────────────────────────────────────────────────────
@@ -131,6 +169,12 @@ for label in labels:
     desc = label.get('description', '')
     payload = json.dumps({'name': name, 'color': color, 'description': desc})
 
+    # Dry-run must short-circuit before PATCH as well as POST. Updating an
+    # existing label is a mutation even when no label creation is needed.
+    if dry:
+        print(f'[onboard][dry-run] would reconcile label: {name}', file=sys.stderr)
+        continue
+
     # Try PATCH (update) first, then POST (create)
     result = subprocess.run(
         ['curl', '-sf', '-o', '/dev/null', '-w', '%{http_code}',
@@ -144,9 +188,6 @@ for label in labels:
     code = result.stdout.strip()
     if code == '200':
         print(f'[onboard][ok] label updated: {name}', file=sys.stderr)
-        continue
-    if dry:
-        print(f'[onboard][dry-run] would create label: {name}', file=sys.stderr)
         continue
     result = subprocess.run(
         ['curl', '-sf', '-o', '/dev/null', '-w', '%{http_code}',
@@ -220,7 +261,7 @@ topics = c.get('profile_topics', {}).get(profile, [])
 print(json.dumps(topics))
 " 2>/dev/null || echo "[]")
 
-  existing_topics=$(gh_get "/repos/${OWNER}/${REPO_NAME}/topics" \
+  existing_topics=$(gh_get "${API}/repos/${OWNER}/${REPO_NAME}/topics" \
     | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin).get('names', [])))" 2>/dev/null || echo "[]")
 
   merged_topics=$(python3 -c "
@@ -248,7 +289,7 @@ fi
 if [[ "$DO_SET_DESCRIPTION" == "true" && -n "${UPSTREAM_URL:-}" ]]; then
   info "Setting description on ${OWNER}/${REPO_NAME}..."
   # Derive a short description from the upstream URL if none exists
-  existing_desc=$(gh_get "/repos/${OWNER}/${REPO_NAME}" \
+  existing_desc=$(gh_get "${API}/repos/${OWNER}/${REPO_NAME}" \
     | python3 -c "import json,sys; print(json.load(sys.stdin).get('description') or '')" 2>/dev/null || echo "")
 
   if [[ -z "$existing_desc" ]]; then
@@ -376,13 +417,21 @@ for entry in dispatch_list:
     wf = entry['workflow']
     inputs = entry.get('inputs') or {}
     reason = entry.get('reason', '')
+    if wf == 'setup-osp-mirrors.yml' and (
+        os.environ.get('MIRROR_CHAIN_ENABLED', 'true') != 'true'
+        or os.environ.get('DO_OSP_SETUP', 'true') != 'true'
+    ):
+        print(f"[onboard] skip mirror setup for non-chain consumer: {wf}", file=sys.stderr)
+        continue
     if dry:
         print(f"[onboard][dry-run] would dispatch: {wf} — {reason}", file=sys.stderr)
         continue
     print(f"[onboard] dispatching: {wf} — {reason}", file=sys.stderr)
     result = subprocess.run(
         ['bash', 'scripts/dispatch-and-wait.sh', wf, '90', json.dumps(inputs)],
-        env={**os.environ, 'GH_TOKEN': token, 'REPO': fsa_repo},
+        env={**os.environ, 'GH_TOKEN': token, 'REPO': fsa_repo,
+             'MIRROR_CHAIN_ENABLED': os.environ.get('MIRROR_CHAIN_ENABLED', 'true'),
+             'DO_OSP_SETUP': os.environ.get('DO_OSP_SETUP', 'true')},
         capture_output=False
     )
     if result.returncode == 0:

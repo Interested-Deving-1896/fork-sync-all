@@ -152,7 +152,7 @@ reset if you need it to run same-day.
 |---|---|---|---|---|---|---|---|
 | Update READMEs | Via flush | — | 150 | 400 | 500 | 10:00–12:00 | During mirror chain |
 | Create Missing READMEs | Via flush | — | 100 | 300 | 300 | 10:00–12:00 | — |
-| Inject Built-with-Ona Badges | Every 2 days 08:15 | 3:15 AM | 120 | 300 | 300 | 08:00–10:00 | — |
+| Inject AI Agent Badges | Every 2 days 08:15 | 3:15 AM | 120 | 300 | 300 | 08:00–10:00 | — |
 | Translate READMEs | Every 2 days 10:43 | 5:43 AM | 150 | 400 | 300 | 10:00–12:00 | — |
 | Translate Docs | Every 2 days 11:15 | 6:15 AM | 100 | 250 | 200 | 11:00–13:00 | — |
 | Reconcile Org References | Every 2 days 05:50 | 12:50 AM | 80 | 200 | 200 | 05:00–07:00 | — |
@@ -167,7 +167,7 @@ reset if you need it to run same-day.
 | Quota Reserve | Every 30 min | Every 30 min | 15 | 30 | 50 | Never manually dispatch |
 | Rate-Limit Re-trigger | Every 6h | Every 6h | 30 | 80 | 100 | Fires automatically after quota recovery |
 | Auto-merge PRs | Every 6h at :55 (00:55, 06:55, 12:55, 18:55) | 7:55 PM, 1:55 AM, 7:55 AM, 1:55 PM | 30 | 80 | 100 | Safe to dispatch any time |
-| Rebase PRs | Every 2 days 05:10 | 12:10 AM | 40 | 100 | 100 | Safe to dispatch any time |
+| Update PR Branches | Every 2 days 05:10 | 12:10 AM | 40 | 100 | 100 | Safe to dispatch any time |
 
 ---
 
