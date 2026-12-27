@@ -3,7 +3,7 @@
 Parent: [FSA #1655](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1655)  
 Contract: [Incus + BDFS Runner Execution Contract](incus-bdfs-runner-execution-contract.md)
 
-This is an evidence-based first-pass inventory of the runner and workflow surfaces identified in the FSA default-branch tree and targeted source inspection. A directory enumeration on 2026-12-24 found **195 workflow files** under `.github/workflows/`. A targeted second pass inspected 30 high-relevance workflow files and added job-level execution observations below. This document is still intentionally **not** a claim that all 195 files, every job, or every reusable workflow have been exhaustively classified; the remaining files and all transitive scripts still require review, not just filename or top-level `runs-on` inspection.
+This is an evidence-based first-pass inventory of the runner and workflow surfaces identified in the FSA default-branch tree and targeted source inspection. A directory enumeration on 2026-12-24 found **195 workflow files** under `.github/workflows/`; a fresh default-branch enumeration on 2026-12-26 found **200 workflow files**. The inventory remains incomplete and does not claim all 200 files, every job, or all transitive scripts have been exhaustively classified. A targeted second pass inspected 30 high-relevance workflow files and added job-level execution observations below. This document is still intentionally **not** a claim that all 195 files, every job, or every reusable workflow have been exhaustively classified; the remaining files and all transitive scripts still require review, not just filename or top-level `runs-on` inspection.
 
 ## Canonical engine/issue ownership
 
@@ -187,3 +187,34 @@ A direct source trace of the four `bdfs-dev*` workflows, `scripts/bdfs-dev.sh`, 
 - Therefore the existing `bdfs-dev*` workflows must not be counted as completed Incus+BDFS runner migration. Keep them classified as privileged host administration until an explicit typed service boundary moves the actual storage operations behind qualified IES/AIE + BDFS contracts and verified cleanup/authorization controls.
 
 This correction supersedes the earlier provisional “Incus + BDFS workload candidate” classification for these four workspace-management workflows. It does not imply that their underlying filesystem operations can never be offered inside an Incus guest; it means the current host-side implementation is not that guest implementation.
+
+
+## Forge automation, release, and dispatch workflow audit (2026-12-26)
+
+The current default-branch directory contains 200 workflow files. This source tranche inspected the following additional workflow definitions. These are primarily orchestration, repository mutation, release, or provider-control operations; they should not be migrated wholesale into Incus+BDFS guests.
+
+| Workflow | Source-level observation | Classification / required boundary |
+|---|---|---|
+| `.github/workflows/merge-ready-prs.yml` | Manual entry point currently contains an unconditional-false job with read-only contents/PR permissions. | Disabled merge-adjacent control plane. Do not infer merge readiness or merge execution from the workflow name. Keep disabled unless separately authorized and independently validated. |
+| `.github/workflows/agnostic-ready-for-review.yml` | Runs offline contract tests on hosted Ubuntu for the Agnostic Ready For Review engine. | Offline validation workload; the workflow itself does not prove any live PR state mutation or Incus+BDFS runtime. Keep any future PR-ready mutation behind its own explicit, least-privilege action boundary. |
+| `.github/workflows/agnostic-safe-rebase.yml` | Runs planner tests for safe-rebase behavior on hosted Ubuntu. | Offline planner/validation workload candidate. Actual branch update/rebase operations remain forge mutations and must not be conflated with the planner tests. |
+| `.github/workflows/fsa-api.yml` | Manual FSA API workflow runs on hosted Ubuntu and injects `GH_TOKEN` and `FSA_AUTH` into API operations. | Forge/API control plane. Keep authorization and provider credentials outside general BDFS workspaces; isolate any separately identified untrusted compute payload. |
+| `.github/workflows/fsa-api-containment.yml` | PR/push containment checks on hosted Ubuntu, including shell validation. | Offline security/validation workload candidate; no Incus runtime evidence is supplied by this workflow. |
+| `.github/workflows/ota-release.yml` | Grants contents and pull-request write permissions, calls reusable lifecycle/SBOM workflows, and its delivery path uses `SYNC_TOKEN` and can commit/push changelog changes to `main`. | Release orchestration and repository mutation control plane. SBOM/build payloads can be separately profiled; release publication, main-branch writes and token use remain separately authorized. |
+| `.github/workflows/ota-self-update.yml` | Scheduled/manual OTA self-update grants contents/PR write permissions, uses sync credentials, creates commits/branches and pushes updates. | Repository maintenance/update control plane. Keep write-capable credentials and git push operations outside workload guests. |
+| `.github/workflows/mirror-chain-dispatch.yml` | Multi-stage mirror chain coordinates GitHub/GitLab mirror jobs and source operations using sync tokens and destination credentials. | Provider dispatch and mirror-write control plane. Keep all provider tokens and mirror propagation outside BDFS build workspaces; any artifact build is a separate workload. |
+| `.github/workflows/pre-mirror-ci-gate.yml` | Can be invoked by `workflow_run`, manual dispatch or workflow call; uses Actions write permission and `SYNC_TOKEN` for gate/dispatch behavior. | CI admission and downstream dispatch control plane. Do not move the dispatcher into a guest; preserve event provenance and authorization. |
+| `.github/workflows/workflow-completion-router.yml` | Scheduled/manual completion router with `actions: write`; polls workflow runs and performs targeted workflow dispatch calls using `SYNC_TOKEN`. | Workflow orchestration/control plane. Keep dispatch, queue decisions and credentials outside workload namespaces. |
+| `.github/workflows/onboard-repo.yml` | Handles repository onboarding, quota checks and optional downstream workflow dispatch using `SYNC_TOKEN`. | Repository onboarding/provider mutation control plane. Downstream build/test jobs may be separately eligible; onboarding and dispatch are not. |
+| `.github/workflows/import-repo.yml` | Manual import workflow with contents write permission and GitHub/GitLab/Bitbucket/Gitea credentials. | Multi-forge repository import/control plane. Never expose provider tokens to a general BDFS workspace. |
+| `.github/workflows/update-infra-deps.yml` | Scheduled/manual dependency scan/update uses `SYNC_TOKEN` to create branches and PRs. | Repository maintenance control plane. Dependency analysis/test payloads may be separately profiled; branch and PR writes remain separate. |
+| `.github/workflows/release.yaml` | Builds a versioned Incus Windows Toolkit archive and publishes release assets with contents write permission. | Archive/build payload is a potential Incus+BDFS workload; release creation/upload remains a separate release operation. |
+| `.github/workflows/push-kernel-content.yml` | Uses `SYNC_TOKEN` and git push to publish kernel content to a target repository. | Repository publication control plane, not a generic build/test job. Keep destination credentials and push operations separate from artifact generation. |
+
+### Related source-search findings
+
+- Code search found the retained `scripts/auto-merge-prs.sh` referenced by its own source, generated source-tree documentation, `AGENTS.md`, and containment tests; no additional workflow caller was found in the indexed default-branch results. This is not a proof that no indirect/dynamic caller exists, so retain the caller-audit requirement.
+- Both `auto-merge-prs.yml` and `merge-ready-prs.yml` currently have disabled jobs and read-only permissions. The legacy merge script must remain dormant and must not be treated as an enabled runner workload.
+- The current `bdfs-dev*` workflow safety tests assert runner label/environment and script invocation plus local safety cases; they do not assert Incus guest identity or BDFS manifest evidence.
+
+No dispatch, repository import, branch/PR mutation, release publication, mirror operation, merge, or provider write was performed during this audit.
