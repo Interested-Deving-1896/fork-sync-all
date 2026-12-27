@@ -15,7 +15,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 API_ROOT = "https://api.github.com"
@@ -26,9 +26,21 @@ class ProviderError(RuntimeError):
     pass
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    """Never follow redirects while an authorization header may be present."""
+
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
+
+
 def _repo_name(value: str) -> str:
-    if not NAME_RE.fullmatch(value) or value.count("/") != 1:
-        raise ValueError("repository must be an owner/name locator")
+    if (
+        not isinstance(value, str)
+        or not NAME_RE.fullmatch(value)
+        or value.count("/") != 1
+        or any(part in {".", ".."} for part in value.split("/"))
+    ):
+        raise ValueError("repository must be a safe owner/name locator")
     return value
 
 
@@ -43,13 +55,16 @@ def github_get(repository: str, token: str | None = None) -> dict:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = Request(url, headers=headers, method="GET")
+    opener = build_opener(_NoRedirect())
     try:
-        with urlopen(request, timeout=20) as response:
+        with opener.open(request, timeout=20) as response:
             final_url = response.geturl()
             if not final_url.startswith(API_ROOT + "/"):
                 raise ProviderError("provider response left the trusted GitHub API host")
             payload = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
+        if 300 <= exc.code < 400:
+            raise ProviderError("GitHub API redirect refused; credentials were not forwarded") from exc
         raise ProviderError(f"GitHub API returned HTTP {exc.code}") from exc
     except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ProviderError(f"GitHub metadata read failed: {type(exc).__name__}") from exc
@@ -74,6 +89,9 @@ def collect(repository: str, relationship: str, source_repository: str | None = 
         raise ValueError("fork and clone require --source-repository")
     if relationship == "standalone" and source_repository:
         raise ValueError("standalone repositories cannot specify a source repository")
+
+    if source_repository:
+        source_repository = _repo_name(source_repository)
 
     target = github_get(repository, token)
     source = github_get(source_repository, token) if source_repository else None
