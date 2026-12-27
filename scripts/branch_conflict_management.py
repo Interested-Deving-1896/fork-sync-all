@@ -49,7 +49,7 @@ def build_plan(value: Any) -> dict[str, Any]:
     head_sha = _sha(value.get("head_sha"), "head_sha")
     merge_base = _sha(value.get("merge_base_sha"), "merge_base_sha")
     operation = value.get("operation")
-    if operation not in _OPERATIONS:
+    if not isinstance(operation, str) or operation not in _OPERATIONS:
         raise ConflictError("operation is not recognized")
     complete = value.get("complete")
     if not isinstance(complete, bool):
@@ -59,7 +59,6 @@ def build_plan(value: Any) -> dict[str, Any]:
         raise ConflictError("conflicts must be an array")
     seen: set[str] = set()
     entries: list[dict[str, Any]] = []
-    blocked = not complete
     for i, item in enumerate(raw):
         if not isinstance(item, dict):
             raise ConflictError(f"conflicts[{i}] must be an object")
@@ -68,25 +67,22 @@ def build_plan(value: Any) -> dict[str, Any]:
             raise ConflictError(f"duplicate conflict path: {path}")
         seen.add(path)
         kind = item.get("kind")
-        if kind not in _KINDS:
+        if not isinstance(kind, str) or kind not in _KINDS:
             raise ConflictError(f"conflicts[{i}].kind is not recognized")
         stages = item.get("stages")
-        if not isinstance(stages, list) or any(x not in {"base", "ours", "theirs"} for x in stages):
+        if not isinstance(stages, list) or any(not isinstance(x, str) or x not in {"base", "ours", "theirs"} for x in stages):
             raise ConflictError(f"conflicts[{i}].stages must contain only base/ours/theirs")
         if len(set(stages)) != len(stages):
             raise ConflictError(f"conflicts[{i}].stages contains duplicates")
         if kind == "unknown" or kind in {"binary", "submodule", "directory_file", "rename_rename", "rename_delete"}:
             disposition = "manual_review"
             reason = "conflict kind requires human interpretation; no content is modified"
-            blocked = True
         elif set(stages) != {"ours", "theirs"}:
             disposition = "manual_review"
             reason = "stage evidence is incomplete or does not identify both sides"
-            blocked = True
         else:
             disposition = "manual_resolution_candidate"
             reason = "both sides are identified; semantic resolution is still required"
-            blocked = True
         entry = {"path": path, "kind": kind, "stages": sorted(stages),
                  "disposition": disposition, "reason": reason}
         if item.get("previous_path") is not None:
@@ -120,7 +116,8 @@ def main() -> int:
     parser.add_argument("--input", required=True, help="revision-pinned conflict evidence JSON")
     args = parser.parse_args()
     try:
-        value = json.loads(open(args.input, encoding="utf-8").read())
+        with open(args.input, encoding="utf-8") as handle:
+            value = json.load(handle)
         report = build_plan(value)
     except (OSError, json.JSONDecodeError, ConflictError) as exc:
         print(f"branch-conflict-engine: {exc}", file=sys.stderr)
