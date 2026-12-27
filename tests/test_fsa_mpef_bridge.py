@@ -80,6 +80,20 @@ class BridgeContractTests(unittest.TestCase):
         with self.assertRaises(MODULE.BridgeError):
             MODULE.validate_bundle(bundle)
 
+    def test_recommendation_provenance_must_match_source_report(self):
+        bundle = valid_bundle()
+        bundle["plan"]["recommendations"][0]["source_report_id"] = "unrelated-report"
+        resign(bundle["plan"])
+        with self.assertRaisesRegex(MODULE.BridgeError, "source provenance"):
+            MODULE.validate_bundle(bundle)
+
+    def test_recommendation_must_reference_an_existing_source_index(self):
+        bundle = valid_bundle()
+        bundle["plan"]["recommendations"][0]["source_report_index"] = 99
+        resign(bundle["plan"])
+        with self.assertRaisesRegex(MODULE.BridgeError, "existing source report"):
+            MODULE.validate_bundle(bundle)
+
     def test_plan_requires_explicit_approval_gate(self):
         bundle = valid_bundle()
         bundle["plan"]["approval_required"] = False
