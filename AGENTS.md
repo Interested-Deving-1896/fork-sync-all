@@ -1265,7 +1265,7 @@ this priority order:
 
 #### Option 1 — GitHub App (preferred, permanent)
 
-A GitHub App installation token never expires and has fine-grained permissions.
+A GitHub App installation access token is short-lived (normally one hour), scoped to its installation, and limited to the permissions granted to that installation and requested when the token is minted.
 
 **One-time setup:**
 1. Create a GitHub App at https://github.com/settings/apps/new
