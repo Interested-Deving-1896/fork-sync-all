@@ -62,8 +62,8 @@ Reconciliation consumes a post-window checkpoint and independent observations. M
 
 ## Validation
 
-    python3 -m unittest tests.test_merge_window_engine
-    python3 -m unittest tests.test_merge_strategy_classifier
+    python3 -m unittest discover -s tests -p 'test_merge_window_engine.py'
+    python3 -m unittest discover -s tests -p 'test_merge_strategy_classifier.py'
 
 JSON Schema files target Draft 2020-12. The example fixture is a deterministic, synthetic, offline input; its checkpoint digest is illustrative, not a captured repository observation.
 
