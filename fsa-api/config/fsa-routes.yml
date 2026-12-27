@@ -254,3 +254,9 @@ routes:
     method: POST
     auth: true
     # body: {"enabled":true|false}
+
+  # ── Repository layout ───────────────────────────────────────────────────────
+  - path: /api/fsa/layout/status
+    script: core/adapters/layout/status.sh
+    method: GET
+    # ?role=source|mirror|consumer&format=text|json (read-only)
