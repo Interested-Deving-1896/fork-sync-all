@@ -181,3 +181,29 @@ A future merge executor, if ever proposed, must be a separate engine with a sepa
 - Report PR/MR includes only an explicitly approved candidate set and is idempotent.
 - No candidate PR/MR or source branch is mutated; no merge is performed.
 - #1011 and independent-review requirements remain intact.
+
+
+## Shared review intent and required-action integration
+
+ARTM consumes the optional `review_intent` contract introduced by the Agnostic
+Reviewer Evidence Engine (version `1.0.0`). A candidate may declare review
+kinds, review mode and scope, expected outputs, required follow-up actions, and
+completion evidence. Existing registers without this field remain compatible
+and are reported as `not_declared`; the evaluator never infers a review request.
+
+For a valid declaration, ARTM carries the intent into its candidate report and
+emits a per-action plan identifying the permitted actor and execution boundary.
+This makes readiness reports explain whether the next step is a branch update,
+comment, validation rerun, independent-review request, merge-readiness assessment,
+or another declared action. The plan is advisory only: ARTM does not perform
+comments, branch or commit updates, approvals, discussion resolution, merges,
+or closes. Each provider mutation remains subject to separate operation-bound
+#1011 authorization. Approval submission is human-reviewer-only, and merge
+requires independent human approval plus separate authorization. Malformed or
+unsupported intent fails closed as `needs_attention`.
+
+The independent-review implementation currently resides on its stacked
+installation-engine feature branch (PR #1613 targets that branch rather than
+`main`). Its integration with the shared contract must be completed when that
+stack is reconciled with the default branch; this ARTM change does not claim
+that the independent-review adapter is already active on `main`.
