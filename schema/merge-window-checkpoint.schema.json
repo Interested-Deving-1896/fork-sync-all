@@ -112,6 +112,12 @@
     "checkpoint_digest": {
       "type": "string",
       "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "engine_version": {
+      "type": "string"
+    },
+    "read_only": {
+      "const": true
     }
   }
 }
