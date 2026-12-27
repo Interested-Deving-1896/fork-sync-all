@@ -79,6 +79,11 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(first["checkpoint_digest"], second["checkpoint_digest"])
         self.assertTrue(first["read_only"])
 
+    def test_captured_checkpoint_can_be_revalidated_without_digest_drift(self):
+        captured = engine.capture_checkpoint(checkpoint())
+        verified = engine.capture_checkpoint(captured)
+        self.assertEqual(captured["checkpoint_digest"], verified["checkpoint_digest"])
+
     def test_partial_checkpoint_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             engine.capture_checkpoint(checkpoint(completeness="partial"))
