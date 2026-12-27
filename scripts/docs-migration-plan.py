@@ -68,10 +68,10 @@ def _outside_fenced_code(text):
         marker=_fence_marker(line)
         if fence is not None:
             if marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[2]: fence=None
-            output.append("\\n" if line.endswith("\\n") else ("\\r\\n" if line.endswith("\\r\\n") else "")); continue
+            output.append((line[-2:] if line.endswith(chr(10)) and line.endswith(chr(13)+chr(10)) else (chr(10) if line.endswith(chr(10)) else ""))); continue
         if marker:
             fence=(marker[0],marker[1])
-            output.append("\\n" if line.endswith("\\n") else ("\\r\\n" if line.endswith("\\r\\n") else "")); continue
+            output.append((line[-2:] if line.endswith(chr(10)) and line.endswith(chr(13)+chr(10)) else (chr(10) if line.endswith(chr(10)) else ""))); continue
         output.append(line)
     return "".join(output)
 
