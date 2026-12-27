@@ -1,6 +1,7 @@
 import copy
 import importlib.util
 import json
+import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "fsa_mpef_bridge.py"
@@ -31,21 +32,21 @@ def test_fixture_handoff_is_accepted_and_report_only():
 def test_request_rejects_provider_access_authorization():
     bundle = valid_bundle()
     bundle["request"]["authorization"]["provider_access"] = True
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
 def test_response_rejects_correlation_mismatch():
     bundle = valid_bundle()
     bundle["response"]["request_id"] = "different-request"
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
 def test_response_rejects_any_provider_or_mutation_activity():
     bundle = valid_bundle()
     bundle["response"]["safety"]["provider_accessed"] = True
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
@@ -53,7 +54,7 @@ def test_plan_rejects_executable_actions_even_if_digest_is_recomputed():
     bundle = valid_bundle()
     bundle["plan"]["actions"] = [{"operation": "push"}]
     resign(bundle["plan"])
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
@@ -61,7 +62,7 @@ def test_plan_rejects_canonical_provider_selection():
     bundle = valid_bundle()
     bundle["plan"]["canonical_source_selected"] = True
     resign(bundle["plan"])
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
@@ -69,14 +70,14 @@ def test_plan_rejects_selected_provider_in_recommendation():
     bundle = valid_bundle()
     bundle["plan"]["recommendations"][0]["selected_provider"] = "gitlab-primary"
     resign(bundle["plan"])
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
 def test_plan_digest_detects_tampering():
     bundle = valid_bundle()
     bundle["plan"]["recommendations"][0]["reason"] = "altered after planning"
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
@@ -84,7 +85,7 @@ def test_plan_requires_explicit_approval_gate():
     bundle = valid_bundle()
     bundle["plan"]["approval_required"] = False
     resign(bundle["plan"])
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
 
 
@@ -102,5 +103,5 @@ def test_empty_recommendations_are_not_misreported_as_review_required():
 def test_bundle_rejects_unknown_top_level_fields():
     bundle = valid_bundle()
     bundle["apply"] = True
-    with __import__("pytest").raises(MODULE.BridgeError):
+    with unittest.TestCase().assertRaises(MODULE.BridgeError):
         MODULE.validate_bundle(bundle)
