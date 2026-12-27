@@ -64,3 +64,14 @@ A workflow binding is a many-to-many relationship between an engine and a real w
 An engine may be marked operational only when at least one operational binding identifies its namespace/project, workflow file, actual invocation type and invocation, role, non-empty management action set, and independent postcondition verification. The management list declares supported controls; it does not grant permission to perform them. In particular, `execute`, `cancel`, and `retry` remain subject to their owning policy and #1011 authorization. `full_pipeline` is explicit membership and is never inferred from workflow group membership or dispatchability.
 
 This extension is a proposal on a draft branch stacked on PR #1250. It does not make the manifest canonical, promote any candidate, dispatch workflows, or grant execution authority.
+
+
+## Pending progress and trust candidates
+
+Draft PR #1578 supplies offline read-model implementations for three proposed capabilities. The stacked candidate-registry proposal keeps all three engine and capability records explicitly `pending`:
+
+- `agnostic-next-meaningful-milestone` / `agnostic-progress.next-meaningful-milestone`: deterministic recommendation over explicitly authorized planning candidates, verified-satisfied dependencies and blocker-free inputs. A ranking is not execution permission.
+- `agnostic-objective-completion` / `agnostic-progress.objective-completion`: completion requires explicit required criteria, verified acceptance, independent postcondition verification and evidence references. Workflow success, issue closure, percentages or agent claims alone are insufficient.
+- `agnostic-live-trust-evidence` / `agnostic-trust.live-evidence-envelope-validation`: validates captured envelope structure, digest shape and freshness offline. It does not collect live evidence, authenticate issuers, verify signatures/trust roots, check revocation, prevent replay, perform remote read-back or grant authorization.
+
+These records are provisional proposals only. They claim no operational workflow binding, operator controls, Full Pipeline membership, live trust collection or authorization capability. #1168 remains the canonical registry owner; #1175 remains the workflow-binding and Full Pipeline membership owner; #1011 remains the sole authorization authority. Do not promote lifecycle state based on the presence of implementation files or generic PR CI.
