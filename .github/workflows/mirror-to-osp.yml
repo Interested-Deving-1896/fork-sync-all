@@ -46,7 +46,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -75,6 +75,9 @@ jobs:
           UPSTREAM_OWNER: ${{ steps.node.outputs.fsa_node_owner }}
           OSP_ORG: OpenOS-Project-OSP
           BUDGET_MINUTES: "25"
+          REPO_FILTER: ${{ inputs.repo_filter || '' }}
+          DRY_RUN: ${{ inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
+          FORCE: ${{ inputs.force == true || github.event.inputs.force == 'true' }}
         run: |
           source scripts/includes/quota-instrument.sh
           qi_begin

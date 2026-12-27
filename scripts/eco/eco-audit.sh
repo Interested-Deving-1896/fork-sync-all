@@ -386,7 +386,7 @@ done)
 | Grid intensity | ${GRID_INTENSITY} gCO2/kWh | EPA eGRID 2022, MROW (Azure North Central US) |
 | **Annual estimate** | **~${CARBON_ESTIMATE} kg CO2e/year** | Proxy — not measured |
 
-> ⚠️ This is a proxy estimate. Precise measurement requires [KEcoLab](#keco-lab-gitlab-stub).
+> ⚠️ This is a proxy estimate. Precise measurement requires [KEcoLab](#kecolab-gitlab-stub).
 
 ---
 
@@ -430,9 +430,13 @@ infrastructure. The stub below is ready to activate when hosted on GitLab.
 
 | Metric | Value |
 |---|---|
-| Total workflows | ${WF_COUNT} |
-| Workflows with concurrency groups | ${CONCURRENCY_COUNT} (${CONCURRENCY_RATIO}%) |
+| Raw `.yml` workflow files | ${WF_COUNT} |
+| `.yml` files with concurrency groups | ${CONCURRENCY_COUNT} (${CONCURRENCY_RATIO}%) |
 | Scripts using GraphQL | ${GRAPHQL_COUNT} |
+
+> **Inventory scope:** These two metrics count `.yml` files only. The workflow-trigger
+> documentation scans both `.yml` and `.yaml` files and includes only definitions
+> with a parsed Actions `on` mapping, so its workflow total is not directly comparable.
 | apt-get install calls | ${APT_INSTALLS} |
 | pip install calls | ${PIP_INSTALLS} |
 | npm/yarn/bun install calls | ${NPM_INSTALLS} |
