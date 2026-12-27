@@ -37,7 +37,7 @@ A stage may consume evidence from an earlier stage, but a later stage must not b
 
 ## Relationship to existing work
 
-- **AFBRE planner PR #1514** is the initial implementation foundation. It is currently a draft PR and must be independently reviewed and accepted before being treated as part of the default branch.
+- **AFBRE planner PR #1514** is the initial implementation foundation. It is currently open and not marked as a draft; it remains unmerged and must be independently reviewed and accepted before being treated as part of the default branch.
 - **Executor follow-up #1532** tracks the separately reviewed local qualification and provider-adapter work. This document does not implement or authorize that executor.
 - **Branch Synchronization Engine #983** remains the owner of existing-branch synchronization decisions. ABRE must not duplicate or silently invoke that writer path.
 
