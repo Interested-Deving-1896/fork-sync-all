@@ -56,10 +56,12 @@ def capture_checkpoint(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Validate and digest a complete caller-supplied checkpoint snapshot."""
     if not isinstance(snapshot, dict):
         raise ValueError("checkpoint snapshot must be an object")
-    required = ("checkpoint_id", "checkpoint_type", "scope", "captured_at", "source_revision", "source_revisions", "evidence_refs", "completeness")
+    required = ("schema_version", "checkpoint_id", "checkpoint_type", "scope", "captured_at", "source_revision", "source_revisions", "evidence_refs", "completeness")
     missing = [key for key in required if key not in snapshot]
     if missing:
         raise ValueError("checkpoint missing: " + ",".join(missing))
+    if snapshot["schema_version"] != "1.0":
+        raise ValueError("unsupported checkpoint schema_version")
     if not _nonempty(snapshot["checkpoint_id"]):
         raise ValueError("checkpoint_id must be non-empty")
     if snapshot["checkpoint_type"] not in CHECKPOINT_TYPES:
@@ -71,10 +73,13 @@ def capture_checkpoint(snapshot: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("source_revision must be non-empty")
     if not isinstance(snapshot["source_revisions"], list) or not snapshot["source_revisions"]:
         raise ValueError("source_revisions must be a non-empty array")
-    if any(not isinstance(x, dict) or not _nonempty(x.get("revision")) for x in snapshot["source_revisions"]):
-        raise ValueError("each source revision must identify an exact revision")
-    if not isinstance(snapshot["evidence_refs"], list):
-        raise ValueError("evidence_refs must be an array")
+    if any(not isinstance(x, dict) or not _nonempty(x.get("source_id")) or not _nonempty(x.get("revision")) for x in snapshot["source_revisions"]):
+        raise ValueError("each source revision must identify an exact source and revision")
+    if not isinstance(snapshot["evidence_refs"], list) or not snapshot["evidence_refs"]:
+        raise ValueError("evidence_refs must be a non-empty array")
+    for evidence in snapshot["evidence_refs"]:
+        if not isinstance(evidence, dict) or not all(_nonempty(evidence.get(key)) for key in ("evidence_id", "owner", "revision")):
+            raise ValueError("each evidence reference must identify its owner and exact revision")
     if snapshot["completeness"] != "complete":
         raise ValueError("checkpoint evidence is incomplete; fail closed")
     payload = dict(snapshot)
