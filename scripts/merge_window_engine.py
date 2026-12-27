@@ -145,6 +145,9 @@ def _topological_order(candidates: list[dict[str, Any]]) -> tuple[list[str], lis
             unknown.append("invalid_dependencies:" + key)
             continue
         for dep in deps:
+            if not _nonempty(dep):
+                unknown.append("invalid_dependency:" + key)
+                continue
             if dep not in by_id:
                 unknown.append("missing_dependency:" + key + ":" + str(dep))
                 continue
@@ -213,6 +216,13 @@ def plan_window(request: dict[str, Any]) -> dict[str, Any]:
                 if item["status"] in ("eligible", "conditionally_eligible"):
                     item["status"] = "blocked"
                     item["reasons"] = ["dependency_cycle"]
+    # A candidate cannot be admitted while one of its in-plan dependencies is blocked.
+    by_candidate = {item["candidate_id"]: item for item in candidates}
+    for key in order:
+        for dep in by_candidate[key].get("depends_on", []):
+            if dep in by_eval and by_eval[dep]["status"] not in ("eligible", "conditionally_eligible"):
+                by_eval[key]["status"] = "blocked"
+                by_eval[key]["reasons"] = sorted(set(by_eval[key]["reasons"] + ["dependency_candidate_not_eligible:" + dep]))
     eligible_order = [key for key in order if by_eval[key]["status"] in ("eligible", "conditionally_eligible")]
     admitted: list[str] = []
     for key in eligible_order:
@@ -252,6 +262,10 @@ def reconcile_window(plan: dict[str, Any], post_checkpoint: dict[str, Any], obse
     """Classify supplied post-window observations without inferring a merge."""
     if not isinstance(plan, dict) or not _nonempty(plan.get("plan_digest")):
         raise ValueError("a digested plan is required")
+    plan_payload = dict(plan)
+    supplied_plan_digest = plan_payload.pop("plan_digest", None)
+    if digest(plan_payload) != supplied_plan_digest:
+        raise ValueError("plan digest mismatch; reconciliation input is not the planned revision")
     if not isinstance(post_checkpoint, dict) or not _nonempty(post_checkpoint.get("checkpoint_digest")):
         raise ValueError("a captured post-window checkpoint is required")
     if not isinstance(observations, list):
@@ -263,12 +277,14 @@ def reconcile_window(plan: dict[str, Any], post_checkpoint: dict[str, Any], obse
         if item["candidate_id"] in by_id:
             raise ValueError("duplicate reconciliation observation")
         by_id[item["candidate_id"]] = item
+    expected = {item["candidate_id"]: item.get("identity", {}) for item in plan.get("candidate_evaluations", [])}
     results = []
     for candidate_id in plan.get("admitted_candidate_ids", []):
         item = by_id.get(candidate_id)
+        identity = expected.get(candidate_id, {})
         if item is None:
             status, reasons = "ambiguous", ["post_window_observation_missing"]
-        elif item.get("merge_observed") is True and item.get("independently_verified") is True and _nonempty(item.get("resulting_head_sha")) and _nonempty(item.get("target_ref")):
+        elif item.get("merge_observed") is True and item.get("independently_verified") is True and _nonempty(item.get("resulting_head_sha")) and item.get("candidate_head_sha") == identity.get("head_sha") and item.get("base_sha") == identity.get("base_sha") and item.get("target_ref") == identity.get("target_ref"):
             status, reasons = "merged_verified", []
         elif item.get("merge_observed") is False and item.get("independently_verified") is True:
             status, reasons = "not_merged_verified", []
