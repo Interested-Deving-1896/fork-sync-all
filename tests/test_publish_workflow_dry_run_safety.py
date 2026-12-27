@@ -62,17 +62,52 @@ def test_all_publishers_expose_boolean_dry_run_dispatch_input() -> None:
 
 def test_document_generation_runs_but_git_writes_are_live_only() -> None:
     cases = (
-        ("generate-book-pages.yml", "generate", "Generate pages", "Commit if changed"),
-        ("update-book-index.yml", "update", "Regenerate all book pages", "Commit if changed"),
-        ("sync-eggs-docs-to-book.yml", "sync-docs", "Copy docs/ into book", "Commit and push if changed"),
+        ("generate-book-pages.yml", "generate", "Generate pages", "Publish generated pages as a pull request"),
+        ("update-book-index.yml", "update", "Regenerate all book pages", "Publish book index as a pull request"),
     )
     for name, job, build_name, publish_name in cases:
         assert "if" not in step(name, job, build_name), name
-        assert_live_only(step(name, job, publish_name))
+        publisher = step(name, job, publish_name)
+        assert LIVE_ONLY in str(publisher.get("if", ""))
+        assert STRING_LIVE_ONLY in str(publisher.get("if", ""))
+        assert publisher.get("env", {}).get("GH_TOKEN") == "${{ github.token }}"
+        assert "scripts/publish-generated-pr.sh" in publisher.get("run", "")
+
+    helper = (ROOT / "scripts" / "publish-generated-pr.sh").read_text()
+    assert 'git switch -c "$branch"' in helper
+    assert 'git push origin "HEAD:refs/heads/$branch"' in helper
+    assert 'GITHUB_RUN_ATTEMPT' in helper
+    assert 'GITHUB_RUN_ID}-attempt-${GITHUB_RUN_ATTEMPT}' in helper
+    assert "gh pr create" in helper
+    assert "--base main" in helper
+    assert "git push origin main" not in helper
+
+    index_publish = step(
+        "update-book-index.yml", "update", "Publish book index as a pull request"
+    )["run"]
+    assert "DOCS/generated/" in index_publish
+    assert "DOCS/workflow-triggers.md" in index_publish
+    # DOCS/README.md and DOCS/AGENTS.md are intentionally ignored build-time copies.
+    stage = step("update-book-index.yml", "update", "Stage README + AGENTS into DOCS/")["run"]
+    assert "cp README.md DOCS/README.md" in stage
+    assert "cp AGENTS.md DOCS/AGENTS.md" in stage
+    assert "DOCS/README.md" not in index_publish
+    assert "DOCS/AGENTS.md" not in index_publish
+    assert "docs/workflow-triggers.md" in index_publish
 
     assert_dry_run_only(step("generate-book-pages.yml", "generate", "Report dry-run changes"))
     assert_dry_run_only(step("update-book-index.yml", "update", "Report dry-run changes"))
-    assert_dry_run_only(step("sync-eggs-docs-to-book.yml", "sync-docs", "Report dry-run changes"))
+
+
+def test_cross_repository_egg_docs_sync_keeps_its_own_dry_run_guard() -> None:
+    publisher = step(
+        "sync-eggs-docs-to-book.yml", "sync-docs", "Commit and push if changed"
+    )
+    assert_live_only(publisher)
+    checkout = step(
+        "sync-eggs-docs-to-book.yml", "sync-docs", "Checkout penguins-eggs-book"
+    )
+    assert checkout.get("with", {}).get("token") == "${{ secrets.SYNC_TOKEN }}"
 
 
 def test_dependency_graph_script_defensively_suppresses_git_writes() -> None:
@@ -121,6 +156,8 @@ def test_accessibility_dry_run_audits_without_upload_or_git_write() -> None:
     assert_live_only(step("check-accessibility.yml", "audit", "Cache npm global packages"))
     assert_live_only(step("check-accessibility.yml", "audit", "Commit audio + Braille outputs"))
     assert_dry_run_only(step("check-accessibility.yml", "audit", "Report dry-run completion"))
+    checkout = step("check-accessibility.yml", "audit", "Checkout")
+    assert checkout.get("with", {}).get("token") == "${{ github.token }}"
 
 
 def test_remaining_flush_artifacts_are_suppressed_in_dry_run() -> None:
