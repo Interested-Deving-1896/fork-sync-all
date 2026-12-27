@@ -9,44 +9,72 @@ on:
     branches: [main]
     paths:
       - config/gitlab-subgroups.yml
+      - config/live-chain-manifest.json
+      - config/flush-stage-contracts.yml
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
+      - config/agent-budget.yml
       - config/workflow-priority-tiers.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
       - registered-imports.json
       - scripts/validate-gitlab-subgroups.py
+      - scripts/live_chain_manifest.py
+      - scripts/validate-live-chain-manifest.py
+      - scripts/validate-flush-stage-contracts.py
+      - scripts/flush-stage-dispatch.sh
       - scripts/validate-workflow-guards.py
+      - scripts/validate-workflow-shell.py
       - scripts/validate-registered-imports.py
       - scripts/validate-cost-profiles.py
+      - scripts/validate-agent-budget-config.py
+      - scripts/agent-budget-governor.py
+      - scripts/agent-budget-ona.py
       - scripts/validate-priority-tiers.py
       - scripts/validate-template-config.py
       - scripts/generate-gitlab-stubs.py
       - scripts/check-workflow-yaml.py
+      - scripts/token-monitor.sh
+      - scripts/**
       - config/workflow-quota-costs.yml
       - tests/**
       - .github/workflows/**
+      - .github/dependabot.yml
       - .yamllint.yml
   pull_request:
     paths:
       - config/gitlab-subgroups.yml
+      - config/live-chain-manifest.json
+      - config/flush-stage-contracts.yml
       - config/workflow-sync.yml
       - config/workflow-cost-profiles.yml
+      - config/agent-budget.yml
       - config/workflow-priority-tiers.yml
       - config/workflow-quota-costs.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
       - registered-imports.json
       - scripts/validate-gitlab-subgroups.py
+      - scripts/live_chain_manifest.py
+      - scripts/validate-live-chain-manifest.py
+      - scripts/validate-flush-stage-contracts.py
+      - scripts/flush-stage-dispatch.sh
       - scripts/validate-workflow-guards.py
+      - scripts/validate-workflow-shell.py
       - scripts/validate-registered-imports.py
       - scripts/validate-cost-profiles.py
+      - scripts/validate-agent-budget-config.py
+      - scripts/agent-budget-governor.py
+      - scripts/agent-budget-ona.py
       - scripts/validate-priority-tiers.py
       - scripts/validate-template-config.py
       - scripts/generate-gitlab-stubs.py
       - scripts/check-workflow-yaml.py
+      - scripts/token-monitor.sh
+      - scripts/**
       - tests/**
       - .github/workflows/**
+      - .github/dependabot.yml
       - .yamllint.yml
   workflow_dispatch:
     inputs:
@@ -54,6 +82,12 @@ on:
         description: "Config file to validate (relative to repo root)"
         required: false
         default: "config/gitlab-subgroups.yml"
+        type: string
+      dry_run:
+        description: "Run validation without uploading the AgentShield report artifact"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -68,12 +102,15 @@ jobs:
       managed: ${{ steps.fsa.outputs.managed }}
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
+          # PR-triggered detection must execute only the trusted base revision.
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
           sparse-checkout: |
             scripts/includes/fsa-mode.sh
             scripts/write-summary.sh
@@ -81,7 +118,7 @@ jobs:
       - name: Check FSA mode
         id: fsa
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
           FSA_MANAGED: ${{ vars.FSA_MANAGED }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -101,7 +138,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -119,6 +156,30 @@ jobs:
           INPUTS_JSON: ${{ toJSON(inputs) }}
         run: bash scripts/write-summary.sh
 
+  validate-live-chain-manifest:
+    name: Validate live-chain admission manifest
+    needs: fsa-check
+    if: needs.fsa-check.outputs.managed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+
+      - name: Validate config/live-chain-manifest.json
+        run: python3 scripts/validate-live-chain-manifest.py
+
+      - name: Write summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: bash scripts/write-summary.sh
+
   validate-workflow-guards:
     name: Validate workflow guards and GitLab CI refs
     needs: fsa-check
@@ -127,7 +188,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -135,6 +196,12 @@ jobs:
 
       - name: Parse-check all workflow YAML files
         run: python3 scripts/check-workflow-yaml.py
+
+      - name: Syntax-check workflow shell blocks
+        run: python3 scripts/validate-workflow-shell.py
+
+      - name: Validate flush stage safety contracts
+        run: python3 scripts/validate-flush-stage-contracts.py
 
       - name: Check guards, quota-costs names, workflow_run refs, GitLab CI script refs
         run: python3 scripts/validate-workflow-guards.py
@@ -154,7 +221,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -178,7 +245,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -186,6 +253,30 @@ jobs:
 
       - name: Validate config/workflow-cost-profiles.yml schema
         run: python3 scripts/validate-cost-profiles.py
+
+      - name: Write summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: bash scripts/write-summary.sh
+
+  validate-agent-budget:
+    name: Validate agent-budget.yml
+    needs: fsa-check
+    if: needs.fsa-check.outputs.managed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+
+      - name: Validate config/agent-budget.yml
+        run: python3 scripts/validate-agent-budget-config.py
 
       - name: Write summary
         if: always()
@@ -202,7 +293,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -226,7 +317,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -248,7 +339,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -282,7 +373,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -327,7 +418,7 @@ jobs:
     if: always()
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -337,22 +428,33 @@ jobs:
         # Scans .claude/ for hardcoded secrets, permission misconfigs, hook
         # injection vectors, and MCP server risks. Fails on critical findings.
         run: |
+          set -euo pipefail
+          # A missing binary, failed scan, missing report, or malformed report
+          # is an infrastructure/validation failure, not a clean scan.
           npx --yes ecc-agentshield scan \
             --path . \
             --format json \
-            --output /tmp/agentshield-report.json || true
-          # Parse report and fail if any critical findings exist
+            --output /tmp/agentshield-report.json
+          test -s /tmp/agentshield-report.json || {
+            echo "::error::AgentShield did not produce a non-empty JSON report"
+            exit 1
+          }
+          # Parse report and fail closed if the scanner output is invalid.
           python3 - << 'PYEOF'
           import json, sys, os
           report_path = "/tmp/agentshield-report.json"
-          if not os.path.exists(report_path):
-              print("AgentShield: no report generated (no .claude/ directory or scan skipped)")
-              sys.exit(0)
+          if not os.path.exists(report_path) or os.path.getsize(report_path) == 0:
+              print("::error::AgentShield report missing or empty")
+              sys.exit(1)
           try:
-              report = json.load(open(report_path))
+              with open(report_path, encoding="utf-8") as stream:
+                  report = json.load(stream)
           except Exception as e:
-              print(f"AgentShield: could not parse report: {e}")
-              sys.exit(0)
+              print(f"::error::AgentShield report could not be parsed: {e}")
+              sys.exit(1)
+          if not isinstance(report, dict) or not isinstance(report.get("findings"), list):
+              print("::error::AgentShield report has an unexpected schema (findings must be a list)")
+              sys.exit(1)
           findings = report.get("findings", [])
           criticals = [f for f in findings if f.get("severity") == "critical"]
           grade = report.get("grade", "?")
@@ -367,8 +469,8 @@ jobs:
           PYEOF
 
       - name: Upload AgentShield report
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # ratchet:actions/upload-artifact@v7
+        if: ${{ always() && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
         with:
           name: agentshield-report
           path: /tmp/agentshield-report.json
@@ -387,7 +489,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -433,7 +535,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -441,7 +543,7 @@ jobs:
 
       - name: Install ratchet
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -f .devcontainer/install-security-tools.sh ]]; then
             bash .devcontainer/install-security-tools.sh
@@ -453,7 +555,7 @@ jobs:
 
       - name: Lint workflow action pins
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           export PATH="${HOME}/.local/bin:${HOME}/go/bin:${PATH}"
           # Warn only — do not fail the gate on unpinned refs yet.
@@ -473,9 +575,11 @@ jobs:
     needs:
       - fsa-check
       - validate-gitlab-subgroups
+      - validate-live-chain-manifest
       - validate-workflow-guards
       - validate-registered-imports
       - validate-cost-profiles
+      - validate-agent-budget
       - validate-priority-tiers
       - validate-template-config
       - pytest
@@ -486,7 +590,7 @@ jobs:
     if: always()
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # ratchet:step-security/harden-runner@v2
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
         with:
           egress-policy: audit
           disable-sudo: false
@@ -494,8 +598,8 @@ jobs:
         run: |
           results="${{ join(needs.*.result, ' ') }}"
           echo "Job results: ${results}"
-          if echo "${results}" | grep -qw "failure"; then
-            echo "One or more validation jobs failed."
+          if echo "${results}" | grep -Eq '(^| )(failure|cancelled)( |$)'; then
+            echo "One or more validation jobs failed or were cancelled."
             exit 1
           fi
-          echo "All validations passed (skipped jobs are acceptable)."
+          echo "All validations passed (skipped jobs are acceptable; cancelled jobs are not)."
