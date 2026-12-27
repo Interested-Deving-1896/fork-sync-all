@@ -89,6 +89,10 @@ def validate_bundle(bundle: Any) -> dict[str, Any]:
         raise BridgeError("response safety flags must all be explicitly false")
     if not isinstance(response.get("report"), dict):
         raise BridgeError("response report must be an object")
+    report = response["report"]
+    for key in ("provider_accessed", "mutations_performed", "execution_enabled"):
+        if report.get(key) is not False:
+            raise BridgeError(f"response report must explicitly declare {key}=false")
 
     if plan.get("schema_version") != "1.0":
         raise BridgeError("unsupported reconciliation plan version")
@@ -105,17 +109,21 @@ def validate_bundle(bundle: Any) -> dict[str, Any]:
     recommendations = plan.get("recommendations")
     if not isinstance(recommendations, list):
         raise BridgeError("recommendations must be an array")
-    if plan.get("recommendation_count") != len(recommendations):
-        raise BridgeError("recommendation_count does not match recommendations")
-    if plan.get("human_review_required") is not isinstance(plan.get("human_review_required"), bool):
+    if (not isinstance(plan.get("recommendation_count"), int)
+            or isinstance(plan.get("recommendation_count"), bool)
+            or plan.get("recommendation_count") != len(recommendations)):
+        raise BridgeError("recommendation_count must be an integer matching recommendations")
+    if not isinstance(plan.get("human_review_required"), bool):
         raise BridgeError("human_review_required must be boolean")
     if plan.get("human_review_required") != bool(recommendations):
         raise BridgeError("human_review_required must reflect whether recommendations exist")
     for index, item in enumerate(recommendations):
         if not isinstance(item, dict):
             raise BridgeError(f"recommendations[{index}] must be an object")
-        if item.get("recommendation") != "human_review_required" or item.get("selected_provider") is not None:
-            raise BridgeError(f"recommendations[{index}] must remain review-only with no selected provider")
+        if (item.get("recommendation") != "human_review_required"
+                or item.get("selected_provider") is not None
+                or item.get("status") not in {"divergent", "needs_review", "incomplete", "echo_detected", "cycle_detected"}):
+            raise BridgeError(f"recommendations[{index}] must remain review-only with no selected provider and a supported finding status")
     digest = plan.get("plan_sha256")
     if not isinstance(digest, str) or len(digest) != 64 or digest != _canonical_digest(plan):
         raise BridgeError("plan_sha256 is missing or does not match the canonical plan")
