@@ -234,6 +234,10 @@ def test_collaborator_skipped(tmp_path):
     result, outputs = _run_vouch(server, vf, "maintainer")
     assert result.returncode == 0
     assert outputs.get("status") == "skipped"
+    assert any(
+        "/collaborators/maintainer/permission" in path
+        for path in server.config.get("get_calls", [])
+    )
     server.shutdown()
 
 
@@ -421,3 +425,27 @@ def test_ota_release_calls_sbom():
         "ota-release.yml does not call generate-sbom.yml"
     assert "sbom" in content.lower(), \
         "ota-release.yml missing SBOM asset upload step"
+
+
+def test_vouch_pr_workflow_is_read_only_intake_without_privileged_token():
+    workflow_path = os.path.join(
+        REPO_ROOT, ".github", "workflows", "vouch-check-pr.yml"
+    )
+    with open(workflow_path) as f:
+        workflow_text = f.read()
+    workflow = yaml.safe_load(workflow_text)
+
+    assert workflow.get("permissions", {}) == {
+        "contents": "read",
+        "pull-requests": "read",
+    }
+    assert "pull_request_target" not in workflow_text
+    assert "issues: write" not in workflow_text
+    assert "actions/checkout" not in workflow_text
+    assert "scripts/vouch-check-pr.sh" not in workflow_text
+    assert "secrets." not in workflow_text
+    triggers = workflow.get("on", workflow.get(True, {}))
+    assert triggers["pull_request"]["types"] == [
+        "opened", "reopened", "synchronize"
+    ]
+    assert workflow["jobs"]["intake"]["steps"][0]["name"] == "Record review requirement"

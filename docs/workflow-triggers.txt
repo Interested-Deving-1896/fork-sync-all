@@ -1,7 +1,7 @@
 FORK-SYNC-ALL — WORKFLOW TRIGGERS
 ===================================
 Generated from .github/workflows/ and config/workflow-quota-costs.yml
-Last updated: 2026-11-28
+Last updated: 2026-12-26
 
 Legend
 ------
@@ -1280,6 +1280,12 @@ Fork KDE Neon Repos  (fork-neon-repos.yml)
   handled by sync-registered-imports.
   dispatch
 
+FSA Layout Reconciliation Tests  (fsa-layout-reconciliation.yml)
+  Inventories Git objects and plans relationship-aware layout reconciliation
+  without modifying repositories.
+  pull_request
+  dispatch
+
 GitLab Storage Scan  (gl-storage-scan.yml)
   Scans all projects under openos-project on GitLab and reports storage usage.
   Useful for diagnosing when the namespace approaches its 10 GiB limit.
@@ -1394,11 +1400,30 @@ Support Bundle  (support-bundle.yml)
   explicit HTTPS delivery.
   dispatch
 
+Monorepo Import Safety Tests  (test-monorepo-import.yml)
+  Runs monorepo import safety regression tests — GitHub-only test workflow.
+  push       scripts/merge-to-monorepo.sh
+  push       tests/test_merge_to_monorepo.py
+  push       .github/workflows/test-monorepo-import.yml
+  pull_request
+  dispatch
+
 Trigger Artifact Mirror  (trigger-artifact-mirror.yml)
   Dispatches mirror-artifacts immediately when a release is published in this
   repo, so OSP and OOC receive the release without waiting for the next
   scheduled run.
   dispatch
+
+UAA Vendor Containment  (uaa-vendor-containment.yml)
+  Runs UAA vendor loopback and CGI deployment containment regression tests —
+  GitHub-only security validation.
+  push       vendor/unified-agnostic-api/server/**
+  push       vendor/unified-agnostic-api/lib/**
+  push       vendor/unified-agnostic-api/config/**
+  push       vendor/unified-agnostic-api/scripts/uaa-merge-routes.py
+  push       vendor/unified-agnostic-api/tests/test-server-containment.sh
+  push       .github/workflows/uaa-vendor-containment.yml
+  pull_request
 
 Upload Asset  (upload-asset.yml)
   Uploads files from URLs, artifacts, or repo paths to a release, repo
@@ -1416,6 +1441,13 @@ Workflow Completion Router  (workflow-completion-router.yml)
   Aggregates workflow completion events into bounded polling and targeted
   workflow dispatches, avoiding workflow_run fan-out.
   schedule   3,13,23,33,43,53 * * * *  (3,13,23,33,43,53 * * * *)
+  dispatch
+
+xnulinux Evidence Gate  (xnulinux-evidence-gate.yml)
+  Tests cross-repository XNU Linux evidence collection and reconciliation —
+  GitHub-only validation and gated manual reconciliation.
+  push       (any)
+  pull_request
   dispatch
 
 
