@@ -61,8 +61,23 @@ def transform_text(text,mappings):
         output.append(new_line)
     return "".join(output),changed
 
+def _outside_fenced_code(text):
+    """Remove fenced-code content from link and anchor analysis without changing line positions."""
+    output=[]; fence=None
+    for line in text.splitlines(keepends=True):
+        marker=_fence_marker(line)
+        if fence is not None:
+            if marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[2]: fence=None
+            output.append("\\n" if line.endswith("\\n") else ("\\r\\n" if line.endswith("\\r\\n") else "")); continue
+        if marker:
+            fence=(marker[0],marker[1])
+            output.append("\\n" if line.endswith("\\n") else ("\\r\\n" if line.endswith("\\r\\n") else "")); continue
+        output.append(line)
+    return "".join(output)
+
 def _local_links(text):
     """Yield (decoded path, decoded fragment) for local Markdown/HTML destinations."""
+    text=_outside_fenced_code(text)
     patterns=(
         r'!?\[[^\]]*\]\(\s*<?([^\s)>]+)>?',
         r'''(?i)\b(?:href|src)\s*=\s*["']([^"']+)["']''',
@@ -77,6 +92,7 @@ def _local_links(text):
 
 def _anchors(text):
     """Collect common Markdown heading slugs and explicit HTML/Markdown IDs."""
+    text=_outside_fenced_code(text)
     anchors=set()
     for match in re.finditer(r"(?m)^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$",text):
         heading=match.group(1).strip()
