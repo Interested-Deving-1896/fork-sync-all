@@ -9,12 +9,13 @@
 #   - every script listed under scripts exists in scripts/
 #   - env_vars declared here are present in both workflow files
 #
-# Entries under `github_only` and `gitlab_only` are informational — they
-# document intentional asymmetry and suppress false-positive drift warnings.
+# Entries under `github_only` and `gitlab_only` document intentional asymmetry.
+# Paired entries may declare gitlab.script when a platform-specific wrapper is used.
 #
 # Fields:
 #   name          Human-readable description of what the job does
-#   scripts       Scripts called by both sides (the shared implementation)
+#   scripts       Shared scripts, or the GitHub-side implementation when overridden
+#   gitlab.script  Optional GitLab-specific entry point, relative to scripts/
 #   github:
 #     workflow_file   Filename under .github/workflows/
 #     schedule        GitHub cron expression (if scheduled)
@@ -27,6 +28,39 @@
 #   notes           Optional explanation of known differences between platforms
 
 paired:
+
+  - name: README Subsystem
+    scripts:
+      - readme-subsystem.py
+      - readme_policy.py
+    github:
+      workflow_file: readme-subsystem.yml
+      schedule: "11 5 * * 1"
+    gitlab:
+      job: readme-subsystem
+      cadence: weekly
+    env_vars: []
+    notes: >
+      Both CI systems validate the same forge-neutral contract and README
+      policy engine. GitHub additionally coordinates the cross-project write
+      because that deployment currently originates on GitHub.
+
+  - name: Support Bundle
+    scripts:
+      - support-bundle.sh
+      - support-bundle.py
+    github:
+      workflow_file: support-bundle.yml
+      schedule: null
+    gitlab:
+      job: support-bundle
+      cadence: manual
+    env_vars:
+      - FSA_PLATFORM
+    notes: >
+      Both platforms use the same allowlist-based collector and redactor.
+      GitHub publishes an Actions artifact; GitLab publishes a job artifact.
+      Generic HTTPS delivery is available through the shared CLI.
 
   - name: Sync All Forks
     scripts:
@@ -176,24 +210,6 @@ paired:
       - GH_TOKEN
       - GITHUB_OWNER
 
-  - name: Rate-Limit Re-trigger
-    scripts:
-      - scan-rate-limit-failures.sh
-      - rerun-after-rate-limit.sh
-    github:
-      workflow_file: rate-limit-rerun.yml
-      schedule: "*/30 * * * *"
-    gitlab:
-      job: rate-limit-rerun
-      cadence: poller
-    env_vars:
-      - GH_TOKEN
-      - GITHUB_OWNER
-      - GITHUB_REPO
-    notes: >
-      Loop guard: re-dispatched GitHub workflows carry rate_limit_rerun=true.
-      The scanner skips runs whose logs contain that marker. See DOCS/OPERATIONS.md.
-
   - name: Token Health Monitor
     scripts:
       - token-monitor.sh
@@ -223,7 +239,6 @@ paired:
 
   - name: Sync from GitLab
     scripts:
-      - sync-from-gitlab.sh
       - git-platform-sync.sh
     github:
       workflow_file: git-platform-sync.yml
@@ -231,31 +246,31 @@ paired:
     gitlab:
       job: sync-from-gitlab
       cadence: push
+      script: sync-from-gitlab.sh
     env_vars:
       - GH_TOKEN
       - GITLAB_TOKEN
       - GITHUB_OWNER
     notes: >
-      GitLab triggers on push (primary); GitHub runs daily as fallback.
-      GitLab uses GH_SYNC_TOKEN mapped to GH_TOKEN — different secret name.
-      sync-from-gitlab.yml is a deprecated stub; git-platform-sync.yml (direction=pull) is the active workflow.
+      GitHub uses the agnostic git-platform-sync.sh entry point (direction=pull).
+      GitLab retains sync-from-gitlab.sh because it preserves the existing
+      subgroup-ID allowlist, exclusions, and GitLab-to-GitHub-only direction.
+      The two entry points intentionally differ pending a separately tested
+      migration of those semantics.
 
   - name: Notification Poller
-    scripts:
-      - scan-rate-limit-failures.sh
-      - rerun-after-rate-limit.sh
     github:
       workflow_file: notify-poller.yml
-      schedule: "*/15 * * * *"
+      schedule: "32 */4 * * *"
     gitlab:
       job: notify-poller
       cadence: poller
     env_vars:
       - WORKFLOW_SECRET
     notes: >
-      Polls GitHub notifications API for CI activity. On GitHub, dispatches
-      resolve-failures.yml directly. On GitLab, triggers the GitHub resolver
-      via the API. Both sides share the same polling logic.
+      GitHub and GitLab implement notification polling independently. The
+      GitLab job uses inline API calls and does not invoke the rate-limit
+      scanner or re-dispatch scripts; those belong only to Rate-Limit Re-trigger.
 
   - name: GitLab Critical Deploy
     scripts:
@@ -280,6 +295,16 @@ paired:
 # are interactive tools not suited to scheduled CI.
 
 github_only:
+  - workflow_file: rate-limit-rerun.yml
+    reason: GitHub-only privileged workflow_dispatch retry after rate-limit recovery
+  - workflow_file: dependency-risk-audit.yml
+    reason: Aggregates GitHub Dependabot alerts and maintains a GitHub issue dashboard
+  - workflow_file: forge-readme-parity.yml
+    reason: Cross-forge audit orchestrator runs from GitHub Actions and uses platform adapters for downstream reads
+  - workflow_file: mirror-readme-audit.yml
+    reason: Core README audit is portable; the persistent issue dashboard and live GitHub mirror inventory are GitHub adapters
+  - workflow_file: readme-subsystem-status.yml
+    reason: Core audit is forge-neutral; the persistent issue dashboard is a GitHub-specific adapter
   - workflow_file: mirror-chain-dispatch.yml
     reason: Agnostic mirror-chain backend — dispatches to GitHub and GitLab legs from GitHub Actions
   - workflow_file: mirror-releases.yml
@@ -314,6 +339,8 @@ github_only:
     reason: Merges GitHub PRs via GitHub API — no GitLab equivalent
   - workflow_file: track-agent-costs.yml
     reason: Records AI agent session costs to data/agent-cost-log.json — GitHub-hosted log, manual dispatch only
+  - workflow_file: agent-budget-governor.yml
+    reason: Provider-neutral AI agent budget admission and checkpoint controller — persists normalized state in GitHub Actions variables
   - workflow_file: sync-agent-prices.yml
     reason: Weekly price refresh for config/agent-cost-profiles.yml via LiteLLM + Anthropic API — opens PR on change, never auto-merges
   - workflow_file: sync-in.yml
@@ -367,6 +394,8 @@ github_only:
     reason: Validates repo config — runs on GitHub push/PR
   - workflow_file: full-audit.yml
     reason: Weekly structural audit of all config, scripts, and workflow registries
+  - workflow_file: workflow-completion-router.yml
+    reason: Aggregates completed-run events and dispatches targeted downstream maintenance workflows without workflow_run fan-out
   - workflow_file: onboard-repo.yml
     reason: Onboards new repos — labels, branch protection, topics, welcome issue, downstream dispatches
   - workflow_file: devcontainer-sdk.yml
@@ -449,11 +478,11 @@ github_only:
   - workflow_file: setup-dashboard-vars.yml
     reason: Sets VITE_* repository variables for infra-dashboard build — GitHub Actions variables API only
   - workflow_file: flush-lifecycle.yml
-    reason: Coordinates pre-flush-prep → full-chain-flush → post-flush-prep with quota reservation, runner sentinel, and pause/resume at reset
+    reason: Coordinates pre-flush-prep → full-chain-flush with quota reservation and pause/resume at reset; post-flush verification remains inside full-chain-flush
   - workflow_file: flush-active-watchdog.yml
     reason: Clears FLUSH_ACTIVE on any Flush Lifecycle Manager or critical-deploy completion — prevents stuck mutex after force-cancel
   - workflow_file: pre-flush-prep.yml
-    reason: Pre-flight for full-chain-flush — clears queue, merges PRs, validates config, dispatches flush
+    reason: Pre-flight for full-chain-flush — clears queue, merges PRs, validates config, then explicitly dispatches the lifecycle when run standalone
   - workflow_file: pre-mirror-ci-gate.yml
     reason: Checks CI on I-D-1896 OSP-bound repos before mirroring; dispatches resolver for red repos
   - workflow_file: verify-mirror-integrity.yml
@@ -484,8 +513,6 @@ github_only:
     reason: Cancels low-priority runs when quota is low — GitHub Actions API only
   - workflow_file: cancel-stale-runs.yml
     reason: Cancels stale queued runs — GitHub Actions API only
-  - workflow_file: cancel-post-rotation.yml
-    reason: Cancels in-flight runs after token rotation — GitHub Actions API only
   - workflow_file: check-ci.yml
     reason: Agnostic CI status checker — reads ci-check-targets.yml, runs check-ci.sh for each enabled target (GitHub orgs, GitLab groups)
   - workflow_file: resolve-ci.yml
@@ -493,7 +520,7 @@ github_only:
   - workflow_file: create-ooc-subgroups.yml
     reason: One-shot workflow to create OOC GitLab subgroups — manual dispatch only
   - workflow_file: rebase-prs.yml
-    reason: Rebases open PRs onto main — GitHub API only
+    reason: Updates behind PR branches using merge or rebase
   - workflow_file: update-workflow-triggers-doc.yml
     reason: Generates workflow triggers documentation — committed to GitHub repo
   - workflow_file: ota-discover.yml
@@ -576,12 +603,10 @@ github_only:
     reason: Generates architecture config for kernel builds — manual dispatch only, GitHub Actions only
   - workflow_file: bootstrap-org.yml
     reason: One-shot org bootstrap — forks repo, substitutes config, sets secrets, dispatches post-bootstrap workflows — GitHub API only, manual dispatch
-  - workflow_file: bootstrap-triggers.yml
-    reason: One-shot self-destruct workflow that fires pending workflow_dispatch triggers — GitHub Actions only
   - workflow_file: clear-notifications.yml
-    reason: Clears all GitHub notifications for the authenticated user — GitHub API only, manual dispatch
+    reason: Dry-run-first repository/global notification clearing — GitHub API only, manual dispatch
   - workflow_file: notify-manager.yml
-    reason: Hourly notification triage — auto-marks known-safe patterns as read, supports manual dispatch with full action control
+    reason: Post-resolver notification triage and manual read-only audit/triage actions — GitHub notifications API only
 
   # ── New wrapper workflows (scripts without prior workflow coverage) ──────────
   - workflow_file: audit-arch-repos.yml
@@ -626,6 +651,21 @@ github_only:
     reason: bdfs DwarFS backend — local runner tool, no GitLab equivalent
   - workflow_file: bdfs-dev-overlay.yml
     reason: bdfs overlay backend — local runner tool, no GitLab equivalent
+
+  - workflow_file: fsa-api-containment.yml
+    reason: Focused loopback binding and host-boundary regression tests — GitHub-only security validation
+  - workflow_file: readme-updater-validation.yml
+    reason: Validates README updater shell syntax and helper scripts — GitHub-only test workflow
+  - workflow_file: test-monorepo-import.yml
+    reason: Runs monorepo import safety regression tests — GitHub-only test workflow
+  - workflow_file: uaa-vendor-containment.yml
+    reason: Runs UAA vendor loopback and CGI deployment containment regression tests — GitHub-only security validation
+  - workflow_file: xnulinux-evidence-gate.yml
+    reason: Tests cross-repository XNU Linux evidence collection and reconciliation — GitHub-only validation and gated manual reconciliation
+
+  - workflow_file: fsa-layout-reconciliation.yml
+    reason: Read-only Git tree inventory, planning, and validation; no GitLab write or propagation counterpart.
+
 
 gitlab_only:
   - job: secret-scan

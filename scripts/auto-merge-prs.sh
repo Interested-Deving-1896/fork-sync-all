@@ -39,8 +39,9 @@
 #   DELETE_BRANCH     — "true" = delete head branch after merge (default: true)
 #   SKIP_DRAFTS       — "true" = skip draft PRs (default: true)
 #   MIN_QUOTA         — minimum REST quota required to start (default: 300)
-#   POLL_TIMEOUT_MIN  — minutes to wait for checks in poll mode (default: 30)
+#   POLL_TIMEOUT_MIN  — per-PR wait in poll mode (default: 5)
 #   POLL_INTERVAL_SEC — seconds between poll attempts (default: 30)
+#   MAX_RUN_DURATION_MIN — total processing budget, before job timeout (default: 35)
 
 set -uo pipefail
 
@@ -57,8 +58,9 @@ DRY_RUN="${DRY_RUN:-false}"
 DELETE_BRANCH="${DELETE_BRANCH:-true}"
 SKIP_DRAFTS="${SKIP_DRAFTS:-true}"
 MIN_QUOTA="${MIN_QUOTA:-300}"
-POLL_TIMEOUT_MIN="${POLL_TIMEOUT_MIN:-30}"
+POLL_TIMEOUT_MIN="${POLL_TIMEOUT_MIN:-5}"
 POLL_INTERVAL_SEC="${POLL_INTERVAL_SEC:-30}"
+MAX_RUN_DURATION_MIN="${MAX_RUN_DURATION_MIN:-35}"
 
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/includes/gh-api.sh
@@ -105,27 +107,65 @@ _detect_mechanism() {
     2>/dev/null || echo "main")
 
   local base="${BASE_FILTER:-$default_branch}"
-  local protection
-  protection=$(gh_get "${GH_API}/repos/${REPO}/branches/${base}/protection" 2>/dev/null || echo "{}")
+  local protection protection_ok="false" has_required_checks="false"
+  if protection=$(gh_get "${GH_API}/repos/${REPO}/branches/${base}/protection" 2>/dev/null); then
+    if echo "$protection" | python3 -c "import sys,json; json.load(sys.stdin)" >/dev/null 2>&1; then
+      protection_ok="true"
+      has_required_checks=$(echo "$protection" | python3 -c 'import sys,json; d=json.load(sys.stdin); checks=d.get("required_status_checks",{}).get("contexts",[]); checks += [c.get("context","") for c in d.get("required_status_checks",{}).get("checks",[])]; print("true" if checks else "false")' 2>/dev/null || echo "false")
+    fi
+  fi
 
-  local has_required_checks
-  has_required_checks=$(echo "$protection" | \
-    python3 -c "
+  # Classic branch-protection reads may be forbidden to this integration.
+  # Inspect active repository rulesets too; never interpret an API error as
+  # proof that required checks do not exist.
+  local ruleset_list
+  if ! ruleset_list=$(gh_get "${GH_API}/repos/${REPO}/rulesets?per_page=100" 2>/dev/null); then
+    [[ "$protection_ok" == "true" && "$has_required_checks" == "true" ]] && { echo "native"; return; }
+    echo "unsafe"
+    return
+  fi
+  if ! echo "$ruleset_list" | python3 -c "import sys,json; assert isinstance(json.load(sys.stdin),list)" >/dev/null 2>&1; then
+    echo "unsafe"
+    return
+  fi
+
+  local ids id detail
+  ids=$(echo "$ruleset_list" | python3 -c "
 import sys,json
-d=json.load(sys.stdin)
-checks=d.get('required_status_checks',{}).get('contexts',[])
-print('true' if checks else 'false')
-" 2>/dev/null || echo "false")
+for r in json.load(sys.stdin):
+    if r.get('target') == 'branch' and r.get('enforcement') == 'active':
+        print(r.get('id',''))
+")
+  while IFS= read -r id; do
+    [[ -z "$id" ]] && continue
+    if ! detail=$(gh_get "${GH_API}/repos/${REPO}/rulesets/${id}" 2>/dev/null); then
+      echo "unsafe"
+      return
+    fi
+    if ! echo "$detail" | python3 -c "import sys,json; json.load(sys.stdin)" >/dev/null 2>&1; then
+      echo "unsafe"
+      return
+    fi
+    if echo "$detail" | python3 -c 'import sys,json; d=json.load(sys.stdin); base=sys.argv[1]; conditions=d.get("conditions",{}).get("ref_name",{}); includes=conditions.get("include",[]); default_branch=sys.argv[2]; matches=(not includes or (base == default_branch and "~DEFAULT_BRANCH" in includes) or ("refs/heads/" + base) in includes or "*" in includes); checks=any(r.get("type")=="required_status_checks" and r.get("parameters",{}).get("required_status_checks") for r in d.get("rules",[])); print("true" if matches and checks else "false")' "$base" "$default_branch" 2>/dev/null | grep -qx true; then
+      echo "native"
+      return
+    fi
+  done <<< "$ids"
 
-  if [[ "$has_required_checks" == "true" ]]; then
-    echo "native"
+  if [[ "$protection_ok" == "true" ]]; then
+    [[ "$has_required_checks" == "true" ]] && echo "native" || echo "poll"
   else
-    echo "poll"
+    # Unknown protection state is not equivalent to no required checks.
+    echo "unsafe"
   fi
 }
 
 MECHANISM=$(_detect_mechanism)
 info "Merge mechanism: ${MECHANISM} (${MERGE_MECHANISM:-auto-detected})"
+if [[ "$MECHANISM" == "unsafe" ]]; then
+  fail "Cannot determine required-check protection for base ${BASE_FILTER:-default branch}; refusing direct merges."
+  exit 1
+fi
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -230,10 +270,27 @@ _merge_native() {
     2>&1
 }
 
+# _poll_deadline NOW PER_PR_TIMEOUT_MIN RUN_DEADLINE — return the earlier deadline.
+_poll_deadline() {
+  local now="$1" per_pr_timeout_min="$2" run_deadline="${3:-}"
+  local per_pr_deadline=$(( now + per_pr_timeout_min * 60 ))
+  if [[ -n "$run_deadline" ]] && (( run_deadline < per_pr_deadline )); then
+    echo "$run_deadline"
+  else
+    echo "$per_pr_deadline"
+  fi
+}
+
 # _merge_poll PR_NUMBER STRATEGY — poll mergeable_state then merge directly
 _merge_poll() {
   local pr_number="$1" strategy="$2"
-  local deadline=$(( $(date +%s) + POLL_TIMEOUT_MIN * 60 ))
+  local now deadline
+  now=$(date +%s)
+  deadline=$(_poll_deadline "$now" "$POLL_TIMEOUT_MIN" "${RUN_DEADLINE_EPOCH:-}")
+  if (( deadline <= now )); then
+    fail "  total run budget exhausted before polling PR #${pr_number}"
+    return 1
+  fi
   local attempts=0
 
   while (( $(date +%s) < deadline )); do
@@ -290,7 +347,11 @@ _merge_poll() {
     esac
   done
 
-  fail "  timed out after ${POLL_TIMEOUT_MIN}m waiting for checks on PR #${pr_number}"
+  if [[ -n "${RUN_DEADLINE_EPOCH:-}" ]] && (( $(date +%s) >= RUN_DEADLINE_EPOCH )); then
+    fail "  total run budget (${MAX_RUN_DURATION_MIN}m) exhausted while waiting for PR #${pr_number}"
+  else
+    fail "  timed out after ${POLL_TIMEOUT_MIN}m waiting for checks on PR #${pr_number}"
+  fi
   return 1
 }
 
@@ -336,8 +397,14 @@ print(json.dumps([p for p in prs if str(p['number']) in keep]))
 fi
 
 # ── Process each PR ───────────────────────────────────────────────────────────
+# Keep the job below its workflow timeout and leave time for summary/cleanup.
+RUN_DEADLINE_EPOCH=$(( $(date +%s) + MAX_RUN_DURATION_MIN * 60 ))
 while IFS= read -r pr_json; do
   [[ -z "$pr_json" ]] && continue
+  if (( $(date +%s) >= RUN_DEADLINE_EPOCH )); then
+    warn "Total run budget (${MAX_RUN_DURATION_MIN}m) exhausted; stopping before remaining PRs"
+    break
+  fi
   budget_check 10 || { warn "Budget exhausted — stopping early"; break; }
 
   number=$(echo "$pr_json" | python3 -c "import sys,json; print(json.load(sys.stdin)['number'])" 2>/dev/null || continue)
