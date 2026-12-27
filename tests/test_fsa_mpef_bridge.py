@@ -19,89 +19,90 @@ def resign(plan):
     plan["plan_sha256"] = MODULE._canonical_digest(plan)
 
 
-def test_fixture_handoff_is_accepted_and_report_only():
-    result = MODULE.validate_bundle(valid_bundle())
-    assert result["valid"] is True
-    assert result["request_id"] == "fsa-run-fixture-0001"
-    assert result["recommendation_count"] == 1
-    assert result["disposition"] == "human_review_required"
-    assert result["provider_accessed"] is False
-    assert result["mutations_performed"] is False
+class BridgeContractTests(unittest.TestCase):
+    def test_fixture_handoff_is_accepted_and_report_only(self):
+        result = MODULE.validate_bundle(valid_bundle())
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["request_id"], "fsa-run-fixture-0001")
+        self.assertEqual(result["recommendation_count"], 1)
+        self.assertEqual(result["disposition"], "human_review_required")
+        self.assertIs(result["provider_accessed"], False)
+        self.assertIs(result["mutations_performed"], False)
+
+    def test_request_rejects_provider_access_authorization(self):
+        bundle = valid_bundle()
+        bundle["request"]["authorization"]["provider_access"] = True
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_response_rejects_correlation_mismatch(self):
+        bundle = valid_bundle()
+        bundle["response"]["request_id"] = "different-request"
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_response_rejects_any_provider_or_mutation_activity(self):
+        bundle = valid_bundle()
+        bundle["response"]["safety"]["provider_accessed"] = True
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_report_requires_explicit_false_safety_declarations(self):
+        bundle = valid_bundle()
+        del bundle["response"]["report"]["provider_accessed"]
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_plan_rejects_executable_actions_even_if_digest_is_recomputed(self):
+        bundle = valid_bundle()
+        bundle["plan"]["actions"] = [{"operation": "push"}]
+        resign(bundle["plan"])
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_plan_rejects_canonical_provider_selection(self):
+        bundle = valid_bundle()
+        bundle["plan"]["canonical_source_selected"] = True
+        resign(bundle["plan"])
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_plan_rejects_selected_provider_in_recommendation(self):
+        bundle = valid_bundle()
+        bundle["plan"]["recommendations"][0]["selected_provider"] = "gitlab-primary"
+        resign(bundle["plan"])
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_plan_digest_detects_tampering(self):
+        bundle = valid_bundle()
+        bundle["plan"]["recommendations"][0]["reason"] = "altered after planning"
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_plan_requires_explicit_approval_gate(self):
+        bundle = valid_bundle()
+        bundle["plan"]["approval_required"] = False
+        resign(bundle["plan"])
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
+
+    def test_empty_recommendations_are_not_misreported_as_review_required(self):
+        bundle = valid_bundle()
+        bundle["plan"]["recommendations"] = []
+        bundle["plan"]["recommendation_count"] = 0
+        bundle["plan"]["human_review_required"] = False
+        bundle["plan"]["status"] = "no_discrepancies_observed"
+        resign(bundle["plan"])
+        result = MODULE.validate_bundle(bundle)
+        self.assertEqual(result["disposition"], "no_discrepancies_observed")
+
+    def test_bundle_rejects_unknown_top_level_fields(self):
+        bundle = valid_bundle()
+        bundle["apply"] = True
+        with self.assertRaises(MODULE.BridgeError):
+            MODULE.validate_bundle(bundle)
 
 
-def test_request_rejects_provider_access_authorization():
-    bundle = valid_bundle()
-    bundle["request"]["authorization"]["provider_access"] = True
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_response_rejects_correlation_mismatch():
-    bundle = valid_bundle()
-    bundle["response"]["request_id"] = "different-request"
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_response_rejects_any_provider_or_mutation_activity():
-    bundle = valid_bundle()
-    bundle["response"]["safety"]["provider_accessed"] = True
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_plan_rejects_executable_actions_even_if_digest_is_recomputed():
-    bundle = valid_bundle()
-    bundle["plan"]["actions"] = [{"operation": "push"}]
-    resign(bundle["plan"])
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_plan_rejects_canonical_provider_selection():
-    bundle = valid_bundle()
-    bundle["plan"]["canonical_source_selected"] = True
-    resign(bundle["plan"])
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_plan_rejects_selected_provider_in_recommendation():
-    bundle = valid_bundle()
-    bundle["plan"]["recommendations"][0]["selected_provider"] = "gitlab-primary"
-    resign(bundle["plan"])
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_plan_digest_detects_tampering():
-    bundle = valid_bundle()
-    bundle["plan"]["recommendations"][0]["reason"] = "altered after planning"
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_plan_requires_explicit_approval_gate():
-    bundle = valid_bundle()
-    bundle["plan"]["approval_required"] = False
-    resign(bundle["plan"])
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
-
-
-def test_empty_recommendations_are_not_misreported_as_review_required():
-    bundle = valid_bundle()
-    bundle["plan"]["recommendations"] = []
-    bundle["plan"]["recommendation_count"] = 0
-    bundle["plan"]["human_review_required"] = False
-    bundle["plan"]["status"] = "no_discrepancies_observed"
-    resign(bundle["plan"])
-    result = MODULE.validate_bundle(bundle)
-    assert result["disposition"] == "no_discrepancies_observed"
-
-
-def test_bundle_rejects_unknown_top_level_fields():
-    bundle = valid_bundle()
-    bundle["apply"] = True
-    with unittest.TestCase().assertRaises(MODULE.BridgeError):
-        MODULE.validate_bundle(bundle)
+if __name__ == "__main__":
+    unittest.main()
