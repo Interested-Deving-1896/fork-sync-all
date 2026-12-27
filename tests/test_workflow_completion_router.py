@@ -26,6 +26,9 @@ def test_router_polls_instead_of_using_workflow_run_fan_in():
     assert 'if [[ "$source_had_dispatch" == "true" ]]' in route_script
     assert 'if [[ "$persisted_cursor" != "$next_cursor" ]]' in route_script
     assert "run_attempt: (.run_attempt // 1)" in route_script
+    assert "MAX_COMPLETIONS_PER_RUN=25" in route_script
+    assert 'pending=( "${pending[@]:0:MAX_COMPLETIONS_PER_RUN}" )' in route_script
+    assert "the remainder will be handled by a later poll" in route_script
 
 
 def test_router_checkpoints_each_target_for_partial_failure_recovery():

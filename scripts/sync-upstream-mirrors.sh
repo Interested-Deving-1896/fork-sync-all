@@ -16,13 +16,47 @@ info()  { echo "[sync] $*" >&2; }
 warn()  { echo "[warn] $*" >&2; }
 error() { echo "[error] $*" >&2; }
 
-# Fetch all projects in the upstream-mirrors group
+# Fetch all projects in the upstream-mirrors group. Keep the response body
+# available on errors: curl -f alone hides GitLab's useful 401/403/404 message,
+# making token-scope and group-path failures indistinguishable in Actions logs.
 info "Fetching project list from ${MIRROR_GROUP}..."
-projects=$(curl -sf \
+response_file=$(mktemp)
+trap 'rm -f "$response_file"' EXIT
+curl_status=0
+http_status=$(curl --silent --show-error \
+  --output "$response_file" \
+  --write-out '%{http_code}' \
   --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
-  "${GITLAB_API}/groups/${MIRROR_GROUP_ENCODED}/projects?per_page=100&include_subgroups=false")
+  "${GITLAB_API}/groups/${MIRROR_GROUP_ENCODED}/projects?per_page=100&include_subgroups=false") || curl_status=$?
 
-total=$(echo "$projects" | python3 -c "import sys,json; print(len(json.load(sys.stdin)))")
+if [[ "$curl_status" -ne 0 ]]; then
+  error "GitLab project-list request failed (curl exit ${curl_status}, HTTP ${http_status:-unknown})."
+  if [[ -s "$response_file" ]]; then
+    error "GitLab response: $(head -c 2000 "$response_file" | tr '\n' ' ')"
+  fi
+  exit 1
+fi
+
+if [[ ! "$http_status" =~ ^2[0-9][0-9]$ ]]; then
+  error "GitLab project-list request returned HTTP ${http_status}."
+  if [[ -s "$response_file" ]]; then
+    error "GitLab response: $(head -c 2000 "$response_file" | tr '\n' ' ')"
+  fi
+  exit 1
+fi
+
+projects=$(cat "$response_file")
+if ! total=$(printf '%s' "$projects" | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+if not isinstance(data, list):
+    raise SystemExit("expected a JSON array of projects")
+print(len(data))
+' 2>/dev/null); then
+  error "GitLab project-list response was not a valid JSON array."
+  error "Response prefix: $(head -c 2000 "$response_file" | tr '\n' ' ')"
+  exit 1
+fi
 info "Found ${total} mirror projects"
 
 SYNCED=0
