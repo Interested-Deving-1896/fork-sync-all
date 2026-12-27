@@ -69,3 +69,10 @@ def test_same_state_duplicate_requirement_conflicts_become_unknown():
  assert item["requiredness"]=="unknown" and item["owner_type"]=="unknown" and item["blocking_phase"]=="unknown"
  assert item["conflicting_fields"]==["requiredness","owner_type","blocking_phase"]
  assert item["provenance"]==["one","two"]
+
+
+def test_invalid_blocking_phase_is_normalized_to_unknown():
+ r=m.evaluate_human_requirements([{"requirement_id":"phase","state":"open","requiredness":"required","owner_type":"human","blocking_phase":[],"provenance":["fixture"]}])
+ item=r["items"][0]
+ assert item["blocking_phase"]=="unknown"
+ assert r["groups"]["unknown"][0]["requirement_id"]=="phase"
