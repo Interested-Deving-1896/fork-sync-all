@@ -1,0 +1,40 @@
+name: Agnostic Reviewer Evidence Engine
+
+on:
+  pull_request:
+    paths:
+      - "scripts/reviewer/**"
+      - "schemas/reviewer-evidence.schema.json"
+      - "tests/test_reviewer_evidence.py"
+      - ".github/workflows/agnostic-reviewer-evidence.yml"
+      - "DOCS/agnostic-reviewer-engine.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agnostic-reviewer-evidence-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-evidence-tests:
+    name: Offline evidence and governance regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.x"
+      - name: Run reviewer evidence tests
+        run: python3 -m unittest discover -s tests -p 'test_reviewer_evidence.py' -v
+      - name: Verify CLI rejects malformed evidence
+        run: |
+          printf '{"schema_version":1}' > "${{ runner.temp }}/invalid-evidence.json"
+          if python3 scripts/reviewer/review-evidence.py "${{ runner.temp }}/invalid-evidence.json"; then
+            echo "Malformed evidence unexpectedly passed validation" >&2
+            exit 1
+          fi
