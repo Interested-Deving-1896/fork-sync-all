@@ -108,3 +108,8 @@ def test_invalid_expected_sha_fails_closed() -> None:
     import pytest
     with pytest.raises(ValueError):
         classify_compare(compare("behind", 0, 1), "not-a-sha", HEAD)
+def test_base_sha_extraction_uses_single_shell_continuation() -> None:
+    script = SCRIPT.read_text(encoding="utf-8")
+    line = next(line for line in script.splitlines() if 'base_sha=$(echo "$pr_detail"' in line)
+    assert line.endswith("\\\\") is False
+    assert line.endswith("\\")
