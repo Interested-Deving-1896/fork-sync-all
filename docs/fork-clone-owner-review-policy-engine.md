@@ -61,3 +61,22 @@ No provider write, webhook installation, repository setting update, review submi
 ## Rollout
 
 This engine is proposed and pending. Begin with offline fixtures and report-only evaluation. Do not enforce exemptions operationally or change repository rulesets until provider adapters, ownership-transfer handling, organization delegation, audit integration, and exact-head conformance tests are complete and accepted through the canonical registry/binding process.
+
+## GitHub provider readback adapter (report-only)
+
+`scripts/github_owner_provider_readback.py` is a GET-only adapter for GitHub.com. It reads the destination repository record and returns the provider-reported immutable repository ID, current owner ID/login/type, repository name, and fork flag. It uses the fixed `api.github.com` host, validates the returned repository locator and immutable IDs, supports an optional `GH_TOKEN`/`GITHUB_TOKEN` for private-repository reads, and never accepts an arbitrary API host or performs provider writes.
+
+For a GitHub fork, the adapter additionally reads the requested source repository and requires GitHub's `fork` flag and `parent` repository ID/full name to match. For a clone, it can read the named source repository as provenance context, but GitHub does not expose a provider assertion that an arbitrary destination was cloned from that source; the adapter therefore leaves `source_relationship_verified=false`. It never upgrades a clone's source locator into proof of derivation.
+
+The output contract is `schemas/github-owner-provider-readback.schema.json`. Unit tests cover personal and organization owner types, fork-parent matching and mismatch, clone limitations, required source locators, and locator validation. The collector's report is *not* an owner-policy evidence document: it does not establish the human owner's role, explicit acceptance, organization delegation, or acceptance freshness. It must not be used to set `verified_repository_owner`, `accepted_policy`, or `owner_approved` without a separate authenticated enrollment mechanism. No workflow invokes this collector yet.
+
+Example (read-only):
+
+```sh
+python3 scripts/github_owner_provider_readback.py \
+  --repository new-owner/project-fork \
+  --relationship fork \
+  --source-repository upstream/project
+```
+
+A missing token may work for public repositories; private repositories require a token with read access. The collector does not print or persist the token. Its JSON output is evidence of a readback operation only, not a signed provider attestation or permission to bypass any gate.
