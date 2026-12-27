@@ -38,31 +38,55 @@ jobs:
       - name: Quota + runner health check
         id: health
         env:
-          # Dependabot-triggered workflows may not receive SYNC_TOKEN. Fall
-          # back to the workflow-scoped token so the gate checks a real quota
-          # and does not mistake missing credentials for exhausted quota.
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          # Use the workflow-scoped token directly. A configured SYNC_TOKEN
+          # can be expired/revoked while still being non-empty; selecting it
+          # would mask the valid token supplied by GitHub Actions.
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           REPO: ${{ github.repository }}
           MIN_QUOTA: "400"
         run: |
-          # ── Quota check ──────────────────────────────────────────────────
-          rate_json=$(curl -sf \
+          # ── GitHub API health + quota check ───────────────────────────────
+          if ! rate_json=$(curl -fsS --connect-timeout 10 --max-time 20 \
             -H "Authorization: token ${GH_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/rate_limit" || echo '{}')
+            "https://api.github.com/rate_limit"); then
+            echo "quota_remaining=unknown" >> "$GITHUB_OUTPUT"
+            echo "quota_reset=unknown" >> "$GITHUB_OUTPUT"
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+            echo "reason=api_unavailable" >> "$GITHUB_OUTPUT"
+            echo "[pr-gate] GitHub rate-limit endpoint unavailable; failing closed." >&2
+            exit 0
+          fi
 
-          remaining=$(echo "$rate_json" | python3 -c \
-            "import sys,json; print(json.load(sys.stdin).get('resources',{}).get('core',{}).get('remaining',0))" \
-            2>/dev/null || echo 0)
+          if ! quota_data=$(printf '%s' "$rate_json" | python3 -c '
+          import json, sys
+          from datetime import datetime, timezone
+          data = json.load(sys.stdin)
+          core = data.get("resources", {}).get("core", {})
+          remaining = core.get("remaining")
+          reset = core.get("reset")
+          if not isinstance(remaining, int) or remaining < 0:
+              raise SystemExit("missing or invalid core.remaining")
+          if not isinstance(reset, (int, float)) or reset <= 0:
+              reset_at = "unknown"
+          else:
+              reset_at = datetime.fromtimestamp(reset, tz=timezone.utc).strftime("%H:%M UTC")
+          print(remaining)
+          print(reset_at)
+          '); then
+            echo "quota_remaining=unknown" >> "$GITHUB_OUTPUT"
+            echo "quota_reset=unknown" >> "$GITHUB_OUTPUT"
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+            echo "reason=api_unavailable" >> "$GITHUB_OUTPUT"
+            echo "[pr-gate] GitHub rate-limit response was invalid; failing closed." >&2
+            exit 0
+          fi
 
-          reset_at=$(echo "$rate_json" | python3 -c \
-            "import sys,json; from datetime import datetime,timezone; \
-             r=json.load(sys.stdin).get('resources',{}).get('core',{}).get('reset',0); \
-             print(datetime.fromtimestamp(r,tz=timezone.utc).strftime('%H:%M UTC') if r else 'unknown')" \
-            2>/dev/null || echo "unknown")
-
+          mapfile -t quota_fields <<< "$quota_data"
+          remaining="${quota_fields[0]}"
+          reset_at="${quota_fields[1]:-unknown}"
           echo "quota_remaining=${remaining}" >> "$GITHUB_OUTPUT"
           echo "quota_reset=${reset_at}" >> "$GITHUB_OUTPUT"
 
@@ -78,10 +102,10 @@ jobs:
 
       - name: Post degraded-system comment
         if: steps.health.outputs.healthy == 'false'
+        continue-on-error: true
         env:
-          # Use the same fallback as the health check; issues:write is granted
-          # above so the built-in token can comment on PR conversations.
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          # issues:write is granted above for best-effort PR comments.
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           REASON: ${{ steps.health.outputs.reason }}
@@ -103,8 +127,7 @@ jobs:
                   f'> Quota resets at: **{reset_at}**\n'
                   '>\n'
                   '> This is an infrastructure constraint, not a problem with your PR.\n'
-                  '> CI will re-run automatically after the quota resets.\n'
-                  '> You do not need to push a new commit.'
+                  '> Re-run the PR Gate after the quota resets; no source-code change is needed.'
               )
           else:
               msg = (
@@ -112,7 +135,7 @@ jobs:
                   '> **PR Gate blocked — system degraded**\n'
                   '>\n'
                   '> This is an infrastructure constraint, not a problem with your PR.\n'
-                  '> CI will re-run automatically once the system recovers.'
+                  '> Re-run the PR Gate once GitHub API access recovers; no source-code change is needed.'
               )
 
           print(json.dumps({'body': msg}))

@@ -1,8 +1,12 @@
 # fsa-api — Fork-Sync-All API
 
-A two-layer HTTP API that exposes the entire fork-sync-all control plane —
+A two-layer HTTP API that exposes the fork-sync-all control plane —
 workflows, scripts, mirror chain, docs, deployments, and codebase state —
 over a uniform REST interface. Works across all 5 git platforms.
+
+**Security boundary:** the server binds to loopback (`127.0.0.1`) by default and
+refuses non-loopback binds while route-level authentication is not verified
+across all supported backends. Do not expose this API to a LAN or the Internet.
 
 ```
 fsa-api/
@@ -56,6 +60,21 @@ generic quota guard, JSON helpers, multi-file route merge, capability registry.
 FSA-API overrides `quota_fetch()` with the GitHub-specific implementation;
 UAA defaults to unlimited.
 
+## FSA Layout Engine
+
+The canonical repository contract is maintained in `config/fsa-layout.yml`.
+Validate this source repository or inspect a mirror/consumer without changing it:
+
+```bash
+python3 scripts/fsa-layout-engine.py validate --role source
+python3 scripts/fsa-layout-engine.py inspect --root /path/to/repository --role consumer --format json
+```
+
+FSA-API exposes the same read-only inspection at `GET /api/fsa/layout/status`
+with `role=source|mirror|consumer` and `format=text|json`. Registered imports,
+template consumers, and mirror instances use the shared manifest as their
+layout contract; validation never implicitly migrates or writes to a target.
+
 ## Quick start
 
 ```bash
@@ -70,7 +89,7 @@ bash fsa-api/cli/fsa.sh chain status
 bash fsa-api/cli/fsa.sh toggle list
 ```
 
-## HTTP API — 63 routes total (38 FSA + 25 UAA)
+## HTTP API — 64 routes total (39 FSA + 25 UAA)
 
 ### Workflows (platform-aware)
 
@@ -200,7 +219,10 @@ GET  /api/fsa/support-bundles/:id/download download the verified archive
 POST /api/fsa/support-bundles/:id/send     deliver through local or HTTPS transport
 ```
 
-All routes are auth-gated. Collection is allowlist-based, textual payloads are
+The support-bundle endpoints are marked `auth: true`, but the shared HTTP
+backend wiring does not yet enforce that manifest field consistently. Keep the
+server loopback-only; do not treat this route metadata as a verified
+authorization boundary. Collection is allowlist-based, textual payloads are
 redacted, and every included file is recorded with a SHA-256 checksum.
 
 ### Toggles
