@@ -126,15 +126,56 @@ def build_changed_file_inventory(value: Any) -> dict[str, Any]:
         "read_only": True, "execution": "none",
     }
 
+
+def validate_webhook_envelope(value: Any) -> dict[str, Any]:
+    """Validate normalized verification evidence; this is not a webhook receiver."""
+    if not isinstance(value, dict) or type(value.get("schema_version")) is not int or value["schema_version"] != 1:
+        raise ObservationError("webhook envelope must be an object with schema_version 1")
+    provider = _required_text(value.get("provider"), "provider").lower()
+    if provider not in {"github", "gitlab", "gerrit"}:
+        raise ObservationError("webhook provider must be github, gitlab, or gerrit")
+    delivery_id = _required_text(value.get("delivery_id"), "delivery_id")
+    event_type = _required_text(value.get("event_type"), "event_type")
+    if event_type not in {"push", "pull_request", "merge_request", "change"}:
+        raise ObservationError("webhook event_type is not allowlisted")
+    repository = _required_text(value.get("repository"), "repository")
+    if "/" not in repository:
+        raise ObservationError("repository must be owner/name or namespace/project")
+    repository_id = value.get("repository_id")
+    if not isinstance(repository_id, (str, int)) or isinstance(repository_id, bool) or not str(repository_id):
+        raise ObservationError("repository_id must be a stable non-empty provider identifier")
+    ref = _required_text(value.get("ref"), "ref")
+    if not ref.startswith("refs/heads/") or ref == "refs/heads/":
+        raise ObservationError("webhook ref must be a full refs/heads/<branch> name")
+    commit_sha = _sha(value.get("commit_sha"), "commit_sha")
+    event_timestamp = _required_text(value.get("event_timestamp"), "event_timestamp")
+    if value.get("signature_verified") is not True:
+        raise ObservationError("webhook signature verification is not positively confirmed")
+    if value.get("replayed") is not False:
+        raise ObservationError("webhook delivery is replayed or replay status is unknown")
+    if value.get("allowlisted") is not True:
+        raise ObservationError("webhook repository/ref is not positively allowlisted")
+    payload_digest = value.get("payload_sha256")
+    if not isinstance(payload_digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", payload_digest):
+        raise ObservationError("payload_sha256 must be a 64-character hexadecimal digest")
+    return {
+        "schema_version": 1, "provider": provider, "delivery_id": delivery_id,
+        "event_type": event_type, "repository": repository, "repository_id": str(repository_id),
+        "ref": ref, "commit_sha": commit_sha, "event_timestamp": event_timestamp,
+        "signature_verified": True, "replayed": False, "allowlisted": True,
+        "payload_sha256": payload_digest.lower(), "status": "verified_envelope_only",
+        "read_only": True, "execution": "none",
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=("branch-observation", "changed-files"))
+    parser.add_argument("kind", choices=("branch-observation", "changed-files", "webhook-envelope"))
     parser.add_argument("--input", required=True)
     args = parser.parse_args()
     try:
         with open(args.input, encoding="utf-8") as handle:
             value = json.load(handle)
-        result = validate_branch_observation(value) if args.kind == "branch-observation" else build_changed_file_inventory(value)
+        result = (validate_branch_observation(value) if args.kind == "branch-observation" else build_changed_file_inventory(value) if args.kind == "changed-files" else validate_webhook_envelope(value))
     except (OSError, json.JSONDecodeError, ObservationError) as exc:
         print(f"git-observation: {exc}", file=sys.stderr)
         return 2
