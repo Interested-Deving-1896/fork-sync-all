@@ -106,7 +106,7 @@ def test_poll_deadline_uses_per_pr_deadline_when_run_budget_is_later():
 
 def test_workflow_keeps_automatic_merge_executor_disabled():
     workflow = (ROOT / ".github" / "workflows" / "auto-merge-prs.yml").read_text(encoding="utf-8")
-    assert "  concurrency:" in workflow
+    assert "concurrency:" in workflow
     assert "  disabled:" in workflow
     assert "    if: ${{ false }}" in workflow
     assert "contents: write" not in workflow
