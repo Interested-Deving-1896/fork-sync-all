@@ -172,7 +172,7 @@ def plan_window(request: dict[str, Any]) -> dict[str, Any]:
     """Build a deterministic, advisory-only plan from a supplied evidence bundle."""
     if not isinstance(request, dict):
         raise ValueError("request must be an object")
-    for field in ("plan_id", "policy", "window", "checkpoint", "candidates", "evaluation_time"):
+    for field in ("plan_id", "policy", "window", "checkpoint", "candidates", "evaluation_time", "source_revision"):
         if field not in request:
             raise ValueError("request missing: " + field)
     checkpoint = request["checkpoint"]
@@ -186,6 +186,13 @@ def plan_window(request: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("window missing: " + field)
     if not _nonempty(request["plan_id"]) or not _nonempty(window["window_id"]):
         raise ValueError("plan and window IDs must be non-empty")
+    if not _nonempty(request["source_revision"]):
+        raise ValueError("source_revision must identify the exact planning source revision")
+    if not isinstance(request["policy"], dict) or not _nonempty(request["policy"].get("version")):
+        raise ValueError("policy.version must be non-empty")
+    checkpoint_digest = checkpoint["checkpoint_digest"]
+    if not isinstance(checkpoint_digest, str) or not checkpoint_digest.startswith("sha256:") or len(checkpoint_digest) != 71:
+        raise ValueError("checkpoint_digest must be a SHA-256 digest")
     _timestamp(window["admission_cutoff"], "admission_cutoff")
     evaluation_time = _timestamp(request["evaluation_time"], "evaluation_time")
     capacity = window["capacity"]
@@ -203,7 +210,10 @@ def plan_window(request: dict[str, Any]) -> dict[str, Any]:
             "identity": {"provider_id": item.get("provider_id"), "repository_id": item.get("repository_id"),
                          "change_id": item.get("change_id"), "head_sha": item.get("head_sha"),
                          "base_sha": item.get("base_sha"), "target_ref": item.get("target_ref"),
-                         "evidence_revision": item.get("evidence_revision")},
+                         "evidence_revision": item.get("evidence_revision"),
+                         "admitted_at": item.get("admitted_at"), "observed_at": item.get("observed_at"),
+                         "depends_on": item.get("depends_on", []),
+                         "evidence_digest": digest(item)},
         })
     by_eval = {item["candidate_id"]: item for item in evaluations}
     for finding in graph_unknowns:
