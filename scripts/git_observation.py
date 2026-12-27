@@ -11,7 +11,7 @@ from typing import Any
 class ObservationError(ValueError):
     """Malformed or unsafe observation evidence."""
 
-_SHA = re.compile(r"^[0-9a-fA-F]{40,64}$")
+_SHA = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
 _ALLOWED_WORKTREE = {"clean", "dirty", "unknown", "not_applicable"}
 _ALLOWED_RELATIONSHIPS = {"identical", "ahead", "behind", "diverged", "no_upstream", "unknown"}
 _ALLOWED_STATUSES = {"added", "modified", "removed", "renamed", "copied", "changed"}
@@ -30,7 +30,7 @@ def _sha(value: Any, field: str, optional: bool = False) -> str | None:
 
 def _safe_git_path(value: Any, field: str) -> str:
     path = _required_text(value, field)
-    if path.startswith("/") or "\\\\" in path or any(ord(ch) < 32 or ord(ch) == 127 for ch in path):
+    if path.startswith("/") or chr(92) in path or any(ord(ch) < 32 or ord(ch) == 127 for ch in path):
         raise ObservationError(f"{field} contains an absolute path, backslash, or control character")
     if any(part in ("", ".", "..") for part in path.split("/")):
         raise ObservationError(f"{field} contains an empty, dot, or traversal path component")
@@ -63,10 +63,10 @@ def validate_branch_observation(value: Any) -> dict[str, Any]:
     if (upstream_ref is None) != (upstream_sha is None):
         raise ObservationError("upstream_ref and upstream_sha must be supplied together")
     worktree_state = value.get("worktree_state")
-    if worktree_state not in _ALLOWED_WORKTREE:
+    if not isinstance(worktree_state, str) or worktree_state not in _ALLOWED_WORKTREE:
         raise ObservationError("worktree_state is not recognized")
     relationship = value.get("relationship")
-    if relationship not in _ALLOWED_RELATIONSHIPS:
+    if not isinstance(relationship, str) or relationship not in _ALLOWED_RELATIONSHIPS:
         raise ObservationError("relationship is not recognized")
     if upstream_ref is None and relationship != "no_upstream":
         raise ObservationError("relationship must be no_upstream when no upstream is recorded")
@@ -107,7 +107,7 @@ def build_changed_file_inventory(value: Any) -> dict[str, Any]:
             raise ObservationError(f"duplicate changed path: {filename}")
         seen.add(filename)
         status = raw.get("status")
-        if status not in _ALLOWED_STATUSES:
+        if not isinstance(status, str) or status not in _ALLOWED_STATUSES:
             raise ObservationError(f"files[{index}].status is not recognized")
         entry = {"filename": filename, "status": status}
         previous = raw.get("previous_filename")
