@@ -204,6 +204,8 @@ unsupported intent fails closed as `needs_attention`.
 
 The independent-review implementation currently resides on its stacked
 installation-engine feature branch (PR #1613 targets that branch rather than
-`main`). Its integration with the shared contract must be completed when that
-stack is reconciled with the default branch; this ARTM change does not claim
-that the independent-review adapter is already active on `main`.
+`main`). That branch has separately been updated to consume the same versioned
+contract. The conformance test compares the reviewer and readiness engines on
+this branch and automatically includes independent review once its stacked
+implementation is present; it does not claim that independent review is already
+active on `main`.
