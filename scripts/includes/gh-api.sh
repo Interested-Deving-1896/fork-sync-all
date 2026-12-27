@@ -17,6 +17,8 @@
 #   gh_get URL [CURL_ARGS...]         — convenience GET wrapper around gh_api;
 #                                       returns body, exits 1 on unrecoverable error
 #   gh_api_graphql QUERY              — GraphQL wrapper around gh_api
+#   gh_create_repo OWNER NAME         — create a repository for the authenticated
+#                                       user or an organization, as appropriate
 #   merge_upstream FORK BRANCH        — POST merge-upstream for a GitHub fork
 #   get_default_sha REPO BRANCH       — resolve a branch ref to its commit SHA
 #
@@ -63,17 +65,33 @@ gh_api() {
   while true; do
     local response http_code body
 
-    response=$(curl -s -w "\n%{http_code}" \
+    local curl_status=0
+    response=$(curl -sS -w "\n%{http_code}" \
       -X "$method" \
       -H "Authorization: token ${GH_TOKEN}" \
       -H "Accept: application/vnd.github+json" \
       -H "X-GitHub-Api-Version: 2022-11-28" \
       -D "$_GH_API_HEADER_FILE" \
       "$@" \
-      "$url" 2>/dev/null) || true
+      "$url" 2>/dev/null) || curl_status=$?
 
     http_code=$(echo "$response" | tail -1)
     body=$(echo "$response" | sed '$d')
+
+    # curl transport failures can leave an empty response or HTTP 000. Never
+    # treat either as a successful API call, and avoid numeric comparisons on
+    # an invalid status. Retry with bounded backoff just like transient 5xx.
+    if (( curl_status != 0 )) || [[ ! "$http_code" =~ ^[0-9]{3}$ || "$http_code" == "000" ]]; then
+      (( attempt++ )) || true
+      if (( attempt > max_retries )); then
+        echo "  [gh-api] transport failure (curl exit ${curl_status:-unknown}, HTTP ${http_code:-missing})" >&2
+        [[ -n "$body" ]] && echo "$body" >&2
+        return 1
+      fi
+      echo "  [gh-api] transport failure (curl exit ${curl_status}, HTTP ${http_code:-missing}) — retrying in 10s (attempt ${attempt}/${max_retries})" >&2
+      sleep 10
+      continue
+    fi
 
     if [[ "$http_code" == "403" || "$http_code" == "429" ]]; then
       (( attempt++ )) || true
@@ -96,6 +114,7 @@ gh_api() {
       continue
 
     elif [[ "$http_code" == "404" || "$http_code" == "409" || "$http_code" == "422" ]]; then
+      echo "  [gh-api] request failed with HTTP ${http_code}" >&2
       echo "$body"
       return 1
 
@@ -108,6 +127,12 @@ gh_api() {
       echo "  [gh-api] server error ${http_code} — retrying in 10s (attempt ${attempt}/${max_retries})" >&2
       sleep 10
       continue
+    elif [[ "$http_code" -lt 200 || "$http_code" -ge 300 ]]; then
+      # Only a 2xx response is success. Keep unhandled client errors and
+      # redirects from masquerading as successful API operations.
+      echo "  [gh-api] request failed with HTTP ${http_code}" >&2
+      echo "$body"
+      return 1
     fi
 
     echo "$body"
@@ -138,6 +163,52 @@ gh_api_graphql() {
   local payload
   payload=$(python3 -c "import sys,json; print(json.dumps({'query': sys.argv[1]}))" "$query")
   gh_api POST "${_GH_API}/graphql" \
+    -H "Content-Type: application/json" \
+    -d "$payload"
+}
+
+# ── gh_create_repo ───────────────────────────────────────────────────────────
+# Usage: gh_create_repo OWNER NAME
+# GitHub uses /user/repos for repositories owned by the authenticated user and
+# /orgs/{org}/repos for organization repositories. Selecting the wrong endpoint
+# returns a misleading 404, so resolve the authenticated login once and cache it.
+# Prints the API response body and preserves gh_api's exit status.
+_GH_AUTH_LOGIN="${_GH_AUTH_LOGIN:-}"
+
+gh_resolve_authenticated_login() {
+  if [[ -z "$_GH_AUTH_LOGIN" ]]; then
+    local auth_json
+    auth_json=$(gh_get "${_GH_API}/user") || {
+      echo "$auth_json" >&2
+      return 1
+    }
+    _GH_AUTH_LOGIN=$(python3 -c \
+      'import json,sys; print(json.load(sys.stdin).get("login", ""))' \
+      <<< "$auth_json" 2>/dev/null || true)
+    if [[ -z "$_GH_AUTH_LOGIN" ]]; then
+      echo '[gh-api] Unable to resolve authenticated GitHub login' >&2
+      return 1
+    fi
+  fi
+}
+
+gh_create_repo() {
+  local owner="$1" name="$2"
+
+  gh_resolve_authenticated_login || return 1
+
+  local endpoint
+  if [[ "$owner" == "$_GH_AUTH_LOGIN" ]]; then
+    endpoint="${_GH_API}/user/repos"
+  else
+    endpoint="${_GH_API}/orgs/${owner}/repos"
+  fi
+
+  local payload
+  payload=$(python3 -c \
+    'import json,sys; print(json.dumps({"name":sys.argv[1],"private":False,"auto_init":False}))' \
+    "$name")
+  gh_api POST "$endpoint" \
     -H "Content-Type: application/json" \
     -d "$payload"
 }

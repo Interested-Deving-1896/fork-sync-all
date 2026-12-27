@@ -32,22 +32,7 @@ name: Pipeline Telemetry
 #   - Post-Flush Verification
 
 on:
-  workflow_run:
-    workflows:
-      - "Full Chain Flush"
-      - "Pre-Flush Prep"
-      - "Mirror Interested-Deving-1896 → OSP"
-      - "Mirror OSP → GitLab"
-      - "Mirror to OpenOS-Project-Ecosystem-OOC"
-      - "Reconcile Org References"
-      - "Check CI Status"
-      - "Sync All Forks"
-      - "Sync Registered Imports"
-      - "Pre-Mirror CI Gate"
-      - "Verify Mirror Integrity"
-      - "Post-Flush Verification"
-    types:
-      - completed
+  # Monitored completions are aggregated by workflow-completion-router.yml.
   workflow_dispatch:
     inputs:
       run_id:
@@ -109,9 +94,10 @@ jobs:
         env:
           RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.run_attempt || '1' }}
-          # Only upsert the rolling issue when triggered by Full Chain Flush,
-          # or on manual dispatch with update_issue=true. All other workflow_run
-          # triggers skip the issue update to avoid 12 upserts per flush cycle.
+          # The completion router enables issue updates for monitored runs.
+          # The script’s six-hour staleness guard coalesces bursts into at most
+          # one rolling issue refresh per six-hour window. Manual dispatch can
+          # still explicitly set update_issue=false.
           UPDATE_ISSUE: ${{ inputs.update_issue != '' && inputs.update_issue || (github.event.workflow_run.name == 'Full Chain Flush' && 'true' || 'false') }}
           ISSUE_WINDOW_DAYS: ${{ inputs.issue_window_days || '30' }}
           ARTIFACT_DIR: /tmp/telemetry
@@ -124,7 +110,7 @@ jobs:
 
       - name: Upload trace artifact
         if: steps.quota.outputs.skip == 'false'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # ratchet:actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
         with:
           name: pipeline-trace-${{ github.event.workflow_run.id || inputs.run_id }}-${{ github.event.workflow_run.run_attempt || inputs.run_attempt || '1' }}
           path: /tmp/telemetry/trace_*.json

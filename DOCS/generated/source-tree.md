@@ -1,6 +1,6 @@
 # Source Tree
 
-> Auto-generated 2026-09-10 by `scripts/generate-book-pages.py`
+> Auto-generated 2026-11-28 by `scripts/generate-book-pages.py`
 
 Complete directory and file index of the fork-sync-all source hierarchy.
 Click any path to view it on GitHub.
@@ -28,17 +28,6 @@ Click any path to view it on GitHub.
 | [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/README.md) | Project overview, mirror chain diagram, workflow count |
 | [`book.toml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/book.toml) | mdBook configuration — theme, search, output settings |
 | [`registered-imports.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/registered-imports.json) | Upstream repos to keep in sync (registry) |
-
-## [--help/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/--help) {#--help}
-
-### [DOCS/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/--help/DOCS) {#--help-docs}
-
-#### [generated/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/--help/DOCS/generated) {#--help-docs-generated}
-
-| File | Description |
-|---|---|
-| [`glossary.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/--help/DOCS/generated/glossary.md) |  |
-| [`source-tree.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/--help/DOCS/generated/source-tree.md) |  |
 
 ## [.devcontainer/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/.devcontainer) {#devcontainer}
 *Dev container configuration (devcontainer.json, features)*
@@ -174,6 +163,7 @@ Click any path to view it on GitHub.
 |---|---|
 | [`a11y-pr-gate.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/a11y-pr-gate.yml) |  |
 | [`add-mirror-repo.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/add-mirror-repo.yml) |  |
+| [`agent-budget-governor.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/agent-budget-governor.yml) |  |
 | [`audit-arch-repos.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/audit-arch-repos.yml) |  |
 | [`auto-merge-prs.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/auto-merge-prs.yml) |  |
 | [`bdfs-dev-btrfs.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/bdfs-dev-btrfs.yml) |  |
@@ -213,6 +203,7 @@ Click any path to view it on GitHub.
 | [`critical-deploy-stub.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/critical-deploy-stub.yml) |  |
 | [`critical-deploy.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/critical-deploy.yml) |  |
 | [`delete-stale-repos.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/delete-stale-repos.yml) |  |
+| [`dependency-risk-audit.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/dependency-risk-audit.yml) |  |
 | [`deploy-book.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/deploy-book.yml) |  |
 | [`devcontainer-sdk.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/devcontainer-sdk.yml) |  |
 | [`docker-to-incus.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/docker-to-incus.yml) |  |
@@ -221,7 +212,9 @@ Click any path to view it on GitHub.
 | [`enforce-agnostic-vendor.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/enforce-agnostic-vendor.yml) |  |
 | [`flush-active-watchdog.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/flush-active-watchdog.yml) |  |
 | [`flush-lifecycle.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/flush-lifecycle.yml) |  |
+| [`forge-readme-parity.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/forge-readme-parity.yml) |  |
 | [`fork-neon-repos.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/fork-neon-repos.yml) |  |
+| [`fsa-api-containment.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/fsa-api-containment.yml) |  |
 | [`fsa-api.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/fsa-api.yml) |  |
 | [`full-audit.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/full-audit.yml) |  |
 | [`full-chain-flush.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/full-chain-flush.yml) |  |
@@ -257,6 +250,7 @@ Click any path to view it on GitHub.
 | [`mirror-osp-to-ooc.yaml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/mirror-osp-to-ooc.yaml) |  |
 | [`mirror-osp-to-ooc.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/mirror-osp-to-ooc.yml) |  |
 | [`mirror-pypi.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/mirror-pypi.yml) |  |
+| [`mirror-readme-audit.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/mirror-readme-audit.yml) |  |
 | [`mirror-releases.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/mirror-releases.yml) |  |
 | [`mirror-rpm.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/mirror-rpm.yml) |  |
 | [`mirror-to-osp.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/mirror-to-osp.yml) |  |
@@ -288,6 +282,9 @@ Click any path to view it on GitHub.
 | [`quota-reserve.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/quota-reserve.yml) |  |
 | [`rate-limit-rerun.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/rate-limit-rerun.yml) |  |
 | [`rate-limit-status.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/rate-limit-status.yml) |  |
+| [`readme-subsystem-status.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-subsystem-status.yml) |  |
+| [`readme-subsystem.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-subsystem.yml) |  |
+| [`readme-updater-validation.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-updater-validation.yml) |  |
 | [`readme-wizard.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/readme-wizard.yml) |  |
 | [`rebase-lts.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/rebase-lts.yml) |  |
 | [`rebase-prs.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/rebase-prs.yml) |  |
@@ -305,6 +302,7 @@ Click any path to view it on GitHub.
 | [`setup-gitlab-schedules.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/setup-gitlab-schedules.yml) |  |
 | [`setup-osp-mirrors.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/setup-osp-mirrors.yml) |  |
 | [`shallow-reclone-chromium.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/shallow-reclone-chromium.yml) |  |
+| [`support-bundle.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/support-bundle.yml) |  |
 | [`sync-agent-prices.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/sync-agent-prices.yml) |  |
 | [`sync-btrfs-devel-branches.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/sync-btrfs-devel-branches.yml) |  |
 | [`sync-eggs-docs-to-book.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/sync-eggs-docs-to-book.yml) |  |
@@ -355,6 +353,7 @@ Click any path to view it on GitHub.
 | [`vouch-manage.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/vouch-manage.yml) |  |
 | [`vouch-onboard.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/vouch-onboard.yml) |  |
 | [`vouch-sync-codeowners.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/vouch-sync-codeowners.yml) |  |
+| [`workflow-completion-router.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.github/workflows/workflow-completion-router.yml) |  |
 
 ## [.gitlab/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/.gitlab) {#gitlab}
 
@@ -373,7 +372,7 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
-| [`automations.yaml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.ona/automations.yaml) |  |
+| [`config.yaml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/.ona/config.yaml) |  |
 
 ### [skills/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/.ona/skills) {#ona-skills}
 
@@ -405,16 +404,28 @@ Click any path to view it on GitHub.
 | [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/README.md) | Project overview, mirror chain diagram, workflow count |
 | [`SUMMARY.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/SUMMARY.md) |  |
 | [`accessibility.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/accessibility.md) |  |
+| [`agent-budget-governor.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agent-budget-governor.md) |  |
+| [`agent-skills-api.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/agent-skills-api.md) |  |
+| [`ai-agent-badges.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-badges.md) |  |
 | [`ai-agent-costs.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ai-agent-costs.md) |  |
 | [`architecture.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/architecture.md) |  |
+| [`codex-cloud-migration.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/codex-cloud-migration.md) |  |
 | [`contributing.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/contributing.md) |  |
 | [`cover.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/cover.md) |  |
+| [`dependency-risk-audit.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/dependency-risk-audit.md) |  |
+| [`forge-capacity-governor.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/forge-capacity-governor.md) |  |
+| [`forge-readme-parity.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/forge-readme-parity.md) |  |
 | [`fsa-api-deployment.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/fsa-api-deployment.md) |  |
+| [`mirror-readme-audit.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/mirror-readme-audit.md) |  |
 | [`ota-reconcile.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ota-reconcile.md) |  |
 | [`ota-system.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/ota-system.md) |  |
 | [`pre-flush-checklist.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/pre-flush-checklist.md) |  |
+| [`profile-readmes.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/profile-readmes.md) |  |
 | [`quota-costs.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/quota-costs.md) |  |
+| [`readme-subsystem.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/readme-subsystem.md) |  |
 | [`runbooks.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/runbooks.md) |  |
+| [`support-bundles.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/support-bundles.md) |  |
+| [`update-pr-branches.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/update-pr-branches.md) |  |
 | [`workflow-scheduling.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/workflow-scheduling.md) |  |
 | [`workflow-triggers.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/workflow-triggers.md) |  |
 | [`workflow-triggers.txt`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/workflow-triggers.txt) |  |
@@ -431,6 +442,12 @@ Click any path to view it on GitHub.
 | [`source-tree.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/generated/source-tree.md) |  |
 | [`subgroup-map.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/generated/subgroup-map.md) |  |
 | [`workflow-reference.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/generated/workflow-reference.md) |  |
+
+### [vendor-interoperability/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/DOCS/vendor-interoperability) {#docs-vendor-interoperability}
+
+| File | Description |
+|---|---|
+| [`architecture.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/vendor-interoperability/architecture.md) |  |
 
 ## [LICENSES/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/LICENSES) {#licenses}
 
@@ -452,6 +469,7 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/assets/brand/README.md) | Project overview, mirror chain diagram, workflow count |
+| [`logo-option-1.png`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/assets/brand/logo-option-1.png) |  |
 
 #### [ooc/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/assets/brand/ooc) {#assets-brand-ooc}
 
@@ -496,13 +514,19 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`agent-budget.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/agent-budget.yml) |  |
 | [`agent-cost-profiles.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/agent-cost-profiles.yml) |  |
+| [`agent-skills.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/agent-skills.yml) |  |
+| [`ai-agent-badges.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/ai-agent-badges.json) |  |
 | [`base-repos.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/base-repos.yml) |  |
 | [`bootstrap-profile.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/bootstrap-profile.yml) |  |
 | [`brand.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/brand.yml) | Brand config: logo, colors, substitution tokens |
 | [`bugzilla.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/bugzilla.yml) |  |
 | [`ci-check-targets.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/ci-check-targets.yml) |  |
 | [`defaults.yaml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/defaults.yaml) |  |
+| [`dependency-risk-policy.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/dependency-risk-policy.json) |  |
+| [`flush-stage-contracts.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/flush-stage-contracts.yml) |  |
+| [`forge-capacity.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/forge-capacity.yml) |  |
 | [`fsa-deployments.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/fsa-deployments.yml) |  |
 | [`fsa-forks.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/fsa-forks.yml) |  |
 | [`fsa-motto.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/fsa-motto.yml) |  |
@@ -512,15 +536,22 @@ Click any path to view it on GitHub.
 | [`gitlab-subgroups.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/gitlab-subgroups.yml) | GitLab subgroup placement (single source of truth) |
 | [`hardware.conf.tpl`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/hardware.conf.tpl) |  |
 | [`identity-assets.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/identity-assets.yml) |  |
+| [`live-chain-manifest.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/live-chain-manifest.json) |  |
 | [`local.yaml.example`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/local.yaml.example) |  |
+| [`mirror-readme-baseline.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/mirror-readme-baseline.json) |  |
 | [`notebooklm-backends.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/notebooklm-backends.yml) |  |
 | [`ona-projects.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/ona-projects.yml) | Ona project registry for environment management |
 | [`onboarding.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/onboarding.yml) |  |
 | [`ota-blocklist.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/ota-blocklist.yml) |  |
 | [`ota-registry.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/ota-registry.yml) |  |
+| [`profile-readmes.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/profile-readmes.yml) |  |
+| [`readme-policy.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/readme-policy.json) |  |
+| [`readme-subsystem.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/readme-subsystem.json) |  |
+| [`readme-subsystem.lock.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/readme-subsystem.lock.json) |  |
 | [`repo-settings.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/repo-settings.yml) |  |
 | [`shell-tools-registry.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/shell-tools-registry.yml) |  |
 | [`subtree-manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/subtree-manifest.yml) |  |
+| [`support-bundle.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/support-bundle.yml) |  |
 | [`sync-in-peers.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/sync-in-peers.yml) |  |
 | [`template-consumers.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/template-consumers.yml) | Per-consumer template overrides |
 | [`template-manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/config/template-manifest.yml) | Template propagation profiles and file lists |
@@ -1139,6 +1170,25 @@ Click any path to view it on GitHub.
 |---|---|
 | [`scan.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/security/scan.sh) |  |
 
+##### [skills/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/core/adapters/skills) {#fsa-api-core-adapters-skills}
+
+| File | Description |
+|---|---|
+| [`export.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/skills/export.sh) |  |
+| [`get.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/skills/get.sh) |  |
+| [`list.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/skills/list.sh) |  |
+| [`providers.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/skills/providers.sh) |  |
+| [`validate.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/skills/validate.sh) |  |
+
+##### [support-bundles/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/core/adapters/support-bundles) {#fsa-api-core-adapters-support-bundles}
+
+| File | Description |
+|---|---|
+| [`create.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/support-bundles/create.sh) |  |
+| [`download.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/support-bundles/download.sh) |  |
+| [`inspect.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/support-bundles/inspect.sh) |  |
+| [`send.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/core/adapters/support-bundles/send.sh) |  |
+
 ##### [toggles/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/core/adapters/toggles) {#fsa-api-core-adapters-toggles}
 
 | File | Description |
@@ -1171,12 +1221,20 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`fsa-start.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/server/fsa-start.sh) |  |
+| [`host-guard.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/server/host-guard.sh) |  |
+
+### [tests/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/tests) {#fsa-api-tests}
+
+| File | Description |
+|---|---|
+| [`test-server-containment.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/tests/test-server-containment.sh) |  |
 
 ### [uaa/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa) {#fsa-api-uaa}
 
 | File | Description |
 |---|---|
 | [`.gitignore`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/.gitignore) |  |
+| [`DESCRIPTIONS.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/DESCRIPTIONS.md) |  |
 | [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/README.md) | Project overview, mirror chain diagram, workflow count |
 
 #### [.github/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/.github) {#fsa-api-uaa-github}
@@ -1188,14 +1246,153 @@ Click any path to view it on GitHub.
 | [`ci.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/.github/workflows/ci.yml) |  |
 | [`server-test.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/.github/workflows/server-test.yml) |  |
 
+#### [adapters/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/adapters) {#fsa-api-uaa-adapters}
+
+##### [ai/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/adapters/ai) {#fsa-api-uaa-adapters-ai}
+
+| File | Description |
+|---|---|
+| [`agentic-shell.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/ai/agentic-shell.sh) |  |
+| [`bom-scan.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/ai/bom-scan.sh) |  |
+| [`complete.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/ai/complete.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/ai/manifest.yml) |  |
+
+##### [browser/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/adapters/browser) {#fsa-api-uaa-adapters-browser}
+
+| File | Description |
+|---|---|
+| [`automate.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/browser/automate.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/browser/manifest.yml) |  |
+| [`scrape.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/browser/scrape.sh) |  |
+| [`screenshot.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/browser/screenshot.sh) |  |
+
+##### [filesystem/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/adapters/filesystem) {#fsa-api-uaa-adapters-filesystem}
+
+| File | Description |
+|---|---|
+| [`ls.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/filesystem/ls.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/filesystem/manifest.yml) |  |
+| [`mount.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/filesystem/mount.sh) |  |
+| [`read.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/filesystem/read.sh) |  |
+| [`stat.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/filesystem/stat.sh) |  |
+| [`write.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/filesystem/write.sh) |  |
+
+##### [github/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/adapters/github) {#fsa-api-uaa-adapters-github}
+
+| File | Description |
+|---|---|
+| [`bulk-permissions.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/github/bulk-permissions.sh) |  |
+| [`create-release.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/github/create-release.sh) |  |
+| [`issue-report.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/github/issue-report.sh) |  |
+| [`list-releases.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/github/list-releases.sh) |  |
+| [`list-repos.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/github/list-repos.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/github/manifest.yml) |  |
+
+##### [meta/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/adapters/meta) {#fsa-api-uaa-adapters-meta}
+
+| File | Description |
+|---|---|
+| [`health.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/meta/health.sh) |  |
+| [`list-adapters.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/meta/list-adapters.sh) |  |
+
+##### [os-compat/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/adapters/os-compat) {#fsa-api-uaa-adapters-os-compat}
+
+| File | Description |
+|---|---|
+| [`clipboard-get.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/os-compat/clipboard-get.sh) |  |
+| [`clipboard-set.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/os-compat/clipboard-set.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/os-compat/manifest.yml) |  |
+| [`process-list.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/os-compat/process-list.sh) |  |
+| [`system-info.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/adapters/os-compat/system-info.sh) |  |
+
+#### [cli/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/cli) {#fsa-api-uaa-cli}
+
+| File | Description |
+|---|---|
+| [`uaa.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/cli/uaa.sh) |  |
+
+#### [config/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/config) {#fsa-api-uaa-config}
+
+| File | Description |
+|---|---|
+| [`hooks.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/config/hooks.json) |  |
+| [`routes.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/config/routes.yml) |  |
+| [`toggles.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/config/toggles.yml) |  |
+| [`uaa-pin.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/config/uaa-pin.yml) |  |
+
+#### [docs/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/docs) {#fsa-api-uaa-docs}
+
+| File | Description |
+|---|---|
+| [`adapter-authoring.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/docs/adapter-authoring.md) |  |
+
+#### [lib/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/lib) {#fsa-api-uaa-lib}
+
+| File | Description |
+|---|---|
+| [`adapter.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/lib/adapter.sh) |  |
+| [`http.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/lib/http.sh) |  |
+| [`log.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/lib/log.sh) |  |
+| [`routes.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/lib/routes.sh) |  |
+| [`shared.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/lib/shared.sh) |  |
+
+#### [scripts/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/scripts) {#fsa-api-uaa-scripts}
+
+| File | Description |
+|---|---|
+| [`scaffold-consumer.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/scripts/scaffold-consumer.sh) |  |
+| [`uaa-merge-routes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/scripts/uaa-merge-routes.py) |  |
+
+#### [server/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/server) {#fsa-api-uaa-server}
+
+| File | Description |
+|---|---|
+| [`deploy-cgi.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/server/deploy-cgi.sh) |  |
+| [`start.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/server/start.sh) |  |
+
+#### [tests/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/fsa-api/uaa/tests) {#fsa-api-uaa-tests}
+
+| File | Description |
+|---|---|
+| [`test-server-containment.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/fsa-api/uaa/tests/test-server-containment.sh) |  |
+
+## [readme-subsystem/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/readme-subsystem) {#readme-subsystem}
+
+| File | Description |
+|---|---|
+| [`CHANGELOG.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/readme-subsystem/CHANGELOG.md) |  |
+| [`VERSION`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/readme-subsystem/VERSION) |  |
+| [`action.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/readme-subsystem/action.yml) |  |
+| [`consumer-workflow.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/readme-subsystem/consumer-workflow.yml) |  |
+
+### [profile-integration/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/readme-subsystem/profile-integration) {#readme-subsystem-profile-integration}
+
+| File | Description |
+|---|---|
+| [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/readme-subsystem/profile-integration/README.md) | Project overview, mirror chain diagram, workflow count |
+
+## [schema/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/schema) {#schema}
+
+| File | Description |
+|---|---|
+| [`readme-subsystem.schema.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/readme-subsystem.schema.json) |  |
+
 ## [scripts/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/scripts) {#scripts}
 *All first-party automation scripts*
 
 | File | Description |
 |---|---|
 | [`add-mirror-repo.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/add-mirror-repo.sh) |  |
+| [`add_mirror_repo.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/add_mirror_repo.py) |  |
+| [`agent-badge-registry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agent-badge-registry.py) |  |
+| [`agent-budget-governor.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agent-budget-governor.py) |  |
+| [`agent-budget-ona.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agent-budget-ona.py) |  |
+| [`agent-skills.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/agent-skills.py) |  |
 | [`apply-brand.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/apply-brand.py) |  |
 | [`audit-arch-repos.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-arch-repos.sh) |  |
+| [`audit-dependency-risk.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-dependency-risk.py) |  |
+| [`audit-forge-readme-parity.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-forge-readme-parity.py) |  |
+| [`audit-mirror-readmes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/audit-mirror-readmes.py) |  |
 | [`auto-merge-prs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/auto-merge-prs.sh) |  |
 | [`bdfs-dev-btrfs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/bdfs-dev-btrfs.sh) |  |
 | [`bdfs-dev-dwarfs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/bdfs-dev-dwarfs.sh) |  |
@@ -1203,8 +1400,10 @@ Click any path to view it on GitHub.
 | [`bdfs-dev.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/bdfs-dev.sh) |  |
 | [`bootstrap-org.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/bootstrap-org.sh) |  |
 | [`branch-name-conv.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/branch-name-conv.sh) |  |
+| [`branch-topology.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/branch-topology.py) |  |
 | [`check-accessibility.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-accessibility.sh) |  |
 | [`check-ci.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-ci.sh) |  |
+| [`check-markdown-links.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-markdown-links.py) |  |
 | [`check-ooc-ci.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-ooc-ci.sh) |  |
 | [`check-osp-ci-summary.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-osp-ci-summary.sh) |  |
 | [`check-osp-ci.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-osp-ci.sh) |  |
@@ -1212,9 +1411,12 @@ Click any path to view it on GitHub.
 | [`check-readme-render.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-readme-render.sh) |  |
 | [`check-vendor-agnostic.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-vendor-agnostic.sh) |  |
 | [`check-workflow-yaml.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check-workflow-yaml.py) |  |
+| [`check_rendered_links.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/check_rendered_links.py) |  |
 | [`cleanup-branches.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/cleanup-branches.sh) |  |
 | [`cleanup-pollution.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/cleanup-pollution.sh) |  |
 | [`clone-org.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/clone-org.sh) |  |
+| [`codex-cloud-install.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/codex-cloud-install.sh) |  |
+| [`collect-forge-readmes.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/collect-forge-readmes.sh) |  |
 | [`create-arch-repos.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/create-arch-repos.py) |  |
 | [`create-readmes.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/create-readmes.sh) |  |
 | [`critical-deploy-github.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/critical-deploy-github.sh) |  |
@@ -1230,6 +1432,9 @@ Click any path to view it on GitHub.
 | [`dwarfs-pack.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/dwarfs-pack.sh) |  |
 | [`file-bugzilla-report.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/file-bugzilla-report.sh) |  |
 | [`flush-sentinel.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/flush-sentinel.sh) |  |
+| [`flush-stage-dispatch.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/flush-stage-dispatch.sh) |  |
+| [`forge-capacity-manager.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/forge-capacity-manager.py) |  |
+| [`forge-capacity-observe.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/forge-capacity-observe.py) |  |
 | [`generate-book-pages.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/generate-book-pages.py) | Generates DOCS/generated/ pages from config sources |
 | [`generate-dep-graph.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/generate-dep-graph.sh) |  |
 | [`generate-gitlab-stubs.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/generate-gitlab-stubs.py) |  |
@@ -1249,11 +1454,14 @@ Click any path to view it on GitHub.
 | [`list-active-runs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/list-active-runs.sh) |  |
 | [`list-chromium-gl-repos.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/list-chromium-gl-repos.py) |  |
 | [`list-ci-targets.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/list-ci-targets.py) |  |
+| [`live_chain_manifest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/live_chain_manifest.py) |  |
 | [`local-quota-watch.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/local-quota-watch.sh) |  |
 | [`manage-repo-settings.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/manage-repo-settings.sh) |  |
 | [`manage-subtrees.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/manage-subtrees.sh) |  |
+| [`managed-estate-queue-drain.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/managed-estate-queue-drain.py) |  |
 | [`merge-ready-prs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/merge-ready-prs.sh) |  |
 | [`merge-to-monorepo.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/merge-to-monorepo.sh) |  |
+| [`merge_strategy_classifier.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/merge_strategy_classifier.py) |  |
 | [`mirror-artifacts.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/mirror-artifacts.sh) |  |
 | [`mirror-flatpak.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/mirror-flatpak.sh) |  |
 | [`mirror-ghcr.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/mirror-ghcr.sh) |  |
@@ -1293,15 +1501,21 @@ Click any path to view it on GitHub.
 | [`pre-mirror-ci-gate.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/pre-mirror-ci-gate.sh) |  |
 | [`provision-maintenance.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/provision-maintenance.sh) |  |
 | [`push-kernel-content.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/push-kernel-content.sh) |  |
+| [`push-with-rebase-retry.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/push-with-rebase-retry.sh) |  |
 | [`queue-manager.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/queue-manager.sh) |  |
 | [`quota-monitor.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/quota-monitor.sh) |  |
 | [`quota-reserve.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/quota-reserve.sh) |  |
+| [`readme-subsystem-status.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/readme-subsystem-status.py) |  |
+| [`readme-subsystem.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/readme-subsystem.py) |  |
 | [`readme-wizard.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/readme-wizard.sh) |  |
+| [`readme_policy.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/readme_policy.py) |  |
 | [`rebase-lts.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/rebase-lts.sh) |  |
 | [`rebase-prs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/rebase-prs.sh) |  |
 | [`reconcile-identity-assets.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/reconcile-identity-assets.sh) |  |
 | [`reconcile-org-refs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/reconcile-org-refs.sh) |  |
 | [`refresh-notebooklm-auth.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/refresh-notebooklm-auth.sh) |  |
+| [`render-profile-readmes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/render-profile-readmes.py) |  |
+| [`repair-readme-structure.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/repair-readme-structure.py) |  |
 | [`repo-manifest.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/repo-manifest.sh) |  |
 | [`rerun-after-rate-limit.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/rerun-after-rate-limit.sh) |  |
 | [`resolve-ci.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/resolve-ci.sh) |  |
@@ -1318,6 +1532,8 @@ Click any path to view it on GitHub.
 | [`seed-patchset-branches.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/seed-patchset-branches.sh) |  |
 | [`setup-osp-mirrors.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/setup-osp-mirrors.sh) |  |
 | [`shallow-reclone-gl.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/shallow-reclone-gl.sh) |  |
+| [`support-bundle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/support-bundle.py) |  |
+| [`support-bundle.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/support-bundle.sh) |  |
 | [`sync-agent-prices.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/sync-agent-prices.py) |  |
 | [`sync-all-forks.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/sync-all-forks.sh) |  |
 | [`sync-btrfs-devel-branches.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/sync-btrfs-devel-branches.sh) |  |
@@ -1349,12 +1565,16 @@ Click any path to view it on GitHub.
 | [`upstream-commits.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/upstream-commits.sh) |  |
 | [`upstream-prs.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/upstream-prs.sh) |  |
 | [`upstream-workflow-proposal.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/upstream-workflow-proposal.sh) |  |
+| [`validate-agent-budget-config.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-agent-budget-config.py) |  |
 | [`validate-cost-profiles.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-cost-profiles.py) |  |
+| [`validate-flush-stage-contracts.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-flush-stage-contracts.py) |  |
 | [`validate-gitlab-subgroups.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-gitlab-subgroups.py) |  |
+| [`validate-live-chain-manifest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-live-chain-manifest.py) |  |
 | [`validate-priority-tiers.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-priority-tiers.py) |  |
 | [`validate-registered-imports.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-registered-imports.py) |  |
 | [`validate-template-config.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-template-config.py) |  |
 | [`validate-workflow-guards.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-workflow-guards.py) | Validates all 112 workflow files (5 checks) |
+| [`validate-workflow-shell.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-workflow-shell.py) |  |
 | [`validate-workflows.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/validate-workflows.sh) |  |
 | [`variant-merge.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/variant-merge.py) |  |
 | [`verify-fork-integrity.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/verify-fork-integrity.sh) |  |
@@ -1378,6 +1598,7 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`agent-budget.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/agent-budget.sh) |  |
 | [`budget.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/budget.sh) | Quota budget helpers: budget_init, budget_check |
 | [`bugzilla-api.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/bugzilla-api.sh) |  |
 | [`fsa-mode.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/fsa-mode.sh) | Managed/autonomous mode detection (3-tier check) |
@@ -1390,6 +1611,8 @@ Click any path to view it on GitHub.
 | [`pr-lifecycle.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/pr-lifecycle.sh) |  |
 | [`quota-instrument.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/quota-instrument.sh) |  |
 | [`quota-snapshot.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/quota-snapshot.sh) |  |
+| [`readme-badges.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/readme-badges.sh) |  |
+| [`readme-llm.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/readme-llm.sh) |  |
 | [`shell-tools.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/shell-tools.sh) |  |
 | [`time_format.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/includes/time_format.py) | Dual-format world-timezone display (484 IANA zones) |
 
@@ -1409,6 +1632,8 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`test-check-readme-render-mobile.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/tests/test-check-readme-render-mobile.sh) |  |
+| [`test-platform-adapter-capacity.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/tests/test-platform-adapter-capacity.sh) |  |
+| [`test-platform-adapter-vocabulary.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/scripts/tests/test-platform-adapter-vocabulary.sh) |  |
 
 ## [services/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/services) {#services}
 
@@ -1424,20 +1649,69 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`conftest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/conftest.py) |  |
+| [`test_add_mirror_repo.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_add_mirror_repo.py) |  |
+| [`test_agent_badge_registry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_badge_registry.py) |  |
+| [`test_agent_budget_governor.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_budget_governor.py) |  |
+| [`test_agent_budget_ona.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_budget_ona.py) |  |
+| [`test_agent_budget_workflow.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_budget_workflow.py) |  |
+| [`test_agent_skills.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_agent_skills.py) |  |
+| [`test_audit_dependency_risk.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_dependency_risk.py) |  |
+| [`test_audit_forge_readme_parity.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_forge_readme_parity.py) |  |
+| [`test_audit_mirror_readmes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_audit_mirror_readmes.py) |  |
+| [`test_auto_merge_protection_detection.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_auto_merge_protection_detection.py) |  |
+| [`test_bdfs_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_bdfs_safety.py) |  |
+| [`test_check_markdown_links.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_check_markdown_links.py) |  |
+| [`test_critical_deploy_all.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_critical_deploy_all.py) |  |
+| [`test_dispatch_and_full_chain.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_dispatch_and_full_chain.py) |  |
+| [`test_flush_lifecycle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_flush_lifecycle.py) |  |
+| [`test_flush_rehearsal_contracts.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_flush_rehearsal_contracts.py) |  |
+| [`test_forge_capacity_manager.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_forge_capacity_manager.py) |  |
+| [`test_forge_capacity_observe.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_forge_capacity_observe.py) |  |
+| [`test_generate_book_pages.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_generate_book_pages.py) |  |
 | [`test_generate_gitlab_stubs.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_generate_gitlab_stubs.py) |  |
+| [`test_gh_api_transport.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_gh_api_transport.py) |  |
+| [`test_git_platform_sync.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_git_platform_sync.py) |  |
+| [`test_hw_detect_ci.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_hw_detect_ci.py) |  |
+| [`test_live_chain_manifest.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_live_chain_manifest.py) |  |
+| [`test_llm_response.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_llm_response.py) |  |
+| [`test_managed_estate_queue_drain.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_managed_estate_queue_drain.py) |  |
+| [`test_merge_strategy_classifier.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_merge_strategy_classifier.py) |  |
+| [`test_mirror_orgs.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_mirror_orgs.py) |  |
 | [`test_new_scripts.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_new_scripts.py) |  |
 | [`test_notifications.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_notifications.py) |  |
+| [`test_onboard_detect.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_onboard_detect.py) |  |
 | [`test_ota_reconcile.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_ota_reconcile.py) |  |
 | [`test_pipeline_guard.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pipeline_guard.py) |  |
 | [`test_pipeline_telemetry_issue.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pipeline_telemetry_issue.py) |  |
+| [`test_platform_adapter_capacity.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_platform_adapter_capacity.py) |  |
+| [`test_post_flush_blocking.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_post_flush_blocking.py) |  |
 | [`test_pr_backlog_prevention.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pr_backlog_prevention.py) |  |
 | [`test_pr_lifecycle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_pr_lifecycle.py) |  |
+| [`test_publish_workflow_dry_run_safety.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_publish_workflow_dry_run_safety.py) |  |
+| [`test_push_with_rebase_retry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_push_with_rebase_retry.py) |  |
+| [`test_readme_llm_retry.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_readme_llm_retry.py) |  |
+| [`test_readme_subsystem.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_readme_subsystem.py) |  |
+| [`test_render_profile_readmes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_render_profile_readmes.py) |  |
+| [`test_repair_readme_structure.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_repair_readme_structure.py) |  |
+| [`test_shell_tools_workflows.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_shell_tools_workflows.py) |  |
+| [`test_support_bundle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_support_bundle.py) |  |
+| [`test_sync_forks_managed_mode.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_sync_forks_managed_mode.py) |  |
+| [`test_sync_fsa_forks.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_sync_fsa_forks.py) |  |
+| [`test_sync_registered_imports.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_sync_registered_imports.py) |  |
+| [`test_sync_template_runtime_controls.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_sync_template_runtime_controls.py) |  |
 | [`test_token_rotation_lifecycle.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_token_rotation_lifecycle.py) |  |
+| [`test_update_branches.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_update_branches.py) |  |
+| [`test_update_quota_costs_workflow.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_update_quota_costs_workflow.py) |  |
 | [`test_validate_cost_profiles.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_validate_cost_profiles.py) |  |
 | [`test_validate_registered_imports.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_validate_registered_imports.py) |  |
 | [`test_validate_template_config.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_validate_template_config.py) |  |
 | [`test_validate_workflow_guards.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_validate_workflow_guards.py) |  |
+| [`test_validate_workflow_shell.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_validate_workflow_shell.py) |  |
+| [`test_validate_workflows_allowlist.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_validate_workflows_allowlist.py) |  |
 | [`test_vouch_and_sbom.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_vouch_and_sbom.py) |  |
+| [`test_vouch_registry_dedup.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_vouch_registry_dedup.py) |  |
+| [`test_workflow_completion_router.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_workflow_completion_router.py) |  |
+| [`test_workflow_dry_run_propagation.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/test_workflow_dry_run_propagation.py) |  |
 
 ### [eco/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/tests/eco) {#tests-eco}
 
@@ -1447,6 +1721,18 @@ Click any path to view it on GitHub.
 |---|---|
 | [`test-eco-certified.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/eco/ocs/test-eco-certified.sh) |  |
 | [`test-providers.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/eco/ocs/test-providers.sh) |  |
+
+### [fixtures/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/tests/fixtures) {#tests-fixtures}
+
+#### [readme-subsystem/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/tests/fixtures/readme-subsystem) {#tests-fixtures-readme-subsystem}
+
+| File | Description |
+|---|---|
+| [`forgejo-codeberg.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/fixtures/readme-subsystem/forgejo-codeberg.json) |  |
+| [`generic-workspace.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/fixtures/readme-subsystem/generic-workspace.json) |  |
+| [`gitea-organization.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/fixtures/readme-subsystem/gitea-organization.json) |  |
+| [`gitlab-group.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/fixtures/readme-subsystem/gitlab-group.json) |  |
+| [`gitlab-subgroup.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/tests/fixtures/readme-subsystem/gitlab-subgroup.json) |  |
 
 ### [integration/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/tests/integration) {#tests-integration}
 
@@ -3146,6 +3432,7 @@ Click any path to view it on GitHub.
 | File | Description |
 |---|---|
 | [`.gitignore`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/.gitignore) |  |
+| [`DESCRIPTIONS.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/DESCRIPTIONS.md) |  |
 | [`README.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/README.md) | Project overview, mirror chain diagram, workflow count |
 
 #### [.github/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/.github) {#vendor-unified-agnostic-api-github}
@@ -3156,4 +3443,114 @@ Click any path to view it on GitHub.
 |---|---|
 | [`ci.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/.github/workflows/ci.yml) |  |
 | [`server-test.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/.github/workflows/server-test.yml) |  |
+
+#### [adapters/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/adapters) {#vendor-unified-agnostic-api-adapters}
+
+##### [ai/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/adapters/ai) {#vendor-unified-agnostic-api-adapters-ai}
+
+| File | Description |
+|---|---|
+| [`agentic-shell.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/ai/agentic-shell.sh) |  |
+| [`bom-scan.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/ai/bom-scan.sh) |  |
+| [`complete.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/ai/complete.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/ai/manifest.yml) |  |
+
+##### [browser/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/adapters/browser) {#vendor-unified-agnostic-api-adapters-browser}
+
+| File | Description |
+|---|---|
+| [`automate.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/browser/automate.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/browser/manifest.yml) |  |
+| [`scrape.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/browser/scrape.sh) |  |
+| [`screenshot.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/browser/screenshot.sh) |  |
+
+##### [filesystem/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/adapters/filesystem) {#vendor-unified-agnostic-api-adapters-filesystem}
+
+| File | Description |
+|---|---|
+| [`ls.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/filesystem/ls.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/filesystem/manifest.yml) |  |
+| [`mount.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/filesystem/mount.sh) |  |
+| [`read.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/filesystem/read.sh) |  |
+| [`stat.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/filesystem/stat.sh) |  |
+| [`write.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/filesystem/write.sh) |  |
+
+##### [github/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/adapters/github) {#vendor-unified-agnostic-api-adapters-github}
+
+| File | Description |
+|---|---|
+| [`bulk-permissions.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/github/bulk-permissions.sh) |  |
+| [`create-release.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/github/create-release.sh) |  |
+| [`issue-report.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/github/issue-report.sh) |  |
+| [`list-releases.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/github/list-releases.sh) |  |
+| [`list-repos.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/github/list-repos.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/github/manifest.yml) |  |
+
+##### [meta/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/adapters/meta) {#vendor-unified-agnostic-api-adapters-meta}
+
+| File | Description |
+|---|---|
+| [`health.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/meta/health.sh) |  |
+| [`list-adapters.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/meta/list-adapters.sh) |  |
+
+##### [os-compat/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/adapters/os-compat) {#vendor-unified-agnostic-api-adapters-os-compat}
+
+| File | Description |
+|---|---|
+| [`clipboard-get.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/os-compat/clipboard-get.sh) |  |
+| [`clipboard-set.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/os-compat/clipboard-set.sh) |  |
+| [`manifest.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/os-compat/manifest.yml) |  |
+| [`process-list.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/os-compat/process-list.sh) |  |
+| [`system-info.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/adapters/os-compat/system-info.sh) |  |
+
+#### [cli/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/cli) {#vendor-unified-agnostic-api-cli}
+
+| File | Description |
+|---|---|
+| [`uaa.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/cli/uaa.sh) |  |
+
+#### [config/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/config) {#vendor-unified-agnostic-api-config}
+
+| File | Description |
+|---|---|
+| [`hooks.json`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/config/hooks.json) |  |
+| [`routes.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/config/routes.yml) |  |
+| [`toggles.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/config/toggles.yml) |  |
+| [`uaa-pin.yml`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/config/uaa-pin.yml) |  |
+
+#### [docs/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/docs) {#vendor-unified-agnostic-api-docs}
+
+| File | Description |
+|---|---|
+| [`adapter-authoring.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/docs/adapter-authoring.md) |  |
+
+#### [lib/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/lib) {#vendor-unified-agnostic-api-lib}
+
+| File | Description |
+|---|---|
+| [`adapter.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/lib/adapter.sh) |  |
+| [`http.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/lib/http.sh) |  |
+| [`log.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/lib/log.sh) |  |
+| [`routes.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/lib/routes.sh) |  |
+| [`shared.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/lib/shared.sh) |  |
+
+#### [scripts/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/scripts) {#vendor-unified-agnostic-api-scripts}
+
+| File | Description |
+|---|---|
+| [`scaffold-consumer.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/scripts/scaffold-consumer.sh) |  |
+| [`uaa-merge-routes.py`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/scripts/uaa-merge-routes.py) |  |
+
+#### [server/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/server) {#vendor-unified-agnostic-api-server}
+
+| File | Description |
+|---|---|
+| [`deploy-cgi.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/server/deploy-cgi.sh) |  |
+| [`start.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/server/start.sh) |  |
+
+#### [tests/](https://github.com/Interested-Deving-1896/fork-sync-all/tree/main/vendor/unified-agnostic-api/tests) {#vendor-unified-agnostic-api-tests}
+
+| File | Description |
+|---|---|
+| [`test-server-containment.sh`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/vendor/unified-agnostic-api/tests/test-server-containment.sh) |  |
 
