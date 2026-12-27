@@ -5,8 +5,10 @@ import argparse, json, re, sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
+
 TEXT_SUFFIXES={".md",".markdown",".rst",".adoc",".asciidoc",".html",".htm",".txt"}
 MAX_BYTES=1_048_576
+
 def validate_manifest(data: Any) -> list[str]:
     errors=[]
     if not isinstance(data,dict): return ["manifest root must be a JSON object"]
@@ -27,17 +29,18 @@ def validate_manifest(data: Any) -> list[str]:
     else:
         seen=set()
         for index,mapping in enumerate(mappings):
-            if not isinstance(mapping,dict) or not all(isinstance(mapping.get(k),str) and mapping[k] for k in ("from","to","classification")): errors.append(f"mappings[{index}] requires non-empty from, to and classification strings"); continue
+            if not isinstance(mapping,dict) or not all(isinstance(mapping.get(k),str) and mapping[k] for k in ("from","to","classification")):
+                errors.append(f"mappings[{index}] requires non-empty from, to and classification strings"); continue
             if mapping["from"]==mapping["to"]: errors.append(f"mappings[{index}] has identical from and to values")
             if mapping["from"] in seen: errors.append(f"duplicate mapping source: {mapping['from']}")
             seen.add(mapping["from"])
     return errors
+
 def _fence_marker(line):
     """Return (character, length, trailing text) for a fenced block delimiter."""
-    match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$",line.rstrip("\r\n"))
+    match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$",line.rstrip("\\r\\n"))
     if not match: return None
-    marker=match.group(1)
-    info=match.group(2)
+    marker=match.group(1); info=match.group(2)
     if marker[0]=="`" and "`" in info: return None
     return marker[0],len(marker),info.strip()
 
@@ -46,11 +49,9 @@ def transform_text(text,mappings):
     for line_number,line in enumerate(text.splitlines(keepends=True),1):
         marker=_fence_marker(line)
         if fence is not None:
-            if marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[2]:
-                fence=None
+            if marker and marker[0]==fence[0] and marker[1]>=fence[1] and not marker[2]: fence=None
             output.append(line); continue
-        if marker:
-            fence=(marker[0],marker[1]); output.append(line); continue
+        if marker: fence=(marker[0],marker[1]); output.append(line); continue
         new_line=line
         for mapping in mappings:
             count=new_line.count(mapping["from"])
@@ -61,15 +62,31 @@ def transform_text(text,mappings):
     return "".join(output),changed
 
 def _local_links(text):
-    """Yield local Markdown/HTML link destinations without fetching the network."""
-    patterns=(r'!?\[[^\]]*\]\(\s*<?([^\s)>]+)>?',r'''(?i)\b(?:href|src)\s*=\s*[\"']([^\"']+)[\"']''')
+    """Yield (decoded path, decoded fragment) for local Markdown/HTML destinations."""
+    patterns=(
+        r'!?\\[[^\\]]*\\]\\(\\s*<?([^\\s)>]+)>?',
+        r'''(?i)\\b(?:href|src)\\s*=\\s*["']([^"']+)["']''',
+        r'''(?m)^\\s*\\[[^]\\n]+\\]:\\s*<?([^\\s>]+)>?'''
+    )
     for pattern in patterns:
         for match in re.finditer(pattern,text):
             destination=match.group(1).strip()
             parsed=urlsplit(destination)
-            if parsed.scheme or parsed.netloc or destination.startswith("//") or not parsed.path:
-                continue
-            yield unquote(parsed.path)
+            if parsed.scheme or parsed.netloc or destination.startswith("//"): continue
+            yield unquote(parsed.path),unquote(parsed.fragment)
+
+def _anchors(text):
+    """Collect common Markdown heading slugs and explicit HTML/Markdown IDs."""
+    anchors=set()
+    for match in re.finditer(r"(?m)^ {0,3}#{1,6}\\s+(.+?)\\s*#*\\s*$",text):
+        heading=match.group(1).strip()
+        explicit=re.search(r"\\s*\\{#([^}]+)\\}\\s*$",heading)
+        if explicit:
+            anchors.add(explicit.group(1)); heading=heading[:explicit.start()].rstrip()
+        slug=re.sub(r"[^\\w -]","",heading.lower(),flags=re.UNICODE)
+        anchors.add(re.sub(r"\\s+","-",slug.strip()))
+    anchors.update(re.findall(r'''(?i)\\b(?:id|name)\\s*=\\s*["']([^"']+)["']''',text))
+    return anchors
 
 def build_plan(root,manifest):
     root=root.resolve(strict=True); files=[]; blockers=[]; scanned_text={}
@@ -85,19 +102,33 @@ def build_plan(root,manifest):
         after,changes=transform_text(before,manifest["mappings"])
         scanned_text[relative]=before
         files.append({"path":relative,"changed":bool(changes),"change_count":len(changes),"changes":changes,"before_bytes":len(before.encode("utf-8")),"after_bytes":len(after.encode("utf-8"))})
+    anchors_by_path={path:_anchors(content) for path,content in scanned_text.items()}
     links=[]
     for source,content in sorted(scanned_text.items()):
-        for target in _local_links(content):
-            candidate=(root/Path(source).parent/target) if not target.startswith("/") else (root/target.lstrip("/"))
+        for target,fragment in _local_links(content):
+            target_path=target or source
+            candidate=(root/Path(source).parent/target_path) if not target_path.startswith("/") else (root/target_path.lstrip("/"))
             try:
                 resolved=candidate.resolve(strict=True); resolved.relative_to(root)
                 exists=resolved.is_file() or (resolved.is_dir() and any((resolved/name).is_file() for name in ("README.md","README.rst","index.md","index.html")))
-            except (OSError,ValueError):
-                exists=False
-            record={"source":source,"target":target,"exists":exists}
+            except (OSError,ValueError): exists=False; resolved=None
+            anchor_exists=True
+            if exists and fragment:
+                if resolved.is_dir():
+                    index=next((resolved/name for name in ("README.md","README.rst","index.md","index.html") if (resolved/name).is_file()),None)
+                    anchor_path=str((Path(source).parent/target_path/index.name).as_posix()) if index else ""
+                else: anchor_path=str(Path(source).parent.joinpath(target_path).as_posix()) if target_path else source
+                anchor_content=scanned_text.get(anchor_path)
+                if anchor_content is None and resolved.is_file():
+                    try: anchor_content=resolved.read_text(encoding="utf-8") if resolved.stat().st_size<=MAX_BYTES else ""
+                    except (OSError,UnicodeDecodeError): anchor_content=""
+                anchor_exists=fragment in (_anchors(anchor_content or ""))
+            record={"source":source,"target":target,"fragment":fragment,"exists":exists,"anchor_exists":anchor_exists}
             links.append(record)
-            if not exists: blockers.append(f"{source}: unresolved local link target: {target}")
-    return {"schema_version":"1.0","migration_id":manifest["migration_id"],"source_revision":manifest["source_revision"].lower(),"dry_run":True,"execution_enabled":False,"files_scanned":len(files),"files_changed":sum(1 for item in files if item["changed"]),"blockers":blockers,"files":files,"local_links_checked":len(links),"local_links":links,"preservation":{"fenced_code_blocks":True,"unlisted_files":True,"binary_and_oversized_files":True,"writes_performed":0}}
+            if not exists: blockers.append(f"{source}: unresolved local link target: {target or source}")
+            elif fragment and not anchor_exists: blockers.append(f"{source}: unresolved local link anchor: {target or source}#{fragment}")
+    return {"schema_version":"1.0","migration_id":manifest["migration_id"],"source_revision":manifest["source_revision"].lower(),"dry_run":True,"execution_enabled":False,"files_scanned":len(files),"files_changed":sum(1 for item in files if item["changed"]),"blockers":blockers,"files":files,"local_links_checked":len(links),"local_links":links,"anchors_checked":sum(1 for item in links if item["fragment"]),"preservation":{"fenced_code_blocks":True,"unlisted_files":True,"binary_and_oversized_files":True,"writes_performed":0}}
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("manifest"); parser.add_argument("--root",required=True); parser.add_argument("--output"); args=parser.parse_args()
     try:
@@ -109,8 +140,9 @@ def main():
         print(f"docs-migration-plan: rejected ({len(errors)} validation error(s))",file=sys.stderr)
         for error in errors: print(f"  - {error}",file=sys.stderr)
         return 1
-    rendered=json.dumps(build_plan(root,manifest),indent=2,sort_keys=True)+"\n"
+    rendered=json.dumps(build_plan(root,manifest),indent=2,sort_keys=True)+"\\n"
     if args.output: Path(args.output).write_text(rendered,encoding="utf-8")
     else: sys.stdout.write(rendered)
     return 0
+
 if __name__=="__main__": raise SystemExit(main())
