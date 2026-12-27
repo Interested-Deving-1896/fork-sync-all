@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schemas/pinned-action-assessment-v1.schema.json",
+  "title": "FSA Pinned Action Assessment v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_workflow_commit",
+    "findings",
+    "assessed_at",
+    "readiness"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "source_workflow_commit": {
+      "$ref": "#/$defs/sha"
+    },
+    "assessed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "readiness": {
+      "enum": [
+        "ready",
+        "blocked",
+        "unverified"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "protected_action_permitted": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workflow_path",
+        "uses",
+        "kind",
+        "status",
+        "reason"
+      ],
+      "properties": {
+        "workflow_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uses": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "github_action",
+            "docker_action",
+            "container_image",
+            "local_action",
+            "unknown"
+          ]
+        },
+        "status": {
+          "enum": [
+            "pinned",
+            "unpinned",
+            "invalid",
+            "exception",
+            "unverified",
+            "unsupported"
+          ]
+        },
+        "repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolved_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exception": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "owner",
+            "reason",
+            "approval_ref",
+            "expires_at"
+          ],
+          "properties": {
+            "owner": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "approval_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/integration-evidence-v1.schema.json",
+  "title": "FSA Required Check and Integration Evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "evidence_id", "subject", "observations", "required_checks", "readiness"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "evidence_id": { "type": "string", "minLength": 1 },
+    "subject": { "type": "object", "required": ["repository", "commit_sha"], "properties": { "repository":{"type":"string"}, "commit_sha":{"type":"string","pattern":"^[a-f0-9]{40}$"}, "pull_request_number":{"type":"integer","minimum":1}, "target":{"type":"string"}, "environment":{"type":"string"}, "policy_revision":{"type":"string"} }, "additionalProperties": false },
+    "observations": { "type": "array", "items": { "$ref": "#/$defs/observation" } },
+    "required_checks": { "type": "array", "items": { "type": "object", "required": ["check_id", "applicability"], "properties": { "check_id":{"type":"string"}, "applicability":{"enum":["required","not_applicable"]}, "applicability_rule":{"type":"string"}, "reason":{"type":"string"} }, "allOf":[{"if":{"properties":{"applicability":{"const":"not_applicable"}},"required":["applicability"]},"then":{"required":["applicability_rule","reason"]}}], "additionalProperties": false } },
+    "readiness": { "enum": ["unverified", "blocked", "ready"] }
+  },
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "required": ["check_id", "status", "commit_sha", "observed_at", "source"],
+      "properties": {
+        "check_id":{"type":"string"},
+        "status":{"enum":["success","failure","skipped","pending","cancelled","timed_out","neutral","unavailable","not_applicable"]},
+        "commit_sha":{"type":"string","pattern":"^[a-f0-9]{40}$"},
+        "observed_at":{"type":"string","format":"date-time"},
+        "source":{"type":"string","format":"uri"},
+        "workflow_run_id":{"type":"integer","minimum":1},
+        "test_suite":{"type":"string"},
+        "target":{"type":"string"},
+        "environment":{"type":"string"},
+        "policy_revision":{"type":"string"},
+        "fresh_until":{"type":"string","format":"date-time"},
+        "redacted":{"type":"boolean","const":true}
+      },
+      "additionalProperties": false
+    }
+  }
+}

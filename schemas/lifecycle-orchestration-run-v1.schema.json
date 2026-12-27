@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schemas/lifecycle-orchestration-run-v1.schema.json",
+  "title": "FSA Lifecycle Orchestration Run v1",
+  "description": "Correlation and checkpoint record for #962 lifecycle orchestration; not an authorization or scheduling authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "operation_id",
+    "plan_digest",
+    "subject",
+    "stages",
+    "overall_status",
+    "authorization_authority",
+    "protected_action_permitted",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "instance",
+        "resource_id",
+        "target"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "discover",
+              "plan",
+              "authorize",
+              "execute",
+              "verify",
+              "reconcile",
+              "report"
+            ]
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "completed",
+              "blocked",
+              "failed",
+              "partial",
+              "ambiguous",
+              "unsupported"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "overall_status": {
+      "enum": [
+        "not_started",
+        "in_progress",
+        "completed",
+        "blocked",
+        "failed",
+        "partial",
+        "ambiguous",
+        "unsupported"
+      ]
+    },
+    "authorization_authority": {
+      "const": "global-authorization-gate-1011"
+    },
+    "protected_action_permitted": {
+      "const": false
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

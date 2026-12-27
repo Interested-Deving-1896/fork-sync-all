@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schemas/engineering-assurance-record-v1.schema.json",
+  "title": "FSA Engineering Assurance Record v1",
+  "description": "A revision-pinned, non-authoritative record coordinating architecture, policy, implementation, check, and integration evidence across the FSA engineering lifecycle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "subject",
+    "source",
+    "lifecycle",
+    "readiness",
+    "authorization",
+    "artifacts",
+    "updated_at",
+    "protected_action_permitted"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "record_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "issue"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 3 },
+        "issue": { "type": "string", "minLength": 1 },
+        "pull_request": { "type": ["string", "null"] }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_commit"],
+      "properties": {
+        "base_commit": { "$ref": "#/$defs/commit" },
+        "head_commit": { "anyOf": [{ "$ref": "#/$defs/commit" }, { "type": "null" }] }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "status"],
+      "properties": {
+        "stage": {
+          "enum": ["discover", "inspect", "propose", "authorize", "implement", "validate", "review", "integrate", "verify", "reconcile"]
+        },
+        "status": {
+          "enum": ["not_started", "in_progress", "blocked", "completed"]
+        },
+        "blockers": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "readiness": {
+      "enum": ["not_assessed", "not_ready", "ready_for_review", "verified", "blocked", "unverified"]
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authority", "status"],
+      "properties": {
+        "authority": { "const": "global-authorization-gate-1011" },
+        "status": { "enum": ["not_requested", "pending", "approved", "denied", "expired"] },
+        "decision_ref": { "type": ["string", "null"] },
+        "decision_digest": { "type": ["string", "null"] }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proposal_ref", "policy_evaluation_ref", "implementation_packet_ref", "evidence_refs"],
+      "properties": {
+        "proposal_ref": { "type": ["string", "null"] },
+        "policy_evaluation_ref": { "type": ["string", "null"] },
+        "implementation_packet_ref": { "type": ["string", "null"] },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "protected_action_permitted": {
+      "const": false,
+      "description": "An assurance record is evidence and lifecycle state only. It can never grant permission to perform a protected action."
+    }
+  },
+  "$defs": {
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    }
+  }
+}
