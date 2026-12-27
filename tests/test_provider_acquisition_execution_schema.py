@@ -20,7 +20,7 @@ def valid_instance(provider="github"):
         "provider_origin": "https://api.github.com" if github else "https://gitlab.com",
         "repository_url": "https://github.com/acme/widget" if github else "https://gitlab.com/acme/widget",
         "expected_commit": "a" * 40,
-        "archive_url": "https://api.github.com/repos/acme/widget/tarball/" + "a" * 40,
+        "archive_url": ("https://github.com/acme/widget/archive/" + "a" * 40 + ".tar.gz") if github else ("https://gitlab.com/acme/widget/-/archive/" + "a" * 40 + "/widget-" + "a" * 40 + ".tar.gz"),
         "request_timeout_seconds": 30,
         "maximum_response_bytes": 10485760,
         "redirect_policy": "same_origin_only",
@@ -109,4 +109,18 @@ def test_real_schema_validator_rejects_provider_origin_mismatch():
 def test_real_schema_validator_rejects_malformed_archive_uri():
     instance = valid_instance()
     instance["archive_url"] = "not a uri"
+    assert list(validator().iter_errors(instance))
+
+@pytest.mark.parametrize(
+    ("provider", "archive_url"),
+    [
+        ("github", "https://attacker.example/acme/widget/archive/" + "a" * 40 + ".tar.gz"),
+        ("github", "https://github.com/acme/widget/archive/main.tar.gz"),
+        ("gitlab", "https://github.com/acme/widget/archive/" + "a" * 40 + ".tar.gz"),
+        ("gitlab", "https://gitlab.com/acme/widget/-/archive/main/widget-main.tar.gz"),
+    ],
+)
+def test_real_schema_validator_rejects_noncanonical_provider_archive_urls(provider, archive_url):
+    instance = valid_instance(provider)
+    instance["archive_url"] = archive_url
     assert list(validator().iter_errors(instance))
