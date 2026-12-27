@@ -176,6 +176,122 @@
           }
         }
       }
+    },
+    "review_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent_version",
+        "review_kinds",
+        "review_mode",
+        "review_scope",
+        "expected_outputs",
+        "required_actions",
+        "completion_evidence"
+      ],
+      "properties": {
+        "review_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "code_quality",
+              "security",
+              "architecture",
+              "dependencies",
+              "licensing",
+              "tests",
+              "documentation",
+              "policy_compliance",
+              "provenance",
+              "performance",
+              "accessibility",
+              "compatibility",
+              "user_experience",
+              "operational_readiness",
+              "other"
+            ]
+          }
+        },
+        "review_mode": {
+          "enum": [
+            "static_analysis",
+            "semantic_review",
+            "evidence_audit",
+            "specialist_review",
+            "human_review",
+            "ai_review",
+            "combined"
+          ]
+        },
+        "review_scope": {
+          "enum": [
+            "changed_files",
+            "pull_request_or_merge_request",
+            "branch",
+            "repository",
+            "workflow",
+            "release_candidate",
+            "operation_plan"
+          ]
+        },
+        "expected_outputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "findings",
+              "inline_comments",
+              "general_comment",
+              "change_request",
+              "approval_recommendation",
+              "readiness_report",
+              "evidence_report",
+              "remediation_plan"
+            ]
+          }
+        },
+        "required_actions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "no_change",
+              "comment",
+              "inline_comment",
+              "request_changes",
+              "recommend_approval",
+              "submit_approval",
+              "branch_update",
+              "commit_update",
+              "rerun_validation",
+              "respond_to_comments",
+              "resolve_discussions",
+              "request_independent_review",
+              "assess_merge_readiness",
+              "merge",
+              "close"
+            ]
+          }
+        },
+        "completion_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "intent_version": {
+          "const": "1.0.0",
+          "type": "string"
+        }
+      }
     }
   },
   "$defs": {
