@@ -1,195 +1,222 @@
 #!/usr/bin/env bash
 # POST /api/fsa/workflows/:name/run
-# Dispatches a workflow (GitHub Actions), triggers a pipeline (GitLab CI),
-# or runs an Action (Gitea/Forgejo) on the active platform.
-#
-# Path param:  :name  — workflow filename / job name / pipeline ref
-# Body (JSON): { "inputs": { "key": "value" }, "ref": "main", "platform": "github" }
-#
-# Returns: { "ok": true, "run_url": "...", "workflow": "..." }
+# Provider-neutral, validated workflow dispatch. The planner is the source of
+# truth for request mapping; provider transports consume its JSON output.
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
 
 WORKFLOW_NAME="${PATH_name:-}"
 REF="${BODY_ref:-main}"
 PLATFORM_OVERRIDE="${BODY_platform:-${QUERY_platform:-}}"
+INPUTS_JSON="${BODY_inputs:-{}}"
 
 if [[ -z "$WORKFLOW_NAME" ]]; then
   fsa_error "workflow name is required" 400
   exit 0
 fi
 
-# Re-init platform if override requested
 if [[ -n "$PLATFORM_OVERRIDE" ]]; then
   fsa_platform_init "$PLATFORM_OVERRIDE"
 fi
 
 ACTIVE_PLATFORM="${PA_PLATFORM:-github}"
 
-# ── GitLab: trigger pipeline ──────────────────────────────────────────────────
+# Preserve GitHub's existing display-name lookup while resolving only to a
+# repository-local workflow filename before the common planner runs.
+if [[ "$ACTIVE_PLATFORM" == "github" ]]; then
+  WORKFLOW_NAME=$(WORKFLOW_NAME="$WORKFLOW_NAME" WORKFLOWS_DIR="${_FSA_ROOT}/.github/workflows" python3 - <<'PY'
+import os, pathlib, sys
+try:
+    import yaml
+except Exception:
+    print(os.environ["WORKFLOW_NAME"])
+    raise SystemExit(0)
+name = os.environ["WORKFLOW_NAME"]
+root = pathlib.Path(os.environ["WORKFLOWS_DIR"])
+for path in sorted((*root.glob("*.yml"), *root.glob("*.yaml"))):
+    if path.name == name or path.stem == name:
+        print(path.name)
+        raise SystemExit(0)
+    try:
+        data = yaml.safe_load(path.read_text()) or {}
+    except Exception:
+        continue
+    if isinstance(data, dict) and data.get("name") == name:
+        print(path.name)
+        raise SystemExit(0)
+print("")
+PY
+)
+  if [[ -z "$WORKFLOW_NAME" ]]; then
+    fsa_error "workflow not found" 404
+    exit 0
+  fi
+fi
+case "$ACTIVE_PLATFORM" in
+  gitlab)
+    DISPATCH_REPOSITORY="${FSA_GITLAB_GROUP:-openos-project/ops}/${FSA_REPO##*/}"
+    ;;
+  gitea|forgejo|codeberg)
+    DISPATCH_REPOSITORY="${FSA_ORG}/${FSA_REPO##*/}"
+    ;;
+  *)
+    DISPATCH_REPOSITORY="$FSA_REPO"
+    ;;
+esac
+
+# Validate and normalize before any provider transport. Passing values as
+# quoted argv entries keeps request text out of executable Python source.
+if ! DISPATCH_PLAN=$(python3 "${_FSA_ROOT}/scripts/agnostic_workflow_dispatch_engine.py" \
+    --platform "$ACTIVE_PLATFORM" \
+    --repository "$DISPATCH_REPOSITORY" \
+    --workflow "$WORKFLOW_NAME" \
+    --ref "$REF" \
+    --inputs-json "$INPUTS_JSON" 2>&1); then
+  fsa_error "$DISPATCH_PLAN" 400
+  exit 0
+fi
+export DISPATCH_PLAN ACTIVE_PLATFORM REF WORKFLOW_NAME
+
+# ── GitLab: create a pipeline using the planner's exact variable mapping ──────
 if [[ "$ACTIVE_PLATFORM" == "gitlab" ]]; then
-  gitlab_host="${PA_HOST:-https://gitlab.com}"
-  gitlab_token="${GITLAB_TOKEN:-}"
-  group_path="${FSA_GITLAB_GROUP:-openos-project/ops}"
-  repo="${FSA_REPO##*/}"
-  inputs_json="${BODY_inputs:-{}}"
-  python3 - << GLEOF
-import json, urllib.request, urllib.error, sys
-
-gl_host    = '${gitlab_host}'
-token      = '${gitlab_token}'
-group      = '${group_path}'
-repo       = '${repo}'
-ref        = '${REF}'
-inputs_raw = '${inputs_json}'
+  export PA_HOST="${PA_HOST:-https://gitlab.com}"
+  python3 - <<'PY'
+import json, os, sys, urllib.parse, urllib.request, urllib.error
 
 try:
-    inputs = json.loads(inputs_raw) if inputs_raw else {}
-except Exception:
-    inputs = {}
-
-encoded = group.replace('/', '%2F')
-# Resolve project ID
-try:
+    plan = json.loads(os.environ["DISPATCH_PLAN"])
+    host = os.environ["PA_HOST"].rstrip("/")
+    token = os.environ.get("GITLAB_TOKEN", "")
+    if not token:
+        raise RuntimeError("GITLAB_TOKEN is not configured")
+    project_path = plan["endpoint"].split("/projects/", 1)[1].rsplit("/pipeline", 1)[0]
+    project_path = urllib.parse.unquote(project_path)
+    project_url = f"{host}/api/v4/projects/{urllib.parse.quote(project_path, safe='')}"
+    req = urllib.request.Request(project_url, headers={"PRIVATE-TOKEN": token})
+    with urllib.request.urlopen(req, timeout=10) as response:
+        project = json.loads(response.read())
+    payload = json.dumps(plan["body"], separators=(",", ":")).encode()
     req = urllib.request.Request(
-        f"{gl_host}/api/v4/projects/{encoded}%2F{repo}",
-        headers={'PRIVATE-TOKEN': token})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        proj = json.loads(r.read())
-    project_id = proj['id']
-except Exception as e:
-    print(json.dumps({'ok': False, 'error': f'project not found: {e}', 'code': 404}))
-    sys.exit(0)
-
-# Trigger pipeline
-body = json.dumps({
-    'ref': ref,
-    'variables': [{'key': k, 'value': str(v)} for k, v in inputs.items()]
-}).encode()
-req = urllib.request.Request(
-    f"{gl_host}/api/v4/projects/{project_id}/pipeline",
-    data=body,
-    headers={'PRIVATE-TOKEN': token, 'Content-Type': 'application/json'},
-    method='POST')
-try:
-    with urllib.request.urlopen(req, timeout=15) as r:
-        resp = json.loads(r.read())
-    print(json.dumps({'ok': True, 'platform': 'gitlab',
-                      'pipeline_id': resp.get('id'),
-                      'pipeline_url': resp.get('web_url', ''),
-                      'ref': ref}))
-except urllib.error.HTTPError as e:
-    err = e.read().decode()
-    print(json.dumps({'ok': False, 'error': err, 'code': e.code}))
-GLEOF
+        f"{host}/api/v4/projects/{project['id']}/pipeline",
+        data=payload,
+        headers={"PRIVATE-TOKEN": token, "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as response:
+        result = json.loads(response.read())
+    print(json.dumps({
+        "ok": True, "platform": "gitlab", "pipeline_id": result.get("id"),
+        "pipeline_url": result.get("web_url", ""), "ref": plan["body"]["ref"],
+        "workflow": os.environ.get("WORKFLOW_NAME", ""),
+        "correlation": "provider_response",
+    }))
+except urllib.error.HTTPError as exc:
+    print(json.dumps({"ok": False, "code": exc.code, "error": exc.read().decode()}))
+except Exception as exc:
+    print(json.dumps({"ok": False, "code": 502, "error": str(exc)}))
+PY
   exit 0
 fi
 
-# ── Gitea / Forgejo: dispatch workflow ────────────────────────────────────────
-if [[ "$ACTIVE_PLATFORM" == "gitea" || "$ACTIVE_PLATFORM" == "forgejo" ]]; then
-  gitea_host="${PA_HOST:-}"
-  gitea_token="${GITEA_TOKEN:-${FORGEJO_TOKEN:-}}"
-  gitea_org="${FSA_ORG:-}"
-  gitea_repo="${FSA_REPO##*/}"
-  inputs_json="${BODY_inputs:-{}}"
-  wf_file="${WORKFLOW_NAME}"
-  [[ "$wf_file" != *.yml && "$wf_file" != *.yaml ]] && wf_file="${wf_file}.yml"
-  python3 - << GTEOF
-import json, urllib.request, urllib.error, sys
-
-host       = '${gitea_host}'
-token      = '${gitea_token}'
-org        = '${gitea_org}'
-repo       = '${gitea_repo}'
-wf_file    = '${wf_file}'
-ref        = '${REF}'
-inputs_raw = '${inputs_json}'
+# ── Gitea / Forgejo / Codeberg: consume the same plan contract ────────────────
+if [[ "$ACTIVE_PLATFORM" == "gitea" || "$ACTIVE_PLATFORM" == "forgejo" || "$ACTIVE_PLATFORM" == "codeberg" ]]; then
+  case "$ACTIVE_PLATFORM" in
+    gitea)
+      export DISPATCH_HOST="${PA_HOST:-}"
+      export DISPATCH_TOKEN="${GITEA_TOKEN:-}"
+      ;;
+    forgejo)
+      export DISPATCH_HOST="${PA_HOST:-}"
+      export DISPATCH_TOKEN="${FORGEJO_TOKEN:-}"
+      ;;
+    codeberg)
+      export DISPATCH_HOST="https://codeberg.org"
+      export DISPATCH_TOKEN="${CODEBERG_TOKEN:-}"
+      ;;
+  esac
+  python3 - <<'PY'
+import json, os, urllib.request, urllib.error
 
 try:
-    inputs = json.loads(inputs_raw) if inputs_raw else {}
-except Exception:
-    inputs = {}
-
-body = json.dumps({'ref': ref, 'inputs': inputs}).encode()
-req = urllib.request.Request(
-    f"{host}/api/v1/repos/{org}/{repo}/actions/workflows/{wf_file}/dispatches",
-    data=body,
-    headers={'Authorization': f'token {token}', 'Content-Type': 'application/json'},
-    method='POST')
-try:
-    with urllib.request.urlopen(req, timeout=15) as r:
-        print(json.dumps({'ok': True, 'platform': '${ACTIVE_PLATFORM}',
-                          'workflow': wf_file, 'ref': ref}))
-except urllib.error.HTTPError as e:
-    print(json.dumps({'ok': False, 'error': e.read().decode(), 'code': e.code}))
-GTEOF
+    plan = json.loads(os.environ["DISPATCH_PLAN"])
+    host = os.environ["DISPATCH_HOST"].rstrip("/")
+    token = os.environ.get("DISPATCH_TOKEN", "")
+    if not host or not token:
+        raise RuntimeError("provider host and token must be configured")
+    payload = json.dumps(plan["body"], separators=(",", ":")).encode()
+    req = urllib.request.Request(
+        host + plan["endpoint"], data=payload,
+        headers={"Authorization": "token " + token, "Content-Type": "application/json"},
+        method=plan["method"],
+    )
+    with urllib.request.urlopen(req, timeout=20):
+        pass
+    print(json.dumps({
+        "ok": True, "platform": plan["platform"], "workflow": os.environ["WORKFLOW_NAME"],
+        "ref": plan["body"]["ref"], "correlation": "pending_provider_run_discovery",
+    }))
+except urllib.error.HTTPError as exc:
+    print(json.dumps({"ok": False, "code": exc.code, "error": exc.read().decode()}))
+except Exception as exc:
+    print(json.dumps({"ok": False, "code": 502, "error": str(exc)}))
+PY
   exit 0
 fi
 
-# ── Codeberg: Forgejo-compatible dispatch ─────────────────────────────────────
-if [[ "$ACTIVE_PLATFORM" == "codeberg" ]]; then
-  GITEA_TOKEN="${CODEBERG_TOKEN:-}" \
-  PA_HOST="https://codeberg.org" \
-  ACTIVE_PLATFORM="forgejo" \
-  exec "$0" "$@"
-fi
+# ── GitHub Actions ────────────────────────────────────────────────────────────
+workflow_file="$WORKFLOW_NAME"
+[[ "$workflow_file" != *.yml && "$workflow_file" != *.yaml ]] && workflow_file="${workflow_file}.yml"
+workflow_file=$(basename -- "$workflow_file")
 
-# ── GitHub (default): existing implementation ─────────────────────────────────
-
-# Resolve filename if display name was given
-resolve_workflow_file() {
-  local name="$1"
-  local workflows_dir="${_FSA_ROOT}/.github/workflows"
-  # Exact filename match
-  [[ -f "${workflows_dir}/${name}" ]] && echo "$name" && return
-  [[ -f "${workflows_dir}/${name}.yml" ]] && echo "${name}.yml" && return
-  # Match by display name
-  for f in "${workflows_dir}"/*.yml "${workflows_dir}"/*.yaml; do
-    [[ -f "$f" ]] || continue
-    wname=$(python3 -c "import yaml; d=yaml.safe_load(open('$f')); print(d.get('name',''))" 2>/dev/null || echo "")
-    if [[ "$wname" == "$name" ]]; then
-      echo "$(basename "$f")"
-      return
-    fi
-  done
-  echo ""
-}
-
-workflow_file=$(resolve_workflow_file "$WORKFLOW_NAME")
-if [[ -z "$workflow_file" ]]; then
-  fsa_error "workflow not found: ${WORKFLOW_NAME}" 404
-  exit 0
-fi
-
-# Check toggle
-toggle_key="${workflow_file}"
+toggle_key="$workflow_file"
 if ! fsa_toggle_enabled "$toggle_key" 2>/dev/null; then
-  fsa_error "workflow is disabled by toggle: ${workflow_file}" 403
+  fsa_error "workflow is disabled by toggle: $workflow_file" 403
   exit 0
 fi
 
 fsa_quota_check 50 || exit 0
 
-# Parse inputs from request body
-inputs_json="${BODY_inputs:-{}}"
+# The provider body comes from the normalized plan, not shell interpolation.
+GITHUB_BODY=$(python3 -c 'import json,os; print(json.dumps(json.loads(os.environ["DISPATCH_PLAN"])["body"],separators=(",",":")))' )
+GITHUB_ENDPOINT=$(python3 -c 'import json,os; print(json.loads(os.environ["DISPATCH_PLAN"])["endpoint"])')
 
-# Dispatch
-result=$(fsa_api_post \
-  "/repos/${FSA_REPO}/actions/workflows/${workflow_file}/dispatches" \
-  "{\"ref\":\"${REF}\",\"inputs\":${inputs_json}}")
-
-# GitHub returns 204 No Content on success — empty body = success
-if [[ -z "$result" ]] || echo "$result" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if not d.get('message') else 1)" 2>/dev/null; then
-  # Get the run URL (latest run for this workflow)
-  sleep 2
-  runs=$(fsa_api_get "/repos/${FSA_REPO}/actions/workflows/${workflow_file}/runs?per_page=1")
-  run_url=$(echo "$runs" | python3 -c "
-import json,sys
-d=json.load(sys.stdin)
-runs=d.get('workflow_runs',[])
-print(runs[0].get('html_url','') if runs else '')
-" 2>/dev/null || echo "")
-  echo "{\"ok\":true,\"workflow\":\"${workflow_file}\",\"ref\":\"${REF}\",\"run_url\":\"${run_url}\"}"
+# Do not use fsa_api_post here: its legacy empty-object fallback conflates
+# GitHub's valid 204 response with HTTP failures. Capture the HTTP status
+# independently so only a real 2xx response can be reported as accepted.
+response_file=$(mktemp) || {
+  fsa_error "could not allocate a response buffer for GitHub dispatch" 500
+  exit 0
+}
+if http_status=$(curl -sS -o "$response_file" -w '%{http_code}' -X POST \
+    -H "Authorization: token ${GH_TOKEN}" \
+    -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/json" \
+    -d "$GITHUB_BODY" "${GH_API}${GITHUB_ENDPOINT}"); then
+  curl_status=0
 else
-  msg=$(echo "$result" | python3 -c "import json,sys; print(json.load(sys.stdin).get('message','dispatch failed'))" 2>/dev/null || echo "dispatch failed")
-  fsa_error "$msg" 422
+  curl_status=$?
+fi
+response_body=$(cat "$response_file")
+rm -f "$response_file"
+
+if [[ "$curl_status" -ne 0 ]]; then
+  fsa_error "GitHub dispatch transport failed" 502
+  exit 0
+fi
+
+# GitHub normally returns 204 with no body. A successful 2xx response is
+# accepted, but exact run correlation remains pending; never guess latest.
+if [[ "$http_status" =~ ^2[0-9][0-9]$ ]]; then
+  python3 - <<'PY'
+import json, os
+plan = json.loads(os.environ["DISPATCH_PLAN"])
+print(json.dumps({
+    "ok": True, "accepted": True, "platform": "github",
+    "workflow": os.environ["WORKFLOW_NAME"], "ref": plan["body"]["ref"],
+    "run_url": None, "correlation": "pending",
+    "message": "GitHub accepted the dispatch; exact run correlation is pending.",
+}))
+PY
+else
+  msg=$(printf '%s' "$response_body" | python3 -c 'import json,sys; raw=sys.stdin.read(); data=json.loads(raw) if raw else {}; print(data.get("message") or "GitHub rejected the workflow dispatch")' 2>/dev/null)
+  fsa_error "${msg:-GitHub rejected the workflow dispatch} (HTTP ${http_status})" "${http_status:-502}"
 fi
