@@ -66,7 +66,7 @@ def _local_links(text):
     patterns=(
         r'!?\[[^\]]*\]\(\s*<?([^\s)>]+)>?',
         r'''(?i)\b(?:href|src)\s*=\s*["']([^"']+)["']''',
-        r'''(?m)^\s*\[[^]\n]+\]:\s*<?([^\s>]+)>?'''
+        r'''(?m)^\s*\[[^\]\n]+\]:\s*<?([^\s>]+)>?'''
     )
     for pattern in patterns:
         for match in re.finditer(pattern,text):
