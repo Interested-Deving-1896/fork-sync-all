@@ -79,6 +79,8 @@ def capture_checkpoint(snapshot: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("checkpoint evidence is incomplete; fail closed")
     payload = dict(snapshot)
     supplied = payload.pop("checkpoint_digest", None)
+    payload.pop("engine_version", None)
+    payload.pop("read_only", None)
     calculated = digest(payload)
     if supplied is not None and supplied != calculated:
         raise ValueError("checkpoint digest mismatch; snapshot is not immutable")
@@ -91,7 +93,7 @@ def capture_checkpoint(snapshot: dict[str, Any]) -> dict[str, Any]:
 def _candidate_reasons(candidate: dict[str, Any], request: dict[str, Any], evaluation_time: datetime) -> tuple[str, list[str]]:
     blockers: list[str] = []
     unknowns: list[str] = []
-    required = ("candidate_id", "provider_id", "repository_id", "change_id", "head_sha", "base_sha", "target_ref", "admitted_at", "observed_at", "evidence_revision", "checks_status", "review_status", "mergeability", "dependency_status", "policy_status")
+    required = ("candidate_id", "provider_id", "repository_id", "change_id", "head_sha", "base_sha", "target_ref", "admitted_at", "observed_at", "evidence_revision", "checks_status", "review_status", "mergeability", "dependency_status", "policy_status", "milestone_status", "milestone_evidence_revision")
     for field in required:
         if candidate.get(field) is None or candidate.get(field) == "":
             unknowns.append("missing:" + field)
@@ -127,7 +129,7 @@ def _candidate_reasons(candidate: dict[str, Any], request: dict[str, Any], evalu
         return "blocked", sorted(blockers)
     if candidate.get("milestone_status") == "conditional":
         return "conditionally_eligible", ["milestone_evidence_conditional"]
-    if candidate.get("milestone_status") not in (None, "satisfied"):
+    if candidate.get("milestone_status") != "satisfied":
         return "blocked", ["milestone_criteria_not_satisfied"]
     return "eligible", []
 
@@ -181,9 +183,19 @@ def plan_window(request: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(request["window"], dict):
         raise ValueError("window must be an object")
     window = request["window"]
-    for field in ("window_id", "admission_cutoff", "capacity"):
+    for field in ("window_id", "admission_cutoff", "capacity", "start_condition", "end_condition", "stop_conditions", "milestone_refs"):
         if field not in window:
             raise ValueError("window missing: " + field)
+    if not _nonempty(window["start_condition"]) or not _nonempty(window["end_condition"]):
+        raise ValueError("window start_condition and end_condition must be explicit")
+    if not isinstance(window["stop_conditions"], list) or not window["stop_conditions"] or any(not _nonempty(x) for x in window["stop_conditions"]):
+        raise ValueError("window stop_conditions must be a non-empty list")
+    milestones = window["milestone_refs"]
+    if not isinstance(milestones, list) or not milestones:
+        raise ValueError("window must reference at least one canonical milestone")
+    for milestone in milestones:
+        if not isinstance(milestone, dict) or not all(_nonempty(milestone.get(key)) for key in ("milestone_id", "milestone_revision", "criteria_revision")):
+            raise ValueError("each milestone reference must bind canonical milestone and criteria revisions")
     if not _nonempty(request["plan_id"]) or not _nonempty(window["window_id"]):
         raise ValueError("plan and window IDs must be non-empty")
     if not _nonempty(request["source_revision"]):
