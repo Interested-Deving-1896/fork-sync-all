@@ -140,3 +140,52 @@ def test_report_counts_verdicts():
     report = ENGINE.evaluate_register(register(item), NOW)
     assert report["counts"]["not_ready"] == 1
     assert report["candidate_count"] == 1
+
+
+def review_intent(actions=None):
+    return {
+        "intent_version": "1.0.0",
+        "review_kinds": ["security", "tests"],
+        "review_mode": "combined",
+        "review_scope": "pull_request_or_merge_request",
+        "expected_outputs": ["findings", "readiness_report"],
+        "required_actions": actions or ["branch_update", "assess_merge_readiness"],
+        "completion_evidence": ["fresh exact-head checks", "independent review evidence"],
+    }
+
+
+def test_legacy_candidate_without_intent_remains_compatible():
+    item = verdict()
+    assert item["review_intent_status"] == "not_declared"
+    assert item["review_intent"] is None
+    assert item["required_action_plan"] == []
+
+
+def test_declared_intent_generates_advisory_action_plan():
+    item = candidate()
+    item["review_intent"] = review_intent(["comment", "branch_update", "merge"])
+    report = verdict(item)
+    assert report["review_intent_status"] == "declared"
+    plan = report["required_action_plan"]
+    assert [entry["action"] for entry in plan] == ["comment", "branch_update", "merge"]
+    assert all(entry["performed_by_readiness_engine"] is False for entry in plan)
+    assert plan[0]["execution_boundary"] == "separate_operation_bound_1011_authorization_required"
+    assert plan[1]["permitted_actor"] == "authorized_change_executor_after_1011_and_review"
+    assert plan[2]["execution_boundary"] == "independent_human_approval_and_separate_1011_authorization_required"
+
+
+def test_invalid_review_intent_fails_closed():
+    item = candidate()
+    item["review_intent"] = review_intent(["merge"])
+    item["review_intent"]["merge_authorized"] = True
+    report = verdict(item)
+    assert report["verdict"] == "needs_attention"
+    assert "review_intent_invalid_shape_or_version" in report["reason_codes"]
+
+
+def test_unsupported_review_action_fails_closed():
+    item = candidate()
+    item["review_intent"] = review_intent(["auto_merge"])
+    report = verdict(item)
+    assert report["verdict"] == "needs_attention"
+    assert "review_intent_invalid_required_actions" in report["reason_codes"]
