@@ -39,9 +39,9 @@ The implementation uses only the Python standard library. It performs no network
 
 ## Evidence and determinism
 
-Every candidate is bound to provider/repository/change identity, exact head and base SHAs, target ref, admission time, observation time, evidence revision, checks, review, mergeability, dependency and policy status. Evidence older than the configured maximum age, future-dated evidence, missing fields, unknown dependencies, dependency cycles, cutoff violations, and failed prerequisites fail closed.
+Every window must reference one or more canonical milestone IDs with exact milestone and testable-criteria revisions owned by #964/#1288, and must declare start, end, and stop conditions. Every candidate is bound to provider/repository/change identity, exact head and base SHAs, target ref, admission time, observation time, evidence revision, milestone-evidence revision, checks, review, mergeability, dependency and policy status. The candidate evidence digest binds the complete supplied candidate observation. Evidence older than the configured maximum age, future-dated evidence, missing fields, unknown dependencies, dependency cycles, cutoff violations, and failed prerequisites fail closed.
 
-Plan digests cover the canonical serialized plan fields. Re-evaluation with the same input produces the same result. Any change to a candidate SHA, base SHA, target ref, evidence revision, policy version, checkpoint digest, cutoff, or capacity changes the plan input and invalidates the prior evaluation.
+Plan digests cover the canonical serialized plan fields, including each complete candidate evidence digest and exact milestone references. Re-evaluation with the same input produces the same result. Any change to a candidate SHA, base SHA, target ref, evidence revision, policy version, checkpoint digest, cutoff, or capacity changes the plan input and invalidates the prior evaluation.
 
 Eligibility is advisory only. A separate, independently authorized writer must revalidate all mutable conditions at its own boundary. A plan or green CI result never grants merge permission.
 
