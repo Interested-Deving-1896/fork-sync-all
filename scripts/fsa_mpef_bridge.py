@@ -106,6 +106,29 @@ def validate_bundle(bundle: Any) -> dict[str, Any]:
         raise BridgeError("reconciliation plan must contain an empty actions array")
     if plan.get("approval_required") is not True:
         raise BridgeError("reconciliation plan must require approval")
+    source_reports = plan.get("source_reports")
+    if not isinstance(source_reports, list) or not source_reports:
+        raise BridgeError("source_reports must be a non-empty array")
+    sources: dict[int, dict[str, Any]] = {}
+    for index, source in enumerate(source_reports):
+        if not isinstance(source, dict):
+            raise BridgeError(f"source_reports[{index}] must be an object")
+        report_index = source.get("report_index")
+        if (not isinstance(report_index, int) or isinstance(report_index, bool)
+                or report_index < 0 or report_index in sources):
+            raise BridgeError(f"source_reports[{index}].report_index must be a unique non-negative integer")
+        if not isinstance(source.get("report_id"), str) or not source["report_id"]:
+            raise BridgeError(f"source_reports[{index}].report_id is required")
+        if not isinstance(source.get("report_type"), str) or not source["report_type"]:
+            raise BridgeError(f"source_reports[{index}].report_type is required")
+        source_digest = source.get("report_sha256")
+        if source_digest is not None and (
+            not isinstance(source_digest, str) or len(source_digest) != 64
+            or any(ch not in "0123456789abcdefABCDEF" for ch in source_digest)
+        ):
+            raise BridgeError(f"source_reports[{index}].report_sha256 must be null or a SHA-256 digest")
+        sources[report_index] = source
+
     recommendations = plan.get("recommendations")
     if not isinstance(recommendations, list):
         raise BridgeError("recommendations must be an array")
@@ -120,6 +143,17 @@ def validate_bundle(bundle: Any) -> dict[str, Any]:
     for index, item in enumerate(recommendations):
         if not isinstance(item, dict):
             raise BridgeError(f"recommendations[{index}] must be an object")
+        source_index = item.get("source_report_index")
+        if not isinstance(source_index, int) or isinstance(source_index, bool) or source_index not in sources:
+            raise BridgeError(f"recommendations[{index}] must reference an existing source report")
+        source = sources[source_index]
+        if (item.get("source_report_id") != source["report_id"]
+                or item.get("source_report_type") != source["report_type"]
+                or item.get("source_report_sha256") != source.get("report_sha256")):
+            raise BridgeError(f"recommendations[{index}] source provenance does not match source_reports")
+        item_index = item.get("source_item_index")
+        if not isinstance(item_index, int) or isinstance(item_index, bool) or item_index < 0:
+            raise BridgeError(f"recommendations[{index}].source_item_index must be a non-negative integer")
         if (item.get("recommendation") != "human_review_required"
                 or item.get("selected_provider") is not None
                 or item.get("status") not in {"divergent", "needs_review", "incomplete", "echo_detected", "cycle_detected"}):
