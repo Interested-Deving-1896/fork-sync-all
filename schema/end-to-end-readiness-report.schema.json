@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/end-to-end-readiness-report.schema.json",
+  "title": "FSA Agnostic End-to-End Readiness Assessment Report",
+  "description": "Versioned, deterministic blocker assessment output. An offline report cannot assert genuine end-to-end readiness or promote the engine lifecycle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "engine", "outcome", "assessment"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "lifecycle", "execution_mode", "authorization_authority", "registration_authority", "binding_authority"],
+      "properties": {
+        "id": { "const": "agnostic-remaining-blockers-to-genuine-end-to-end-operation" },
+        "lifecycle": { "const": "pending" },
+        "execution_mode": { "const": "offline-read-only" },
+        "authorization_authority": { "const": "#1011" },
+        "registration_authority": { "const": "#1168" },
+        "binding_authority": { "const": "#1175" }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome_id", "title", "scope"],
+      "properties": {
+        "outcome_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "revision": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assessed_at", "outcome_status", "evidence_complete", "end_to_end_ready",
+        "required_stage_count", "resolved_required_stage_count", "blocking_finding_count",
+        "unknown_finding_count", "findings", "next_steps", "limitations"
+      ],
+      "properties": {
+        "assessed_at": { "type": "string", "format": "date-time" },
+        "outcome_status": { "enum": ["evidence-complete-untrusted", "blocked-or-unproven"] },
+        "evidence_complete": { "type": "boolean" },
+        "end_to_end_ready": { "const": false },
+        "required_stage_count": { "type": "integer", "minimum": 1 },
+        "resolved_required_stage_count": { "type": "integer", "minimum": 0 },
+        "blocking_finding_count": { "type": "integer", "minimum": 0 },
+        "unknown_finding_count": { "type": "integer", "minimum": 0 },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "finding_id", "stage_id", "classification", "code", "severity",
+              "message", "owner", "authority", "dependency", "evidence_refs", "evidence_freshness",
+              "resolution_criterion"
+            ],
+            "properties": {
+              "finding_id": { "type": "string", "pattern": "^finding-[a-f0-9]{20}$" },
+              "stage_id": {
+                "enum": ["specification", "implementation", "registration", "binding", "prerequisites", "authorization", "execution", "postconditions"]
+              },
+              "classification": {
+                "enum": ["blocking", "warning", "unknown", "accepted-limitation", "resolved"]
+              },
+              "code": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "severity": { "enum": ["high", "medium"] },
+              "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "owner": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "authority": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "dependency": { "type": ["string", "null"], "maxLength": 500 },
+              "evidence_refs": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+              },
+              "evidence_freshness": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["evidence_id", "status", "observed_at", "scope"],
+                  "properties": {
+                    "evidence_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+                    "status": { "enum": ["verified", "failed", "unverified", "skipped", "pending", "denied", "unavailable", "conflicting"] },
+                    "observed_at": { "type": "string", "format": "date-time" },
+                    "expires_at": { "type": "string", "format": "date-time" },
+                    "revision": { "type": "string", "minLength": 1, "maxLength": 200 },
+                    "scope": { "type": "string", "minLength": 1, "maxLength": 500 }
+                  }
+                }
+              },
+              "resolution_criterion": { "type": "string", "minLength": 1, "maxLength": 1000 }
+            }
+          }
+        },
+        "next_steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["stage_id", "owner", "authority", "action", "evidence_needed"],
+            "properties": {
+              "stage_id": {
+                "enum": ["specification", "implementation", "registration", "binding", "prerequisites", "authorization", "execution", "postconditions"]
+              },
+              "owner": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "authority": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "action": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "evidence_needed": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+              }
+            }
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      }
+    }
+  }
+}
