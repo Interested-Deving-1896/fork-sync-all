@@ -410,6 +410,8 @@ def parse_workflow(path: str) -> dict:
         return {}
 
     on = data.get(True) or data.get("on") or {}
+    if isinstance(on, list):
+        on = {event: {} for event in on if isinstance(event, str)}
     if not isinstance(on, dict):
         return {}
 
@@ -419,6 +421,7 @@ def parse_workflow(path: str) -> dict:
     schedules    = []
     push_paths   = []
     pr           = False
+    pr_target    = False
     dispatch     = False
     workflow_run = []
 
@@ -436,6 +439,9 @@ def parse_workflow(path: str) -> dict:
     if "pull_request" in on:
         pr = True
 
+    if "pull_request_target" in on:
+        pr_target = True
+
     if "workflow_dispatch" in on:
         dispatch = True
 
@@ -449,6 +455,7 @@ def parse_workflow(path: str) -> dict:
         "schedules":    schedules,
         "push_paths":   push_paths,
         "pr":           pr,
+        "pr_target":    pr_target,
         "dispatch":     dispatch,
         "workflow_run": workflow_run,
     }
@@ -472,6 +479,8 @@ def md_also_triggers(wf: dict) -> str:
         parts.append(f"push to {paths}{suffix}")
     if wf["pr"]:
         parts.append("pull_request")
+    if wf.get("pr_target"):
+        parts.append("pull_request_target")
     if wf["workflow_run"]:
         for upstream in wf["workflow_run"]:
             parts.append(f"`{upstream}` completes")
@@ -597,6 +606,7 @@ def generate_txt(grouped: dict, all_wfs: list, now: str, synopses: dict = None) 
     lines.append("  schedule       Runs automatically on a cron schedule (UTC)")
     lines.append("  push           Runs when matching files are pushed to main")
     lines.append("  pull_request   Runs when a PR is opened or updated")
+    lines.append("  pull_request_target  Runs in the base-repository context for PR events")
     lines.append("  workflow_run   Runs automatically after another workflow completes")
     lines.append("  dispatch       Manual trigger only (workflow_dispatch)")
     lines.append("")
@@ -634,6 +644,8 @@ def generate_txt(grouped: dict, all_wfs: list, now: str, synopses: dict = None) 
                 lines.append(f"  push       {path}")
             if wf["pr"]:
                 lines.append("  pull_request")
+            if wf.get("pr_target"):
+                lines.append("  pull_request_target")
             for upstream in wf["workflow_run"]:
                 lines.append(f"  workflow_run  {upstream}")
             if wf["dispatch"]:
