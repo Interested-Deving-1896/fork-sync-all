@@ -28,13 +28,54 @@ KNOWN_CONSUMER_FIELDS = {
 VALID_TIERS = {"protected", "managed", "delegated"}
 
 
+class StrictSafeLoader(yaml.SafeLoader):
+    """Safe YAML loader that rejects duplicate explicit mapping keys."""
+
+
+def _construct_unique_mapping(
+    loader: StrictSafeLoader, node: yaml.MappingNode, deep: bool = False
+):
+    # Check source-level keys before SafeLoader applies YAML merge semantics.
+    # Explicit overrides of merged defaults remain valid; duplicate explicit
+    # keys in the same mapping are rejected instead of silently overwriting.
+    seen: set[Any] = set()
+    for key_node, _value_node in node.value:
+        if key_node.tag == "tag:yaml.org,2002:merge":
+            continue
+        key = loader.construct_object(key_node, deep=deep)
+        try:
+            duplicate = key in seen
+        except TypeError as exc:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping",
+                node.start_mark,
+                "found an unhashable mapping key",
+                key_node.start_mark,
+            ) from exc
+        if duplicate:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping",
+                node.start_mark,
+                f"found duplicate key ({key!r})",
+                key_node.start_mark,
+            )
+        seen.add(key)
+    return yaml.SafeLoader.construct_mapping(loader, node, deep=deep)
+
+
+StrictSafeLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_unique_mapping,
+)
+
+
 def load_yaml(path: str, label: str, errors: list[str]) -> dict[str, Any]:
     if not os.path.exists(path):
         errors.append(f"{label} not found: {path}")
         return {}
     try:
         with open(path, encoding="utf-8") as handle:
-            data = yaml.safe_load(handle)
+            data = yaml.load(handle, Loader=StrictSafeLoader)
     except (OSError, yaml.YAMLError) as exc:
         errors.append(f"{label} is invalid YAML: {exc}")
         return {}
@@ -47,9 +88,18 @@ def load_yaml(path: str, label: str, errors: list[str]) -> dict[str, Any]:
 
 
 def validate_manifest(data: dict[str, Any], errors: list[str]) -> dict[str, dict[str, Any]]:
-    raw = data.get("profiles", {}) or {}
+    if "profiles" not in data:
+        errors.append("template-manifest.yml: missing required 'profiles' mapping")
+        return {}
+    raw = data.get("profiles")
     if not isinstance(raw, dict):
         errors.append("template-manifest.yml: 'profiles' must be a mapping")
+        return {}
+    if not raw:
+        errors.append(
+            "template-manifest.yml: 'profiles' must be a non-empty mapping "
+            "containing the required 'full' profile"
+        )
         return {}
     profiles: dict[str, dict[str, Any]] = {}
     for raw_name, profile in raw.items():
@@ -108,7 +158,7 @@ def validate_consumers(
                 "'namespace/project', 1-100 characters per segment)"
             )
         profile = consumer.get("profile", "full")
-        if not isinstance(profile, str) or (profiles and profile not in profiles):
+        if not isinstance(profile, str) or profile not in profiles:
             errors.append(
                 f"{prefix}: profile '{profile}' is not defined in template-manifest.yml. "
                 f"Known profiles: {', '.join(sorted(profiles))}"

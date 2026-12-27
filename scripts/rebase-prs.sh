@@ -28,6 +28,10 @@ set -uo pipefail
 
 GH_API="https://api.github.com"
 DRY_RUN="${DRY_RUN:-false}"
+# The lifecycle helper has its own write guard; never let it mutate during a caller dry-run.
+if [[ "$DRY_RUN" == "true" ]]; then
+  export PR_LIFECYCLE_DRY=true
+fi
 SKIP_DRAFTS="${SKIP_DRAFTS:-true}"
 POST_COMMENTS="${POST_COMMENTS:-true}"
 BASE_FILTER="${BASE_FILTER:-}"
