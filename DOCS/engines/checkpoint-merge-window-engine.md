@@ -49,7 +49,7 @@ Eligibility is advisory only. A separate, independently authorized writer must r
 
 The lifecycle transition validator rejects invalid state changes and requires a reason for blocked, cancelled, or reconciliation-required transitions. It does not store events or create a journal.
 
-Reconciliation consumes a post-window checkpoint and independent observations. Missing or ambiguous observations remain ambiguous. A window closure does not imply milestone completion; milestone criteria remain owned by #964/#1288 and must be independently recomputed from authoritative evidence.
+Reconciliation consumes a post-window checkpoint and independent observations. It distinguishes verified merged/not-merged outcomes, partial application, external change, verified failure, ambiguity, and unverifiability. Missing or ambiguous observations remain ambiguous. A window closure does not imply milestone completion; milestone criteria remain owned by #964/#1288 and must be independently recomputed from authoritative evidence.
 
 ## Schemas and fixtures
 
