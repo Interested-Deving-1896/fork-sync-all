@@ -33,7 +33,8 @@ def candidate(candidate_id="a", **updates):
         "observed_at": "2026-12-26T18:30:00Z", "evidence_revision": "evidence:r1",
         "checks_status": "success", "review_status": "approved",
         "mergeability": "mergeable", "dependency_status": "satisfied",
-        "policy_status": "clear", "depends_on": [],
+        "policy_status": "clear", "milestone_status": "satisfied",
+        "milestone_evidence_revision": "milestone-evidence:r1", "depends_on": [],
     }
     value.update(updates)
     return value
@@ -56,7 +57,12 @@ def reconciliation_plan():
 
 
 def request(candidates=None, **window_updates):
-    window = {"window_id": "w1", "admission_cutoff": "2026-12-26T20:00:00Z", "capacity": 5}
+    window = {
+        "window_id": "w1", "admission_cutoff": "2026-12-26T20:00:00Z", "capacity": 5,
+        "start_condition": "all candidates revalidated", "end_condition": "all candidates reconciled",
+        "stop_conditions": ["required check regression"],
+        "milestone_refs": [{"milestone_id": "milestone-1", "milestone_revision": "m1", "criteria_revision": "c1"}],
+    }
     window.update(window_updates)
     return {
         "plan_id": "p1", "policy": {"version": "1.0", "max_evidence_age_seconds": 3600},
@@ -184,6 +190,16 @@ class PlanningTests(unittest.TestCase):
     def test_invalid_capacity_rejected(self):
         with self.assertRaises(ValueError):
             engine.plan_window(request(capacity=-1))
+
+    def test_window_requires_canonical_milestone_reference(self):
+        with self.assertRaisesRegex(ValueError, "canonical milestone"):
+            engine.plan_window(request(milestone_refs=[]))
+
+    def test_missing_milestone_evidence_fails_closed(self):
+        item = candidate()
+        item.pop("milestone_evidence_revision")
+        result = engine.plan_window(request([item]))
+        self.assertEqual(result["candidate_evaluations"][0]["status"], "unknown")
 
 
 class LifecycleAndReconciliationTests(unittest.TestCase):
