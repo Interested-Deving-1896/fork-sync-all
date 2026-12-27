@@ -4,6 +4,10 @@ name: Auto-merge PRs
 # in the repository for audit/history but is not reachable from this workflow.
 # Re-enablement requires a separate governance decision and authorization.
 
+concurrency:
+  group: auto-merge-prs
+  cancel-in-progress: false
+
 on:
   workflow_run:
     workflows: ["Validate Config"]
