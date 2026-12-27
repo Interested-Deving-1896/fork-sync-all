@@ -134,3 +134,64 @@ This tranche is documentation, schemas, fixtures, offline validators, and read-o
 - Vendor interoperability: #1205
 - Agnostic Actions Workflow Binding Engine and Harness/Vendor integration: #1755
 - FSA-API / FSA-AI integration: #1756
+
+
+## 11. Agnostic Development and Runtime Kit engine family
+
+The four kit engines are separate first-class engine candidates. They share artifact, provenance, compatibility, and validation contracts, but retain distinct responsibilities and lifecycle identities.
+
+| Engine | Owns | Produces / manages | Does not own |
+|---|---|---|---|
+| Agnostic Software Development Kit Engine | Reusable software-development interfaces and developer tooling | Libraries, headers, API bindings, generators, SDK manifests, developer tools, conformance suites | Platform toolchain selection, runtime deployment, workflow dispatch |
+| Agnostic Platform Development Kit Engine | Platform-specific development environment composition | Toolchains, sysroots, cross-compilers, platform APIs, emulator/device profiles, platform integration manifests | Generic language SDK semantics, runtime activation, platform authorization |
+| Agnostic Software Runtime Kit Engine | Language/application execution environments | Interpreters, VMs, runtime libraries, ABI/dependency manifests, runtime profiles and compatibility evidence | OS/platform service ownership, deployment authorization |
+| Agnostic Platform Runtime Kit Engine | OS/platform execution environment contracts | Platform services, system libraries, drivers, service interfaces, platform runtime profiles and compatibility evidence | Application SDK production, kernel source ownership, production activation |
+
+### 11.1 Development/runtime relationship
+
+The two development-kit engines describe how software is developed and targeted. The two runtime-kit engines describe where and under what execution contract the resulting software runs.
+
+A compatibility record must explicitly model, where applicable:
+
+- SDK identity/version and consumed API/ABI surface;
+- platform development kit and toolchain identity/version;
+- target architecture and ABI;
+- operating-system/platform identity and supported version range;
+- software runtime identity/version and runtime dependency closure;
+- platform runtime identity/version and required platform services;
+- build inputs, output artifact digest, provenance, license, SBOM and signature/attestation references;
+- compatibility result, evidence, limitations, and review status.
+
+Compatibility is a claim supported by evidence, not an automatic consequence of matching names or version strings. Unknown or incomplete compatibility evidence must remain unknown/blocked rather than being inferred as compatible.
+
+### 11.2 Shared contracts without a fifth umbrella engine
+
+The four engines may reuse common libraries and schemas for artifact identity, immutable digests, provenance, license metadata, SBOM/attestation references, compatibility edges, conformance fixtures, and lifecycle evidence. A shared contract layer is not a fifth engine and must not collapse the four engine identities into a generic SDK/runtime engine.
+
+### 11.3 Existing FSA SDK-related capability audit
+
+FSA currently contains a workflow named **Devcontainer SDK** at .github/workflows/devcontainer-sdk.yml. Its documented purpose includes validating Dev Container configuration and building/smoke-testing the Dev Container image, with optional feature publication behavior. FSA also has SDK-related configuration and references to external SDK repositories such as incus-sdk.
+
+These are concrete SDK-related workflows, configurations, and ecosystem references. They do **not**, by themselves, establish that FSA already has a separately registered, reusable **Agnostic Software Development Kit Engine** with a canonical engine identity, versioned contract, artifact model, tests, and accepted workflow bindings.
+
+The implementation audit must inventory and map existing Devcontainer SDK automation, package/toolchain scripts, runtime helpers, vendor workflows, and imported SDK projects to the four ownership boundaries before adding overlapping implementation. Reuse existing functionality where ownership and contracts fit; do not rename an existing workflow as an engine or duplicate it.
+
+### 11.4 Integration with API, AI, Vendor, Harness, and Layout
+
+- FSA-API exposes bounded discovery, validation, and evidence interfaces for these engines; it remains transport and does not implement kit semantics.
+- FSA-AI may propose development plans, compatibility investigations, test selection, and evidence summaries. It cannot turn its recommendation into a compatibility approval, build authorization, tool permission, or publication decision.
+- FSA Vendor publishes only reviewed, immutable, versioned, digest-pinned kit contracts and approved artifacts.
+- FSA Harness binds a selected kit capability to an exact workflow/provider entrypoint with typed inputs/outputs, explicit resource and side-effect classes, and evidence.
+- FSA Layout owns repository/component identity, relationship class, and path scope. The four engine identities should be registered through #1168 and accepted for workflow bindings through #1175; Layout membership is not engine registration or permission.
+- #1011 remains the sole authorization authority; #1136 remains the workflow dispatcher; #1205 remains the vendor interoperability authority.
+
+### 11.5 Initial safe delivery gates
+
+1. Inventory existing SDK, Devcontainer, toolchain, package, runtime, platform, and vendor capabilities and map each to one owning engine or an explicitly shared contract.
+2. Define separate engine manifests and versioned schemas for the four engine identities, plus shared artifact/provenance and compatibility-edge schemas.
+3. Add positive and negative fixtures for missing metadata, digest mismatch, unsupported ABI/architecture, incompatible OS/runtime versions, unsigned/unverifiable artifacts, and ambiguous compatibility.
+4. Implement deterministic offline validators and compatibility planners before any live build or runtime activation.
+5. Propose canonical engine IDs/manifests to #1168 and exact workflow bindings to #1175; do not create a parallel registry.
+6. Require independent review and exact-revision evidence before registration, binding acceptance, publication, or lifecycle promotion.
+
+This issue/contract does not authorize live package builds that publish artifacts, signing-key operations, external registry writes, runtime activation, provider writes, workflow dispatch, mirror propagation, releases, deployments, merges, or production activation.
