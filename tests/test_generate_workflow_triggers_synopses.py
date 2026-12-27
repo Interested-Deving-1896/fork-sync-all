@@ -1,6 +1,7 @@
 """Regression tests for workflow-trigger synopsis source precedence."""
 
 import importlib.util
+import re
 from pathlib import Path
 
 
@@ -97,6 +98,8 @@ def test_readme_group_counts_use_the_same_classifier(tmp_path):
     assert GENERATOR.update_readme_groups(str(tmp_path), workflows, "2026-12-27")
     rendered = readme.read_text()
     assert "3 workflows across" in rendered
-    assert "| AI & Cost Tracking | 1 |" in rendered
-    assert "| Mirror Chain | 1 |" in rendered
-    assert "| PR Governance & Trust | 1 |" in rendered
+    for group in ("AI & Cost Tracking", "Mirror Chain", "PR Governance & Trust"):
+        assert re.search(
+            rf"\\| \\[{re.escape(group)}\\]\\([^)]*\\) \\| 1 \\|",
+            rendered,
+        ), f"expected one workflow in {group}"
