@@ -47,3 +47,16 @@ The manifest remains intentionally empty. No candidate is approved, and no desti
 This snapshot used read-only GitHub repository search, commit search, and file reads. No source repository was cloned, no code was executed, and no upstream write was performed. No FSA clone/import/merge/registration/mirror workflow was dispatched. No credentials were read or changed. No Akamai/Linode account operation, infrastructure provisioning, EdgeWorkers/EdgeKV, DNS, webhook, release, or deployment action was performed.
 
 A future import stage requires a separate authorization tied to exact repository names, verified commit SHAs, license evidence, destination names, and the exact permitted write operations. Until then, this report is evidence for review only.
+
+
+## README-level capability and write-risk observations
+
+A read of the first 55 README lines adds these distinctions:
+
+- **Akamai Cloud MCP** is the strongest first adapter candidate for a constrained inventory surface. Its README explicitly describes a read-only server with a GET-only client, allowlist serialization, recursive secret scrubbing, a runtime HTTP-verb guard, and read-only-scoped Linode tokens. Preserve those constraints and independently test the implementation; README claims are not a substitute for code review.
+- **Akamai Functions MCP Server** is not a safe default import for this read-only milestone. Its README requires login through the Spin `aka` plugin and describes interaction with edge applications. Treat it as a separate, potentially privileged integration requiring tool-by-tool operation classification and explicit EdgeWorkers/Functions authorization.
+- **linodego** is a general Linode API v4 Go client. It is useful as an adapter dependency/reference, but its breadth means a future FSA-facing facade must expose only approved read methods and reject every mutating method.
+- **terraform-provider-linode** is expressly an infrastructure provisioning provider. Keep it as an architecture/reference source only; do not execute Terraform plans/applies or provider binaries as part of this integration.
+- **cluster-api-provider-linode** expressly creates, configures, and manages Kubernetes clusters. It is a provisioning writer and must remain outside this read-only qualification/import phase.
+
+These observations strengthen the initial preference for the Akamai Cloud MCP read-only design plus a separately implemented, tested read-only Linode API facade. They do not approve either repository for import or execution.
