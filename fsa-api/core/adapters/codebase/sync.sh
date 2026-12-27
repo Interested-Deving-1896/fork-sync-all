@@ -7,10 +7,21 @@
 #
 # Body (JSON):
 #   { "dry_run": false, "force": false }
-source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
-
 DRY_RUN="${BODY_dry_run:-false}"
 FORCE="${BODY_force:-false}"
+
+# A dry run is an unconditional no-write/no-dispatch boundary. Evaluate it
+# before loading adapters, checking quotas, detecting providers, or handling
+# force so that force=true can never bypass dry-run.
+if [[ "${DRY_RUN}" == "true" ]]; then
+  FORCE_JSON="false"
+  [[ "${FORCE}" == "true" ]] && FORCE_JSON="true"
+  printf '{"ok":true,"node_position":"not_evaluated","dry_run":true,"force":%s,"action":"dry_run","message":"Dry run requested; no adapter, quota check, provider detection, workflow selection, or dispatch performed.","would_dispatch":null}\n' "${FORCE_JSON}"
+  exit 0
+fi
+
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
+
 DEPLOYMENTS_FILE="${_FSA_ROOT}/config/fsa-deployments.yml"
 
 fsa_quota_check 30 || exit 0
@@ -78,28 +89,22 @@ elif node_position in ('mirror', 'downstream-fork'):
         wf_file = 'sync-fsa-forks.yml'
         wf_inputs = {'dry_run': str(dry_run).lower()}
 
-    if dry_run and not force:
-        result['action'] = 'dry_run'
-        result['message'] = f'Would dispatch {wf_file} on {owner}/{repo}'
-        result['would_dispatch'] = wf_file
-        result['would_inputs'] = wf_inputs
-    else:
-        url = f'https://api.github.com/repos/{owner}/{repo}/actions/workflows/{wf_file}/dispatches'
-        body = json.dumps({'ref': 'main', 'inputs': wf_inputs}).encode()
-        req = urllib.request.Request(url, data=body, headers={
-            'Authorization': f'token {gh_token}',
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json',
-        }, method='POST')
-        try:
-            with urllib.request.urlopen(req, timeout=15) as r:
-                result['action'] = 'dispatched'
-                result['workflow'] = wf_file
-                result['inputs'] = wf_inputs
-                result['message'] = f'Dispatched {wf_file} on {owner}/{repo}'
-        except urllib.error.HTTPError as e:
-            result['ok'] = False
-            result['error'] = f'HTTP {e.code}: {e.read().decode()}'
+    url = f'https://api.github.com/repos/{owner}/{repo}/actions/workflows/{wf_file}/dispatches'
+    body = json.dumps({'ref': 'main', 'inputs': wf_inputs}).encode()
+    req = urllib.request.Request(url, data=body, headers={
+        'Authorization': f'token {gh_token}',
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+    }, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            result['action'] = 'dispatched'
+            result['workflow'] = wf_file
+            result['inputs'] = wf_inputs
+            result['message'] = f'Dispatched {wf_file} on {owner}/{repo}'
+    except urllib.error.HTTPError as e:
+        result['ok'] = False
+        result['error'] = f'HTTP {e.code}: {e.read().decode()}'
 else:
     result['action'] = 'none'
     result['message'] = f'Unknown node position: {node_position}'
