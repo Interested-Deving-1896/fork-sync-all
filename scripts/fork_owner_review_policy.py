@@ -123,29 +123,20 @@ def evaluate(document: dict[str, Any]) -> dict[str, Any]:
             "provider_writes_performed": False,
         }
 
-    same_identity = (
-        author.get("login") == owner.get("login")
-        and str(author.get("provider_user_id")) == str(owner.get("provider_user_id"))
-    )
+    # Verified ownership and policy acceptance establish enrollment provenance
+    # only. They never exempt an author from the mandatory independent-human-
+    # review policy, including founders, owners, lead maintainers, or sole
+    # contributors.
     other_gates_clear = all(
         gates.get(key) is True
         for key in ("ci_clear", "security_clear", "policy_clear", "authorization_clear")
     )
     return {
         "schema_version": "1.0",
-        "status": (
-            "owner_exempt_review_not_required"
-            if same_identity and other_gates_clear
-            else "owner_exempt_but_other_gates_blocked"
-            if same_identity
-            else "review_required"
-        ),
-        "independent_review_exempt": bool(same_identity),
-        "review_required": not same_identity,
-        "review_exemption_reason": (
-            "verified_repository_owner_authored_contribution"
-            if same_identity else None
-        ),
+        "status": "review_required" if other_gates_clear else "review_required_and_other_gates_blocked",
+        "independent_review_exempt": False,
+        "review_required": True,
+        "review_exemption_reason": None,
         "errors": [],
         "other_gates_clear": other_gates_clear,
         "merge_permitted": False,
