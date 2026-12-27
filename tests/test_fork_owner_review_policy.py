@@ -49,11 +49,12 @@ def evidence():
 
 
 class ForkOwnerReviewPolicyTests(unittest.TestCase):
-    def test_verified_fork_owner_gets_author_exemption_only(self):
+    def test_verified_fork_owner_author_still_requires_independent_review(self):
         result = ENGINE.evaluate(evidence())
-        self.assertEqual(result["status"], "owner_exempt_review_not_required")
-        self.assertTrue(result["independent_review_exempt"])
-        self.assertFalse(result["review_required"])
+        self.assertEqual(result["status"], "review_required")
+        self.assertFalse(result["independent_review_exempt"])
+        self.assertTrue(result["review_required"])
+        self.assertIsNone(result["review_exemption_reason"])
         self.assertFalse(result["merge_permitted"])
         self.assertFalse(result["authorization_granted"])
 
@@ -103,8 +104,9 @@ class ForkOwnerReviewPolicyTests(unittest.TestCase):
         doc = evidence()
         doc["other_gates"]["security_clear"] = False
         result = ENGINE.evaluate(doc)
-        self.assertEqual(result["status"], "owner_exempt_but_other_gates_blocked")
-        self.assertTrue(result["independent_review_exempt"])
+        self.assertEqual(result["status"], "review_required_and_other_gates_blocked")
+        self.assertFalse(result["independent_review_exempt"])
+        self.assertTrue(result["review_required"])
         self.assertFalse(result["other_gates_clear"])
         self.assertFalse(result["merge_permitted"])
 
@@ -123,7 +125,9 @@ class ForkOwnerReviewPolicyTests(unittest.TestCase):
             "active": True, "revoked": False, "provider_verified": True, "owner_approved": True
         }
         result = ENGINE.evaluate(doc)
-        self.assertEqual(result["status"], "owner_exempt_review_not_required")
+        self.assertEqual(result["status"], "review_required")
+        self.assertFalse(result["independent_review_exempt"])
+        self.assertTrue(result["review_required"])
 
     def test_revoked_org_delegation_fails_closed(self):
         doc = evidence()
