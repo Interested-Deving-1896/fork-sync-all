@@ -38,7 +38,7 @@ def validate_manifest(data: Any) -> list[str]:
 
 def _fence_marker(line):
     """Return (character, length, trailing text) for a fenced block delimiter."""
-    match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$",line.rstrip("\\r\\n"))
+    match=re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$",line.rstrip("\r\n"))
     if not match: return None
     marker=match.group(1); info=match.group(2)
     if marker[0]=="`" and "`" in info: return None
@@ -64,9 +64,9 @@ def transform_text(text,mappings):
 def _local_links(text):
     """Yield (decoded path, decoded fragment) for local Markdown/HTML destinations."""
     patterns=(
-        r'!?\\[[^\\]]*\\]\\(\\s*<?([^\\s)>]+)>?',
-        r'''(?i)\\b(?:href|src)\\s*=\\s*["']([^"']+)["']''',
-        r'''(?m)^\\s*\\[[^]\\n]+\\]:\\s*<?([^\\s>]+)>?'''
+        r'!?\[[^\]]*\]\(\s*<?([^\s)>]+)>?',
+        r'''(?i)\b(?:href|src)\s*=\s*["']([^"']+)["']''',
+        r'''(?m)^\s*\[[^]\n]+\]:\s*<?([^\s>]+)>?'''
     )
     for pattern in patterns:
         for match in re.finditer(pattern,text):
@@ -78,14 +78,14 @@ def _local_links(text):
 def _anchors(text):
     """Collect common Markdown heading slugs and explicit HTML/Markdown IDs."""
     anchors=set()
-    for match in re.finditer(r"(?m)^ {0,3}#{1,6}\\s+(.+?)\\s*#*\\s*$",text):
+    for match in re.finditer(r"(?m)^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$",text):
         heading=match.group(1).strip()
-        explicit=re.search(r"\\s*\\{#([^}]+)\\}\\s*$",heading)
+        explicit=re.search(r"\s*\{#([^}]+)\}\s*$",heading)
         if explicit:
             anchors.add(explicit.group(1)); heading=heading[:explicit.start()].rstrip()
-        slug=re.sub(r"[^\\w -]","",heading.lower(),flags=re.UNICODE)
-        anchors.add(re.sub(r"\\s+","-",slug.strip()))
-    anchors.update(re.findall(r'''(?i)\\b(?:id|name)\\s*=\\s*["']([^"']+)["']''',text))
+        slug=re.sub(r"[^\w -]","",heading.lower(),flags=re.UNICODE)
+        anchors.add(re.sub(r"\s+","-",slug.strip()))
+    anchors.update(re.findall(r'''(?i)\b(?:id|name)\s*=\s*["']([^"']+)["']''',text))
     return anchors
 
 def build_plan(root,manifest):
@@ -102,7 +102,6 @@ def build_plan(root,manifest):
         after,changes=transform_text(before,manifest["mappings"])
         scanned_text[relative]=before
         files.append({"path":relative,"changed":bool(changes),"change_count":len(changes),"changes":changes,"before_bytes":len(before.encode("utf-8")),"after_bytes":len(after.encode("utf-8"))})
-    anchors_by_path={path:_anchors(content) for path,content in scanned_text.items()}
     links=[]
     for source,content in sorted(scanned_text.items()):
         for target,fragment in _local_links(content):
@@ -140,7 +139,7 @@ def main():
         print(f"docs-migration-plan: rejected ({len(errors)} validation error(s))",file=sys.stderr)
         for error in errors: print(f"  - {error}",file=sys.stderr)
         return 1
-    rendered=json.dumps(build_plan(root,manifest),indent=2,sort_keys=True)+"\\n"
+    rendered=json.dumps(build_plan(root,manifest),indent=2,sort_keys=True)+"\n"
     if args.output: Path(args.output).write_text(rendered,encoding="utf-8")
     else: sys.stdout.write(rendered)
     return 0
