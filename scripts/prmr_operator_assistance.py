@@ -76,6 +76,7 @@ def evaluate_human_requirements(requirements):
         if not isinstance(item.get("state"),str) or item.get("state") not in {"open","blocked","waiting","satisfied","waived_with_authority","expired","unknown","unverified"}: item["state"]="unknown"
         if not isinstance(item.get("requiredness"),str) or item.get("requiredness") not in {"required","recommended","optional","unknown"}: item["requiredness"]="unknown"
         if not isinstance(item.get("owner_type"),str) or item.get("owner_type") not in {"human","automation","external_party","unknown"}: item["owner_type"]="unknown"
+        if item.get("blocking_phase") not in {"now","before_merge","before_release","before_deployment","unknown"}: item["blocking_phase"]="unknown"
         if item.get("state")=="satisfied" and item.get("completion_verified") is not True: item["state"]="unverified"
         if item.get("state")=="waived_with_authority" and not nonempty(item.get("waiver_evidence")): item["state"]="unknown"
         if rid in by_id:
