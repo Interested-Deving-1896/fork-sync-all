@@ -45,6 +45,12 @@ Classify actions into blocking now, required before merge, required before relea
 
 Human decisions, reviewer approvals, environment approvals and waivers must never be inferred, simulated, auto-submitted, or impersonated. Missing evidence is unknown, not satisfied. Credential gaps may identify an opaque reference and approved secret-management destination; secret values must never be collected or emitted.
 
+### Conflict and timestamp handling
+
+Observation timestamps must be ISO 8601 date-times with an explicit UTC offset; timezone-naive values are invalid and make the observation stale/unknown rather than being interpreted in the runner's local timezone.
+
+When duplicate requirement IDs disagree on state, requiredness, owner type, or blocking phase, the merged requirement is marked unknown. Conflicting classification fields are set to unknown, the conflicting field names are exposed in `conflicting_fields`, and provenance from every observation is retained. A same-state duplicate is not considered consistent if its classification metadata conflicts. Human verification is required before the item can be treated as actionable or complete.
+
 ## 4. Shared evidence rules
 
 - Every observation has provider, repository/project identity, PR/MR identity, source, observed-at time, and source revision or immutable SHA where applicable.
@@ -68,6 +74,8 @@ Use deterministic offline GitHub/GitLab fixtures. Tests must prove:
 - incomplete checks/reviews/pagination never become positive readiness;
 - human requirements are not fabricated, auto-completed, waived or impersonated;
 - deduplication preserves provenance;
+- conflicting duplicate classification metadata fails closed;
+- timezone-naive observation timestamps are rejected;
 - secret values are redacted and never requested;
 - evaluation and report generation invoke no provider writer or workflow dispatcher.
 
