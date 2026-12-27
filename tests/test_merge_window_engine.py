@@ -242,6 +242,21 @@ class LifecycleAndReconciliationTests(unittest.TestCase):
         self.assertEqual(report["candidate_results"][0]["status"], "merged_verified")
         self.assertFalse(report["merge_execution_enabled"])
 
+    def test_reconciliation_reports_partial_application(self):
+        plan = reconciliation_plan()
+        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "partial_application": True, "independently_verified": True}])
+        self.assertEqual(report["candidate_results"][0]["status"], "partially_applied")
+
+    def test_reconciliation_reports_verified_failure(self):
+        plan = reconciliation_plan()
+        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "failed": True, "independently_verified": True}])
+        self.assertEqual(report["candidate_results"][0]["status"], "failed")
+
+    def test_reconciliation_reports_unverifiable_observation(self):
+        plan = reconciliation_plan()
+        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "unverifiable": True}])
+        self.assertEqual(report["candidate_results"][0]["status"], "unverifiable")
+
     def test_duplicate_reconciliation_observation_rejected(self):
         plan = reconciliation_plan()
         with self.assertRaisesRegex(ValueError, "duplicate"):
