@@ -652,22 +652,49 @@ def generate_txt(grouped: dict, all_wfs: list, now: str, synopses: dict = None) 
     return "\n".join(lines)
 
 
-# ── Load synopses from workflow-quota-costs.yml ───────────────────────────────
+# ── Load workflow descriptions ────────────────────────────────────────────────
 def load_synopses(repo_root: str) -> dict:
-    """Return {workflow_name: synopsis} from config/workflow-quota-costs.yml."""
+    """Load primary synopses, then fill gaps from GitHub-only workflow reasons."""
+    synopses = {}
     costs_path = os.path.join(repo_root, COSTS_CONFIG)
-    if not os.path.exists(costs_path):
-        return {}
-    try:
-        with open(costs_path) as f:
-            data = yaml.safe_load(f) or {}
-        return {
-            wf["name"]: wf["synopsis"]
-            for wf in (data.get("workflows") or [])
-            if wf.get("name") and wf.get("synopsis")
-        }
-    except Exception:
-        return {}
+    if os.path.exists(costs_path):
+        try:
+            with open(costs_path) as f:
+                data = yaml.safe_load(f) or {}
+            synopses = {
+                wf["name"]: wf["synopsis"]
+                for wf in (data.get("workflows") or [])
+                if wf.get("name") and wf.get("synopsis")
+            }
+        except Exception:
+            pass
+
+    # workflow-sync.yml already documents intentional GitHub-only workflows.
+    # Reuse those grounded reasons as fallback descriptions rather than
+    # duplicating metadata or inventing quota-cost estimates for test workflows.
+    sync_path = os.path.join(repo_root, "config", "workflow-sync.yml")
+    if os.path.exists(sync_path):
+        try:
+            with open(sync_path) as f:
+                sync_data = yaml.safe_load(f) or {}
+            for entry in (sync_data.get("github_only") or []):
+                workflow_file = entry.get("workflow_file")
+                reason = entry.get("reason")
+                if not workflow_file or not reason:
+                    continue
+                workflow_path = os.path.join(
+                    repo_root, ".github", "workflows", workflow_file
+                )
+                if not os.path.isfile(workflow_path):
+                    continue
+                with open(workflow_path) as f:
+                    workflow_data = yaml.safe_load(f) or {}
+                workflow_name = workflow_data.get("name", workflow_file)
+                synopses.setdefault(workflow_name, reason.strip())
+        except Exception:
+            pass
+
+    return synopses
 
 
 # ── Collect live counts from config files ────────────────────────────────────
