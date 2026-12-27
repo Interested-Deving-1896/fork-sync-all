@@ -211,7 +211,7 @@ while IFS='|' read -r number head_ref draft title; do
     "import json,sys; print(json.load(sys.stdin).get('head',{}).get('sha',''))" \
     2>/dev/null || echo "")
   base_sha=$(echo "$pr_detail" | python3 -c \\
-    "import json,sys; print(json.load(sys.stdin).get('base',{}).get('sha',''))" \\
+    "import json,sys; print(json.load(sys.stdin).get('base',{}).get('sha',''))" \
     2>/dev/null || echo "")
 
   # mergeable_state is not an ancestry/freshness guarantee. Pin compare to exact SHAs.
