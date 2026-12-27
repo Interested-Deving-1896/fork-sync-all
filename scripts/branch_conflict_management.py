@@ -125,7 +125,7 @@ def main() -> int:
     except (OSError, json.JSONDecodeError, ConflictError) as exc:
         print(f"branch-conflict-engine: {exc}", file=sys.stderr)
         return 2
-    sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\\n")
+    sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return 0
 
 if __name__ == "__main__":
