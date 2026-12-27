@@ -1,7 +1,7 @@
 FORK-SYNC-ALL — WORKFLOW TRIGGERS
 ===================================
 Generated from .github/workflows/ and config/workflow-quota-costs.yml
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 Legend
 ------
@@ -635,6 +635,8 @@ Docker → Incus Migration  (docker-to-incus.yml)
   dispatch
 
 FSA API Containment  (fsa-api-containment.yml)
+  Focused loopback binding and host-boundary regression tests — GitHub-only
+  security validation
   push       fsa-api/server/fsa-start.sh
   push       fsa-api/server/host-guard.sh
   push       fsa-api/README.md
@@ -1203,6 +1205,22 @@ Agent Compute Budget Governor  (agent-budget-governor.yml)
   schedule   17 * * * *  (17 * * * *)
   dispatch
 
+Agnostic Ready-for-Review Engine  (agnostic-ready-for-review.yml)
+  pull_request
+  dispatch
+
+Agnostic Reviewer Evidence Engine  (agnostic-reviewer-evidence.yml)
+  pull_request
+  dispatch
+
+Agnostic Safe Rebase Planner  (agnostic-safe-rebase.yml)
+  push       scripts/agnostic_safe_rebase.py
+  push       schemas/agnostic-safe-rebase-snapshot.schema.json
+  push       tests/test_agnostic_safe_rebase.py
+  push       DOCS/agnostic-safe-rebase-engine.md
+  push       .github/workflows/agnostic-safe-rebase.yml
+  pull_request
+
 Bootstrap Org  (bootstrap-org.yml)
   One-shot org bootstrap: fork fork-sync-all into a new org, substitute
   config, set secrets, dispatch post-bootstrap workflows.
@@ -1363,6 +1381,8 @@ README Subsystem  (readme-subsystem.yml)
   dispatch
 
 README Updater Validation  (readme-updater-validation.yml)
+  Validates README updater shell syntax and helper scripts — GitHub-only test
+  workflow
   pull_request
   dispatch
 
@@ -1401,7 +1421,7 @@ Support Bundle  (support-bundle.yml)
   dispatch
 
 Monorepo Import Safety Tests  (test-monorepo-import.yml)
-  Runs monorepo import safety regression tests — GitHub-only test workflow.
+  Runs monorepo import safety regression tests — GitHub-only test workflow
   push       scripts/merge-to-monorepo.sh
   push       tests/test_merge_to_monorepo.py
   push       .github/workflows/test-monorepo-import.yml
@@ -1416,7 +1436,7 @@ Trigger Artifact Mirror  (trigger-artifact-mirror.yml)
 
 UAA Vendor Containment  (uaa-vendor-containment.yml)
   Runs UAA vendor loopback and CGI deployment containment regression tests —
-  GitHub-only security validation.
+  GitHub-only security validation
   push       vendor/unified-agnostic-api/server/**
   push       vendor/unified-agnostic-api/lib/**
   push       vendor/unified-agnostic-api/config/**
@@ -1445,7 +1465,7 @@ Workflow Completion Router  (workflow-completion-router.yml)
 
 xnulinux Evidence Gate  (xnulinux-evidence-gate.yml)
   Tests cross-repository XNU Linux evidence collection and reconciliation —
-  GitHub-only validation and gated manual reconciliation.
+  GitHub-only validation and gated manual reconciliation
   push       (any)
   pull_request
   dispatch
