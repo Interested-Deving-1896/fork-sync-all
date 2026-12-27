@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schema/support-bundle-exchange.schema.json",
+  "title": "FSA Support Bundle Exchange Envelope",
+  "type": "object",
+  "required": ["schema_version", "exchange_id", "direction", "created_at", "bundle", "source", "destination", "provenance"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "exchange_id": {"type": "string", "pattern": "^fsa-exchange-[a-f0-9]{32}$"},
+    "direction": {"enum": ["intake", "outtake"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "bundle": {
+      "type": "object",
+      "required": ["sha256"],
+      "properties": {"bundle_id": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "media_type": {"type": "string"}}
+    },
+    "source": {"type": "object", "required": ["platform"], "properties": {"platform": {"enum": ["github-actions", "gitlab-ci", "forgejo-actions", "gitea-actions", "codeberg-ci"]}}},
+    "destination": {"type": "object"},
+    "provenance": {"type": "object"}
+  },
+  "additionalProperties": true
+}
