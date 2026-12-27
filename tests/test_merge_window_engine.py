@@ -106,6 +106,15 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(identity["head_sha"], "1" * 40)
         self.assertEqual(identity["base_sha"], "2" * 40)
 
+    def test_plan_digest_binds_evidence_observation_revision(self):
+        first = engine.plan_window(request())
+        changed = engine.plan_window(request([candidate(observed_at="2026-12-26T18:31:00Z")]))
+        self.assertNotEqual(first["plan_digest"], changed["plan_digest"])
+        self.assertNotEqual(
+            first["candidate_evaluations"][0]["identity"]["evidence_digest"],
+            changed["candidate_evaluations"][0]["identity"]["evidence_digest"],
+        )
+
     def test_missing_evidence_is_unknown(self):
         item = candidate()
         item.pop("base_sha")
