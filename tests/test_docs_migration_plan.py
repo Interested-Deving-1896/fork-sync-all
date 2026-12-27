@@ -90,10 +90,11 @@ def test_validates_html_asset_paths_and_ignores_external_links(tmp_path):
     assert plan["local_links"][0]["exists"] is True
 
 
+
 def test_validates_markdown_heading_and_explicit_anchors(tmp_path):
     root=tmp_path/"repo"; root.mkdir()
-    (root/"guide.md").write_text("# Setup Guide\\n\\n## Advanced Topics {#advanced}\\n")
-    (root/"README.md").write_text("[Guide](guide.md#setup-guide) [Advanced](guide.md#advanced)\\n")
+    (root/"guide.md").write_text("# Setup Guide\n\n## Advanced Topics {#advanced}\n")
+    (root/"README.md").write_text("[Guide](guide.md#setup-guide) [Advanced](guide.md#advanced)\n")
     code,output=run_plan(tmp_path,root,manifest())
     assert code==0
     plan=json.loads(output)
@@ -104,8 +105,8 @@ def test_validates_markdown_heading_and_explicit_anchors(tmp_path):
 
 def test_reports_broken_markdown_anchor(tmp_path):
     root=tmp_path/"repo"; root.mkdir()
-    (root/"guide.md").write_text("# Existing Section\\n")
-    (root/"README.md").write_text("[Broken](guide.md#missing-section)\\n")
+    (root/"guide.md").write_text("# Existing Section\n")
+    (root/"README.md").write_text("[Broken](guide.md#missing-section)\n")
     code,output=run_plan(tmp_path,root,manifest())
     assert code==0
     plan=json.loads(output)
@@ -116,8 +117,8 @@ def test_reports_broken_markdown_anchor(tmp_path):
 
 def test_checks_reference_style_markdown_link_definitions(tmp_path):
     root=tmp_path/"repo"; root.mkdir()
-    (root/"guide.md").write_text("# Guide\\n")
-    (root/"README.md").write_text("[guide]: guide.md#guide\\n\\nRead the [guide] for details.\\n")
+    (root/"guide.md").write_text("# Guide\n")
+    (root/"README.md").write_text("[guide]: guide.md#guide\n\nRead the [guide] for details.\n")
     code,output=run_plan(tmp_path,root,manifest())
     assert code==0
     plan=json.loads(output)
