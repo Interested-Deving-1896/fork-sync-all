@@ -175,3 +175,10 @@ def test_unsupported_action_is_rejected():
     data["review_intent"] = review_intent(["auto_merge"])
     with pytest.raises(MODULE.ReviewRequestError, match="review_intent_invalid_required_actions"):
         MODULE.evaluate(data)
+
+
+def test_explicit_null_intent_is_not_treated_as_legacy_absence():
+    data = request()
+    data["review_intent"] = None
+    with pytest.raises(MODULE.ReviewRequestError, match="review_intent_invalid_shape"):
+        MODULE.evaluate(data)
