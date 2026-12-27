@@ -1,0 +1,255 @@
+{
+  "schema_version": "1.0.0",
+  "engine_id": "agnostic-programming-language-migration-update",
+  "display_name": "Agnostic Programming Language Migration & Update Engine",
+  "mode": "advisory_read_only",
+  "purpose": "Continuously inventory programming languages and toolchains, compare supported versions with authoritative stable releases, assess upgrade risk, and prepare reviewable migration proposals across FSA-managed repository populations.",
+  "managed_populations": [
+    "canonical_fsa",
+    "fsa_mirror_chain",
+    "fsa_template_repositories",
+    "fsa_managed_repositories"
+  ],
+  "language_families": [
+    {
+      "id": "python",
+      "ecosystems": [
+        "CPython",
+        "PyPy"
+      ],
+      "version_sources": [
+        ".python-version",
+        "pyproject.toml",
+        "setup.cfg",
+        "tox.ini",
+        "runtime.txt"
+      ],
+      "release_source": "https://www.python.org/downloads/",
+      "support_source": "https://devguide.python.org/versions/",
+      "update_surfaces": [
+        "runtime pins",
+        "CI matrices",
+        "containers",
+        "packaging metadata"
+      ]
+    },
+    {
+      "id": "javascript-typescript",
+      "ecosystems": [
+        "Node.js",
+        "Deno",
+        "Bun"
+      ],
+      "version_sources": [
+        ".nvmrc",
+        ".node-version",
+        "package.json",
+        "deno.json",
+        "deno.jsonc",
+        "bun.lockb"
+      ],
+      "release_source": "https://nodejs.org/en/about/previous-releases",
+      "support_source": "https://nodejs.org/en/about/previous-releases",
+      "update_surfaces": [
+        "runtime pins",
+        "package managers",
+        "CI matrices",
+        "build tooling"
+      ]
+    },
+    {
+      "id": "java",
+      "ecosystems": [
+        "OpenJDK",
+        "Temurin"
+      ],
+      "version_sources": [
+        ".java-version",
+        "pom.xml",
+        "build.gradle",
+        "build.gradle.kts"
+      ],
+      "release_source": "https://jdk.java.net/",
+      "support_source": "https://www.oracle.com/java/technologies/java-se-support-roadmap.html",
+      "update_surfaces": [
+        "toolchains",
+        "build plugins",
+        "CI matrices"
+      ]
+    },
+    {
+      "id": "go",
+      "ecosystems": [
+        "Go"
+      ],
+      "version_sources": [
+        "go.mod",
+        "go.work"
+      ],
+      "release_source": "https://go.dev/dl/",
+      "support_source": "https://go.dev/doc/devel/release",
+      "update_surfaces": [
+        "go directive",
+        "toolchain directive",
+        "CI matrices",
+        "containers"
+      ]
+    },
+    {
+      "id": "rust",
+      "ecosystems": [
+        "Rust"
+      ],
+      "version_sources": [
+        "rust-toolchain",
+        "rust-toolchain.toml",
+        "Cargo.toml"
+      ],
+      "release_source": "https://www.rust-lang.org/tools/install",
+      "support_source": "https://doc.rust-lang.org/book/appendix-07-nightly-rust.html",
+      "update_surfaces": [
+        "toolchain pins",
+        "MSRV declarations",
+        "CI matrices",
+        "cargo tooling"
+      ]
+    },
+    {
+      "id": "dotnet",
+      "ecosystems": [
+        ".NET SDK"
+      ],
+      "version_sources": [
+        "global.json",
+        "*.csproj",
+        "*.fsproj",
+        "*.vbproj"
+      ],
+      "release_source": "https://dotnet.microsoft.com/en-us/download/dotnet",
+      "support_source": "https://learn.microsoft.com/en-us/dotnet/core/releases-and-support",
+      "update_surfaces": [
+        "SDK pins",
+        "target frameworks",
+        "CI matrices",
+        "containers"
+      ]
+    },
+    {
+      "id": "ruby",
+      "ecosystems": [
+        "Ruby"
+      ],
+      "version_sources": [
+        ".ruby-version",
+        "Gemfile",
+        "*.gemspec"
+      ],
+      "release_source": "https://www.ruby-lang.org/en/downloads/",
+      "support_source": "https://www.ruby-lang.org/en/downloads/branches/",
+      "update_surfaces": [
+        "runtime pins",
+        "bundler",
+        "CI matrices"
+      ]
+    },
+    {
+      "id": "php",
+      "ecosystems": [
+        "PHP"
+      ],
+      "version_sources": [
+        ".php-version",
+        "composer.json"
+      ],
+      "release_source": "https://www.php.net/releases/",
+      "support_source": "https://www.php.net/supported-versions.php",
+      "update_surfaces": [
+        "runtime constraints",
+        "composer platform",
+        "CI matrices"
+      ]
+    },
+    {
+      "id": "shell",
+      "ecosystems": [
+        "POSIX sh",
+        "Bash",
+        "Zsh",
+        "PowerShell"
+      ],
+      "version_sources": [
+        "shebangs",
+        ".shellcheckrc",
+        "workflow action shells"
+      ],
+      "release_source": "https://www.gnu.org/software/bash/",
+      "support_source": "https://www.gnu.org/software/bash/",
+      "update_surfaces": [
+        "declared shell compatibility",
+        "CI images",
+        "lint/test tools"
+      ]
+    }
+  ],
+  "release_channels": {
+    "default": "latest_stable_supported",
+    "allowed": [
+      "latest_stable_supported",
+      "latest_stable",
+      "security_supported",
+      "project_pinned",
+      "prerelease_opt_in"
+    ],
+    "prerelease_default": false
+  },
+  "policy": {
+    "inventory_only_by_default": true,
+    "never_upgrade_without_compatibility_assessment": true,
+    "never_remove_supported_runtime_without_approval": true,
+    "preserve_declared_minimum_supported_versions": true,
+    "respect_upstream_eol_and_security_support": true,
+    "pin_reproducible_toolchains": true,
+    "use_version_ranges_only_when_project_policy_allows": true,
+    "generate_branch_and_pull_request_for_changes": true,
+    "merge_requires_separate_authorization": true,
+    "mirror_propagation_requires_separate_authorization": true,
+    "production_activation_requires_separate_authorization": true
+  },
+  "upgrade_gates": [
+    "release_provenance",
+    "support_window",
+    "breaking_change_review",
+    "dependency_compatibility",
+    "build_and_test_matrix",
+    "security_regression",
+    "reproducibility",
+    "downstream_template_and_consumer_impact",
+    "human_review"
+  ],
+  "evidence_fields": [
+    "repository",
+    "population",
+    "commit_sha",
+    "language_id",
+    "detected_version",
+    "version_source",
+    "target_version",
+    "release_channel",
+    "release_url",
+    "support_status",
+    "compatibility_assessment",
+    "test_matrix",
+    "risk_level",
+    "engine_version",
+    "observed_at"
+  ],
+  "non_goals": [
+    "blind_latest_version_rewrites",
+    "automatic_major_version_rollouts",
+    "prerelease_adoption_by_default",
+    "automatic_merge",
+    "direct_mirror_writes",
+    "credential_or_secret_rotation",
+    "production_deployment"
+  ]
+}
