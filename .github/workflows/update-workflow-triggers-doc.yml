@@ -1,9 +1,6 @@
 name: Update Workflow Triggers Doc
 
-# Regenerates docs/workflow-triggers.md and docs/workflow-triggers.txt
-# whenever a workflow file is added, changed, or removed on main.
-# Commits the result directly to main.
-
+# Regenerates workflow trigger documentation and proposes the result by PR.
 on:
   push:
     branches: [main]
@@ -11,9 +8,16 @@ on:
       - '.github/workflows/**'
       - 'config/workflow-quota-costs.yml'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Regenerate documentation without opening a pull request'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: update-workflow-triggers-doc
@@ -27,47 +31,43 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
-          token: ${{ secrets.SYNC_TOKEN }}
+          token: ${{ github.token }}
 
       - name: Install dependencies
         run: pip install pyyaml --quiet
 
       - name: Regenerate docs
-        run: |
-          # generate-workflow-triggers-doc.py calls inject_triggers_index() from
-          # generate-book-pages.py and copies docs/ → DOCS/ atomically.
-          python3 scripts/generate-workflow-triggers-doc.py .
+        run: python3 scripts/generate-workflow-triggers-doc.py .
 
-      - name: Commit if changed
+      - name: Publish workflow trigger docs as a pull request
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/workflow-triggers.md docs/workflow-triggers.txt DOCS/workflow-triggers.md README.md DOCS/cover.md
-          if git diff --cached --quiet; then
-            echo "No changes to docs — skipping commit."
+          bash scripts/publish-generated-pr.sh \
+            "docs(auto): regenerate workflow trigger documentation" \
+            "docs(auto): refresh workflow trigger documentation" \
+            "Automated workflow-trigger documentation refresh. Review the generated Markdown, text, README, and book-cover changes before merging." \
+            docs/workflow-triggers.md docs/workflow-triggers.txt DOCS/workflow-triggers.md README.md DOCS/cover.md
+
+      - name: Report dry-run changes
+        if: ${{ inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
+        run: |
+          if [[ -z "$(git status --porcelain -- docs/workflow-triggers.md docs/workflow-triggers.txt DOCS/workflow-triggers.md README.md DOCS/cover.md)" ]]; then
+            echo "Dry-run: workflow trigger documentation is current."
           else
-            git commit -m "docs(auto): regenerate workflow triggers doc [skip ci]"
-            # Retry push up to 3 times to handle concurrent auto-doc commits on main.
-            # Each attempt: try push; on rejection fetch + rebase (ours wins on
-            # conflict, both runs produce equivalent content) then try again.
-            pushed=false
-            for attempt in 1 2 3; do
-              if git push; then
-                pushed=true
-                break
-              fi
-              echo "Push attempt ${attempt} failed — rebasing and retrying..."
-              git fetch origin main
-              git rebase -X ours origin/main
-            done
-            if [[ "$pushed" != "true" ]]; then
-              echo "All push attempts failed." >&2
-              exit 1
-            fi
+            echo "Dry-run: documentation would change; publication suppressed."
+            git diff --stat -- docs/workflow-triggers.md docs/workflow-triggers.txt DOCS/workflow-triggers.md README.md DOCS/cover.md
           fi
+
       - name: Write summary
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
           INPUTS_JSON: ${{ toJSON(inputs) }}
-        run: bash scripts/write-summary.sh
+        run: |
+          {
+            echo "## Workflow trigger documentation"
+            echo "- Job status: $JOB_STATUS"
+            printf '%s\n' "- Inputs: `$INPUTS_JSON`"
+          } >> "$GITHUB_STEP_SUMMARY"
