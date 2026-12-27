@@ -11,7 +11,7 @@ FSA remains the orchestration and authorization authority. FSA-MPEF consumes inl
 - `response`: the correlated FSA-MPEF response envelope;
 - `plan`: the offline reconciliation plan.
 
-The bridge checks the caller, operation, offline mode, all-false authorization flags, response correlation, producer identity, response safety flags, empty executable action list, approval requirement, null provider selection, and canonical SHA-256 plan digest. It fails closed on malformed or unsafe input.
+The bridge checks the caller, operation, offline mode, all-false authorization flags, response correlation, producer identity, response safety flags, empty executable action list, approval requirement, null provider selection, source-report provenance links, and canonical SHA-256 plan digest. Every recommendation must point to an existing source report and repeat its report ID, type, and digest exactly. It fails closed on malformed or unsafe input.
 
 ## Local validation
 
