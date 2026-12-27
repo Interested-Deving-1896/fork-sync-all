@@ -14,6 +14,88 @@ from pathlib import Path
 from typing import Any
 
 
+
+REVIEW_KINDS = {"code_quality", "security", "architecture", "dependencies", "licensing",
+    "tests", "documentation", "policy_compliance", "provenance", "performance",
+    "accessibility", "compatibility", "user_experience", "operational_readiness", "other"}
+REVIEW_MODES = {"static_analysis", "semantic_review", "evidence_audit", "specialist_review",
+    "human_review", "ai_review", "combined"}
+REVIEW_SCOPES = {"changed_files", "pull_request_or_merge_request", "branch", "repository",
+    "workflow", "release_candidate", "operation_plan"}
+REVIEW_OUTPUTS = {"findings", "inline_comments", "general_comment", "change_request",
+    "approval_recommendation", "readiness_report", "evidence_report", "remediation_plan"}
+REQUIRED_ACTIONS = {"no_change", "comment", "inline_comment", "request_changes",
+    "recommend_approval", "submit_approval", "branch_update", "commit_update",
+    "rerun_validation", "respond_to_comments", "resolve_discussions",
+    "request_independent_review", "assess_merge_readiness", "merge", "close"}
+ACTION_BOUNDARIES = {
+    "no_change": "report_only", "assess_merge_readiness": "report_only",
+    "recommend_approval": "recommendation_only_never_provider_approval",
+    "submit_approval": "eligible_human_reviewer_only_and_separate_authorization_required",
+    "comment": "separate_operation_bound_1011_authorization_required",
+    "inline_comment": "separate_operation_bound_1011_authorization_required",
+    "request_changes": "separate_operation_bound_1011_authorization_required",
+    "branch_update": "separate_1011_authorization_and_change_review_required",
+    "commit_update": "separate_1011_authorization_and_change_review_required",
+    "rerun_validation": "separate_operation_bound_1011_authorization_required",
+    "respond_to_comments": "separate_operation_bound_1011_authorization_required",
+    "resolve_discussions": "separate_operation_bound_1011_authorization_required",
+    "request_independent_review": "separate_operation_bound_1011_authorization_required",
+    "merge": "independent_human_approval_and_separate_1011_authorization_required",
+    "close": "separate_operation_bound_1011_authorization_required"
+}
+ACTION_ACTORS = {
+    "no_change": "reviewer_engine", "assess_merge_readiness": "readiness_engine",
+    "recommend_approval": "reviewer_engine_recommendation_only",
+    "submit_approval": "eligible_human_reviewer_only",
+    "comment": "authorized_provider_executor_after_1011",
+    "inline_comment": "authorized_provider_executor_after_1011",
+    "request_changes": "authorized_provider_executor_after_1011",
+    "branch_update": "authorized_change_executor_after_1011_and_review",
+    "commit_update": "authorized_change_executor_after_1011_and_review",
+    "rerun_validation": "authorized_workflow_executor_after_1011",
+    "respond_to_comments": "authorized_human_or_agent_executor_after_1011",
+    "resolve_discussions": "authorized_human_or_agent_executor_after_1011",
+    "request_independent_review": "authorized_maintainer_or_reviewer_coordinator_after_1011",
+    "merge": "authorized_human_maintainer_after_independent_approval_and_1011",
+    "close": "authorized_human_or_provider_executor_after_1011"
+}
+
+
+def review_intent_fields(candidate: dict[str, Any]) -> tuple[str, dict[str, Any] | None, list[dict[str, Any]], str | None]:
+    if "review_intent" not in candidate:
+        return "not_declared", None, [], None
+    intent = candidate["review_intent"]
+    required = {"intent_version", "review_kinds", "review_mode", "review_scope",
+                "expected_outputs", "required_actions", "completion_evidence"}
+    if not isinstance(intent, dict) or set(intent) != required or intent.get("intent_version") != "1.0.0":
+        return "invalid", None, [], "review_intent_invalid_shape_or_version"
+    for field, allowed in (("review_kinds", REVIEW_KINDS),
+                           ("expected_outputs", REVIEW_OUTPUTS),
+                           ("required_actions", REQUIRED_ACTIONS)):
+        values = intent.get(field)
+        if (not isinstance(values, list) or not values or
+                any(not isinstance(v, str) or v not in allowed for v in values) or
+                len(values) != len(set(values))):
+            return "invalid", None, [], f"review_intent_invalid_{field}"
+    if intent.get("review_mode") not in REVIEW_MODES:
+        return "invalid", None, [], "review_intent_invalid_review_mode"
+    if intent.get("review_scope") not in REVIEW_SCOPES:
+        return "invalid", None, [], "review_intent_invalid_review_scope"
+    evidence = intent.get("completion_evidence")
+    if (not isinstance(evidence, list) or not evidence or
+            any(not isinstance(v, str) or not v.strip() or len(v) > 200 for v in evidence) or
+            len(evidence) != len(set(evidence))):
+        return "invalid", None, [], "review_intent_invalid_completion_evidence"
+    plan = [{
+        "action": action,
+        "execution_boundary": ACTION_BOUNDARIES[action],
+        "permitted_actor": ACTION_ACTORS[action],
+        "performed_by_readiness_engine": False
+    } for action in intent["required_actions"]]
+    return "declared", intent, plan, None
+
+
 def parse_time(value: Any) -> datetime | None:
     if not isinstance(value, str) or not value.strip():
         return None
@@ -29,6 +111,9 @@ def parse_time(value: Any) -> datetime | None:
 def evaluate_candidate(candidate: dict[str, Any], now: datetime,
                        max_age_seconds: int, target_branch: str) -> dict[str, Any]:
     reasons: list[str] = []
+    intent_status, intent, action_plan, intent_error = review_intent_fields(candidate)
+    if intent_error:
+        return result(candidate, "needs_attention", [intent_error])
     gates = candidate.get("gates")
     evidence = candidate.get("evidence")
     head_sha = candidate.get("head_sha")
@@ -134,6 +219,9 @@ def result(candidate: dict[str, Any], verdict: str, reasons: list[str]) -> dict[
         "base_sha": candidate.get("base_sha"),
         "verdict": verdict,
         "reason_codes": reasons,
+        "review_intent_status": review_intent_fields(candidate)[0],
+        "review_intent": review_intent_fields(candidate)[1],
+        "required_action_plan": review_intent_fields(candidate)[2],
     }
 
 
