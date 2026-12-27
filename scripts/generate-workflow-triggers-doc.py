@@ -72,7 +72,6 @@ GROUPS = [
         "sync-kde-groups-mirrors", "sync-kde-neon-mirrors",
         "sync-ona-projects", "sync-registry-backend",
         "sync-shell-tools", "sync-uaa-vendor", "sync-upstream-mirrors",
-        "uaa-vendor-containment",
         "upstream-contribute-caller", "upstream-workflow-proposal",
         "integrate-shell-tools",
     ]),
