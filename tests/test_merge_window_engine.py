@@ -39,6 +39,22 @@ def candidate(candidate_id="a", **updates):
     return value
 
 
+def reconciliation_plan():
+    plan = {
+        "plan_id": "p-reconcile",
+        "checkpoint_digest": "sha256:" + "b" * 64,
+        "admitted_candidate_ids": ["a"],
+        "candidate_evaluations": [{
+            "candidate_id": "a", "identity": {
+                "head_sha": "1" * 40, "base_sha": "2" * 40,
+                "target_ref": "refs/heads/main"
+            }
+        }]
+    }
+    plan["plan_digest"] = engine.digest(plan)
+    return plan
+
+
 def request(candidates=None, **window_updates):
     window = {"window_id": "w1", "admission_cutoff": "2026-12-26T20:00:00Z", "capacity": 5}
     window.update(window_updates)
@@ -145,6 +161,13 @@ class PlanningTests(unittest.TestCase):
         result = engine.plan_window(request([a, b]))
         self.assertTrue(all(x["status"] == "blocked" for x in result["candidate_evaluations"]))
 
+    def test_dependency_on_blocked_candidate_blocks_dependent(self):
+        a = candidate("a", checks_status="failure")
+        b = candidate("b", depends_on=["a"])
+        result = engine.plan_window(request([a, b]))
+        statuses = {x["candidate_id"]: x["status"] for x in result["candidate_evaluations"]}
+        self.assertEqual(statuses, {"a": "blocked", "b": "blocked"})
+
     def test_duplicate_candidate_rejected(self):
         with self.assertRaisesRegex(ValueError, "unique"):
             engine.plan_window(request([candidate("a"), candidate("a")]))
@@ -168,27 +191,33 @@ class LifecycleAndReconciliationTests(unittest.TestCase):
             engine.transition_window("open", "blocked")
 
     def test_reconciliation_requires_independent_verification(self):
-        plan = {"plan_digest": "sha256:" + "a" * 64, "checkpoint_digest": "sha256:" + "b" * 64, "admitted_candidate_ids": ["a"]}
+        plan = reconciliation_plan()
         post = {"checkpoint_digest": "sha256:" + "c" * 64}
-        report = engine.reconcile_window(plan, post, [{"candidate_id": "a", "merge_observed": True, "independently_verified": False, "resulting_head_sha": "d" * 40, "target_ref": "refs/heads/main"}])
+        report = engine.reconcile_window(plan, post, [{"candidate_id": "a", "merge_observed": True, "independently_verified": False, "resulting_head_sha": "d" * 40, "candidate_head_sha": "1" * 40, "base_sha": "2" * 40, "target_ref": "refs/heads/main"}])
         self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
         self.assertFalse(report["milestone_completion_asserted"])
 
     def test_missing_reconciliation_observation_is_ambiguous(self):
-        plan = {"plan_digest": "sha256:" + "a" * 64, "checkpoint_digest": "sha256:" + "b" * 64, "admitted_candidate_ids": ["a"]}
+        plan = reconciliation_plan()
         report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [])
         self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
 
     def test_verified_external_merge_observation_is_reported_not_performed(self):
-        plan = {"plan_digest": "sha256:" + "a" * 64, "checkpoint_digest": "sha256:" + "b" * 64, "admitted_candidate_ids": ["a"]}
-        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "merge_observed": True, "independently_verified": True, "resulting_head_sha": "d" * 40, "target_ref": "refs/heads/main"}])
+        plan = reconciliation_plan()
+        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "merge_observed": True, "independently_verified": True, "resulting_head_sha": "d" * 40, "candidate_head_sha": "1" * 40, "base_sha": "2" * 40, "target_ref": "refs/heads/main"}])
         self.assertEqual(report["candidate_results"][0]["status"], "merged_verified")
         self.assertFalse(report["merge_execution_enabled"])
 
     def test_duplicate_reconciliation_observation_rejected(self):
-        plan = {"plan_digest": "sha256:" + "a" * 64, "checkpoint_digest": "sha256:" + "b" * 64, "admitted_candidate_ids": ["a"]}
+        plan = reconciliation_plan()
         with self.assertRaisesRegex(ValueError, "duplicate"):
             engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a"}, {"candidate_id": "a"}])
+
+    def test_tampered_plan_rejected_during_reconciliation(self):
+        plan = reconciliation_plan()
+        plan["admitted_candidate_ids"] = []
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [])
 
 
 class SideEffectBoundaryTests(unittest.TestCase):
