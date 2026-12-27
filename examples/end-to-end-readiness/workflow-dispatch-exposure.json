@@ -1,0 +1,384 @@
+{
+  "schema_version": 1,
+  "assessment_id": "fsa-workflow-dispatch-exposure-2026-12-13",
+  "scope": {
+    "type": "capability",
+    "id": "Interested-Deving-1896/fork-sync-all#workflow-dispatch-operation-exposure",
+    "source_revisions": {
+      "main": "3d048707aa8a663e244201564f51e31a7d610344",
+      "dispatch_exposure_pr": "e7c5b8a7bd0208bd842d5a12a2a1c8e5c34ca22d",
+      "pr_ci_checkpoint": "issuecomment-7661687112",
+      "writer_boundary_checkpoint": "issuecomment-7659409234",
+      "authorization_addendum": "issuecomment-7663330654",
+      "registry_checkpoint": "issue-1168-updated-2026-12-13T00:45:22Z",
+      "workflow_binding_checkpoint": "issue-1175-updated-2026-12-12T23:06:29Z"
+    }
+  },
+  "observed_at": "2026-12-13T01:16:00Z",
+  "evaluator_version": "0.2.0",
+  "acceptance_criteria": [
+    "Workflow exposure is integrated into the existing canonical dispatch engine.",
+    "Canonical registry registration is accepted by #1168.",
+    "A real #1175 workflow binding invokes the capability and independently verifies postconditions.",
+    "A fresh #1011 decision is bound to the exact immutable plan and revalidated at every final writer.",
+    "Provider runtime capability and credentialed access are verified for the selected target.",
+    "Execution and independent postconditions are evidenced without claiming success from API acceptance or CI alone."
+  ],
+  "coverage": {
+    "complete": false,
+    "inspected_sources": [
+      "PR #1541 exact head e7c5b8a7bd0208bd842d5a12a2a1c8e5c34ca22d",
+      "PR #1541 exact-head PR-event CI checkpoint",
+      "#1011 writer-boundary audit and latest authorization addendum",
+      "#1168 registry-owner issue snapshot",
+      "#1175 workflow-binding-owner issue snapshot"
+    ],
+    "uninspected_sources": [
+      "Full direct-dispatch script call graphs and all final provider writer paths",
+      "Live provider runtime capability and credentialed-access evidence",
+      "Real workflow invocation and independently read-back postconditions",
+      "Full Pipeline DAG membership and operator-control evidence",
+      "GitLab provider adapter and cross-provider reconciliation evidence"
+    ],
+    "limitations": [
+      "This is a read-only snapshot of the documented workflow-dispatch exposure workstream.",
+      "The catalog and dry-run preview PR has passing PR-event checks, but it does not prove live dispatch capability.",
+      "Evidence freshness is source-attested and is not independently collected by this fixture."
+    ]
+  },
+  "requirements": [
+    {
+      "id": "design",
+      "dimension": "design",
+      "owner": "issue:#1545",
+      "mandatory": true,
+      "state": "passed",
+      "severity": "low",
+      "impact": "The capability design and ownership boundaries are established for the bounded offline exposure slice.",
+      "next_verification_source": "issue #1545 and the owning design contracts",
+      "closure_criteria": [
+        "Review the accepted design against #962, #1319, #1314, #1168, #1175 and #1011 ownership."
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1541",
+          "source_revision": "e7c5b8a7bd0208bd842d5a12a2a1c8e5c34ca22d",
+          "observed_at": "2026-12-12T20:30:54Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "draft-pr"
+        }
+      ]
+    },
+    {
+      "id": "implementation",
+      "dimension": "implementation",
+      "owner": "PR:#1541",
+      "mandatory": true,
+      "state": "passed",
+      "severity": "medium",
+      "impact": "The local catalog, typed-input validation and immutable dry-run preview foundation are implemented.",
+      "next_verification_source": "PR #1541 exact-head source review",
+      "closure_criteria": [
+        "Review source changes at the exact PR head and confirm no provider transport or writer was added."
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1541",
+          "source_revision": "e7c5b8a7bd0208bd842d5a12a2a1c8e5c34ca22d",
+          "observed_at": "2026-12-12T20:30:54Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "source-review"
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "dimension": "tests",
+      "owner": "PR:#1541",
+      "mandatory": true,
+      "state": "passed",
+      "severity": "medium",
+      "impact": "Offline PR-event validation supports the local catalog and preview implementation only.",
+      "next_verification_source": "PR #1541 exact-head workflow runs",
+      "closure_criteria": [
+        "Keep exact-head offline tests green and add live capability tests only under separate authorization."
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1541#issuecomment-7661687112",
+          "source_revision": "issuecomment-7661687112",
+          "observed_at": "2026-12-12T23:06:30Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "pr-event-ci"
+        }
+      ]
+    },
+    {
+      "id": "integration",
+      "dimension": "integration",
+      "owner": "issue:#1136 / PR:#1473",
+      "mandatory": true,
+      "state": "partial",
+      "severity": "high",
+      "impact": "The exposure contract is stacked on existing dispatch-engine work but is not proven integrated across every dispatch route or provider.",
+      "next_verification_source": "Workflow Dispatch Engine owner and PR #1473/#1142 reconciliation",
+      "closure_criteria": [
+        "Reconcile the existing dispatcher stack and prove all intended call paths use the canonical contract."
+      ],
+      "dependencies": [
+        "implementation"
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1541",
+          "source_revision": "e7c5b8a7bd0208bd842d5a12a2a1c8e5c34ca22d",
+          "observed_at": "2026-12-12T20:30:54Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "draft-pr"
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "dimension": "registry",
+      "owner": "issue:#1168",
+      "mandatory": true,
+      "state": "blocked",
+      "severity": "high",
+      "impact": "The capability cannot be canonically registered or activated until the registry owner accepts the manifest contract and inventory.",
+      "next_verification_source": "issue #1168 and its canonical-registry owner checkpoint",
+      "closure_criteria": [
+        "Accept the canonical manifest path/schema, complete audited inventory, ownership and opt-in evaluation safeguards."
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/issues/1168",
+          "source_revision": "issue-1168-updated-2026-12-13T00:45:22Z",
+          "observed_at": "2026-12-13T00:45:22Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "owner-issue-snapshot"
+        }
+      ]
+    },
+    {
+      "id": "workflow-binding",
+      "dimension": "workflow_bindings",
+      "owner": "issue:#1175",
+      "mandatory": true,
+      "state": "blocked",
+      "severity": "high",
+      "impact": "No truthful operational home, real invocation contract, independently verified postcondition or Full Pipeline membership is established.",
+      "next_verification_source": "issue #1175 and the workflow-binding owner",
+      "closure_criteria": [
+        "Establish the real workflow entrypoint, operator controls, invocation correlation, independent postconditions and Full Pipeline decision."
+      ],
+      "dependencies": [
+        "registry"
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/issues/1175",
+          "source_revision": "issue-1175-updated-2026-12-12T23:06:29Z",
+          "observed_at": "2026-12-12T23:06:29Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "owner-issue-snapshot"
+        }
+      ]
+    },
+    {
+      "id": "authorization-enforcement",
+      "dimension": "authorization_enforcement",
+      "owner": "issue:#1011",
+      "mandatory": true,
+      "state": "blocked",
+      "severity": "critical",
+      "impact": "Live dispatch remains blocked because a fresh plan-digest-bound authorization decision at every final provider writer is not established.",
+      "next_verification_source": "issue #1011 and the final-writer enforcement audit",
+      "closure_criteria": [
+        "Prove central dispatch-policy checks and fresh exact-plan-digest authorization revalidation at every actual provider writer."
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/issues/1011#issuecomment-7659409234",
+          "source_revision": "issuecomment-7659409234",
+          "observed_at": "2026-12-12T20:36:53Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "writer-boundary-audit"
+        }
+      ]
+    },
+    {
+      "id": "provider-capability",
+      "dimension": "provider_capability",
+      "owner": "issue:#1149",
+      "mandatory": true,
+      "state": "unknown",
+      "severity": "high",
+      "impact": "Source-declared workflow availability does not establish runtime provider capability or credentialed access.",
+      "next_verification_source": "Agnostic Git Platform Connector owner and approved read-only capability evidence",
+      "closure_criteria": [
+        "Verify provider/server capability and credentialed read access for the exact provider and repository without exposing credentials."
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1541",
+          "source_revision": "e7c5b8a7bd0208bd842d5a12a2a1c8e5c34ca22d",
+          "observed_at": "2026-12-12T20:30:54Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "capability-limitation"
+        }
+      ]
+    },
+    {
+      "id": "execution",
+      "dimension": "execution",
+      "owner": "issue:#962",
+      "mandatory": true,
+      "state": "blocked",
+      "severity": "critical",
+      "impact": "No live workflow dispatch or correlated provider run is authorized or evidenced by this offline PR.",
+      "next_verification_source": "issue #962 lifecycle owner after #1011 writer enforcement and #1175 binding acceptance",
+      "closure_criteria": [
+        "Obtain a separate exact-scope authorization, invoke through the approved engine, correlate the exact run and verify its postconditions."
+      ],
+      "dependencies": [
+        "workflow-binding",
+        "authorization-enforcement",
+        "provider-capability"
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/issues/1011#issuecomment-7663330654",
+          "source_revision": "issuecomment-7663330654",
+          "observed_at": "2026-12-13T01:05:33Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "authorization-exclusion"
+        }
+      ]
+    },
+    {
+      "id": "independent-verification",
+      "dimension": "independent_verification",
+      "owner": "issue:#962",
+      "mandatory": true,
+      "state": "missing",
+      "severity": "critical",
+      "impact": "There is no independent read-back evidence proving a dispatched workflow achieved the requested target state.",
+      "next_verification_source": "issue #962 and the authoritative target-state verifier",
+      "closure_criteria": [
+        "Capture fresh, exact-scope, independently produced provider read-back evidence for the expected postconditions."
+      ],
+      "dependencies": [
+        "execution"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "operator-documentation",
+      "dimension": "documentation_operator_controls",
+      "owner": "issue:#1175",
+      "mandatory": true,
+      "state": "partial",
+      "severity": "medium",
+      "impact": "The read-only catalog is documented, but operational operator controls and safe workflow management are not established.",
+      "next_verification_source": "issue #1175 and the workflow-binding owner",
+      "closure_criteria": [
+        "Document and verify operator controls, approvals, failure handling and operational ownership for the real workflow binding."
+      ],
+      "dependencies": [
+        "workflow-binding"
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/pull/1541",
+          "source_revision": "e7c5b8a7bd0208bd842d5a12a2a1c8e5c34ca22d",
+          "observed_at": "2026-12-12T20:30:54Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "documentation-review"
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "dimension": "recovery",
+      "owner": "issue:#962 / #1240",
+      "mandatory": true,
+      "state": "missing",
+      "severity": "high",
+      "impact": "Recovery, reconciliation and compensation for an actual provider dispatch have not been demonstrated.",
+      "next_verification_source": "issue #962 and issue #1240",
+      "closure_criteria": [
+        "Define and verify safe correlation, timeout, partial-result, idempotency and recovery behavior for the authorized operation."
+      ],
+      "dependencies": [
+        "execution"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "operational-acceptance",
+      "dimension": "operational_acceptance",
+      "owner": "issue:#962",
+      "mandatory": true,
+      "state": "blocked",
+      "severity": "critical",
+      "impact": "The capability cannot truthfully be declared operational end-to-end while registry, binding, authorization and execution gates remain unresolved.",
+      "next_verification_source": "issue #962 final self-operation acceptance owner",
+      "closure_criteria": [
+        "Complete all mandatory lifecycle stages with fresh independent evidence and explicit owner acceptance."
+      ],
+      "dependencies": [
+        "independent-verification",
+        "recovery"
+      ],
+      "evidence": [
+        {
+          "reference": "https://github.com/Interested-Deving-1896/fork-sync-all/issues/1011#issuecomment-7663330654",
+          "source_revision": "issuecomment-7663330654",
+          "observed_at": "2026-12-13T01:05:33Z",
+          "verified": true,
+          "exact_scope": true,
+          "fresh": true,
+          "kind": "authorization-boundary"
+        }
+      ]
+    },
+    {
+      "id": "operational-observation",
+      "dimension": "operational_observation",
+      "owner": "issue:#962",
+      "mandatory": true,
+      "state": "unknown",
+      "severity": "high",
+      "impact": "No sustained operational observation window has been established.",
+      "next_verification_source": "issue #962 operational acceptance owner",
+      "closure_criteria": [
+        "Define an observation window and collect fresh, independent evidence of stable successful operation across that window."
+      ],
+      "dependencies": [
+        "operational-acceptance"
+      ],
+      "evidence": []
+    }
+  ]
+}
