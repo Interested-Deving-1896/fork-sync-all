@@ -46,12 +46,11 @@ GROUPS = [
         "build", "build-x86", "build-arm64", "build-selfhosted",
         "checks", "release", "dwarfs-pack-caller",
         "push-kernel-content", "seed-patchset-branches", "gen-arch-config",
-        "test-monorepo-import",
     ]),
     ("CI & Failure Resolution", [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
         "rebase-lts", "rate-limit-status",
-        "notify-manager", "runner-status", "workflow-completion-router",
+        "notify-manager", "runner-status",
     ]),
     ("Documentation & Publishing", [
         # flush pipeline order: deploy → generate pages → update index → sync docs
@@ -61,8 +60,6 @@ GROUPS = [
         "book-export", "gitbook-oss", "translate-docs",
         "generate-notebooklm", "refresh-notebooklm",
         "update-workflow-triggers-doc", "upload-notebooklm",
-        "forge-readme-parity", "readme-subsystem-status", "readme-subsystem",
-        "readme-updater-validation",
     ]),
     ("Fork & Import Sync", [
         "sync-forks", "sync-pieroproietti", "sync-registered-imports",
@@ -72,6 +69,7 @@ GROUPS = [
         "sync-kde-groups-mirrors", "sync-kde-neon-mirrors",
         "sync-ona-projects", "sync-registry-backend",
         "sync-shell-tools", "sync-uaa-vendor", "sync-upstream-mirrors",
+        "test-monorepo-import",
         "upstream-contribute-caller", "upstream-workflow-proposal",
         "integrate-shell-tools",
     ]),
@@ -83,6 +81,7 @@ GROUPS = [
         "critical-deploy",
         "flush-active-watchdog",
         "pipeline-telemetry",
+        "workflow-completion-router",
     ]),
     ("Git Platform Sync", [
         # Canonical bidirectional platform sync (supersedes sync-to-gitlab + sync-from-gitlab)
@@ -144,6 +143,8 @@ GROUPS = [
         "generate-repo-descriptions", "translate-readmes",
         # on-demand / non-pipeline
         "readme-wizard", "patch-origins", "trigger-readme-update",
+        "forge-readme-parity", "readme-subsystem-status", "readme-subsystem",
+        "readme-updater-validation",
     ]),
     ("Security & Compliance", [
         "generate-sbom", "codeql-analysis", "enforce-agnostic-vendor",
