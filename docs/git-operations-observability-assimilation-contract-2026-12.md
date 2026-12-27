@@ -139,10 +139,11 @@ These are candidate sub-capabilities of existing engines, not a mandate to creat
 
 The initial fixture-backed implementation now exists on the assimilation branch:
 
-- `scripts/git_observation.py` validates provider-neutral branch observations and normalizes revision-pinned changed-file inventories. It has no provider client, Git subprocess, filesystem mutation, or writer.
+- `scripts/git_observation.py` validates provider-neutral branch observations, normalizes revision-pinned changed-file inventories, and validates already-verified webhook envelopes. It has no provider client, Git subprocess, filesystem mutation, listener, signature secret, or writer.
 - `schemas/branch-observation.schema.json` defines stable repository/ref/SHA identity, optional upstream identity, worktree state, relationship classification, and observation time.
 - `schemas/changed-file-inventory.schema.json` defines exact base/head SHAs, completeness, and typed file-change entries.
-- `tests/test_git_observation.py` covers normalized read-only output, dirty/diverged/no-upstream states, exact SHA validation, incomplete inventories, deterministic ordering, rename pairs, duplicate paths, traversal/absolute/backslash/control-character paths, and malformed input types.
+- `schemas/verified-webhook-envelope.schema.json` requires a positive signature-verification result, non-replayed delivery, allowlisted repository/ref, delivery identity, commit SHA, and payload digest; it validates evidence after ingress and does not implement webhook authentication.
+- `tests/test_git_observation.py` covers normalized read-only output, dirty/diverged/no-upstream states, exact SHA validation, incomplete inventories, deterministic ordering, rename pairs, duplicate paths, traversal/absolute/backslash/control-character paths, malformed input types, and webhook signature/replay/allowlist/digest rejection.
 
 The branch observation contract is evidence-only: it does not infer that a branch is safe to update. The changed-file contract treats incomplete inventories as incomplete and rejects unsafe path forms before any downstream test-selection logic. These contracts are intentionally adjacent to, not a replacement for, `scripts/branch_sync_engine.py` and its existing PR refresh planner.
 
