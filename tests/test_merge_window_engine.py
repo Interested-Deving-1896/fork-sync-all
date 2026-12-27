@@ -283,9 +283,9 @@ class SideEffectBoundaryTests(unittest.TestCase):
         source = MODULE.read_text(encoding="utf-8").lower()
         for forbidden_call in ("merge_pull_request(", "enable_auto_merge(", "dispatch_workflow(", "update_ref(", "create_branch("):
             self.assertNotIn(forbidden_call, source)
-        self.assertIn('"authorization_granted": False', source)
-        self.assertIn('"merge_execution_enabled": False', source)
-        self.assertIn('"dispatch_enabled": False', source)
+        self.assertIn('"authorization_granted": false', source)
+        self.assertIn('"merge_execution_enabled": false', source)
+        self.assertIn('"dispatch_enabled": false', source)
 
 
 if __name__ == "__main__":
