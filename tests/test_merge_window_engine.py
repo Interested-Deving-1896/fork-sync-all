@@ -84,6 +84,10 @@ class CheckpointTests(unittest.TestCase):
         verified = engine.capture_checkpoint(captured)
         self.assertEqual(captured["checkpoint_digest"], verified["checkpoint_digest"])
 
+    def test_checkpoint_requires_evidence_provenance(self):
+        with self.assertRaisesRegex(ValueError, "non-empty array"):
+            engine.capture_checkpoint(checkpoint(evidence_refs=[]))
+
     def test_partial_checkpoint_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             engine.capture_checkpoint(checkpoint(completeness="partial"))
