@@ -14,21 +14,27 @@ FSA needs three distinct capabilities over one shared provider-neutral interoper
 
 These engines are not aliases for mirroring. Repository mirroring, upstream ingestion, artifact/package publication, OTA/template delivery, and an FSA-hosted provider/API are separate operation classes.
 
+## FSA-API / FSA-AI and Harness integration
+
+FSA-API is the transport/adapter surface; FSA-AI is the domain capability layer; FSA as Vendor publishes only allowlisted, versioned capabilities; and FSA as Harness consumes those capabilities through explicit workflow bindings. FSA Layout supplies identity, ownership, and path scope without granting permission.
+
+See the [integration contract](fsa-api-ai-harness-contract.md) for the responsibility matrix, relationship constraints, API authentication blocker, AI safety boundary, catalog/binding envelope, and delivery gates. This does not activate API network exposure, model/tool execution, vendor publication, workflow dispatch, or consumer propagation.
+
 ## Existing capability map (initial audit)
 
 | Existing component | Current role | Relationship to the proposed subsystem |
 |---|---|---|
-| `scripts/import-repo.sh` + `import-repo.yml` | Imports Git-compatible source repositories into the canonical FSA owner; can optionally register ongoing sync and mirror onward. | Vendor to FSA foundation; needs explicit trust, ownership, and import-policy metadata. |
-| `registered-imports.json` + `scripts/sync-registered-imports.sh` | Tracks imported sources and re-syncs all branches/tags to the FSA counterpart. | Vendor to FSA adapter/transport; current schema is minimal and needs provenance, policy, checkpoint, and conflict fields. |
-| `scripts/mirror-orgs.sh` + mirror workflows | Pushes configured FSA repositories outward through OSP/OOC and GitLab mirror chain. | FSA to Vendor; currently specialized around the mirror chain and must retain canonical-source authority. |
-| `git-platform-sync.yml` | Configurable push/pull/both synchronization for GitHub, GitLab, Gitea, Forgejo, and Codeberg. | Closest existing provider-neutral git adapter; bidirectional mode needs explicit per-direction authority and conflict policies. |
-| `scripts/sync-registry-sources.sh` | Syncs declared upstream dependencies and feature branches using a registry. | Vendor to FSA/upstream sync pattern; useful registry precedent, not a universal vendor contract. |
-| `sync-uaa-vendor.yml` | Vendors the UAA source tree into FSA-owned paths. | A concrete Vendor to FSA source-vendoring workflow; should remain distinct from runtime API exposure. |
-| `mirror-releases.sh`, `mirror-artifacts.sh`, GHCR/PyPI/RPM/Flatpak workflows | Replicates or publishes release and package artifacts. | FSA to Vendor artifact adapters; must carry signatures, checksums, licenses, SBOMs, and provenance where available. |
-| OTA workflows and `config/ota-registry.yml` | Opt-in template/OTA updates to downstream forks. | A form of FSA-as-provider distribution, but not a general discovery or artifact API. |
-| `fsa-api/core/adapters/bdfs/import.sh` | Imports a BDFS workspace/image into a local execution environment, with a dry-run option. | Local execution adapter; not itself a remote vendor integration. |
-| `fsa-api` / UAA | Provides API and adapter infrastructure. | Potential FSA-as-Vendor control surface, but route-level authentication/authorization must be verified before network exposure. |
-| `check-vendor-agnostic.sh` / vendor tree | Detects deployment-specific fallback values in vendored components. | Useful vendor hygiene guard; not a provider registry or sync policy engine. |
+| scripts/import-repo.sh + import-repo.yml | Imports Git-compatible source repositories into the canonical FSA owner; can optionally register ongoing sync and mirror onward. | Vendor to FSA foundation; needs explicit trust, ownership, and import-policy metadata. |
+| registered-imports.json + scripts/sync-registered-imports.sh | Tracks imported sources and re-syncs all branches/tags to the FSA counterpart. | Vendor to FSA adapter/transport; current schema is minimal and needs provenance, policy, checkpoint, and conflict fields. |
+| scripts/mirror-orgs.sh + mirror workflows | Pushes configured FSA repositories outward through OSP/OOC and GitLab mirror chain. | FSA to Vendor; currently specialized around the mirror chain and must retain canonical-source authority. |
+| git-platform-sync.yml | Configurable push/pull/both synchronization for GitHub, GitLab, Gitea, Forgejo, and Codeberg. | Closest existing provider-neutral git adapter; bidirectional mode needs explicit per-direction authority and conflict policies. |
+| scripts/sync-registry-sources.sh | Syncs declared upstream dependencies and feature branches using a registry. | Vendor to FSA/upstream sync pattern; useful registry precedent, not a universal vendor contract. |
+| sync-uaa-vendor.yml | Vendors the UAA source tree into FSA-owned paths. | A concrete Vendor to FSA source-vendoring workflow; should remain distinct from runtime API exposure. |
+| mirror-releases.sh, mirror-artifacts.sh, GHCR/PyPI/RPM/Flatpak workflows | Replicates or publishes release and package artifacts. | FSA to Vendor artifact adapters; must carry signatures, checksums, licenses, SBOMs, and provenance where available. |
+| OTA workflows and config/ota-registry.yml | Opt-in template/OTA updates to downstream forks. | A form of FSA-as-provider distribution, but not a general discovery or artifact API. |
+| fsa-api/core/adapters/bdfs/import.sh | Imports a BDFS workspace/image into a local execution environment, with a dry-run option. | Local execution adapter; not itself a remote vendor integration. |
+| fsa-api / UAA | Provides API and adapter infrastructure. | Potential FSA-as-Vendor control surface, but route-level authentication/authorization must be verified before network exposure. |
+| check-vendor-agnostic.sh / vendor tree | Detects deployment-specific fallback values in vendored components. | Useful vendor hygiene guard; not a provider registry or sync policy engine. |
 
 This map is a source-level inventory, not a claim that every workflow has been end-to-end validated.
 
@@ -36,22 +42,22 @@ This map is a source-level inventory, not a claim that every workflow has been e
 
 The three engines should use a versioned, provider-neutral operation envelope. A future schema should include at least:
 
-- `schema_version`, `operation_id`, `idempotency_key`, `correlation_id`
-- `direction`: `to_vendor`, `from_vendor`, or `serve_as_vendor`
-- `provider_id`, `provider_type`, `provider_capabilities`
-- `source` and `destination` canonical identities, including platform, host, owner/group, repository, ref, and object identity
-- `authority` and `ownership_policy` for each repository/ref/path/artifact/metadata class
-- `trust_level`, `provenance`, source commit/object digest, and parent/ancestry information
-- `requested_action`, `planned_mutations`, `approval_requirement`, and `dry_run`
-- `checkpoint`, retry budget, timeout/resource bounds, and conflict strategy
-- `result`, structured status, timestamps, and redacted audit metadata
+- schema_version, operation_id, idempotency_key, correlation_id
+- direction: to_vendor, from_vendor, or serve_as_vendor
+- provider_id, provider_type, provider_capabilities
+- source and destination canonical identities, including platform, host, owner/group, repository, ref, and object identity
+- authority and ownership_policy for each repository/ref/path/artifact/metadata class
+- trust_level, provenance, source commit/object digest, and parent/ancestry information
+- requested_action, planned_mutations, approval_requirement, and dry_run
+- checkpoint, retry budget, timeout/resource bounds, and conflict strategy
+- result, structured status, timestamps, and redacted audit metadata
 
-The operation, provider-registry, and ownership-policy JSON Schemas now define the initial versioned contracts. The planner and configuration validator enforce the conservative offline subset; fixture tests are the executable contract. Conflict strategies are limited to `reject` and `manual_review`, and every operation must declare `approval_required: true`. The consumer-facing gateway remains design-only; see [Provider Gateway Contract](provider-gateway-contract.md) for its read-only route and security requirements.
+The operation, provider-registry, and ownership-policy JSON Schemas now define the initial versioned contracts. The planner and configuration validator enforce the conservative offline subset; fixture tests are the executable contract. Conflict strategies are limited to reject and manual_review, and every operation must declare approval_required: true. The consumer-facing gateway remains design-only; see [Provider Gateway Contract](provider-gateway-contract.md) for its read-only route and security requirements.
 
 ## FSA Layout Engine binding
 
-Every vendor operation must carry a `layout_binding` that identifies the canonical
-FSA vendor (`fsa.vendor.fork-sync-all`), layout (`fsa.repository`), schema and
+Every vendor operation must carry a layout_binding that identifies the canonical
+FSA vendor (fsa.vendor.fork-sync-all), layout (fsa.repository), schema and
 layout versions, a registered relationship class, an explicit component/path
 scope, and a reference to relationship evidence. The current offline planner
 checks the binding's structure and compatibility; it does not yet resolve the
@@ -65,10 +71,10 @@ The conservative direction/authority compatibility matrix is:
 
 | Layout relationship | Candidate directions | Required authority |
 |---|---|---|
-| `fsa_managed` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
-| `fsa_mirrored` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
-| `fsa_imported` | `from_vendor`, `serve_as_vendor` | `external_provider` |
-| `fsa_template_consumer` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
+| fsa_managed | to_vendor, serve_as_vendor | fsa_canonical |
+| fsa_mirrored | to_vendor, serve_as_vendor | fsa_canonical |
+| fsa_imported | from_vendor, serve_as_vendor | external_provider |
+| fsa_template_consumer | to_vendor, serve_as_vendor | fsa_canonical |
 
 These are compatibility constraints, not permissions. The operation planner
 rejects a direction or authority that contradicts the declared relationship.
@@ -97,46 +103,20 @@ relationships must preserve canonical source authority.
 - **Vendor Policy Engine:** source-of-truth, ownership, allowed directions, object scopes, approvals, and conflict rules.
 - **Vendor Plan Engine:** read-only discovery, diff/preview, deterministic mutation plan, and dry-run reporting.
 - **Vendor Transfer Engine:** shared bounded transport, retries, checkpoints, rate-limit handling, and integrity verification.
-- **Vendor Provenance Engine:** origin graph, content digests, attestations, licenses, SBOMs, and audit records.
-- **FSA to Vendor Engine:** outbound repository/ref/release/package/artifact publication adapters.
-- **Vendor to FSA Engine:** inbound discovery/import/upstream synchronization adapters.
-- **FSA as Vendor Engine:** authenticated catalog, metadata, repository/artifact delivery, and consumer-facing contracts.
-- **Status Checks Engine / Check Status Engine:** report policy, plan, transfer, verification, and reconciliation outcomes as machine-readable checks; do not confuse creating a check with polling/evaluating its state.
+- **Vendor Provenance Engine:** origin graph, content identity, and verifiable provenance records.
+- **Vendor Publication Engine:** allowlisted catalog generation, immutable snapshots, consumer compatibility, revocation, and publication evidence.
 
-The shared core should be implemented once. The three directional engines should orchestrate it rather than independently reimplement authentication, retries, provenance, and conflict detection.
+## Delivery sequence
 
-## Phased delivery
+1. Complete the relationship, provider, operation, ownership-policy, and evidence schemas.
+2. Build fixture-backed validators and read-only planners.
+3. Audit existing import, mirror, OTA, artifact, and UAA vendoring paths against the contracts.
+4. Add provider adapters one at a time, beginning with read-only discovery and dry-run.
+5. Migrate existing workflows only after parity tests, independent review, explicit authorization, and rollback plans.
+6. Keep hosted API exposure and downstream consumer propagation as separate, later security-reviewed stages.
 
-1. **Audit and contracts:** complete the workflow/registry inventory, define ownership vocabulary, threat model, and schema.
-2. **Read-only foundation:** provider registry, capability discovery, provenance records, deterministic dry-run plans, and fixture tests.
-3. **Reference adapters:** first use existing GitHub/GitLab paths for one safe outbound and one safe inbound read-only/dry-run case.
-4. **Controlled mutations:** add approval-gated import/export with idempotency, checkpoints, conflict handling, compensation/rollback, and status checks.
-5. **FSA as Vendor:** expose a versioned catalog and artifact/repository contract behind verified authentication and authorization; add consumer conformance tests.
-6. **Migration:** migrate existing workflows one at a time after parity and end-to-end tests; preserve current mirror-chain authority and provide rollback.
+## Security and rollout
 
-## Initial end-to-end test matrix
+The existing FSA-API already binds to loopback by default and refuses non-loopback binds while route-level authentication is not verified across supported backends. Preserve this restriction. The API is not yet an approved public vendor gateway. First establish a read-only catalog and local conformance tests; then verify authentication, authorization, rate limits, SSRF controls, redaction, audit logging, and revocation before considering network exposure.
 
-- provider discovery succeeds with read-only credentials and degrades safely without credentials;
-- dry-run output matches the subsequent approved operation;
-- repeat operation is idempotent and does not create duplicate commits/releases/artifacts;
-- echoing an exported object back through another provider is detected as a loop;
-- conflicting updates are reported and never silently resolved by timestamp alone;
-- partial transfer resumes from a validated checkpoint;
-- stale or tampered digests, signatures, or provenance are rejected/quarantined;
-- unauthorized provider, endpoint, repository, ref, or artifact scope is denied;
-- secrets never appear in logs, artifacts, reports, or committed state;
-- FSA-as-Vendor consumers cannot access unapproved/private objects and cannot invoke write operations without explicit authorization.
-
-## Out of scope for this baseline
-
-- Enabling new write-capable vendor workflows.
-- Changing canonical mirror-chain direction or source of truth.
-- Opening FSA API network access.
-- Treating package registries, Git forges, and local BDFS import backends as interchangeable provider types.
-- Declaring any adapter production-ready before its own end-to-end evidence exists.
-
-## Related work
-
-- FSA issue #1205: Vendor Interoperability design and implementation tracking.
-- FSA PR #1203: API loopback containment (pending validation repair).
-- FSA PR #1204: UAA full vendor checkout fix (merged).
+No new integration may silently grant write access, bypass #1011, or change existing mirror/import behavior. Every operation must have an explicit source of truth, direction, path scope, dry-run plan, approval requirement, and evidence record.
