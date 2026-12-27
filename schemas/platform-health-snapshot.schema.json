@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/platform-health-snapshot.schema.json",
+  "title": "FSA Platform Health Input Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "observations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "max_age_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 900
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "component",
+          "source",
+          "status",
+          "observed_at"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "enum": [
+              "github-status",
+              "gitlab-status",
+              "statusgator",
+              "downdetector",
+              "synthetic"
+            ]
+          },
+          "status": {
+            "enum": [
+              "operational",
+              "maintenance",
+              "degraded",
+              "partial_outage",
+              "major_outage",
+              "investigating",
+              "monitoring",
+              "resolved",
+              "unknown"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

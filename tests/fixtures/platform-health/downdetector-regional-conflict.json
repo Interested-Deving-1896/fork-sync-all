@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "max_age_seconds": 86400,
+  "observations": [
+    {
+      "provider": "github",
+      "component": "api",
+      "source": "github-status",
+      "status": "operational",
+      "observed_at": "2026-12-23T11:55:00Z",
+      "reference": "https://www.githubstatus.com/"
+    },
+    {
+      "provider": "github",
+      "component": "api",
+      "source": "downdetector",
+      "status": "degraded",
+      "observed_at": "2026-12-23T11:56:00Z",
+      "region": "ca",
+      "reference": "https://github.com/Interested-Deving-1896/downdetector-mcp"
+    }
+  ]
+}
