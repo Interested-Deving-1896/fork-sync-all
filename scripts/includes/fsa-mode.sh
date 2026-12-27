@@ -80,6 +80,19 @@ _fsa_get() {
 # fsa_is_managed: returns 0 (true) if this repo is in managed mode.
 fsa_is_managed() {
   local owner="${REPO_OWNER:-${GITHUB_REPOSITORY_OWNER:-}}"
+  local repository="${GITHUB_REPOSITORY:-}"
+  local canonical_owner="${FSA_CANONICAL_OWNER:-Interested-Deving-1896}"
+  local canonical_repo="${FSA_CANONICAL_REPO:-fork-sync-all}"
+
+  # ── Canonical repository identity ───────────────────────────────────────
+  # The canonical control-plane checkout is already identified by the
+  # GitHub event context. Do not require a PAT/API round-trip to recognize it.
+  # Keep this pinned to the configured canonical identity so a fork merely
+  # named "fork-sync-all" is not mistaken for the source instance.
+  if [[ "$repository" == "${canonical_owner}/${canonical_repo}" ]]; then
+    echo "[fsa-mode] Canonical repository ${repository} — managed mode" >&2
+    return 0
+  fi
 
   # ── Check B: repo variable FSA_MANAGED ──────────────────────────────────
   local var_val="${FSA_MANAGED:-}"
