@@ -87,3 +87,17 @@ def test_report_is_deterministic_and_never_enables_writes():
     second = MODULE.build_plan(source)
     assert first == second
     assert first["force_push"] is False and first["merge"] is False and first["rebase"] is False
+
+def test_unhashable_json_values_fail_closed_without_type_error():
+    malformed = (
+        evidence(operation=[]),
+        evidence({"path":"x","kind":[],"stages":["ours","theirs"]}),
+        evidence({"path":"x","kind":"content","stages":[["ours"],"theirs"]}),
+    )
+    for value in malformed:
+        try:
+            MODULE.build_plan(value)
+        except MODULE.ConflictError:
+            pass
+        else:
+            raise AssertionError("unhashable malformed evidence must be rejected")
