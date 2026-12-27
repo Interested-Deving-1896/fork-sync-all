@@ -30,4 +30,4 @@ The Agnostic Branch Conflict Management Engine is a downstream evidence classifi
 
 ## Current implementation status
 
-The offline integration fixture tests the two existing planners together using synthetic evidence. It verifies the handoff and fail-closed properties; it is not a provider adapter, registry registration, workflow binding, or live acceptance test. Canonical registration remains with #1168 and operational workflow bindings with #1175.
+The offline integration layer is implemented by `scripts/branch_conflict_sync_integration.py`. It accepts only a diverged/manual-review branch plan and a complete conflict report whose repository, refs, base SHA, and head SHA exactly match. It emits `human_review_ready` only for a revision-matched report with actual conflicts; mismatches, incomplete evidence, empty inventories, malformed inputs, and non-conflict sync plans are blocked. The fixture tests both planners and the handoff validator using synthetic evidence. It is not a provider adapter, registry registration, workflow binding, or live acceptance test. Canonical registration remains with #1168 and operational workflow bindings with #1175.
