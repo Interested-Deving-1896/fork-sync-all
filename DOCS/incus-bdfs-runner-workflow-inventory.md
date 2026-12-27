@@ -171,7 +171,7 @@ This tranche inspected additional workflow definitions and selected called scrip
 
 ### Documentation and governance consistency
 
-- `AGENTS.md` describes `scripts/auto-merge-prs.sh` as an active automatic-merge mechanism triggered by successful `Validate Config`, schedule and manual dispatch. The currently checked-in `auto-merge-prs.yml` instead has an unconditional-false job and read-only permissions. This is a documentation/configuration discrepancy: the workflow is disabled, while the legacy script remains merge-capable. Reconcile the documentation and verify that no other workflow or script calls the legacy executor before considering re-enablement.
+- At the start of this audit, default-branch `AGENTS.md` described `scripts/auto-merge-prs.sh` as an active automatic-merge mechanism, while `auto-merge-prs.yml` had an unconditional-false job and read-only permissions. This PR corrects the `AGENTS.md` section on its feature branch to state that automatic merging is disabled and the legacy executor must not be invoked absent separate authorization. The legacy script remains merge-capable; indexed code search found no additional workflow caller, but a complete indirect/dynamic caller audit remains open.
 - A successful PR-event validation run establishes that the current validation jobs passed; it does not establish runtime Incus isolation, BDFS namespace materialization, least-privilege for all workflows, or authorization to execute release/provider operations.
 - No auto-merge, build, package export, external-service generation, host deployment, repository import, mirror publication, workflow dispatch, credential use/rotation, or provider mutation was performed as part of this source audit.
 
