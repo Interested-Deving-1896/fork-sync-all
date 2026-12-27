@@ -32,3 +32,7 @@ Do not record one repository-wide `verified` boolean. The pinned note's own `SOU
 FSA evidence records should therefore be artifact- and claim-scoped: exact theorem/design/program, source blob and toolchain identities, model and assumptions, trusted base, premise-check status, architecture/target, whether evidence is kernel-checked, argued or tested, and reviewer sign-off. Missing evidence is `unknown`, never `pass`.
 
 Operational duties named by the research (fresh randomness, nonce non-reuse, approvals, counters, rollback/cloning protection, erasure and committee binding) must be separate policy controls and threat-model items. A successful CI run or proof artifact does not attest that a deployed operator follows them.
+
+## Shared Framework schema
+
+FSA must emit/consume the canonical Framework schema v1.0.0 at [`schemas/crypto-research-artifact.schema.json`](https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework/blob/main/schemas/crypto-research-artifact.schema.json), not define a competing provenance shape. Validate records and fixtures offline; schema validity is structural evidence only. Missing license or technical evidence remains unknown and must not be promoted to pass. The minimal fixture is metadata-only and link-only.
