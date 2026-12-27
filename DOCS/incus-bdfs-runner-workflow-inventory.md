@@ -218,3 +218,33 @@ The current default-branch directory contains 200 workflow files. This source tr
 - The current `bdfs-dev*` workflow safety tests assert runner label/environment and script invocation plus local safety cases; they do not assert Incus guest identity or BDFS manifest evidence.
 
 No dispatch, repository import, branch/PR mutation, release publication, mirror operation, merge, or provider write was performed during this audit.
+
+
+## Pinned GitLab Incus executor and BDFS integration qualification (2026-12-26)
+
+The BDFS `integrations/gitlab-enhanced` submodule points to GitLab project `openos-project/git-management_deving/gitlab-enhanced` at immutable gitlink commit `b61a6a0af21554fd138401e2ab21538248eaf0da`. The corresponding GitLab project default branch has since advanced to `aecae5eabbaeaa655b6e158a831ebef77c9111d6`; source review for BDFS consumption was performed against the pinned gitlink commit, not silently substituted with the newer branch head.
+
+### What is actually implemented at the pinned revision
+
+- `runtime/incus/runner/` contains a real GitLab custom executor: `config.sh`, `prepare.sh`, `run.sh`, `cleanup.sh`, installer and `config.toml`.
+- `prepare.sh` launches a fresh ephemeral Incus container named `ci-job-<CI_JOB_ID>`, using `INCUS_RUNNER_PROFILE` (default `gitlab-runner`) and an image alias (`gitlab-enhanced/ci-base:latest`, or fallback `ubuntu:24.04`). It waits for the container, then creates `/builds` and `/cache`.
+- `run.sh` pushes each GitLab job step script into the container and executes it with `incus exec`; `cleanup.sh` deletes the job container.
+- The default `gitlab-runner` Incus profile is unprivileged (`security.privileged: false`) and uses bounded CPU/memory settings. This is a genuine Incus execution backend, but it does not by itself provide a BDFS blended namespace or manifest/materialization evidence.
+- The executor uses mutable image aliases and, on fallback, downloads the GitLab runner helper from a `latest` URL. A production qualification should bind the image to an immutable fingerprint/digest and pin helper provenance/version, then include both in job evidence.
+- The custom executor's `prepare.sh` reads `INCUS_RUNNER_PROFILE`; it does not contain a tag-to-profile mapping. The BDFS setup guide's description of selecting `bdfs-privileged` through `INCUS_PROFILE`/a `privileged` tag therefore needs reconciliation against the actual runner environment and configuration. A host-wide profile override would make every job on that runner use the selected profile, so privileged integration tests should use a separate constrained runner pool/service identity rather than silently elevating general jobs.
+- The BDFS `ci/incus-profile-bdfs.yaml` explicitly enables `security.privileged: true` and nesting, passes host `/dev` through, exposes FUSE, and selects a bridged network. This is a specialized high-privilege integration-test profile, not the general build profile and not evidence of a BDFS namespace.
+
+### Separate GARM provider path
+
+The pinned GitLab Enhanced repository also contains `runtime/garm-provider-gitlab`, whose README labels the provider **scaffold / work in progress**. Its config can select `bdfs-privileged` and register ephemeral runners with `privileged,self-hosted,incus` tags using a GitLab `create_runner` token. This is a distinct provider path from the custom executor; its presence in source does not establish a live, qualified GARM/GitLab provider or authorized credentials/host. Treat it as design/scaffold evidence only until the provider is built, conformance-tested and qualified on an explicitly authorized disposable host/project.
+
+### FSA adoption state
+
+The FSA `.gitlab-ci.yml` currently declares generic Alpine/Python job images and does not add the Incus runner tags needed to route its jobs to this custom executor. Thus:
+1. GitLab Enhanced has a real Incus custom executor implementation at the BDFS-pinned submodule revision.
+2. The BDFS privileged integration profile exists, but its selection mechanism/documentation needs reconciliation and it must remain isolated from general jobs.
+3. The executor does not currently prove BDFS blended namespace materialization or manifest digest binding.
+4. FSA GitLab jobs are not shown as routed to this executor.
+5. The GARM GitLab provider is explicitly WIP and is not a production/live qualification.
+
+No runner was registered, no Incus host/socket was accessed, no job was dispatched, no privileged profile was activated, and no BDFS namespace or host resource was created.
