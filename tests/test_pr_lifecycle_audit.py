@@ -11,6 +11,19 @@ SPEC.loader.exec_module(AUDIT)
 
 
 class CheckStateTests(unittest.TestCase):
+    def test_live_audit_is_not_triggered_by_untrusted_pull_request_code(self):
+        workflow = (
+            Path(__file__).parents[1]
+            / ".github"
+            / "workflows"
+            / "pr-lifecycle-auditor.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("  schedule:", workflow)
+        self.assertIn("  workflow_dispatch:", workflow)
+        self.assertNotIn("\\n  pull_request:", workflow)
+        self.assertIn("if: ${{ github.ref == 'refs/heads/main' }}", workflow)
+        self.assertIn("ref: main", workflow)
+
     def test_no_checks_is_unknown(self):
         self.assertEqual(AUDIT.check_state([]), "unknown")
 
