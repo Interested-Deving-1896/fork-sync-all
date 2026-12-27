@@ -4,15 +4,12 @@ on:
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
 
 permissions:
   contents: read
   pull-requests: read
   checks: read
   statuses: read
-  actions: read
 
 concurrency:
   group: pr-lifecycle-auditor-${{ github.repository }}
@@ -21,11 +18,14 @@ concurrency:
 jobs:
   audit:
     name: Audit open PR lifecycle states
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out repository
+      - name: Check out trusted default branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5
