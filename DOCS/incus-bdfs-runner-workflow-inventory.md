@@ -248,3 +248,14 @@ The FSA `.gitlab-ci.yml` currently declares generic Alpine/Python job images and
 5. The GARM GitLab provider is explicitly WIP and is not a production/live qualification.
 
 No runner was registered, no Incus host/socket was accessed, no job was dispatched, no privileged profile was activated, and no BDFS namespace or host resource was created.
+
+
+## Observed FSA GitLab runner execution evidence (2026-12-26)
+
+A read-only check of the GitLab mirror project `openos-project/ops/fork-sync-all` (project ID `83526937`) found:
+
+- Its latest `main` pipeline is pipeline IID 78 / ID `3146245015`, commit `fde9ab930b1bb92d6b8617f72782b52f3a3afc34`, created 2026-12-03, status `manual`.
+- The pipeline's `readme-subsystem`, `support-bundle`, `provision:maintenance`, and `init-kde-groups-mirror` jobs were manual/not started. The only completed job shown was `secret-scan`, which succeeded on shared GitLab instance runner ID `54907241` (`k8s.saas-linux-small-amd64.runners-manager.gitlab.com/default`), with no Incus tag.
+- The FSA GitLab project currently has no demonstrated pipeline execution routed through the BDFS-pinned GitLab Enhanced Incus custom executor. This corroborates the source-level finding that the checked-in FSA `.gitlab-ci.yml` uses generic images and does not declare the `incus,self-hosted` job tags.
+- This is evidence about the latest observed pipeline, not a claim that no runner is registered elsewhere or that all future pipelines must use the same executor. No pipeline was created, retried, played, cancelled, or modified.
+
