@@ -45,7 +45,6 @@ The current contract is schema 1.0 and layout 1.0.0. Compatibility is major-vers
 based. Unknown components are reported as warnings; missing required components
 are errors. A repository is never auto-migrated merely because it fails validation.
 
-
 ## Permanent FSA vendor identity
 
 The layout contract binds every FSA-governed repository relationship to the canonical vendor identity:
@@ -87,3 +86,86 @@ registration, object-level scope, provenance/license checks, approval, and
 FSA #1011 authorization remain independently required. The first integration
 is offline and dry-run only; it does not resolve evidence references or enable
 provider transport.
+
+## FHE-DTE capability integration boundary
+
+FSA integrates with the **Filesystem Hierarchy Engine (FHE)** and
+**Directory Tree Engine (DTE)** as a capability consumer and coordinator. It
+does not reimplement filesystem policy, RootFS semantics, or directory-tree
+operations.
+
+- **FHE** models, selects, and validates where installed-system objects belong
+  and which filesystem/distribution policy applies.
+- **DTE** inventories, compares, validates, and plans safe generation or
+  reconciliation of concrete repository and target filesystem trees.
+- FHE and DTE remain distinct, cooperating, independently testable capabilities.
+  DTE may consume FHE's expected-path and ownership policy; FHE does not depend
+  on DTE internals.
+- **BDFS owns the canonical FHE/DTE implementation and Linux adapters.** FSA
+  consumes BDFS-published, versioned contracts and reports exact source
+  revisions, capability support, validation outcomes, and evidence.
+- FSA #1168 remains the sole engine/capability registry, #1175 remains the
+  sole engine-to-workflow binding owner, and #1011 remains the sole global
+  authorization authority. FHE/DTE registration and workflow bindings remain
+  pending until those owners accept the relevant contracts.
+
+The integration must keep four different domains separate:
+
+1. **FSA repository/vendor layout** — Git repository roles, component paths,
+   relationship authority, ownership, exclusions, and vendor interoperability.
+2. **Installed RootFS hierarchy** — target operating-system paths, FHS
+   compatibility, distribution-specific policy, package ownership, permissions,
+   symlinks, and mount boundaries (FHE).
+3. **Concrete directory trees** — repository or staged-target inventory,
+   expected-versus-actual comparison, safe path validation, deterministic
+   plans, and disposable-root staging (DTE).
+4. **BTRFS storage topology** — subvolumes, snapshots, DwarFS images, and
+   storage lifecycle; this remains a separate BDFS model and adapter.
+
+A Git path is not automatically an installed-system path, and an FSA vendor
+relationship is not an FHS policy decision. FSA's existing repository layout
+manifest and validator must not be repurposed as a RootFS profile or DTE
+inventory schema.
+
+### Capability families
+
+The BDFS-owned shared contracts may expose these specializations to FSA:
+
+| Capability family | Scope | Initial support posture |
+|---|---|---|
+| Generic FHE | FHS compatibility, RootFS profiles, path ownership, permissions, symlink/mount expectations, install destinations | Consume only versioned BDFS profiles and evidence |
+| Generic DTE | Deterministic inventory, tree comparison, metadata validation, dry-run plans, staging and rollback metadata | Read-only by default; writes only to disposable explicit staging roots |
+| Linux Kernel FHE/DTE | Kernel source/build/output layouts, architecture/configuration profiles, modules, headers, patches, Kbuild metadata and artifacts | Validate and inventory; build/install/boot work remains with kernel lifecycle owners |
+| Linux Distribution FHE/DTE | Distribution source/build/package/repository/image composition and staged RootFS trees | Debian, Devuan and Ubuntu profiles only when exact release/architecture fixtures and evidence exist |
+
+Other distribution families, kernel families, releases, architectures, and
+deployment modes must be reported as unsupported, pending, unknown, or
+not-tested until dedicated adapters and fixtures demonstrate support. Do not
+infer support from a kernel or distribution version alone.
+
+### Integration and safety rules
+
+- Resolve FHE/DTE ownership, schema versions, implementation revisions,
+  dependencies, interfaces, safety classes, and evidence requirements from
+  BDFS and the accepted FSA registry/binding contracts. Do not invent a second
+  FSA engine registry or workflow binding catalogue.
+- Keep FSA repository-layout validation separate from BDFS RootFS and tree
+  validation. Cross-domain plans must identify which engine owns each check.
+- Use fixture-backed offline contract tests and read-only/dry-run planning.
+  Report supported, unsupported, degraded, pending, blocked, unknown, stale,
+  skipped, and not-tested states distinctly.
+- DTE generation or reconciliation tests must use disposable fixture trees and
+  explicit staging roots; never default a write target to the host root.
+- No writes to host `/`, `/usr`, `/etc`, `/boot`, EFI/NVRAM, mounted
+  production RootFS trees, live BTRFS subvolumes, or production repository trees.
+- No package installation, kernel build/install, module loading, initramfs or
+  bootloader changes, reboot/kexec, live provider operation, workflow dispatch,
+  mirror propagation, release, deployment, or production activation is implied.
+- A successful inventory or validation result is not authorization to mutate
+  a tree. Any future write must be separately planned, reviewed, authorized at
+  the final writer boundary by #1011, and independently verified.
+
+Tracking: FSA issue #1741 coordinates this integration with BDFS FHE/DTE
+implementation issue #160 and the existing FSA directory-operation proposal
+#1630. This section defines the intended integration boundary; it does not
+claim that FHE/DTE are registered, workflow-bound, or production-operational.
