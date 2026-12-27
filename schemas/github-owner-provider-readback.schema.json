@@ -46,5 +46,36 @@
     },
     "source_relationship_verified": {"type": "boolean"},
     "limitations": {"type": "array", "minItems": 4, "uniqueItems": true, "items": {"type": "string"}}
-  }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"relationship": {"const": "standalone"}}, "required": ["relationship"]},
+      "then": {
+        "properties": {
+          "source": {"type": "null"},
+          "source_relationship_verified": {"const": false},
+          "repository": {"properties": {"is_fork": {"const": false}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"relationship": {"const": "fork"}}, "required": ["relationship"]},
+      "then": {
+        "properties": {
+          "source": {"type": "object"},
+          "source_relationship_verified": {"const": true},
+          "repository": {"properties": {"is_fork": {"const": true}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"relationship": {"const": "clone"}}, "required": ["relationship"]},
+      "then": {
+        "properties": {
+          "source": {"type": "object"},
+          "source_relationship_verified": {"const": false}
+        }
+      }
+    }
+  ]
 }
