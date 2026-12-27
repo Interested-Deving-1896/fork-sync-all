@@ -21,6 +21,8 @@ during migration.
 | GitHub Copilot | GitHub, Copilot app, IDE, or CLI | GitHub Mobile | GitHub Mobile | Repository chat; supported CLI sessions can be steered remotely |
 | Cursor | Desktop or web background agents | PWA | PWA | Start background agents and hand work back to desktop |
 | Gemini CLI | Local terminal or Cloud Shell | No coding-agent mobile control documented | No coding-agent mobile control documented | Use the terminal surface; the consumer Gemini app is not a CLI remote control |
+| Devin | Web, desktop, or CLI | Not documented here | Not documented here | Use Devin Cloud/Desktop/CLI; do not infer mobile control from the Bots product |
+| Devin Bots | Web | Not documented here | Not documented here | Persistent goal-owning agents; mobile surface is not asserted by this registry |
 
 Mobile capability is metadata, not an emulation layer. Each provider owns its
 authentication, relay, approvals, and remote-execution security. Fork-Sync-All
@@ -47,3 +49,8 @@ python3 scripts/agent-badge-registry.py render \
 
 Keep README image URLs on trusted hosts such as `img.shields.io`, and do not
 invent repository deep links for providers that do not document one.
+
+
+## Devin and Devin Bots
+
+FSA lists Devin and Devin Bots as separate entry points because they represent different operating modes: Devin is the coding-agent surface (including cloud sessions and Devin CLI/Desktop), while Devin Bots are persistent goal-oriented agents that coordinate work across sessions. These are provider links and capability metadata only; they do not provision a Devin account, connect GitHub, create a Bot, or grant repository access.

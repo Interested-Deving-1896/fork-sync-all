@@ -23,6 +23,8 @@ def write_config(workspace: Path) -> Path:
                 ".claude/skills",
                 ".ona/skills",
                 ".custom/skills",
+                ".devin/skills",
+                ".windsurf/skills",
             ],
             "allow_symlinks": False,
             "max_files_per_skill": 10,
@@ -46,6 +48,12 @@ def write_config(workspace: Path) -> Path:
                 "format": "legacy-markdown",
                 "discovery_paths": [".ona/skills"],
                 "export_path": ".ona/skills",
+            },
+            "devin": {
+                "label": "Devin CLI",
+                "format": "agent-skills",
+                "discovery_paths": [".agents/skills", ".devin/skills", ".windsurf/skills"],
+                "export_path": ".devin/skills",
             },
             "custom-ai": {
                 "label": "Custom AI",
@@ -123,6 +131,7 @@ def test_provider_registry_is_configuration_driven(tmp_path: Path) -> None:
         "agents",
         "claude",
         "custom-ai",
+        "devin",
         "ona",
     }
 
@@ -247,3 +256,23 @@ def test_api_routes_are_toggle_gated_and_writes_require_auth() -> None:
     assert all(route["toggle"] == "skills" for route in skills.values())
     assert skills["/api/fsa/skills/validate"]["auth"] is True
     assert skills["/api/fsa/skills/export"]["auth"] is True
+
+
+def test_exports_shared_skill_to_devin_project_location(tmp_path: Path) -> None:
+    config = write_config(tmp_path)
+    write_skill(tmp_path)
+
+    result = run_skills(
+        tmp_path,
+        config,
+        "export",
+        "example-skill",
+        "devin",
+        "--materialize",
+    )
+
+    target = tmp_path / ".devin/skills/example-skill/SKILL.md"
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert json.loads(result.stdout)["action"] == "exported"
+    assert target.is_file()
+    assert "portable example skill" in target.read_text(encoding="utf-8")
