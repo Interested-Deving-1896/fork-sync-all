@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/branch-conflict-evidence.schema.json",
+  "title": "Revision-pinned agnostic branch conflict evidence",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "provider",
+    "repository",
+    "base_ref",
+    "head_ref",
+    "base_sha",
+    "head_sha",
+    "merge_base_sha",
+    "operation",
+    "complete",
+    "conflicts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "provider": {
+      "enum": [
+        "github",
+        "gitlab",
+        "gerrit",
+        "local"
+      ]
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[^/]+/[^/]+$"
+    },
+    "base_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "head_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+    },
+    "head_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+    },
+    "merge_base_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+    },
+    "operation": {
+      "enum": [
+        "merge",
+        "rebase",
+        "cherry_pick",
+        "unknown"
+      ]
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "kind",
+          "stages"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "content",
+              "add_add",
+              "modify_delete",
+              "rename_rename",
+              "rename_delete",
+              "binary",
+              "submodule",
+              "mode",
+              "directory_file",
+              "unknown"
+            ]
+          },
+          "stages": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "base",
+                "ours",
+                "theirs"
+              ]
+            }
+          },
+          "previous_path": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}\n
