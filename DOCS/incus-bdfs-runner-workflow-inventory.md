@@ -356,3 +356,30 @@ A read-only check of the GitLab mirror project `openos-project/ops/fork-sync-all
 - Documentation/translation/README generation may use Incus+BDFS for untrusted processing, but the GitHub writer must receive only validated artifacts and retain narrowly scoped publication authority.
 - Build workflows that clone moving upstream branches or install `latest` toolchains are not reproducible until their sources, images and tools are pinned by immutable identity.
 - No GitBook export, Pages deploy, README generation, translation, accessibility commit, identity-asset update, subgroup creation, Bugzilla update, template propagation, vendor push or generated-PR publication was executed during this audit.
+
+
+## Trust registry, upstream contribution, and retry workflow tranche (2026-12-26)
+
+| Workflow | Source-level behavior | Classification / required boundary |
+|---|---|---|
+| `.github/workflows/vouch-manage.yml` | Issue-comment/manual vouch management can update trust registry data, create branches/commits and PRs using sync credentials; grants contents/PR/issues write. | Trust-policy and repository mutation control plane. Comment-triggered commands require authenticated author/maintainer admission and strict input validation; no untrusted comment content should reach a privileged writer unchecked. |
+| `.github/workflows/vouch-onboard.yml` | Manual/issues/scheduled onboarding uses GitHub/GitLab credentials and writes vouch registry state to main. | Trust registry administration control plane. |
+| `.github/workflows/vouch-sync-codeowners.yml` | Scheduled/manual sync writes generated CODEOWNERS-related content to a branch and pushes with sync credentials. | Code-owner/trust policy repository writer; generated ownership changes require review and should not be auto-merged. |
+| `.github/workflows/verify-fork-integrity.yml` | Scheduled/workflow-run/manual integrity checks with contents read and API reads. | Read-only control-plane verification; no workload namespace is required. |
+| `.github/workflows/verify-mirror-integrity.yml` | Manual/reusable mirror integrity checks read GitHub/GitLab state and compare mirror pairs. | Read-only control-plane verification. |
+| `.github/workflows/trigger-readme-update.yml` | Manual batch dispatcher triggers README update workflows across OSP-bound repositories using sync credentials. | Workflow dispatch control plane; generated README processing belongs in downstream workload, not the dispatcher. |
+| `.github/workflows/trigger-artifact-mirror.yml` | Release/manual trigger dispatches artifact mirroring in FSA using sync credentials. | Release event/dispatch control plane; no build or publication occurs in the dispatcher itself. |
+| `.github/workflows/upload-asset.yml` | Manual asset uploader can create/update GitHub Releases, commit assets into repository directories, or comment on issues/PRs; grants contents/issues write. | Multi-destination publication control plane. Validate artifact provenance/digest before upload; keep release/repository/comment writes separate from the build workspace. |
+| `.github/workflows/upstream-commits.yml` | Scheduled/workflow-run/manual upstream contribution tracker grants contents/PR write and OIDC permissions; uses sync credentials to process upstream commit activity. | Upstream contribution and PR/repository control plane. Any patch validation can be isolated, while upstream write/PR creation remains separate. |
+| `.github/workflows/upstream-prs.yml` | Scheduled/workflow-run/manual upstream PR synchronization grants contents/PR write and uses sync credentials. | Upstream PR synchronization control plane. |
+| `.github/workflows/rate-limit-rerun.yml` | Scheduled/manual recovery workflow has Actions write permission and retries failed/rate-limited jobs via GitHub API. | Workflow retry/dispatch control plane. Do not run retry orchestration inside a workload guest. |
+| `.github/workflows/rate-limit-status.yml` | Reads GitHub/GitLab rate-limit state after retries or on manual request. | Read-only control-plane telemetry. |
+| `.github/workflows/pin-workflows.yml` | Scheduled/manual action pin ratchet updates pinned SHA references, creates commits/branches and PRs with contents/PR write. | Supply-chain policy/repository mutation control plane. Candidate SHA analysis may be isolated, but ratchet writes remain a reviewed publisher action. |
+| `.github/workflows/list-chromium-repos.yml` | Manual GitLab repository inventory using a GitLab sync token. | Read-only control-plane inventory. |
+| `.github/workflows/branch-hygiene-report.yml` | Scheduled/manual branch hygiene report with contents read. | Read-only control-plane reporting; any cleanup action must remain a separate explicit operation. |
+
+### Admission and side-effect notes
+
+- Issue-comment vouch management is a privileged command surface; authenticate the commenter and authorize each operation independently of comment text.
+- Retry, dispatch, release upload, upstream PR processing, CODEOWNERS/vouch changes, and action pin updates are control-plane writers, not generic Incus+BDFS workloads.
+- No trust registry or CODEOWNERS change, upstream contribution, PR sync, release upload, rate-limit retry, workflow dispatch, or branch cleanup was performed during this audit.
