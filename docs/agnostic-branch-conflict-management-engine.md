@@ -20,7 +20,7 @@ The first implementation classifies content/add-add/modify-delete/mode conflicts
 - Human review remains mandatory for every conflict, including entries marked manual-resolution candidate.
 
 ## Integration
-The engine consumes normalized evidence from provider adapters and the existing branch observation/diff inventory contracts. The Branch Synchronization Engine remains the canonical branch topology/update planner. Conflict management supplies structured blockers and resolution-review tasks to that planner and to merge-readiness checks; it must not independently perform updates.
+The engine consumes separately collected, revision-pinned conflict evidence after the Branch Synchronization Engine (#983) has classified branch ancestry and identified a manual-review case. It emits structured path classifications for human review and downstream merge-readiness consumers. It does not feed branch-topology decisions back into #983, replace its planner, or independently perform updates.
 
 ## CLI
 `python3 scripts/branch_conflict_management.py --input evidence.json` emits a deterministic JSON report. It is an offline analysis tool only.
