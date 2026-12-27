@@ -93,3 +93,21 @@ This schema does **not** convert raw GitHub evidence into the offline evaluator'
 ### Base-branch policy inspection (2026-12-25)
 
 A read-only inspection of the repository's active rulesets found one active branch ruleset named `main`. Its ref condition is `~DEFAULT_BRANCH`, and its required status checks are `CI Required` and `PR Gate`. PR #1613 targets `feat/agnostic-git-repo-installer-engine-20261220`, not the default branch, so this ruleset does not establish the required-check policy for the PR's actual base branch. The branch-protection endpoint for that feature branch returned HTTP 403 (`Resource not accessible by integration`); this is an access limitation, **not evidence that branch protection is absent**. The collector must therefore continue to emit `required_checks_policy: unknown` and must not promote observed check runs into required checks. A future adapter needs an authoritative, permissioned policy source for the exact base ref before it can construct evaluator inputs.
+
+
+## Shared review intent and required-action integration
+
+The request contract now accepts the optional shared `review_intent` declaration
+(version `1.0.0`) defined by the Agnostic Reviewer Evidence Engine. It describes
+review kinds, mode, scope, expected outputs, required follow-up actions, and
+completion evidence. Requests without the field remain compatible and produce
+`review_intent_status=not_declared`; the engine does not infer missing intent.
+
+For a valid declaration, the independent-review evidence packet preserves the
+intent and emits a required-action plan with a permitted actor and execution
+boundary for each action. The engine remains read-only: it does not post comments,
+request changes, update branches, submit approvals, resolve discussions, merge,
+or close changes. All provider mutations require separate operation-bound #1011
+authorization. Approval submission is restricted to an eligible human reviewer;
+merge additionally requires independent human approval and separate #1011
+authorization. Invalid or unsupported intent is rejected fail-closed.
