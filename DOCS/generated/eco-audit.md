@@ -1,6 +1,6 @@
 # Eco Audit
 
-> Generated 2026-11-22 by `scripts/eco/eco-audit.sh`
+> Generated 2026-12-26 by `scripts/eco/eco-audit.sh`
 > Aligned with [KDE Eco](https://eco.kde.org/) / [Blue Angel DE-UZ 215](https://www.blauer-engel.de/en/certification/criteria) criteria.
 
 ## Score: 🟡 14/20 (70%) — B — Good
@@ -11,7 +11,7 @@
 | ✅ foss license | 2/2 | FOSS license present (LICENSE) + REUSE/SPDX compliant (.reuse/dep5 + LICENSES/) |
 | ✅ no telemetry | 2/2 | No telemetry/tracking found |
 | ⚠️ no forced updates | 1/2 | Possible forced update patterns (21 hits — review manually) |
-| ✅ concurrency groups | 2/2 | Concurrency groups: 175/188 workflows (93%) |
+| ✅ concurrency groups | 2/2 | Concurrency groups: 176/193 workflows (91%) |
 | ✅ graphql adoption | 2/2 | GraphQL adopted in 35 scripts (reduces API quota consumption) |
 | ✅ dep minimalism | 2/2 | Low dependency footprint: 0.3 installs/workflow avg |
 | ⚠️ carbon estimate | 1/2 | Carbon estimate available: ~27.13 kg CO2e/year (stub — KEcoLab needed for precision) |
@@ -75,11 +75,15 @@ infrastructure. The stub below is ready to activate when hosted on GitLab.
 
 | Metric | Value |
 |---|---|
-| Total workflows | 188 |
-| Workflows with concurrency groups | 175 (93%) |
+| Raw `.yml` workflow files | 193 |
+| `.yml` files with concurrency groups | 176 (91%) |
 | Scripts using GraphQL | 35 |
-| apt-get install calls | 22 |
-| pip install calls | 20 |
+
+> **Inventory scope:** These two metrics count `.yml` files only. The workflow-trigger
+> documentation scans both `.yml` and `.yaml` files and includes only definitions
+> with a parsed Actions `on` mapping, so its workflow total is not directly comparable.
+| apt-get install calls | 24 |
+| pip install calls | 21 |
 | npm/yarn/bun install calls | 6 |
 
 ---
