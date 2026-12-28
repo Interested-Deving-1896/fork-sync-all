@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fsa.example/schemas/agnostic-upstream-tree-import-plan.schema.json",
+  "$id": "urn:fsa:schemas:agnostic-upstream-tree-import-plan:v1",
   "title": "FSA Agnostic Upstream Tree Import Plan",
   "type": "object",
   "additionalProperties": false,
