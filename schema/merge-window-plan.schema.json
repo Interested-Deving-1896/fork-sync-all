@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/merge-window-plan.schema.json",
+  "title": "FSA Immutable Merge Window Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "engine_version",
+    "plan_id",
+    "window",
+    "checkpoint_digest",
+    "policy_version",
+    "evaluation_time",
+    "dependency_order",
+    "admitted_candidate_ids",
+    "candidate_evaluations",
+    "read_only",
+    "authorization_granted",
+    "merge_execution_enabled",
+    "dispatch_enabled",
+    "plan_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "engine_version": {
+      "type": "string"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "type": "object",
+      "required": [
+        "window_id",
+        "admission_cutoff",
+        "capacity",
+        "start_condition",
+        "end_condition",
+        "stop_conditions",
+        "milestone_refs"
+      ],
+      "properties": {
+        "window_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "admission_cutoff": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "start_condition": {
+          "type": "string"
+        },
+        "end_condition": {
+          "type": "string"
+        },
+        "stop_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "milestone_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "milestone_id",
+              "milestone_revision",
+              "criteria_revision"
+            ],
+            "properties": {
+              "milestone_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "milestone_revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "criteria_revision": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "checkpoint_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "source_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "policy_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evaluation_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dependency_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "admitted_candidate_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "candidate_evaluations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "status",
+          "reasons",
+          "identity"
+        ],
+        "properties": {
+          "candidate_id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "eligible",
+              "conditionally_eligible",
+              "deferred",
+              "blocked",
+              "rejected",
+              "unknown",
+              "stale"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "identity": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "read_only": {
+      "const": true
+    },
+    "authorization_granted": {
+      "const": false
+    },
+    "merge_execution_enabled": {
+      "const": false
+    },
+    "dispatch_enabled": {
+      "const": false
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    }
+  }
+}
