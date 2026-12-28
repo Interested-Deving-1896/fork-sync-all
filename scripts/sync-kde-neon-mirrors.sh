@@ -14,6 +14,11 @@ KDE_BASE="https://invent.kde.org/neon"
 info()  { echo "[kde-neon] $*" >&2; }
 warn()  { echo "[kde-neon][warn] $*" >&2; }
 
+if [[ "${FSA_GITLAB_WRITES_ENABLED:-false}" != "true" ]]; then
+  echo "Refusing GitLab mirror writes: FSA_GITLAB_WRITES_ENABLED=true is required." >&2
+  exit 2
+fi
+
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
 
 # Fetch all projects in the neon-deving group
