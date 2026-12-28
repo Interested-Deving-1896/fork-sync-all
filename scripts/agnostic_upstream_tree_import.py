@@ -18,7 +18,7 @@ from typing import Any
 
 INPUT_SCHEMA = "fsa-upstream-tree-import-input/v1"
 PLAN_SCHEMA = "fsa-upstream-tree-import-plan/v1"
-SHA_RE = re.compile(r"^[0-9a-f]{40,64}$")
+SHA_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 DISPOSITIONS = {"import", "adapt", "already-present", "conflict", "defer", "reject"}
 PROVENANCE = {"verified", "unknown", "blocked"}
 LICENSE = {"compatible", "unknown", "incompatible"}
