@@ -114,6 +114,14 @@ def test_incomplete_coverage_blocks_plan():
     assert any(item["path"] == "*" for item in plan["blockers"])
 
 
+def test_excluded_paths_block_plan():
+    data = fixture()
+    data["coverage"]["excluded_paths"] = ["vendor/"]
+    plan = build_plan(data)
+    assert plan["plan_status"] == "blocked"
+    assert any("Excluded paths" in item["reason"] for item in plan["blockers"])
+
+
 def test_duplicate_and_unsafe_paths_rejected():
     data = fixture()
     data["source_entries"] = [entry("same"), entry("same")]
