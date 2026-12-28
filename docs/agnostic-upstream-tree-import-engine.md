@@ -52,7 +52,7 @@ The planner is deterministic and read-only. Its plan includes a SHA-256 content 
 
 - No provider collector, upstream history traversal, patch-ID computation, rename detection, or Main Tree snapshot adapter is implemented yet.
 - No automatic code import, branch creation for imported source changes, cherry-pick, patch application, push, PR/MR update, or merge is implemented.
-- The plan schema describes output only; the input projection contract is currently enforced by code and tests and should be formalized before external consumers depend on it.
+- The input and output projections have versioned schemas; the projection still requires an adapter from the canonical #1621 snapshot and #1359 assessment evidence before external consumers can rely on it.
 - Workflow binding and engine registration are not claimed. They remain pending canonical review under #1168/#1175.
 - Offline tests do not establish live provider coverage, license clearance, build success, or operational readiness.
 
