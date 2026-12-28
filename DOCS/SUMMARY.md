@@ -31,6 +31,7 @@
 - [Forge README Parity and Link Audit](forge-readme-parity.md)
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)
 - [Agnostic Ready-for-Review Engine](agnostic-ready-for-review-engine.md)
+- [Domain-engine and Reusable-capability Contract](domain-engine-capability-contract.md)
 
 # Config Maps
 
