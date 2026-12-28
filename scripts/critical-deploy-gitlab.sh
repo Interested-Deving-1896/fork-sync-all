@@ -37,14 +37,9 @@
 #   TRIGGER_PIPELINE    — "true" to trigger a new pipeline (default: false)
 #   TRIGGER_CADENCE     — CADENCE variable for triggered pipeline (default: "daily")
 #   TRIGGER_VARS        — extra KEY=VALUE pairs (space-separated) for triggered pipeline
-#   DRY_RUN             — "true" to report without acting (default: false)
+#   DRY_RUN             — "true" to report without acting (default: true)
 
 set -uo pipefail
-
-if [[ "$DRY_RUN" != "true" && ( "$FSA_GITLAB_WRITES_ENABLED" != "true" || "$FSA_GITLAB_CRITICAL_APPLY" != "true" ) ]]; then
-  echo "Refusing live GitLab deployment without both explicit authorization flags." >&2
-  exit 1
-fi
 
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
 
@@ -63,6 +58,11 @@ TRIGGER_VARS="${TRIGGER_VARS:-}"
 DRY_RUN="${DRY_RUN:-true}"
 FSA_GITLAB_WRITES_ENABLED="${FSA_GITLAB_WRITES_ENABLED:-false}"
 FSA_GITLAB_CRITICAL_APPLY="${FSA_GITLAB_CRITICAL_APPLY:-false}"
+
+if [[ "$DRY_RUN" != "true" && ( "$FSA_GITLAB_WRITES_ENABLED" != "true" || "$FSA_GITLAB_CRITICAL_APPLY" != "true" ) ]]; then
+  echo "Refusing live GitLab deployment without both explicit authorization flags." >&2
+  exit 1
+fi
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 
