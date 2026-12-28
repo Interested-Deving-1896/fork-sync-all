@@ -52,7 +52,9 @@ The above paths were read from the repository's `main` branch. Examples of direc
 5. Add negative/adversarial tests: missing decision; deny decision; wrong actor/provider/host/repository/ref/direction/action; changed inputs/plan digest; expired/revoked decision; replay; stale expected object IDs; dry-run/live mismatch; child dispatch scope escalation; provider adapter bypass; partial/ambiguous write.
 6. Run exact-head offline tests and normal PR-event CI. Obtain independent security review. Only then consider separately authorized, read-only provider verification. Live writer activation, mirror propagation, merges, credentials/settings, releases, and deployments remain separately gated.
 
-## Audit limitations
+## Repository snapshot and audit limitations
+
+At the audited base commit `169bd0c5d390988ffe54bc022d400dc6b6eebaf0`, a recursive Git tree read returned `truncated=false` with 2,265 tree entries. It contained 201 workflow YAML files under `.github/workflows/`, 334 shell/Python/JavaScript/TypeScript files under `scripts/` and `fsa-api/`, and 156 files under `DOCS/` or `docs/`. These are inventory counts only; they do not mean those files have all been inspected or that every workflow is executable.
 
 - This is a targeted initial source inventory, not a complete repository-wide call graph.
 - GitHub code search is not exhaustive and can be limited by indexing/default-branch coverage.
