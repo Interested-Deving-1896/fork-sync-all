@@ -123,6 +123,7 @@ jobs:
               output.write(f"action={action}\n")
               output.write(f"username={username}\n")
               output.write(f"reason={reason}\n")
+              output.write(f"dry_run={str(dry_run).lower()}\n")
           print(f"Command validated: {action} @{username}")
           PYEOF
 
