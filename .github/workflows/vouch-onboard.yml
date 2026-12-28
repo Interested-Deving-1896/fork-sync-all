@@ -152,16 +152,13 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_MODE: ${{ inputs.mode }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
-          INPUT_GITHUB_HANDLE: ${{ inputs.github_handle }}
         run: |
           if [[ "$EVENT_NAME" == "schedule" ]]; then
             echo "mode=auto" >> "$GITHUB_OUTPUT"
             echo "dry_run=false" >> "$GITHUB_OUTPUT"
-            echo "requester=" >> "$GITHUB_OUTPUT"
           else
             echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
             echo "dry_run=$INPUT_DRY_RUN" >> "$GITHUB_OUTPUT"
-            echo "requester=$INPUT_GITHUB_HANDLE" >> "$GITHUB_OUTPUT"
           fi
           echo "issue_number=" >> "$GITHUB_OUTPUT"
 
@@ -170,19 +167,19 @@ jobs:
           MODE: ${{ steps.mode.outputs.mode }}
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
           # Admin fields
-          HANDLE: ${{ inputs.handle || steps.mode.outputs.requester }}
+          HANDLE: ${{ inputs.handle || inputs.github_handle || '' }}
           TIER: ${{ inputs.tier || '3' }}
           TYPE: ${{ inputs.entry_type || 'individual' }}
           ROLE: ${{ inputs.role || 'Contributor' }}
           ADDED_BY: ${{ github.actor }}
           SKIP_VERIFY: ${{ inputs.skip_verify || 'false' }}
           # Platform fields
-          GITHUB_HANDLE: ${{ inputs.github_handle || steps.mode.outputs.requester }}
+          GITHUB_HANDLE: ${{ inputs.github_handle || '' }}
           GITLAB_HANDLES: ${{ inputs.gitlab_handles || '' }}
           CODEBERG_HANDLE: ${{ inputs.codeberg_handle || '' }}
           PROFILE_URL: ${{ inputs.profile_url || '' }}
           # Self-service fields
-          REQUESTER_GITHUB: ${{ steps.mode.outputs.requester }}
+          REQUESTER_GITHUB: ${{ inputs.github_handle || '' }}
           ISSUE_NUMBER: ""
         run: bash scripts/vouch-onboard.sh
 
