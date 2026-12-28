@@ -40,16 +40,20 @@ class StatusTruthfulnessTests(unittest.TestCase):
         result = reconcile(sample(lifecycle="ready_for_review"))
         self.assertEqual(result["overall_disposition"], "awaiting_review")
 
-    def test_no_review_required_needs_explicit_requirement_evidence(self):
+    def test_unknown_review_requirement_fails_closed(self):
         result = reconcile(sample(lifecycle="ready_for_review", review_requirement="unknown",
                                   review="none_requested", policy={"state": "satisfied"}, mergeability="mergeable"))
         self.assertEqual(result["overall_disposition"], "review_policy_unknown")
 
-    def test_explicit_review_exemption_is_distinct(self):
+    def test_explicit_review_exemption_requires_source(self):
         result = reconcile(sample(lifecycle="ready_for_review", review_requirement="not_required",
-                                  review="none_requested", policy={"state": "satisfied"}, mergeability="mergeable"))
+                                  review_requirement_source="ruleset:fixture-1", review="none_requested",
+                                  policy={"state": "satisfied"}, mergeability="mergeable"))
         self.assertEqual(result["overall_disposition"], "eligibility_candidate")
         self.assertFalse(result["merge_authorized"])
+        with self.assertRaises(ValueError):
+            reconcile(sample(lifecycle="ready_for_review", review_requirement="not_required",
+                             review="none_requested", policy={"state": "satisfied"}, mergeability="mergeable"))
 
     def test_approval_satisfies_required_review(self):
         result = reconcile(sample(lifecycle="ready_for_review", review="approved",
@@ -98,6 +102,9 @@ class StatusTruthfulnessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reconcile(sample(review={"bad": "shape"}))
         evidence = dict(sample()["evidence"], sources=[{}])
+        with self.assertRaises(ValueError):
+            reconcile(sample(evidence=evidence))
+        evidence = dict(sample()["evidence"], sources=[])
         with self.assertRaises(ValueError):
             reconcile(sample(evidence=evidence))
 
