@@ -81,6 +81,17 @@ def _validate_entries(entries: Any, label: str) -> dict[str, dict[str, Any]]:
             "path": path, "mode": mode, "blob_sha": blob_sha, "size": size,
             "provenance": provenance, "license": license_status, "security": security,
         }
+    folded: dict[str, str] = {}
+    for path in result:
+        key = path.casefold()
+        if key in folded and folded[key] != path:
+            raise InputError(f"{label} contains case-folding path collision: {folded[key]} and {path}")
+        folded[key] = path
+        parent = path.rpartition("/")[0]
+        while parent:
+            if parent in result:
+                raise InputError(f"{label} contains file/directory path collision: {parent} and {path}")
+            parent = parent.rpartition("/")[0]
     return result
 
 
@@ -99,6 +110,9 @@ def build_plan(data: Any) -> dict[str, Any]:
     decisions = data.get("decisions", {})
     if not isinstance(decisions, dict):
         raise InputError("decisions must be an object keyed by source path")
+    unknown_decisions = sorted(set(decisions) - (set(source_entries) | set(target_entries)))
+    if unknown_decisions:
+        raise InputError(f"decisions reference unknown paths: {unknown_decisions}")
 
     changes = []
     blockers = []
@@ -159,7 +173,7 @@ def build_plan(data: Any) -> dict[str, Any]:
         "changes": changes,
         "blockers": blockers,
         "proposed_additive_import_paths": import_paths,
-        "plan_status": "reviewable" if not blockers and import_paths else ("no_changes" if not changes else "blocked"),
+        "plan_status": "blocked" if blockers else ("reviewable" if import_paths else "no_changes"),
         "execution_authorized": False,
         "staging_enabled": False,
         "safety_note": "Planning output only. No provider writes, source execution, staging, merge, or authorization occurs.",
