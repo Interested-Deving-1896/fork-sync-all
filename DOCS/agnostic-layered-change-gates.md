@@ -45,4 +45,4 @@ Do not register a second workflow/engine authority. Canonical registration remai
 
 ## Rollout boundary
 
-This is a read-only, offline foundation. It is not yet an operational PR/MR gate and does not change branch protection or required status checks. It cannot establish current provider state from hand-authored snapshots. Independent review and accepted canonical contracts remain required before registration or activation.
+This is a read-only, offline foundation. It is not yet an operational PR/MR gate and does not change branch protection or required status checks. It cannot establish current provider state from hand-authored snapshots. Project authorization defers all review requirements for this workstream; that deferral is not an independent review or approval. Accepted canonical contracts remain required before registration or activation.
