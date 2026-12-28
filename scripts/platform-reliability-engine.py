@@ -177,14 +177,28 @@ def assess_quota(observation: dict[str, Any], now_epoch: float, freshness_second
     return base
 
 
-def assess_failure(observation: dict[str, Any]) -> dict[str, Any]:
+def assess_failure(observation: dict[str, Any], now_epoch: float, freshness_seconds: int) -> dict[str, Any]:
     failure_class = observation.get("failure_class", "unknown")
     if not isinstance(failure_class, str):
         failure_class = "unknown"
     observed_at = parse_observed_at(observation.get("observed_at"))
     evidence = common_evidence(observation, observed_at)
+    timestamp_issue = None
+    if observed_at is None:
+        timestamp_issue = "missing_or_invalid_observation_timestamp"
+    elif observed_at > now_epoch + 60:
+        timestamp_issue = "observation_timestamp_is_in_the_future"
+    elif now_epoch - observed_at > freshness_seconds:
+        timestamp_issue = "observation_is_stale"
+
     guidance = FAILURE_GUIDANCE.get(failure_class)
-    if guidance:
+    if timestamp_issue:
+        severity, category, recommendations = (
+            "unknown", "unverified_failure_event",
+            ["collect_fresh_failure_evidence_before_triage_or_remediation"],
+        )
+        status = "unknown"
+    elif guidance:
         severity, category, recommendations = guidance
         status = "detected"
     else:
@@ -200,6 +214,7 @@ def assess_failure(observation: dict[str, Any]) -> dict[str, Any]:
         "severity": severity,
         "failure_class": failure_class,
         "category": category,
+        "reason": timestamp_issue,
         "provider_error_code": observation.get("provider_error_code"),
         "pipeline_id": observation.get("pipeline_id"),
         "job_id": observation.get("job_id"),
@@ -227,7 +242,7 @@ def assess(observation: Any, now_epoch: float, freshness_seconds: int) -> dict[s
     if observation.get("kind") == "quota" or "resource" in observation:
         return assess_quota(observation, now_epoch, freshness_seconds)
     if observation.get("kind") == "failure" or "failure_class" in observation:
-        return assess_failure(observation)
+        return assess_failure(observation, now_epoch, freshness_seconds)
     return {
         "kind": "unknown", "status": "unknown", "severity": "unknown",
         "reason": "unrecognized_observation_kind",
