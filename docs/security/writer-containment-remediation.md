@@ -31,6 +31,16 @@ Run the focused offline suite with:
 ```bash
 python3 -m pytest tests/test_writer_containment.py -q
 bash -n scripts/critical-deploy-gitlab.sh
+bash -n scripts/critical-deploy-github.sh
+bash -n scripts/queue-manager.sh
+bash -n scripts/flush-sentinel.sh
+bash -n scripts/sync-all-forks.sh
+bash -n scripts/mirror-to-osp.sh
+bash -n scripts/quota-monitor.sh
+bash -n scripts/git-platform-sync.sh
+bash -n scripts/onboard-repo.sh
+bash -n scripts/setup-osp-mirrors.sh
+bash -n scripts/import-repo.sh
 bash -n fsa-api/core/adapters/codebase/sync.sh
 bash -n fsa-api/core/adapters/workflows/run.sh
 bash -n fsa-api/core/adapters/deployments/dispatch.sh
