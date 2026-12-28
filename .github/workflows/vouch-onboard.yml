@@ -4,12 +4,11 @@ name: Vouch Onboard
 #
 # Modes:
 #   admin  — Tier 1 maintainer adds any entry (Tier 1/2/3) via workflow_dispatch
-#   self   — Tier 3 self-service via workflow_dispatch or issue form
+#   self   — Tier 3 self-service via workflow_dispatch
 #   auto   — Scheduled scan of Tier 2 org members for new contributors
 #   seed   — Sync registry seed data → VOUCHED.td (initial setup / repair)
 #
-# After registration, VOUCHED.td is regenerated and committed.
-# vouch-sync-codeowners.yml then picks up the change and updates CODEOWNERS.
+# This workflow is report-only; registry changes are not pushed pending #1011 authorization.
 
 on:
   workflow_dispatch:
@@ -113,7 +112,7 @@ on:
         description: "Dry run — report without writing"
         required: false
         type: boolean
-        default: false
+        default: true
 
   schedule:
     # Auto-scan Tier 2 org members daily at 03:00 UTC
@@ -141,8 +140,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
-        with:
-
       - name: Determine mode
         id: mode
         run: |
