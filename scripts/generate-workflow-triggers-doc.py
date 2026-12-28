@@ -905,22 +905,6 @@ def update_readme_counts(repo_root: str, counts: dict, now: str) -> bool:
     return True
 
 
-def update_readme_workflow_references(repo_root: str, workflow_count: int) -> bool:
-    """Refresh prose and documentation-link workflow totals in README.md."""
-    readme_path = os.path.join(repo_root, "README.md")
-    if not os.path.exists(readme_path):
-        return False
-    with open(readme_path, encoding="utf-8") as f:
-        original = f.read()
-    updated = re.sub(r"\\b\\d+ GitHub Actions workflows\\b", f"{workflow_count} GitHub Actions workflows", original)
-    updated = re.sub(r"\\bAll \\d+ workflows — schedules, triggers", f"All {workflow_count} workflows — schedules, triggers", updated)
-    if updated == original:
-        return False
-    with open(readme_path, "w", encoding="utf-8") as f:
-        f.write(updated)
-    return True
-
-
 # ── Main ──────────────────────────────────────────────────────────────────────
 def main():
     repo_root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..")
@@ -987,8 +971,6 @@ def main():
     if update_readme_groups(repo_root, all_wfs, now):
         print(f"Updated: {os.path.join(repo_root, 'README.md')} (FSA-GROUPS block)")
 
-    if update_readme_workflow_references(repo_root, len(all_wfs)):
-        print(f"Updated: {os.path.join(repo_root, 'README.md')} (workflow totals in prose and links)")
 
     # Update DOCS/cover.md workflow count badges
     cover_path = os.path.join(repo_root, "DOCS", "cover.md")
