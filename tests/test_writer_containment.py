@@ -72,3 +72,64 @@ def test_completion_router_is_disabled_and_has_read_only_actions_permission():
     assert "actions: write" not in workflow
     assert "if: false # Dispatches workflows and writes a cursor variable" in workflow
     assert "secrets.SYNC_TOKEN" not in workflow
+
+
+def test_github_critical_deploy_is_disabled_and_writer_script_fails_closed():
+    workflow = read(".github/workflows/critical-deploy.yml")
+    script = read("scripts/critical-deploy-github.sh")
+    assert "actions: read" in workflow
+    assert "contents: read" in workflow
+    assert "deploy:\\n    if: false" in workflow
+    assert "sentinel:\\n    name: Runner Sentinel (disabled pending #1011 gate)\\n    if: false" in workflow
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in script
+    assert "Refusing live GitHub critical deployment" in script
+
+
+def test_queue_manager_is_read_only_and_live_cancellation_is_denied():
+    workflow = read(".github/workflows/queue-manager.yml")
+    script = read("scripts/queue-manager.sh")
+    assert "actions: read" in workflow
+    assert "actions: write" not in workflow
+    assert "github.token" in workflow
+    assert "secrets.SYNC_TOKEN" not in workflow
+    assert "default: true" in workflow
+    assert "Refusing live queue cancellation" in script
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in script
+
+
+def test_flush_sentinel_clear_mode_is_report_only_by_default():
+    script = read("scripts/flush-sentinel.sh")
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in script
+    assert 'MODE="${1:-clear}"' in script
+    assert "Refusing live queue clear" in script
+
+
+def test_fork_and_mirror_scripts_cannot_write_or_force():
+    forks = read("scripts/sync-all-forks.sh")
+    mirror = read("scripts/mirror-to-osp.sh")
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in forks
+    assert "Refusing live fork synchronization" in forks
+    assert "Refusing force fork synchronization" in forks
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in mirror
+    assert "Refusing live mirror propagation" in mirror
+    assert "Refusing force mirror mode" in mirror
+
+
+def test_quota_monitor_is_read_only_and_cannot_dispatch():
+    workflow = read(".github/workflows/quota-monitor.yml")
+    script = read("scripts/quota-monitor.sh")
+    assert "actions: read" in workflow
+    assert "actions: write" not in workflow
+    assert "github.token" in workflow
+    assert "secrets.SYNC_TOKEN" not in workflow
+    assert "default: true" in workflow
+    assert "Refusing quota-recovery dispatch" in script
+
+
+def test_token_rotation_and_post_rotation_cleanup_are_disabled():
+    workflow = read(".github/workflows/rotate-token.yml")
+    assert "token_value:" not in workflow
+    assert "rotate:\\n    if: false" in workflow
+    assert "cleanup:\\n    if: false" in workflow
+    assert "actions: write" not in workflow
+    assert "contents: write" not in workflow
