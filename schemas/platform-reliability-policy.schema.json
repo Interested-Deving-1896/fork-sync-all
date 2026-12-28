@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.openos-project.invalid/schemas/platform-reliability-policy.schema.json",
+  "title": "FSA Platform Reliability Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "engine", "mode", "unknown_state", "thresholds", "budgets", "retry", "remediation", "platforms", "incident"],
+  "properties": {
+    "version": {"const": 1},
+    "engine": {"const": "platform-reliability-quota-incident"},
+    "mode": {"enum": ["observe_only", "recommend_only", "authorized_remediation"]},
+    "unknown_state": {"const": "fail_closed"},
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["warning_percent_remaining", "critical_percent_remaining", "minimum_observation_freshness_seconds"],
+      "properties": {
+        "warning_percent_remaining": {"type": "integer", "minimum": 1, "maximum": 100},
+        "critical_percent_remaining": {"type": "integer", "minimum": 0, "maximum": 99},
+        "minimum_observation_freshness_seconds": {"type": "integer", "minimum": 1}
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reserve_critical_capacity", "priority_tiers", "prevent_retry_storms", "deduplicate_by_exact_head"],
+      "properties": {
+        "reserve_critical_capacity": {"type": "boolean"},
+        "priority_tiers": {"type": "object", "required": ["critical", "high", "normal", "low"], "properties": {
+          "critical": {"const": 1}, "high": {"const": 2}, "normal": {"const": 3}, "low": {"const": 4}
+        }, "additionalProperties": false},
+        "prevent_retry_storms": {"type": "boolean"},
+        "deduplicate_by_exact_head": {"type": "boolean"}
+      }
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["automatic", "honor_retry_after", "honor_reset_timestamp", "exponential_backoff", "jitter", "maximum_attempts", "loop_guard"],
+      "properties": {
+        "automatic": {"type": "boolean"},
+        "honor_retry_after": {"type": "boolean"},
+        "honor_reset_timestamp": {"type": "boolean"},
+        "exponential_backoff": {"type": "boolean"},
+        "jitter": {"type": "boolean"},
+        "maximum_attempts": {"type": "integer", "minimum": 1, "maximum": 10},
+        "loop_guard": {"type": "boolean"}
+      }
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dry_run_default", "allow_read_only_diagnosis", "allow_automatic_dispatch", "allow_automatic_cancellation", "allow_runner_reassignment", "allow_runner_creation", "allow_quota_or_billing_changes", "allow_credential_changes", "allow_branch_or_mirror_writes", "require_action_specific_authorization"],
+      "properties": {
+        "dry_run_default": {"const": true},
+        "allow_read_only_diagnosis": {"type": "boolean"},
+        "allow_automatic_dispatch": {"const": false},
+        "allow_automatic_cancellation": {"const": false},
+        "allow_runner_reassignment": {"const": false},
+        "allow_runner_creation": {"const": false},
+        "allow_quota_or_billing_changes": {"const": false},
+        "allow_credential_changes": {"const": false},
+        "allow_branch_or_mirror_writes": {"const": false},
+        "require_action_specific_authorization": {"const": true}
+      }
+    },
+    "platforms": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["adapter_status", "resources"],
+        "properties": {
+          "adapter_status": {"enum": ["existing_capability_assimilation", "read_only_adapter_required", "integration_candidate", "planned"]},
+          "resources": {"type": "array", "uniqueItems": true, "items": {"enum": ["api_primary", "api_secondary", "api_per_minute", "api_concurrency", "ci_compute_minutes", "ci_job_concurrency", "ci_queue_capacity", "runner_capacity", "runner_availability", "runner_registration", "artifact_storage", "package_storage", "bandwidth"]}}
+        }
+      }
+    },
+    "incident": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["states", "required_evidence", "resolution_requires_fresh_health_observation"],
+      "properties": {
+        "states": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "required_evidence": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "resolution_requires_fresh_health_observation": {"const": true}
+      }
+    }
+  }
+}
