@@ -129,6 +129,41 @@ The initial policy is observe-only:
 9. No live provider mutation is required for initial acceptance.
 10. Existing FSA quota/rate-limit workflows remain authoritative until migration tests prove parity.
 
+## 10A. Offline evidence evaluator
+
+The first executable core is `scripts/platform-reliability-engine.py`. It accepts a JSON object with an `observations` array, validates the normalized resource/failure classes, and emits read-only assessments, stable incident fingerprints, and recommendations. The input contract is `schemas/platform-reliability-observation.schema.json`.
+
+Example:
+
+```json
+{
+  "observations": [
+    {
+      "kind": "quota",
+      "platform": "gitlab",
+      "namespace": "openos-project",
+      "resource": "ci_compute_minutes",
+      "limit": 400,
+      "remaining": 0,
+      "unit": "minutes",
+      "window": "monthly",
+      "observed_at": "2026-12-28T20:00:00Z",
+      "source_reference": "group-usage-report"
+    },
+    {
+      "kind": "failure",
+      "platform": "gitlab",
+      "namespace": "openos-project",
+      "failure_class": "ci_quota_exceeded",
+      "observed_at": "2026-12-28T20:00:00Z",
+      "source_reference": "pipeline/123"
+    }
+  ]
+}
+```
+
+Run locally with `python3 scripts/platform-reliability-engine.py --input observations.json`. The evaluator does not fetch credentials or contact provider APIs. Missing, malformed, stale, out-of-range, or non-finite quota evidence is reported as `unknown`; no remediation is executed. Provider adapters and live incident storage are intentionally not part of this first tranche.
+
 ## 11. Implementation sequence
 
 1. Land the contract, normalized policy, schema, and offline validation.
