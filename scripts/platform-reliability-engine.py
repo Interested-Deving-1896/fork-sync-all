@@ -157,6 +157,16 @@ def assess_quota(observation: dict[str, Any], now_epoch: float, freshness_second
     else:
         status, severity = "healthy", "none"
 
+    recommendations = []
+    if status != "healthy":
+        recommendations = [
+            "honor_provider_reset_or_retry_after_before_retrying",
+            "reduce_duplicate_reads_and_unnecessary_ci_work",
+            "retain_reserved_capacity_for_critical_recovery",
+        ]
+        if resource == "ci_compute_minutes" and status == "exhausted":
+            recommendations.insert(2, "evaluate_an_authorized_isolated_self_hosted_runner")
+
     base.update({
         "status": status,
         "severity": severity,
@@ -164,11 +174,7 @@ def assess_quota(observation: dict[str, Any], now_epoch: float, freshness_second
         "used": observation.get("used", limit - remaining),
         "remaining": remaining,
         "percent_remaining": percent,
-        "recommendations": [] if status == "healthy" else [
-            "honor_provider_reset_or_retry_after_before_retrying",
-            "reduce_duplicate_reads_and_unnecessary_ci_work",
-            "retain_reserved_capacity_for_critical_recovery",
-        ],
+        "recommendations": recommendations,
     })
     if status != "healthy":
         base["incident_id"] = fingerprint([
