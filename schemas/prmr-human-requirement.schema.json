@@ -163,6 +163,24 @@
         "null"
       ]
     },
+    "completion_verified": {
+      "type": "boolean"
+    },
+    "completion_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "waiver_evidence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "waiver_authority": {
+      "type": "string",
+      "minLength": 1
+    },
     "secret_value_present": {
       "const": false
     }
