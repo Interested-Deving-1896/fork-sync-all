@@ -30,7 +30,7 @@ API="${CI_API_V4_URL}"
 PACKAGE_MAX_AGE_DAYS="${PACKAGE_MAX_AGE_DAYS:-90}"
 PACKAGE_KEEP_COUNT="${PACKAGE_KEEP_COUNT:-5}"
 DRY_RUN="${DRY_RUN:-true}"
-if [[ "$DRY_RUN" != "true" && "${FSA_GITLAB_WRITES_ENABLED:-false}" != "true" ]]; then
+if [[ "$DRY_RUN" != "true" && ( "${FSA_GITLAB_WRITES_ENABLED:-false}" != "true" || "${MAINTENANCE_APPLY:-false}" != "true" ) ]]; then
   echo "Refusing live GitLab maintenance writes without FSA_GITLAB_WRITES_ENABLED=true." >&2
   exit 2
 fi
