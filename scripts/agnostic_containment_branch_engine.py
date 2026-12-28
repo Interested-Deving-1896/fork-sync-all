@@ -125,6 +125,9 @@ def build_plan(request: dict[str, Any]) -> dict[str, Any]:
     capabilities = request.get("capabilities", {})
     if not isinstance(capabilities, dict):
         raise ValueError("capabilities must be an object")
+    unknown = sorted(set(capabilities) - set(_FORBIDDEN_CAPABILITIES))
+    if unknown:
+        raise ValueError("unknown capability flags: " + ", ".join(unknown))
     enabled = [name for name in _FORBIDDEN_CAPABILITIES if capabilities.get(name) is True]
     if enabled:
         raise ValueError("forbidden capabilities must remain disabled: " + ", ".join(enabled))
