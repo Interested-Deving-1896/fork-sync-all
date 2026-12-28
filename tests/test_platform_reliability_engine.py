@@ -79,6 +79,14 @@ class PlatformReliabilityEngineTests(unittest.TestCase):
         self.assertEqual(result["assessments"][1]["category"], "platform_or_job_crash")
         self.assertTrue(result["assessments"][0]["evidence"]["source_reference"])
 
+    def test_stale_failure_event_fails_closed(self):
+        result = run_engine([{
+            "kind": "failure", "platform": "gitlab", "failure_class": "ci_quota_exceeded",
+            "observed_at": observed_at(-3600),
+        }])
+        self.assertEqual(result["assessments"][0]["status"], "unknown")
+        self.assertEqual(result["assessments"][0]["reason"], "observation_is_stale")
+
     def test_incident_fingerprints_are_stable_for_same_failure(self):
         observation = {"kind": "failure", "platform": "gitlab", "failure_class": "ci_quota_exceeded",
                        "provider_error_code": "ci_quota_exceeded"}
