@@ -108,10 +108,10 @@ def test_readme_group_counts_use_the_same_classifier(tmp_path):
 def test_readme_narrative_and_navigation_counts_use_live_inventory(tmp_path):
     readme = tmp_path / "README.md"
     readme.write_text(
-        "Runs 147 GitHub Actions workflows in this repository.\\n"
+        "Runs 147 GitHub Actions workflows in this repository.\n"
         "| [Workflow Triggers](DOCS/workflow-triggers.md) | All 185 workflows — "
-        "schedules and triggers |\\n"
-        "<!-- FSA-COUNTS-START -->\\nold\\n<!-- FSA-COUNTS-END -->\\n"
+        "schedules and triggers |\n"
+        "<!-- FSA-COUNTS-START -->\nold\n<!-- FSA-COUNTS-END -->\n"
     )
     counts = {
         "workflows": 200,
