@@ -5,7 +5,7 @@
 #
 # Modes:
 #   admin     — Tier 1/2 admin-run onboarding (workflow_dispatch)
-#   self      — Tier 3 self-service onboarding (issue form or workflow_dispatch)
+#   self      — Tier 3 self-service onboarding (workflow_dispatch)
 #   auto      — Auto-detect from org membership (scheduled)
 #   seed      — Sync seed data from registry (initial setup)
 #
