@@ -30,14 +30,14 @@ def test_workflow_trigger_injection_is_idempotent(tmp_path: Path) -> None:
 def test_workflow_prefixed_name_is_counted_in_section_index(tmp_path: Path) -> None:
     trigger_file = tmp_path / "workflow-triggers.md"
     trigger_file.write_text(
-        "# Workflow Triggers\\n\\n"
-        "---\\n\\n"
-        "## Full Pipeline\\n\\n"
-        "| Workflow | Synopsis | File | Schedule | Also triggers on |\\n"
-        "|---|---|---|---|---|\\n"
-        "| Workflow Completion Router | Routes completion events | workflow-completion-router.yml | — | dispatch |\\n"
-        "| Flush Lifecycle Manager | Coordinates flush stages | flush-lifecycle.yml | — | dispatch |\\n"
-        "\\n## Schedule Summary (UTC)\\n"
+        "# Workflow Triggers\n\n"
+        "---\n\n"
+        "## Full Pipeline\n\n"
+        "| Workflow | Synopsis | File | Schedule | Also triggers on |\n"
+        "|---|---|---|---|---|\n"
+        "| Workflow Completion Router | Routes completion events | workflow-completion-router.yml | — | dispatch |\n"
+        "| Flush Lifecycle Manager | Coordinates flush stages | flush-lifecycle.yml | — | dispatch |\n"
+        "\n## Schedule Summary (UTC)\n"
     )
 
     command = (
