@@ -34,11 +34,14 @@ def reconcile(snapshot: dict) -> dict:
     require_string(snapshot["repository_id"], "repository_id")
     require_string(snapshot["request_id"], "request_id")
 
-    states = (("checks", CHECKS), ("review", REVIEWS), ("review_requirement", REVIEW_REQUIREMENTS),
-              ("lifecycle", LIFECYCLES), ("mergeability", MERGEABILITY))
-    for key, allowed in states:
+    for key, allowed in (("checks", CHECKS), ("review", REVIEWS), ("review_requirement", REVIEW_REQUIREMENTS),
+                         ("lifecycle", LIFECYCLES), ("mergeability", MERGEABILITY)):
         if not isinstance(snapshot[key], str) or snapshot[key] not in allowed:
             raise ValueError("invalid " + key + " state")
+    if snapshot["review_requirement"] == "not_required":
+        require_string(snapshot.get("review_requirement_source"), "review_requirement_source")
+    elif "review_requirement_source" in snapshot:
+        require_string(snapshot["review_requirement_source"], "review_requirement_source")
     for key in ("head_sha", "base_sha"):
         if not isinstance(snapshot[key], str) or not SHA.fullmatch(snapshot[key]):
             raise ValueError("invalid " + key)
@@ -57,9 +60,9 @@ def reconcile(snapshot: dict) -> dict:
     for key in ("head_sha", "base_sha"):
         if not isinstance(evidence.get(key), str) or not SHA.fullmatch(evidence[key]):
             raise ValueError("invalid evidence." + key)
-    sources = evidence.get("sources", [])
-    if not isinstance(sources, list) or any(not isinstance(item, str) or not item.strip() for item in sources):
-        raise ValueError("evidence.sources must contain non-empty strings")
+    sources = evidence.get("sources")
+    if not isinstance(sources, list) or not sources or any(not isinstance(item, str) or not item.strip() for item in sources):
+        raise ValueError("evidence.sources must contain at least one non-empty string")
 
     revision_match = evidence["head_sha"].lower() == snapshot["head_sha"].lower() and evidence["base_sha"].lower() == snapshot["base_sha"].lower()
     evidence_valid = evidence["complete"] and evidence["fresh"] and revision_match
