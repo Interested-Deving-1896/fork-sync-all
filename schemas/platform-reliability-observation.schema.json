@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fsa:schemas:platform-reliability-observation:v1",
+  "title": "FSA Platform Reliability Observation Batch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["observations"],
+  "properties": {
+    "observations": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "platform", "resource", "limit", "observed_at"],
+            "properties": {
+              "kind": {"const": "quota"},
+              "platform": {"type": "string", "minLength": 1},
+              "namespace": {"type": "string"},
+              "project": {"type": ["string", "null"]},
+              "resource": {"enum": ["api_primary", "api_secondary", "api_per_minute", "api_concurrency", "ci_compute_minutes", "ci_job_concurrency", "ci_queue_capacity", "runner_capacity", "runner_availability", "runner_registration", "artifact_storage", "package_storage", "bandwidth"]},
+              "limit": {"type": "number", "exclusiveMinimum": 0},
+              "used": {"type": "number", "minimum": 0},
+              "remaining": {"type": "number", "minimum": 0},
+              "unit": {"type": "string"},
+              "window": {"type": "string"},
+              "reset_at": {"type": ["string", "null"]},
+              "observed_at": {"type": "string", "format": "date-time"},
+              "source_reference": {"type": ["string", "null"]},
+              "provider_native_id": {"type": ["string", "null"]},
+              "confidence": {"type": "string"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "platform", "failure_class", "observed_at"],
+            "properties": {
+              "kind": {"const": "failure"},
+              "platform": {"type": "string", "minLength": 1},
+              "namespace": {"type": "string"},
+              "failure_class": {"enum": ["ci_quota_exceeded", "api_quota_exceeded", "runner_unavailable", "provider_outage", "crash", "ci_failure", "blocker"]},
+              "provider_error_code": {"type": ["string", "null"]},
+              "pipeline_id": {"type": ["string", "integer", "null"]},
+              "job_id": {"type": ["string", "integer", "null"]},
+              "runner_id": {"type": ["string", "null"]},
+              "commit_sha": {"type": ["string", "null"]},
+              "error_fingerprint": {"type": ["string", "null"]},
+              "observed_at": {"type": "string", "format": "date-time"},
+              "source_reference": {"type": ["string", "null"]},
+              "provider_native_id": {"type": ["string", "null"]},
+              "confidence": {"type": "string"}
+            }
+          }
+        ]
+      }
+    }
+  }
+}
