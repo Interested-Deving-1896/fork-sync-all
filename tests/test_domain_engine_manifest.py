@@ -435,3 +435,22 @@ def test_schema_and_validator_agree_on_operational_binding_and_all_capability_it
         candidate = manifest(whitespace)
         assert MODULE.validate_manifest(candidate), field
         assert list(schema_validator.iter_errors(candidate)), field
+
+
+
+def test_agnostic_branch_synchronization_engine_is_pending_and_read_only():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-branch-synchronization"]
+    capability = entries["git.branch-synchronization.plan"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == ["git.branch-synchronization.plan"]
+    assert engine["implementation"]["entrypoint"] == "scripts/branch_sync_engine.py"
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["implementation_engines"] == ["agnostic-branch-synchronization"]
