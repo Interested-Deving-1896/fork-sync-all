@@ -15,6 +15,7 @@ This branch applies a fail-closed containment layer to the revision-pinned findi
 - Quota Monitor uses a read-only token and cannot dispatch after quota recovery.
 - Fork synchronization and OSP mirror scripts default to dry-run, reject live writes, and reject force mode.
 - Token rotation and post-rotation cleanup jobs are disabled; the workflow no longer accepts token values as dispatch inputs.
+- Repository onboarding, OSP mirror setup, and repository import workflows are disabled; their scripts also hard-deny live onboarding, secret/ref writes, repository creation, import pushes, and registration.
 
 ## Intentionally not solved here
 
