@@ -63,10 +63,10 @@ jobs:
           COMMENTER: ${{ github.event.comment.user.login || github.actor }}
           REPO: ${{ github.repository }}
         run: |
-          perm=$(curl -sf \\
-            -H "Authorization: token ${GH_TOKEN}" \\
-            -H "Accept: application/vnd.github+json" \\
-            "https://api.github.com/repos/${REPO}/collaborators/${COMMENTER}/permission" \\
+          perm=$(curl -sf \
+            -H "Authorization: token ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPO}/collaborators/${COMMENTER}/permission" \
             | python3 -c "import sys,json; print(json.load(sys.stdin).get('permission','none'))" 2>/dev/null || echo "none")
           echo "permission=${perm}" >> "$GITHUB_OUTPUT"
           case "$perm" in
@@ -97,13 +97,13 @@ jobs:
           else:
               body = os.environ.get("COMMENT_BODY", "")
               match = re.search(
-                  r"(?m)^[ \\t]*(vouch|unvouch|denounce)[ \\t]+@([A-Za-z0-9_-]{1,39})(?:[ \\t]+([^\\r\\n]*))?[ \\t]*$",
+                  r"(?m)^[ \t]*(vouch|unvouch|denounce)[ \t]+@([A-Za-z0-9_-]{1,39})(?:[ \t]+([^\r\n]*))?[ \t]*$",
                   body,
               )
               if not match:
                   print("No valid command found", file=sys.stderr)
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                      output.write("action=none\\n")
+                      output.write("action=none\n")
                   sys.exit(0)
               action, username, reason = match.group(1), match.group(2), (match.group(3) or "").strip()
 
@@ -118,9 +118,9 @@ jobs:
               sys.exit(1)
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"action={action}\\n")
-              output.write(f"username={username}\\n")
-              output.write(f"reason={reason}\\n")
+              output.write(f"action={action}\n")
+              output.write(f"username={username}\n")
+              output.write(f"reason={reason}\n")
           print(f"Command validated: {action} @{username}")
           PYEOF
 
@@ -147,13 +147,13 @@ jobs:
           with open(vfile, encoding="utf-8") as source:
               lines = source.readlines()
 
-          entry_re = re.compile(r"^-?github:" + re.escape(username) + r"(\\s|$)", re.IGNORECASE)
+          entry_re = re.compile(r"^-?github:" + re.escape(username) + r"(\s|$)", re.IGNORECASE)
           existing = [i for i, line in enumerate(lines) if entry_re.match(line.strip())]
 
           if action == "vouch":
               lines = [line for i, line in enumerate(lines) if i not in existing]
               insert_at = len(lines)
-              new_entry = f"github:{username}\\n"
+              new_entry = f"github:{username}\n"
               for i, line in enumerate(lines):
                   stripped = line.strip()
                   if stripped and not stripped.startswith("#") and stripped > f"github:{username}":
@@ -165,22 +165,22 @@ jobs:
               if not existing:
                   print(f"@{username} not found in VOUCHED.td", file=sys.stderr)
                   with open(output, "a", encoding="utf-8") as result:
-                      result.write("changed=false\\n")
+                      result.write("changed=false\n")
                   sys.exit(0)
               lines = [line for i, line in enumerate(lines) if i not in existing]
               change = f"removed github:{username}"
           else:
               lines = [line for i, line in enumerate(lines) if i not in existing]
               suffix = f" {reason}" if reason else ""
-              lines.append(f"-github:{username}{suffix}\\n")
+              lines.append(f"-github:{username}{suffix}\n")
               change = f"denounced github:{username}"
 
           with open(vfile, "w", encoding="utf-8") as target:
               target.writelines(lines)
 
           with open(output, "a", encoding="utf-8") as result:
-              result.write("changed=true\\n")
-              result.write(f"change_summary={change}\\n")
+              result.write("changed=true\n")
+              result.write(f"change_summary={change}\n")
           print(f"Applied: {change}")
           PYEOF
 
@@ -199,13 +199,13 @@ jobs:
           git config user.email "vouch@fork-sync-all"
           git checkout -b "$branch"
           git add .github/VOUCHED.td
-          git commit -m $'chore(vouch): '${CHANGE_SUMMARY}$'\\n\\nRequested by @'${REQUESTER}$' via '${REQUEST_CONTEXT}$'\\n\\nCo-authored-by: Ona <no-reply@ona.com>'
+          git commit -m $'chore(vouch): '${CHANGE_SUMMARY}$'\n\nRequested by @'${REQUESTER}$' via '${REQUEST_CONTEXT}$'\n\nCo-authored-by: Ona <no-reply@ona.com>'
           git push origin "$branch"
-          gh pr create \\
-            --title "chore(vouch): ${CHANGE_SUMMARY}" \\
-            --base main \\
-            --head "$branch" \\
-            --body "Vouch change requested by @${REQUESTER} via ${REQUEST_CONTEXT}.\\n\\n**Change:** ` ${CHANGE_SUMMARY} `\\n\\nThis PR was opened automatically by `vouch-manage.yml`. Merge to apply."
+          gh pr create \
+            --title "chore(vouch): ${CHANGE_SUMMARY}" \
+            --base main \
+            --head "$branch" \
+            --body "Vouch change requested by @${REQUESTER} via ${REQUEST_CONTEXT}.\n\n**Change:** ` ${CHANGE_SUMMARY} `\n\nThis PR was opened automatically by `vouch-manage.yml`. Merge to apply."
 
       - name: React to comment
         if: always() && github.event_name == 'issue_comment'
@@ -223,9 +223,9 @@ jobs:
           else
             reaction="eyes"
           fi
-          curl -sf -X POST \\
-            -H "Authorization: token ${GH_TOKEN}" \\
-            -H "Accept: application/vnd.github+json" \\
-            -H "Content-Type: application/json" \\
-            "https://api.github.com/repos/${REPO}/issues/comments/${COMMENT_ID}/reactions" \\
-            -d "{\\"content\\":\\"${reaction}\\"}" >/dev/null || true
+          curl -sf -X POST \
+            -H "Authorization: token ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            "https://api.github.com/repos/${REPO}/issues/comments/${COMMENT_ID}/reactions" \
+            -d "{\"content\":\"${reaction}\"}" >/dev/null || true
