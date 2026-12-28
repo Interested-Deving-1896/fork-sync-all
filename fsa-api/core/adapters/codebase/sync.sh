@@ -78,7 +78,8 @@ elif node_position in ('mirror', 'downstream-fork'):
         wf_file = 'sync-fsa-forks.yml'
         wf_inputs = {'dry_run': str(dry_run).lower()}
 
-    if dry_run or not os.environ.get('FSA_GLOBAL_AUTHORIZATION_DECISION') == 'allow':
+    live_authorized = False  # TODO: consume a verified, immutable #1011 decision; env flags are not authorization
+if dry_run or not live_authorized:
         result['action'] = 'dry_run'
         result['message'] = f'Would dispatch {wf_file} on {owner}/{repo}'
         result['would_dispatch'] = wf_file
