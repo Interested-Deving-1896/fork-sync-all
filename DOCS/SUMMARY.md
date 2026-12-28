@@ -32,6 +32,7 @@
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)
 - [Agnostic Ready-for-Review Engine](agnostic-ready-for-review-engine.md)
 - [Domain-engine and Reusable-capability Contract](domain-engine-capability-contract.md)
+- [Branch Synchronization Engine](branch-synchronization-engine.md)
 
 # Config Maps
 
