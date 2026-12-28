@@ -109,12 +109,14 @@ def build_plan(data: Any) -> dict[str, Any]:
     target_entries = _validate_entries(data.get("target_entries"), "target_entries")
     for source_path in source_entries:
         for target_path in target_entries:
-            if source_path != target_path and (
-                source_path.startswith(target_path + "/") or target_path.startswith(source_path + "/")
+            source_key = source_path.casefold()
+            target_key = target_path.casefold()
+            if source_key == target_key and source_path != target_path:
+                raise InputError(f"source/target case-folding path collision: {source_path} and {target_path}")
+            if source_key != target_key and (
+                source_key.startswith(target_key + "/") or target_key.startswith(source_key + "/")
             ):
                 raise InputError(f"source/target file-directory path collision: {source_path} and {target_path}")
-            if source_path.casefold() == target_path.casefold() and source_path != target_path:
-                raise InputError(f"source/target case-folding path collision: {source_path} and {target_path}")
     decisions = data.get("decisions", {})
     if not isinstance(decisions, dict):
         raise InputError("decisions must be an object keyed by source path")
@@ -153,6 +155,9 @@ def build_plan(data: Any) -> dict[str, Any]:
             if src is None or dst is not None:
                 disposition = "reject"
                 reason = "Only absent upstream paths may be proposed for additive import in this initial engine."
+            elif src["mode"] not in {"100644", "100755"}:
+                disposition = "defer"
+                reason = "Symlink and gitlink entries require dedicated link/submodule review before import."
             elif src["provenance"] != "verified" or src["license"] != "compatible" or src["security"] != "clear":
                 disposition = "defer"
                 reason = "Import is blocked until provenance is verified, license is compatible, and security status is clear."
