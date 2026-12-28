@@ -86,3 +86,36 @@ This section supersedes the earlier "direct Git ref read" and fork-status gaps *
 ### Remaining gates
 
 No candidate has been placed in `manifest.example.json` as an approved import. The actual candidate list remains empty. No destination name is reserved. Before any source import: verify full source provenance and exact immutable revision; complete LFS/submodule and dependency/license inventory; run collision checks; prepare notices/attribution; define a per-repository allowlist; add FSA-side read-only containment and offline tests; and obtain independent review. Import, registration, monorepo creation, mirror propagation, provider execution/provisioning, account operations, credential changes, releases, and deployments remain outside this qualification work.
+
+
+## 2026-12-27 dependency and submodule qualification update
+
+This pass inspected dependency manifests and the exact LinodeGo submodule gitlink using public GitHub reads only. No source was cloned or executed.
+
+### Akamai Cloud MCP dependency lock
+
+- The current main pyproject.toml declares runtime dependencies fastmcp>=3,<4, linode-api4>=5,<6, httpx>=0.27, and pydantic>=2.6; development dependencies include pytest, pytest-asyncio, Ruff, and mypy.
+- The committed uv.lock resolves 92 package records: the project itself plus 91 external packages. The external package sources inspected are all the configured PyPI registry; package records carry source-distribution and/or wheel artifact URLs and SHA-256 hashes. The four direct runtime dependencies are pinned in the lockfile (FastMCP 3.4.2, linode-api4 5.45.0, httpx 0.28.1, and Pydantic 2.13.4).
+- The lockfile is useful reproducibility evidence, but it does not provide license expressions or prove license compatibility. A package-by-package license/NOTICE and transitive dependency review remains open; the lockfile alone is not a software bill of materials or import approval.
+- The repository SECURITY.md reinforces the GET-only and scrubbed-output design, but also confirms that the generic escape hatch can return raw API objects after heuristic scrubbing and that HTTP deployment shares one server-side account token. Keep the escape hatch disabled by default for FSA integration and prefer local stdio unless a separate HTTP deployment threat model is reviewed.
+
+### LinodeGo dependency and submodule findings
+
+- At the inspected main tree SHA 27e8186c9dec7471fb048c02abfd06d11b3335f7, .gitmodules declares e2e_scripts from https://github.com/linode/dx-e2e-test-scripts. The recursive Git tree confirms the exact gitlink revision 6b71cb72eb20a18ace82f9e73a0f99fe1141d625.
+- The pinned submodule repository is public, unarchived, and non-fork at the inspected revision, but GitHub reports no repository license and the pinned tree has no root LICENSE, COPYING, or NOTICE file. Its license status is therefore unresolved; do not vendor or import this submodule absent separate license evidence.
+- More importantly, the pinned submodule tree contains executable Ansible firewall create/delete playbooks, Terraform-related scripts, and scripts for test-result/object-storage workflows. These are operational test utilities, not inert SDK fixtures. Do not initialize, execute, or import the submodule as part of the read-only integration.
+- The LinodeGo go.mod declares its Go module dependencies, and go.sum records checksums for 15 module paths. Go checksums establish content integrity for resolved modules, not their licenses or compatibility. A full dependency license inventory remains outstanding.
+- Disposition update: LinodeGo remains reference-only. Any later use must exclude the e2e_scripts submodule from source import and execution, resolve its full dependency/license inventory, and expose only an independently tested GET-only facade. The unqualified submodule is a hard exclusion, not an approval with conditions that can be waived by the existing root MIT license.
+
+### Linode Python SDK dependency boundary
+
+- The inspected dev branch pyproject.toml declares runtime dependencies requests, polling, and deprecated, plus optional test, integration-test, lint, and documentation dependency groups. The root BSD-3-Clause license does not license those third-party dependencies.
+- The README includes explicit instance creation and deletion examples and integration-test instructions that require a Linode token. This confirms that the SDK is a general-purpose client with write-capable features; it remains unapproved for unrestricted use. A read-only adapter must constrain allowed methods at the transport boundary rather than relying on caller discipline.
+- Its transitive dependency/license inventory, source provenance beyond the checked tree, and complete LFS/submodule review remain open.
+
+### Updated qualification gates
+
+1. Akamai Cloud MCP: retain as the leading read-only design candidate, but keep it unapproved until the 91 external locked packages have a license/NOTICE inventory, the complete source/LFS provenance review is finished, and independent security review plus FSA-side deny-by-default tests pass.
+2. LinodeGo: do not import or execute the pinned e2e_scripts submodule. Treat its missing license evidence and operational scripts as a hard exclusion for that submodule; any SDK-only consideration needs a clean source selection and dependency/license review.
+3. Linode Python SDK: keep reference-only until its read-only facade, source and dependency audits, and independent review are complete.
+4. The example manifest remains empty. No import, registration, monorepo creation, provider call, account operation, mirror write, credential change, release, or deployment is authorized by this qualification report.
