@@ -63,8 +63,9 @@ concurrency:
 
 jobs:
   rotate:
+    if: false # Token rotation is explicitly deferred pending separate authorization and #1011 gate integration.
     permissions:
-      contents: write # commit and push tracked expiry-date updates
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -123,10 +124,11 @@ jobs:
         run: bash scripts/write-summary.sh
 
   cleanup:
+    if: false # Post-rotation cancellation is deferred with token rotation.
     name: Post-Rotation Cleanup
     needs: rotate
     permissions:
-      actions: write
+      actions: read
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
