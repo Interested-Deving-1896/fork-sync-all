@@ -6,19 +6,16 @@
   "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
   "checks": "passed",
   "review": "none_requested",
+  "review_requirement": "required",
   "lifecycle": "draft",
   "mergeability": "blocked_by_draft",
-  "policy": {
-    "state": "unknown"
-  },
+  "policy": {"state": "unknown"},
   "evidence": {
     "complete": true,
     "fresh": true,
     "observed_at": "2026-12-27T00:00:00Z",
     "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "sources": [
-      "fixture:green-checks-draft-no-review"
-    ]
+    "sources": ["fixture:green-checks-draft-no-review"]
   }
-}\n
+}
