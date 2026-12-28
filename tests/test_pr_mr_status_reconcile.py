@@ -111,9 +111,11 @@ class StatusTruthfulnessTests(unittest.TestCase):
     def test_invalid_sha_and_timestamp_fail_closed(self):
         with self.assertRaises(ValueError):
             reconcile(sample(head_sha="not-a-sha"))
-        evidence = dict(sample()["evidence"], observed_at="not-a-date")
-        with self.assertRaises(ValueError):
-            reconcile(sample(evidence=evidence))
+        for invalid_time in ("not-a-date", "2026-12-27T00:00:00"):
+            evidence = dict(sample()["evidence"], observed_at=invalid_time)
+            with self.subTest(observed_at=invalid_time):
+                with self.assertRaises(ValueError):
+                    reconcile(sample(evidence=evidence))
 
     def test_missing_field_rejected(self):
         value = sample()
