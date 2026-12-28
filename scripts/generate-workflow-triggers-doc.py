@@ -128,7 +128,7 @@ GROUPS = [
     ("PR Governance & Trust", [
         "vouch-check-pr", "vouch-manage", "vouch-sync-codeowners", "vouch-onboard",
         "agnostic-ready-for-review", "agnostic-reviewer-evidence", "agnostic-safe-rebase",
-        "pr-gate", "pr-lifecycle-guard", "labeler",
+        "pr-gate", "pr-lifecycle-guard", "pr-lifecycle-auditor", "labeler",
         "a11y-pr-gate", "pr-automation",
         "auto-merge-prs", "merge-ready-prs", "rebase-prs",
     ]),
