@@ -645,6 +645,60 @@
       ],
       "consumer_engines": [],
       "notes": "Pending reusable capability. Aliases are human-facing labels only and never dependency/reference keys. Workflow-binding aliases are scoped to their owning engine and workflow file. Action, stage and API aliases may only be added where the accepted #1168 record model provides a canonical owner; no separate namespace is created."
+    },
+    {
+      "id": "agnostic-branch-synchronization",
+      "kind": "engine",
+      "owner": "FSA Branch Synchronization Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1",
+      "safety_class": "read_only",
+      "provides": [
+        "git.branch-synchronization.plan"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/branch_sync_engine.py",
+        "scope": "Offline deterministic provider-neutral planner. It reads captured PR/branch comparison snapshots and emits an advisory plan; it performs no network access, credential use, provider writes, branch updates, PR merges, workflow dispatches, or mirror propagation."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No default-branch workflow invokes and independently verifies this planner as an operational engine; no workflow binding or Full Pipeline membership is claimed."
+        }
+      ],
+      "dependencies": [],
+      "notes": "Pending candidate only. The plan's merge-update-only strategy is descriptive and execution remains none; any future provider adapter must be a separate operation-bound component gated by #1011 and post-write exact-SHA verification."
+    },
+    {
+      "id": "git.branch-synchronization.plan",
+      "kind": "capability",
+      "owner": "FSA Branch Synchronization Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Captured provider-neutral repository and open-PR snapshot with exact base/head refs and SHAs",
+          "Explicit snapshot completeness, mergeability, protection, and comparison evidence"
+        ],
+        "outputs": [
+          "Deterministic topological PR refresh plan with exact expected head/base SHA guards",
+          "Explicit read_only=true, execution=none, force_push=false, and pr_merge=false"
+        ],
+        "errors": [
+          "Malformed or incomplete snapshot",
+          "Duplicate PR identity or invalid dependency topology",
+          "Unknown, conflicting, protected, or unsupported branch state",
+          "Missing or inconsistent exact-SHA comparison evidence"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-branch-synchronization"
+      ],
+      "consumer_engines": [],
+      "notes": "Offline plan contract only. It does not perform branch updates or merge PRs."
     }
   ]
 }
