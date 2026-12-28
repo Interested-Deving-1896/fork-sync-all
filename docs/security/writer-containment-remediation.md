@@ -10,6 +10,11 @@ This branch applies a fail-closed containment layer to the revision-pinned findi
 - Generic workflow and deployment API adapters return plan-only responses by default and deny live dispatch while the canonical authorization contract is absent.
 - GitLab Critical Deploy defaults to dry-run, refuses every live mode until the #1011 one-time authorization contract is enforced at the script boundary, and no longer falls back from failed force-with-lease to an unconditional push.
 - Workflow Completion Router is disabled and its Actions permission reduced to read-only because it dispatches workflows and writes a repository variable.
+- GitHub Critical Deploy is disabled; its script defaults to dry-run and rejects live mode.
+- Queue Manager and Flush Sentinel clear operations are report-only; Queue Manager uses the read-only Actions token.
+- Quota Monitor uses a read-only token and cannot dispatch after quota recovery.
+- Fork synchronization and OSP mirror scripts default to dry-run, reject live writes, and reject force mode.
+- Token rotation and post-rotation cleanup jobs are disabled; the workflow no longer accepts token values as dispatch inputs.
 
 ## Intentionally not solved here
 
