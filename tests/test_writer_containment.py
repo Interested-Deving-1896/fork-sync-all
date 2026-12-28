@@ -63,6 +63,8 @@ def test_gitlab_critical_workflow_defaults_are_safe():
     assert "dry_run:" in workflow
     assert "DRY_RUN: ${{ inputs.dry_run }}" in workflow
     assert "default: true" in workflow
+    assert "sentinel:\n    name: Runner Sentinel (disabled pending #1011 gate)\n    if: false" in workflow
+    assert "deploy:\n    if: false" in workflow
 
 def test_completion_router_is_disabled_and_has_read_only_actions_permission():
     workflow = read(".github/workflows/workflow-completion-router.yml")
