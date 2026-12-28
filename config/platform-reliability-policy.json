@@ -51,7 +51,7 @@
     },
     "gitlab_enhanced": {
       "adapter_status": "integration_candidate",
-      "resources": ["api_primary", "api_secondary", "api_per_minute", "runner_capacity", "runner_availability"]
+      "resources": ["api_per_minute", "runner_capacity", "runner_availability"]
     },
     "forgejo_gitea": {
       "adapter_status": "planned",
