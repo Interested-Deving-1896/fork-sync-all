@@ -9,7 +9,7 @@
 #   { "dry_run": false, "force": false }
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
 
-DRY_RUN="${BODY_dry_run:-false}"
+DRY_RUN="${BODY_dry_run:-true}"
 FORCE="${BODY_force:-false}"
 
 # This adapter has no verified immutable #1011 authorization-plan consumer yet.
