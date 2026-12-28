@@ -69,7 +69,8 @@ permissions:
 
 jobs:
   sentinel:
-    name: Runner Sentinel
+    name: Runner Sentinel (disabled pending #1011 gate)
+    if: false # Keepalive and pipeline-lease writes are not authorized by this remediation.
     runs-on: ubuntu-latest
     needs: []
     timeout-minutes: 20
@@ -90,6 +91,7 @@ jobs:
         run: bash scripts/flush-sentinel.sh keepalive
 
   deploy:
+    if: false # GitLab mutations remain disabled until exact #1011 authorization is enforced.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
