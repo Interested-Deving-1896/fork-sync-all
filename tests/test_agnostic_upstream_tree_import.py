@@ -206,6 +206,16 @@ def test_mode_only_change_is_not_silently_ignored():
     assert plan["changes"][0]["disposition"] == "conflict"
 
 
+def test_exact_blob_and_mode_match_is_classified_unchanged():
+    data = fixture()
+    data["source_entries"] = [entry("same.txt")]
+    data["target_entries"] = [entry("same.txt")]
+    data["decisions"] = {}
+    plan = build_plan(data)
+    assert plan["changes"][0]["change_type"] == "unchanged"
+    assert plan["changes"][0]["disposition"] == "already-present"
+
+
 def test_cross_snapshot_casefold_file_directory_collision_rejected():
     data = fixture()
     data["source_entries"] = [entry("Foo")]
