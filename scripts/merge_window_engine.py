@@ -326,7 +326,10 @@ def reconcile_window(plan: dict[str, Any], post_checkpoint: dict[str, Any], obse
     supplied_checkpoint_digest = post_checkpoint.get("checkpoint_digest")
     if not _valid_sha256(supplied_checkpoint_digest):
         raise ValueError("post-window checkpoint requires a valid sha256 checkpoint_digest")
-    verified_checkpoint = capture_checkpoint(post_checkpoint)
+    try:
+        verified_checkpoint = capture_checkpoint(post_checkpoint)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"post-window checkpoint is invalid: {exc}") from exc
     if verified_checkpoint.get("checkpoint_type") != "post_window":
         raise ValueError("reconciliation requires checkpoint_type post_window")
     if verified_checkpoint["checkpoint_digest"] != supplied_checkpoint_digest:
