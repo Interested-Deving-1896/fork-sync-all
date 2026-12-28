@@ -80,9 +80,10 @@ jobs:
         env:
           TRIGGER_EVENT: ${{ github.event_name }}
           COMMENT_BODY: ${{ github.event.comment.body || '' }}
-          COMMAND_INPUT: ${{ inputs.command || '' }}
-          USERNAME_INPUT: ${{ inputs.username || '' }}
-          REASON_INPUT: ${{ inputs.reason || '' }}
+          COMMAND_INPUT: ${{ github.event.inputs.command || '' }}
+          USERNAME_INPUT: ${{ github.event.inputs.username || '' }}
+          REASON_INPUT: ${{ github.event.inputs.reason || '' }}
+          DRY_RUN_INPUT: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           python3 - <<'PYEOF'
           import os
@@ -90,6 +91,7 @@ jobs:
           import sys
 
           trigger = os.environ.get("TRIGGER_EVENT", "")
+          dry_run = os.environ.get("DRY_RUN_INPUT", "false").lower() == "true"
           if trigger == "workflow_dispatch":
               action = os.environ.get("COMMAND_INPUT", "").strip()
               username = os.environ.get("USERNAME_INPUT", "").strip()
@@ -126,7 +128,7 @@ jobs:
 
       - name: Apply vouch change
         id: apply
-        if: steps.perms.outputs.authorized == 'true' && steps.cmd.outputs.action != 'none' && inputs.dry_run != true
+        if: steps.perms.outputs.authorized == 'true' && steps.cmd.outputs.action != 'none' && steps.cmd.outputs.dry_run != 'true'
         env:
           ACTION: ${{ steps.cmd.outputs.action }}
           USERNAME: ${{ steps.cmd.outputs.username }}
