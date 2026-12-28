@@ -20,6 +20,11 @@ KDE_GROUPS_GL_ID="130743027"  # openos-project/kde-ecosystem-deving/kde-groups
 # shellcheck disable=SC2034
 KDE_GROUPS_GL_PATH="openos-project/kde-ecosystem-deving/kde-groups"
 
+if [[ "${FSA_GITLAB_WRITES_ENABLED:-false}" != "true" ]]; then
+  echo "Refusing GitLab mirror writes: FSA_GITLAB_WRITES_ENABLED=true is required." >&2
+  exit 2
+fi
+
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
 
 info()  { echo "[kde-groups] $*" >&2; }

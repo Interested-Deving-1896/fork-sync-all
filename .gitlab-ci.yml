@@ -261,9 +261,10 @@ init-kde-groups-mirror:
   script:
     - python3 scripts/init-kde-groups-mirror.py
   timeout: 6h
-  when: manual
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $FSA_GITLAB_WRITES_ENABLED == "true"'
+      when: manual
+    - when: never
 
 # ── Sync KDE groups mirrors (scheduled weekly) ────────────────────────────────
 # Pushes latest branches+tags from invent.kde.org to all projects in kde-groups.
@@ -277,7 +278,7 @@ sync-kde-groups-mirrors:
     - bash scripts/sync-kde-groups-mirrors.sh
   timeout: 6h
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "weekly" && $FSA_GITLAB_WRITES_ENABLED == "true"'
     - when: never
 
 # ── Sync KDE Neon mirrors (scheduled daily) ──────────────────────────────────
@@ -291,7 +292,7 @@ sync-kde-neon-mirrors:
   script:
     - bash scripts/sync-kde-neon-mirrors.sh
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CADENCE == "daily" && $FSA_GITLAB_WRITES_ENABLED == "true"'
     - when: never
 
 # ── Sync pieroproietti GitLab forks (scheduled daily) ────────────────────────
@@ -330,10 +331,11 @@ critical-deploy-gitlab:
     TRIGGER_PIPELINE: ${TRIGGER_PIPELINE:-false}
     TRIGGER_CADENCE: ${TRIGGER_CADENCE:-daily}
     TRIGGER_VARS: ${TRIGGER_VARS:-}
-    DRY_RUN: ${DRY_RUN:-false}
+    DRY_RUN: ${DRY_RUN:-true}
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CRITICAL_DEPLOY_GITLAB == "true"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CI_COMMIT_BRANCH == "main" && $CRITICAL_DEPLOY_GITLAB == "true" && $FSA_GITLAB_CRITICAL_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"'
+      when: manual
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "main" && $CRITICAL_DEPLOY_GITLAB == "true" && $FSA_GITLAB_CRITICAL_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"'
       when: manual
     - when: never
   allow_failure: false
@@ -367,10 +369,11 @@ provision:maintenance:
   script:
     - bash scripts/provision-maintenance.sh
   variables:
-    DRY_RUN: "false"
-  when: manual
+    DRY_RUN: "true"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $MAINTENANCE_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"'
+      when: manual
+    - when: never
 
 # Dry-run variant — logs what would be done without making changes
 provision:maintenance:dry-run:
@@ -379,12 +382,11 @@ provision:maintenance:dry-run:
   before_script:
     - apk add --no-cache bash curl jq
   script:
-    - bash scripts/provision-maintenance.sh
-  variables:
-    DRY_RUN: "true"
+    - DRY_RUN=true bash scripts/provision-maintenance.sh
   when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
 
 # ── Org-wide storage maintenance (scheduled weekly) ───────────────────────────
 # Iterates all actively developed projects under openos-project and:
@@ -405,8 +407,9 @@ maintain:storage:
   variables:
     PACKAGE_MAX_AGE_DAYS: "90"
     PACKAGE_KEEP_COUNT: "5"
-    DRY_RUN: "false"
+    DRY_RUN: "true"
   rules:
+    - if: '$MAINTENANCE == "true" && $MAINTENANCE_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"'
     - if: '$MAINTENANCE == "true"'
 
 # ── Notify poller — poll GitHub notifications for CI failures (every 15 min) ──
