@@ -333,7 +333,9 @@ critical-deploy-gitlab:
     TRIGGER_VARS: ${TRIGGER_VARS:-}
     DRY_RUN: ${DRY_RUN:-true}
   rules:
-    - if: '$CRITICAL_DEPLOY_GITLAB == "true" && $FSA_GITLAB_CRITICAL_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"'
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CI_COMMIT_BRANCH == "main" && $CRITICAL_DEPLOY_GITLAB == "true" && $FSA_GITLAB_CRITICAL_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"'
+      when: manual
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "main" && $CRITICAL_DEPLOY_GITLAB == "true" && $FSA_GITLAB_CRITICAL_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"'
       when: manual
     - when: never
   allow_failure: false
