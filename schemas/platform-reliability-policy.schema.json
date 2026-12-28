@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fsa.openos-project.invalid/schemas/platform-reliability-policy.schema.json",
+  "$id": "urn:fsa:schemas:platform-reliability-policy:v1",
   "title": "FSA Platform Reliability Policy",
   "type": "object",
   "additionalProperties": false,
