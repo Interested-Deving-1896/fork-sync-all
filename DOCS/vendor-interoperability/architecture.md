@@ -78,6 +78,10 @@ operations must scope only explicitly FSA-owned template components; imported
 content must retain upstream provenance and license restrictions; and mirror
 relationships must preserve canonical source authority.
 
+## Global authorization enforcement
+
+All three vendor directions and every provider adapter are subject to the same FSA #1011 Global Authorization Gate. GitHub and GitLab may use different native permission and dispatch mechanisms, but neither may issue, broaden, or replay an authorization decision. See [Cross-platform enforcement model for FSA #1011](global-authorization-enforcement.md) for operation binding, writer-boundary checks, platform mapping, and delivery gates.
+
 ## Required invariants
 
 1. **Canonical authority is explicit.** External vendor presence never makes that vendor authoritative for an FSA canonical repository.
