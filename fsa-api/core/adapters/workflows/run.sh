@@ -4,7 +4,7 @@
 # or runs an Action (Gitea/Forgejo) on the active platform.
 #
 # Path param:  :name  — workflow filename / job name / pipeline ref
-# Body (JSON): { "inputs": { "key": "value" }, "ref": "main", "platform": "github" }
+# Body (JSON): { "inputs": { "key": "value" }, "ref": "main", "platform": "github", "dry_run": true }
 #
 # Returns: { "ok": true, "run_url": "...", "workflow": "..." }
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
@@ -17,6 +17,16 @@ if [[ -z "$WORKFLOW_NAME" ]]; then
   fsa_error "workflow name is required" 400
   exit 0
 fi
+
+# The global #1011 one-time authorization contract is not yet enforced here.
+# Preserve a plan-only response; never let caller-controlled inputs dispatch.
+DRY_RUN="${BODY_dry_run:-true}"
+if [[ "$DRY_RUN" == "true" ]]; then
+  printf '{"ok":true,"action":"plan_only","workflow":"%s","ref":"%s","platform":"%s","dispatch_performed":false}\\n' "$WORKFLOW_NAME" "$REF" "${PLATFORM_OVERRIDE:-${PA_PLATFORM:-github}}"
+  exit 0
+fi
+fsa_error "live dispatch denied: #1011 authorization enforcement is not integrated at this adapter boundary" 403
+exit 0
 
 # Re-init platform if override requested
 if [[ -n "$PLATFORM_OVERRIDE" ]]; then
