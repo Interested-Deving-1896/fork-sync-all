@@ -261,9 +261,10 @@ init-kde-groups-mirror:
   script:
     - python3 scripts/init-kde-groups-mirror.py
   timeout: 6h
-  when: manual
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $FSA_GITLAB_WRITES_ENABLED == "true"'
+      when: manual
+    - when: never
 
 # ── Sync KDE groups mirrors (scheduled weekly) ────────────────────────────────
 # Pushes latest branches+tags from invent.kde.org to all projects in kde-groups.
