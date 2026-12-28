@@ -76,7 +76,7 @@ class CheckStateTests(unittest.TestCase):
     def test_draft_with_completed_checks_remains_draft(self):
         status, _ = AUDIT.classify({"draft": True, "mergeable": True}, [
             {"status": "completed", "conclusion": "success"}
-        ])
+        ], ("CURRENT", "fixture"))
         self.assertEqual(status, "DRAFT — REVIEW STATE NOT SET")
 
 
@@ -84,6 +84,7 @@ class CheckStateTests(unittest.TestCase):
         status, _ = AUDIT.classify(
             {"draft": False, "mergeable": False},
             [{"status": "in_progress"}],
+            ("CURRENT", "fixture"),
         )
         self.assertEqual(status, "BLOCKED")
 
@@ -91,19 +92,20 @@ class CheckStateTests(unittest.TestCase):
         status, _ = AUDIT.classify(
             {"draft": False, "mergeable": True, "mergeable_state": "behind"},
             [{"status": "completed", "conclusion": "success"}],
+            ("STALE", "fixture"),
         )
         self.assertEqual(status, "STALE")
 
     def test_completed_checks_are_not_called_merge_ready(self):
         status, _ = AUDIT.classify({"draft": False, "mergeable": True}, [
             {"status": "completed", "conclusion": "success"}
-        ])
+        ], ("CURRENT", "fixture"))
         self.assertEqual(status, "REVIEW REQUIRED")
 
     def test_conflict_blocks(self):
         status, _ = AUDIT.classify({"draft": False, "mergeable": False}, [
             {"status": "completed", "conclusion": "success"}
-        ])
+        ], ("CURRENT", "fixture"))
         self.assertEqual(status, "BLOCKED")
 
 
