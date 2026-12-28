@@ -36,7 +36,7 @@ The projection is an adapter boundary, not a replacement for the Main Tree snaps
 | `defer` | Evidence, license, security, dependency or human decision is missing |
 | `reject` | Unsafe, unsuitable, out of scope or target-only content that must be preserved |
 
-Only an absent upstream path with verified provenance, compatible license and clear security state can enter the proposed additive import list. Existing target files cannot be replaced by this initial implementation. Upstream-absent/target-present paths are preserved and never scheduled for deletion. A rename is not inferred from matching names or content; until a future evidence-backed rename contract exists, it appears as separate addition/removal observations.
+Only an absent upstream path with verified provenance, compatible license, clear security state, and a regular-file mode (`100644` or `100755`) can enter the proposed additive import list. Symlink (`120000`) and gitlink/submodule (`160000`) entries are deferred until dedicated link/submodule review exists. Cross-snapshot path collision checks are case-fold aware, including file-versus-directory parent collisions. Existing target files cannot be replaced by this initial implementation. Upstream-absent/target-present paths are preserved and never scheduled for deletion. A rename is not inferred from matching names or content; until a future evidence-backed rename contract exists, it appears as separate addition/removal observations.
 
 ## Commands
 
