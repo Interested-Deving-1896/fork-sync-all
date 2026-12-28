@@ -16,6 +16,7 @@ This branch applies a fail-closed containment layer to the revision-pinned findi
 - Fork synchronization and OSP mirror scripts default to dry-run, reject live writes, and reject force mode.
 - Token rotation and post-rotation cleanup jobs are disabled; the workflow no longer accepts token values as dispatch inputs.
 - Repository onboarding, OSP mirror setup, and repository import workflows are disabled; their scripts also hard-deny live onboarding, secret/ref writes, repository creation, import pushes, and registration.
+- The shared dispatch-and-wait helper denies live workflow dispatch; Flush Lifecycle, Full Chain Flush, and the FLUSH_ACTIVE watchdog are disabled pending the verified authorization and completion-evidence contract.
 
 ## Intentionally not solved here
 
@@ -41,6 +42,7 @@ bash -n scripts/git-platform-sync.sh
 bash -n scripts/onboard-repo.sh
 bash -n scripts/setup-osp-mirrors.sh
 bash -n scripts/import-repo.sh
+bash -n scripts/dispatch-and-wait.sh
 bash -n fsa-api/core/adapters/codebase/sync.sh
 bash -n fsa-api/core/adapters/workflows/run.sh
 bash -n fsa-api/core/adapters/deployments/dispatch.sh
