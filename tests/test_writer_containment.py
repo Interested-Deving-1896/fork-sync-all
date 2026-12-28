@@ -171,3 +171,34 @@ def test_repository_import_creation_and_mirroring_are_disabled():
     assert "contents: write" not in workflow
     assert "LIVE_IMPORTS_ENABLED=false" in script
     assert "Refusing live repository import" in script
+
+
+def test_shared_dispatch_helper_denies_live_workflow_dispatch():
+    script = read("scripts/dispatch-and-wait.sh")
+    assert "FSA_GLOBAL_DISPATCH_GATE_READY=false" in script
+    assert "live workflow dispatch denied" in script
+    assert script.index("DISPATCH_VALIDATE_ONLY") < script.index("FSA_GLOBAL_DISPATCH_GATE_READY=false")
+    assert script.index("FSA_GLOBAL_DISPATCH_GATE_READY=false") < script.index('BEFORE_TS=')
+
+
+def test_flush_lifecycle_and_watchdog_jobs_are_disabled():
+    lifecycle = read(".github/workflows/flush-lifecycle.yml")
+    watchdog = read(".github/workflows/flush-active-watchdog.yml")
+    assert "actions: read" in lifecycle
+    assert "lifecycle:\\n    if: false" in lifecycle
+    assert "flush:\\n    name: Run Full Chain Flush\\n    needs: lifecycle\\n    if: false" in lifecycle
+    assert "release:\\n    name: Release Flush Lease\\n    needs: [lifecycle, flush]\\n    if: false" in lifecycle
+    assert "clear-flush-active:\\n    if: false" in watchdog
+    assert "actions: read" in watchdog
+
+
+def test_full_chain_flush_has_no_executable_jobs():
+    workflow = read(".github/workflows/full-chain-flush.yml")
+    assert "actions: read" in workflow
+    for job in ("plan", "source_phase", "content_phase", "readme_finish_phase",
+                "enrichment_phase", "source_mirror_phase", "mirror_phase",
+                "gitlab_mirror_phase", "reconcile_phase", "post_reconcile_phase",
+                "publish_phase", "deploy_phase", "finalize"):
+        assert f"{job}:\\n    " in workflow
+        block = workflow.split(f"{job}:\\n    ", 1)[1].split("\\n  ", 1)[0]
+        assert "if: false" in block
