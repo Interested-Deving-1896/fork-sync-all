@@ -95,7 +95,9 @@ def evaluate_human_requirements(requirements):
                 old["state"]="unknown"
                 for field in conflicts:
                     if field=="blocking_phase": old[field]="unknown"
-                    elif field in {"requiredness","owner_type","category","provider","responsible_role","target"}: old[field]="unknown"
+                    elif field in {"requiredness","owner_type","provider","responsible_role"}: old[field]="unknown"
+                    elif field=="category": old[field]="other"
+                    elif field=="target": old.pop(field,None)
                 old["rationale"]="Conflicting observations for "+", ".join(conflicts)+"; manual verification required."
                 old["conflicting_fields"]=conflicts
         else: by_id[rid]=item
