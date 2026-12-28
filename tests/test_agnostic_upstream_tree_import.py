@@ -132,6 +132,33 @@ def test_duplicate_and_unsafe_paths_rejected():
         build_plan(data)
 
 
+def test_file_directory_and_casefold_collisions_rejected():
+    data = fixture()
+    data["source_entries"] = [entry("node"), entry("node/child")]
+    with pytest.raises(InputError, match="file/directory path collision"):
+        build_plan(data)
+    data["source_entries"] = [entry("Readme"), entry("README")]
+    with pytest.raises(InputError, match="case-folding path collision"):
+        build_plan(data)
+
+
+def test_decisions_for_unknown_paths_rejected():
+    data = fixture()
+    data["decisions"]["missing.txt"] = {"disposition": "import", "rationale": "Unknown"}
+    with pytest.raises(InputError, match="unknown paths"):
+        build_plan(data)
+
+
+def test_empty_inventory_with_incomplete_coverage_is_blocked():
+    data = fixture()
+    data["source_entries"] = []
+    data["target_entries"] = []
+    data["decisions"] = {}
+    data["coverage"]["complete"] = False
+    plan = build_plan(data)
+    assert plan["plan_status"] == "blocked"
+
+
 def test_cross_provider_requires_explicit_relationship():
     data = fixture()
     data["source"]["provider"] = "gitlab"
