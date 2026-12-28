@@ -113,7 +113,7 @@ jobs:
   publish:
     name: Publish generated documentation PR
     needs: generate-preview
-    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != true && github.event.inputs.dry_run != 'true') }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.dry_run != true && github.event.inputs.dry_run != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -129,6 +129,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
+          ref: main
           persist-credentials: false
 
       - name: Install dependencies
