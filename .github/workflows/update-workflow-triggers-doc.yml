@@ -81,16 +81,24 @@ jobs:
             git diff --stat -- "${files[@]}"
           fi
 
+      # upload-artifact treats paths case-insensitively. The repository has both
+      # docs/ and DOCS/ trees, so upload one tarball to preserve both exact paths.
+      - name: Package generated preview
+        run: |
+          set -euo pipefail
+          tar -czf workflow-trigger-doc-preview.tar.gz \
+            docs/workflow-triggers.md \
+            docs/workflow-triggers.txt \
+            DOCS/workflow-triggers.md \
+            README.md \
+            DOCS/cover.md
+          test "$(tar -tzf workflow-trigger-doc-preview.tar.gz | wc -l)" -eq 5
+
       - name: Upload generated preview
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
         with:
           name: workflow-trigger-doc-preview
-          path: |
-            docs/workflow-triggers.md
-            docs/workflow-triggers.txt
-            DOCS/workflow-triggers.md
-            README.md
-            DOCS/cover.md
+          path: workflow-trigger-doc-preview.tar.gz
           if-no-files-found: error
           retention-days: 1
 
@@ -106,7 +114,7 @@ jobs:
             echo "- Job status: $JOB_STATUS"
             echo "- Event: $EVENT_NAME"
             echo "- Generated outputs changed: $GENERATED_CHANGED"
-            echo "- Artifact: workflow-trigger-doc-preview (1-day retention)"
+            echo "- Artifact: workflow-trigger-doc-preview (contains a five-file tar.gz; 1-day retention)"
             echo "- This job has contents:read only; it does not publish or mutate repository refs."
           } >> "$GITHUB_STEP_SUMMARY"
 
