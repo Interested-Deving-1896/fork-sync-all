@@ -147,6 +147,9 @@ def build_plan(data: Any) -> dict[str, Any]:
     if not isinstance(excluded, list) or any(not isinstance(x, str) or not x for x in excluded):
         raise InputError("coverage.excluded_paths must be an array of non-empty strings")
 
+    if excluded:
+        blockers.append({"path": "*", "disposition": "defer", "reason": "Excluded paths prevent a complete import assessment."})
+
     import_paths = [c["path"] for c in changes if c["disposition"] == "import"]
     plan = {
         "schema_version": PLAN_SCHEMA,
