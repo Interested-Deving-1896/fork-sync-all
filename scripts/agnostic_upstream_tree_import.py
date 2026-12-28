@@ -107,6 +107,14 @@ def build_plan(data: Any) -> dict[str, Any]:
         raise InputError("cross-provider comparison requires an explicit cross_provider_relationship")
     source_entries = _validate_entries(data.get("source_entries"), "source_entries")
     target_entries = _validate_entries(data.get("target_entries"), "target_entries")
+    for source_path in source_entries:
+        for target_path in target_entries:
+            if source_path != target_path and (
+                source_path.startswith(target_path + "/") or target_path.startswith(source_path + "/")
+            ):
+                raise InputError(f"source/target file-directory path collision: {source_path} and {target_path}")
+            if source_path.casefold() == target_path.casefold() and source_path != target_path:
+                raise InputError(f"source/target case-folding path collision: {source_path} and {target_path}")
     decisions = data.get("decisions", {})
     if not isinstance(decisions, dict):
         raise InputError("decisions must be an object keyed by source path")
@@ -135,6 +143,12 @@ def build_plan(data: Any) -> dict[str, Any]:
             disposition = decision["disposition"]
             reason = _require_text(decision.get("rationale"), f"decisions[{path}].rationale")
 
+        if disposition == "already-present" and not (
+            src is not None and dst is not None
+            and src["blob_sha"] == dst["blob_sha"] and src["mode"] == dst["mode"]
+        ):
+            disposition = "conflict"
+            reason = "already-present requires exact source/target blob and mode equality."
         if disposition == "import":
             if src is None or dst is not None:
                 disposition = "reject"
