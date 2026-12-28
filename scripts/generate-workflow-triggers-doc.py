@@ -881,6 +881,22 @@ def update_readme_counts(repo_root: str, counts: dict, now: str) -> bool:
         # Block not present — nothing to update (README must be written first)
         return False
 
+    # Keep the prose and navigation counts synchronized with the same live
+    # inventory as the generated count table and functional-group block.
+    workflow_count = counts["workflows"]
+    updated = re.sub(
+        r"\\bRuns \\d+ GitHub Actions workflows\\b",
+        f"Runs {workflow_count} GitHub Actions workflows",
+        updated,
+        count=1,
+    )
+    updated = re.sub(
+        r"\\bAll \\d+ workflows\\b",
+        f"All {workflow_count} workflows",
+        updated,
+        count=1,
+    )
+
     if updated == original:
         return False
 
