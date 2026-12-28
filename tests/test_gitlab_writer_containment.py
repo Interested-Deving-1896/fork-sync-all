@@ -39,10 +39,6 @@ class GitLabWriterContainmentTests(unittest.TestCase):
         self.assertIn('$MAINTENANCE_APPLY == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $DRY_RUN == "false"', ci)
         self.assertIn('DRY_RUN: "true"', ci)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
 def test_embedded_scheduled_maintenance_fails_closed_for_live_mutations():
     script = (Path(__file__).resolve().parents[1] / "scripts" / "provision-maintenance.sh").read_text()
     embedded = script.split("MAINTENANCE_YML_B64=$(base64 << 'ENDOFFILE'", 1)[1].split("ENDOFFILE", 1)[0]
@@ -57,3 +53,6 @@ def test_provisioner_does_not_rewrite_existing_deployed_maintenance_files():
     script = (Path(__file__).resolve().parents[1] / "scripts" / "provision-maintenance.sh").read_text()
     assert "already exists" in script
     assert 'if [ "${exists}" = "200" ]; then' in script
+
+if __name__ == "__main__":
+    unittest.main()
