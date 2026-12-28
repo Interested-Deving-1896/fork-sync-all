@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/branch-observation.schema.json",
+  "title": "Read-only Git branch observation",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "provider",
+    "repository",
+    "repository_id",
+    "ref",
+    "observed_sha",
+    "upstream_ref",
+    "upstream_sha",
+    "worktree_state",
+    "relationship",
+    "observed_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "provider": {
+      "enum": [
+        "github",
+        "gitlab",
+        "gerrit",
+        "local"
+      ]
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[^/]+/[^/]+$"
+    },
+    "repository_id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^refs/heads/.+"
+    },
+    "observed_sha": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+    },
+    "upstream_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^refs/heads/.+"
+    },
+    "upstream_sha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+    },
+    "worktree_state": {
+      "enum": [
+        "clean",
+        "dirty",
+        "unknown",
+        "not_applicable"
+      ]
+    },
+    "relationship": {
+      "enum": [
+        "identical",
+        "ahead",
+        "behind",
+        "diverged",
+        "no_upstream",
+        "unknown"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "upstream_ref": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "upstream_ref"
+        ]
+      },
+      "then": {
+        "properties": {
+          "relationship": {
+            "const": "no_upstream"
+          },
+          "upstream_sha": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "upstream_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "upstream_ref"
+        ]
+      },
+      "then": {
+        "properties": {
+          "relationship": {
+            "not": {
+              "const": "no_upstream"
+            }
+          },
+          "upstream_sha": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}
