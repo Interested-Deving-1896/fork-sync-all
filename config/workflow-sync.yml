@@ -295,6 +295,8 @@ paired:
 # are interactive tools not suited to scheduled CI.
 
 github_only:
+  - workflow_file: akamai-linode-import-qualification.yml
+    reason: Runs read-only offline manifest and discovery tests for the Akamai/Linode import qualification adapter; no upstream import or provider writes
   - workflow_file: rate-limit-rerun.yml
     reason: GitHub-only privileged workflow_dispatch retry after rate-limit recovery
   - workflow_file: dependency-risk-audit.yml
