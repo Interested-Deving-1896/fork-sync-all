@@ -37,7 +37,7 @@ class PlatformReliabilityPolicyTests(unittest.TestCase):
         gitlab = self.policy["platforms"]["gitlab_ci"]["resources"]
         self.assertIn("api_per_minute", gitlab)
         self.assertIn("ci_compute_minutes", gitlab)
-        self.assertNotEqual("api_per_minute", "ci_compute_minutes")
+        self.assertNotIn("ci_compute_minutes", self.policy["platforms"]["gitlab_enhanced"]["resources"])
 
     def test_gitlab_enhanced_is_integration_candidate_not_live_bypass(self):
         enhanced = self.policy["platforms"]["gitlab_enhanced"]
