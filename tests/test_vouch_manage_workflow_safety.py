@@ -15,8 +15,8 @@ class VouchManageWorkflowSafetyTests(unittest.TestCase):
 
     def test_manual_dispatch_is_reachable(self):
         self.assertIn("github.event_name == 'workflow_dispatch' ||", self.text)
-        self.assertIn("COMMAND_INPUT: ${{ inputs.command || '' }}", self.text)
-        self.assertIn("USERNAME_INPUT: ${{ inputs.username || '' }}", self.text)
+        self.assertIn("COMMAND_INPUT: ${{ github.event.inputs.command || '' }}", self.text)
+        self.assertIn("USERNAME_INPUT: ${{ github.event.inputs.username || '' }}", self.text)
         self.assertIn("TRIGGER_EVENT: ${{ github.event_name }}", self.text)
 
     def test_dispatcher_is_checked_as_requester(self):
@@ -35,7 +35,8 @@ class VouchManageWorkflowSafetyTests(unittest.TestCase):
         self.assertIn("ord(char) < 32 or ord(char) == 127", self.text)
 
     def test_dry_run_skips_registry_write(self):
-        self.assertIn("inputs.dry_run != true", self.text)
+        self.assertIn("DRY_RUN_INPUT: ${{ github.event.inputs.dry_run || 'false' }}", self.text)
+        self.assertIn("steps.cmd.outputs.dry_run != 'true'", self.text)
 
     def test_comment_reaction_is_not_run_for_manual_dispatch(self):
         self.assertIn("if: always() && github.event_name == 'issue_comment'", self.text)
