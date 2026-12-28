@@ -195,10 +195,15 @@ def test_flush_lifecycle_and_watchdog_jobs_are_disabled():
 def test_full_chain_flush_has_no_executable_jobs():
     workflow = read(".github/workflows/full-chain-flush.yml")
     assert "actions: read" in workflow
-    for job in ("plan", "source_phase", "content_phase", "readme_finish_phase",
-                "enrichment_phase", "source_mirror_phase", "mirror_phase",
-                "gitlab_mirror_phase", "reconcile_phase", "post_reconcile_phase",
-                "publish_phase", "deploy_phase", "finalize"):
-        assert f"{job}:\\n    " in workflow
-        block = workflow.split(f"{job}:\\n    ", 1)[1].split("\\n  ", 1)[0]
+    lines = workflow.splitlines()
+    jobs = ("plan", "source_phase", "content_phase", "readme_finish_phase",
+            "enrichment_phase", "source_mirror_phase", "mirror_phase",
+            "gitlab_mirror_phase", "reconcile_phase", "post_reconcile_phase",
+            "publish_phase", "deploy_phase", "finalize")
+    for job in jobs:
+        start = lines.index(f"  {job}:")
+        end = next((i for i in range(start + 1, len(lines))
+                    if lines[i].startswith("  ") and not lines[i].startswith("    ")
+                    and lines[i].endswith(":")), len(lines))
+        block = "\\n".join(lines[start:end])
         assert "if: false" in block
