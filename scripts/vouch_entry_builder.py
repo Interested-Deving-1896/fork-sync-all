@@ -37,7 +37,10 @@ def build_entry(values: Sequence[str]) -> dict:
     if codeberg_handle:
         entry["platforms"]["codeberg"] = codeberg_handle
     if dispatch_workflows_raw and dispatch_workflows_raw != "[]":
-        workflows = json.loads(dispatch_workflows_raw)
+        try:
+            workflows = json.loads(dispatch_workflows_raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError("dispatch_workflows must be valid JSON (an array of strings)") from exc
         if not isinstance(workflows, list) or any(not isinstance(v, str) for v in workflows):
             raise ValueError("dispatch_workflows must be a JSON array of strings")
         if workflows:
