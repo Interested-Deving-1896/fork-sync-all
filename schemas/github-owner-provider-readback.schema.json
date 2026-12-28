@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/github-owner-provider-readback.schema.json",
+  "title": "FSA GitHub Repository Owner Provider Readback",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "evidence_type", "provider", "host", "collected_at", "read_only", "repository", "relationship", "source", "source_relationship_verified", "limitations"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "evidence_type": {"const": "github_repository_owner_readback"},
+    "provider": {"const": "github"},
+    "host": {"const": "github.com"},
+    "collected_at": {"type": "string", "format": "date-time"},
+    "read_only": {"const": true},
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository_id", "full_name", "name", "owner_type", "owner_login", "owner_id", "is_fork"],
+      "properties": {
+        "repository_id": {"type": "integer", "minimum": 1},
+        "full_name": {"type": "string", "minLength": 3},
+        "name": {"type": "string", "minLength": 1},
+        "owner_type": {"enum": ["user", "organization"]},
+        "owner_login": {"type": "string", "minLength": 1},
+        "owner_id": {"type": "integer", "minimum": 1},
+        "is_fork": {"type": "boolean"}
+      }
+    },
+    "relationship": {"enum": ["standalone", "fork", "clone"]},
+    "source": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["requested_locator", "repository_id", "full_name", "owner_login", "owner_id"],
+          "properties": {
+            "requested_locator": {"type": "string", "minLength": 3},
+            "repository_id": {"type": "integer", "minimum": 1},
+            "full_name": {"type": "string", "minLength": 3},
+            "owner_login": {"type": "string", "minLength": 1},
+            "owner_id": {"type": "integer", "minimum": 1}
+          }
+        }
+      ]
+    },
+    "source_relationship_verified": {"type": "boolean"},
+    "limitations": {"type": "array", "minItems": 4, "uniqueItems": true, "items": {"type": "string"}}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"relationship": {"const": "standalone"}}, "required": ["relationship"]},
+      "then": {
+        "properties": {
+          "source": {"type": "null"},
+          "source_relationship_verified": {"const": false},
+          "repository": {"properties": {"is_fork": {"const": false}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"relationship": {"const": "fork"}}, "required": ["relationship"]},
+      "then": {
+        "properties": {
+          "source": {"type": "object"},
+          "source_relationship_verified": {"const": true},
+          "repository": {"properties": {"is_fork": {"const": true}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"relationship": {"const": "clone"}}, "required": ["relationship"]},
+      "then": {
+        "properties": {
+          "source": {"type": "object"},
+          "source_relationship_verified": {"const": false}
+        }
+      }
+    }
+  ]
+}
