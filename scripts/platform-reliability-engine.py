@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 import time
 from datetime import datetime, timezone
@@ -80,11 +81,11 @@ def parse_observed_at(value: Any) -> float | None:
 
 
 def valid_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def fingerprint(parts: list[str]) -> str:
-    payload = "|".join(part.strip().lower() for part in parts)
+    payload = "|".join(str(part).strip().lower() for part in parts)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
 
@@ -121,7 +122,7 @@ def assess_quota(observation: dict[str, Any], now_epoch: float, freshness_second
         remaining = limit - used
 
     reason = None
-    if resource not in RESOURCE_CLASSES:
+    if not isinstance(resource, str) or resource not in RESOURCE_CLASSES:
         reason = "unsupported_or_unknown_resource_class"
     elif observed_at is None:
         reason = "missing_or_invalid_observation_timestamp"
@@ -178,6 +179,8 @@ def assess_quota(observation: dict[str, Any], now_epoch: float, freshness_second
 
 def assess_failure(observation: dict[str, Any]) -> dict[str, Any]:
     failure_class = observation.get("failure_class", "unknown")
+    if not isinstance(failure_class, str):
+        failure_class = "unknown"
     observed_at = parse_observed_at(observation.get("observed_at"))
     evidence = common_evidence(observation, observed_at)
     guidance = FAILURE_GUIDANCE.get(failure_class)
