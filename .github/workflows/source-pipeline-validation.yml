@@ -95,4 +95,5 @@ jobs:
           python scripts/source-pipeline.py consume config/source-lock.example.json
           python scripts/source-pipeline.py assemble config/source-lock.example.json config/source-assembly.example.json
           python scripts/provider-evidence.py config/provider-evidence.github.example.json
+          python scripts/provider-metadata-receipt.py config/provider-metadata-receipt.github.example.json
           python scripts/provider-acquisition-plan.py config/provider-evidence.github.example.json --allow-repository https://github.com/acme/widget --allow-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
