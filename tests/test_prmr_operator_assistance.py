@@ -76,3 +76,37 @@ def test_invalid_blocking_phase_is_normalized_to_unknown():
  item=r["items"][0]
  assert item["blocking_phase"]=="unknown"
  assert r["groups"]["unknown"][0]["requirement_id"]=="phase"
+
+
+def test_cross_repository_refs_preserve_distinct_identities():
+ o=load("github-required-update.json")
+ o["source"]["repository_identity"]="github:contributor/fork"
+ o["target"]["repository_identity"]="github:org/repo"
+ r=m.assess_branch_update(o)
+ assert r["source"]["repository_identity"]=="github:contributor/fork"
+ assert r["target"]["repository_identity"]=="github:org/repo"
+
+def test_explicit_readiness_blockers_are_not_unknown():
+ o=load("github-required-update.json")
+ o["merge_readiness"]={"checks":"failure","reviews":"required","codeowners":"satisfied","draft":False,"conflicts":"none","protection":"satisfied","freshness":"current"}
+ assert m.assess_branch_update(o)["merge_readiness"]["overall"]=="not_ready"
+
+def test_completion_requires_evidence_reference():
+ req=[{"requirement_id":"done","state":"satisfied","completion_verified":True,"completion_evidence":[],"provenance":["provider:review"]}]
+ assert m.evaluate_human_requirements(req)["items"][0]["state"]=="unverified"
+ req[0]["completion_evidence"]=["provider:review:sha-bound"]
+ assert m.evaluate_human_requirements(req)["items"][0]["state"]=="satisfied"
+
+def test_waiver_requires_authority_and_evidence():
+ req=[{"requirement_id":"waive","state":"waived_with_authority","waiver_evidence":"policy:waiver"}]
+ assert m.evaluate_human_requirements(req)["items"][0]["state"]=="unknown"
+ req[0]["waiver_authority"]="team:release-owners"
+ assert m.evaluate_human_requirements(req)["items"][0]["state"]=="waived_with_authority"
+
+def test_duplicate_target_conflict_fails_closed():
+ req=[
+  {"requirement_id":"same-target","state":"open","requiredness":"required","owner_type":"human","blocking_phase":"before_merge","target":{"id":"pr:1"},"provenance":["one"]},
+  {"requirement_id":"same-target","state":"open","requiredness":"required","owner_type":"human","blocking_phase":"before_merge","target":{"id":"pr:2"},"provenance":["two"]}
+ ]
+ item=m.evaluate_human_requirements(req)["items"][0]
+ assert item["state"]=="unknown" and item["target"]=="unknown"
