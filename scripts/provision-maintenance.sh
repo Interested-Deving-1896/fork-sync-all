@@ -101,7 +101,7 @@ MAINTENANCE_YML_B64=$(base64 << 'ENDOFFILE'
 
 workflow:
   rules:
-    - if: $MAINTENANCE == "true"
+    - if: $MAINTENANCE == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"
 
 stages:
   - prune
@@ -120,7 +120,7 @@ lfs:prune:
       git lfs prune --verify-remote --verbose 2>&1 || true
       echo "LFS prune complete"
   rules:
-    - if: $MAINTENANCE == "true"
+    - if: $MAINTENANCE == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"
 
 artifacts:expire:
   stage: prune
@@ -129,6 +129,10 @@ artifacts:expire:
     - apk add --no-cache curl jq
   script:
     - |
+      if [ "${FSA_GITLAB_WRITES_ENABLED:-false}" != "true" ] || [ "${MAINTENANCE_APPLY:-false}" != "true" ] || [ "${DRY_RUN:-true}" != "false" ]; then
+        echo "Refusing artifact expiry without explicit live-maintenance authorization." >&2
+        exit 2
+      fi
       echo "Triggering bulk artifact expiry..."
       HTTP=$(curl -s -o /tmp/expire-resp.json -w "%{http_code}" \
         -X POST \
@@ -141,7 +145,7 @@ artifacts:expire:
         cat /tmp/expire-resp.json
       fi
   rules:
-    - if: $MAINTENANCE == "true"
+    - if: $MAINTENANCE == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"
 
 packages:cleanup:
   stage: prune
@@ -151,6 +155,10 @@ packages:cleanup:
   script:
     - |
       set -euo pipefail
+      if [ "${FSA_GITLAB_WRITES_ENABLED:-false}" != "true" ] || [ "${MAINTENANCE_APPLY:-false}" != "true" ] || [ "${DRY_RUN:-true}" != "false" ]; then
+        echo "Refusing package deletion without explicit live-maintenance authorization." >&2
+        exit 2
+      fi
       KEEP=5
       CUTOFF=$(date -u -d "90 days ago" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
                || date -u -v-90d +%Y-%m-%dT%H:%M:%SZ)
@@ -180,7 +188,7 @@ packages:cleanup:
         done <<< "${VERSIONS}"
       done
   rules:
-    - if: $MAINTENANCE == "true"
+    - if: $MAINTENANCE == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"
 
 storage:report:
   stage: report
@@ -196,7 +204,7 @@ storage:report:
         | jq '{statistics: .statistics | {storage_size,lfs_objects_size,job_artifacts_size,packages_size,repository_size}}' \
         || echo "Statistics unavailable"
   rules:
-    - if: $MAINTENANCE == "true"
+    - if: $MAINTENANCE == "true" && $FSA_GITLAB_WRITES_ENABLED == "true" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"
 ENDOFFILE
 )
 
