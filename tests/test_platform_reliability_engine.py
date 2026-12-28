@@ -85,6 +85,15 @@ class PlatformReliabilityEngineTests(unittest.TestCase):
         result = run_engine([observation, observation])
         self.assertEqual(result["assessments"][0]["incident_id"], result["assessments"][1]["incident_id"])
 
+    def test_non_finite_quota_values_fail_closed(self):
+        result = run_engine([{
+            "kind": "quota", "platform": "gitlab", "resource": "ci_compute_minutes",
+            "limit": float("nan"), "remaining": 10, "unit": "minutes",
+            "window": "monthly", "observed_at": observed_at(-30),
+        }])
+        self.assertEqual(result["assessments"][0]["status"], "unknown")
+        self.assertEqual(result["assessments"][0]["reason"], "missing_or_invalid_quota_values")
+
     def test_malformed_input_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bad.json"
