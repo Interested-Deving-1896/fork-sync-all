@@ -7,7 +7,7 @@
 
 Apply #1011 uniformly to every FSA operation that crosses Git platforms. GitHub and GitLab are not separate authorization domains inside FSA. They are provider-specific execution surfaces that must enforce one FSA policy decision. The same rule applies to Gitea, Forgejo, Codeberg, Gerrit, and future adapters when enabled.
 
-This is an enforcement rule for the existing Global Authorization Gate, not a proposal for another gate, orchestrator, provider registry, or authorization engine.
+This is an enforcement rule for the existing Global Authorization Gate, not a proposal for another gate, orchestrator, provider registry, or authorization engine. The policy scope is repository-wide: it applies to every FSA mutation and privileged dispatch path, not only MPEF or vendor interoperability. Git-platform operations are the cross-platform focus of this addendum; other writer classes (repository settings, credentials, releases, artifacts, deployments, and local execution) remain subject to the same #1011 authority through their respective adapters.
 
 ## Reuse existing FSA ownership
 
