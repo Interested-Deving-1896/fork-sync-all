@@ -54,10 +54,15 @@ WATCH_JOB_NAME="${WATCH_JOB_NAME:-}"
 WATCH_JOB_PREFIX="${WATCH_JOB_PREFIX:-}"
 FLUSH_RUN_ID="${FLUSH_RUN_ID:-}"
 SENTINEL_POLL_SECONDS="${SENTINEL_POLL_SECONDS:-60}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 
 GH_API="https://api.github.com"
 MODE="${1:-clear}"
+
+if [[ "$MODE" == "clear" && "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live queue clear: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 
 info()  { echo "[flush-sentinel] $*" >&2; }
 warn()  { echo "[flush-sentinel:warn] $*" >&2; }
