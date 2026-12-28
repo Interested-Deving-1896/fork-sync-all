@@ -25,6 +25,8 @@ on:
       - 'docs/workflow-triggers.md'
       - 'docs/workflow-triggers.txt'
       - 'DOCS/workflow-triggers.md'
+      - 'tests/test_generate_book_pages.py'
+      - 'tests/test_generate_workflow_triggers_synopses.py'
   workflow_dispatch:
     inputs:
       dry_run:
