@@ -23,9 +23,11 @@ on:
       username:
         description: 'GitHub username to act on'
         required: true
+        type: string
       reason:
         description: 'Reason (optional for denounce)'
         required: false
+        type: string
       dry_run:
         description: 'Report only, do not open PR'
         type: boolean
