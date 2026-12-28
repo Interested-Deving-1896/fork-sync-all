@@ -91,7 +91,7 @@ on:
         description: "Report what would happen without committing or dispatching"
         required: false
         type: boolean
-        default: false
+        default: true
 
       priority_tier:
         description: "Priority tier — informational label for the run summary"
@@ -106,8 +106,8 @@ on:
 run-name: "critical-deploy [${{ inputs.priority_tier }}] ${{ inputs.workflows || inputs.commit_message || 'queue-clear only' }}"
 
 permissions:
-  actions: write
-  contents: write # needed for git push in Phase 1
+  actions: read
+  contents: read
 
 concurrency:
   group: protected-pipeline-lease
@@ -115,6 +115,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: false # Source commit/push, queue cancellation, dispatch, and lease writes are deferred under #1011.
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -196,7 +197,8 @@ jobs:
           bash scripts/write-summary.sh
 
   sentinel:
-    name: Runner Sentinel
+    name: Runner Sentinel (disabled pending #1011 gate)
+    if: false # Runner reservation and lease writes are not authorized.
     runs-on: ubuntu-latest
     needs: []
     timeout-minutes: 125
