@@ -285,16 +285,53 @@ def transition_window(current: str, target: str, reason: str | None = None) -> d
             "read_only": True, "authorization_granted": False}
 
 
+def _valid_sha256(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 71
+        and value.startswith("sha256:")
+        and all(char in "0123456789abcdef" for char in value[7:])
+    )
+
+
+def _observation_matches_identity(item: dict[str, Any], identity: dict[str, Any]) -> bool:
+    """Require independent evidence to identify the exact planned change and refs."""
+    expected_fields = {
+        "provider_id": "provider_id",
+        "repository_id": "repository_id",
+        "change_id": "change_id",
+        "candidate_head_sha": "head_sha",
+        "base_sha": "base_sha",
+        "target_ref": "target_ref",
+    }
+    return all(
+        _nonempty(identity.get(expected))
+        and _nonempty(item.get(observed))
+        and item.get(observed) == identity.get(expected)
+        for observed, expected in expected_fields.items()
+    )
+
+
 def reconcile_window(plan: dict[str, Any], post_checkpoint: dict[str, Any], observations: list[dict[str, Any]]) -> dict[str, Any]:
-    """Classify supplied post-window observations without inferring a merge."""
+    """Classify observations only when checkpoint and exact candidate identity verify."""
     if not isinstance(plan, dict) or not _nonempty(plan.get("plan_digest")):
         raise ValueError("a digested plan is required")
     plan_payload = dict(plan)
     supplied_plan_digest = plan_payload.pop("plan_digest", None)
     if digest(plan_payload) != supplied_plan_digest:
         raise ValueError("plan digest mismatch; reconciliation input is not the planned revision")
-    if not isinstance(post_checkpoint, dict) or not _nonempty(post_checkpoint.get("checkpoint_digest")):
-        raise ValueError("a captured post-window checkpoint is required")
+
+    if not isinstance(post_checkpoint, dict):
+        raise ValueError("a complete post-window checkpoint object is required")
+    supplied_checkpoint_digest = post_checkpoint.get("checkpoint_digest")
+    if not _valid_sha256(supplied_checkpoint_digest):
+        raise ValueError("post-window checkpoint requires a valid sha256 checkpoint_digest")
+    verified_checkpoint = capture_checkpoint(post_checkpoint)
+    if verified_checkpoint.get("checkpoint_type") != "post_window":
+        raise ValueError("reconciliation requires checkpoint_type post_window")
+    if verified_checkpoint["checkpoint_digest"] != supplied_checkpoint_digest:
+        raise ValueError("post-window checkpoint digest mismatch")
+
     if not isinstance(observations, list):
         raise ValueError("observations must be an array")
     by_id: dict[str, dict[str, Any]] = {}
@@ -304,35 +341,58 @@ def reconcile_window(plan: dict[str, Any], post_checkpoint: dict[str, Any], obse
         if item["candidate_id"] in by_id:
             raise ValueError("duplicate reconciliation observation")
         by_id[item["candidate_id"]] = item
-    expected = {item["candidate_id"]: item.get("identity", {}) for item in plan.get("candidate_evaluations", [])}
+
+    evaluations = plan.get("candidate_evaluations")
+    admitted = plan.get("admitted_candidate_ids")
+    if not isinstance(evaluations, list) or not isinstance(admitted, list):
+        raise ValueError("plan requires candidate evaluations and admitted candidate IDs")
+    expected: dict[str, dict[str, Any]] = {}
+    for evaluation in evaluations:
+        if not isinstance(evaluation, dict) or not _nonempty(evaluation.get("candidate_id")) or not isinstance(evaluation.get("identity"), dict):
+            raise ValueError("plan candidate evaluation lacks exact identity")
+        expected[evaluation["candidate_id"]] = evaluation["identity"]
+
     results = []
-    for candidate_id in plan.get("admitted_candidate_ids", []):
+    for candidate_id in admitted:
+        if not _nonempty(candidate_id):
+            raise ValueError("admitted candidate IDs must be non-empty")
         item = by_id.get(candidate_id)
-        identity = expected.get(candidate_id, {})
+        identity = expected.get(candidate_id)
         if item is None:
             status, reasons = "ambiguous", ["post_window_observation_missing"]
-        elif item.get("merge_observed") is True and item.get("independently_verified") is True and _nonempty(item.get("resulting_head_sha")) and item.get("candidate_head_sha") == identity.get("head_sha") and item.get("base_sha") == identity.get("base_sha") and item.get("target_ref") == identity.get("target_ref"):
-            status, reasons = "merged_verified", []
-        elif item.get("partial_application") is True and item.get("independently_verified") is True:
-            status, reasons = "partially_applied", ["partial_application_observed"]
-        elif item.get("failed") is True and item.get("independently_verified") is True:
+        elif identity is None or not _observation_matches_identity(item, identity):
+            status, reasons = "ambiguous", ["planned_candidate_identity_missing_or_mismatched"]
+        elif item.get("independently_verified") is not True:
+            status, reasons = "ambiguous", ["candidate_identity_not_independently_verified"]
+        elif item.get("merge_observed") is True:
+            resulting_head = item.get("resulting_head_sha")
+            if not (
+                isinstance(resulting_head, str)
+                and len(resulting_head) in (40, 64)
+                and all(char in "0123456789abcdef" for char in resulting_head)
+            ):
+                status, reasons = "ambiguous", ["resulting_head_sha_missing_or_invalid"]
+            else:
+                status, reasons = "merged_verified", []
+        elif item.get("partial_application") is True:
+            status, reasons = "partially_applied", ["partial_application_independently_verified"]
+        elif item.get("failed") is True:
             status, reasons = "failed", ["failure_independently_verified"]
-        elif item.get("merge_observed") is False and item.get("independently_verified") is True:
+        elif item.get("merge_observed") is False:
             status, reasons = "not_merged_verified", []
         elif item.get("external_change") is True:
-            status, reasons = "externally_changed", ["external_writer_observed"]
+            status, reasons = "externally_changed", ["external_writer_independently_verified"]
         elif item.get("unverifiable") is True:
-            status, reasons = "unverifiable", ["provider_observation_unverifiable"]
+            status, reasons = "unverifiable", ["outcome_unverifiable_identity_verified"]
         else:
             status, reasons = "ambiguous", ["merge_outcome_not_independently_verified"]
         results.append({"candidate_id": candidate_id, "status": status, "reasons": reasons})
     return {
         "schema_version": "1.0", "engine_version": VERSION, "plan_digest": plan["plan_digest"],
-        "pre_checkpoint_digest": plan["checkpoint_digest"], "post_checkpoint_digest": post_checkpoint["checkpoint_digest"],
+        "pre_checkpoint_digest": plan["checkpoint_digest"], "post_checkpoint_digest": verified_checkpoint["checkpoint_digest"],
         "candidate_results": results, "milestone_completion_asserted": False, "read_only": True,
         "authorization_granted": False, "merge_execution_enabled": False, "dispatch_enabled": False,
     }
-
 
 def analyze(payload: dict[str, Any]) -> dict[str, Any]:
     """CLI dispatcher for deterministic offline operations."""
