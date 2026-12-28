@@ -202,6 +202,24 @@ def test_mode_only_change_is_not_silently_ignored():
     assert plan["changes"][0]["disposition"] == "conflict"
 
 
+def test_cross_snapshot_casefold_file_directory_collision_rejected():
+    data = fixture()
+    data["source_entries"] = [entry("Foo")]
+    data["target_entries"] = [entry("foo/child")]
+    data["decisions"] = {}
+    with pytest.raises(InputError, match="source/target file-directory"):
+        build_plan(data)
+
+
+@pytest.mark.parametrize("mode", ["120000", "160000"])
+def test_symlink_and_gitlink_imports_are_deferred(mode):
+    data = fixture()
+    data["source_entries"] = [entry("new.txt", mode=mode)]
+    plan = build_plan(data)
+    assert plan["changes"][0]["disposition"] == "defer"
+    assert "link/submodule review" in plan["changes"][0]["rationale"]
+
+
 def test_cli_emits_plan_without_mutating_input(tmp_path):
     data = fixture()
     input_path = tmp_path / "input.json"
