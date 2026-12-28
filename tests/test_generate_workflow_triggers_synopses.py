@@ -103,3 +103,26 @@ def test_readme_group_counts_use_the_same_classifier(tmp_path):
             rf"\| \[{re.escape(group)}\]\([^)]*\) \| 1 \|",
             rendered,
         ), f"expected one workflow in {group}"
+
+
+def test_readme_narrative_and_navigation_counts_use_live_inventory(tmp_path):
+    readme = tmp_path / "README.md"
+    readme.write_text(
+        "Runs 147 GitHub Actions workflows in this repository.\\n"
+        "| [Workflow Triggers](DOCS/workflow-triggers.md) | All 185 workflows — "
+        "schedules and triggers |\\n"
+        "<!-- FSA-COUNTS-START -->\\nold\\n<!-- FSA-COUNTS-END -->\\n"
+    )
+    counts = {
+        "workflows": 200,
+        "registered_imports": 156,
+        "template_consumers": 88,
+        "gitlab_subgroups": 14,
+        "gitlab_repos": 228,
+    }
+
+    assert GENERATOR.update_readme_counts(str(tmp_path), counts, "2026-12-28")
+    rendered = readme.read_text()
+    assert "Runs 200 GitHub Actions workflows" in rendered
+    assert "| All 200 workflows —" in rendered
+    assert "| Workflows | **200** |" in rendered
