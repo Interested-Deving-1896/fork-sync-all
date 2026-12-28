@@ -143,3 +143,31 @@ def test_git_platform_sync_cannot_write_or_force():
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live cross-platform synchronization" in script
     assert "Refusing force platform synchronization" in script
+
+
+def test_onboard_repo_is_disabled_and_script_denies_live_writes():
+    workflow = read(".github/workflows/onboard-repo.yml")
+    script = read("scripts/onboard-repo.sh")
+    assert "onboard:\\n    if: false" in workflow
+    assert "default: true" in workflow
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in script
+    assert "Refusing live repository onboarding" in script
+
+
+def test_osp_mirror_setup_and_secret_writes_are_disabled():
+    workflow = read(".github/workflows/setup-osp-mirrors.yml")
+    script = read("scripts/setup-osp-mirrors.sh")
+    assert "setup:\\n    if: false" in workflow
+    assert "default: true" in workflow
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in script
+    assert "Refusing live OSP mirror setup" in script
+
+
+def test_repository_import_creation_and_mirroring_are_disabled():
+    workflow = read(".github/workflows/import-repo.yml")
+    script = read("scripts/import-repo.sh")
+    assert "import:\\n    if: false" in workflow
+    assert "contents: read" in workflow
+    assert "contents: write" not in workflow
+    assert "LIVE_IMPORTS_ENABLED=false" in script
+    assert "Refusing live repository import" in script
