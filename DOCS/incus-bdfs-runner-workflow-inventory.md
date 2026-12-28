@@ -383,3 +383,81 @@ A read-only check of the GitLab mirror project `openos-project/ops/fork-sync-all
 - Issue-comment vouch management is a privileged command surface; authenticate the commenter and authorize each operation independently of comment text.
 - Retry, dispatch, release upload, upstream PR processing, CODEOWNERS/vouch changes, and action pin updates are control-plane writers, not generic Incus+BDFS workloads.
 - No trust registry or CODEOWNERS change, upstream contribution, PR sync, release upload, rate-limit retry, workflow dispatch, or branch cleanup was performed during this audit.
+
+
+## Default-branch workflow coverage reconciliation (2026-12-27)
+
+A direct enumeration of `.github/workflows/` on `main` returned **200 YAML workflow files**. A filename-level comparison against the earlier inventory found 83 files not explicitly named there. The following source-level triage closes that filename-accounting gap. Classifications are about the workflow's orchestration/control-plane role versus a separable workload payload; they do **not** assert that any workflow currently runs inside Incus or uses a BDFS namespace.
+
+| Workflow | Observed role / classification |
+|---|---|
+| `add-mirror-repo.yml` | Repository/mirror creation script; privileged repository mutation control plane. |
+| `agnostic-reviewer-evidence.yml` | Offline reviewer-evidence regression tests; validation workload candidate, not an Incus runtime proof. |
+| `bdfs-dev-btrfs.yml`, `bdfs-dev-dwarfs.yml`, `bdfs-dev-overlay.yml` | `bdfs-native` environment and privileged host backend/workspace operations; host lifecycle exception, not proven Incus+BDFS isolation. |
+| `book-export.yml` | MkDocs/Pandoc/book rendering and artifact generation; build workload candidate. Artifact upload remains a separate publication action. |
+| `btrfs-devel-sync.yml` | Upstream branch synchronization; source/ref mutation control plane. |
+| `bugzilla-failure-report.yml`, `bugzilla-milestone-ship.yml` | External Bugzilla issue/milestone writes; integration/publication control plane. |
+| `cancel-stale-runs.yml` | Cancels GitHub Actions runs; Actions control-plane mutation. |
+| `check-gitlab-sync.yml` | GitHub/GitLab synchronization status observation; read-only control-plane audit. |
+| `check-ooc-ci.yml`, `check-shell-tools-ci.yml` | External CI status observation; read-only control-plane checks. The OOC workflow exposes an optional rate-limit rerun path, which must remain a separately authorized Actions mutation. |
+| `ci.yaml` | ShellCheck, unit tests and profile validation; portable validation workload candidate. |
+| `cleanup-branches.yml` | Stale branch cleanup; destructive repository mutation control plane. |
+| `clear-notifications.yml` | Clears account/repository notifications; provider mutation control plane. |
+| `critical-deploy-all.yml`, `critical-deploy-github-ooc.yml`, `critical-deploy-github-osp.yml`, `critical-deploy-gitlab.yml`, `critical-deploy.yml` | Multi-forge deployment and mirror/publication orchestration with sentinel/quota stages; privileged deployment control plane. |
+| `critical-deploy-stub.yml` | Non-functional deployment template; no workload adoption. |
+| `flush-active-watchdog.yml` | Clears/repairs active flush sentinel state; privileged lifecycle control plane. |
+| `flush-lifecycle.yml` | Coordinates flush modes, sentinel and lifecycle stages; queue/runner lifecycle control plane. Any build payload must be separately admitted. |
+| `forge-readme-parity.yml` | README parity/profile-link audit and report artifact; static analysis workload candidate, no repository writer shown in the audited steps. |
+| `fork-neon-repos.yml` | Imports/forks repositories; repository creation and source-control mutation. |
+| `full-chain-flush.yml` | Multi-stage source preparation, mirror and flush orchestration with live/rehearsal/plan modes; privileged control-plane workflow, not a generic workload guest. |
+| `generate-book-pages.yml` | Generates book pages and optionally commits/publishes them; rendering is a workload candidate, repository write is a separate publisher. |
+| `gl-storage-scan.yml` | GitLab storage observation/scan; read-only audit candidate, subject to source/transitive-script verification. |
+| `inject-badges.yml`, `inject-motto.yml` | Generates and injects repository metadata/assets; transformation can be isolated, repository writes remain a separate publisher. |
+| `labeler.yml` | PR label writer is explicitly disabled; no label mutation occurs in the current workflow. |
+| `list-active-runs.yml` | Lists active workflow runs and emits a summary; read-only control-plane telemetry. |
+| `lts-readmes.yml` | LTS README standardization across repositories; content generation can be isolated, commits/pushes are repository-writer actions. |
+| `manage-repo-settings.yml` | Repository settings drift check/apply; provider administration control plane. |
+| `mirror-osp-to-gitlab.yml`, `mirror-osp-to-ooc.yaml`, `mirror-osp-to-ooc.yml`, `mirror-to-osp.yml`, `mirror.yaml` | Cross-forge/repository mirror synchronization; source/ref mutation and propagation control plane. |
+| `mirror-readme-audit.yml` | Audits mirror README parity and uploads a report artifact; read-only audit workload candidate. |
+| `org-storage-maintenance.yml` | Organization storage maintenance; privileged organization/provider administration. |
+| `pr-automation.yml` | Current PR automation is deferred/read-only; no writer operation is enabled. |
+| `pr-gate.yml` | PR admission/health gate; read-only control-plane decision and validation. |
+| `pr-lifecycle-guard.yml` | PR lifecycle/queue management; control-plane mutation when its guarded queue-clear path is admitted. |
+| `provision-maintenance.yml` | Provisions GitLab maintenance schedules; external provider configuration mutation. |
+| `queue-manager.yml` | Queue admission/management; control-plane mutation, not guest workload execution. |
+| `quota-monitor.yml` | Quota observation and governor state; control-plane telemetry. |
+| `quota-reserve.yml` | Reserves/updates quota state; control-plane mutation. |
+| `readme-subsystem-status.yml` | Audits README subsystem chain/Pages and uploads evidence; read-only audit workload candidate. |
+| `readme-subsystem.yml` | Validates README subsystem and has cross-port/publish stages; validation/rendering can be isolated, credentialed cross-repository writes remain control plane. |
+| `readme-updater-validation.yml` | README updater tests/validation; portable validation workload candidate. |
+| `rebase-lts.yml`, `rebase-prs.yml` | Rebases/pushes branches or PR heads; repository mutation control plane. |
+| `refresh-notebooklm-auth.yml` | Refreshes NotebookLM browser authentication; credential/session operation, never a general workload namespace. |
+| `resolve-failures.yml` | CI failure scan/recovery with optional retry path; diagnosis may be isolated, Actions retries and workflow changes are control-plane mutations. |
+| `rotate-token.yml` | Rotates provider secrets and performs post-rotation cleanup; credential operation, explicitly outside generic runner workloads. |
+| `setup-dashboard-vars.yml` | Writes repository variables; provider configuration mutation. |
+| `setup-osp-mirrors.yml` | Reconciles organization refs and mirror workflow configuration; provider/repository administration. |
+| `support-bundle.yml` | Collects and sanitizes diagnostics, with optional HTTP delivery; collection/inspection may be isolated, egress and delivery require a separate explicit boundary. |
+| `sync-eggs-docs-to-book.yml` | Copies/synchronizes documentation across repositories; content transformation can be isolated, cross-repository writes remain publisher/control plane. |
+| `sync-forks.yml`, `sync-fsa-forks.yml`, `sync-from-gitlab.yml`, `sync-to-gitlab-variant.yml` | Fork/source synchronization across providers; repository/ref mutation control plane. `sync-from-gitlab.yml` is marked deprecated in favor of the canonical Git-platform sync workflow. |
+| `sync-kde-groups-mirrors.yml`, `sync-kde-neon-mirrors.yml`, `sync-pieroproietti-forks.yml`, `sync-pieroproietti-gl-forks.yml`, `sync-upstream-mirrors.yml` | Upstream/group mirror synchronization; repository/ref mutation and mirror propagation control plane. |
+| `sync-ona-projects.yml` | Enumerates and reconciles Ona project state; API inventory is read-only, any project mutation remains a provider control-plane action. |
+| `sync-shell-tools.yml` | Vendor synchronization; source/ref and repository mutation control plane. |
+| `token-health.yml` | Credential health observation; read-only security/control-plane telemetry. |
+| `track-agent-costs.yml` | Records agent session cost/accounting; control-plane accounting and budget data. Agent execution itself is a separate workload. |
+| `uaa-vendor-containment.yml` | Runs loopback/CGI deployment-containment tests; portable security-validation workload candidate. |
+| `update-book-index.yml` | Generates book pages/index and optionally writes changes; generation is a workload candidate, repository publication is separate. |
+| `update-quota-costs.yml` | Computes and optionally updates quota-cost registry; computation is a workload candidate, registry write is a control-plane mutation. |
+| `update-workflow-triggers-doc.yml` | Generates and optionally updates workflow trigger documentation; generation is a workload candidate, repository write is separate. |
+| `upstream-workflow-proposal.yml` | Proposes upstream workflow changes; analysis may be isolated, branch/PR creation remains repository control plane. |
+| `validate-config.yml` | Schema, workflow, registry and policy validation; portable validation workload candidate. |
+| `validate-readme-render.yml` | README render/mobile and cross-repository checks; rendering/tests are workload candidates, remote reads/writes remain separate. |
+| `vouch-check-pr.yml` | Read-only trust-review intake; control-plane admission check. |
+| `xnulinux-evidence-gate.yml` | Offline evidence reconciliation tests are a validation workload candidate; its optional authenticated evidence collection is a separately gated provider-read operation. |
+
+### Coverage and qualification notes
+
+- This reconciliation names all 200 workflow YAML files: 117 already explicitly listed in earlier inventory sections plus these 83 previously unlisted filenames.
+- The 83 additions received source-level triage from their workflow definitions. This closes the **workflow-filename coverage gap**, not the deeper audit: reusable workflows, every job's complete script call graph, dynamic dispatch, composite actions, external scripts and indirect callers still require transitive inspection.
+- A classification of "workload candidate" means only that a portable payload could be executed in Incus+BDFS after immutable source/toolchain/image pins, namespace-manifest handoff, least-privilege credentials, artifact provenance and #1011 authorization are implemented. It is not evidence of present Incus+BDFS adoption.
+- Provider mutations, credentials, mirror propagation, branch/PR writes, queue/quota/runner lifecycle, retries, deployments, releases and external publication remain control-plane operations and are not moved into a general-purpose guest by this inventory.
+- No workflow was dispatched, retried, cancelled, provisioned, or otherwise executed as part of this reconciliation.
