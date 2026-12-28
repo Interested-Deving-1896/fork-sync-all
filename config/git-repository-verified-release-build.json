@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "engine_id": "agnostic-git-repository-verified-release-build",
+  "source_authority": "FSA Git-Source",
+  "required_source_status": "verified",
+  "require_full_commit_sha": true,
+  "require_source_bundle_sha256": true,
+  "require_integrity_verification": true,
+  "require_source_policy_validation": true,
+  "package": {
+    "format": "fsa-git-repository-release-v1",
+    "content_addressed": true,
+    "namespace": "FSA Verified Git Repository Releases"
+  },
+  "safety": {
+    "default_mode": "offline-verify-and-plan",
+    "network": false,
+    "repository_code_execution": false,
+    "provider_writes": false,
+    "release_publish": false,
+    "namespace_mutation": false,
+    "merge": false,
+    "authorization_authority": "FSA Global Authorization Gate #1011"
+  }
+}
