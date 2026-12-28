@@ -12,6 +12,10 @@ Required env vars:
 """
 import os, sys, json, urllib.request, urllib.error, time, subprocess, tempfile, shutil
 
+if os.environ.get("FSA_GITLAB_WRITES_ENABLED", "false").lower() != "true":
+    print("Refusing GitLab project creation/ref pushes: FSA_GITLAB_WRITES_ENABLED=true is required.", file=sys.stderr)
+    sys.exit(2)
+
 GL_TOKEN = os.environ["GITLAB_TOKEN"]
 GL_API   = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
 KDE_API  = "https://invent.kde.org/api/v4"
