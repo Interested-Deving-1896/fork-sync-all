@@ -25,12 +25,12 @@ on:
         description: 'Reason (required for denounce)'
         required: false
       dry_run:
-        description: 'Report only, do not open PR'
+        description: 'Report only; do not modify even the runner-local workspace'
         type: boolean
-        default: false
+        default: true
 
 concurrency:
-  group: vouch-manage-${{ github.run_id }}
+  group: vouch-manage
   cancel-in-progress: false
 
 permissions:
@@ -84,9 +84,9 @@ jobs:
           if action == "denounce" and (not reason or len(reason) > 500):
               raise SystemExit("denounce requires a reason of at most 500 characters")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"action={action}\\n")
-              f.write(f"username={username}\\n")
-              f.write(f"reason={reason}\\n")
+              f.write(f"action={action}\n")
+              f.write(f"username={username}\n")
+              f.write(f"reason={reason}\n")
           PYEOF
 
       - name: Apply vouch change
