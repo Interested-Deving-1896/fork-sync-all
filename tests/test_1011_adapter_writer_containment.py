@@ -3,6 +3,7 @@
 These are source-level contract checks; they do not claim provider-side safety.
 """
 from pathlib import Path
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,3 +51,18 @@ def test_plan_only_adapters_validate_json_inputs_as_objects():
         source = read(path)
         assert "must be valid JSON" in source
         assert "must be a JSON object" in source
+
+
+def test_contained_adapter_shell_scripts_parse_cleanly():
+    for path in (
+        "fsa-api/core/adapters/codebase/sync.sh",
+        "fsa-api/core/adapters/workflows/run.sh",
+        "fsa-api/core/adapters/deployments/dispatch.sh",
+    ):
+        result = subprocess.run(
+            ["bash", "-n", str(ROOT / path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, f"{path}: {result.stderr}"
