@@ -149,6 +149,13 @@ def test_decisions_for_unknown_paths_rejected():
         build_plan(data)
 
 
+def test_noncanonical_git_object_sha_rejected():
+    data = fixture()
+    data["source"]["commit_sha"] = "a" * 41
+    with pytest.raises(InputError, match="full 40- or 64-character"):
+        build_plan(data)
+
+
 def test_empty_inventory_with_incomplete_coverage_is_blocked():
     data = fixture()
     data["source_entries"] = []
