@@ -210,14 +210,45 @@ while IFS='|' read -r number head_ref draft title; do
   head_sha=$(echo "$pr_detail" | python3 -c \
     "import json,sys; print(json.load(sys.stdin).get('head',{}).get('sha',''))" \
     2>/dev/null || echo "")
+  base_sha=$(echo "$pr_detail" | python3 -c \
+    "import json,sys; print(json.load(sys.stdin).get('base',{}).get('sha',''))" \
+    2>/dev/null || echo "")
 
-  info "  mergeable_state: ${mergeable}"
+  # mergeable_state is not an ancestry/freshness guarantee. Pin compare to exact SHAs.
+  if [[ ! "$base_sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ || ! "$head_sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+    warn "  Missing or invalid base/head SHA — refusing freshness classification"
+    (( skipped++ )) || true
+    continue
+  fi
+  compare=$(gh_get "${GH_API}/repos/${REPO}/compare/${base_sha}...${head_sha}") || {
+    warn "  Exact-SHA compare failed — refusing freshness classification"
+    (( skipped++ )) || true
+    continue
+  }
+  freshness=$(printf '%s' "$compare" | python3 "${_SCRIPT_DIR}/branch_freshness.py" --base-sha "$base_sha" --head-sha "$head_sha" 2>/dev/null) || freshness="unknown"
+  if [[ "$freshness" == "unknown" ]]; then
+    warn "  Compare evidence is incomplete, inconsistent, or stale — skipping"
+    (( skipped++ )) || true
+    continue
+  fi
+
+  info "  mergeable_state: ${mergeable}; exact-SHA freshness: ${freshness}"
+  if [[ "$freshness" == "current" ]]; then
+    if [[ "$mergeable" == "clean" ]]; then
+      info "  → exact base/head comparison confirms current and clean"
+      (( already_current++ )) || true
+    else
+      warn "  Mergeability state conflicts with exact-SHA freshness — skipping"
+      (( skipped++ )) || true
+    fi
+    continue
+  fi
+  # A clean mergeability state can still describe a branch behind its base.
+  if [[ "$mergeable" == "clean" ]]; then
+    mergeable="behind"
+  fi
 
   case "$mergeable" in
-    clean)
-      info "  → already current and clean"
-      (( already_current++ )) || true
-      ;;
     behind)
       if [[ "$DRY_RUN" == "true" ]]; then
         dry "would ${UPDATE_METHOD}-update PR #${number} (${head_ref}) — behind base"
