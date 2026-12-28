@@ -66,7 +66,7 @@ MODE="${MODE:-quota}"
 OWNER="${GITHUB_OWNER:-Interested-Deving-1896}"
 REPO="${GITHUB_REPO:-fork-sync-all}"
 TIMEOUT_MIN="${TIMEOUT_MIN:-180}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 
 # quota mode
 TARGET_WORKFLOW="${TARGET_WORKFLOW:-}"
@@ -81,6 +81,11 @@ MAX_POLL_SEC="${MAX_POLL_SEC:-300}"
 WATCH_WORKFLOW="${WATCH_WORKFLOW:-}"
 WATCH_UNTIL="${WATCH_UNTIL:-completed}"     # in_progress | completed
 WATCH_TIMEOUT_MIN="${WATCH_TIMEOUT_MIN:-60}" # expected max runtime of watched workflow
+
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing quota-recovery dispatch: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 
 GH_API="https://api.github.com"
 SUMMARY_FILE="${GITHUB_STEP_SUMMARY:-}"
