@@ -133,3 +133,13 @@ def test_token_rotation_and_post_rotation_cleanup_are_disabled():
     assert "cleanup:\\n    if: false" in workflow
     assert "actions: write" not in workflow
     assert "contents: write" not in workflow
+
+
+def test_git_platform_sync_cannot_write_or_force():
+    workflow = read(".github/workflows/git-platform-sync.yml")
+    script = read("scripts/git-platform-sync.sh")
+    assert "default: true" in workflow
+    assert "DRY_RUN: ${{ inputs.dry_run || 'true' }}" in workflow
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in script
+    assert "Refusing live cross-platform synchronization" in script
+    assert "Refusing force platform synchronization" in script
