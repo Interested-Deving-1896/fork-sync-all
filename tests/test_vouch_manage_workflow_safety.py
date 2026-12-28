@@ -27,7 +27,7 @@ class VouchManageWorkflowSafetyTests(unittest.TestCase):
         permissions = re.search(r"(?ms)^permissions:\n(.*?)(?=^jobs:)", self.text)
         self.assertIsNotNone(permissions)
         self.assertIn("contents: read", permissions.group(1))
-        self.assertNotRegex(permissions.group(1), r"(?m)^\\s*(?:issues|pull-requests|contents):\\s*write")
+        self.assertNotRegex(permissions.group(1), r"(?m)^\s*(?:issues|pull-requests|contents):\s*write")
 
     def test_user_controlled_fields_are_bounded_and_single_line(self):
         self.assertIn(r're.fullmatch(r"[A-Za-z0-9_-]{1,39}", username)', self.text)
