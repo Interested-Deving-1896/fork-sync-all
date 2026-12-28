@@ -142,6 +142,22 @@ def test_file_directory_and_casefold_collisions_rejected():
         build_plan(data)
 
 
+def test_cross_snapshot_file_directory_collision_rejected():
+    data = fixture()
+    data["source_entries"] = [entry("node")]
+    data["target_entries"] = [entry("node/child")]
+    with pytest.raises(InputError, match="source/target file-directory"):
+        build_plan(data)
+
+
+def test_already_present_requires_exact_blob_and_mode():
+    data = fixture()
+    data["decisions"]["new.txt"] = {"disposition": "already-present", "rationale": "Claimed equivalent"}
+    plan = build_plan(data)
+    assert plan["changes"][0]["disposition"] == "conflict"
+    assert plan["plan_status"] == "blocked"
+
+
 def test_decisions_for_unknown_paths_rejected():
     data = fixture()
     data["decisions"]["missing.txt"] = {"disposition": "import", "rationale": "Unknown"}
