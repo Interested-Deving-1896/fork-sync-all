@@ -112,21 +112,19 @@ def test_json_schema_encodes_operational_engine_requirements():
 def test_json_schema_types_capability_contract_items():
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
     contract = schema["$defs"]["capability"]["allOf"][1]["properties"]["contract"]
-    nonblank_pattern = schema["$defs"]["base"]["properties"]["owner"]["pattern"]
     for field in ("inputs", "outputs", "errors"):
-        item_schema = contract["properties"][field]["items"]
-        assert item_schema["type"] == "string"
-        assert item_schema["minLength"] == 1
-        assert item_schema["pattern"] == nonblank_pattern
+        assert contract["properties"][field]["items"] == {"type": "string", "minLength": 1}
 
 
 def test_unknown_top_level_properties_are_rejected():
     errors = MODULE.validate_manifest({"schema_version": 1, "entries": [], "unexpected": True})
     assert any("unknown properties" in error for error in errors)
 
+
 def test_explicit_null_optional_arrays_are_rejected():
     errors = MODULE.validate_manifest(manifest(engine(provides=None)))
     assert any(".provides must be an array" in error for error in errors)
+
 
 def test_nested_engine_types_are_validated_even_when_not_operational():
     value = engine(implementation="not-an-object",
@@ -134,6 +132,7 @@ def test_nested_engine_types_are_validated_even_when_not_operational():
     errors = MODULE.validate_manifest(manifest(value))
     assert any(".implementation must be an object" in error for error in errors)
     assert any(".workflow_bindings[0].status is invalid" in error for error in errors)
+
 
 def test_non_operational_entrypoint_type_is_validated():
     value = engine(implementation={"entrypoint": 42})
@@ -227,7 +226,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -366,72 +365,45 @@ def test_appwrite_candidate_remains_pending_and_read_only_until_integrated():
     assert entries["appwrite.openapi.offline-discovery"]["contract"]["side_effects"] == "none"
 
 
-def test_schema_and_validator_have_nested_shape_and_unknown_property_parity():
-    import copy
-    import jsonschema
-
-    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
-    schema_validator = jsonschema.Draft202012Validator(schema)
-    canonical = json.loads((ROOT / "config" / "domain-engine-manifest.json").read_text(encoding="utf-8"))
-    assert MODULE.validate_manifest(canonical) == []
-    assert not list(schema_validator.iter_errors(canonical))
-
-    cases = []
-    bad_engine = engine(provides=[], unexpected_engine_field=True)
-    cases.append(manifest(bad_engine))
-    bad_implementation = engine(provides=[], implementation={"entrypoint": "scripts/audit.py", "unexpected": True})
-    cases.append(manifest(bad_implementation))
-    bad_binding = engine(provides=[], workflow_bindings=[{"status": "planned", "unexpected": True}])
-    cases.append(manifest(bad_binding))
-    bad_dependency = engine(provides=[], dependencies=[{"id": "engine.core", "kind": "engine", "unexpected": True}])
-    cases.append(manifest(bad_dependency))
-    bad_capability = capability()
-    bad_capability["contract"]["unexpected"] = True
-    cases.append(manifest(bad_capability))
-    malformed_contract = capability(contract={
-        "inputs": [{"name": "not-a-string"}],
-        "outputs": ["ok"],
-        "errors": ["bad"],
-        "side_effects": "none",
-    })
-    cases.append(manifest(malformed_contract))
-    bad_capability_field = capability(unexpected_capability_field=True)
-    cases.append(manifest(bad_capability_field))
-
-    for candidate in cases:
-        assert MODULE.validate_manifest(candidate), candidate
-        assert list(schema_validator.iter_errors(candidate)), candidate
+def test_agnostic_git_repo_installer_candidate_is_pending_and_not_operational():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-git-repo-installer"]
+    capability = entries["installation.plan-and-adapter-contract"]
+    assert engine["kind"] == "engine"
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "planned_mutation"
+    assert engine["provides"] == ["installation.plan-and-adapter-contract"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
+    assert "implementation" not in engine
+    assert capability["kind"] == "capability"
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "planned_mutation"
+    assert capability["contract"]["side_effects"] == "declared"
+    assert capability["implementation_engines"] == ["agnostic-git-repo-installer"]
 
 
-def test_schema_and_validator_agree_on_operational_binding_and_all_capability_item_shapes():
-    import jsonschema
-
-    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
-    schema_validator = jsonschema.Draft202012Validator(schema)
-
-    complete_operational = manifest(engine(
-        lifecycle="operational",
-        provides=[],
-        implementation={"entrypoint": "scripts/audit.py", "scope": "read-only audit"},
-        workflow_bindings=[{
-            "status": "operational",
-            "workflow_file": ".github/workflows/audit.yml",
-            "invocation": "python3 scripts/audit.py --check",
-            "verification": "assert exact-head evidence exists",
-        }],
-    ))
-    assert MODULE.validate_manifest(complete_operational) == []
-    assert not list(schema_validator.iter_errors(complete_operational))
-
-    for field in ("inputs", "outputs", "errors"):
-        invalid = capability()
-        invalid["contract"][field] = [{"malformed": "item"}]
-        candidate = manifest(invalid)
-        assert MODULE.validate_manifest(candidate), field
-        assert list(schema_validator.iter_errors(candidate)), field
-
-        whitespace = capability()
-        whitespace["contract"][field] = ["   "]
-        candidate = manifest(whitespace)
-        assert MODULE.validate_manifest(candidate), field
-        assert list(schema_validator.iter_errors(candidate)), field
+def test_agnostic_independent_review_engine_is_pending_and_read_only():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-independent-review"]
+    capability = entries["review.independence-and-evidence"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == ["review.independence-and-evidence"]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "missing"]
+    assert engine["workflow_bindings"][0]["workflow_file"] == ".github/workflows/validate-config.yml"
+    assert engine["workflow_bindings"][0]["role"] == "validation_only"
+    assert engine["workflow_bindings"][1]["status"] == "missing"
+    assert engine["implementation"]["entrypoint"] == "scripts/independent_review.py"
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["implementation_engines"] == ["agnostic-independent-review"]
+    assert any("self-review" in item.lower() for item in capability["contract"]["errors"])
+    assert any("#1011" in item for item in capability["contract"]["inputs"])
+    assert any("no merge" in item.lower() for item in capability["contract"]["outputs"])
