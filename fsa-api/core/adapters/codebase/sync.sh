@@ -78,7 +78,14 @@ elif node_position in ('mirror', 'downstream-fork'):
         wf_file = 'sync-fsa-forks.yml'
         wf_inputs = {'dry_run': str(dry_run).lower()}
 
-    live_authorized = False  # TODO: consume a verified, immutable #1011 decision; env flags are not authorization
+    if force:
+    result['ok'] = False
+    result['action'] = 'blocked'
+    result['message'] = 'force codebase sync is disabled pending exact #1011 authorization'
+    print(json.dumps(result, indent=2))
+    sys.exit(0)
+
+live_authorized = False  # TODO: consume a verified, immutable #1011 decision; env flags are not authorization
 if dry_run or not live_authorized:
         result['action'] = 'dry_run'
         result['message'] = f'Would dispatch {wf_file} on {owner}/{repo}'
