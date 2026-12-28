@@ -113,6 +113,8 @@ def test_incomplete_coverage_blocks_plan():
     plan = build_plan(data)
     assert plan["plan_status"] == "blocked"
     assert any(item["path"] == "*" for item in plan["blockers"])
+    assert plan["proposed_additive_import_paths"] == []
+    assert plan["changes"][0]["disposition"] == "defer"
 
 
 def test_excluded_paths_block_plan():
@@ -121,6 +123,8 @@ def test_excluded_paths_block_plan():
     plan = build_plan(data)
     assert plan["plan_status"] == "blocked"
     assert any("Excluded paths" in item["reason"] for item in plan["blockers"])
+    assert plan["proposed_additive_import_paths"] == []
+    assert plan["changes"][0]["disposition"] == "defer"
 
 
 def test_duplicate_and_unsafe_paths_rejected():
