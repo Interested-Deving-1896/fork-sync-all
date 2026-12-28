@@ -109,11 +109,11 @@ class ContainmentBranchPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must remain disabled"):
             engine.build_plan(item)
 
-    def test_unrecognized_capability_is_not_propagated(self):
+    def test_unrecognized_capability_is_rejected(self):
         item = request()
         item["capabilities"] = {"invented_writer": True}
-        plan = engine.build_plan(item)
-        self.assertNotIn("invented_writer", plan["capabilities"])
+        with self.assertRaisesRegex(ValueError, "unknown capability flags"):
+            engine.build_plan(item)
 
 
 if __name__ == "__main__":
