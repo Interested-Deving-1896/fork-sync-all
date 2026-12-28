@@ -142,64 +142,9 @@ print('\n'.join(tier1))
 # ── Build YAML entry ──────────────────────────────────────────────────────────
 
 build_entry_yaml() {
-    local handle="$1"
-    local tier="$2"
-    local type="$3"
-    local role="$4"
-    local added_by="$5"
-    local profile_url="$6"
-    local github_handle="${7:-}"
-    local gitlab_handles="${8:-}"   # comma-separated
-    local codeberg_handle="${9:-}"
-    local verification_methods="${10:-declaration}"
-    local dispatch_scope="${11:-none}"
-    local dispatch_workflows="${12:-}"  # JSON array string
-    local notes="${13:-}"
-
-    local today
-    today=$(date -u '+%Y-%m-%d')
-
-    python3 - << PYEOF
-import yaml, json
-
-entry = {
-    "handle": "${handle}",
-    "tier": ${tier},
-    "type": "${type}",
-    "role": "${role}",
-    "active": True,
-    "added_by": "${added_by}",
-    "added_at": "${today}",
-    "platforms": {},
-    "url": "${profile_url}",
-    "verification": [v.strip() for v in "${verification_methods}".split(",") if v.strip()],
-    "dispatch": {"scope": "${dispatch_scope}"},
-}
-
-if "${github_handle}":
-    entry["platforms"]["github"] = "${github_handle}"
-
-if "${gitlab_handles}":
-    gl = [h.strip() for h in "${gitlab_handles}".split(",") if h.strip()]
-    entry["platforms"]["gitlab"] = gl if len(gl) > 1 else gl[0]
-
-if "${codeberg_handle}":
-    entry["platforms"]["codeberg"] = "${codeberg_handle}"
-
-dispatch_wfs_raw = '${dispatch_workflows}'
-if dispatch_wfs_raw and dispatch_wfs_raw != "[]":
-    try:
-        wfs = json.loads(dispatch_wfs_raw)
-        if wfs:
-            entry["dispatch"]["workflows"] = wfs
-    except Exception:
-        pass
-
-if "${notes}":
-    entry["notes"] = "${notes}"
-
-print(yaml.dump(entry, default_flow_style=False, allow_unicode=True), end="")
-PYEOF
+    # Pass each registry field as a distinct argument. Never interpolate
+    # untrusted values into Python source or a shell-generated heredoc.
+    python3 "${SCRIPT_DIR}/vouch_entry_builder.py" "$@"
 }
 
 # ── Mode: seed ────────────────────────────────────────────────────────────────
