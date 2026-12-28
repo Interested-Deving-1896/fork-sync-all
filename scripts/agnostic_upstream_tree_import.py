@@ -183,6 +183,17 @@ def build_plan(data: Any) -> dict[str, Any]:
     if excluded:
         blockers.append({"path": "*", "disposition": "defer", "reason": "Excluded paths prevent a complete import assessment."})
 
+    if not coverage["complete"] or excluded:
+        for change in changes:
+            if change["disposition"] == "import":
+                change["disposition"] = "defer"
+                change["rationale"] = "Complete inventory coverage is required before proposing additive imports."
+                blockers.append({
+                    "path": change["path"],
+                    "disposition": "defer",
+                    "reason": change["rationale"],
+                })
+
     import_paths = [c["path"] for c in changes if c["disposition"] == "import"]
     plan = {
         "schema_version": PLAN_SCHEMA,
