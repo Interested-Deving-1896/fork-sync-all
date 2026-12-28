@@ -41,6 +41,11 @@
 
 set -uo pipefail
 
+if [[ "$DRY_RUN" != "true" && ( "$FSA_GITLAB_WRITES_ENABLED" != "true" || "$FSA_GITLAB_CRITICAL_APPLY" != "true" ) ]]; then
+  echo "Refusing live GitLab deployment without both explicit authorization flags." >&2
+  exit 1
+fi
+
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
 
 GL_API="https://gitlab.com/api/v4"
@@ -55,7 +60,9 @@ RESUME_SCHEDULES="${RESUME_SCHEDULES:-false}"
 TRIGGER_PIPELINE="${TRIGGER_PIPELINE:-false}"
 TRIGGER_CADENCE="${TRIGGER_CADENCE:-daily}"
 TRIGGER_VARS="${TRIGGER_VARS:-}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
+FSA_GITLAB_WRITES_ENABLED="${FSA_GITLAB_WRITES_ENABLED:-false}"
+FSA_GITLAB_CRITICAL_APPLY="${FSA_GITLAB_CRITICAL_APPLY:-false}"
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 
