@@ -166,7 +166,11 @@ def build_plan(data: Any) -> dict[str, Any]:
         changes.append({
             "path": path,
             "change_type": "added" if src is not None and dst is None else (
-                "removed-upstream" if src is None and dst is not None else "modified"
+                "removed-upstream" if src is None and dst is not None else (
+                    "unchanged" if src is not None and dst is not None
+                    and src["blob_sha"] == dst["blob_sha"] and src["mode"] == dst["mode"]
+                    else "modified"
+                )
             ),
             "source": src,
             "target": dst,
