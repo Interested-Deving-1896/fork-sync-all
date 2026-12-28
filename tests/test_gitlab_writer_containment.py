@@ -45,7 +45,7 @@ if __name__ == "__main__":
 
 def test_embedded_scheduled_maintenance_fails_closed_for_live_mutations():
     script = (Path(__file__).resolve().parents[1] / "scripts" / "provision-maintenance.sh").read_text()
-    embedded = script.split("MAINTENANCE_YML_B64=$(base64 << 'ENDOFFILE'\\n", 1)[1].split("\\nENDOFFILE", 1)[0]
+    embedded = script.split("MAINTENANCE_YML_B64=$(base64 << 'ENDOFFILE'", 1)[1].split("ENDOFFILE", 1)[0]
     required = '$FSA_GITLAB_WRITES_ENABLED == "true" && $MAINTENANCE_APPLY == "true" && $DRY_RUN == "false"'
     assert embedded.count(required) == 5
     assert "Refusing artifact expiry without explicit live-maintenance authorization." in embedded
