@@ -299,20 +299,33 @@ class LifecycleAndReconciliationTests(unittest.TestCase):
         )
         self.assertEqual(report["candidate_results"][0]["status"], "not_merged_verified")
 
-    def test_identity_mismatch_fails_closed_for_every_outcome_class(self):
+    def test_identity_mismatch_fails_closed_for_every_outcome_class_and_identity_field(self):
         outcomes = (
             {"merge_observed": True, "resulting_head_sha": "d" * 40},
             {"partial_application": True}, {"failed": True},
             {"merge_observed": False}, {"external_change": True}, {"unverifiable": True},
         )
-        for outcome in outcomes:
-            with self.subTest(outcome=outcome):
-                report = engine.reconcile_window(
-                    reconciliation_plan(), post_window_checkpoint(),
-                    [observation(repository_id="other/repo", **outcome)]
-                )
-                self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
-                self.assertIn("identity", report["candidate_results"][0]["reasons"][0])
+        mismatches = {
+            "provider_id": "gitlab", "repository_id": "other/repo", "change_id": "merge_request/2",
+            "candidate_head_sha": "e" * 40, "base_sha": "f" * 40, "target_ref": "refs/heads/release",
+        }
+        for field, wrong_value in mismatches.items():
+            for outcome in outcomes:
+                with self.subTest(field=field, outcome=outcome):
+                    report = engine.reconcile_window(
+                        reconciliation_plan(), post_window_checkpoint(),
+                        [observation(**{field: wrong_value}, **outcome)]
+                    )
+                    self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
+                    self.assertIn("identity", report["candidate_results"][0]["reasons"][0])
+
+    def test_contradictory_outcome_flags_fail_closed(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(merge_observed=True, partial_application=True, resulting_head_sha="d" * 40)]
+        )
+        self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
+        self.assertIn("contradictory", report["candidate_results"][0]["reasons"][0])
 
     def test_missing_identity_fails_closed(self):
         item = observation(partial_application=True)

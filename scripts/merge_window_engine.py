@@ -364,6 +364,15 @@ def reconcile_window(plan: dict[str, Any], post_checkpoint: dict[str, Any], obse
             status, reasons = "ambiguous", ["planned_candidate_identity_missing_or_mismatched"]
         elif item.get("independently_verified") is not True:
             status, reasons = "ambiguous", ["candidate_identity_not_independently_verified"]
+        elif sum((
+            item.get("merge_observed") is True,
+            item.get("merge_observed") is False,
+            item.get("partial_application") is True,
+            item.get("failed") is True,
+            item.get("external_change") is True,
+            item.get("unverifiable") is True,
+        )) != 1:
+            status, reasons = "ambiguous", ["reconciliation_outcome_missing_or_contradictory"]
         elif item.get("merge_observed") is True:
             resulting_head = item.get("resulting_head_sha")
             if not (
