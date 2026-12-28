@@ -237,7 +237,8 @@
           "enum": [
             "added",
             "removed-upstream",
-            "modified"
+            "modified",
+            "unchanged"
           ]
         },
         "source": {
