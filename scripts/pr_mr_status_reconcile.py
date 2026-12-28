@@ -54,9 +54,11 @@ def reconcile(snapshot: dict) -> dict:
     observed_at = evidence.get("observed_at")
     require_string(observed_at, "evidence.observed_at")
     try:
-        datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        parsed_observed_at = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        if parsed_observed_at.tzinfo is None or parsed_observed_at.utcoffset() is None:
+            raise ValueError("timezone offset required")
     except ValueError as exc:
-        raise ValueError("evidence.observed_at must be ISO-8601") from exc
+        raise ValueError("evidence.observed_at must be timezone-aware ISO-8601") from exc
     for key in ("head_sha", "base_sha"):
         if not isinstance(evidence.get(key), str) or not SHA.fullmatch(evidence[key]):
             raise ValueError("invalid evidence." + key)
