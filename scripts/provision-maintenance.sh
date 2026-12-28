@@ -20,7 +20,11 @@ set -euo pipefail
 
 TOKEN="${GITLAB_MAINTENANCE_TOKEN}"
 API="${CI_API_V4_URL:-https://gitlab.com/api/v4}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
+if [[ "$DRY_RUN" != "true" && "${FSA_GITLAB_WRITES_ENABLED:-false}" != "true" ]]; then
+  echo "Refusing live GitLab maintenance writes without FSA_GITLAB_WRITES_ENABLED=true." >&2
+  exit 2
+fi
 
 # Active groups — excludes upstream mirror groups
 ACTIVE_GROUPS=(
