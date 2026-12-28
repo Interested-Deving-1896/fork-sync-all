@@ -1,0 +1,53 @@
+name: Git-Source-To-Rust Offline Tests
+on:
+  pull_request:
+    paths:
+      - "config/git-source-to-rust.json"
+      - "schemas/git-source-to-rust-evidence.schema.json"
+      - "scripts/git_source_to_rust.py"
+      - "scripts/full_chain_flush_attestation.py"
+      - "tests/test_full_chain_flush_attestation.py"
+      - ".github/workflows/full-chain-flush.yml"
+      - "tests/test_git_source_to_rust.py"
+      - "DOCS/git-source-to-rust.md"
+      - ".github/workflows/git-source-to-rust-tests.yml"
+  push:
+    branches:
+      - "feat/git-source-to-rust-after-full-flush-*"
+    paths:
+      - "config/git-source-to-rust.json"
+      - "schemas/git-source-to-rust-evidence.schema.json"
+      - "scripts/git_source_to_rust.py"
+      - "scripts/full_chain_flush_attestation.py"
+      - "tests/test_git_source_to_rust.py"
+      - "tests/test_full_chain_flush_attestation.py"
+      - ".github/workflows/full-chain-flush.yml"
+      - "DOCS/git-source-to-rust.md"
+      - ".github/workflows/git-source-to-rust-tests.yml"
+permissions:
+  contents: read
+concurrency:
+  group: git-source-to-rust-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/git_source_to_rust.py scripts/full_chain_flush_attestation.py tests/test_git_source_to_rust.py tests/test_full_chain_flush_attestation.py
+      - name: Unit tests
+        run: python -m unittest tests/test_git_source_to_rust.py tests/test_full_chain_flush_attestation.py -v
+      - name: JSON validation
+        run: |
+          python -m json.tool config/git-source-to-rust.json >/dev/null
+          python -m json.tool schemas/git-source-to-rust-evidence.schema.json >/dev/null

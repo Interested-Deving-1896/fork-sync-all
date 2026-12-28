@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "engine_id": "git-source-to-rust",
+  "source_authority": "FSA Git-Source",
+  "required_upstream": "agnostic-git-repository-verified-release-build",
+  "required_flush_workflow": "Full Chain Flush",
+  "required_flush_execution_mode": "live",
+  "required_flush_conclusion": "success",
+  "required_flush_phases": [
+    "source_phase",
+    "content_phase",
+    "readme_finish_phase",
+    "enrichment_phase",
+    "source_mirror_phase",
+    "mirror_phase",
+    "gitlab_mirror_phase",
+    "reconcile_phase",
+    "post_reconcile_phase",
+    "publish_phase",
+    "deploy_phase",
+    "finalize"
+  ],
+  "rust_build": {
+    "project_specific_adapter_required": true,
+    "locked": true,
+    "network_disabled": true,
+    "require_cargo_lock_sha256": true,
+    "require_artifact_sha256": true
+  },
+  "package_format": "fsa-rust-git-source-v1",
+  "safety": {
+    "default_mode": "offline-verify-and-plan",
+    "network": false,
+    "repository_code_execution": false,
+    "provider_writes": false,
+    "release_publish": false,
+    "namespace_mutation": false,
+    "merge": false,
+    "authorization_authority": "FSA Global Authorization Gate #1011"
+  },
+  "require_flush_repository_identity_match": true,
+  "require_flush_run_attempt": true,
+  "require_complete_phase_inventory": true
+}

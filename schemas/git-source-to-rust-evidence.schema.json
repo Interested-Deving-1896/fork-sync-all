@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/git-source-to-rust-evidence.schema.json",
+  "title": "Git-Source-To-Rust Evidence",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "engine_id",
+    "git_repository_release",
+    "full_pipeline_flush",
+    "rust_build",
+    "trust"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "engine_id": {
+      "const": "git-source-to-rust"
+    },
+    "git_repository_release": {
+      "type": "object",
+      "required": [
+        "format",
+        "status",
+        "release_id",
+        "repository",
+        "source_revision"
+      ],
+      "properties": {
+        "format": {
+          "const": "fsa-git-repository-release-v1"
+        },
+        "status": {
+          "const": "eligible"
+        },
+        "release_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "repository": {
+          "type": "object",
+          "required": [
+            "provider",
+            "owner",
+            "name",
+            "canonical_url"
+          ]
+        },
+        "source_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{40}$"
+        }
+      }
+    },
+    "full_pipeline_flush": {
+      "type": "object",
+      "required": [
+        "workflow_name",
+        "run_id",
+        "conclusion",
+        "execution_mode",
+        "source_revision",
+        "phase_inventory_complete",
+        "phase_results",
+        "repository",
+        "run_attempt"
+      ],
+      "properties": {
+        "workflow_name": {
+          "const": "Full Chain Flush"
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "conclusion": {
+          "const": "success"
+        },
+        "execution_mode": {
+          "const": "live"
+        },
+        "source_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{40}$"
+        },
+        "phase_results": {
+          "type": "object",
+          "required": [
+            "source_phase",
+            "content_phase",
+            "readme_finish_phase",
+            "enrichment_phase",
+            "source_mirror_phase",
+            "mirror_phase",
+            "gitlab_mirror_phase",
+            "reconcile_phase",
+            "post_reconcile_phase",
+            "publish_phase",
+            "deploy_phase",
+            "finalize"
+          ],
+          "additionalProperties": {
+            "const": "success"
+          }
+        },
+        "repository": {
+          "type": "object",
+          "required": [
+            "provider",
+            "canonical_url"
+          ],
+          "properties": {
+            "provider": {
+              "const": "github"
+            },
+            "canonical_url": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "phase_inventory_complete": {
+          "const": true
+        },
+        "run_attempt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "rust_build": {
+      "type": "object",
+      "required": [
+        "status",
+        "adapter_id",
+        "source_revision",
+        "toolchain",
+        "target",
+        "cargo_lock_sha256",
+        "artifact_sha256",
+        "locked",
+        "network_disabled"
+      ],
+      "properties": {
+        "status": {
+          "const": "success"
+        },
+        "adapter_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{40}$"
+        },
+        "toolchain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cargo_lock_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "locked": {
+          "const": true
+        },
+        "network_disabled": {
+          "const": true
+        }
+      }
+    },
+    "trust": {
+      "type": "object",
+      "required": [
+        "status",
+        "verifier_id",
+        "statement_sha256"
+      ],
+      "properties": {
+        "status": {
+          "const": "verified"
+        },
+        "verifier_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "statement_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
