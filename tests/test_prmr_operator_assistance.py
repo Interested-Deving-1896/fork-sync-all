@@ -109,4 +109,5 @@ def test_duplicate_target_conflict_fails_closed():
   {"requirement_id":"same-target","state":"open","requiredness":"required","owner_type":"human","blocking_phase":"before_merge","target":{"id":"pr:2"},"provenance":["two"]}
  ]
  item=m.evaluate_human_requirements(req)["items"][0]
- assert item["state"]=="unknown" and item["target"]=="unknown"
+ assert item["state"]=="unknown" and "target" not in item
+ assert "target" in item["conflicting_fields"]
