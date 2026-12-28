@@ -22,7 +22,7 @@ fi
 # Preserve a plan-only response; never let caller-controlled inputs dispatch.
 DRY_RUN="${BODY_dry_run:-true}"
 if [[ "$DRY_RUN" == "true" ]]; then
-  printf '{"ok":true,"action":"plan_only","workflow":"%s","ref":"%s","platform":"%s","dispatch_performed":false}\\n' "$WORKFLOW_NAME" "$REF" "${PLATFORM_OVERRIDE:-${PA_PLATFORM:-github}}"
+  printf '{"ok":true,"action":"plan_only","workflow":"%s","ref":"%s","platform":"%s","dispatch_performed":false}\n' "$WORKFLOW_NAME" "$REF" "${PLATFORM_OVERRIDE:-${PA_PLATFORM:-github}}"
   exit 0
 fi
 fsa_error "live dispatch denied: #1011 authorization enforcement is not integrated at this adapter boundary" 403
