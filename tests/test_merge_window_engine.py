@@ -122,6 +122,53 @@ class CheckpointTests(unittest.TestCase):
             engine.capture_checkpoint(checkpoint(captured_at="2026-12-26T18:00:00"))
 
 
+    def test_checkpoint_rejects_unknown_root_property(self):
+        with self.assertRaisesRegex(ValueError, "unsupported properties"):
+            engine.capture_checkpoint(checkpoint(unrecognized=True))
+
+    def test_checkpoint_rejects_unknown_nested_properties(self):
+        for updates in (
+            {"source_revisions": [{"source_id": "repo", "revision": "abc", "unexpected": "x"}]},
+            {"evidence_refs": [{"evidence_id": "e1", "owner": "#1290", "revision": "r1", "unexpected": "x"}]},
+        ):
+            with self.subTest(updates=updates):
+                with self.assertRaisesRegex(ValueError, "unsupported properties"):
+                    engine.capture_checkpoint(checkpoint(**updates))
+
+    def test_checkpoint_enforces_identifier_length(self):
+        with self.assertRaisesRegex(ValueError, "1 to 200"):
+            engine.capture_checkpoint(checkpoint(checkpoint_id="x" * 201))
+
+    def test_checkpoint_enforces_rfc3339_timestamps_at_all_schema_paths(self):
+        for updates in (
+            {"captured_at": "2026-12-26"},
+            {"source_revisions": [{"source_id": "repo", "revision": "abc", "observed_at": "2026-12-26T18:00:00"}]},
+        ):
+            with self.subTest(updates=updates):
+                with self.assertRaisesRegex(ValueError, "RFC 3339"):
+                    engine.capture_checkpoint(checkpoint(**updates))
+
+    def test_checkpoint_validates_optional_schema_properties(self):
+        invalid_updates = (
+            {"checkpoint_digest": "sha256:NOT-LOWERCASE"},
+            {"engine_version": 7},
+            {"read_only": False},
+            {"evidence_refs": [{"evidence_id": "e1", "owner": "#1290", "revision": "r1", "digest": "bad"}]},
+        )
+        for updates in invalid_updates:
+            with self.subTest(updates=updates):
+                with self.assertRaises(ValueError):
+                    engine.capture_checkpoint(checkpoint(**updates))
+
+    def test_checkpoint_accepts_valid_optional_schema_properties(self):
+        captured = engine.capture_checkpoint(checkpoint(
+            source_revisions=[{"source_id": "repo", "revision": "abc", "observed_at": "2026-12-26T18:00:00Z"}],
+            evidence_refs=[{"evidence_id": "e1", "owner": "#1290", "revision": "r1", "digest": "sha256:" + "a" * 64}],
+        ))
+        self.assertTrue(captured["read_only"])
+        self.assertEqual(len(captured["checkpoint_digest"]), 71)
+
+
 class PlanningTests(unittest.TestCase):
     def test_plan_is_deterministic_and_advisory(self):
         one = engine.plan_window(request())
