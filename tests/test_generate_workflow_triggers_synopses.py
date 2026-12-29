@@ -134,4 +134,4 @@ def test_workflow_trigger_docs_synopsis_describes_pr_publication():
     ]
 
     assert "pull request" in synopsis.lower()
-    assert "directly to main" not in synopsis.lower()
+    assert "not committed directly to main" in synopsis.lower()
