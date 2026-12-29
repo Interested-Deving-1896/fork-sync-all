@@ -116,6 +116,50 @@ def reconcile(snapshot: dict) -> dict:
     else:
         disposition = "eligibility_candidate"
 
+    explanation_parts = []
+    if checks == "passed":
+        explanation_parts.append(f"Checks passed for head SHA {snapshot['head_sha']}; this is a check-only result.")
+    else:
+        explanation_parts.append(f"Checks are {checks}; they have not been established as passed.")
+    if lifecycle == "draft":
+        explanation_parts.append("This request is still a draft and cannot be merged.")
+    elif lifecycle == "closed":
+        explanation_parts.append("This request is closed.")
+    elif lifecycle == "merged":
+        explanation_parts.append("This request is already merged; evidence verification is reported separately.")
+    if review == "none_requested":
+        explanation_parts.append("No reviewers have been requested; that is not evidence of approval.")
+    elif review == "approved":
+        explanation_parts.append("An approval is recorded in the supplied review evidence.")
+    elif review_requirement == "required":
+        explanation_parts.append(f"Review policy requires approval; observed review state is {review}.")
+    elif review_requirement == "unknown":
+        explanation_parts.append("Whether review is required is unknown because authoritative policy evidence is missing.")
+    elif review_requirement == "not_required":
+        explanation_parts.append("Review is reported as not required only because an explicit policy source was supplied.")
+    if not evidence_valid:
+        explanation_parts.append("Evidence is incomplete, stale, or not bound to the exact head and base revisions.")
+    if policy_state != "satisfied":
+        explanation_parts.append(f"Policy state is {policy_state}; it is not proven satisfied.")
+    if mergeability != "mergeable":
+        explanation_parts.append(f"Mergeability is {mergeability}; mergeability is not confirmed.")
+
+    next_actions = []
+    if lifecycle == "draft":
+        next_actions.append({"action": "A human may decide whether to mark the request ready for review.", "owner": "#962 lifecycle owner", "non_authorizing": True})
+    if review_requirement == "required" and review != "approved":
+        next_actions.append({"action": "Have the required review requested and completed through the repository's normal review process.", "owner": "Human operator / repository review policy", "non_authorizing": True})
+    if review_requirement == "unknown":
+        next_actions.append({"action": "Establish the authoritative review requirement and its provenance.", "owner": "#1631 readiness owner", "non_authorizing": True})
+    if not evidence_valid:
+        next_actions.append({"action": "Refresh and reconcile evidence against the exact head and base SHAs.", "owner": "#1156 check-evidence owner", "non_authorizing": True})
+    if policy_state != "satisfied":
+        next_actions.append({"action": "Resolve missing or blocking protection and policy evidence.", "owner": "#1631 readiness owner / #1542 merge-eligibility owner", "non_authorizing": True})
+    if mergeability != "mergeable":
+        next_actions.append({"action": "Reconcile conflicts, branch-update requirements, and mergeability evidence.", "owner": "#1631 readiness owner", "non_authorizing": True})
+    if disposition == "eligibility_candidate":
+        next_actions.append({"action": "Submit this non-authorizing candidate to the existing guarded merge-eligibility and authorization process; do not treat it as permission to merge.", "owner": "#1542 and #1011", "non_authorizing": True})
+
     return {
         "repository_id": snapshot["repository_id"],
         "request_id": snapshot["request_id"],
@@ -131,6 +175,8 @@ def reconcile(snapshot: dict) -> dict:
             "evidence": "fresh_complete" if evidence_valid else "incomplete_or_stale"
         },
         "overall_disposition": disposition,
+        "explanation": " ".join(explanation_parts),
+        "next_actions": next_actions,
         "reasons": sorted(set(reasons)),
         "checks_passed_is_check_only": checks == "passed",
         "eligibility_candidate_is_not_authorization": True,
