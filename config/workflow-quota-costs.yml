@@ -1757,8 +1757,9 @@ workflows:
   cost_mid: 10
   cost_high: 20
   basis: code-audit
-  synopsis: Regenerates docs/workflow-triggers.md and docs/workflow-triggers.txt whenever
-    a workflow file changes on main. Commits the result directly to main.
+  synopsis: Regenerates workflow-trigger Markdown and text when workflow sources change
+    on main, then publishes the generated files on a dedicated branch and opens a pull
+    request for review; generated documentation is not committed directly to main.
 - name: Upload Asset
   workflow_file: upload-asset.yml
   min_quota: 50
