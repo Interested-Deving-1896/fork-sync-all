@@ -75,7 +75,7 @@ on:
 
 permissions:
   contents: read
-  actions: write
+  actions: read
 
 concurrency:
   # Shared by every workflow that acquires FLUSH_ACTIVE. GitHub repository
@@ -105,6 +105,7 @@ env:
 jobs:
   # ── Job 1: Lifecycle coordinator ─────────────────────────────────────────────
   lifecycle:
+    if: false # Flush lifecycle writes leases, clears queues, and dispatches children; deferred under #1011.
     name: Flush Lifecycle
     runs-on: ubuntu-latest
     # Worst case is about 335 minutes (150m pre-flush child + 120m resolve-CI
@@ -331,7 +332,7 @@ jobs:
   flush:
     name: Run Full Chain Flush
     needs: lifecycle
-    if: needs.lifecycle.outputs.skip != 'true' && needs.lifecycle.outputs.execution_mode != 'plan'
+    if: false # Flush lifecycle writes leases, clears queues, and dispatches children; deferred under #1011.
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -367,7 +368,7 @@ jobs:
   release:
     name: Release Flush Lease
     needs: [lifecycle, flush]
-    if: always() && needs.lifecycle.outputs.skip != 'true' && needs.lifecycle.outputs.execution_mode == 'live'
+    if: false # Flush lifecycle writes leases, clears queues, and dispatches children; deferred under #1011.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
