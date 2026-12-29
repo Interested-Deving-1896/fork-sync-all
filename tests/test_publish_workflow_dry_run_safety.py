@@ -76,6 +76,9 @@ def test_document_generation_runs_but_git_writes_are_live_only() -> None:
     helper = (ROOT / "scripts" / "publish-generated-pr.sh").read_text()
     assert 'git switch -c "$branch"' in helper
     assert 'git push origin "HEAD:refs/heads/$branch"' in helper
+    assert 'gh auth setup-git' in helper
+    assert helper.index(': "${GH_TOKEN:?') < helper.index('gh auth setup-git')
+    assert helper.index('gh auth setup-git') < helper.index('git push origin "HEAD:refs/heads/$branch"')
     assert 'GITHUB_RUN_ATTEMPT' in helper
     assert 'GITHUB_RUN_ID}-attempt-${GITHUB_RUN_ATTEMPT}' in helper
     assert "gh pr create" in helper
