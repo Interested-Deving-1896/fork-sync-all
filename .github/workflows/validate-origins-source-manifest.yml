@@ -1,0 +1,49 @@
+name: Validate Origins Source Manifest
+
+on:
+  pull_request:
+    paths:
+      - "config/origins-source-manifest.json"
+      - "schemas/origins-source-manifest.schema.json"
+      - "scripts/validate-origins-source-manifest.py"
+      - "tests/test_validate_origins_source_manifest.py"
+      - "DOCS/origins-source-manifest.md"
+      - ".github/workflows/validate-origins-source-manifest.yml"
+  push:
+    branches: [main]
+    paths:
+      - "config/origins-source-manifest.json"
+      - "schemas/origins-source-manifest.schema.json"
+      - "scripts/validate-origins-source-manifest.py"
+      - "tests/test_validate_origins_source_manifest.py"
+      - "DOCS/origins-source-manifest.md"
+      - ".github/workflows/validate-origins-source-manifest.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: origins-source-manifest-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate pinned source inventory (offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install validation dependencies
+        run: python3 -m pip install --disable-pip-version-check jsonschema pytest --quiet
+      - name: Validate manifest and schema
+        run: python3 scripts/validate-origins-source-manifest.py
+      - name: Run focused offline tests
+        run: python3 -m pytest tests/test_validate_origins_source_manifest.py -q
