@@ -28,12 +28,12 @@ on:
         description: 'Phase 1 — Push current HEAD to GitLab mirror'
         type: boolean
         required: false
-        default: true
+        default: false
       clear_pipelines:
         description: 'Phase 2 — Cancel all pending/running GitLab pipelines'
         type: boolean
         required: false
-        default: true
+        default: false
       pause_schedules:
         description: 'Phase 3a — Pause all GitLab schedules (stops minute drain)'
         type: boolean
@@ -58,7 +58,7 @@ on:
         description: 'Dry run — report without making changes'
         type: boolean
         required: false
-        default: false
+        default: true
 
 concurrency:
   group: protected-pipeline-lease
@@ -69,7 +69,8 @@ permissions:
 
 jobs:
   sentinel:
-    name: Runner Sentinel
+    name: Runner Sentinel (disabled pending #1011 gate)
+    if: false # Keepalive and pipeline-lease writes are not authorized by this remediation.
     runs-on: ubuntu-latest
     needs: []
     timeout-minutes: 20
@@ -90,6 +91,7 @@ jobs:
         run: bash scripts/flush-sentinel.sh keepalive
 
   deploy:
+    if: false # GitLab mutations remain disabled until exact #1011 authorization is enforced.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
