@@ -1,23 +1,33 @@
-# Vouch Onboard input containment
+# Vouch Onboard input containment and registry writer boundary
 
-**Status:** bounded source remediation on a dedicated branch; independent review and exact-head CI remain pending.
+**Status:** source-containment changes are proposed on a dedicated branch. This proposal is not deployed; independent review and exact-head CI remain required.
 
-## Finding
+## Existing containment
 
-The former public `issues` event path invoked `vouch-onboard.yml` with repository write permission and the `SYNC_TOKEN` / `GITLAB_SYNC_TOKEN` credentials. Issue-body text was interpolated into shell source, then profile and cross-platform values were interpolated into a Python heredoc in `scripts/vouch-onboard.sh`. This created an untrusted-input-to-privileged-writer code-injection path. No evidence of exploitation was established by this review.
+- The public `issues` trigger and issue-body parser are absent from the privileged onboarding workflow.
+- Workflow-dispatch values are passed as environment data, not inserted into shell program text.
+- Registry entry serialization uses `scripts/vouch_entry_builder.py` and `yaml.safe_dump`.
+- Offline regression tests cover hostile values, schema validation, and public issue-trigger removal.
 
-## Changes in this tranche
+## Writer redesign proposed in this branch
 
-- Removed the public `issues` trigger and issue-body parser from the privileged onboarding workflow. Public issue submissions no longer invoke this writer.
-- Kept the existing maintainer-controlled `workflow_dispatch` and scheduled modes; their input values are passed through environment variables rather than inserted into shell program text.
-- Scoped workflow credentials to the onboarding job and reduced the GitHub workflow token's issue permission from write to read.
-- Replaced the interpolated Python heredoc with `scripts/vouch_entry_builder.py`. Each field is passed as a distinct process argument and serialized with `yaml.safe_dump`.
-- Added strict checks for tier, entry type, dispatch scope, and dispatch-workflow JSON shape.
-- Added offline regression tests for issue-trigger removal, environment-based input passing, hostile quote/Python-looking payloads, invalid schema values, and dispatch JSON validation.
+- Manual dispatch requires an explicit `authorize_registry_change=true` input and the configured Tier 1 owner identity. Missing or false authorization fails closed.
+- Scheduled scans may prepare a proposal but do not write to `main`.
+- Registry and generated trust-file changes are committed only to a unique run-scoped proposal branch.
+- The workflow opens a **draft PR** targeting `main`; it contains no direct push to `main`, force-push, auto-merge, or merge action.
+- The workflow requests only the contents and pull-request permissions needed to publish the proposal branch and draft PR.
+- Registry YAML is passed to Python through a temporary data file and parsed with `yaml.safe_load`; it is not interpolated into Python source.
+- Existing credential names and values are not changed by this proposal.
 
-## Explicit remaining boundaries
+## Explicit non-actions and remaining gates
 
-- The existing manual-dispatch and scheduled modes still contain a privileged registry commit/push path. This PR does not authorize or redesign that operational writer, alter its credentials, or enable any new live workflow behavior. Its authorization and protected-branch behavior still require separate #1011 review.
-- Public issue-form self-service onboarding is paused. Re-enabling it requires a read-only intake workflow and a separately gated, approved writer boundary.
-- No workflow was dispatched or rerun. No registry entries, credentials, repository settings, default-branch refs, mirrors, releases, or deployments were changed by this remediation.
-- This draft is not deployed containment. Independent review, exact-head validation, and separately authorized integration remain required.
+- No workflow was dispatched or rerun while preparing this proposal.
+- No live credential, repository setting, protected-branch rule, registry entry, default-branch ref, mirror, release, or deployment was changed.
+- This branch does not activate the redesign while it remains unmerged.
+- A draft PR is not approval to merge or activate the writer. Review under Global Authorization Gate #1011, exact-head validation, and normal protected-branch requirements remain mandatory.
+- Public issue-form self-service intake remains paused.
+- No review request, merge, deployment, or mirror propagation is authorized by this branch.
+
+## Validation status
+
+The regression tests in `tests/test_vouch_onboard_containment.py` were extended to assert the explicit authorization gate, draft-PR-only write path, absence of a direct-main push, and data-file YAML parsing. Local execution and hosted exact-head results must be reported separately; no result is inferred from the presence of these tests.
