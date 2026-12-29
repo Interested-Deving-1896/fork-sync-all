@@ -25,6 +25,7 @@ on:
       - 'tests/test_provider_acquisition_execution_schema.py'
       - 'tests/test_provider_acquisition_contract.py'
       - 'config/provider-evidence.*.example.json'
+      - 'config/provider-acquisition-execution.*.example.json'
       - 'config/provider-metadata-receipt.*.example.json'
       - 'DOCS/source-consumption-and-assembly-engines.md'
       - 'DOCS/provider-evidence-validation.md'
@@ -101,3 +102,4 @@ jobs:
           python scripts/provider-metadata-receipt.py config/provider-metadata-receipt.github.example.json
           python scripts/provider-acquisition-plan.py config/provider-evidence.github.example.json --allow-repository https://github.com/acme/widget --allow-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
           python scripts/validate-provider-acquisition-contract.py config/provider-acquisition-execution.github.example.json
+          python scripts/validate-provider-acquisition-contract.py config/provider-acquisition-execution.gitlab.example.json
