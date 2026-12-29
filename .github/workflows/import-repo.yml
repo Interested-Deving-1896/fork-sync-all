@@ -32,7 +32,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # GitHub REST API (SYNC_TOKEN): 5 000 req/hr primary limit.
@@ -46,7 +46,6 @@ concurrency:
 
 jobs:
   import:
-    if: false # Repository creation, pushes, registration, and mirror propagation are deferred pending #1011 gate.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
