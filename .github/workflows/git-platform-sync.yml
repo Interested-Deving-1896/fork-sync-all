@@ -109,7 +109,7 @@ on:
       dry_run:
         description: "Report without pushing"
         required: false
-        default: true
+        default: false
         type: boolean
       force:
         description: "Force-push even if destination has diverged"
@@ -193,7 +193,7 @@ jobs:
           DIRECTION: ${{ steps.direction.outputs.direction || inputs.direction || 'push' }}
           REPO_FILTER: ${{ inputs.repo_filter || '' }}
           SUBGROUP_FILTER: ${{ inputs.subgroup_filter || '' }}
-          DRY_RUN: ${{ inputs.dry_run || 'true' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
           FORCE: ${{ inputs.force || 'false' }}
           BUDGET_MINUTES: "60"
         run: bash scripts/git-platform-sync.sh
