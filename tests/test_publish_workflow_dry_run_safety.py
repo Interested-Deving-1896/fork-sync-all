@@ -76,6 +76,9 @@ def test_document_generation_runs_but_git_writes_are_live_only() -> None:
     helper = (ROOT / "scripts" / "publish-generated-pr.sh").read_text()
     assert 'git switch -c "$branch"' in helper
     assert 'git push origin "HEAD:refs/heads/$branch"' in helper
+    assert 'gh auth setup-git' in helper
+    assert helper.index(': "${GH_TOKEN:?') < helper.index('gh auth setup-git')
+    assert helper.index('gh auth setup-git') < helper.index('git push origin "HEAD:refs/heads/$branch"')
     assert 'GITHUB_RUN_ATTEMPT' in helper
     assert 'GITHUB_RUN_ID}-attempt-${GITHUB_RUN_ATTEMPT}' in helper
     assert "gh pr create" in helper
@@ -181,3 +184,13 @@ def test_post_flush_rehearsal_does_not_write_quota_variable() -> None:
         assert "inputs.dry_run == true" in value
         assert "github.event.inputs.dry_run == 'true'" in value
         assert "'false' || 'true'" in value
+
+
+def test_publisher_auth_fix_retriggers_generated_documentation_on_main() -> None:
+    config = workflow("update-workflow-triggers-doc.yml")
+    triggers = config.get("on", config.get(True, {}))
+
+    for event in ("push", "pull_request"):
+        paths = triggers[event]["paths"]
+        assert "scripts/publish-generated-pr.sh" in paths
+        assert "tests/test_publish_workflow_dry_run_safety.py" in paths
