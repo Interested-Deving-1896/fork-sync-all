@@ -388,15 +388,15 @@ with open(entry_file, encoding="utf-8") as stream:
 if not isinstance(new_entry, dict) or not new_entry.get("handle"):
     raise SystemExit("ERROR: registry entry must be a mapping with a handle")
 
-marker = "\\n# ── Platform API Hub"
+marker = "\n# ── Platform API Hub"
 if marker not in content:
     raise SystemExit("ERROR: Could not find registry insertion point")
 
 insert_pos = content.index(marker)
 new_block = yaml.safe_dump([new_entry], default_flow_style=False,
                            allow_unicode=True, sort_keys=False, indent=2)
-indented = "\\n".join("  " + line if line else "" for line in new_block.splitlines())
-content = content[:insert_pos] + "\\n" + indented + "\\n" + content[insert_pos:]
+indented = "\n".join("  " + line if line else "" for line in new_block.splitlines())
+content = content[:insert_pos] + "\n" + indented + "\n" + content[insert_pos:]
 with open(registry_file, "w", encoding="utf-8") as stream:
     stream.write(content)
 print(f"Added entry: {new_entry.get('handle')}")
