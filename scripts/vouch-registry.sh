@@ -372,7 +372,7 @@ registry_add_entry() {
     # Treat generated YAML as data. Never splice it into Python source.
     local entry_file
     entry_file=$(mktemp)
-    trap 'rm -f "$entry_file"' RETURN
+    trap 'rm -f "$entry_file"; trap - RETURN' RETURN
     printf '%s\n' "$yaml_fragment" > "$entry_file"
 
     python3 - "${REGISTRY_FILE}" "$entry_file" <<'PYEOF'
