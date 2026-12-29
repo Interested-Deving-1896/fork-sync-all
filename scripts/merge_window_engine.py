@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from typing import Any
@@ -52,36 +53,90 @@ def _nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def _schema_timestamp(value: Any, field: str) -> None:
+    """Enforce the checkpoint schema's RFC 3339 date-time format."""
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})",
+        value,
+    ):
+        raise ValueError(f"{field} must be an RFC 3339 date-time")
+    _timestamp(value, field)
+
+
 def capture_checkpoint(snapshot: dict[str, Any]) -> dict[str, Any]:
-    """Validate and digest a complete caller-supplied checkpoint snapshot."""
+    """Validate the complete Draft 2020-12 checkpoint contract and digest it."""
     if not isinstance(snapshot, dict):
         raise ValueError("checkpoint snapshot must be an object")
-    required = ("schema_version", "checkpoint_id", "checkpoint_type", "scope", "captured_at", "source_revision", "source_revisions", "evidence_refs", "completeness")
+
+    allowed = {
+        "schema_version", "checkpoint_id", "checkpoint_type", "scope",
+        "captured_at", "source_revision", "source_revisions", "evidence_refs",
+        "completeness", "checkpoint_digest", "engine_version", "read_only",
+    }
+    extra = sorted(set(snapshot) - allowed)
+    if extra:
+        raise ValueError("checkpoint contains unsupported properties: " + ",".join(extra))
+
+    required = (
+        "schema_version", "checkpoint_id", "checkpoint_type", "scope",
+        "captured_at", "source_revision", "source_revisions", "evidence_refs",
+        "completeness",
+    )
     missing = [key for key in required if key not in snapshot]
     if missing:
         raise ValueError("checkpoint missing: " + ",".join(missing))
     if snapshot["schema_version"] != "1.0":
         raise ValueError("unsupported checkpoint schema_version")
-    if not _nonempty(snapshot["checkpoint_id"]):
-        raise ValueError("checkpoint_id must be non-empty")
+    checkpoint_id = snapshot["checkpoint_id"]
+    if not _nonempty(checkpoint_id) or len(checkpoint_id) > 200:
+        raise ValueError("checkpoint_id must contain 1 to 200 non-whitespace characters")
     if snapshot["checkpoint_type"] not in CHECKPOINT_TYPES:
         raise ValueError("unsupported checkpoint_type")
     if not isinstance(snapshot["scope"], dict) or not snapshot["scope"]:
         raise ValueError("scope must be a non-empty object")
-    _timestamp(snapshot["captured_at"], "captured_at")
+    _schema_timestamp(snapshot["captured_at"], "captured_at")
     if not _nonempty(snapshot["source_revision"]):
         raise ValueError("source_revision must be non-empty")
-    if not isinstance(snapshot["source_revisions"], list) or not snapshot["source_revisions"]:
+
+    source_revisions = snapshot["source_revisions"]
+    if not isinstance(source_revisions, list) or not source_revisions:
         raise ValueError("source_revisions must be a non-empty array")
-    if any(not isinstance(x, dict) or not _nonempty(x.get("source_id")) or not _nonempty(x.get("revision")) for x in snapshot["source_revisions"]):
-        raise ValueError("each source revision must identify an exact source and revision")
-    if not isinstance(snapshot["evidence_refs"], list) or not snapshot["evidence_refs"]:
+    for index, item in enumerate(source_revisions):
+        field = f"source_revisions[{index}]"
+        if not isinstance(item, dict):
+            raise ValueError(f"{field} must be an object")
+        if set(item) - {"source_id", "revision", "observed_at"}:
+            raise ValueError(f"{field} contains unsupported properties")
+        if not _nonempty(item.get("source_id")) or not _nonempty(item.get("revision")):
+            raise ValueError(f"{field} requires non-empty source_id and revision")
+        if "observed_at" in item:
+            _schema_timestamp(item["observed_at"], f"{field}.observed_at")
+
+    evidence_refs = snapshot["evidence_refs"]
+    if not isinstance(evidence_refs, list) or not evidence_refs:
         raise ValueError("evidence_refs must be a non-empty array")
-    for evidence in snapshot["evidence_refs"]:
-        if not isinstance(evidence, dict) or not all(_nonempty(evidence.get(key)) for key in ("evidence_id", "owner", "revision")):
-            raise ValueError("each evidence reference must identify its owner and exact revision")
+    for index, item in enumerate(evidence_refs):
+        field = f"evidence_refs[{index}]"
+        if not isinstance(item, dict):
+            raise ValueError(f"{field} must be an object")
+        if set(item) - {"evidence_id", "owner", "revision", "digest"}:
+            raise ValueError(f"{field} contains unsupported properties")
+        if not all(_nonempty(item.get(key)) for key in ("evidence_id", "owner", "revision")):
+            raise ValueError(f"{field} requires non-empty evidence_id, owner, and revision")
+        if "digest" in item and not _valid_sha256(item["digest"]):
+            raise ValueError(f"{field}.digest must be a sha256 digest")
+
+    if snapshot["completeness"] not in ("complete", "partial", "unknown"):
+        raise ValueError("unsupported checkpoint completeness")
     if snapshot["completeness"] != "complete":
         raise ValueError("checkpoint evidence is incomplete; fail closed")
+    if "checkpoint_digest" in snapshot and not _valid_sha256(snapshot["checkpoint_digest"]):
+        raise ValueError("checkpoint_digest must match ^sha256:[a-f0-9]{64}$")
+    if "engine_version" in snapshot and not isinstance(snapshot["engine_version"], str):
+        raise ValueError("engine_version must be a string")
+    if "read_only" in snapshot and snapshot["read_only"] is not True:
+        raise ValueError("read_only must be true")
+
     payload = dict(snapshot)
     supplied = payload.pop("checkpoint_digest", None)
     payload.pop("engine_version", None)
@@ -93,7 +148,6 @@ def capture_checkpoint(snapshot: dict[str, Any]) -> dict[str, Any]:
     payload["engine_version"] = VERSION
     payload["read_only"] = True
     return payload
-
 
 def _candidate_reasons(candidate: dict[str, Any], request: dict[str, Any], evaluation_time: datetime) -> tuple[str, list[str]]:
     blockers: list[str] = []
