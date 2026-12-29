@@ -25,9 +25,9 @@ Only run this after an authorized disposable NativeLink REAPI cache endpoint, TL
 
 ```sh
 export NATIVE_LINK_CACHE='grpcs://<approved-cache-host>:<port>'
-bazel build //:smoke_artifact \\
-  $(python3 ../../scripts/nativelink_adapter.py --cache "$NATIVE_LINK_CACHE") \\
-  --remote_upload_local_results=true \\
+bazel build //:smoke_artifact \
+  $(python3 ../../scripts/nativelink_adapter.py --cache "$NATIVE_LINK_CACHE") \
+  --remote_upload_local_results=true \
   --remote_download_outputs=all
 sha256sum bazel-bin/smoke.txt
 ```
