@@ -1,67 +1,109 @@
-# FSA #1011 writer and dispatch-path audit (initial source inventory)
+# FSA #1011 writer and dispatch-path audit (revision-pinned expansion)
 
-**Status:** offline static source audit; incomplete inventory; no runtime/provider verification.
-**Baseline:** `main` as read during this audit on 2026-12-28.
-**Purpose:** identify concrete mutation/dispatch boundaries that must consume the single FSA #1011 decision before any live activation.
+**Status:** offline static source audit; expanded but still not a complete repository-wide call graph; no runtime/provider verification.  
+**Repository:** `Interested-Deving-1896/fork-sync-all`  
+**Audited baseline commit:** `169bd0c5d390988ffe54bc022d400dc6b6eebaf0`  
+**Purpose:** map confirmed dispatch and writer boundaries to immutable source blobs and derive machine-readable negative authorization vectors.
 
-This document records observations, not authorization to execute. It does not certify every workflow, route, script, repository, or provider adapter. The scan was targeted at shared FSA API adapters, representative dispatch scripts, the canonical vendor operation schema, and the full-chain/mirror workflows.
+## Executive disposition
 
-## Executive result
+**DENY / BLOCK live mutation and privileged dispatch on the reviewed paths until a trusted #1011 decision verifier is enforced at every last-responsible writer boundary and independently verified.** The reviewed transport helpers authenticate requests but do not verify an operation-bound #1011 decision. The additional source review found independent writer routes that bypass the shared FSA API helper entirely, including Git pushes, direct GitHub REST mutations, GitLab API operations, workflow dispatch/re-dispatch, and repository settings operations.
 
-The reviewed code contains multiple direct dispatch and mutation paths. In the reviewed paths, I did not find a call to a shared #1011 decision verifier immediately before the provider mutation. The common `fsa_api_post` / `fsa_api_patch` / `fsa_api_delete` helpers shown in `fsa-api/core/lib/fsa-adapter.sh` perform authenticated HTTP requests but do not themselves enforce an operation-bound #1011 decision. Authentication, quota checks, workflow allowlists, feature toggles, and dry-run flags are not substitutes for authorization.
+This is a static finding about the pinned source snapshots below. It does not prove that every path in the repository is unprotected, nor does it establish the behavior of provider-side middleware or unreviewed code.
 
-**Disposition: BLOCK live activation of the reviewed mutation paths until the shared #1011 enforcement boundary is implemented and independently verified.** This is a source-level blocker finding, not proof that every path in the repository is unprotected.
+## Revision-pinned evidence graph
 
-## Evidence inventory
+The machine-readable graph is in `tests/fixtures/1011-writer-call-graph.json`. Each node pins the Git blob SHA at the audited commit; edges identify the observed caller-to-writer relationship and classify it as direct, shared-helper, or workflow-to-script. The graph is intentionally bounded to reviewed examples and is not presented as an exhaustive call graph.
 
-| Path | Observed behavior | #1011 status in reviewed source | Required treatment |
+| Boundary / path | Pinned blob SHA | Observed edge or behavior | #1011 treatment |
 |---|---|---|---|
-| `fsa-api/core/lib/fsa-adapter.sh` | Shared GitHub REST POST/PATCH/DELETE helpers; platform initialization and token selection | Helpers issue authenticated mutations; no decision-verification hook is present in the reviewed helper implementation | Make every mutation helper require a verified, operation-bound decision; reject missing, expired, mismatched, replayed, or unverifiable decisions |
-| `fsa-api/core/adapters/workflows/run.sh` | Dispatches GitHub Actions; GitLab pipeline trigger via API POST; Gitea/Forgejo/Codeberg workflow dispatch | Direct provider-specific dispatch branches; workflow resolution/toggle/quota checks do not prove #1011 approval | Gate immediately before each provider POST; bind host/project/repository/ref/workflow/inputs/actor/plan digest |
-| `fsa-api/core/adapters/docs/dispatch.sh` | Resolves docs workflow, checks an allowlist and quota, then dispatches GitHub Actions | Allowlist and quota checks only; no #1011 decision verification in the reviewed body | Keep allowlist as defense in depth; require same global decision at dispatch boundary |
-| `fsa-api/core/adapters/chain/flush.sh` | Dispatches `full-chain-flush.yml` | Quota check followed by direct dispatch in reviewed excerpt; full-chain workflow is highly privileged | Treat as high-risk protected dispatch; exact workflow/ref/inputs and all child-stage scope must be authorized; no ambient/transitive child grants |
-| `scripts/dispatch-and-wait.sh` | Dispatches child workflows, adopts recent runs, polls/cancels on timeout, supports retries/capacity admission | Operational idempotency and queue controls are not authorization; reviewed entry path does not establish a #1011 decision | Authorize each exact child dispatch; preserve parent/child operation identity without widening scope; separately authorize cancellation if policy requires |
-| `scripts/rerun-after-rate-limit.sh` | Re-dispatches workflow with declared defaults plus retry marker after quota recovery | Retry loop guard and DRY_RUN are not #1011 authorization | Retry must revalidate fresh authorization and exact operation identity; default-deny if expired or changed |
-| `scripts/mirror-to-osp.sh`, `scripts/sync-all-forks.sh` | Provider ref/repository synchronization; force/dry-run controls | Writer-capable paths; a boolean dry-run input is not an authorization decision | Bind source/destination host, repo, refs, expected object IDs, direction, force policy, and plan digest; verify read-back |
-| `scripts/onboard-repo.sh` | Repository labels, branch protection, topics, downstream setup and workflow dispatch | Contains repository-setting and provider mutation paths; dry-run guards are local controls only | Separate operation-bound authorization for each settings/write class and each downstream dispatch |
-| `.github/workflows/full-chain-flush.yml` | Scheduled and manual protected DAG; includes mirror chain and GitLab stages; declares `actions: write` | Workflow trigger/permissions and rehearsal/plan modes do not establish an FSA #1011 decision at every child writer | Enforce at parent dispatch and independently at each child/provider writer; live mode remains blocked absent verified decision |
-| `.github/workflows/mirror-to-osp.yml` | Scheduled/manual mirror with dry-run and force inputs | Schedule/manual trigger and dry-run/force inputs are not authorization | Gate immediately before actual ref writes and bind exact refs/object IDs/direction |
+| `.github/workflows/full-chain-flush.yml` | `9c8cf140777c61b144c638e18bf605d34b4717d7` | Protected scheduled/manual DAG; dispatches multiple child stages including mirror and GitLab stages | Parent trigger and each child writer require separate exact-scope checks; parent approval is not ambient authority |
+| `.github/workflows/mirror-to-osp.yml` | `00132d5bef530ebb07571ec03b7de67ae54f4a5a` | Scheduled/manual mirror workflow with dry-run and force inputs | Gate actual ref updates; dry-run/force flags are not authorization |
+| `.github/workflows/sync-forks.yml` | `5c729f0d6b16e6f4967e2471776f6da305a0df5a` | Scheduled/manual workflow with `contents: write`; routes to fork sync | Gate each branch update / API mutation |
+| `fsa-api/core/adapters/workflows/run.sh` | `4f482a97d02b297dc60f528c0659f307a0d13500` | GitLab pipeline POST, Gitea/Forgejo/Codeberg dispatch POST, GitHub dispatch through helper | Verify the same provider-neutral decision after resolving actual host/project/repo/ref/workflow/inputs and immediately before POST |
+| `fsa-api/core/adapters/chain/flush.sh` | `21d033e1f76d65d6ad6e642f67b4c518b505f754` | Full-chain workflow dispatch through `fsa_api_post` | Gate exact workflow/ref/inputs; children cannot inherit expanded authority |
+| `fsa-api/core/adapters/docs/dispatch.sh` | `b8135e117f5f126e401ec8d25c4b17269e383fb2` | Allowlisted docs workflow dispatch through `fsa_api_post` | Allowlist/quota are defense in depth only |
+| `fsa-api/core/lib/fsa-adapter.sh` | `a3cbfaa972e5def614c4e2cd3756177041f077b1` | Shared authenticated POST/PATCH/DELETE helpers | Common interception point candidate; currently no #1011 verifier in reviewed helper bodies |
+| `scripts/dispatch-and-wait.sh` | `b275e679dc7874e3f655ebc66efb5b1105b69eda` | Child dispatch, run adoption, polling, cancellation and retry support | Each child dispatch and any cancellation needs its own bound authorization check |
+| `scripts/rerun-after-rate-limit.sh` | `0ef0b9c8004092eb1c59a03b8c045e740b8ba332` | Re-dispatch after quota recovery with retry marker/default inputs | Retry must revalidate fresh authorization; loop guards do not authorize |
+| `scripts/includes/pr-lifecycle.sh` | `c8b9b3e00aee22f0ba80869cdfaf2b760214a34e` | Writes Actions variables (POST/PATCH/DELETE) and re-dispatches workflows | Variable mutation and dispatch are distinct operation classes; each requires decision verification |
+| `scripts/mirror-to-osp.sh` | `481b25225594d62f663841fb62deec30701c433d` | Bare-clone + `git push --mirror` to OSP | Bind both endpoints, direction, all refs, expected object IDs, force semantics and digest |
+| `scripts/sync-all-forks.sh` | `ced0bc235dc7c07cd3a4908978901041034aecec` | Fork synchronization including merge-upstream API and force-push fallback | Gate every repo/ref write; DRY_RUN/FORCE are not authorization |
+| `scripts/import-repo.sh` | `544a74be9e79b3fca2c110b824a9f20254712f1b` | Imports source repositories and can push/mirror/register downstream | Separate authorization for repo creation, ref push, mirror propagation and registration |
+| `scripts/clone-org.sh` | `b738ac68d9d1a1e0d2b2d797434485e19481cd5a` | Org cloning; source and destination credentials; push operations | Bind source/destination identities and each created repo/ref; no transitive mirror grant |
+| `scripts/rebase-lts.sh` | `107e1bde05543e175707a433fe330820e6a5cabf` | Rebase and force-push to target LTS branch | Explicitly authorize target ref and force update; conflict policy is not authorization |
+| `scripts/pin-version.sh` | `9e55baf261af6f58cb5b9300737de672046f6df7` | Pushes pin branch and opens PR through direct API POST | Branch push and PR creation are separate writer boundaries |
+| `scripts/manage-repo-settings.sh` | `151b90f9086ac541f7cdcf9008013594cdca352a` | Repository settings apply path | Bind each repo and settings field; check mode is read-only but apply is a writer |
+| `scripts/critical-deploy.sh` | `95877f0f36ea68b8900d60b1270b2b08a1f64587` | Optional direct commit/push and workflow dispatch; aggressive queue clear | Commit, push, queue cancellation, and dispatch are separate operation identities |
+| `scripts/critical-deploy-gitlab.sh` | `62ff4ee90056a679aa2d2e6dd11a9259751b470d` | GitLab push, pipeline cancellation, schedule pause/resume and trigger | Existing explicit flags are not #1011 proof; no GitLab API was contacted |
+| `scripts/provision-maintenance.sh` | `2002ca96a32ec4bbcbb3e78c36106478a57c0a5f` | GitLab project file/schedule provisioning and maintenance API writes | Each project/file/schedule/maintenance operation needs exact authorization |
+| `.gitlab-ci.yml` | `2d2ee901981837b5f4cd6f00fa34e452f3fde845` | GitLab CI pipeline includes sync/mirror/maintenance jobs and schedule/manual entrypoints | Pipeline rules and variables do not replace per-writer verification |
 
-The above paths were read from the repository's `main` branch. Examples of directly reviewed code include:
+### Call graph summary
 
-- `fsa-api/core/adapters/workflows/run.sh`: GitLab pipeline creation uses an HTTP POST; GitHub and Gitea-compatible branches dispatch workflows.
-- `fsa-api/core/adapters/docs/dispatch.sh`: after workflow allowlist and quota checks, calls `fsa_api_post` on the workflow dispatch endpoint.
-- `fsa-api/core/adapters/chain/flush.sh`: after quota check, calls `fsa_api_post` on `full-chain-flush.yml`.
-- `fsa-api/core/lib/fsa-adapter.sh`: common authenticated HTTP mutation helpers are transport helpers, not policy verifiers.
-- `schema/vendor-operation.schema.json`: canonical vendor-operation contract is deliberately plan-only (`dry_run: true`, planning actions); it is not an authorization decision and must not be treated as one.
+1. **Workflow entrypoints → orchestration scripts → provider writers:** scheduled/manual workflow events can reach scripts that mutate refs or dispatch additional workflows. Trigger eligibility, workflow permissions, runner identity, concurrency, quotas, and feature flags are not #1011 decisions.
+2. **FSA API routes → provider adapters:** `workflows/run.sh` contains provider-specific GitLab/Gitea/Forgejo/Codeberg POST branches and a GitHub dispatch branch; `chain/flush.sh` and `docs/dispatch.sh` call the shared GitHub mutation helper.
+3. **Shared helper → direct API mutation:** `fsa-adapter.sh` exposes POST/PATCH/DELETE transport helpers. It is a candidate common interception boundary, but direct curl/Python urllib/API paths elsewhere mean it cannot be the only enforcement point.
+4. **Orchestration → direct Git transport:** mirror, import, clone, rebase, OTA and sync scripts can push refs directly. HTTP API interception alone cannot gate Git transport.
+5. **Retry/resume/child paths:** rate-limit reruns, PR lifecycle deferrals, and dispatch-and-wait child workflows can create new mutations after the initiating operation. They must carry operation identity but must not inherit or widen authorization implicitly.
+6. **GitLab pipeline and maintenance paths:** source includes GitLab-specific direct API and Git transport writers. This audit did not contact GitLab or read credentials.
 
-## Cross-platform findings
+## Existing containment is not #1011 authorization
 
-1. FSA has provider-specific branches for GitHub, GitLab, Gitea, Forgejo, and Codeberg. A single provider-neutral decision must be evaluated by every branch; platform token permissions remain defense in depth.
-2. The reviewed GitLab dispatch branch constructs and sends a pipeline-creation POST. This audit did not contact GitLab, inspect live credentials, or invoke that branch.
-3. A shared authorization decision cannot be inferred from workflow name, repository membership, token presence, quota availability, a feature toggle, an allowlist, a `dry_run` flag, or a parent workflow's authorization.
-4. The decision must be rechecked at the last responsible writer boundary, after resolving the actual target and before sending the mutation request.
-5. The postcondition must be independently read back and compared with the authorized expected result. Ambiguous/partial completion must stop and surface a reconciliation blocker rather than retrying with broadened scope.
+The pinned `tests/test_gitlab_writer_containment.py` at baseline blob `718cc461cb39a8f0eca68c8510e89fd2c7020d74` verifies dry-run defaults and explicit GitLab writer-enable/apply flags. Those controls are useful containment but do not cryptographically authenticate an operation-bound #1011 decision. Similarly, existing dispatch correlation tests and transport retry tests verify operational correctness, not authorization.
+
+The `schema/vendor-operation.schema.json` contract remains canonical for operation intent/planning. It is not an authorization decision. The MPEF decision contract is a narrow projection, not a second operation, provider, credential, workflow, evidence, or policy registry.
+
+## Machine-verifiable negative test vectors
+
+The fixture `tests/fixtures/1011-writer-negative-vectors.json` contains denial vectors for missing/deny decisions, issuer trust, actor/provider/host/repository/ref/direction/action mismatches, changed plan digest, expiry/revocation, replay, stale expected object IDs, dry-run/live mismatch, child-scope escalation, direct-adapter bypass, and ambiguous/partial completion.
+
+The accompanying `tests/test_1011_writer_negative_vectors.py` validates the vector file's structure, uniqueness, mandatory bindings, expected denial outcome, and coverage. **It validates the test-vector contract only; it does not claim to exercise a production verifier that is not yet implemented.** The vectors are intended to become verifier conformance tests when the trusted issuer and enforcement interface exist.
+
+## Required decision binding
+
+A decision must be bound to at least:
+- immutable operation ID and one-time nonce / replay identity;
+- issuer identity, trusted signing key ID, signature, policy version, issued-at, expiry and revocation state;
+- actor and initiating principal;
+- provider, canonical host/tenant, repository/project identity;
+- exact operation/action, source and destination, direction, refs, expected object IDs;
+- exact resolved workflow/job, ref and normalized inputs for dispatch;
+- canonical operation-intent digest and immutable plan digest;
+- explicit dry-run/live mode and any bounded child-operation grants.
+
+A schema-valid JSON object, issuer string, token, repository permission, allowlist, dry-run flag, quota result, parent workflow approval, or prior successful attempt is not proof of authorization.
+
+## Negative/adversarial coverage
+
+| Vector group | Required rejection |
+|---|---|
+| Decision and trust | Missing, malformed, deny, unsigned, unknown issuer/key, invalid signature, unknown policy version |
+| Identity and target | Wrong actor, provider, host/tenant, repository/project, source/destination or ref |
+| Operation binding | Wrong action, direction, workflow, job, normalized inputs, operation ID or plan digest |
+| Freshness and replay | Expired, revoked, not-yet-valid, replayed nonce, stale expected object IDs |
+| Mode and delegation | Dry-run/live mismatch, child-scope escalation, unbounded parent grant, adapter bypass |
+| Execution outcome | Partial/ambiguous write, lost response, stale read-back, retry after uncertain completion |
 
 ## Required implementation sequence
 
-1. Reconcile the merged MPEF contract/schema with FSA's canonical `schema/vendor-operation.schema.json` and existing #1011 authority. Do not create a second operation, policy, provider, credential, workflow, or evidence registry.
-2. Define the trusted issuer/key-verification mechanism and policy-version trust root. A schema-valid JSON object or an unsigned issuer string is not proof of authorization. Until cryptographic authenticity and revocation/expiry semantics are established, all privileged mutations must fail closed.
-3. Introduce the shared decision-verification interface at the existing #1011 boundary and call it at every writer/dispatch boundary. No adapter may provide a bypass flag or accept ambient authority.
-4. Expand the inventory to all API routes, shell/Python scripts, SDK/CLI paths, workflow triggers, schedules, webhook handlers, retry/recovery jobs, child processes, provider writes, repository settings, credentials, releases, artifacts, deployments, and local execution.
-5. Add negative/adversarial tests: missing decision; deny decision; wrong actor/provider/host/repository/ref/direction/action; changed inputs/plan digest; expired/revoked decision; replay; stale expected object IDs; dry-run/live mismatch; child dispatch scope escalation; provider adapter bypass; partial/ambiguous write.
-6. Run exact-head offline tests and normal PR-event CI. Obtain independent security review. Only then consider separately authorized, read-only provider verification. Live writer activation, mirror propagation, merges, credentials/settings, releases, and deployments remain separately gated.
+1. Reconcile MPEF's projection with FSA #1011 and canonical `schema/vendor-operation.schema.json`; no competing registries.
+2. Establish a trusted issuer/key-verification and policy-version trust root, including expiry, revocation and replay protection.
+3. Define one shared decision-verification interface, but enforce it at **all** writer boundaries: common HTTP helpers, direct curl/urllib/API clients, Git transport, provider SDKs, settings, credentials, releases, artifacts, deployments, local execution, dispatch, retry, recovery and child jobs.
+4. Normalize and bind the actual resolved target and operation immediately before mutation; reject changed plan digests and stale expected object IDs.
+5. Add positive and negative verifier conformance tests, including no-network fake transports proving that denied operations make zero mutation calls.
+6. Run exact-head offline tests and ordinary PR-event CI; obtain independent security review. Live provider verification or activation remains a separately authorized phase.
 
-## Repository snapshot and audit limitations
+## Snapshot and limitations
 
-At the audited base commit `169bd0c5d390988ffe54bc022d400dc6b6eebaf0`, a recursive Git tree read returned `truncated=false` with 2,265 tree entries. It contained 201 workflow YAML files under `.github/workflows/`, 334 shell/Python/JavaScript/TypeScript files under `scripts/` and `fsa-api/`, and 156 files under `DOCS/` or `docs/`. These are inventory counts only; they do not mean those files have all been inspected or that every workflow is executable.
+At baseline `169bd0c5d390988ffe54bc022d400dc6b6eebaf0`, the recursive Git tree returned `truncated=false`, with 2,265 entries: 201 workflow YAML files, 334 shell/Python/JavaScript/TypeScript files under `scripts/` and `fsa-api/`, and 156 files under `DOCS/` or `docs/`. These counts describe inventory size only.
 
-- This is a targeted initial source inventory, not a complete repository-wide call graph.
-- GitHub code search is not exhaustive and can be limited by indexing/default-branch coverage.
-- No workflows were dispatched, no scripts were executed, no GitLab endpoint was contacted, no credential was read, and no provider mutation was attempted.
-- No claim is made that all 6,409 FSA-related repositories or every workflow/route has been audited.
-- No authorization verifier or trusted issuer implementation is claimed to exist as a result of this audit.
+- The graph is a bounded, revision-pinned sample of confirmed writer and dispatch paths, not a complete repository-wide call graph.
+- GitHub code search is not exhaustive; unreviewed workflow and script paths remain.
+- The recursive tree was complete, but file contents were fetched selectively. No claim is made that all 201 workflows or 334 script-like files were read.
+- No workflow or script was executed; no GitLab endpoint or other provider endpoint was contacted; no credential was read; no provider write, merge, mirror propagation, release, deployment, or production activation occurred.
+- No claim is made that all 6,409 FSA-related repositories or every connected repository has been audited.
 
 ## Gate decision
 
-**Current disposition: DENY / BLOCK for live mutation and privileged dispatch on the reviewed paths until the shared #1011 verifier, trusted issuer validation, writer-boundary interception, negative tests, exact-head CI, and independent review are complete.** Offline source review and documentation may continue within their authorized scope.
+**Current disposition: DENY / BLOCK for live mutation and privileged dispatch on reviewed paths.** Keep live writers default-deny until trusted issuer verification, all-transport writer interception, complete source-graph reconciliation, negative verifier tests, exact-head CI, and independent security review are complete. Continue offline audit and fixture development within the authorized scope.
