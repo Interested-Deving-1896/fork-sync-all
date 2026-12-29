@@ -36,6 +36,14 @@ OOC_ORG="${OOC_ORG:-OpenOS-Project-Ecosystem-OOC}"
 MIRROR_TO_OSP_OOC="${MIRROR_TO_OSP_OOC:-false}"
 ONGOING_SYNC="${ONGOING_SYNC:-false}"
 
+# Repository creation, import pushes, mirror propagation, and registry writes
+# remain denied until a verified one-time #1011 decision is enforced here.
+LIVE_IMPORTS_ENABLED=false
+if [[ "$LIVE_IMPORTS_ENABLED" != "true" ]]; then
+  echo "Refusing live repository import: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
+
 GH_API="https://api.github.com"
 
 info()  { echo "[import-repo] $*" >&2; }
