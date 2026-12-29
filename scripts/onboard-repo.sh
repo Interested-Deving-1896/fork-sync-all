@@ -29,9 +29,14 @@ set -uo pipefail
 OWNER="${OWNER:-Interested-Deving-1896}"
 OSP_ORG="${OSP_ORG:-OpenOS-Project-OSP}"
 REPO="${REPO:-Interested-Deving-1896/fork-sync-all}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 API="https://api.github.com"
 CONFIG="config/onboarding.yml"
+
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live repository onboarding: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 
 info()  { echo "[onboard] $*" >&2; }
 warn()  { echo "[onboard][warn] $*" >&2; }
