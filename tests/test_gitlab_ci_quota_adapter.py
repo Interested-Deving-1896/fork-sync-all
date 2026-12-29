@@ -3,6 +3,7 @@ import json
 import math
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 
@@ -11,6 +12,10 @@ ADAPTER_PATH = ROOT / "scripts" / "adapters" / "gitlab_ci_quota_observation.py"
 SPEC = importlib.util.spec_from_file_location("gitlab_ci_quota_observation", ADAPTER_PATH)
 ADAPTER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ADAPTER)
+ENGINE_PATH = ROOT / "scripts" / "platform-reliability-engine.py"
+ENGINE_SPEC = importlib.util.spec_from_file_location("platform_reliability_engine", ENGINE_PATH)
+ENGINE = importlib.util.module_from_spec(ENGINE_SPEC)
+ENGINE_SPEC.loader.exec_module(ENGINE)
 
 
 def snapshot():
@@ -53,6 +58,25 @@ class GitLabCIQuotaAdapterTests(unittest.TestCase):
         self.assertEqual(item["limit"], 400)
         self.assertEqual(item["used"], 125)
         self.assertEqual(item["remaining"], 275)
+
+    def test_adapter_observation_is_accepted_by_reliability_engine(self):
+        data = snapshot()
+        observation = ADAPTER.convert(data)["observations"][0]
+        observed_epoch = datetime.fromisoformat(data["observed_at"].replace("Z", "+00:00")).timestamp()
+        assessment = ENGINE.assess(observation, observed_epoch + 30, 900)
+        self.assertEqual(assessment["status"], "healthy")
+        self.assertEqual(assessment["resource"], "ci_compute_minutes")
+        self.assertEqual(assessment["remaining"], 275)
+
+    def test_unknown_adapter_observation_fails_closed_in_reliability_engine(self):
+        data = snapshot()
+        data["used"] = None
+        data["remaining"] = None
+        observation = ADAPTER.convert(data)["observations"][0]
+        observed_epoch = datetime.fromisoformat(data["observed_at"].replace("Z", "+00:00")).timestamp()
+        assessment = ENGINE.assess(observation, observed_epoch + 30, 900)
+        self.assertEqual(assessment["status"], "unknown")
+        self.assertEqual(assessment["reason"], "missing_or_invalid_quota_values")
 
     def test_project_attribution_is_not_recast_as_project_quota(self):
         data = snapshot()
