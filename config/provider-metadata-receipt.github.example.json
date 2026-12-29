@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider": "github",
+  "repository_url": "https://github.com/acme/widget",
+  "observed_ref": "refs/heads/main",
+  "expected_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "request_url": "https://api.github.com/repos/acme/widget/commits/main",
+  "response_status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "observed_at": "2026-12-28T12:00:00Z",
+  "tls_verified": true,
+  "response_body_raw": "{\"sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"commit\":{\"message\":\"example\"}}",
+  "response_body_sha256": "sha256:9a56b269192f9c474cbc8e31273cb4abe168a01c658a5ed960a6f6d6a7373408"
+}
