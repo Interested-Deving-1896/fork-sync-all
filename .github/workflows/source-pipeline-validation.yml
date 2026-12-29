@@ -2,7 +2,7 @@ name: Source Pipeline Validation
 
 on:
   pull_request:
-    branches: [main, 'fsa/source-consumption-tree-assembly', 'fsa/source-archive-digest-rebased', 'fsa/provider-evidence-validation', 'fsa/provider-evidence-schema', 'fsa/provider-acquisition-plan', 'fsa/provider-acquisition-execution-contract', 'fsa/local-source-archive-verification']
+    branches: [main, 'fsa/source-consumption-tree-assembly', 'fsa/source-archive-digest-rebased', 'fsa/provider-evidence-validation', 'fsa/provider-evidence-schema', 'fsa/provider-acquisition-plan', 'fsa/provider-acquisition-execution-contract', 'fsa/local-source-archive-verification', 'fsa/source-stack-mainline-integration-20261229']
     paths:
       - 'schema/source-*.schema.json'
       - 'schema/provider-evidence.schema.json'
