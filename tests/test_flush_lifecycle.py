@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import subprocess
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
