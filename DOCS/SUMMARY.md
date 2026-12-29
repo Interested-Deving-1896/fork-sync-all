@@ -32,6 +32,9 @@
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)
 - [Agnostic Ready-for-Review Engine](agnostic-ready-for-review-engine.md)
 - [Agnostic Ready-to-Merge Engine](agnostic-ready-to-merge-engine.md)
+- [Domain-engine and Reusable-capability Contract](domain-engine-capability-contract.md)
+- [Agnostic Independent Review Engine](independent-review-engine.md)
+- [Agnostic Git Repo Installation Engine](installation-engine.md)
 
 # Config Maps
 
