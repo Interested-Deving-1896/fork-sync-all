@@ -114,6 +114,81 @@
       "path": "tests/test_gitlab_writer_containment.py",
       "blob_sha": "718cc461cb39a8f0eca68c8510e89fd2c7020d74",
       "role": "existing_containment_test"
+    },
+    {
+      "path": "scripts/ota-deliver.sh",
+      "blob_sha": "1b53ecd4d4b8f78a9993a5ec6a0d0b428dea343a",
+      "role": "git_and_pr_writer"
+    },
+    {
+      "path": "scripts/ota-discover.sh",
+      "blob_sha": "8ed53d06f55ff74c01fd37d9ba8eec028c09bcde",
+      "role": "git_and_pr_writer"
+    },
+    {
+      "path": "scripts/ota-reconcile.sh",
+      "blob_sha": "75c981be04c8bffc0b73bdd14e86e3ff78275500",
+      "role": "git_and_pr_writer"
+    },
+    {
+      "path": "scripts/upstream-prs.sh",
+      "blob_sha": "64bac07dbb52aebe838c3a8209f7e1757064a291",
+      "role": "upstream_ref_and_api_writer"
+    },
+    {
+      "path": "scripts/repo-manifest.sh",
+      "blob_sha": "9760a6fcfd1dcd2ec237f38c686409c44733b97a",
+      "role": "repository_and_ref_writer"
+    },
+    {
+      "path": "scripts/sync-template.sh",
+      "blob_sha": "c3778e2085358b84562579c621dadb4bb1320aa0",
+      "role": "graphql_and_repository_writer"
+    },
+    {
+      "path": "scripts/mirror-orgs.sh",
+      "blob_sha": "da9daf078584fe3da9d976e8f30081e93aff88b4",
+      "role": "repository_create_and_settings_writer"
+    },
+    {
+      "path": "scripts/notifications.sh",
+      "blob_sha": "01d8d6b9b0e489cb6f1f0a58681241bf761b5a39",
+      "role": "notification_state_writer"
+    },
+    {
+      "path": "scripts/cleanup-branches.sh",
+      "blob_sha": "2c45208057626e50cd91612182da1e9fbf14622b",
+      "role": "branch_delete_writer"
+    },
+    {
+      "path": "scripts/rotate-token.sh",
+      "blob_sha": "23abcf2359bc17fb0fc2d51d05a8f4bb2747d7dd",
+      "role": "credential_lifecycle_writer"
+    },
+    {
+      "path": "scripts/mirror-releases.sh",
+      "blob_sha": "0d23ca503365e9089012ff86615bff4092438cea",
+      "role": "release_writer"
+    },
+    {
+      "path": "scripts/critical-deploy-github.sh",
+      "blob_sha": "6edd945c3f0af4e70bc8f4e6feb1eac40e3bf18b",
+      "role": "git_data_and_ref_writer"
+    },
+    {
+      "path": "scripts/resolve-failures.sh",
+      "blob_sha": "d88e53724c17814376f592a8ad15d6182c3c60d8",
+      "role": "issue_pr_and_state_writer"
+    },
+    {
+      "path": "scripts/pr-automation.sh",
+      "blob_sha": "07cd08ba8f388214e291120901615bce8d31b036",
+      "role": "pr_and_review_state_writer"
+    },
+    {
+      "path": ".github/workflows/delete-stale-repos.yml",
+      "blob_sha": "578a9a9ccd8f078e9bdfcab7e69cc9460d73f08a",
+      "role": "workflow_repo_delete_writer"
     }
   ],
   "edges": [
@@ -199,6 +274,96 @@
       "from": "scripts/provision-maintenance.sh",
       "to": "gitlab_provider_writer",
       "kind": "direct_api_mutations",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/ota-deliver.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/ota-discover.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/ota-reconcile.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/upstream-prs.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/repo-manifest.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/sync-template.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/mirror-orgs.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/notifications.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/cleanup-branches.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/rotate-token.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/mirror-releases.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/critical-deploy-github.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/resolve-failures.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": "scripts/pr-automation.sh",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
+      "confidence": "reviewed"
+    },
+    {
+      "from": ".github/workflows/delete-stale-repos.yml",
+      "to": "provider_writer",
+      "kind": "direct_api_or_git_mutation_candidate",
       "confidence": "reviewed"
     }
   ]
