@@ -71,6 +71,7 @@ GROUPS = [
         "sync-shell-tools", "sync-uaa-vendor", "sync-upstream-mirrors",
         "test-monorepo-import",
         "upstream-contribute-caller", "upstream-workflow-proposal",
+        "akamai-linode-import-qualification",
         "integrate-shell-tools",
     ]),
     ("Full Pipeline", [
