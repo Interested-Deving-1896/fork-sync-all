@@ -3,10 +3,12 @@
 # Requests a full chain flush via full-chain-flush.yml workflow_dispatch.
 # Body (JSON): {"aggressive":false,"ref":"main","dry_run":true}
 #
-# Dispatch is gated before quota checks or provider API calls. Live execution
-# remains denied until the centralized #1011 verifier consumes an immutable,
-# exact-target, one-time authorization decision at this writer boundary.
-source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
+# Load only the UAA response/gate helpers here; do not source fsa-adapter.sh,
+# which initializes platform credentials. Dispatch is gated before any
+# credential initialization, quota checks, or provider API calls.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../uaa" && pwd)"
+source "$REPO_ROOT/lib/adapter.sh"
 
 REF="${BODY_ref:-main}"
 AGGRESSIVE="${BODY_aggressive:-false}"

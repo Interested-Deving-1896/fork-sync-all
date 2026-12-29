@@ -10,8 +10,10 @@ three identified paths:
 - FSA full-chain flush workflow dispatch: `fsa.chain.flush.dispatch`
 
 The two UAA scripts and the chain-flush adapter now stop at the shared gate.
-They do not read provider credentials, perform quota checks, call GitHub APIs,
-or dispatch workflows.
+The UAA writers do not read provider credentials. The chain-flush adapter loads
+only the UAA response/gate helpers and avoids the platform adapter, so none of
+the three paths initializes provider credentials, performs quota checks, calls
+GitHub APIs, or dispatches workflows.
 
 ## Gate contract
 
