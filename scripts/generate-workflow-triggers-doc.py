@@ -71,6 +71,7 @@ GROUPS = [
         "sync-shell-tools", "sync-uaa-vendor", "sync-upstream-mirrors",
         "upstream-contribute-caller", "upstream-workflow-proposal",
         "integrate-shell-tools",
+        "akamai-linode-import-qualification",
     ]),
     ("Full Pipeline", [
         "flush-lifecycle",
