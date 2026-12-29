@@ -81,8 +81,8 @@ def test_github_critical_deploy_is_disabled_and_writer_script_fails_closed():
     script = read("scripts/critical-deploy-github.sh")
     assert "actions: read" in workflow
     assert "contents: read" in workflow
-    assert "deploy:\\n    if: false" in workflow
-    assert "sentinel:\\n    name: Runner Sentinel (disabled pending #1011 gate)\\n    if: false" in workflow
+    assert "deploy:\n    if: false" in workflow
+    assert "sentinel:\n    name: Runner Sentinel (disabled pending #1011 gate)\n    if: false" in workflow
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live GitHub critical deployment" in script
 
@@ -131,8 +131,8 @@ def test_quota_monitor_is_read_only_and_cannot_dispatch():
 def test_token_rotation_and_post_rotation_cleanup_are_disabled():
     workflow = read(".github/workflows/rotate-token.yml")
     assert "token_value:" not in workflow
-    assert "rotate:\\n    if: false" in workflow
-    assert "cleanup:\\n    if: false" in workflow
+    assert "rotate:\n    if: false" in workflow
+    assert "cleanup:\n    if: false" in workflow
     assert "actions: write" not in workflow
     assert "contents: write" not in workflow
 
@@ -150,7 +150,7 @@ def test_git_platform_sync_cannot_write_or_force():
 def test_onboard_repo_is_disabled_and_script_denies_live_writes():
     workflow = read(".github/workflows/onboard-repo.yml")
     script = read("scripts/onboard-repo.sh")
-    assert "onboard:\\n    if: false" in workflow
+    assert "onboard:\n    if: false" in workflow
     assert "default: true" in workflow
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live repository onboarding" in script
@@ -159,7 +159,7 @@ def test_onboard_repo_is_disabled_and_script_denies_live_writes():
 def test_osp_mirror_setup_and_secret_writes_are_disabled():
     workflow = read(".github/workflows/setup-osp-mirrors.yml")
     script = read("scripts/setup-osp-mirrors.sh")
-    assert "setup:\\n    if: false" in workflow
+    assert "setup:\n    if: false" in workflow
     assert "default: true" in workflow
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live OSP mirror setup" in script
@@ -168,7 +168,7 @@ def test_osp_mirror_setup_and_secret_writes_are_disabled():
 def test_repository_import_creation_and_mirroring_are_disabled():
     workflow = read(".github/workflows/import-repo.yml")
     script = read("scripts/import-repo.sh")
-    assert "import:\\n    if: false" in workflow
+    assert "import:\n    if: false" in workflow
     assert "contents: read" in workflow
     assert "contents: write" not in workflow
     assert "LIVE_IMPORTS_ENABLED=false" in script
@@ -187,10 +187,10 @@ def test_flush_lifecycle_and_watchdog_jobs_are_disabled():
     lifecycle = read(".github/workflows/flush-lifecycle.yml")
     watchdog = read(".github/workflows/flush-active-watchdog.yml")
     assert "actions: read" in lifecycle
-    assert "lifecycle:\\n    if: false" in lifecycle
-    assert "flush:\\n    name: Run Full Chain Flush\\n    needs: lifecycle\\n    if: false" in lifecycle
-    assert "release:\\n    name: Release Flush Lease\\n    needs: [lifecycle, flush]\\n    if: false" in lifecycle
-    assert "clear-flush-active:\\n    if: false" in watchdog
+    assert "lifecycle:\n    if: false" in lifecycle
+    assert "flush:\n    name: Run Full Chain Flush\n    needs: lifecycle\n    if: false" in lifecycle
+    assert "release:\n    name: Release Flush Lease\n    needs: [lifecycle, flush]\n    if: false" in lifecycle
+    assert "clear-flush-active:\n    if: false" in watchdog
     assert "actions: read" in watchdog
 
 
@@ -207,15 +207,15 @@ def test_full_chain_flush_has_no_executable_jobs():
         end = next((i for i in range(start + 1, len(lines))
                     if lines[i].startswith("  ") and not lines[i].startswith("    ")
                     and lines[i].endswith(":")), len(lines))
-        block = "\\n".join(lines[start:end])
+        block = "\n".join(lines[start:end])
         assert "if: false" in block
 
 
 def test_embedded_python_in_codebase_sync_parses():
     source = read("fsa-api/core/adapters/codebase/sync.sh")
-    marker = "python3 - << PYEOF\\n"
+    marker = "python3 - << PYEOF\n"
     assert marker in source
-    embedded = source.split(marker, 1)[1].split("\\nPYEOF", 1)[0]
+    embedded = source.split(marker, 1)[1].split("\nPYEOF", 1)[0]
     ast.parse(embedded)
 
 
