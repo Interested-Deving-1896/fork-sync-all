@@ -173,6 +173,7 @@ ALLOWED_WORKFLOWS=(
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
   "fsa-layout-reconciliation.yml" # local read-only layout reconciliation tests; PR validation only
   "uaa-vendor-containment.yml" # local vendored UAA loopback and CGI containment regression gate
+  "validate-origins-source-manifest.yml" # local read-only Origins manifest contract validation
   "full-audit.yml"
   "full-chain-flush.yml"
   "gen-arch-config.yml"
