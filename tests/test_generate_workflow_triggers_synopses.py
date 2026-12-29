@@ -126,3 +126,12 @@ def test_readme_narrative_and_navigation_counts_use_live_inventory(tmp_path):
     assert "Runs 200 GitHub Actions workflows" in rendered
     assert "| All 200 workflows —" in rendered
     assert "| Workflows | **200** |" in rendered
+
+
+def test_workflow_trigger_docs_synopsis_describes_pr_publication():
+    synopsis = GENERATOR.load_synopses(str(SCRIPT.parents[1]))[
+        "Update Workflow Triggers Doc"
+    ]
+
+    assert "pull request" in synopsis.lower()
+    assert "not committed directly to main" in synopsis.lower()
