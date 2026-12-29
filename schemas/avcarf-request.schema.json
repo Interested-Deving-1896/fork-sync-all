@@ -95,11 +95,27 @@
   "allOf": [
     {
       "if": {"properties": {"object_format": {"const": "sha1"}}},
-      "then": {"properties": {"base_commit": {"pattern": "^[0-9a-f]{40}$"}, "source_commit": {"pattern": "^[0-9a-f]{40}$"}, "target_commit": {"pattern": "^[0-9a-f]{40}$"}}}
+      "then": {
+        "properties": {
+          "repository": {"properties": {"object_format": {"const": "sha1"}}},
+          "base_commit": {"pattern": "^[0-9a-f]{40}$"},
+          "source_commit": {"pattern": "^[0-9a-f]{40}$"},
+          "target_commit": {"pattern": "^[0-9a-f]{40}$"},
+          "ref_snapshots": {"items": {"properties": {"object_id": {"pattern": "^[0-9a-f]{40}$"}}}}
+        }
+      }
     },
     {
       "if": {"properties": {"object_format": {"const": "sha256"}}},
-      "then": {"properties": {"base_commit": {"pattern": "^[0-9a-f]{64}$"}, "source_commit": {"pattern": "^[0-9a-f]{64}$"}, "target_commit": {"pattern": "^[0-9a-f]{64}$"}}}
+      "then": {
+        "properties": {
+          "repository": {"properties": {"object_format": {"const": "sha256"}}},
+          "base_commit": {"pattern": "^[0-9a-f]{64}$"},
+          "source_commit": {"pattern": "^[0-9a-f]{64}$"},
+          "target_commit": {"pattern": "^[0-9a-f]{64}$"},
+          "ref_snapshots": {"items": {"properties": {"object_id": {"pattern": "^[0-9a-f]{64}$"}}}}
+        }
+      }
     }
   ],
   "additionalProperties": false
