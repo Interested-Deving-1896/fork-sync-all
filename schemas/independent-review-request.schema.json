@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Independent Review Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "change",
+    "policy",
+    "reviews",
+    "checks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "number",
+        "base_sha",
+        "head_sha",
+        "changed_files",
+        "author_id",
+        "contributor_ids"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "base_sha": {
+          "$ref": "#/$defs/sha"
+        },
+        "head_sha": {
+          "$ref": "#/$defs/sha"
+        },
+        "changed_files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "author_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contributor_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "required_independent_reviewers",
+        "exclude_contributors",
+        "require_ci_success",
+        "allow_automation_reviewers"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_independent_reviewers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exclude_contributors": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_ci_success": {
+          "type": "boolean"
+        },
+        "allow_automation_reviewers": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reviewer_id",
+          "actor_type",
+          "state",
+          "commit_sha",
+          "submitted_at",
+          "identity_verified"
+        ],
+        "properties": {
+          "reviewer_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actor_type": {
+            "enum": [
+              "human",
+              "bot",
+              "app",
+              "agent"
+            ]
+          },
+          "state": {
+            "enum": [
+              "approved",
+              "changes_requested",
+              "commented",
+              "dismissed"
+            ]
+          },
+          "commit_sha": {
+            "$ref": "#/$defs/sha"
+          },
+          "submitted_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "identity_verified": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "conclusion",
+          "head_sha",
+          "required"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "conclusion": {
+            "enum": [
+              "success",
+              "failure",
+              "cancelled",
+              "skipped",
+              "neutral",
+              "pending"
+            ]
+          },
+          "head_sha": {
+            "$ref": "#/$defs/sha"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "review_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent_version",
+        "review_kinds",
+        "review_mode",
+        "review_scope",
+        "expected_outputs",
+        "required_actions",
+        "completion_evidence"
+      ],
+      "properties": {
+        "review_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "code_quality",
+              "security",
+              "architecture",
+              "dependencies",
+              "licensing",
+              "tests",
+              "documentation",
+              "policy_compliance",
+              "provenance",
+              "performance",
+              "accessibility",
+              "compatibility",
+              "user_experience",
+              "operational_readiness",
+              "other"
+            ]
+          }
+        },
+        "review_mode": {
+          "enum": [
+            "static_analysis",
+            "semantic_review",
+            "evidence_audit",
+            "specialist_review",
+            "human_review",
+            "ai_review",
+            "combined"
+          ]
+        },
+        "review_scope": {
+          "enum": [
+            "changed_files",
+            "pull_request_or_merge_request",
+            "branch",
+            "repository",
+            "workflow",
+            "release_candidate",
+            "operation_plan"
+          ]
+        },
+        "expected_outputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "findings",
+              "inline_comments",
+              "general_comment",
+              "change_request",
+              "approval_recommendation",
+              "readiness_report",
+              "evidence_report",
+              "remediation_plan"
+            ]
+          }
+        },
+        "required_actions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "no_change",
+              "comment",
+              "inline_comment",
+              "request_changes",
+              "recommend_approval",
+              "submit_approval",
+              "branch_update",
+              "commit_update",
+              "rerun_validation",
+              "respond_to_comments",
+              "resolve_discussions",
+              "request_independent_review",
+              "assess_merge_readiness",
+              "merge",
+              "close"
+            ]
+          }
+        },
+        "completion_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "intent_version": {
+          "const": "1.0.0",
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    }
+  }
+}
