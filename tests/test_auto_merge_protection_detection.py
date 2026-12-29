@@ -104,10 +104,13 @@ def test_poll_deadline_uses_per_pr_deadline_when_run_budget_is_later():
     assert run_poll_deadline(100, 5, "500") == 400
 
 
-def test_workflow_sets_short_per_pr_timeout_and_total_budget():
+def test_workflow_keeps_automatic_merge_executor_disabled():
     workflow = (ROOT / ".github" / "workflows" / "auto-merge-prs.yml").read_text(encoding="utf-8")
-    assert 'POLL_TIMEOUT_MIN: "5"' in workflow
-    assert 'MAX_RUN_DURATION_MIN: "35"' in workflow
+    assert "\nconcurrency:" in workflow
+    assert "  disabled:" in workflow
+    assert "    if: ${{ false }}" in workflow
+    assert "contents: write" not in workflow
+    assert "pull-requests: write" not in workflow
 
 
 def test_auto_merge_script_has_valid_bash_syntax() -> None:

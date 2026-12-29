@@ -120,7 +120,9 @@ ALLOWED_WORKFLOWS=(
   # through template-manifest.yml. Keeping them explicit here prevents a new
   # workflow from silently entering any propagation path.
   "a11y-pr-gate.yml"
+  "agnostic-ready-for-review.yml" # local offline ready-for-review contract tests
   "agent-budget-governor.yml"
+  "agnostic-safe-rebase.yml" # offline, read-only planner validation
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
@@ -129,6 +131,7 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "layered-change-gates-tests.yml" # offline-only PR/push regression suite for layered change gates
   "book-export.yml"
   "bootstrap-org.yml"
   "branch-hygiene-report.yml"
@@ -166,7 +169,10 @@ ALLOWED_WORKFLOWS=(
   "flush-lifecycle.yml"
   "forge-readme-parity.yml"
   "fsa-api.yml"
+  "agnostic-reviewer-evidence.yml" # read-only advisory reviewer evidence validation
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
+  "fsa-layout-reconciliation.yml" # local read-only layout reconciliation tests; PR validation only
+  "uaa-vendor-containment.yml" # local vendored UAA loopback and CGI containment regression gate
   "full-audit.yml"
   "full-chain-flush.yml"
   "gen-arch-config.yml"
@@ -206,6 +212,7 @@ ALLOWED_WORKFLOWS=(
   "pipeline-telemetry.yml"
   "post-flush-prep.yml"
   "pr-gate.yml"
+  "pr-lifecycle-auditor.yml" # read-only lifecycle report; no write actions
   "pr-lifecycle-guard.yml"
   "pre-flush-prep.yml"
   "pre-mirror-ci-gate.yml"

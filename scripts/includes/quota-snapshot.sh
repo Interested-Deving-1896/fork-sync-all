@@ -88,19 +88,40 @@ quota_snapshot() {
   local summary="${GITHUB_STEP_SUMMARY:-}"
 
   # ── Fetch quota ─────────────────────────────────────────────────────────────
-  local response remaining reset_ts reset_time
-  response=$(curl -sf \
+  local response remaining reset_ts reset_time quota_http_status quota_error quota_values response_file
+  quota_http_status="000"
+  quota_error=""
+  response_file=$(mktemp)
+  if quota_http_status=$(curl -sS -o "$response_file" -w "%{http_code}" \
     -H "Authorization: token ${GH_TOKEN}" \
     -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/rate_limit" 2>/dev/null || echo "{}")
+    "https://api.github.com/rate_limit" 2>/dev/null); then
+    response=$(cat "$response_file")
+  else
+    response=""
+    quota_error="transport failure"
+  fi
+  rm -f "$response_file"
 
-  remaining=$(echo "$response" | python3 -c \
-    "import sys,json; d=json.load(sys.stdin); print(d.get('resources',{}).get('core',{}).get('remaining',0))" \
-    2>/dev/null || echo "0")
-  reset_ts=$(echo "$response" | python3 -c \
-    "import sys,json; d=json.load(sys.stdin); print(d.get('resources',{}).get('core',{}).get('reset',0))" \
-    2>/dev/null || echo "0")
+  if [[ "$quota_http_status" == "200" ]]; then
+    if quota_values=$(echo "$response" | python3 -c \
+      "import sys,json; d=json.load(sys.stdin); c=d['resources']['core']; r=c['remaining']; t=c['reset']; assert type(r) is int and type(t) is int and r >= 0 and t > 0; print(r); print(t)" \
+      2>/dev/null); then
+      remaining="${quota_values%%$'\n'*}"
+      reset_ts="${quota_values##*$'\n'}"
+    else
+      quota_error="invalid rate-limit response"
+    fi
+  else
+    [[ -n "$quota_error" ]] || quota_error="HTTP ${quota_http_status}"
+  fi
 
+  # Missing or malformed quota data must remain fail-closed. Do not interpret
+  # an unavailable endpoint as a healthy quota, and never format Unix epoch 0.
+  if [[ -n "$quota_error" ]]; then
+    remaining="0"
+    reset_ts="0"
+  fi
   # Use time_format.py for dual-format, world-timezone display.
   # Falls back to plain datetime if time_format.py is unavailable (e.g. when
   # running in a context where the repo is not checked out, or on first boot).
@@ -110,7 +131,12 @@ quota_snapshot() {
   [[ -f "${_tf_dir}/time_format.py" ]] && _tf_available="true"
 
   local reset_time reset_time_12 reset_display reset_zones_json
-  if [[ "$_tf_available" == "true" ]]; then
+  if [[ "$reset_ts" -le 0 ]]; then
+    reset_time="unknown"
+    reset_time_12=""
+    reset_display="unknown"
+    reset_zones_json="{}"
+  elif [[ "$_tf_available" == "true" ]]; then
     reset_time=$(python3 -c \
       "import sys; sys.path.insert(0,'${_tf_dir}'); from time_format import fmt_unix; i=fmt_unix(${reset_ts}); print(i['utc_24'])" \
       2>/dev/null || python3 -c \
@@ -137,7 +163,10 @@ quota_snapshot() {
 
   # ── Determine skip ──────────────────────────────────────────────────────────
   local skip="false"
-  if [[ "${remaining}" -lt "${min_quota}" ]]; then
+  if [[ -n "$quota_error" ]]; then
+    skip="true"
+    _qs_info "Quota API unavailable (${quota_error}) — failing closed; skip=true."
+  elif [[ "${remaining}" -lt "${min_quota}" ]]; then
     skip="true"
     _qs_info "Quota too low (${remaining} < ${min_quota}) — skip=true. Resets ${reset_time} / ${reset_time_12}."
   else
@@ -152,6 +181,7 @@ quota_snapshot() {
     echo "reset_time=${reset_time}"
     echo "reset_time_12=${reset_time_12}"
     echo "reset_display=${reset_display}"
+    echo "quota_status=$([[ -z "$quota_error" ]] && echo "ok" || echo "unavailable")"
     echo "skip=${skip}"
   } >> "$output"
 

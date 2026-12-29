@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fsa:schemas:agnostic-upstream-tree-import-plan:v1",
+  "title": "FSA Agnostic Upstream Tree Import Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "target",
+    "coverage",
+    "changes",
+    "blockers",
+    "proposed_additive_import_paths",
+    "plan_status",
+    "execution_authorized",
+    "staging_enabled",
+    "safety_note",
+    "content_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "fsa-upstream-tree-import-plan/v1"
+    },
+    "source": {
+      "$ref": "#/$defs/snapshot"
+    },
+    "target": {
+      "$ref": "#/$defs/snapshot"
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "excluded_paths"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "excluded_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "disposition",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "disposition": {
+            "enum": [
+              "adapt",
+              "conflict",
+              "defer",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "proposed_additive_import_paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "plan_status": {
+      "enum": [
+        "reviewable",
+        "no_changes",
+        "blocked"
+      ]
+    },
+    "execution_authorized": {
+      "const": false
+    },
+    "staging_enabled": {
+      "const": false
+    },
+    "safety_note": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "provider",
+        "repository",
+        "repository_id",
+        "ref",
+        "commit_sha",
+        "tree_sha",
+        "observed_at"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "tree_sha": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "observed_at": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "mode",
+        "blob_sha",
+        "size",
+        "provenance",
+        "license",
+        "security"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "100644",
+            "100755",
+            "120000",
+            "160000"
+          ]
+        },
+        "blob_sha": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "provenance": {
+          "enum": [
+            "verified",
+            "unknown",
+            "blocked"
+          ]
+        },
+        "license": {
+          "enum": [
+            "compatible",
+            "unknown",
+            "incompatible"
+          ]
+        },
+        "security": {
+          "enum": [
+            "clear",
+            "unknown",
+            "blocked"
+          ]
+        }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "change_type",
+        "source",
+        "target",
+        "disposition",
+        "rationale"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "change_type": {
+          "enum": [
+            "added",
+            "removed-upstream",
+            "modified",
+            "unchanged"
+          ]
+        },
+        "source": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/entry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/entry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "import",
+            "adapt",
+            "already-present",
+            "conflict",
+            "defer",
+            "reject"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
