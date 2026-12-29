@@ -72,7 +72,7 @@ on:
         description: "Poll and report without dispatching"
         required: false
         type: boolean
-        default: false
+        default: true
 
       mode:
         description: "quota — wait for quota recovery; watch — wait for a workflow run to reach a status"
@@ -109,7 +109,7 @@ concurrency:
   cancel-in-progress: true # A newer run supersedes an in-flight monitor
 
 permissions:
-  actions: write # needed to dispatch the target workflow
+  actions: read # dispatch remains disabled pending #1011 authorization
   contents: read
 
 jobs:
@@ -133,7 +133,7 @@ jobs:
       - name: Check FSA mode
         id: fsa
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           FSA_MANAGED: ${{ vars.FSA_MANAGED }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -148,7 +148,7 @@ jobs:
       - name: Monitor quota / watch run
         if: steps.fsa.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           GITHUB_OWNER: Interested-Deving-1896
           GITHUB_REPO: fork-sync-all
           # When triggered automatically via workflow_run, run monitor-only
