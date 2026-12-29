@@ -142,14 +142,18 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Determine mode
         id: mode
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_GITHUB_HANDLE: ${{ inputs.github_handle || '' }}
         run: |
-          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
             echo "mode=auto" >> "$GITHUB_OUTPUT"
             echo "dry_run=true" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
-            echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
-            echo "requester=${{ inputs.github_handle }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${INPUT_MODE}" >> "$GITHUB_OUTPUT"
+            echo "dry_run=${INPUT_DRY_RUN:-true}" >> "$GITHUB_OUTPUT"
+            echo "requester=${INPUT_GITHUB_HANDLE}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run onboarding
@@ -169,7 +173,7 @@ jobs:
           CODEBERG_HANDLE: ${{ inputs.codeberg_handle || '' }}
           PROFILE_URL: ${{ inputs.profile_url || '' }}
           # Self-service fields
-          REQUESTER_GITHUB: ${{ steps.mode.outputs.requester }}
+          REQUESTER_GITHUB: ${{ inputs.github_handle || '' }}
           ISSUE_NUMBER: ${{ steps.mode.outputs.issue_number }}
         run: bash scripts/vouch-onboard.sh
 
