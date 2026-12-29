@@ -65,6 +65,8 @@ def test_registry_writer_is_fail_closed_and_pr_only():
     assert "authorize_registry_change" in WORKFLOW
     assert "github.actor == 'Interested-Deving-1896'" in WORKFLOW
     assert "inputs.authorize_registry_change == true" in WORKFLOW
+    assert "VOUCH_REGISTRY_SCHEDULED_PROPOSALS" in WORKFLOW
+    assert 'echo "dry_run=true" >> "$GITHUB_OUTPUT"' in WORKFLOW
     assert "contents: write" in WORKFLOW and "pull-requests: write" in WORKFLOW
     assert "gh pr create" in WORKFLOW and "--draft" in WORKFLOW
     assert 'git push origin "HEAD:refs/heads/${branch}"' in WORKFLOW
