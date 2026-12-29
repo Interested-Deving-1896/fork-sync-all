@@ -40,10 +40,9 @@
     },
     "candidate": {
       "type": ["object", "null"],
-      "required": ["tree_id", "commit_id", "deterministic"],
+      "required": ["tree_id", "deterministic"],
       "properties": {
         "tree_id": {"$ref": "#/$defs/objectId"},
-        "commit_id": {"$ref": "#/$defs/objectId"},
         "deterministic": {"const": true}
       },
       "additionalProperties": false
