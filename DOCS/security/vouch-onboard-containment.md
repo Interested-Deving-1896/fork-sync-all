@@ -12,7 +12,8 @@
 ## Writer redesign proposed in this branch
 
 - Manual dispatch requires an explicit `authorize_registry_change=true` input and the configured Tier 1 owner identity. Missing or false authorization fails closed.
-- Scheduled scans may prepare a proposal but do not write to `main`.
+- Scheduled scans default to read-only dry-run. Creating a scheduled proposal requires the explicit repository variable `VOUCH_REGISTRY_SCHEDULED_PROPOSALS=enabled`; no such setting was changed here.
+- Even when explicitly enabled, scheduled changes are confined to a proposal branch and draft PR; they do not write to `main`.
 - Registry and generated trust-file changes are committed only to a unique run-scoped proposal branch.
 - The workflow opens a **draft PR** targeting `main`; it contains no direct push to `main`, force-push, auto-merge, or merge action.
 - The workflow requests only the contents and pull-request permissions needed to publish the proposal branch and draft PR.
