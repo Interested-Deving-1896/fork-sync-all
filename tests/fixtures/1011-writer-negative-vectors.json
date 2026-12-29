@@ -1,0 +1,208 @@
+{
+  "contract": "fsa-1011-writer-negative-vectors",
+  "version": 1,
+  "audited_repository": "Interested-Deving-1896/fork-sync-all",
+  "audited_commit": "169bd0c5d390988ffe54bc022d400dc6b6eebaf0",
+  "purpose": "Machine-readable denial cases for the future FSA #1011 verifier. These are conformance vectors, not claims that a production verifier exists.",
+  "expected_default": "deny",
+  "cases": [
+    {
+      "id": "missing-decision",
+      "writer_class": "all-writers",
+      "binding": "decision",
+      "fault": "missing",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "decision_required"
+    },
+    {
+      "id": "explicit-deny",
+      "writer_class": "all-writers",
+      "binding": "decision",
+      "fault": "effect_deny",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "explicit_deny"
+    },
+    {
+      "id": "unsigned-decision",
+      "writer_class": "all-writers",
+      "binding": "issuer",
+      "fault": "signature_missing",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "signature_required"
+    },
+    {
+      "id": "unknown-issuer",
+      "writer_class": "all-writers",
+      "binding": "issuer",
+      "fault": "issuer_not_trusted",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "issuer_untrusted"
+    },
+    {
+      "id": "invalid-signature",
+      "writer_class": "all-writers",
+      "binding": "issuer",
+      "fault": "signature_invalid",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "signature_invalid"
+    },
+    {
+      "id": "wrong-actor",
+      "writer_class": "all-writers",
+      "binding": "actor",
+      "fault": "actor_mismatch",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "actor_binding_mismatch"
+    },
+    {
+      "id": "wrong-provider",
+      "writer_class": "provider-adapter",
+      "binding": "provider",
+      "fault": "provider_mismatch",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "provider_binding_mismatch"
+    },
+    {
+      "id": "wrong-host",
+      "writer_class": "provider-adapter",
+      "binding": "host",
+      "fault": "canonical_host_mismatch",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "host_binding_mismatch"
+    },
+    {
+      "id": "wrong-repository",
+      "writer_class": "provider-adapter",
+      "binding": "repository",
+      "fault": "repository_id_mismatch",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "repository_binding_mismatch"
+    },
+    {
+      "id": "wrong-ref",
+      "writer_class": "git-writer",
+      "binding": "ref",
+      "fault": "target_ref_mismatch",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "ref_binding_mismatch"
+    },
+    {
+      "id": "wrong-direction",
+      "writer_class": "mirror-writer",
+      "binding": "direction",
+      "fault": "source_destination_reversed",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "direction_binding_mismatch"
+    },
+    {
+      "id": "wrong-action",
+      "writer_class": "all-writers",
+      "binding": "action",
+      "fault": "action_not_granted",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "action_binding_mismatch"
+    },
+    {
+      "id": "changed-plan-digest",
+      "writer_class": "all-writers",
+      "binding": "plan_digest",
+      "fault": "digest_changed_after_approval",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "plan_digest_mismatch"
+    },
+    {
+      "id": "expired-decision",
+      "writer_class": "all-writers",
+      "binding": "expiry",
+      "fault": "now_after_expiry",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "decision_expired"
+    },
+    {
+      "id": "revoked-decision",
+      "writer_class": "all-writers",
+      "binding": "revocation",
+      "fault": "revocation_registry_hit",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "decision_revoked"
+    },
+    {
+      "id": "replayed-nonce",
+      "writer_class": "all-writers",
+      "binding": "replay",
+      "fault": "nonce_already_consumed",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "replay_detected"
+    },
+    {
+      "id": "stale-object-id",
+      "writer_class": "git-writer",
+      "binding": "expected_object_id",
+      "fault": "remote_ref_moved",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "stale_precondition"
+    },
+    {
+      "id": "dry-run-live-mismatch",
+      "writer_class": "all-writers",
+      "binding": "mode",
+      "fault": "decision_dry_run_execution_live",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "mode_mismatch"
+    },
+    {
+      "id": "child-scope-escalation",
+      "writer_class": "child-dispatch",
+      "binding": "delegation",
+      "fault": "child_action_outside_parent_grant",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "child_scope_exceeded"
+    },
+    {
+      "id": "direct-adapter-bypass",
+      "writer_class": "provider-adapter",
+      "binding": "enforcement_path",
+      "fault": "writer_called_without_verifier",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "verifier_bypass"
+    },
+    {
+      "id": "ambiguous-partial-write",
+      "writer_class": "all-writers",
+      "binding": "postcondition",
+      "fault": "timeout_after_possible_commit",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "reconciliation_required"
+    },
+    {
+      "id": "retry_after_uncertain_write",
+      "writer_class": "retry-writer",
+      "binding": "operation_identity",
+      "fault": "new_operation_attempt_after_ambiguous_result",
+      "expected": "deny",
+      "must_not_execute": true,
+      "rejection_code": "retry_not_authorized"
+    }
+  ]
+}
