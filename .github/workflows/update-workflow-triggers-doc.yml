@@ -12,6 +12,8 @@ on:
       - 'config/workflow-sync.yml'
       - 'scripts/generate-workflow-triggers-doc.py'
       - 'scripts/generate-book-pages.py'
+      - 'scripts/publish-generated-pr.sh'
+      - 'tests/test_publish_workflow_dry_run_safety.py'
   pull_request:
     branches: [main]
     paths:
@@ -20,6 +22,8 @@ on:
       - 'config/workflow-sync.yml'
       - 'scripts/generate-workflow-triggers-doc.py'
       - 'scripts/generate-book-pages.py'
+      - 'scripts/publish-generated-pr.sh'
+      - 'tests/test_publish_workflow_dry_run_safety.py'
       - 'README.md'
       - 'DOCS/cover.md'
       - 'docs/workflow-triggers.md'
