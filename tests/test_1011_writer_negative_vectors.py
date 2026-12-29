@@ -68,16 +68,19 @@ def test_revision_pinned_graph_contains_each_writer_transport_class():
         "shared_http_writer", "provider_dispatch", "git_ref_writer",
         "force_ref_writer", "settings_writer", "gitlab_api_and_git_writer",
         "gitlab_maintenance_writer", "child_dispatch", "retry_dispatch",
+        "credential_lifecycle_writer", "release_writer",
+        "branch_delete_writer", "git_data_and_ref_writer",
     } <= roles
 
 
 def test_graph_edges_resolve_to_pinned_nodes_or_explicit_external_writer_labels():
     graph = _load("1011-writer-call-graph.json")
     paths = {node["path"] for node in graph["nodes"]}
+    external = {
+        "provider_dispatch", "git_ref_writer", "provider_settings_writer",
+        "gitlab_provider_writer", "provider_writer",
+    }
     for edge in graph["edges"]:
         assert edge["from"] in paths, edge
-        assert edge["to"] in paths or edge["to"] in {
-            "provider_dispatch", "git_ref_writer", "provider_settings_writer",
-            "gitlab_provider_writer",
-        }, edge
+        assert edge["to"] in paths or edge["to"] in external, edge
         assert edge["confidence"] == "reviewed"
