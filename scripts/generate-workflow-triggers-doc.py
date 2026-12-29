@@ -49,7 +49,7 @@ GROUPS = [
     ]),
     ("CI & Failure Resolution", [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
-        "rebase-lts", "rate-limit-status",
+        "rebase-lts", "rate-limit-status", "layered-change-gates-tests",
         "notify-manager", "runner-status",
     ]),
     ("Documentation & Publishing", [
