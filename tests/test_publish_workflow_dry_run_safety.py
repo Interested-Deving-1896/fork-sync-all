@@ -184,3 +184,13 @@ def test_post_flush_rehearsal_does_not_write_quota_variable() -> None:
         assert "inputs.dry_run == true" in value
         assert "github.event.inputs.dry_run == 'true'" in value
         assert "'false' || 'true'" in value
+
+
+def test_publisher_auth_fix_retriggers_generated_documentation_on_main() -> None:
+    config = workflow("update-workflow-triggers-doc.yml")
+    triggers = config.get("on", config.get(True, {}))
+
+    for event in ("push", "pull_request"):
+        paths = triggers[event]["paths"]
+        assert "scripts/publish-generated-pr.sh" in paths
+        assert "tests/test_publish_workflow_dry_run_safety.py" in paths

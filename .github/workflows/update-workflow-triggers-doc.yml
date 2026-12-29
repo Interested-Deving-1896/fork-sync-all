@@ -11,7 +11,19 @@ on:
       - 'config/workflow-quota-costs.yml'
       - 'config/workflow-sync.yml'
       - 'scripts/generate-workflow-triggers-doc.py'
-      - 'scripts/generate-book-pages.py'
+name: Update Workflow Triggers Doc
+
+# Generate a read-only preview for pull requests. Only the separate publication
+# job receives repository write permissions, and it runs on main pushes or an
+# explicitly non-dry-run manual dispatch.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'config/workflow-quota-costs.yml'
+      - 'config/workflow-sync.yml'
+      - 'scripts/generate-workflow-triggers-doc.py'
   pull_request:
     branches: [main]
     paths:
@@ -20,6 +32,8 @@ on:
       - 'config/workflow-sync.yml'
       - 'scripts/generate-workflow-triggers-doc.py'
       - 'scripts/generate-book-pages.py'
+      - 'scripts/publish-generated-pr.sh'
+      - 'tests/test_publish_workflow_dry_run_safety.py'
       - 'README.md'
       - 'DOCS/cover.md'
       - 'docs/workflow-triggers.md'
