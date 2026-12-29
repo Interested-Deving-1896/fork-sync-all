@@ -618,7 +618,7 @@ def inject_triggers_index(triggers_path: str, now: str) -> None:
         if m:
             current = m.group(1)
             section_counts[current] = 0
-        elif current and line.startswith("| ") and not line.startswith("| Workflow") and not line.startswith("|---"):
+        elif current and line.startswith("| ") and not line.startswith("| Workflow |") and not line.startswith("|---"):
             section_counts[current] = section_counts.get(current, 0) + 1
 
     # Build the index block
