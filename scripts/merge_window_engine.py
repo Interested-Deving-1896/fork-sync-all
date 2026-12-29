@@ -56,7 +56,7 @@ def _nonempty(value: Any) -> bool:
 def _schema_timestamp(value: Any, field: str) -> None:
     """Enforce the checkpoint schema's RFC 3339 date-time format."""
     if not isinstance(value, str) or not re.fullmatch(
-        r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})",
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})",
         value,
     ):
         raise ValueError(f"{field} must be an RFC 3339 date-time")
