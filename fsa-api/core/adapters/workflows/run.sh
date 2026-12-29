@@ -21,6 +21,20 @@ fi
 # The global #1011 one-time authorization contract is not yet enforced here.
 # Preserve a plan-only response; never let caller-controlled inputs dispatch.
 DRY_RUN="${BODY_dry_run:-true}"
+INPUTS_JSON="${BODY_inputs:-{}}"
+if ! python3 - "$INPUTS_JSON" <<'PYEOF'
+import json
+import sys
+try:
+    value = json.loads(sys.argv[1])
+except (TypeError, ValueError):
+    raise SystemExit(1)
+raise SystemExit(0 if isinstance(value, dict) else 1)
+PYEOF
+then
+  fsa_error "workflow inputs must be valid JSON and must be a JSON object" 400
+  exit 0
+fi
 if [[ "$DRY_RUN" == "true" ]]; then
   printf '{"ok":true,"action":"plan_only","workflow":"%s","ref":"%s","platform":"%s","dispatch_performed":false}\n' "$WORKFLOW_NAME" "$REF" "${PLATFORM_OVERRIDE:-${PA_PLATFORM:-github}}"
   exit 0
