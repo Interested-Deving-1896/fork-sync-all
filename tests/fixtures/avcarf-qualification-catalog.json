@@ -23,6 +23,6 @@
     {"id":"RS-001","scenario":"resource-limit-exhaustion","expected_classification":"unsupported","expected_verdict":"aborted","candidate_expected":false},
     {"id":"INT-001","scenario":"interrupted-run-and-cleanup-recovery","expected_classification":"unsupported","expected_verdict":"aborted","candidate_expected":false},
     {"id":"REF-001","scenario":"source-target-tag-or-protected-ref-changed","expected_classification":"invalid","expected_verdict":"invalid","candidate_expected":false},
-    {"id":"DET-001","scenario":"identical-pinned-inputs-repeat-run","expected_classification":"divergent","expected_verdict":"verified_candidate","candidate_expected":true}
+    {"id":"DET-001","scenario":"clean-divergent-merge-identical-pinned-inputs-repeat-run","expected_classification":"divergent","expected_verdict":"verified_candidate","candidate_expected":true}
   ]
 }
