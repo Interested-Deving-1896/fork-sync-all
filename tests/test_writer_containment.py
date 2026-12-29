@@ -1,6 +1,7 @@
 """Offline regression checks for the #1011 writer-containment remediation."""
 import ast
 from pathlib import Path
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -216,3 +217,31 @@ def test_embedded_python_in_codebase_sync_parses():
     assert marker in source
     embedded = source.split(marker, 1)[1].split("\\nPYEOF", 1)[0]
     ast.parse(embedded)
+
+
+def test_modified_writer_shell_scripts_parse():
+    paths = (
+        "scripts/critical-deploy-github.sh",
+        "scripts/critical-deploy-gitlab.sh",
+        "scripts/dispatch-and-wait.sh",
+        "scripts/flush-sentinel.sh",
+        "scripts/git-platform-sync.sh",
+        "scripts/import-repo.sh",
+        "scripts/mirror-to-osp.sh",
+        "scripts/onboard-repo.sh",
+        "scripts/queue-manager.sh",
+        "scripts/quota-monitor.sh",
+        "scripts/setup-osp-mirrors.sh",
+        "scripts/sync-all-forks.sh",
+        "fsa-api/core/adapters/codebase/sync.sh",
+        "fsa-api/core/adapters/deployments/dispatch.sh",
+        "fsa-api/core/adapters/workflows/run.sh",
+    )
+    for path in paths:
+        result = subprocess.run(
+            ["bash", "-n", str(ROOT / path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, f"{path}: {result.stderr}"
