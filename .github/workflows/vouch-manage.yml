@@ -11,8 +11,6 @@ name: Vouch Manage
 # open PRs from the newly vouched contributor.
 
 on:
-  issue_comment:
-    types: [created]
   workflow_dispatch:
     inputs:
       command:
@@ -27,28 +25,22 @@ on:
         description: 'Reason (required for denounce)'
         required: false
       dry_run:
-        description: 'Report only, do not open PR'
+        description: 'Report only; do not modify even the runner-local workspace'
         type: boolean
-        default: false
+        default: true
 
 concurrency:
-  group: vouch-manage-${{ github.event.issue.number }}
+  group: vouch-manage
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
 
 jobs:
   manage:
     name: Manage Vouch
     runs-on: ubuntu-latest
-    # Only run on comments containing vouch commands
-    if: |
-      contains(github.event.comment.body, 'vouch @') ||
-      contains(github.event.comment.body, 'unvouch @') ||
-      contains(github.event.comment.body, 'denounce @')
+    if: github.event_name == 'workflow_dispatch'
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
@@ -59,7 +51,7 @@ jobs:
         id: perms
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          COMMENTER: ${{ github.event.comment.user.login }}
+          COMMENTER: ${{ github.actor }}
           REPO: ${{ github.repository }}
         run: |
           perm=$(curl -sf \
@@ -75,35 +67,31 @@ jobs:
 
       - name: Parse command
         id: cmd
-        if: steps.perms.outputs.authorized == 'true'
         env:
-          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMAND: ${{ inputs.command }}
+          USERNAME_INPUT: ${{ inputs.username }}
+          REASON_INPUT: ${{ inputs.reason }}
         run: |
           python3 - <<'PYEOF'
           import os, re, sys
-
-          body = os.environ.get("COMMENT_BODY", "")
-          output = os.environ.get("GITHUB_OUTPUT", "/dev/null")
-
-          # Match: vouch/unvouch/denounce @username [optional reason]
-          m = re.search(r'\b(vouch|unvouch|denounce)\s+@([A-Za-z0-9_-]+)(?:\s+(.+))?', body)
-          if not m:
-              print("No valid command found", file=sys.stderr)
-              with open(output, "a") as f:
-                  f.write("action=none\n")
-              sys.exit(0)
-
-          action, username, reason = m.group(1), m.group(2), (m.group(3) or "").strip()
-          with open(output, "a") as f:
+          action = os.environ.get("COMMAND", "")
+          username = os.environ.get("USERNAME_INPUT", "")
+          reason = os.environ.get("REASON_INPUT", "").strip()
+          if action not in {"vouch", "unvouch", "denounce"}:
+              raise SystemExit("invalid command")
+          if not re.fullmatch(r"[A-Za-z0-9_-]{1,39}", username):
+              raise SystemExit("invalid GitHub username")
+          if action == "denounce" and (not reason or len(reason) > 500):
+              raise SystemExit("denounce requires a reason of at most 500 characters")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"action={action}\n")
               f.write(f"username={username}\n")
               f.write(f"reason={reason}\n")
-          print(f"Command: {action} @{username}" + (f" ({reason})" if reason else ""))
           PYEOF
 
       - name: Apply vouch change
         id: apply
-        if: steps.perms.outputs.authorized == 'true' && steps.cmd.outputs.action != 'none'
+        if: steps.perms.outputs.authorized == 'true' && steps.cmd.outputs.action != 'none' && inputs.dry_run != true
         env:
           ACTION: ${{ steps.cmd.outputs.action }}
           USERNAME: ${{ steps.cmd.outputs.username }}
@@ -164,48 +152,23 @@ jobs:
           print(f"Applied: {change}")
           PYEOF
 
-      - name: Open PR with change
-        if: steps.apply.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          ACTION: ${{ steps.cmd.outputs.action }}
-          USERNAME: ${{ steps.cmd.outputs.username }}
-          CHANGE_SUMMARY: ${{ steps.apply.outputs.change_summary }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-          COMMENTER: ${{ github.event.comment.user.login }}
-        run: |
-          branch="vouch/${ACTION}-${USERNAME}-$(date +%s)"
-          git config user.name "vouch-bot"
-          git config user.email "vouch@fork-sync-all"
-          git checkout -b "$branch"
-          git add .github/VOUCHED.td
-          git commit -m $'chore(vouch): '"${CHANGE_SUMMARY}"$'\n\nRequested by @'"${COMMENTER}"$' in #'"${ISSUE_NUMBER}"$'\n\nCo-authored-by: Ona <no-reply@ona.com>'
-          git push origin "$branch"
-          gh pr create \
-            --title "chore(vouch): ${CHANGE_SUMMARY}" \
-            --base main \
-            --head "$branch" \
-            --body $'Vouch change requested by @'"${COMMENTER}"$' in #'"${ISSUE_NUMBER}"$'.\n\n**Change:** `'"${CHANGE_SUMMARY}"$'`\n\nThis PR was opened automatically by `vouch-manage.yml`. Merge to apply.'
-
-      - name: React to comment
+      - name: Report-only summary
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          COMMENT_ID: ${{ github.event.comment.id }}
-          REPO: ${{ github.repository }}
           AUTHORIZED: ${{ steps.perms.outputs.authorized }}
+          ACTION: ${{ steps.cmd.outputs.action }}
+          USERNAME: ${{ steps.cmd.outputs.username }}
           CHANGED: ${{ steps.apply.outputs.changed }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if [[ "$AUTHORIZED" != "true" ]]; then
-            reaction="confused"
-          elif [[ "$CHANGED" == "true" ]]; then
-            reaction="+1"
-          else
-            reaction="eyes"
-          fi
-          curl -sf -X POST \
-            -H "Authorization: token ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Content-Type: application/json" \
-            "https://api.github.com/repos/${REPO}/issues/comments/${COMMENT_ID}/reactions" \
-            -d "{\"content\":\"${reaction}\"}" >/dev/null || true
+          {
+            echo "## Vouch Manage — report-only"
+            echo ""
+            echo "- Actor: ${{ github.actor }}"
+            echo "- Authorized: ${AUTHORIZED:-unknown}"
+            echo "- Action: ${ACTION:-not parsed}"
+            echo "- Target: ${USERNAME:-not parsed}"
+            echo "- Changed in runner workspace: ${CHANGED:-false}"
+            echo "- Dry run: ${DRY_RUN:-false}"
+            echo "- GitHub branch/PR writes: disabled pending #1011 writer authorization"
+          } >> "$GITHUB_STEP_SUMMARY"
