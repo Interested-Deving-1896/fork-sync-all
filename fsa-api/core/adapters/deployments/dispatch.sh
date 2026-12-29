@@ -23,14 +23,39 @@ if [[ -z "$WORKFLOW" ]]; then
   fsa_error "workflow is required" 400; exit 0
 fi
 
-# No deployment dispatch is permitted until the canonical #1011 decision
-# is verified and bound to this exact deployment/workflow/ref/input tuple.
+# Deployment dispatch remains plan-only until the canonical #1011 decision
+# is verified and enforced at this actual provider-writer boundary.
 DRY_RUN="${BODY_dry_run:-true}"
-if [[ "$DRY_RUN" == "true" ]]; then
-  printf '{"ok":true,"action":"plan_only","deployment":"%s","workflow":"%s","ref":"%s","dispatch_performed":false}\n' "$DEPLOYMENT_ID" "$WORKFLOW" "$REF"
+if [[ "$DRY_RUN" != "true" && "$DRY_RUN" != "false" ]]; then
+  fsa_error "invalid dry_run; expected boolean" 400
   exit 0
 fi
-fsa_error "live deployment dispatch denied: #1011 authorization enforcement is not integrated at this adapter boundary" 403
+if [[ "$DRY_RUN" != "true" ]]; then
+  fsa_error "live deployment dispatch denied: verified #1011 authorization is not integrated at this boundary" 403
+  exit 0
+fi
+FSA_PLAN_DEPLOYMENT="$DEPLOYMENT_ID" FSA_PLAN_WORKFLOW="$WORKFLOW" \
+FSA_PLAN_REF="$REF" FSA_PLAN_INPUTS="$INPUTS_JSON" \
+python3 - <<'PY'
+import json, os, sys
+try:
+    inputs = json.loads(os.environ.get("FSA_PLAN_INPUTS", "{}"))
+except (TypeError, ValueError):
+    print(json.dumps({"ok": False, "error": "deployment inputs must be valid JSON"}))
+    sys.exit(0)
+if not isinstance(inputs, dict):
+    print(json.dumps({"ok": False, "error": "deployment inputs must be a JSON object"}))
+    sys.exit(0)
+print(json.dumps({
+    "ok": True,
+    "action": "plan_only",
+    "deployment": os.environ["FSA_PLAN_DEPLOYMENT"],
+    "workflow": os.environ["FSA_PLAN_WORKFLOW"],
+    "ref": os.environ["FSA_PLAN_REF"],
+    "input_count": len(inputs),
+    "dispatch_performed": False,
+}, sort_keys=True))
+PY
 exit 0
 
 DEPLOYMENTS_FILE="${_FSA_ROOT}/config/fsa-deployments.yml"
