@@ -3,8 +3,8 @@
 Regenerates docs/workflow-triggers.md and docs/workflow-triggers.txt
 by parsing all workflow files in .github/workflows/.
 
-Groups are defined in GROUPS below. Any workflow not matched by a group
-is appended to the "Utility / On-Demand" section automatically.
+Groups are defined in GROUPS below. Every workflow must match an explicit group. Unmatched workflow files fail closed
+instead of being silently assigned to "Utility / On-Demand".
 
 Usage:
     python3 scripts/generate-workflow-triggers-doc.py [repo-root]
@@ -31,7 +31,7 @@ GROUPS = [
         "check-accessibility",
     ]),
     ("AI & Cost Tracking", [
-        "track-agent-costs", "sync-agent-prices",
+        "agent-budget-governor", "track-agent-costs", "sync-agent-prices",
         "eco-audit", "opencode",
     ]),
     ("BDFS / Filesystem Workspace", [
@@ -49,7 +49,7 @@ GROUPS = [
     ]),
     ("CI & Failure Resolution", [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
-        "rebase-lts", "rate-limit-status",
+        "rebase-lts", "rate-limit-status", "layered-change-gates-tests",
         "notify-manager", "runner-status",
     ]),
     ("Documentation & Publishing", [
@@ -69,6 +69,7 @@ GROUPS = [
         "sync-kde-groups-mirrors", "sync-kde-neon-mirrors",
         "sync-ona-projects", "sync-registry-backend",
         "sync-shell-tools", "sync-uaa-vendor", "sync-upstream-mirrors",
+        "test-monorepo-import",
         "upstream-contribute-caller", "upstream-workflow-proposal",
         "integrate-shell-tools",
     ]),
@@ -80,6 +81,7 @@ GROUPS = [
         "critical-deploy",
         "flush-active-watchdog",
         "pipeline-telemetry",
+        "workflow-completion-router",
     ]),
     ("Git Platform Sync", [
         # Canonical bidirectional platform sync (supersedes sync-to-gitlab + sync-from-gitlab)
@@ -100,13 +102,13 @@ GROUPS = [
         "validate-config",
         "branch-hygiene-report", "manage-subtrees",
         "org-storage-maintenance", "pin-manager",
-        "update-kde-builder-vendor",
+        "update-kde-builder-vendor", "support-bundle",
     ]),
     ("Mirror Chain", [
         # Core push chain: source → OSP → OOC → GitLab
         "mirror-to-osp", "mirror-osp-to-ooc", "mirror-osp-to-gitlab",
         "mirror-orgs", "mirror-releases", "mirror-artifacts",
-        "mirror-orgs-watchdog",
+        "mirror-orgs-watchdog", "mirror-readme-audit",
         # Dispatcher and integrity layer
         "mirror-chain-dispatch", "verify-fork-integrity", "verify-mirror-integrity",
         # Package/image mirrors
@@ -115,7 +117,7 @@ GROUPS = [
         "mirror.yaml",
     ]),
     ("OSP-Bound Repo Management", [
-        "add-mirror-repo", "check-osp-ci", "setup-osp-mirrors",
+        "add-mirror-repo", "check-osp-ci", "setup-osp-mirrors", "bootstrap-org",
         "create-ooc-subgroups", "delete-stale-repos",
         "manage-repo-settings", "onboard-repo", "provision-maintenance",
     ]),
@@ -124,8 +126,9 @@ GROUPS = [
         "ota-discover", "ota-opt-in",
     ]),
     ("PR Governance & Trust", [
-        "vouch-check-pr", "vouch-manage", "vouch-sync-codeowners",
-        "pr-gate", "pr-lifecycle-guard", "labeler",
+        "vouch-check-pr", "vouch-manage", "vouch-sync-codeowners", "vouch-onboard",
+        "agnostic-ready-for-review", "agnostic-reviewer-evidence", "agnostic-safe-rebase",
+        "pr-gate", "pr-lifecycle-guard", "pr-lifecycle-auditor", "labeler",
         "a11y-pr-gate", "pr-automation",
         "auto-merge-prs", "merge-ready-prs", "rebase-prs",
     ]),
@@ -140,9 +143,12 @@ GROUPS = [
         "generate-repo-descriptions", "translate-readmes",
         # on-demand / non-pipeline
         "readme-wizard", "patch-origins", "trigger-readme-update",
+        "forge-readme-parity", "readme-subsystem-status", "readme-subsystem",
+        "readme-updater-validation",
     ]),
     ("Security & Compliance", [
         "generate-sbom", "codeql-analysis", "enforce-agnostic-vendor",
+        "dependency-risk-audit", "uaa-vendor-containment", "xnulinux-evidence-gate",
         "full-audit", "audit-arch-repos", "pin-workflows",
     ]),
     ("Utility / On-Demand", [
@@ -456,11 +462,20 @@ def parse_workflow(path: str) -> dict:
 
 # ── Assign workflow to a group ────────────────────────────────────────────────
 def assign_group(fname: str) -> str:
+    """Return the explicit functional group for a workflow filename.
+
+    Unknown workflow files are configuration errors, not utility workflows.
+    This prevents newly added engines and control-plane workflows from being
+    silently misclassified.
+    """
     for group_name, patterns in GROUPS:
         for pat in patterns:
             if pat in fname:
                 return group_name
-    return "Utility / On-Demand"
+    raise ValueError(
+        f"Workflow {fname!r} has no explicit functional-group classification; "
+        "add a reviewed filename pattern to GROUPS."
+    )
 
 
 # ── Format triggers for Markdown table cell ───────────────────────────────────
@@ -783,20 +798,15 @@ def update_readme_groups(repo_root: str, all_wfs: list, now: str) -> bool:
     if not re.search(pattern, original, re.DOTALL):
         return False
 
-    # Count workflows per group (same logic as collect_counts)
-    wf_names = {os.path.splitext(os.path.basename(w.get("file", "")))[0] for w in all_wfs}
-    group_counts: dict[str, int] = {}
-    assigned: set[str] = set()
-    for group_name, patterns in GROUPS:
-        count = 0
-        for pat in patterns:
-            stem = os.path.splitext(pat)[0]
-            if stem in wf_names and stem not in assigned:
-                count += 1
-                assigned.add(stem)
-        group_counts[group_name] = count
+    # Count using the same first-match classifier as the trigger documentation.
+    # Pattern fragments are classification rules, not a one-pattern-per-file
+    # inventory; counting exact pattern stems undercounts workflows.
+    group_counts: dict[str, int] = {group_name: 0 for group_name, _ in GROUPS}
+    for wf in all_wfs:
+        group_name = assign_group(wf["file"])
+        group_counts[group_name] += 1
 
-    total = sum(group_counts.values())
+    total = len(all_wfs)
     n_groups = len(GROUPS)
 
     rows = []
@@ -871,6 +881,22 @@ def update_readme_counts(repo_root: str, counts: dict, now: str) -> bool:
         # Block not present — nothing to update (README must be written first)
         return False
 
+    # Keep the prose and navigation counts synchronized with the same live
+    # inventory as the generated count table and functional-group block.
+    workflow_count = counts["workflows"]
+    updated = re.sub(
+        r"\bRuns \d+ GitHub Actions workflows\b",
+        f"Runs {workflow_count} GitHub Actions workflows",
+        updated,
+        count=1,
+    )
+    updated = re.sub(
+        r"\bAll \d+ workflows\b",
+        f"All {workflow_count} workflows",
+        updated,
+        count=1,
+    )
+
     if updated == original:
         return False
 
@@ -944,6 +970,7 @@ def main():
 
     if update_readme_groups(repo_root, all_wfs, now):
         print(f"Updated: {os.path.join(repo_root, 'README.md')} (FSA-GROUPS block)")
+
 
     # Update DOCS/cover.md workflow count badges
     cover_path = os.path.join(repo_root, "DOCS", "cover.md")
