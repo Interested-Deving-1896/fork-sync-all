@@ -33,7 +33,7 @@ on:
         type: string
 
 permissions:
-  actions: write
+  actions: read
   contents: read
 
 concurrency:
@@ -45,6 +45,7 @@ concurrency:
 
 jobs:
   clear-flush-active:
+    if: false # Watchdog mutates FLUSH_ACTIVE; deferred until verified completion evidence is bound to #1011.
     name: Clear FLUSH_ACTIVE
     runs-on: ubuntu-latest
     steps:
