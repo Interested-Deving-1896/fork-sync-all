@@ -14,7 +14,6 @@ PUBLISH_WORKFLOWS = (
     "sync-eggs-docs-to-book.yml",
     "generate-dep-graph.yml",
     "generate-sbom.yml",
-    "deploy-book.yml",
     "check-accessibility.yml",
     "bdfs-package.yml",
     "validate-config.yml",
@@ -142,12 +141,30 @@ def test_sbom_dry_run_keeps_generation_and_suppresses_artifact_upload() -> None:
     assert_dry_run_only(step("generate-sbom.yml", "generate", "Report dry-run completion"))
 
 
-def test_book_dry_run_builds_and_validates_without_pages_publication() -> None:
+def test_book_workflow_is_validation_only_and_cannot_publish_pages() -> None:
+    config = workflow("deploy-book.yml")
+    triggers = config.get(True, {})
+    assert set(triggers) == {"workflow_dispatch"}
+    assert not (triggers["workflow_dispatch"] or {}).get("inputs")
+    assert config.get("permissions") == {"contents": "read"}
+    assert set(config["jobs"]) == {"build"}
+    build = config["jobs"]["build"]
+    assert build.get("permissions") == {"contents": "read"}
     assert "if" not in step("deploy-book.yml", "build", "Build")
-    assert "if" not in step("deploy-book.yml", "build", "Validate rendered documentation links")
-    assert_live_only(step("deploy-book.yml", "build", "Upload Pages artifact"))
-    assert_live_only(step("deploy-book.yml", "build", "Cache cargo"))
-    assert_live_only(workflow("deploy-book.yml")["jobs"]["deploy"])
+    assert "if" not in step(
+        "deploy-book.yml", "build", "Validate rendered documentation links"
+    )
+
+    source = workflow_text("deploy-book.yml")
+    for forbidden in (
+        "actions/upload-pages-artifact",
+        "actions/deploy-pages",
+        "pages: write",
+        "id-token: write",
+        "push:",
+    ):
+        assert forbidden not in source
+    assert "workflow_dispatch:" in source
 
 
 def test_accessibility_dry_run_audits_without_upload_or_git_write() -> None:
