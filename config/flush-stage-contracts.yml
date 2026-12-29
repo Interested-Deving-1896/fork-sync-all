@@ -85,7 +85,8 @@ contracts:
     rehearsal: {safety: dry-run, inputs: {dry_run: true, push_to_repo: false}}
   generate-sbom.yml:
     rehearsal: {safety: dry-run, inputs: {dry_run: true, upload_artifact: false}}
-  deploy-book.yml: {rehearsal: {safety: dry-run, inputs: {dry_run: true}}}
+  # Pages workflow is validation-only and has no dispatch inputs or publication capability.
+  deploy-book.yml: {rehearsal: {safety: read-only, inputs: {}}}
 
   bdfs-package.yml:
     rehearsal:
