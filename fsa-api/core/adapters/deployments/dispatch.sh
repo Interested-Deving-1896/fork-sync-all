@@ -26,6 +26,19 @@ fi
 # No deployment dispatch is permitted until the canonical #1011 decision
 # is verified and bound to this exact deployment/workflow/ref/input tuple.
 DRY_RUN="${BODY_dry_run:-true}"
+if ! python3 - "$INPUTS_JSON" <<'PYEOF'
+import json
+import sys
+try:
+    value = json.loads(sys.argv[1])
+except (TypeError, ValueError):
+    raise SystemExit(1)
+raise SystemExit(0 if isinstance(value, dict) else 1)
+PYEOF
+then
+  fsa_error "deployment inputs must be valid JSON and must be a JSON object" 400
+  exit 0
+fi
 if [[ "$DRY_RUN" == "true" ]]; then
   printf '{"ok":true,"action":"plan_only","deployment":"%s","workflow":"%s","ref":"%s","dispatch_performed":false}\n' "$DEPLOYMENT_ID" "$WORKFLOW" "$REF"
   exit 0
