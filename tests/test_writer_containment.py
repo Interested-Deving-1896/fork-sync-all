@@ -1,4 +1,5 @@
 """Offline regression checks for the #1011 writer-containment remediation."""
+import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -207,3 +208,11 @@ def test_full_chain_flush_has_no_executable_jobs():
                     and lines[i].endswith(":")), len(lines))
         block = "\\n".join(lines[start:end])
         assert "if: false" in block
+
+
+def test_embedded_python_in_codebase_sync_parses():
+    source = read("fsa-api/core/adapters/codebase/sync.sh")
+    marker = "python3 - << PYEOF\\n"
+    assert marker in source
+    embedded = source.split(marker, 1)[1].split("\\nPYEOF", 1)[0]
+    ast.parse(embedded)
