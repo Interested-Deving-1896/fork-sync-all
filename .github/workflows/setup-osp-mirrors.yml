@@ -25,7 +25,7 @@ on:
         description: "Dry run — print actions without applying changes"
         type: boolean
         required: false
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -43,7 +43,6 @@ concurrency:
 
 jobs:
   setup:
-    if: false # This job writes repository secrets, workflow files, and mirror refs; deferred pending #1011 gate.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
