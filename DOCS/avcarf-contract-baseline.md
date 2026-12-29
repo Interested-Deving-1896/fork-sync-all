@@ -8,6 +8,10 @@ This branch adds the first machine-readable contract layer for the Agnostic Veri
 - `schemas/avcarf-result.schema.json`: fail-closed verdicts, ancestry classification, merge bases, conflict evidence, candidate artifact, verification, and redacted provenance.
 - `tests/fixtures/avcarf-qualification-catalog.json`: deterministic qualification scenario inventory and expected terminal outcomes.
 
+## Contract consistency
+
+The request schema constrains the repository object-format declaration to match the top-level object format and constrains all pinned commit and ref-snapshot object IDs to the corresponding SHA-1 or SHA-256 width. The deterministic repeat-run fixture is explicitly a clean divergent merge, so its expected candidate verdict has a defined scenario.
+
 ## Important limitations
 
 These are contract artifacts, not an executable reconciler or a claim that any fixture has run. The catalog deliberately records `specification_only_not_executed`. No Git object analysis, merge-tree computation, worktree creation, ref mutation, provider adapter, registry entry, or workflow binding is included.
