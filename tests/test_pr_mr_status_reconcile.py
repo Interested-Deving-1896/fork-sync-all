@@ -124,5 +124,31 @@ class StatusTruthfulnessTests(unittest.TestCase):
             reconcile(value)
 
 
+    def test_explanation_separates_checks_draft_and_review(self):
+        result = reconcile(sample())
+        self.assertIn("check-only result", result["explanation"])
+        self.assertIn("still a draft", result["explanation"])
+        self.assertIn("No reviewers have been requested", result["explanation"])
+        self.assertTrue(any("#962" in item["owner"] for item in result["next_actions"]))
+        self.assertFalse(result["merge_authorized"])
+        self.assertFalse(result["mutations_performed"])
+
+    def test_candidate_next_action_routes_to_existing_guarded_owners(self):
+        result = reconcile(sample(lifecycle="ready_for_review", review="approved",
+                                  policy={"state": "satisfied"}, mergeability="mergeable"))
+        self.assertEqual(result["overall_disposition"], "eligibility_candidate")
+        self.assertTrue(any("#1542" in item["owner"] and "#1011" in item["owner"]
+                            for item in result["next_actions"]))
+        self.assertTrue(all(item["non_authorizing"] for item in result["next_actions"]))
+
+    def test_stale_evidence_explanation_routes_to_check_evidence_owner(self):
+        evidence = dict(sample()["evidence"], fresh=False)
+        result = reconcile(sample(lifecycle="ready_for_review", review="approved",
+                                  policy={"state": "satisfied"}, mergeability="mergeable",
+                                  evidence=evidence))
+        self.assertIn("incomplete, stale", result["explanation"])
+        self.assertTrue(any("#1156" in item["owner"] for item in result["next_actions"]))
+
+
 if __name__ == "__main__":
     unittest.main()
