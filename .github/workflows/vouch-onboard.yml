@@ -116,11 +116,16 @@ jobs:
           INPUT_MODE: ${{ inputs.mode }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_AUTHORIZED: ${{ inputs.authorize_registry_change }}
+          SCHEDULED_PROPOSALS_ENABLED: ${{ vars.VOUCH_REGISTRY_SCHEDULED_PROPOSALS }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "schedule" ]]; then
             echo "mode=auto" >> "$GITHUB_OUTPUT"
-            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+            if [[ "$SCHEDULED_PROPOSALS_ENABLED" == "enabled" ]]; then
+              echo "dry_run=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "dry_run=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             [[ "$INPUT_AUTHORIZED" == "true" ]] || {
               echo "::error::Explicit registry-change authorization is required."
