@@ -54,6 +54,30 @@ The pinned `tests/test_gitlab_writer_containment.py` at baseline blob `718cc461c
 
 The `schema/vendor-operation.schema.json` contract remains canonical for operation intent/planning. It is not an authorization decision. The MPEF decision contract is a narrow projection, not a second operation, provider, credential, workflow, evidence, or policy registry.
 
+## Additional direct writer paths pinned in the expanded sample
+
+A second targeted pass over direct API verbs and Git transport calls identified the following additional writer candidates. These are separate from the FSA shared-helper path; the blob pins and roles are also recorded in the graph fixture.
+
+| Path | Pinned blob SHA | Observed mutation class |
+|---|---|---|
+| `scripts/ota-deliver.sh` | `1b53ecd4d4b8f78a9993a5ec6a0d0b428dea343a` | Branch push and PR creation |
+| `scripts/ota-discover.sh` | `8ed53d06f55ff74c01fd37d9ba8eec028c09bcde` | Branch push and PR creation |
+| `scripts/ota-reconcile.sh` | `75c981be04c8bffc0b73bdd14e86e3ff78275500` | DELETE, branch push and PR creation |
+| `scripts/upstream-prs.sh` | `64bac07dbb52aebe838c3a8209f7e1757064a291` | Force-push upstream refs and API mutations |
+| `scripts/repo-manifest.sh` | `9760a6fcfd1dcd2ec237f38c686409c44733b97a` | Repository creation and branch/tag pushes |
+| `scripts/sync-template.sh` | `c3778e2085358b84562579c621dadb4bb1320aa0` | GraphQL and repository mutations |
+| `scripts/mirror-orgs.sh` | `da9daf078584fe3da9d976e8f30081e93aff88b4` | Repository creation and settings PATCH/POST |
+| `scripts/notifications.sh` | `01d8d6b9b0e489cb6f1f0a58681241bf761b5a39` | Notification-state PATCH/DELETE |
+| `scripts/cleanup-branches.sh` | `2c45208057626e50cd91612182da1e9fbf14622b` | Branch deletion API |
+| `scripts/rotate-token.sh` | `23abcf2359bc17fb0fc2d51d05a8f4bb2747d7dd` | Credential lifecycle / rotation path |
+| `scripts/mirror-releases.sh` | `0d23ca503365e9089012ff86615bff4092438cea` | Release creation |
+| `scripts/critical-deploy-github.sh` | `6edd945c3f0af4e70bc8f4e6feb1eac40e3bf18b` | Git blob/tree/commit creation and ref update |
+| `scripts/resolve-failures.sh` | `d88e53724c17814376f592a8ad15d6182c3c60d8` | Issue/PR/state API mutations |
+| `scripts/pr-automation.sh` | `07cd08ba8f388214e291120901615bce8d31b036` | PR and review-state mutations |
+| `.github/workflows/delete-stale-repos.yml` | `578a9a9ccd8f078e9bdfcab7e69cc9460d73f08a` | Workflow-side direct repository DELETE calls |
+
+These additions are pinned source-level observations, not runtime findings. The exact reachable caller for every standalone script is not asserted here; the source-graph fixture records direct writer candidates as nodes and uses explicit writer-class edges where the upstream caller was not established. Credential rotation, release operations, and repository deletion remain separately gated and were not executed.
+
 ## Machine-verifiable negative test vectors
 
 The fixture `tests/fixtures/1011-writer-negative-vectors.json` contains denial vectors for missing/deny decisions, issuer trust, actor/provider/host/repository/ref/direction/action mismatches, changed plan digest, expiry/revocation, replay, stale expected object IDs, dry-run/live mismatch, child-scope escalation, direct-adapter bypass, and ambiguous/partial completion.
