@@ -11,6 +11,14 @@ source "$REPO_ROOT/lib/log.sh"
 
 CGI_DIR="${1:-/usr/lib/cgi-bin/uaa}"
 ROUTES_FILE="${2:-$REPO_ROOT/config/routes.yml}"
+
+# CGI is independently exposed by the fronting web server and can bypass the
+# loopback-only guard in server/start.sh. Until request authentication,
+# consumer authorization, and method enforcement are implemented and tested
+# for CGI, refuse deployment before creating directories, changing permissions,
+# or linking adapter scripts.
+error "refusing CGI deployment: route authentication and authorization are not enforced for this backend"
+exit 1
 [[ -f "$ROUTES_FILE" ]] || { error "routes file not found: $ROUTES_FILE"; exit 1; }
 mkdir -p "$CGI_DIR"
 

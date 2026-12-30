@@ -19,15 +19,15 @@ grep -q "refusing non-loopback bind" <<<"$output"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 python3 scripts/uaa-merge-routes.py config/toggles.yml "$tmp/filtered-routes.yml" config/routes.yml
-bash server/deploy-cgi.sh "$tmp/cgi" "$tmp/filtered-routes.yml"
-
-[[ -L "$tmp/cgi/health.sh" ]]
-for name in screenshot.sh scrape.sh automate.sh; do
-  if [[ -e "$tmp/cgi/$name" ]]; then
-    echo "ERROR: disabled browser CGI route was deployed: $name" >&2
-    exit 1
-  fi
-done
+if output="$(bash server/deploy-cgi.sh "$tmp/cgi" "$tmp/filtered-routes.yml" 2>&1)"; then
+  echo "ERROR: unverified CGI deployment unexpectedly succeeded" >&2
+  exit 1
+fi
+grep -q "refusing CGI deployment" <<<"$output"
+if [[ -e "$tmp/cgi" ]]; then
+  echo "ERROR: refused CGI deployment created a directory or endpoint" >&2
+  exit 1
+fi
 
 python3 - <<'PY'
 import yaml
