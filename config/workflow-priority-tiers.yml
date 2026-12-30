@@ -146,6 +146,9 @@ tiers:
   - name: "CI"
     tier: 3
 
+  - name: "Validate AVCARF Read-Only Git Inspector"
+    tier: 3
+
   - name: "Cleanup Stale Branches"
     tier: 3
   - name: "Cleanup Template Pollution"
