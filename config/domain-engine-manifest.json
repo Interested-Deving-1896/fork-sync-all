@@ -28,7 +28,7 @@
           "reason": "No workflow currently invokes and independently verifies the live/read-only #1410 tracking lifecycle. No operational binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate record on draft PR #1250 only. Do not treat as canonical registration until #1168 accepts the manifest contract and inventory."
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. Do not treat as canonical registration until #1168 accepts the manifest contract and inventory."
     },
     {
       "id": "git-platform.state-normalization",
@@ -175,7 +175,7 @@
         }
       ],
       "dependencies": [],
-      "notes": "Provisional candidate on draft PR #1250 only. Reuse #987 Git Reference Management semantics; do not register a duplicate Git transport. Keep pending until #1168 accepts the canonical manifest contract and ADFB's implementation, provider, authorization, workflow and exact-revision evidence meet their acceptance criteria."
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. Reuse #987 Git Reference Management semantics; do not register a duplicate Git transport. Keep pending until #1168 accepts the canonical manifest contract and ADFB's implementation, provider, authorization, workflow and exact-revision evidence meet their acceptance criteria."
     },
     {
       "id": "git.branch.dedicated-create",
@@ -240,7 +240,7 @@
           "reason": "No workflow currently invokes and independently verifies the Appwrite Engine lifecycle against a configured disposable instance. No operational binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 only. #905 credential/identity integration, #1168 canonical acceptance, #1175 operational binding, and #962/#1208/#1248/#1050 lifecycle/evidence composition remain outstanding. Appwrite Reviews is not registered or invoked: #1391 has not established a documented external request/result API or stable machine-readable result contract. Do not infer support from the Appwrite platform API."
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. #905 credential/identity integration, #1168 canonical acceptance, #1175 operational binding, and #962/#1208/#1248/#1050 lifecycle/evidence composition remain outstanding. Appwrite Reviews is not registered or invoked: #1391 has not established a documented external request/result API or stable machine-readable result contract. Do not infer support from the Appwrite platform API."
     },
     {
       "id": "appwrite.project.readonly-inspection",
@@ -327,7 +327,7 @@
           "reason": "No workflow currently invokes and independently verifies this engine. No operational binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 only. Keep pending until #1168 accepts the canonical manifest, #1175 establishes a real workflow binding, and the companion implementation is integrated and verified."
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. Keep pending until #1168 accepts the canonical manifest, #1175 establishes a real workflow binding, and the companion implementation is integrated and verified."
     },
     {
       "id": "git.commit-incorporation.plan",
@@ -383,7 +383,7 @@
           "reason": "No workflow currently invokes and independently verifies the redaction engine across all required sinks. No operational binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 only. This extends existing credential and diagnostic-evidence owners; it does not create a credential broker or secret store."
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. This extends existing credential and diagnostic-evidence owners; it does not create a credential broker or secret store."
     },
     {
       "id": "security.api-key-redaction",
@@ -437,7 +437,7 @@
           "reason": "No workflow currently invokes and independently verifies Claim Calibration against authoritative report producers. No operational binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 only. Reuses #1237 evidence provenance, #1255 reporting ownership and #1290 lifecycle vocabulary; it does not rewrite reports or mutate authoritative lifecycle state."
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. Reuses #1237 evidence provenance, #1255 reporting ownership and #1290 lifecycle vocabulary; it does not rewrite reports or mutate authoritative lifecycle state."
     },
     {
       "id": "reporting.claim-calibration",
@@ -488,7 +488,7 @@
           "reason": "No operational workflow currently invokes and independently verifies SOGI resource discovery. Existing Accessibility workflow integration is proposed through #1178; no workflow binding or Full Pipeline membership is claimed."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 only. The companion offline validator in draft PR #1536 is not merged or on main. Public educational-resource discovery and metadata normalization; BC is the initial region profile. Does not classify or profile people, process student data, provide curriculum/legal/clinical advice, republish third-party content, or imply SOGI 123/ARC Foundation/UBC/BC government endorsement. Keep pending until #1168 accepts the canonical manifest and #1175 verifies an operational binding.",
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. The companion offline validator in draft PR #1536 is not merged or on main. Public educational-resource discovery and metadata normalization; BC is the initial region profile. Does not classify or profile people, process student data, provide curriculum/legal/clinical advice, republish third-party content, or imply SOGI 123/ARC Foundation/UBC/BC government endorsement. Keep pending until #1168 accepts the canonical manifest and #1175 verifies an operational binding.",
       "implementation": {
         "entrypoint": "scripts/sogi123_resource_catalog.py",
         "scope": "Offline-only local JSON catalogue validation and deterministic report generation are proposed in companion draft PR #1536. The component performs no network requests or writes. Live source discovery, URL/redirect/DNS enforcement in a fetch adapter, source freshness checks, workflow binding and end-to-end execution remain unimplemented."
@@ -609,7 +609,7 @@
           "reason": "No operational naming service or workflow binding exists. #1168 canonical schema/path acceptance and #1175 binding review remain outstanding."
         }
       ],
-      "notes": "Provisional candidate on draft PR #1250 and FSA #1606. Canonical machine IDs remain authoritative. Proposed aliases are non-resolving; active aliases resolve uniquely; deprecated aliases retain historical ownership and warnings. No parallel registry or automated abbreviation assignment.",
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. Canonical machine IDs remain authoritative. Proposed aliases are non-resolving; active aliases resolve uniquely; deprecated aliases retain historical ownership and warnings. No parallel registry or automated abbreviation assignment.",
       "display_name": "FSA Naming & Abbreviation Engine"
     },
     {
@@ -664,7 +664,7 @@
           "reason": "No workflow currently invokes and independently verifies an installation lifecycle. The candidate is documentation/contract-only; no operational binding, host installation, reboot, Full Pipeline membership or live provider execution is claimed."
         }
       ],
-      "notes": "Provisional candidate on the stacked draft PR for #1250 only. FSA owns provider-neutral planning, policy, provenance and adapter contracts; downstream projects own their native build, package, image and OS semantics. The upstream installer/installer release installer and Interested-Deving-1896/instl are release-artifact/script-generation options, not full OS installers. OneClickDesktop, GuiLinuxInstaller, kernel-installer, Architect, os-postinstall-scripts and linux-kexec are distinct optional post-install, desktop, kernel, or boot-transition tools and must not be treated as interchangeable backends. Every host mutation, package transaction, kernel replacement, reboot or kexec action requires explicit per-operation authorization and a separately reviewed executor. No remote shell-pipe execution, implicit root, unattended destructive install, automatic reboot, or live activation is enabled."
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. FSA owns provider-neutral planning, policy, provenance and adapter contracts; downstream projects own their native build, package, image and OS semantics. The upstream installer/installer release installer and Interested-Deving-1896/instl are release-artifact/script-generation options, not full OS installers. OneClickDesktop, GuiLinuxInstaller, kernel-installer, Architect, os-postinstall-scripts and linux-kexec are distinct optional post-install, desktop, kernel, or boot-transition tools and must not be treated as interchangeable backends. Every host mutation, package transaction, kernel replacement, reboot or kexec action requires explicit per-operation authorization and a separately reviewed executor. No remote shell-pipe execution, implicit root, unattended destructive install, automatic reboot, or live activation is enabled."
     },
     {
       "id": "installation.plan-and-adapter-contract",
@@ -726,7 +726,7 @@
           "reason": "No operational provider-evidence collection or review-policy enforcement workflow exists. This candidate does not submit reviews, change mergeability, or authorize merges."
         }
       ],
-      "notes": "Provisional candidate stacked on the Agnostic Git Repo Installer proposal branch. The offline evaluator is implemented, but provider evidence adapters and an operational workflow binding are not. The engine evaluates review independence and evidence sufficiency; it does not replace GitHub/GitLab review systems, CI, #1011 authorization, CODEOWNERS, or merge policy. Author/contributor identities and automation identities must be distinguished from reviewers. Self-review, same-actor approval, stale-head review, missing required evidence, and untrusted or unverifiable reviewer provenance cannot satisfy independent review. Verdicts are evidence classifications only and never merge or dispatch authority.",
+      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. The offline evaluator is implemented, but provider evidence adapters and an operational workflow binding are not. The engine evaluates review independence and evidence sufficiency; it does not replace GitHub/GitLab review systems, CI, #1011 authorization, CODEOWNERS, or merge policy. Author/contributor identities and automation identities must be distinguished from reviewers. Self-review, same-actor approval, stale-head review, missing required evidence, and untrusted or unverifiable reviewer provenance cannot satisfy independent review. Verdicts are evidence classifications only and never merge or dispatch authority.",
       "implementation": {
         "entrypoint": "scripts/independent_review.py",
         "scope": "Offline deterministic evaluation of caller-supplied, provider-provenance review and exact-head check evidence. No network, forge mutation, review submission, or authorization."
@@ -770,6 +770,35 @@
       ],
       "consumer_engines": [],
       "notes": "Pending, read-only contract with an offline deterministic evaluator at scripts/independent_review.py. Provider adapters and operational workflow binding remain missing. Reuses provider review/check APIs and #1168/#1175 registry contracts. It is an evidence evaluator, not an approval identity, reviewer bot, merge queue, authorization gate, or policy bypass."
+    },
+    {
+      "id": "agnostic-bdfs-to-git-lfs",
+      "kind": "engine",
+      "owner": "FSA #1825 — Agnostic BDFS To Git LFS Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "planned_mutation",
+      "display_name": "Agnostic BDFS To Git LFS Engine",
+      "provides": [],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "fsa-api/core/engines/bdfs_to_git_lfs/engine.py",
+        "scope": "Offline verified-artifact admission and Git LFS pointer planning only. The planner verifies local artifact identity, digest and size and keeps publication blocked; no provider API, quota inspection, credentials, upload, Git write, receipt, deletion, release, deployment or mirror propagation is implemented."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-bdfs-to-git-lfs.yml",
+          "invocation": "Pull-request/path-filtered validation runs Python syntax compilation and the dependency-free offline planner self-test with contents:read.",
+          "verification": "Exact-head CI verifies offline admission and pointer planning only; it does not inspect provider capability/quota, upload objects, read back a destination object, or issue a publication receipt.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No operational publication or provider-inspection workflow is implemented or authorized. A future workflow requires separately approved #1011 operation-bound authorization, fresh destination quota/budget evidence, independently reviewed credentials, exact-object read-back and receipt verification. No Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Candidate registration only. Keep lifecycle pending and publication blocked until independent architecture/security review, expanded denial-path and fake-provider zero-write tests, accepted workflow binding under #1175, and separately authorized provider implementation are complete."
     }
   ]
 }
