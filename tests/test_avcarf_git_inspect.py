@@ -86,6 +86,17 @@ class ReadOnlyGitInspectorTests(unittest.TestCase):
         with self.assertRaises(InspectionError):
             inspect_repository(str(self.repo), "0" * 40, self.base, self.base)
 
+    def test_base_must_be_ancestor_of_both_pinned_tips(self):
+        source = self.commit_file("source.txt", "source\\n", "source")
+        git(self.repo, "checkout", "--orphan", "unrelated")
+        git(self.repo, "rm", "-rf", ".")
+        (self.repo / "other.txt").write_text("other\\n", encoding="utf-8")
+        git(self.repo, "add", "other.txt")
+        git(self.repo, "commit", "-qm", "unrelated")
+        target = git(self.repo, "rev-parse", "HEAD")
+        with self.assertRaisesRegex(InspectionError, "base_commit must be an ancestor"):
+            inspect_repository(str(self.repo), self.base, source, target)
+
     def test_shallow_history_is_not_reported_as_complete(self):
         shallow_file = Path(git(self.repo, "rev-parse", "--git-path", "shallow"))
         if not shallow_file.is_absolute():
