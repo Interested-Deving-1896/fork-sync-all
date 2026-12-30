@@ -68,6 +68,12 @@ class CurrentDispositionTests(unittest.TestCase):
         data["dimensions"]["review"]["evidence"] = []
         self.assertEqual(MODULE.evaluate(data, evaluated_at=NOW)["current_disposition"], "unknown")
 
+    def test_failure_without_evidence_is_unknown_not_an_authoritative_failure(self):
+        data = sample()
+        data["dimensions"]["policy"]["status"] = "fail"
+        data["dimensions"]["policy"]["evidence"] = []
+        self.assertEqual(MODULE.evaluate(data, evaluated_at=NOW)["current_disposition"], "unknown")
+
     def test_future_snapshot_is_stale(self):
         data = sample(observed_at="2026-12-30T13:00:00Z")
         self.assertEqual(MODULE.evaluate(data, evaluated_at=NOW)["current_disposition"], "stale")
