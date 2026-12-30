@@ -144,7 +144,7 @@ class GitHubEvidenceAdapter:
             if not isinstance(identity, str) or not identity.strip():
                 continue
             run_prs = run.get("pull_requests") or []
-            if run_prs and not any(
+            if not run_prs or not any(
                 (x.get("base") or {}).get("sha") == base_sha for x in run_prs if isinstance(x, dict)
             ):
                 continue
@@ -182,7 +182,7 @@ class GitLabEvidenceAdapter:
     """Collect an MR snapshot from an injected GitLab read-only client.
 
     Client methods: get_merge_request(project, iid), get_branch(project, branch),
-    list_pipelines(project, ref, sha, source), and list_pipeline_jobs(project, pipeline_id).
+    list_merge_request_pipelines(project, iid), and list_pipeline_jobs(project, pipeline_id).
     GitLab job IDs are used as unique run IDs; run_attempt=1 because each job
     execution has its own immutable provider job ID. Duplicate job names remain
     ambiguous and fail closed.
@@ -211,7 +211,9 @@ class GitLabEvidenceAdapter:
         target_ref = self.client.get_branch(actual_target, target_branch)
         source_ref_sha, target_ref_sha = _branch_sha(source_ref, "source"), _branch_sha(target_ref, "target")
         checks: list[dict[str, Any]] = []
-        pipelines = self.client.list_pipelines(actual_target, source_branch, head_sha, "merge_request_event")
+        # Use the MR-scoped endpoint/client method so identical source SHAs from
+        # another MR cannot be mistaken for this request's pipeline evidence.
+        pipelines = self.client.list_merge_request_pipelines(actual_target, merge_request_iid)
         for pipeline in pipelines:
             if pipeline.get("source") != "merge_request_event" or pipeline.get("sha") != head_sha:
                 continue
