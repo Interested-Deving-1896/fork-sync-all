@@ -855,9 +855,6 @@
       "implementation_engines": [
         "agnostic-current-disposition-engine"
       ],
-      "consumer_engines": [
-        "agnostic-ready-to-merge-engine"
-      ],
       "notes": "Provider-neutral offline capability. Does not collect provider data, infer missing evidence as success, authorize operations, merge, update branches, or dispatch workflows."
     }
   ]
