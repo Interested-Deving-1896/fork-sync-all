@@ -61,7 +61,7 @@ class GitLabClient:
         sha = self.source_sha if project == "group/source" else self.target_sha
         return {"name": branch, "commit": {"id": sha}, "protected": True}
 
-    def list_pipelines(self, project, ref, sha, source):
+    def list_merge_request_pipelines(self, project, iid):
         return self.pipelines
 
     def list_pipeline_jobs(self, project, pipeline_id):
