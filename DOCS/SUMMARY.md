@@ -13,6 +13,7 @@
 # Reference
 
 - [Architecture](architecture.md)
+- [Agnostic Evidence-Based Treatment and Latest-State Engines](agnostic-evidence-and-latest-state-engines.md)
 - [Workflow Triggers](workflow-triggers.md)
 - [Workflow Scheduling Guide](workflow-scheduling.md)
 - [Quota Cost Registry](quota-costs.md)
