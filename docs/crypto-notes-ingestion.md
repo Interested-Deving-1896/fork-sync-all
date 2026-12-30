@@ -33,6 +33,12 @@ FSA evidence records should therefore be artifact- and claim-scoped: exact theor
 
 Operational duties named by the research (fresh randomness, nonce non-reuse, approvals, counters, rollback/cloning protection, erasure and committee binding) must be separate policy controls and threat-model items. A successful CI run or proof artifact does not attest that a deployed operator follows them.
 
+
+
+## Verified input provenance
+
+The canonical Framework audit now records independent byte-level verification of all 19 SHA-256 input digests in the pinned threshold ML-DSA `cases.txt` header against exact NIST ACVP-Server, Wycheproof crate-source, and RustCrypto `sha3` refs. This is a static match of current small-set inputs only; it does not verify generator execution, full-mode inputs, output semantics, legal rights, or cryptographic security. See [the Framework generated-vector provenance audit](https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework/blob/main/docs/crypto-notes/generated-vector-provenance-audit.md).
+
 ## Shared Framework schema
 
 FSA must emit/consume the canonical Framework schema v1.0.0 at [`schemas/crypto-research-artifact.schema.json`](https://github.com/Interested-Deving-1896/Agnostic-Unified-AI-Agent-Framework/blob/main/schemas/crypto-research-artifact.schema.json), not define a competing provenance shape. Validate records and fixtures offline; schema validity is structural evidence only. Missing license or technical evidence remains unknown and must not be promoted to pass. The minimal fixture is metadata-only and link-only.
