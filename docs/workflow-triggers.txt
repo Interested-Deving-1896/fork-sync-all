@@ -1,7 +1,7 @@
 FORK-SYNC-ALL — WORKFLOW TRIGGERS
 ===================================
 Generated from .github/workflows/ and config/workflow-quota-costs.yml
-Last updated: 2026-12-26
+Last updated: 2026-12-30
 
 Legend
 ------
@@ -29,6 +29,13 @@ Check Accessibility  (check-accessibility.yml)
 
 AI & COST TRACKING
 ------------------
+
+Agent Compute Budget Governor  (agent-budget-governor.yml)
+  Audits native AI-provider budgets, applies reserve and hysteresis policy,
+  and gates resumable coding-agent work. Ona OCU is the first configured
+  provider metric.
+  schedule   17 * * * *  (17 * * * *)
+  dispatch
 
 Eco Audit  (eco-audit.yml)
   Audits fork-sync-all against KDE Eco / Blue Angel DE-UZ 215 criteria. Checks
@@ -89,6 +96,13 @@ bdfs Package  (bdfs-package.yml)
   Packages fork-sync-all as a bdfs workspace (DwarFS + BTRFS).
   push       (any)
   dispatch
+
+Validate BDFS to Git LFS plan-only engine  (validate-bdfs-to-git-lfs.yml)
+  push       fsa-api/core/engines/bdfs_to_git_lfs/**
+  push       contracts/bdfs-to-git-lfs-request.schema.json
+  push       DOCS/agnostic-bdfs-to-git-lfs-engine.md
+  push       .github/workflows/validate-bdfs-to-git-lfs.yml
+  pull_request
 
 
 BUGZILLA INTEGRATION
@@ -238,6 +252,20 @@ Runner Status  (runner-status.yml)
   schedule   10,40 * * * *  (10,40 * * * *)
   dispatch
 
+Layered Change Gates Tests  (layered-change-gates-tests.yml)
+  push       scripts/layered_change_gates.py
+  push       schemas/layered-change-gates.schema.json
+  push       tests/test_layered_change_gates.py
+  push       DOCS/agnostic-layered-change-gates.md
+  push       .github/workflows/layered-change-gates-tests.yml
+  pull_request
+
+Validate AVCARF Read-Only Git Inspector  (validate-avcarf-git-inspector.yml)
+  push       scripts/avcarf_git_inspect.py
+  push       tests/test_avcarf_git_inspect.py
+  push       .github/workflows/validate-avcarf-git-inspector.yml
+  pull_request
+
 
 DOCUMENTATION & PUBLISHING
 --------------------------
@@ -322,11 +350,18 @@ Refresh NotebookLM Auth  (refresh-notebooklm-auth.yml)
   dispatch
 
 Update Workflow Triggers Doc  (update-workflow-triggers-doc.yml)
-  Regenerates docs/workflow-triggers.md and docs/workflow-triggers.txt
-  whenever a workflow file changes on main. Commits the result directly to
-  main.
+  Regenerates workflow-trigger Markdown and text when workflow sources change
+  on main, then publishes the generated files on a dedicated branch and opens
+  a pull request for review; generated documentation is not committed directly
+  to main.
   push       .github/workflows/**
   push       config/workflow-quota-costs.yml
+  push       config/workflow-sync.yml
+  push       scripts/generate-workflow-triggers-doc.py
+  push       scripts/generate-book-pages.py
+  push       scripts/publish-generated-pr.sh
+  push       tests/test_publish_workflow_dry_run_safety.py
+  pull_request
   dispatch
 
 Upload NotebookLM Assets  (upload-notebooklm.yml)
@@ -398,10 +433,23 @@ Upstream PRs from OSP + OOC  (upstream-prs.yml)
   workflow_run  Mirror Interested-Deving-1896 → OSP
   dispatch
 
+Akamai/Linode Offline Qualification Tests  (akamai-linode-import-qualification.yml)
+  Runs read-only offline manifest and discovery tests for the Akamai/Linode
+  import qualification adapter; no upstream import or provider writes
+  pull_request
+
 Import Repository  (import-repo.yml)
   Platform-agnostic repo importer — clones any public or authenticated git URL
   into Interested-Deving-1896, optionally mirrors through the OSP→OOC chain
   and registers for ongoing sync.
+  dispatch
+
+Monorepo Import Safety Tests  (test-monorepo-import.yml)
+  Runs monorepo import safety regression tests — GitHub-only test workflow
+  push       scripts/merge-to-monorepo.sh
+  push       tests/test_merge_to_monorepo.py
+  push       .github/workflows/test-monorepo-import.yml
+  pull_request
   dispatch
 
 Sync KDE Groups Mirrors  (sync-kde-groups-mirrors.yml)
@@ -571,6 +619,12 @@ Pipeline Telemetry  (pipeline-telemetry.yml)
   metrics issue.
   dispatch
 
+Workflow Completion Router  (workflow-completion-router.yml)
+  Aggregates workflow completion events into bounded polling and targeted
+  workflow dispatches, avoiding workflow_run fan-out.
+  schedule   3,13,23,33,43,53 * * * *  (3,13,23,33,43,53 * * * *)
+  dispatch
+
 
 GIT PLATFORM SYNC
 -----------------
@@ -635,6 +689,8 @@ Docker → Incus Migration  (docker-to-incus.yml)
   dispatch
 
 FSA API Containment  (fsa-api-containment.yml)
+  Focused loopback binding and host-boundary regression tests — GitHub-only
+  security validation
   push       fsa-api/server/fsa-start.sh
   push       fsa-api/server/host-guard.sh
   push       fsa-api/README.md
@@ -679,6 +735,8 @@ Validate Config  (validate-config.yml)
   Validates all config files (gitlab-subgroups.yml, workflow-sync.yml,
   priority-tiers.yml, registered-imports.json) on every push that touches
   them. Blocks merges on invalid config.
+  push       config/domain-engine-manifest.json
+  push       schemas/domain-engine-manifest.schema.json
   push       config/gitlab-subgroups.yml
   push       config/live-chain-manifest.json
   push       config/flush-stage-contracts.yml
@@ -794,6 +852,11 @@ Pin Manager  (pin-manager.yml)
   schedule   Daily 15:00  (0 15 * * *)
   dispatch
 
+Support Bundle  (support-bundle.yml)
+  Creates a redacted, checksum-verified diagnostic archive for download or
+  explicit HTTPS delivery.
+  dispatch
+
 
 MIRROR CHAIN
 ------------
@@ -896,6 +959,19 @@ Mirror to OpenOS-Project-OSP  (mirror.yaml)
   push       (any)
   dispatch
 
+Mirror README Audit  (mirror-readme-audit.yml)
+  Audits every live mirror-chain README against the neutral managed baseline
+  and reports downstream drift and documented exceptions.
+  schedule   Weekly Tue 07:23  (23 7 * * 2)
+  push       config/mirror-readme-baseline.json
+  push       config/live-chain-manifest.json
+  push       scripts/audit-mirror-readmes.py
+  push       scripts/live_chain_manifest.py
+  push       scripts/validate-live-chain-manifest.py
+  push       scripts/repair-readme-structure.py
+  push       .github/workflows/mirror-readme-audit.yml
+  dispatch
+
 
 OSP-BOUND REPO MANAGEMENT
 -------------------------
@@ -911,6 +987,11 @@ Add Mirror Repo  (add-mirror-repo.yml)
   Adds a new repo to the three-org mirror chain (Interested-Deving-1896 → OSP
   → OOC) by creating the repo in each org, setting up webhooks, and
   registering it in gitlab-subgroups.yml.
+  dispatch
+
+Bootstrap Org  (bootstrap-org.yml)
+  One-shot org bootstrap: fork fork-sync-all into a new org, substitute
+  config, set secrets, dispatch post-bootstrap workflows.
   dispatch
 
 Create OOC GitLab Subgroups  (create-ooc-subgroups.yml)
@@ -982,6 +1063,7 @@ Vouch Check PR  (vouch-check-pr.yml)
   Hybrid A/B/C PR trust gate. Reads VOUCHED.td and changed file paths to
   select response — denounced authors auto-closed, unknown authors touching
   sensitive paths blocked, unknown authors on safe paths warned only.
+  pull_request
 
 Vouch Manage  (vouch-manage.yml)
   Manages contributor vouch status via issue/PR comments. Maintainers use
@@ -1010,6 +1092,11 @@ PR Lifecycle Guard  (pr-lifecycle-guard.yml)
   Release, Upstream PRs, Rebase PRs). One rate_limit call plus optional queue-
   manager pass.
 
+PR Labeler  (labeler.yml)
+  Automatically labels pull requests based on changed paths. Triggered on
+  pull_request.
+  pull_request
+
 PR Automation  (pr-automation.yml)
   Applies size labels, path-based labels, reviewer auto-assignment, risky
   pattern detection, and auto-merge for low-risk PRs on every PR open or
@@ -1034,6 +1121,35 @@ Update PR Branches  (rebase-prs.yml)
   draft skipping, dry-run support, and method-specific conflict guidance.
   schedule   10 5 */2 * *  (10 5 */2 * *)
   workflow_run  Validate Config
+  dispatch
+
+Agnostic Ready-for-Review Engine  (agnostic-ready-for-review.yml)
+  pull_request
+  dispatch
+
+Agnostic Reviewer Evidence Engine  (agnostic-reviewer-evidence.yml)
+  pull_request
+  dispatch
+
+Agnostic Safe Rebase Planner  (agnostic-safe-rebase.yml)
+  push       scripts/agnostic_safe_rebase.py
+  push       schemas/agnostic-safe-rebase-snapshot.schema.json
+  push       tests/test_agnostic_safe_rebase.py
+  push       DOCS/agnostic-safe-rebase-engine.md
+  push       .github/workflows/agnostic-safe-rebase.yml
+  pull_request
+
+PR Lifecycle Auditor  (pr-lifecycle-auditor.yml)
+  Scheduled read-only report of open PR lifecycle and exact base/head compare
+  evidence
+  schedule   Every 6h at :23  (23 */6 * * *)
+  dispatch
+
+Vouch Onboard  (vouch-onboard.yml)
+  Onboards contributors into the vouch registry (admin/self/auto/seed modes).
+  Runs platform verification checks and commits registry + VOUCHED.td changes.
+  Also triggered by vouch-labelled issues.
+  schedule   Daily 02:25  (25 2 * * *)
   dispatch
 
 
@@ -1141,6 +1257,54 @@ Trigger README Update (All Repos)  (trigger-readme-update.yml)
   rate-limit reset to propagate README updates org-wide.
   dispatch
 
+Forge README Parity  (forge-readme-parity.yml)
+  Compares README content across enabled GitHub and GitLab surfaces and checks
+  profile Markdown links.
+  schedule   Weekly Wed 08:43  (43 8 * * 3)
+  push       config/fsa-deployments.yml
+  push       config/mirror-readme-baseline.json
+  push       scripts/audit-forge-readme-parity.py
+  push       scripts/check-markdown-links.py
+  push       scripts/collect-forge-readmes.sh
+  push       scripts/includes/platform-adapter.sh
+  push       .github/workflows/forge-readme-parity.yml
+  dispatch
+
+README Subsystem  (readme-subsystem.yml)
+  Validates and cross-ports the forge-neutral README subsystem from its
+  canonical owner into the profile publication chain.
+  schedule   Weekly Mon 05:11  (11 5 * * 1)
+  push       DOCS/readme-subsystem.md
+  push       config/readme-policy.json
+  push       config/readme-subsystem.json
+  push       config/readme-subsystem.lock.json
+  push       readme-subsystem/**
+  push       schema/readme-subsystem.schema.json
+  push       scripts/readme-subsystem.py
+  push       scripts/readme_policy.py
+  push       scripts/check_rendered_links.py
+  push       scripts/check-markdown-links.py
+  push       tests/fixtures/readme-subsystem/**
+  push       tests/test_readme_subsystem.py
+  push       .github/workflows/readme-subsystem.yml
+  pull_request
+  dispatch
+
+README Subsystem Status  (readme-subsystem-status.yml)
+  Audits engine and profile drift across all three README repositories, checks
+  every Pages site, and maintains a status dashboard.
+  schedule   Daily 06:37  (37 6 * * *)
+  push       config/readme-subsystem.json
+  push       scripts/readme-subsystem-status.py
+  push       .github/workflows/readme-subsystem-status.yml
+  dispatch
+
+README Updater Validation  (readme-updater-validation.yml)
+  Validates README updater shell syntax and helper scripts — GitHub-only test
+  workflow
+  pull_request
+  dispatch
+
 
 SECURITY & COMPLIANCE
 ---------------------
@@ -1156,6 +1320,15 @@ CodeQL  (codeql-analysis.yml)
   schedule   Weekly Mon 10:34  (34 10 * * 1)
   push       (any)
   pull_request
+  dispatch
+
+Dependency Risk Audit  (dependency-risk-audit.yml)
+  Produces a severity-prioritized dependency vulnerability backlog and blocks
+  on non-exempt critical alerts.
+  schedule   Weekly Mon 08:37  (37 8 * * 1)
+  push       config/dependency-risk-policy.json
+  push       scripts/audit-dependency-risk.py
+  push       .github/workflows/dependency-risk-audit.yml
   dispatch
 
 Enforce Agnostic Vendor  (enforce-agnostic-vendor.yml)
@@ -1192,21 +1365,27 @@ Pin Workflow Actions  (pin-workflows.yml)
   schedule   Weekly Tue 05:17  (17 5 * * 2)
   dispatch
 
+UAA Vendor Containment  (uaa-vendor-containment.yml)
+  Runs UAA vendor loopback and CGI deployment containment regression tests —
+  GitHub-only security validation
+  push       vendor/unified-agnostic-api/server/**
+  push       vendor/unified-agnostic-api/lib/**
+  push       vendor/unified-agnostic-api/config/**
+  push       vendor/unified-agnostic-api/scripts/uaa-merge-routes.py
+  push       vendor/unified-agnostic-api/tests/test-server-containment.sh
+  push       .github/workflows/uaa-vendor-containment.yml
+  pull_request
+
+xnulinux Evidence Gate  (xnulinux-evidence-gate.yml)
+  Tests cross-repository XNU Linux evidence collection and reconciliation —
+  GitHub-only validation and gated manual reconciliation
+  push       (any)
+  pull_request
+  dispatch
+
 
 UTILITY / ON-DEMAND
 -------------------
-
-Agent Compute Budget Governor  (agent-budget-governor.yml)
-  Audits native AI-provider budgets, applies reserve and hysteresis policy,
-  and gates resumable coding-agent work. Ona OCU is the first configured
-  provider metric.
-  schedule   17 * * * *  (17 * * * *)
-  dispatch
-
-Bootstrap Org  (bootstrap-org.yml)
-  One-shot org bootstrap: fork fork-sync-all into a new org, substitute
-  config, set secrets, dispatch post-bootstrap workflows.
-  dispatch
 
 Cancel Stale Runs  (cancel-stale-runs.yml)
   Cancels queued and in-progress workflow runs older than MAX_AGE_MINUTES
@@ -1252,28 +1431,6 @@ Clone Org  (clone-org.yml)
   (GitHub, GitLab, Bitbucket, Gitea) into Interested-Deving-1896.
   dispatch
 
-Dependency Risk Audit  (dependency-risk-audit.yml)
-  Produces a severity-prioritized dependency vulnerability backlog and blocks
-  on non-exempt critical alerts.
-  schedule   Weekly Mon 08:37  (37 8 * * 1)
-  push       config/dependency-risk-policy.json
-  push       scripts/audit-dependency-risk.py
-  push       .github/workflows/dependency-risk-audit.yml
-  dispatch
-
-Forge README Parity  (forge-readme-parity.yml)
-  Compares README content across enabled GitHub and GitLab surfaces and checks
-  profile Markdown links.
-  schedule   Weekly Wed 08:43  (43 8 * * 3)
-  push       config/fsa-deployments.yml
-  push       config/mirror-readme-baseline.json
-  push       scripts/audit-forge-readme-parity.py
-  push       scripts/check-markdown-links.py
-  push       scripts/collect-forge-readmes.sh
-  push       scripts/includes/platform-adapter.sh
-  push       .github/workflows/forge-readme-parity.yml
-  dispatch
-
 Fork KDE Neon Repos  (fork-neon-repos.yml)
   One-shot workflow that clones the 6 KDE Invent neon repos into Interested-
   Deving-1896 and pushes them through the OSP mirror chain. Ongoing re-sync
@@ -1313,57 +1470,11 @@ Merge Repos into Monorepo  (merge-to-monorepo.yml)
   commit history, tags, and Git LFS objects. Manual dispatch only.
   dispatch
 
-Mirror README Audit  (mirror-readme-audit.yml)
-  Audits every live mirror-chain README against the neutral managed baseline
-  and reports downstream drift and documented exceptions.
-  schedule   Weekly Tue 07:23  (23 7 * * 2)
-  push       config/mirror-readme-baseline.json
-  push       config/live-chain-manifest.json
-  push       scripts/audit-mirror-readmes.py
-  push       scripts/live_chain_manifest.py
-  push       scripts/validate-live-chain-manifest.py
-  push       scripts/repair-readme-structure.py
-  push       .github/workflows/mirror-readme-audit.yml
-  dispatch
-
 Pre-Mirror CI Gate  (pre-mirror-ci-gate.yml)
   Checks CI status on all OSP-bound repos in Interested-Deving-1896 before
   mirroring. Dispatches resolve-failures for red repos, waits, then re-checks.
   Blocks the mirror if repos are still failing.
   workflow_run  Reconcile Org References
-  dispatch
-
-README Subsystem Status  (readme-subsystem-status.yml)
-  Audits engine and profile drift across all three README repositories, checks
-  every Pages site, and maintains a status dashboard.
-  schedule   Daily 06:37  (37 6 * * *)
-  push       config/readme-subsystem.json
-  push       scripts/readme-subsystem-status.py
-  push       .github/workflows/readme-subsystem-status.yml
-  dispatch
-
-README Subsystem  (readme-subsystem.yml)
-  Validates and cross-ports the forge-neutral README subsystem from its
-  canonical owner into the profile publication chain.
-  schedule   Weekly Mon 05:11  (11 5 * * 1)
-  push       DOCS/readme-subsystem.md
-  push       config/readme-policy.json
-  push       config/readme-subsystem.json
-  push       config/readme-subsystem.lock.json
-  push       readme-subsystem/**
-  push       schema/readme-subsystem.schema.json
-  push       scripts/readme-subsystem.py
-  push       scripts/readme_policy.py
-  push       scripts/check_rendered_links.py
-  push       scripts/check-markdown-links.py
-  push       tests/fixtures/readme-subsystem/**
-  push       tests/test_readme_subsystem.py
-  push       .github/workflows/readme-subsystem.yml
-  pull_request
-  dispatch
-
-README Updater Validation  (readme-updater-validation.yml)
-  pull_request
   dispatch
 
 Repo Manifest  (repo-manifest.yml)
@@ -1395,59 +1506,15 @@ Shallow Reclone Large GitLab Mirrors  (shallow-reclone-chromium.yml)
   storage limit.
   dispatch
 
-Support Bundle  (support-bundle.yml)
-  Creates a redacted, checksum-verified diagnostic archive for download or
-  explicit HTTPS delivery.
-  dispatch
-
-Monorepo Import Safety Tests  (test-monorepo-import.yml)
-  Runs monorepo import safety regression tests — GitHub-only test workflow.
-  push       scripts/merge-to-monorepo.sh
-  push       tests/test_merge_to_monorepo.py
-  push       .github/workflows/test-monorepo-import.yml
-  pull_request
-  dispatch
-
 Trigger Artifact Mirror  (trigger-artifact-mirror.yml)
   Dispatches mirror-artifacts immediately when a release is published in this
   repo, so OSP and OOC receive the release without waiting for the next
   scheduled run.
   dispatch
 
-UAA Vendor Containment  (uaa-vendor-containment.yml)
-  Runs UAA vendor loopback and CGI deployment containment regression tests —
-  GitHub-only security validation.
-  push       vendor/unified-agnostic-api/server/**
-  push       vendor/unified-agnostic-api/lib/**
-  push       vendor/unified-agnostic-api/config/**
-  push       vendor/unified-agnostic-api/scripts/uaa-merge-routes.py
-  push       vendor/unified-agnostic-api/tests/test-server-containment.sh
-  push       .github/workflows/uaa-vendor-containment.yml
-  pull_request
-
 Upload Asset  (upload-asset.yml)
   Uploads files from URLs, artifacts, or repo paths to a release, repo
   directory, or issue comment.
-  dispatch
-
-Vouch Onboard  (vouch-onboard.yml)
-  Onboards contributors into the vouch registry (admin/self/auto/seed modes).
-  Runs platform verification checks and commits registry + VOUCHED.td changes.
-  Also triggered by vouch-labelled issues.
-  schedule   Daily 02:25  (25 2 * * *)
-  dispatch
-
-Workflow Completion Router  (workflow-completion-router.yml)
-  Aggregates workflow completion events into bounded polling and targeted
-  workflow dispatches, avoiding workflow_run fan-out.
-  schedule   3,13,23,33,43,53 * * * *  (3,13,23,33,43,53 * * * *)
-  dispatch
-
-xnulinux Evidence Gate  (xnulinux-evidence-gate.yml)
-  Tests cross-repository XNU Linux evidence collection and reconciliation —
-  GitHub-only validation and gated manual reconciliation.
-  push       (any)
-  pull_request
   dispatch
 
 
@@ -1500,6 +1567,7 @@ Monthly 1st 03:19              LTS README Standardisation
 Weekly Mon 06:19               HW Detect CI
 Daily 05:02                    Sync btrfs-devel Branches
 2,32 * * * *                   Quota Reserve
+Every 6h at :23                PR Lifecycle Auditor
 Daily 01:23                    Mirror OSP → GitLab
 Daily 17:23                    Git Platform Sync
 Daily 04:27                    Git Platform Sync
