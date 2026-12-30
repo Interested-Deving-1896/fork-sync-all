@@ -114,6 +114,7 @@ ALLOWED_WORKFLOWS=(
   "shallow-reclone-chromium.yml"        # manual: shallow-reclone large GitLab mirrors to reclaim storage
   "merge-to-monorepo.yml"       # manual: merge repos into a monorepo
   "test-monorepo-import.yml"     # PR/push: fail-closed monorepo import safety regression tests
+  "validate-bdfs-to-git-lfs.yml" # offline BDFS artifact admission and Git LFS pointer planning only
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
@@ -123,6 +124,7 @@ ALLOWED_WORKFLOWS=(
   "agnostic-ready-for-review.yml" # local offline ready-for-review contract tests
   "agent-budget-governor.yml"
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
+  "validate-avcarf-git-inspector.yml" # local read-only AVCARF ancestry tests; PR validation only
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
@@ -131,6 +133,7 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "layered-change-gates-tests.yml" # offline-only PR/push regression suite for layered change gates
   "book-export.yml"
   "bootstrap-org.yml"
   "branch-hygiene-report.yml"
@@ -168,6 +171,7 @@ ALLOWED_WORKFLOWS=(
   "flush-lifecycle.yml"
   "forge-readme-parity.yml"
   "fsa-api.yml"
+  "agnostic-reviewer-evidence.yml" # read-only advisory reviewer evidence validation
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
   "fsa-layout-reconciliation.yml" # local read-only layout reconciliation tests; PR validation only
   "uaa-vendor-containment.yml" # local vendored UAA loopback and CGI containment regression gate
@@ -210,6 +214,7 @@ ALLOWED_WORKFLOWS=(
   "pipeline-telemetry.yml"
   "post-flush-prep.yml"
   "pr-gate.yml"
+  "pr-lifecycle-auditor.yml" # read-only lifecycle report; no write actions
   "pr-lifecycle-guard.yml"
   "pre-flush-prep.yml"
   "pre-mirror-ci-gate.yml"

@@ -427,7 +427,7 @@ def test_ota_release_calls_sbom():
         "ota-release.yml missing SBOM asset upload step"
 
 
-def test_vouch_pr_workflow_uses_scoped_github_token():
+def test_vouch_pr_workflow_is_read_only_intake_without_privileged_token():
     workflow_path = os.path.join(
         REPO_ROOT, ".github", "workflows", "vouch-check-pr.yml"
     )
@@ -435,22 +435,17 @@ def test_vouch_pr_workflow_uses_scoped_github_token():
         workflow_text = f.read()
     workflow = yaml.safe_load(workflow_text)
 
-    permissions = workflow.get("permissions", {})
-    assert permissions == {
+    assert workflow.get("permissions", {}) == {
         "contents": "read",
-        "pull-requests": "write",
-        "issues": "write",
+        "pull-requests": "read",
     }
-    # "administration" is not a supported GITHUB_TOKEN workflow permission.
-    assert "administration:" not in workflow_text
-    run_step = next(
-        step
-        for step in workflow["jobs"]["check"]["steps"]
-        if step.get("id") == "vouch"
-    )
-    assert run_step["env"]["GH_TOKEN"] == "${{ github.token }}"
-    assert "secrets.SYNC_TOKEN" not in workflow_text
+    assert "pull_request_target" not in workflow_text
+    assert "issues: write" not in workflow_text
+    assert "actions/checkout" not in workflow_text
+    assert "scripts/vouch-check-pr.sh" not in workflow_text
+    assert "secrets." not in workflow_text
     triggers = workflow.get("on", workflow.get(True, {}))
-    assert triggers["pull_request_target"]["types"] == [
+    assert triggers["pull_request"]["types"] == [
         "opened", "reopened", "synchronize"
     ]
+    assert workflow["jobs"]["intake"]["steps"][0]["name"] == "Record review requirement"

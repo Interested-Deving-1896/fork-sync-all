@@ -1,0 +1,104 @@
+{
+  "inventory_version": "0.1.0",
+  "engine_id": "agnostic-fsa-gate-engine",
+  "lifecycle": "pending",
+  "registration_status": "unregistered",
+  "coverage_status": "partial",
+  "source_revision": "not pinned by this initial ownership map; re-pin before acceptance",
+  "method": "representative issue/workflow/script inspection; not a complete repository-wide scan",
+  "non_claims": [
+    "not a complete inventory",
+    "not a workflow binding manifest",
+    "not an engine registry",
+    "not evidence that any gate currently passes",
+    "not authorization"
+  ],
+  "ownership_map": [
+    {
+      "gate_id": "authorization.global",
+      "owner": "#1011",
+      "classification": "authorization-authority",
+      "coverage": "owner identified; contract conformance pending"
+    },
+    {
+      "gate_id": "policy.allow-deny",
+      "owner": "#1254",
+      "classification": "policy-capability",
+      "coverage": "relationship to #1011 identified; implementation conformance pending"
+    },
+    {
+      "gate_id": "writer.boundary",
+      "owner": "#1352/#1326",
+      "classification": "writer-enforcement",
+      "coverage": "ownership identified; full writer-path coverage pending"
+    },
+    {
+      "gate_id": "change.pr-mr",
+      "owner": "#1593",
+      "classification": "change-policy",
+      "coverage": "layered gate distinction identified; all implementations pending"
+    },
+    {
+      "gate_id": "change.branch",
+      "owner": "#1593",
+      "classification": "ref-integrity",
+      "coverage": "layered gate distinction identified; all implementations pending"
+    },
+    {
+      "gate_id": "change.head",
+      "owner": "#1593",
+      "classification": "exact-revision-evidence",
+      "coverage": "layered gate distinction identified; all implementations pending"
+    },
+    {
+      "gate_id": "ci.capacity",
+      "owner": "#1593",
+      "classification": "capacity-preflight",
+      "coverage": "representative PR Gate workflow inspected; not a correctness verdict"
+    },
+    {
+      "gate_id": "trust.vouch",
+      "owner": "Vouch Check workflow",
+      "classification": "trust-gate",
+      "coverage": "workflow and script inspected; full permission and writer-path audit pending"
+    },
+    {
+      "gate_id": "review.human",
+      "owner": "#1031",
+      "classification": "human-review",
+      "coverage": "governance owner identified; reviewer adapter/evidence contract pending"
+    },
+    {
+      "gate_id": "workflow.binding",
+      "owner": "#1175",
+      "classification": "workflow-binding",
+      "coverage": "inventory discrepancy identified; full binding reconciliation pending"
+    },
+    {
+      "gate_id": "engine.registry",
+      "owner": "#1168",
+      "classification": "canonical-registry",
+      "coverage": "sole registry authority identified; accepted schema/path unresolved"
+    },
+    {
+      "gate_id": "merge.containment",
+      "owner": "#1569",
+      "classification": "merge-containment",
+      "coverage": "owner issue identified; no live merge readiness assertion"
+    }
+  ],
+  "known_findings": [
+    "The workflow filename validator is not a gate or engine registry.",
+    "The inspected PR Gate is a quota and runner/system-health preflight, not full PR correctness validation.",
+    "Vouch Check is a separate trust gate with comment/label/close writer paths that require distinct writer-boundary review.",
+    "The inspected workflow inventory has conflicting totals and generator classifications; do not treat README counts as authoritative without regeneration from a pinned source tree.",
+    "The #1168 accepted manifest schema/path is unresolved; this branch does not guess or modify it."
+  ],
+  "required_next_evidence": [
+    "Complete recursive workflow and reusable-workflow inventory pinned to a commit SHA.",
+    "Complete scripts, API routes, CLI calls, provider adapters, and actual writer-path graph.",
+    "Exact effective permissions and credential-reference paths for each gate implementation.",
+    "Owner-reviewed contracts and exact source refs for each gate.",
+    "Independent verification of coverage and conformance tests."
+  ]
+}
