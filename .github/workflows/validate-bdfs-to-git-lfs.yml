@@ -1,0 +1,30 @@
+name: Validate BDFS to Git LFS plan-only engine
+
+on:
+  pull_request:
+    paths:
+      - "fsa-api/core/engines/bdfs_to_git_lfs/**"
+      - "contracts/bdfs-to-git-lfs-request.schema.json"
+      - "DOCS/agnostic-bdfs-to-git-lfs-engine.md"
+      - ".github/workflows/validate-bdfs-to-git-lfs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "fsa-api/core/engines/bdfs_to_git_lfs/**"
+      - "contracts/bdfs-to-git-lfs-request.schema.json"
+      - "DOCS/agnostic-bdfs-to-git-lfs-engine.md"
+      - ".github/workflows/validate-bdfs-to-git-lfs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # actions/checkout@v4
+      - name: Python syntax
+        run: python3 -m py_compile fsa-api/core/engines/bdfs_to_git_lfs/engine.py
+      - name: Offline self-test
+        run: python3 fsa-api/core/engines/bdfs_to_git_lfs/engine.py --self-test
