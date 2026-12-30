@@ -58,7 +58,7 @@ def test_valid_plan_is_always_non_mutating(tmp_path):
     assert plan["decision"] == "plan-only-review-required"
     assert plan["provider_quota_evidence"] == "not-inspected"
     assert plan["writes_performed"] == 0
-    assert plan["pointer"].startswith("version https://git-lfs.github.com/spec/v1\\n")
+    assert plan["pointer"].startswith("version https://git-lfs.github.com/spec/v1\n")
 
 
 @pytest.mark.parametrize("change", [
