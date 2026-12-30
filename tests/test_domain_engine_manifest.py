@@ -65,6 +65,29 @@ def test_operational_engine_accepts_complete_binding():
                                        "safety_mode":"read_only"}])
     assert MODULE.validate_manifest(manifest(value)) == []
 
+def test_operational_binding_requires_operational_engine_lifecycle_and_consistent_safety_mode():
+    binding = {
+        "status":"operational","provider":"github_actions","repository":"org/repo",
+        "workflow_identity":".github/workflows/audit.yml","workflow_file":".github/workflows/audit.yml",
+        "invocation":"pull_request","event_types":["pull_request"],"role":"operational",
+        "authorization":{"authority":"#1011","required":True,"mode":"read_only"},
+        "verification":"Exact head/base evidence","verification_contract":{
+            "exact_head":True,"exact_base":True,"postcondition":"exact head and base are verified"
+        },"safety_mode":"read_only"
+    }
+    pending_engine = engine(lifecycle="pending",provides=[],implementation={"entrypoint":"scripts/audit.py"},
+                            workflow_bindings=[binding])
+    errors = MODULE.validate_manifest(manifest(pending_engine))
+    assert any("operational binding requires engine lifecycle operational" in error for error in errors)
+
+    mismatched = dict(binding)
+    mismatched["authorization"] = {"authority":"#1011","required":True,"mode":"operation_bound"}
+    operational_engine = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
+                                workflow_bindings=[mismatched])
+    errors = MODULE.validate_manifest(manifest(operational_engine))
+    assert any("authorization mode must be read_only" in error for error in errors)
+
+
 def test_capability_requires_versioned_typed_contract():
     value = capability(contract={"inputs":[],"outputs":[],"errors":[],"side_effects":"unknown"})
     errors = MODULE.validate_manifest(manifest(value))
