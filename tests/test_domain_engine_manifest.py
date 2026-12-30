@@ -143,6 +143,36 @@ def test_json_schema_encodes_operational_engine_requirements():
             )
 
 
+def test_manifest_schema_accepts_both_provider_specific_operational_bindings():
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    common = {
+        "status":"operational","repository":"org/repo","invocation":"pull_request",
+        "event_types":["pull_request"],"role":"operational",
+        "authorization":{"authority":"#1011","required":True,"mode":"read_only"},
+        "verification":"Exact revision evidence","verification_contract":{
+            "exact_head":True,"exact_base":True,"postcondition":"exact head and base are verified"
+        },"safety_mode":"read_only"
+    }
+    github = dict(common, provider="github_actions", workflow_identity=".github/workflows/ci.yml",
+                  workflow_file=".github/workflows/ci.yml")
+    gitlab = dict(common, provider="gitlab_ci", workflow_identity="unit-tests", job_name="unit-tests",
+                  invocation="merge_request_event", event_types=["merge_request_event"])
+    for binding in (github, gitlab):
+        candidate = engine(lifecycle="operational",provides=[],
+                           implementation={"entrypoint":"scripts/audit.py"},
+                           workflow_bindings=[binding])
+        assert list(validator.iter_errors(manifest(candidate))) == []
+    incomplete_gitlab = dict(gitlab)
+    incomplete_gitlab.pop("job_name")
+    candidate = engine(lifecycle="operational",provides=[],
+                       implementation={"entrypoint":"scripts/audit.py"},
+                       workflow_bindings=[incomplete_gitlab])
+    assert list(validator.iter_errors(manifest(candidate)))
+
+
 def test_json_schema_types_capability_contract_items():
     schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
     contract = schema["$defs"]["capability"]["allOf"][1]["properties"]["contract"]
