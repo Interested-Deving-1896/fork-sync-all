@@ -84,7 +84,11 @@ def inspect_repository(repo_path: str, base_commit: str, source_commit: str,
     # Shallow history limits ancestry evidence; it must not turn nonexistent
     # or non-commit pins into apparently accepted inputs.
     for name, oid in (("base_commit", base), ("source_commit", source), ("target_commit", target)):
-        if _run(repo, ["cat-file", "-t", oid], timeout_seconds) != "commit":
+        try:
+            object_type = _run(repo, ["cat-file", "-t", oid], timeout_seconds)
+        except InspectionError as exc:
+            raise InspectionError(f"{name} does not resolve to a commit object") from exc
+        if object_type != "commit":
             raise InspectionError(f"{name} does not identify a commit object")
 
     if _run(repo, ["rev-parse", "--is-shallow-repository"], timeout_seconds) == "true":
