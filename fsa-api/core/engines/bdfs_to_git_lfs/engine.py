@@ -96,7 +96,8 @@ def validate_and_plan(request: dict, artifact_root: Path) -> dict:
         "size_bytes": actual_size,
         "pointer": pointer,
         "provider_quota_evidence": "not-inspected",
-        "decision": "eligible-for-separately-authorized-publication",
+        "publication_status": "blocked-not-authorized",
+        "decision": "plan-only-review-required",
         "writes_performed": 0,
         "limitations": [
             "No provider capability/quota lookup was performed.",
@@ -122,6 +123,8 @@ def self_test() -> None:
         }
         plan = validate_and_plan(request, root)
         assert plan["writes_performed"] == 0 and plan["publication_enabled"] is False
+        assert plan["publication_status"] == "blocked-not-authorized"
+        assert plan["decision"] == "plan-only-review-required"
         assert f"oid sha256:{oid}" in plan["pointer"] and f"size {size}" in plan["pointer"]
         tampered = dict(request, artifact=dict(request["artifact"], sha256="0" * 64))
         try:
