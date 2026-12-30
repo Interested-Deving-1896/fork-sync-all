@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schema/provider-evidence.schema.json",
+  "title": "FSA Provider Evidence",
+  "description": "Metadata-only evidence contract. Conformance does not authenticate provider responses or prove archive bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "provider",
+    "repository_url",
+    "observed_ref",
+    "commit",
+    "resolved_commit",
+    "archive_commit",
+    "archive_url",
+    "observed_at",
+    "metadata_source"
+  ],
+  "properties": {
+    "provider": { "type": "string", "enum": ["github", "gitlab"] },
+    "repository_url": { "type": "string", "format": "uri", "minLength": 1 },
+    "observed_ref": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "resolved_commit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "archive_commit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+    "archive_url": { "type": "string", "format": "uri", "minLength": 1 },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "metadata_source": { "type": "string", "enum": ["provider_api", "provider_cli_record"] }
+  }
+}
