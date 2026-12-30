@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/avcarf-qualification-catalog.schema.json",
+  "title": "AVCARF qualification fixture catalog",
+  "type": "object",
+  "required": ["schema_version", "suite", "status", "execution_authorized", "fixtures"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "suite": {"const": "avcarf-contract-qualification"},
+    "status": {"enum": ["specification_only_not_executed", "executed_unqualified", "qualified"]},
+    "execution_authorized": {"type": "boolean"},
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["id", "scenario", "expected_classification", "expected_verdict", "candidate_expected"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z]{2,4}-[0-9]{3}$"},
+          "scenario": {"type": "string", "minLength": 1},
+          "expected_classification": {"enum": ["up_to_date", "fast_forward_candidate", "divergent", "unrelated", "shallow_or_incomplete", "unsupported", "invalid"]},
+          "expected_verdict": {"enum": ["verified_candidate", "no_op", "conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]},
+          "candidate_expected": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "specification_only_not_executed"}}},
+      "then": {"properties": {"execution_authorized": {"const": false}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "qualified"}}},
+      "then": {"properties": {"execution_authorized": {"const": true}}}
+    }
+  ],
+  "additionalProperties": false
+}
