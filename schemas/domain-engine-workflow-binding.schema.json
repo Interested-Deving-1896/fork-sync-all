@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/domain-engine-workflow-binding.schema.json",
+  "title": "FSA Engine Workflow Binding",
+  "type": "object",
+  "required": ["status"],
+  "properties": {
+    "status": {"enum": ["missing", "planned", "partial", "operational", "blocked"]},
+    "provider": {"enum": ["github_actions", "gitlab_ci"]},
+    "repository": {"type": "string", "minLength": 1, "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"},
+    "workflow_identity": {"type": "string", "minLength": 1, "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"},
+    "workflow_file": {"type": "string", "minLength": 1},
+    "job_name": {"type": "string", "minLength": 1},
+    "invocation": {"enum": ["workflow_dispatch", "pull_request", "push", "merge_request_event", "pipeline", "reusable_workflow", "internal_api"]},
+    "event_types": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["pull_request", "push", "workflow_dispatch", "workflow_run", "merge_request_event", "pipeline"]}},
+    "role": {"enum": ["validation_only", "operational", "monitoring", "reporting", "dispatch"]},
+    "authorization": {
+      "type": "object",
+      "required": ["authority", "required", "mode"],
+      "properties": {
+        "authority": {"const": "#1011"},
+        "required": {"const": true},
+        "mode": {"enum": ["read_only", "operation_bound"]}
+      },
+      "additionalProperties": false
+    },
+    "verification": {
+      "type": "object",
+      "required": ["exact_head", "exact_base", "postcondition"],
+      "properties": {
+        "exact_head": {"const": true},
+        "exact_base": {"const": true},
+        "postcondition": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "permissions": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "safety_mode": {"enum": ["read_only", "plan_only", "authorized_operation"]},
+    "invocation_contract": {"type": "string", "minLength": 1},
+    "reason": {"type": "string"},
+    "role_legacy": {"type": "string"},
+    "aliases": {"type": "array", "items": {"$ref": "domain-engine-manifest.schema.json#/$defs/alias"}, "uniqueItems": true}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "operational"}}, "required": ["status"]},
+      "then": {
+        "required": ["provider", "repository", "workflow_identity", "invocation", "event_types", "role", "authorization", "verification", "safety_mode"],
+        "properties": {
+          "authorization": {"properties": {"mode": {"enum": ["read_only", "operation_bound"]}}},
+          "verification": {"properties": {"exact_head": {"const": true}, "exact_base": {"const": true}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"provider": {"const": "github_actions"}}, "required": ["provider", "status"], "properties": {"status": {"const": "operational"}}},
+      "then": {"required": ["workflow_file"]}
+    },
+    {
+      "if": {"properties": {"provider": {"const": "gitlab_ci"}}, "required": ["provider", "status"], "properties": {"status": {"const": "operational"}}},
+      "then": {"required": ["job_name"]}
+    }
+  ],
+  "additionalProperties": false
+}
