@@ -7,7 +7,11 @@ approve, merge, comment, label, or mutate provider state.
 """
 from __future__ import annotations
 
-from typing import Any
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Mapping
 
 
 class ProviderEvidenceError(ValueError):
@@ -252,13 +256,6 @@ class GitLabEvidenceAdapter:
 # ── Authenticated, GET-only REST clients ──────────────────────────────────────
 # These clients accept credentials from their caller. They never read secrets
 # from disk/environment and expose no mutation method.
-
-import json
-import urllib.error
-import urllib.parse
-import urllib.request
-from typing import Mapping
-
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """Reject redirects so an authorization header cannot cross origins."""
