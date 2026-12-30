@@ -82,14 +82,20 @@ class ReadOnlyGitInspectorTests(unittest.TestCase):
 
     def test_unrelated_arbitrary_base_is_rejected(self):
         source = self.commit_file("source.txt", "source\\n", "source")
-        git(self.repo, "checkout", "--orphan", "unrelated")
+        git(self.repo, "checkout", "--orphan", "other-root")
         git(self.repo, "rm", "-rf", ".")
         (self.repo / "other.txt").write_text("other\\n", encoding="utf-8")
         git(self.repo, "add", "other.txt")
-        git(self.repo, "commit", "-qm", "unrelated")
+        git(self.repo, "commit", "-qm", "other root")
+        arbitrary_base = git(self.repo, "rev-parse", "HEAD")
+        git(self.repo, "checkout", "--orphan", "target-root")
+        git(self.repo, "rm", "-rf", ".")
+        (self.repo / "target.txt").write_text("target\\n", encoding="utf-8")
+        git(self.repo, "add", "target.txt")
+        git(self.repo, "commit", "-qm", "target root")
         target = git(self.repo, "rev-parse", "HEAD")
         with self.assertRaisesRegex(InspectionError, "base_commit must belong"):
-            inspect_repository(str(self.repo), "0" * 40, source, target)
+            inspect_repository(str(self.repo), arbitrary_base, source, target)
 
     def test_non_merge_base_ancestor_is_rejected_for_related_histories(self):
         source = self.commit_file("source.txt", "source\\n", "source")
