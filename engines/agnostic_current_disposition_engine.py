@@ -14,7 +14,7 @@ from typing import Any, Mapping
 ENGINE_ID = "agnostic-current-disposition-engine"
 ENGINE_VERSION = "0.1.0"
 STATUSES = {"pass", "fail", "blocked", "pending", "stale", "unknown", "not_applicable"}
-DIMENSIONS = {"lifecycle", "validation", "review", "policy", "synchronization", "authorization"}
+DIMENSIONS = {"lifecycle", "validation", "review", "policy", "synchronization"}
 PRECEDENCE = ("fail", "blocked", "stale", "pending", "unknown")
 
 
