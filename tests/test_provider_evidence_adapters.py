@@ -95,9 +95,20 @@ class ProviderAdapterTests(unittest.TestCase):
              "pull_requests": [{"number": 12, "base": {"sha": BASE}}]},
             {"id": 101, "run_attempt": 2, "event": "pull_request", "head_sha": HEAD,
              "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
-             "pull_requests": [{"base": {"sha": BASE}}]},
+             "pull_requests": [{"number": 12, "base": {"sha": BASE}}]},
         ]
         with self.assertRaisesRegex(ProviderEvidenceError, "exactly one is required"):
+            GitHubEvidenceAdapter(GitHubClient(runs=runs)).collect(
+                "org/target", 12, REQUIRED_GH, OBSERVED
+            )
+
+    def test_github_adapter_rejects_runs_for_another_pr_with_same_head_and_base(self):
+        runs = [{
+            "id": 103, "run_attempt": 1, "event": "pull_request", "head_sha": HEAD,
+            "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
+            "pull_requests": [{"number": 99, "base": {"sha": BASE}}],
+        }]
+        with self.assertRaises(ProviderEvidenceError):
             GitHubEvidenceAdapter(GitHubClient(runs=runs)).collect(
                 "org/target", 12, REQUIRED_GH, OBSERVED
             )
