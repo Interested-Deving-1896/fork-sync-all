@@ -96,8 +96,7 @@
             "blocked",
             "pending",
             "stale",
-            "unknown",
-            "not_applicable"
+            "unknown"
           ]
         },
         "revision": {
