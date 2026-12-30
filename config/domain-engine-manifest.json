@@ -770,6 +770,35 @@
       ],
       "consumer_engines": [],
       "notes": "Pending, read-only contract with an offline deterministic evaluator at scripts/independent_review.py. Provider adapters and operational workflow binding remain missing. Reuses provider review/check APIs and #1168/#1175 registry contracts. It is an evidence evaluator, not an approval identity, reviewer bot, merge queue, authorization gate, or policy bypass."
+    },
+    {
+      "id": "agnostic-bdfs-to-git-lfs",
+      "kind": "engine",
+      "owner": "FSA #1825 — Agnostic BDFS To Git LFS Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "planned_mutation",
+      "display_name": "Agnostic BDFS To Git LFS Engine",
+      "provides": [],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "fsa-api/core/engines/bdfs_to_git_lfs/engine.py",
+        "scope": "Offline verified-artifact admission and Git LFS pointer planning only. The planner verifies local artifact identity, digest and size and keeps publication blocked; no provider API, quota inspection, credentials, upload, Git write, receipt, deletion, release, deployment or mirror propagation is implemented."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-bdfs-to-git-lfs.yml",
+          "invocation": "Pull-request/path-filtered validation runs Python syntax compilation and the dependency-free offline planner self-test with contents:read.",
+          "verification": "Exact-head CI verifies offline admission and pointer planning only; it does not inspect provider capability/quota, upload objects, read back a destination object, or issue a publication receipt.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No operational publication or provider-inspection workflow is implemented or authorized. A future workflow requires separately approved #1011 operation-bound authorization, fresh destination quota/budget evidence, independently reviewed credentials, exact-object read-back and receipt verification. No Full Pipeline membership is claimed."
+        }
+      ],
+      "notes": "Candidate registration only. Keep lifecycle pending and publication blocked until independent architecture/security review, expanded denial-path and fake-provider zero-write tests, accepted workflow binding under #1175, and separately authorized provider implementation are complete."
     }
   ]
 }
