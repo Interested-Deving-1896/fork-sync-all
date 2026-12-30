@@ -50,7 +50,7 @@ The client supplies PR metadata, source and target branch read-back, workflow ru
 
 The client supplies the MR metadata, source and target branch read-back, pipelines scoped to the exact MR IID, and jobs for those pipelines. Only `merge_request_event` pipelines at the exact source SHA are considered. GitLab job IDs are unique run identities; the adapter uses attempt 1 because each retry is a separate provider job ID. Duplicate check names remain ambiguous and fail closed.
 
-GitLab's MR diff references distinguish the merge base from the target branch tip: `diff_refs.start_sha` is used as the target-tip SHA for that diff version; `diff_refs.base_sha` is the merge-base SHA and must not be substituted for the target tip. The adapter compares the diff-version target tip with a fresh target-branch read-back. A moved target branch is therefore stale/inconsistent rather than silently accepted.
+GitLab's [Merge Requests API](https://docs.gitlab.com/api/merge_requests/#retrieve-a-merge-request-diff-version) distinguishes the merge base from the target branch tip: `diff_refs.start_sha` is used as the target-tip SHA for that diff version; `diff_refs.base_sha` is the merge-base SHA and must not be substituted for the target tip. The adapter compares the diff-version target tip with a fresh target-branch read-back. A moved target branch is therefore stale/inconsistent rather than silently accepted.
 
 ### Shared fail-closed rules
 
