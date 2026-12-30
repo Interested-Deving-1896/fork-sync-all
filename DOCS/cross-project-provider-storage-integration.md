@@ -16,7 +16,7 @@ Sources:
 - Payments Canada's current RTR participant directory lists KOHO Financial Inc. (institution number 706) as a payment service provider and an **Indirect Settlement Participant**. This is materially different from being a direct settlement participant: indirect participants use a settlement agent for clearing and settlement.
 - Payments Canada announced RTR is live and lists KOHO among key member-program contributors. Membership/participant status is not proof that a public developer API exists.
 - KOHO's public GitHub organization currently exposes a small set of public repositories, including archived technical-reading/sample/plugin projects. Public GitHub presence is not evidence of a supported banking API, SDK, or production integration surface.
-- The supplied PrivSec compatibility-report issue is a third-party compatibility report; treat it as a dated observation requiring corroboration, not as an official KOHO capability guarantee.
+- The supplied PrivSec compatibility-report issue #889 is a third-party Android compatibility observation for KOHO app version 3.16.0 (build 2026021201), tested on a Pixel 10 Pro Fold in February 2026 and closed in March 2026. The reporter noted no issues; NFC payments were not tested. This is a narrow device/app-version observation, not an official KOHO support statement or a guarantee for other devices, OS versions, security configurations or RTR functions.
 
 **Integration posture:**
 - Model KOHO as a financial-services provider reference and RTR-enabled end-user institution/channel, not as an RTR operator or settlement participant that clears/settles directly.
