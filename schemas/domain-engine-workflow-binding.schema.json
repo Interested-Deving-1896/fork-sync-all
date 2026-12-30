@@ -124,13 +124,47 @@
     "reason": {
       "type": "string"
     },
-    "role_legacy": {
-      "type": "string"
-    },
     "aliases": {
       "type": "array",
       "items": {
-        "$ref": "domain-engine-manifest.schema.json#/$defs/alias"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "status",
+          "provenance"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+-]*$"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "active",
+              "deprecated"
+            ]
+          },
+          "provenance": {
+            "type": "string",
+            "minLength": 1
+          },
+          "replaced_by": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+          },
+          "introduced_at": {
+            "type": "string",
+            "format": "date"
+          },
+          "deprecated_at": {
+            "type": "string",
+            "format": "date"
+          }
+        }
       },
       "uniqueItems": true
     },
