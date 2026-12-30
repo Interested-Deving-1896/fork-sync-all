@@ -229,13 +229,29 @@ def evaluate(request: Any) -> dict:
     changes_requested = False
 
     latest_reviews: dict[str, dict] = {}
+    ambiguous_latest_reviews: set[str] = set()
     for review in data["reviews"]:
         reviewer_id = review["reviewer_id"]
         previous = latest_reviews.get(reviewer_id)
-        if previous is None or parse_review_timestamp(review["submitted_at"]) >= parse_review_timestamp(previous["submitted_at"]):
+        observed_at = parse_review_timestamp(review["submitted_at"])
+        previous_at = parse_review_timestamp(previous["submitted_at"]) if previous else None
+        if previous is None or observed_at > previous_at:
             latest_reviews[reviewer_id] = review
+            ambiguous_latest_reviews.discard(reviewer_id)
+        elif observed_at == previous_at:
+            identity_fields = ("actor_type", "state", "commit_sha", "identity_verified")
+            if any(review[field] != previous[field] for field in identity_fields):
+                ambiguous_latest_reviews.add(reviewer_id)
 
-    for review in latest_reviews.values():
+    for reviewer_id in sorted(set(latest_reviews) | ambiguous_latest_reviews):
+        if reviewer_id in ambiguous_latest_reviews:
+            blocked = True
+            excluded.append({
+                "reviewer_id": reviewer_id,
+                "reason": "ambiguous_latest_review_timestamp",
+            })
+            continue
+        review = latest_reviews[reviewer_id]
         reviewer = review["reviewer_id"]
         reason = None
         if not review["identity_verified"]:
