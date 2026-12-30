@@ -1,22 +1,18 @@
 #!/usr/bin/env bash
 # POST /api/fsa/chain/flush
-# Triggers a full chain flush via full-chain-flush.yml workflow_dispatch.
+# Requests a full chain flush via full-chain-flush.yml workflow_dispatch.
+# Body (JSON): {"aggressive":false,"ref":"main","dry_run":true}
 #
-# Body (JSON): { "aggressive": false, "ref": "main" }
-source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
+# Load only the UAA response/gate helpers here; do not source fsa-adapter.sh,
+# which initializes platform credentials. Dispatch is gated before any
+# credential initialization, quota checks, or provider API calls.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../uaa" && pwd)"
+source "$REPO_ROOT/lib/adapter.sh"
 
 REF="${BODY_ref:-main}"
 AGGRESSIVE="${BODY_aggressive:-false}"
+DRY_RUN="${BODY_dry_run:-true}"
 
-fsa_quota_check 100 || exit 0
-
-result=$(fsa_api_post \
-  "/repos/${FSA_REPO}/actions/workflows/full-chain-flush.yml/dispatches" \
-  "{\"ref\":\"${REF}\",\"inputs\":{\"aggressive_clear\":\"${AGGRESSIVE}\"}}")
-
-if [[ -z "$result" ]] || echo "$result" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if not d.get('message') else 1)" 2>/dev/null; then
-  echo "{\"ok\":true,\"message\":\"Full chain flush dispatched\",\"ref\":\"${REF}\",\"aggressive\":${AGGRESSIVE}}"
-else
-  msg=$(echo "$result" | python3 -c "import json,sys; print(json.load(sys.stdin).get('message','dispatch failed'))" 2>/dev/null || echo "dispatch failed")
-  fsa_error "$msg" 422
-fi
+uaa_1011_writer_gate "fsa.chain.flush.dispatch" "$DRY_RUN"
+exit 0

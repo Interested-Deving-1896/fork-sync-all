@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
     paths:
+      - config/domain-engine-manifest.json
+      - schemas/domain-engine-manifest.schema.json
       - config/gitlab-subgroups.yml
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
@@ -43,6 +45,8 @@ on:
       - .yamllint.yml
   pull_request:
     paths:
+      - config/domain-engine-manifest.json
+      - schemas/domain-engine-manifest.schema.json
       - config/gitlab-subgroups.yml
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
