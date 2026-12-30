@@ -51,7 +51,7 @@ def main() -> int:
     if fixture.get("execution_authorized") is not False:
         raise ValueError("qualification catalog must not authorize fixture execution")
 
-    fixture_ids = [item["id"] for item in fixture["fixtures"]]
+    fixture_ids = list(fixture["fixtures"])  # catalog entries are keyed by their unique fixture IDs
     if len(fixture_ids) != len(set(fixture_ids)):
         raise ValueError("qualification fixture IDs must be unique")
 
