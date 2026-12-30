@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/avcarf-qualification-catalog.schema.json",
+  "title": "AVCARF qualification fixture catalog",
+  "type": "object",
+  "required": ["schema_version", "suite", "status", "fixtures"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "suite": {"const": "avcarf-contract-qualification"},
+    "status": {"enum": ["specification_only_not_executed", "executed_unqualified", "qualified"]},
+    "fixtures": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^[A-Z]{2,4}-[0-9]{3}$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["scenario", "expected_classification", "expected_verdict", "candidate_expected"],
+        "properties": {
+          "scenario": {"type": "string", "minLength": 1},
+          "expected_classification": {"enum": ["up_to_date", "fast_forward_candidate", "divergent", "unrelated", "shallow_or_incomplete", "unsupported", "invalid"]},
+          "expected_verdict": {"enum": ["verified_candidate", "no_op", "conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]},
+          "candidate_expected": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "qualification_attestation": {
+      "type": "object",
+      "required": ["attestation_uri", "attestation_digest", "signer_identity", "verified_at", "fixture_suite_digest", "environment_image_digest", "independent_review_uri", "all_fixtures_passed", "protected_refs_unchanged"],
+      "properties": {
+        "attestation_uri": {"type": "string", "format": "uri"},
+        "attestation_digest": {"$ref": "#/$defs/digest"},
+        "signer_identity": {"type": "string", "minLength": 1},
+        "verified_at": {"type": "string", "format": "date-time"},
+        "fixture_suite_digest": {"$ref": "#/$defs/digest"},
+        "environment_image_digest": {"$ref": "#/$defs/digest"},
+        "independent_review_uri": {"type": "string", "format": "uri"},
+        "all_fixtures_passed": {"const": true},
+        "protected_refs_unchanged": {"const": true}
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "qualified"}}},
+      "then": {"required": ["qualification_attestation"]}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["specification_only_not_executed", "executed_unqualified"]}}},
+      "then": {"not": {"required": ["qualification_attestation"]}}
+    }
+  ],
+  "$defs": {"digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}},
+  "additionalProperties": false
+}
