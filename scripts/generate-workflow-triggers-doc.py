@@ -36,7 +36,7 @@ GROUPS = [
     ]),
     ("BDFS / Filesystem Workspace", [
         "bdfs-dev", "bdfs-dev-btrfs", "bdfs-dev-dwarfs",
-        "bdfs-dev-overlay", "bdfs-package",
+        "bdfs-dev-overlay", "bdfs-package", "validate-bdfs-to-git-lfs",
     ]),
     ("Bugzilla Integration", [
         "onboard-bugzilla", "sync-to-bugzilla",
