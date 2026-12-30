@@ -24,7 +24,7 @@ The evaluator uses conservative precedence: fail, blocked, stale, pending, unkno
 
 ## Dimensions
 
-The first contract supports lifecycle, validation, review, policy, synchronization, and authorization as independent dimensions. Consumers choose the dimensions required for their subject type. A dimension record must include a status, exact subject revision, and evidence references. A successful status without evidence is downgraded to unknown.
+The first contract supports lifecycle, validation, review, policy, and synchronization as independent dimensions. Authorization is deliberately outside this evaluator: it is reported as `not_evaluated` and remains owned by #1011. Consumers choose the dimensions required for their subject type. A dimension record must include a status, exact subject revision, and evidence references. A successful status without evidence is downgraded to unknown.
 
 ## Boundary and composition
 
