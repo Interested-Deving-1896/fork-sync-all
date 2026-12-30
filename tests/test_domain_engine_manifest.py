@@ -55,9 +55,14 @@ def test_operational_binding_requires_invocation_and_verification_fields():
 
 def test_operational_engine_accepts_complete_binding():
     value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
-                   workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml",
-                                       "invocation":"python3 scripts/audit.py --check",
-                                       "verification":"assert report contains exact-head result"}])
+                   workflow_bindings=[{"status":"operational","provider":"github_actions","repository":"org/repo",
+                                       "workflow_identity":".github/workflows/audit.yml",
+                                       "workflow_file":".github/workflows/audit.yml",
+                                       "invocation":"pull_request","event_types":["pull_request"],
+                                       "role":"operational","authorization":{"authority":"#1011","required":True,"mode":"read_only"},
+                                       "verification":"assert report contains exact-head result",
+                                       "verification_contract":{"exact_head":True,"exact_base":True,"postcondition":"report binds the exact request head and base"},
+                                       "safety_mode":"read_only"}])
     assert MODULE.validate_manifest(manifest(value)) == []
 
 def test_capability_requires_versioned_typed_contract():
@@ -104,9 +109,15 @@ def test_json_schema_encodes_operational_engine_requirements():
     then = rule["then"]
     assert {"implementation", "workflow_bindings"} <= set(then["required"])
     assert "entrypoint" in then["properties"]["implementation"]["required"]
-    binding = then["properties"]["workflow_bindings"]["contains"]
-    assert binding["properties"]["status"]["const"] == "operational"
-    assert {"workflow_file", "invocation", "verification"} <= set(binding["required"])
+    binding = schema["$defs"]["workflowBinding"]
+    assert "provider" in binding["properties"]
+    assert "repository" in binding["properties"]
+    assert "workflow_identity" in binding["properties"]
+    assert "verification_contract" in binding["properties"]
+    assert {"provider", "repository", "workflow_identity", "invocation", "event_types",
+            "authorization", "verification", "verification_contract", "safety_mode"} <= set(
+                binding["allOf"][0]["then"]["required"]
+            )
 
 
 def test_json_schema_types_capability_contract_items():
