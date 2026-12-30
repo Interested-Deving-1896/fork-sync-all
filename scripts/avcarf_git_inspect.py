@@ -104,6 +104,18 @@ def inspect_repository(repo_path: str, base_commit: str, source_commit: str,
     merge_bases_text = _merge_bases(repo, source, target, timeout_seconds) if not (source_in_target or target_in_source) else ""
     merge_bases = sorted(set(merge_bases_text.splitlines())) if merge_bases_text else []
 
+    # The supplied base is evidence, not a free-form third commit. For a
+    # related history it must be an ancestor of both endpoints and one of the
+    # actual best merge bases. For unrelated histories, it must at least belong
+    # to one endpoint's ancestry; an unrelated arbitrary object is rejected.
+    base_in_source = _is_ancestor(repo, base, source, timeout_seconds)
+    base_in_target = _is_ancestor(repo, base, target, timeout_seconds)
+    if merge_bases:
+        if not (base_in_source and base_in_target and base in merge_bases):
+            raise InspectionError("base_commit must be a merge base ancestor of both source and target")
+    elif not (base_in_source or base_in_target):
+        raise InspectionError("base_commit must belong to the source or target ancestry")
+
     if source_in_target:
         classification = "up_to_date"
         decision = "no_op"
