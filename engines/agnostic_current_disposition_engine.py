@@ -13,7 +13,7 @@ from typing import Any, Mapping
 
 ENGINE_ID = "agnostic-current-disposition-engine"
 ENGINE_VERSION = "0.1.0"
-STATUSES = {"pass", "fail", "blocked", "pending", "stale", "unknown", "not_applicable"}
+STATUSES = {"pass", "fail", "blocked", "pending", "stale", "unknown"}
 DIMENSIONS = {"lifecycle", "validation", "review", "policy", "synchronization"}
 PRECEDENCE = ("fail", "blocked", "stale", "pending", "unknown")
 
@@ -89,8 +89,8 @@ def evaluate(snapshot: Mapping[str, Any], *, evaluated_at: str,
             status, reason = "stale", "snapshot_stale_or_future_dated"
         elif not 0 <= (now - _timestamp(record.get("observed_at"), f"{dimension}.observed_at")).total_seconds() <= max_age_seconds:
             status, reason = "stale", "dimension_evidence_stale_or_future_dated"
-        elif status == "pass" and not evidence:
-            status, reason = "unknown", "passing_status_without_evidence"
+        elif status not in {"unknown"} and not evidence:
+            status, reason = "unknown", "dimension_status_without_evidence"
         else:
             reason = record.get("reason", "")
             if not isinstance(reason, str):
