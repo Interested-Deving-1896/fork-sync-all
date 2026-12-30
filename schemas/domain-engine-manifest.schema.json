@@ -592,6 +592,14 @@
                     "const": true
                   }
                 }
+              },
+              "role": {
+                "enum": [
+                  "operational",
+                  "monitoring",
+                  "reporting",
+                  "dispatch"
+                ]
               }
             }
           }
@@ -636,6 +644,55 @@
             "required": [
               "job_name"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "safety_mode": {
+                "enum": [
+                  "read_only",
+                  "plan_only"
+                ]
+              }
+            },
+            "required": [
+              "safety_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authorization": {
+                "properties": {
+                  "mode": {
+                    "const": "read_only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "safety_mode": {
+                "const": "authorized_operation"
+              }
+            },
+            "required": [
+              "safety_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authorization": {
+                "properties": {
+                  "mode": {
+                    "const": "operation_bound"
+                  }
+                }
+              }
+            }
           }
         }
       ],
