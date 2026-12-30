@@ -219,3 +219,30 @@ def test_review_timestamp_must_include_timezone():
     data["reviews"][0]["submitted_at"] = "2026-12-21T12:00:00"
     with pytest.raises(MODULE.ReviewRequestError, match="timezone_aware"):
         MODULE.evaluate(data)
+
+
+def test_conflicting_reviews_at_same_latest_timestamp_fail_closed_independent_of_order():
+    approved = request()["reviews"][0]
+    changes_requested = {**approved, "state": "changes_requested"}
+    first = request()
+    first["reviews"] = [approved, changes_requested]
+    second = request()
+    second["reviews"] = [changes_requested, approved]
+
+    result_a = MODULE.evaluate(first)
+    result_b = MODULE.evaluate(second)
+    assert result_a == result_b
+    assert result_a["disposition"] == "blocked"
+    assert result_a["eligible_reviewers"] == []
+    assert result_a["excluded_reviews"] == [{
+        "reviewer_id": "reviewer-9",
+        "reason": "ambiguous_latest_review_timestamp",
+    }]
+
+
+def test_identical_duplicate_reviews_at_same_timestamp_remain_deterministic():
+    data = request()
+    data["reviews"].append(dict(data["reviews"][0]))
+    result = MODULE.evaluate(data)
+    assert result["disposition"] == "sufficient"
+    assert len(result["eligible_reviewers"]) == 1
