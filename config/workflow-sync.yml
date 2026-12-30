@@ -29,6 +29,21 @@
 
 paired:
 
+  - name: Layered Change Gates Tests
+    scripts: []
+    github:
+      workflow_file: layered-change-gates-tests.yml
+      schedule: null
+    gitlab:
+      job: layered-change-gates-tests
+      cadence: push
+    env_vars: []
+    notes: >
+      Both providers run the same offline regression suite for the shared
+      layered gate evaluator on PR/MR events and main-branch pushes. This job
+      validates the shared engine only; it is not an authenticated provider
+      evidence collector or merge gate.
+
   - name: README Subsystem
     scripts:
       - readme-subsystem.py
@@ -549,6 +564,8 @@ github_only:
     reason: Generates NotebookLM content via Google APIs and uploads to GitHub Releases — no GitLab equivalent
   - workflow_file: refresh-notebooklm-auth.yml
     reason: Rotates a GitHub repo secret (NOTEBOOKLM_AUTH_JSON) — GitHub Secrets API only
+  - workflow_file: pr-lifecycle-auditor.yml
+    reason: Scheduled read-only report of open PR lifecycle and exact base/head compare evidence
   - workflow_file: pr-lifecycle-guard.yml
     reason: Reusable quota + queue pre-flight for PR-creating workflows — GitHub Actions API only
   - workflow_file: pr-gate.yml
