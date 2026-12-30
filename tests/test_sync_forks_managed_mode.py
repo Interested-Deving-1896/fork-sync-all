@@ -1,5 +1,7 @@
 """Regression coverage for managed/autonomous Sync All Forks routing."""
 
+import os
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -88,3 +90,44 @@ def test_template_sync_honors_narrow_force_update_paths() -> None:
     assert 'path_matches_any_pattern "$dest_rel" "$profile_force_updates"' in script
     assert 'FORCE="true"' in script
     assert 'FORCE="$saved_path_force"' in script
+
+
+def _run_fsa_mode(*, repository: str, canonical_owner: str = "Interested-Deving-1896") -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env.update({
+        "GITHUB_REPOSITORY": repository,
+        "GITHUB_REPOSITORY_OWNER": repository.split("/", 1)[0],
+        "REPO_OWNER": repository.split("/", 1)[0],
+        "FSA_CANONICAL_OWNER": canonical_owner,
+        "FSA_MANAGED": "",
+        "GH_TOKEN": "",
+    })
+    return subprocess.run(
+        ["bash", "-c", 'source scripts/includes/fsa-mode.sh && fsa_is_managed'],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_canonical_repository_is_managed_without_api_token() -> None:
+    result = _run_fsa_mode(repository="Interested-Deving-1896/fork-sync-all")
+    assert result.returncode == 0
+    assert "Canonical repository Interested-Deving-1896/fork-sync-all" in result.stderr
+
+
+def test_fork_named_fork_sync_all_is_not_canonical_without_matching_owner() -> None:
+    result = _run_fsa_mode(repository="example-owner/fork-sync-all")
+    assert result.returncode != 0
+    assert "No GH_TOKEN" in result.stderr
+
+
+def test_canonical_owner_override_is_honored() -> None:
+    result = _run_fsa_mode(
+        repository="Example-Canonical/fork-sync-all",
+        canonical_owner="Example-Canonical",
+    )
+    assert result.returncode == 0
+    assert "Canonical repository Example-Canonical/fork-sync-all" in result.stderr
