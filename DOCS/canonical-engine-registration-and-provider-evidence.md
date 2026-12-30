@@ -44,11 +44,11 @@ An engine cannot be considered operational merely because its test workflow runs
 
 ### GitHub Actions / pull requests
 
-The client supplies PR metadata, source and target branch read-back, workflow runs for the exact head SHA and `pull_request` event, and jobs for each exact run ID/attempt. The adapter requires the workflow-run PR metadata to include the exact target/base SHA. It preserves the workflow path as the workflow identity and the workflow run ID plus `run_attempt` as invocation identity. It does not choose the newest run when multiple attempts are ambiguous.
+The `GitHubRestEvidenceClient` uses the GitHub REST API and requires a caller-injected token with `pull-requests:read`, `actions:read`, and `contents:read`. The client supplies PR metadata, source and target branch read-back, workflow runs for the exact head SHA and `pull_request` event, and jobs for each exact run ID/attempt. The adapter requires the workflow-run PR metadata to include the exact target/base SHA. It preserves the workflow path as the workflow identity and the workflow run ID plus `run_attempt` as invocation identity. It does not choose the newest run when multiple attempts are ambiguous.
 
 ### GitLab CI / merge requests
 
-The client supplies the MR metadata, source and target branch read-back, pipelines scoped to the exact MR IID, and jobs for those pipelines. Only `merge_request_event` pipelines at the exact source SHA are considered. GitLab job IDs are unique run identities; the adapter uses attempt 1 because each retry is a separate provider job ID. Duplicate check names remain ambiguous and fail closed.
+The `GitLabRestEvidenceClient` uses the GitLab REST API and requires a caller-injected token with `read_api` scope and an explicit HTTPS API base URL. It supplies MR metadata, source and target branch read-back, pipelines scoped to the exact MR IID, and jobs for those pipelines. Only `merge_request_event` pipelines at the exact source SHA are considered. GitLab job IDs are unique run identities; the adapter uses attempt 1 because each retry is a separate provider job ID. Duplicate check names remain ambiguous and fail closed.
 
 GitLab's [Merge Requests API](https://docs.gitlab.com/api/merge_requests/#retrieve-a-merge-request-diff-version) distinguishes the merge base from the target branch tip: `diff_refs.start_sha` is used as the target-tip SHA for that diff version; `diff_refs.base_sha` is the merge-base SHA and must not be substituted for the target tip. The adapter compares the diff-version target tip with a fresh target-branch read-back. A moved target branch is therefore stale/inconsistent rather than silently accepted.
 
@@ -58,14 +58,14 @@ GitLab's [Merge Requests API](https://docs.gitlab.com/api/merge_requests/#retrie
 - Missing, duplicate, ambiguous, stale, wrong-event, wrong-repository, or wrong-revision evidence raises `ProviderEvidenceError` or yields an explicitly inconsistent branch observation.
 - The adapter does not infer success from skipped, neutral, cancelled, pending, missing, or unknown jobs.
 - The adapter receives `observed_at` from its caller. Freshness policy remains in the layered evaluator.
-- Provider clients are injected. This module does not create tokens, read secrets, implement HTTP transport, or claim that authenticated production collectors are configured.
+- Tokens are injected by the caller; the REST clients do not read secrets or environment variables. HTTP transport is GET-only, HTTPS-only for GitLab, redirect-rejecting, response-bounded, and pagination-bounded. Authenticated live collection has not been run or configured in CI.
 - No provider writes, comments, labels, approvals, merges, dispatches, ref updates, settings changes, or mirror propagation are performed.
 
 ## CI and validation
 
 GitHub's existing Validate Config path runs the repository pytest suite for script/schema/test changes. The GitLab CI definition adds a matching provider-adapter and manifest-contract test job for MR events and main-branch pushes. A GitLab job definition is not evidence that a GitLab pipeline has executed; exact GitLab mirror execution must be observed separately.
 
-The tests use fake read-only clients and deterministic payloads. They verify provider event identity, exact head/base binding, retry/run identity, missing and duplicate checks, branch movement, and schema conformance. These offline tests establish adapter contract behavior only; they do not prove live provider connectivity or operational binding.
+The tests use fake read-only clients and a fake HTTP transport. They verify provider event identity, exact head/base binding, retry/run identity, missing and duplicate checks, branch movement, token-header use, HTTPS enforcement, pagination, and schema conformance. These offline tests establish adapter contract behavior only; they do not prove live provider connectivity or operational binding.
 
 ## Acceptance and activation sequence
 
