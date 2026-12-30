@@ -150,6 +150,7 @@ GROUPS = [
         "generate-sbom", "codeql-analysis", "enforce-agnostic-vendor",
         "dependency-risk-audit", "uaa-vendor-containment", "xnulinux-evidence-gate",
         "full-audit", "audit-arch-repos", "pin-workflows",
+        "validate-avcarf-git-inspector",
     ]),
     ("Utility / On-Demand", [
         "cancel-stale-runs", "clone-org",
