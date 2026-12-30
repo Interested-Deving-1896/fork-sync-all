@@ -87,10 +87,10 @@ class ReadOnlyGitInspectorTests(unittest.TestCase):
             inspect_repository(str(self.repo), "0" * 40, self.base, self.base)
 
     def test_base_must_be_ancestor_of_both_pinned_tips(self):
-        source = self.commit_file("source.txt", "source\\n", "source")
+        source = self.commit_file("source.txt", "source\n", "source")
         git(self.repo, "checkout", "--orphan", "unrelated")
         git(self.repo, "rm", "-rf", ".")
-        (self.repo / "other.txt").write_text("other\\n", encoding="utf-8")
+        (self.repo / "other.txt").write_text("other\n", encoding="utf-8")
         git(self.repo, "add", "other.txt")
         git(self.repo, "commit", "-qm", "unrelated")
         target = git(self.repo, "rev-parse", "HEAD")
