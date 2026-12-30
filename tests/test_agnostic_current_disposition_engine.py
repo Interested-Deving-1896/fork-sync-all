@@ -22,10 +22,10 @@ def sample(**overrides):
         "observed_at": "2026-12-30T11:59:00Z",
         "required_dimensions": ["lifecycle", "validation", "review", "policy"],
         "dimensions": {
-            "lifecycle": {"status": "pass", "revision": REV, "evidence": ["pr://7"]},
-            "validation": {"status": "pass", "revision": REV, "evidence": ["checks://sha/" + REV]},
-            "review": {"status": "pass", "revision": REV, "evidence": ["reviews://7"]},
-            "policy": {"status": "pass", "revision": REV, "evidence": ["ruleset://main"]},
+            "lifecycle": {"status": "pass", "revision": REV, "observed_at": "2026-12-30T11:59:00Z", "evidence": ["pr://7"]},
+            "validation": {"status": "pass", "revision": REV, "observed_at": "2026-12-30T11:59:00Z", "evidence": ["checks://sha/" + REV]},
+            "review": {"status": "pass", "revision": REV, "observed_at": "2026-12-30T11:59:00Z", "evidence": ["reviews://7"]},
+            "policy": {"status": "pass", "revision": REV, "observed_at": "2026-12-30T11:59:00Z", "evidence": ["ruleset://main"]},
         },
     }
     value.update(overrides)
@@ -72,9 +72,16 @@ class CurrentDispositionTests(unittest.TestCase):
         data = sample(observed_at="2026-12-30T13:00:00Z")
         self.assertEqual(MODULE.evaluate(data, evaluated_at=NOW)["current_disposition"], "stale")
 
+    def test_old_dimension_evidence_is_stale_even_when_snapshot_is_fresh(self):
+        data = sample()
+        data["dimensions"]["review"]["observed_at"] = "2026-12-30T10:00:00Z"
+        result = MODULE.evaluate(data, evaluated_at=NOW, max_age_seconds=60)
+        self.assertEqual(result["dimensions"]["review"]["status"], "stale")
+        self.assertEqual(result["current_disposition"], "stale")
+
     def test_unknown_dimension_is_rejected(self):
         data = sample()
-        data["dimensions"]["untrusted"] = {"status": "pass", "revision": REV, "evidence": ["x"]}
+        data["dimensions"]["untrusted"] = {"status": "pass", "revision": REV, "observed_at": "2026-12-30T11:59:00Z", "evidence": ["x"]}
         with self.assertRaises(ValueError):
             MODULE.evaluate(data, evaluated_at=NOW)
 
