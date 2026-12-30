@@ -199,7 +199,9 @@ class GitLabEvidenceAdapter:
         actual_target = (mr.get("target_project") or {}).get("path_with_namespace") or target_project
         source_branch, target_branch = mr.get("source_branch"), mr.get("target_branch")
         diff_refs = mr.get("diff_refs") or {}
-        head_sha, base_sha = diff_refs.get("head_sha"), diff_refs.get("base_sha")
+        # GitLab diff_refs.start_sha is the target branch tip for this diff version;
+        # diff_refs.base_sha is the merge base and must not be used as the expected target SHA.
+        head_sha, base_sha = diff_refs.get("head_sha"), diff_refs.get("start_sha")
         if not all(isinstance(v, str) and v.strip() for v in (source_project, actual_target, source_branch, target_branch)):
             raise ProviderEvidenceError("GitLab MR source/target project or branch identity is incomplete")
         if not _sha(head_sha) or not _sha(base_sha):
