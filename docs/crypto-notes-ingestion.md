@@ -4,8 +4,8 @@ FSA is the orchestration and evidence layer for read-only intake of crypto-notes
 
 ## Pinned source
 - Commit/tree: a9d52cd52f439085d5bcb306a8c318cd258878e9
-- 54,740 entries: 50,550 blobs and 4,190 trees.
-- 535,256,474 aggregate blob bytes; one substantive note, threshold ML-DSA.
+- The pinned root tree has 54,740 entries in the earlier recursive inventory (50,550 blobs and 4,190 trees); aggregate blob bytes were 535,256,474.
+- The pinned `notes/` tree is `4ecb18cf25e7c2165de5a44781afb575aa3b4a35` and contains **223 numbered topic directories**. The earlier phrase “one substantive note” was inaccurate and is withdrawn; the 223-topic corpus must not be reduced to the threshold ML-DSA topic. Detailed static soundness and generated-vector review so far has focused on `000001-threshold-ml-dsa`; that does not imply equivalent review of the other topics.
 - No source code or scripts were executed.
 
 ## Required flow
