@@ -54,7 +54,7 @@ class GitLabClient:
             "source_project": {"path_with_namespace": "group/source"},
             "target_project": {"path_with_namespace": project},
             "source_branch": "feature", "target_branch": "main",
-            "diff_refs": {"head_sha": HEAD, "base_sha": BASE},
+            "diff_refs": {"head_sha": HEAD, "base_sha": "c" * 40, "start_sha": BASE},
         }
 
     def get_branch(self, project, branch):
