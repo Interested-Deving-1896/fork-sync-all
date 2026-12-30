@@ -7,15 +7,11 @@ approve, merge, comment, label, or mutate provider state.
 """
 from __future__ import annotations
 
-from typing import Any, Protocol
+from typing import Any
 
 
 class ProviderEvidenceError(ValueError):
     """Provider data is incomplete, ambiguous, or not bound to the requested refs."""
-
-
-class ReadOnlyEvidenceClient(Protocol):
-    """Minimal read-only methods required from a provider-specific API client."""
 
 
 def _required_checks(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -258,8 +254,6 @@ class GitLabEvidenceAdapter:
 # from disk/environment and expose no mutation method.
 
 import json
-import math
-import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -276,7 +270,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 class UrllibGetTransport:
     """Small standard-library HTTPS GET transport with bounded response size."""
 
-    def __init__(self, max_response_bytes: int = 8 *  1024 * 1024):
+    def __init__(self, max_response_bytes: int = 8 * 1024 * 1024):
         self.max_response_bytes = max_response_bytes
         self.opener = urllib.request.build_opener(_NoRedirect)
 
@@ -362,12 +356,14 @@ class _ReadOnlyRestClient:
                 page += 1
                 continue
             next_page = headers.get("x-next-page")
-            if next_page:
+            if next_page and next_page != "0":
                 try:
                     page = int(next_page)
                 except ValueError:
                     raise ProviderEvidenceError("provider pagination returned an invalid next-page value") from None
                 continue
+            if next_page == "0":
+                return collected
             if len(items) == 100:
                 page += 1
                 continue
