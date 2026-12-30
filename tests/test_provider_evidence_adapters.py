@@ -2,7 +2,8 @@
 import unittest
 
 from scripts.provider_evidence_adapters import (
-    GitHubEvidenceAdapter, GitLabEvidenceAdapter, ProviderEvidenceError,
+    GitHubEvidenceAdapter, GitLabEvidenceAdapter, GitHubRestEvidenceClient,
+    GitLabRestEvidenceClient, ProviderEvidenceError,
 )
 
 HEAD = "a" * 40
@@ -66,6 +67,20 @@ class GitLabClient:
 
     def list_pipeline_jobs(self, project, pipeline_id):
         return self.jobs
+
+
+class FakeTransport:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def get(self, url, headers, timeout):
+        self.calls.append({"url": url, "headers": headers, "timeout": timeout})
+        if not self.responses:
+            raise AssertionError("unexpected provider GET")
+        import json
+        body, response_headers = self.responses.pop(0)
+        return json.dumps(body).encode("utf-8"), response_headers
 
 
 class ProviderAdapterTests(unittest.TestCase):
@@ -201,6 +216,36 @@ class ProviderAdapterTests(unittest.TestCase):
         incomplete = dict(github_binding)
         incomplete.pop("workflow_file")
         self.assertTrue(list(validator.iter_errors(incomplete)))
+
+    def test_github_rest_client_uses_get_only_auth_and_complete_pagination(self):
+        transport = FakeTransport([
+            ({"number": 12}, {}),
+            ({"total_count": 2, "workflow_runs": [{"id": 1}]}, {}),
+            ({"total_count": 2, "workflow_runs": [{"id": 2}]}, {}),
+        ])
+        client = GitHubRestEvidenceClient("gh-read-only-token", transport=transport)
+        self.assertEqual(client.get_pull_request("org/repo", 12)["number"], 12)
+        runs = client.list_workflow_runs("org/repo", HEAD, "pull_request")
+        self.assertEqual([run["id"] for run in runs], [1, 2])
+        self.assertTrue(all(call["headers"]["Authorization"] == "Bearer gh-read-only-token" for call in transport.calls))
+        self.assertTrue(all("/repos/org/repo/" in call["url"] for call in transport.calls))
+        self.assertIn("page=2", transport.calls[-1]["url"])
+
+    def test_gitlab_rest_client_encodes_project_and_follows_next_page(self):
+        transport = FakeTransport([
+            ([{"id": 501}], {"X-Next-Page": "2"}),
+            ([{"id": 502}], {"X-Next-Page": "0"}),
+        ])
+        client = GitLabRestEvidenceClient("https://gitlab.example/api/v4", "gl-read-api-token", transport=transport)
+        pipelines = client.list_merge_request_pipelines("group/subgroup/repo", 9)
+        self.assertEqual([pipeline["id"] for pipeline in pipelines], [501, 502])
+        self.assertTrue(all("/projects/group%2Fsubgroup%2Frepo/" in call["url"] for call in transport.calls))
+        self.assertTrue(all(call["headers"]["PRIVATE-TOKEN"] == "gl-read-api-token" for call in transport.calls))
+        self.assertIn("page=2", transport.calls[-1]["url"])
+
+    def test_gitlab_rest_client_rejects_non_https_base_url(self):
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            GitLabRestEvidenceClient("http://gitlab.example/api/v4", "token", transport=FakeTransport([]))
 
     def test_duplicate_required_policy_is_rejected(self):
         with self.assertRaisesRegex(ProviderEvidenceError, "duplicate required-check policy"):
