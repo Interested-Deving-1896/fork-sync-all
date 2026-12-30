@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "change": {
+    "repository": "https://github.com/example/repo",
+    "number": 42,
+    "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "changed_files": [
+      "README.md",
+      "src/main.py"
+    ],
+    "author_id": "author-1",
+    "contributor_ids": [
+      "author-1",
+      "contributor-2"
+    ]
+  },
+  "policy": {
+    "version": "example-policy-1",
+    "required_independent_reviewers": 1,
+    "exclude_contributors": true,
+    "require_ci_success": true,
+    "allow_automation_reviewers": false
+  },
+  "reviews": [
+    {
+      "reviewer_id": "reviewer-9",
+      "actor_type": "human",
+      "state": "approved",
+      "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "submitted_at": "2026-12-20T12:00:00Z",
+      "identity_verified": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "unit-tests",
+      "conclusion": "success",
+      "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "required": true
+    }
+  ]
+}
