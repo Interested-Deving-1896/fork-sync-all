@@ -114,6 +114,7 @@ ALLOWED_WORKFLOWS=(
   "shallow-reclone-chromium.yml"        # manual: shallow-reclone large GitLab mirrors to reclaim storage
   "merge-to-monorepo.yml"       # manual: merge repos into a monorepo
   "test-monorepo-import.yml"     # PR/push: fail-closed monorepo import safety regression tests
+  "validate-bdfs-to-git-lfs.yml" # offline BDFS artifact admission and Git LFS pointer planning only
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
