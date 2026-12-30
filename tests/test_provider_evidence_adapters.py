@@ -1,0 +1,159 @@
+"""Offline contract and provider-adapter conformance tests."""
+import unittest
+
+from scripts.provider_evidence_adapters import (
+    GitHubEvidenceAdapter, GitLabEvidenceAdapter, ProviderEvidenceError,
+)
+
+HEAD = "a" * 40
+BASE = "b" * 40
+OBSERVED = "2026-12-30T20:00:00Z"
+REQUIRED_GH = [{"name": "Unit Tests", "workflow_identity": ".github/workflows/tests.yml"}]
+REQUIRED_GL = [{"name": "unit-tests", "workflow_identity": "unit-tests"}]
+
+
+class GitHubClient:
+    def __init__(self, *, jobs=None, runs=None, source_sha=HEAD, target_sha=BASE):
+        self.jobs = jobs if jobs is not None else [{"name": "Unit Tests", "status": "completed", "conclusion": "success"}]
+        self.runs = runs if runs is not None else [{
+            "id": 101, "run_attempt": 2, "event": "pull_request", "head_sha": HEAD,
+            "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
+            "pull_requests": [{"base": {"sha": BASE}}],
+        }]
+        self.source_sha, self.target_sha = source_sha, target_sha
+
+    def get_pull_request(self, repo, number):
+        return {
+            "number": number, "state": "open", "draft": False, "user": {"login": "contributor"},
+            "head": {"repo": {"full_name": "org/source"}, "ref": "feature", "sha": HEAD},
+            "base": {"repo": {"full_name": repo}, "ref": "main", "sha": BASE},
+        }
+
+    def get_branch(self, repo, branch):
+        sha = self.source_sha if repo == "org/source" else self.target_sha
+        return {"name": branch, "commit": {"sha": sha}, "protected": True}
+
+    def list_workflow_runs(self, repo, head_sha, event):
+        return self.runs
+
+    def list_workflow_run_jobs(self, repo, run_id, attempt):
+        return self.jobs
+
+
+class GitLabClient:
+    def __init__(self, *, jobs=None, pipelines=None, source_sha=HEAD, target_sha=BASE):
+        self.jobs = jobs if jobs is not None else [{"id": 901, "name": "unit-tests", "status": "success"}]
+        self.pipelines = pipelines if pipelines is not None else [{
+            "id": 501, "source": "merge_request_event", "sha": HEAD,
+        }]
+        self.source_sha, self.target_sha = source_sha, target_sha
+
+    def get_merge_request(self, project, iid):
+        return {
+            "iid": iid, "state": "opened", "draft": False, "author": {"username": "contributor"},
+            "source_project": {"path_with_namespace": "group/source"},
+            "target_project": {"path_with_namespace": project},
+            "source_branch": "feature", "target_branch": "main",
+            "diff_refs": {"head_sha": HEAD, "base_sha": BASE},
+        }
+
+    def get_branch(self, project, branch):
+        sha = self.source_sha if project == "group/source" else self.target_sha
+        return {"name": branch, "commit": {"id": sha}, "protected": True}
+
+    def list_pipelines(self, project, ref, sha, source):
+        return self.pipelines
+
+    def list_pipeline_jobs(self, project, pipeline_id):
+        return self.jobs
+
+
+class ProviderAdapterTests(unittest.TestCase):
+    def test_github_adapter_binds_exact_pr_refs_and_workflow_attempt(self):
+        result = GitHubEvidenceAdapter(GitHubClient()).collect(
+            "org/target", 12, REQUIRED_GH, OBSERVED
+        )
+        self.assertEqual(result["request"]["provider"], "github")
+        self.assertEqual(result["request"]["expected_head_sha"], HEAD)
+        self.assertEqual(result["request"]["expected_target_sha"], BASE)
+        self.assertTrue(result["branch"]["comparison_consistent"])
+        self.assertEqual(result["head"]["required_checks"][0]["run_id"], 101)
+        self.assertEqual(result["head"]["required_checks"][0]["run_attempt"], 2)
+        self.assertEqual(result["head"]["checks"][0]["event"], "pull_request")
+        self.assertEqual(result["head"]["checks"][0]["conclusion"], "success")
+
+    def test_github_adapter_rejects_missing_required_check(self):
+        with self.assertRaisesRegex(ProviderEvidenceError, "exactly one is required"):
+            GitHubEvidenceAdapter(GitHubClient(jobs=[])).collect(
+                "org/target", 12, REQUIRED_GH, OBSERVED
+            )
+
+    def test_github_adapter_rejects_ambiguous_retry_evidence(self):
+        runs = [
+            {"id": 101, "run_attempt": 1, "event": "pull_request", "head_sha": HEAD,
+             "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
+             "pull_requests": [{"base": {"sha": BASE}}]},
+            {"id": 101, "run_attempt": 2, "event": "pull_request", "head_sha": HEAD,
+             "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
+             "pull_requests": [{"base": {"sha": BASE}}]},
+        ]
+        with self.assertRaisesRegex(ProviderEvidenceError, "exactly one is required"):
+            GitHubEvidenceAdapter(GitHubClient(runs=runs)).collect(
+                "org/target", 12, REQUIRED_GH, OBSERVED
+            )
+
+    def test_github_adapter_ignores_wrong_event_or_head(self):
+        runs = [
+            {"id": 1, "run_attempt": 1, "event": "push", "head_sha": HEAD,
+             "path": ".github/workflows/tests.yml"},
+            {"id": 2, "run_attempt": 1, "event": "pull_request", "head_sha": "c" * 40,
+             "path": ".github/workflows/tests.yml"},
+        ]
+        with self.assertRaises(ProviderEvidenceError):
+            GitHubEvidenceAdapter(GitHubClient(runs=runs)).collect(
+                "org/target", 12, REQUIRED_GH, OBSERVED
+            )
+
+    def test_gitlab_adapter_binds_mr_event_and_job_identity(self):
+        result = GitLabEvidenceAdapter(GitLabClient()).collect(
+            "group/target", 7, REQUIRED_GL, OBSERVED
+        )
+        self.assertEqual(result["request"]["provider"], "gitlab")
+        self.assertEqual(result["request"]["expected_head_sha"], HEAD)
+        self.assertEqual(result["request"]["expected_target_sha"], BASE)
+        self.assertTrue(result["branch"]["comparison_consistent"])
+        self.assertEqual(result["head"]["required_checks"][0]["run_id"], 901)
+        self.assertEqual(result["head"]["required_checks"][0]["run_attempt"], 1)
+        self.assertEqual(result["head"]["checks"][0]["event"], "merge_request")
+        self.assertEqual(result["head"]["checks"][0]["conclusion"], "success")
+
+    def test_gitlab_adapter_rejects_wrong_pipeline_source_or_sha(self):
+        pipelines = [
+            {"id": 501, "source": "push", "sha": HEAD},
+            {"id": 502, "source": "merge_request_event", "sha": "c" * 40},
+        ]
+        with self.assertRaises(ProviderEvidenceError):
+            GitLabEvidenceAdapter(GitLabClient(pipelines=pipelines)).collect(
+                "group/target", 7, REQUIRED_GL, OBSERVED
+            )
+
+    def test_both_adapters_fail_closed_when_branch_ref_moves(self):
+        with self.assertRaises(ProviderEvidenceError):
+            GitHubEvidenceAdapter(GitHubClient(source_sha="c" * 40)).collect(
+                "org/target", 12, REQUIRED_GH, OBSERVED
+            )
+        # A moved GitLab source ref is reported as inconsistent; the gate will block it.
+        result = GitLabEvidenceAdapter(GitLabClient(source_sha="c" * 40)).collect(
+            "group/target", 7, REQUIRED_GL, OBSERVED
+        )
+        self.assertFalse(result["branch"]["comparison_consistent"])
+
+    def test_duplicate_required_policy_is_rejected(self):
+        with self.assertRaisesRegex(ProviderEvidenceError, "duplicate required-check policy"):
+            GitHubEvidenceAdapter(GitHubClient()).collect(
+                "org/target", 12, REQUIRED_GH + REQUIRED_GH, OBSERVED
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
