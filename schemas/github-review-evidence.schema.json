@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/github-review-evidence.schema.json",
+  "title": "FSA Read-only GitHub Review Evidence",
+  "description": "Provider-sourced, read-only GitHub PR evidence. Account identity is not natural-person identity; required-check policy is explicitly unknown.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "provider",
+    "repository",
+    "pull_request_number",
+    "base_sha",
+    "head_sha",
+    "author",
+    "contributors",
+    "changed_files",
+    "reviews",
+    "check_runs",
+    "required_checks_policy",
+    "branch_protection_evidence_collected",
+    "natural_person_identity_verified",
+    "provider_evidence_verified_by_engine",
+    "evidence_scope",
+    "limitations",
+    "execution_enabled",
+    "authorization_granted",
+    "side_effects"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "provider": {
+      "const": "github"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "pull_request_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "base_sha": {
+      "$ref": "#/$defs/sha"
+    },
+    "head_sha": {
+      "$ref": "#/$defs/sha"
+    },
+    "author": {
+      "$ref": "#/$defs/actor"
+    },
+    "contributors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/actor"
+      },
+      "uniqueItems": true
+    },
+    "changed_files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "review_id",
+          "reviewer",
+          "state",
+          "commit_sha",
+          "submitted_at",
+          "dismissed",
+          "provider",
+          "source_url"
+        ],
+        "properties": {
+          "review_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reviewer": {
+            "$ref": "#/$defs/actor"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commit_sha": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/sha"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submitted_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dismissed": {
+            "type": "boolean"
+          },
+          "provider": {
+            "const": "github"
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "check_runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_run_id",
+          "name",
+          "status",
+          "conclusion",
+          "head_sha",
+          "provider",
+          "source_url"
+        ],
+        "properties": {
+          "check_run_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conclusion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "head_sha": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/sha"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "const": "github"
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "required_checks_policy": {
+      "const": "unknown"
+    },
+    "branch_protection_evidence_collected": {
+      "const": false
+    },
+    "natural_person_identity_verified": {
+      "const": false
+    },
+    "provider_evidence_verified_by_engine": {
+      "const": true
+    },
+    "evidence_scope": {
+      "const": "github_api_read_only_records"
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "execution_enabled": {
+      "const": false
+    },
+    "authorization_granted": {
+      "const": false
+    },
+    "side_effects": {
+      "const": "GET_only"
+    }
+  },
+  "$defs": {
+    "sha": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account_id",
+        "login",
+        "account_type",
+        "account_identity_verified",
+        "natural_person_verified"
+      ],
+      "properties": {
+        "account_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "login": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "account_type": {
+          "enum": [
+            "User",
+            "Bot",
+            "unknown"
+          ]
+        },
+        "account_identity_verified": {
+          "type": "boolean"
+        },
+        "natural_person_verified": {
+          "const": false
+        }
+      }
+    }
+  }
+}
