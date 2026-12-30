@@ -2,7 +2,7 @@
 
 ## Status
 
-Version 1.0.0 is an **offline admission and plan-only prototype**. It has no network client, credentials, upload command, Git writer, quota API, or deletion capability. A successful plan is not a publication receipt and is not permission to upload.
+Version 1.0.0 is an **offline admission and plan-only prototype**. It has no network client, credentials, upload command, Git writer, quota API, or deletion capability. A successful plan is not a publication receipt, does not establish quota availability, and is not permission to upload. The machine-readable result explicitly reports `publication_status: blocked-not-authorized` and `decision: plan-only-review-required`.
 
 ## Ownership
 
@@ -30,7 +30,7 @@ python3 fsa-api/core/engines/bdfs_to_git_lfs/engine.py \
   --request request.json --artifact-root ./verified-artifacts
 ```
 
-The planner requires a BDFS artifact ID, immutable manifest digest, exact source commit/tree, recipe/toolchain/build provenance, verification evidence, explicit destination and artifact SHA-256/size. It rejects unverified artifacts, digest/size mismatch, unsafe paths, symlinks and files outside the artifact root. It emits the standard Git LFS pointer text but does not write that pointer into a repository.
+The planner requires a BDFS artifact ID, immutable manifest digest, exact source commit/tree, recipe/toolchain/build provenance, verification evidence, explicit destination and artifact SHA-256/size. It rejects unverified artifacts, digest/size mismatch, unsafe paths, symlinks and files outside the artifact root. It emits the standard Git LFS pointer text but does not write that pointer into a repository. The result always keeps publication blocked and labels quota evidence `not-inspected`; it must never be interpreted as an upload-ready or quota-cleared decision.
 
 The 2 GiB local ceiling is a conservative admission policy, not a claim about GitHub's current per-file limit. Provider capability and quota must be separately discovered and recorded before any future publication workflow.
 
