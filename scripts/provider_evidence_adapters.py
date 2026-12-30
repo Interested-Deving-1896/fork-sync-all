@@ -120,7 +120,9 @@ class GitHubEvidenceAdapter:
                 observed_at: str) -> dict[str, Any]:
         required = _required_checks(required_checks)
         pr = self.client.get_pull_request(repository, pull_number)
-        head, base = pr.get("head", {}), pr.get("base", {})
+        head, base = pr.get("head"), pr.get("base")
+        if not isinstance(head, dict) or not isinstance(base, dict):
+            raise ProviderEvidenceError("GitHub PR head/base metadata is missing")
         head_repo = (head.get("repo") or {}).get("full_name")
         base_repo = (base.get("repo") or {}).get("full_name")
         head_branch, base_branch = head.get("ref"), base.get("ref")
@@ -215,9 +217,10 @@ class GitLabEvidenceAdapter:
         # another MR cannot be mistaken for this request's pipeline evidence.
         pipelines = self.client.list_merge_request_pipelines(actual_target, merge_request_iid)
         for pipeline in pipelines:
-            if pipeline.get("source") != "merge_request_event" or pipeline.get("sha") != head_sha:
+            pipeline_id = pipeline.get("id")
+            if not pipeline_id or pipeline.get("source") != "merge_request_event" or pipeline.get("sha") != head_sha:
                 continue
-            for job in self.client.list_pipeline_jobs(actual_target, pipeline.get("id")):
+            for job in self.client.list_pipeline_jobs(actual_target, pipeline_id):
                 name = job.get("name")
                 if not isinstance(name, str) or not name.strip():
                     continue
