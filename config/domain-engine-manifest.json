@@ -799,6 +799,116 @@
         }
       ],
       "notes": "Candidate registration only. Keep lifecycle pending and publication blocked until independent architecture/security review, expanded denial-path and fake-provider zero-write tests, accepted workflow binding under #1175, and separately authorized provider implementation are complete."
+    },
+    {
+      "id": "agnostic-layered-change-gates",
+      "kind": "engine",
+      "owner": "FSA #1593 — Layered Change Gates and Provider Evidence Adapters",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "provides": [
+        "change-gate.provider-evidence-collection"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/layered_change_gates.py",
+        "scope": "Offline layered PR/MR, branch and exact-head evaluation plus provider-specific read-only evidence collection in scripts/provider_evidence_adapters.py. REST clients require caller-injected tokens and are not configured or invoked by CI."
+      },
+      "supported_interfaces": [
+        "Python API: scripts/layered_change_gates.py",
+        "Python API: scripts/provider_evidence_adapters.py",
+        "JSON evidence snapshot: schemas/provider-evidence-snapshot.schema.json"
+      ],
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "provider": "github_actions",
+          "repository": "Interested-Deving-1896/fork-sync-all",
+          "workflow_identity": ".github/workflows/layered-change-gates-tests.yml",
+          "workflow_file": ".github/workflows/layered-change-gates-tests.yml",
+          "invocation": "pull_request",
+          "event_types": [
+            "pull_request",
+            "push"
+          ],
+          "role": "validation_only",
+          "authorization": {
+            "authority": "#1011",
+            "required": true,
+            "mode": "read_only"
+          },
+          "verification": "Offline fake-provider regression suite; does not perform authenticated collection or enforce merge policy.",
+          "verification_contract": {
+            "exact_head": true,
+            "exact_base": true,
+            "postcondition": "the test run is tied to the exact PR head and base and all offline adapter fixtures pass"
+          },
+          "safety_mode": "read_only",
+          "reason": "Validation-only workflow; no live provider API collection, workflow dispatch, or production gate activation."
+        },
+        {
+          "status": "partial",
+          "provider": "gitlab_ci",
+          "workflow_identity": "provider-evidence-adapters-tests",
+          "job_name": "provider-evidence-adapters-tests",
+          "invocation": "merge_request_event",
+          "event_types": [
+            "merge_request_event"
+          ],
+          "role": "validation_only",
+          "authorization": {
+            "authority": "#1011",
+            "required": true,
+            "mode": "read_only"
+          },
+          "verification": "Offline fake-provider and manifest-contract tests; GitLab pipeline execution against the mirror has not been verified.",
+          "verification_contract": {
+            "exact_head": true,
+            "exact_base": true,
+            "postcondition": "the GitLab MR job runs the same offline fixtures at the exact MR head and target-tip"
+          },
+          "safety_mode": "read_only",
+          "reason": "Job definition only; no GitLab mirror propagation or live pipeline execution is claimed."
+        },
+        {
+          "status": "missing",
+          "reason": "No operational binding invokes authenticated evidence collection and integrates exact-head results with #1136 and a fresh #1011 decision. No provider-side enforcement is active."
+        }
+      ],
+      "notes": "Candidate registration only. Keep lifecycle pending until #1168 accepts the registry contract, #1175 accepts a real operational workflow binding, #1136 integrates run tracking, authenticated provider collection is exercised on exact revisions, and #1011 separately authorizes any protected operation. Offline tests and source-level job definitions are not operational evidence."
+    },
+    {
+      "id": "change-gate.provider-evidence-collection",
+      "kind": "capability",
+      "owner": "FSA #1593 — Layered Change Gates and Provider Evidence Adapters",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Provider-specific read-only API client with caller-injected credentials",
+          "Exact PR or MR identity and immutable source/target refs",
+          "Required-check policy and timezone-aware observation timestamp"
+        ],
+        "outputs": [
+          "Normalized change-request, branch, and exact-head evidence",
+          "Provider run/job identity, event provenance, and observed revision bindings"
+        ],
+        "errors": [
+          "Missing or ambiguous provider evidence",
+          "Mismatched request identity, event, repository, head SHA, or target SHA",
+          "Stale refs, incomplete pagination, or provider transport failure"
+        ],
+        "side_effects": "read_only"
+      },
+      "implementation_engines": [
+        "agnostic-layered-change-gates"
+      ],
+      "consumer_engines": [
+        "agnostic-layered-change-gates"
+      ],
+      "notes": "Read-only provider evidence capability. GitHub and GitLab REST clients expose GET-only methods and require caller-injected tokens. No live credentials, provider execution, workflow dispatch, approval, merge, or production enforcement is included."
     }
   ]
 }
