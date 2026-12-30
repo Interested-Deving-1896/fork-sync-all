@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/vouch-intake-request.schema.json",
+  "title": "Vouch untrusted onboarding intake request",
+  "type": "object",
+  "required": ["schema_version", "request_id", "received_at", "requester", "requested_entry", "consent"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "request_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{7,95}$" },
+    "received_at": { "type": "string", "format": "date-time" },
+    "requester": {
+      "type": "object",
+      "required": ["provider", "handle"],
+      "properties": {
+        "provider": { "enum": ["github", "gitlab", "codeberg"] },
+        "handle": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\u0000-\\u001f\\u007f]+$" }
+      },
+      "additionalProperties": false
+    },
+    "requested_entry": {
+      "type": "object",
+      "required": ["entry_type", "display_name", "profile_urls", "role"],
+      "properties": {
+        "entry_type": { "enum": ["individual", "org", "project"] },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "profile_urls": {
+          "type": "array", "maxItems": 6, "uniqueItems": true,
+          "items": { "type": "string", "format": "uri", "maxLength": 512 }
+        },
+        "role": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "platform_handles": {
+          "type": "object",
+          "properties": {
+            "github": { "type": "string", "maxLength": 100 },
+            "gitlab": { "type": "string", "maxLength": 100 },
+            "codeberg": { "type": "string", "maxLength": 100 }
+          },
+          "additionalProperties": false
+        },
+        "claim_notes": { "type": "string", "maxLength": 2000 }
+      },
+      "additionalProperties": false
+    },
+    "consent": { "const": true },
+    "client_submission_digest": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+  },
+  "additionalProperties": false
+}
