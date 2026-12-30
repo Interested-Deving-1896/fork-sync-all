@@ -24,6 +24,8 @@ A registry entry uses the existing canonical manifest shape:
 
 Registration and implementation are separate facts. Presence in the manifest does not prove that the implementation exists, is reachable, has a provider adapter, or is operational. All current candidate lifecycle values are preserved; this change does not promote any entry.
 
+This PR adds `agnostic-layered-change-gates` and `change-gate.provider-evidence-collection` as **pending** candidate records. The GitHub and GitLab test bindings are explicitly `partial` and `validation_only`; the operational binding remains `missing`. This is a proposal for #1168/#1175 acceptance, not an acceptance decision.
+
 ## Workflow binding contract
 
 Legacy `missing`, `planned`, and `partial` bindings may remain sparse while evidence is incomplete. An `operational` binding must declare:
