@@ -81,7 +81,19 @@
     "objectId": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
     "objectIdSha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
     "objectIdSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "successfulVerification": {
+      "type": "object",
+      "required": ["objects_present", "graph_complete", "refs_unchanged", "repository_unchanged", "configuration_pinned", "cleanup_complete"],
+      "properties": {
+        "objects_present": {"const": true},
+        "graph_complete": {"const": true},
+        "refs_unchanged": {"const": true},
+        "repository_unchanged": {"const": true},
+        "configuration_pinned": {"const": true},
+        "cleanup_complete": {"const": true}
+      }
+    }
   },
   "allOf": [
     {
@@ -94,10 +106,10 @@
             "target_commit": {"$ref": "#/$defs/objectIdSha1"}
           }},
           "merge_bases": {"items": {"$ref": "#/$defs/objectIdSha1"}},
-          "conflicts": {"items": {"properties": {"object_ids": {"items": {"$ref": "#/$defs/objectIdSha1"}}}},
+          "conflicts": {"items": {"properties": {"object_ids": {"items": {"$ref": "#/$defs/objectIdSha1"}}}}},
           "candidate": {"oneOf": [
             {"type": "null"},
-            {"properties": {"tree_id": {"$ref": "#/$defs/objectIdSha1"}}}
+            {"type": "object", "properties": {"tree_id": {"$ref": "#/$defs/objectIdSha1"}}}
           ]}
         }
       }
@@ -112,10 +124,10 @@
             "target_commit": {"$ref": "#/$defs/objectIdSha256"}
           }},
           "merge_bases": {"items": {"$ref": "#/$defs/objectIdSha256"}},
-          "conflicts": {"items": {"properties": {"object_ids": {"items": {"$ref": "#/$defs/objectIdSha256"}}}},
+          "conflicts": {"items": {"properties": {"object_ids": {"items": {"$ref": "#/$defs/objectIdSha256"}}}}},
           "candidate": {"oneOf": [
             {"type": "null"},
-            {"properties": {"tree_id": {"$ref": "#/$defs/objectIdSha256"}}}
+            {"type": "object", "properties": {"tree_id": {"$ref": "#/$defs/objectIdSha256"}}}
           ]}
         }
       }
@@ -157,23 +169,5 @@
       "then": {"properties": {"candidate": {"type": "null"}}}
     }
   ],
-  "$defs": {
-    "objectId": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
-    "objectIdSha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
-    "objectIdSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-    "successfulVerification": {
-      "type": "object",
-      "required": ["objects_present", "graph_complete", "refs_unchanged", "repository_unchanged", "configuration_pinned", "cleanup_complete"],
-      "properties": {
-        "objects_present": {"const": true},
-        "graph_complete": {"const": true},
-        "refs_unchanged": {"const": true},
-        "repository_unchanged": {"const": true},
-        "configuration_pinned": {"const": true},
-        "cleanup_complete": {"const": true}
-      }
-    }
-  },
   "additionalProperties": false
 }
