@@ -489,9 +489,6 @@
         "reason": {
           "type": "string"
         },
-        "role_legacy": {
-          "type": "string"
-        },
         "aliases": {
           "type": "array",
           "items": {
