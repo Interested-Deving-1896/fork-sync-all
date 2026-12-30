@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.example/schema/merge-window-lifecycle-event.schema.json",
+  "title": "FSA Merge Window Lifecycle Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "window_id",
+    "from_state",
+    "to_state",
+    "observed_at",
+    "reason",
+    "source_revision",
+    "read_only",
+    "authorization_granted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "window_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "from_state": {
+      "enum": [
+        "proposed",
+        "planned",
+        "ready",
+        "open",
+        "paused",
+        "closing",
+        "closed",
+        "blocked",
+        "cancelled",
+        "reconciliation_required"
+      ]
+    },
+    "to_state": {
+      "enum": [
+        "proposed",
+        "planned",
+        "ready",
+        "open",
+        "paused",
+        "closing",
+        "closed",
+        "blocked",
+        "cancelled",
+        "reconciliation_required"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor": {
+      "type": "string"
+    },
+    "read_only": {
+      "const": true
+    },
+    "authorization_granted": {
+      "const": false
+    }
+  }
+}

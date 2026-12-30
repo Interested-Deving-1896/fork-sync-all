@@ -1,0 +1,217 @@
+[
+  {
+    "gate_id": "authorization.global",
+    "contract_version": "1.0.0",
+    "owner": "#1011",
+    "category": "authorization",
+    "purpose": "Sole authorization authority; represented for boundary testing only.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {},
+    "dependencies": [],
+    "severity": "critical",
+    "source_refs": [
+      "#1011"
+    ]
+  },
+  {
+    "gate_id": "policy.allow-deny",
+    "contract_version": "1.0.0",
+    "owner": "#1254",
+    "category": "policy",
+    "purpose": "Policy evaluation capability consumed by #1011; not an authorization authority.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {},
+    "dependencies": [],
+    "severity": "high",
+    "source_refs": [
+      "#1254"
+    ]
+  },
+  {
+    "gate_id": "writer.boundary",
+    "contract_version": "1.0.0",
+    "owner": "#1352/#1326",
+    "category": "writer-enforcement",
+    "purpose": "Coverage and verification of checks at actual writer boundaries.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {},
+    "dependencies": [
+      "authorization.global"
+    ],
+    "severity": "critical",
+    "source_refs": [
+      "#1352",
+      "#1326"
+    ]
+  },
+  {
+    "gate_id": "change.pr-mr",
+    "contract_version": "1.0.0",
+    "owner": "#1593",
+    "category": "change-validation",
+    "purpose": "PR/MR policy evidence; distinct from authorization and capacity.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {
+      "subject_types": [
+        "pull_request",
+        "merge_request"
+      ]
+    },
+    "dependencies": [],
+    "severity": "high",
+    "source_refs": [
+      "#1593"
+    ]
+  },
+  {
+    "gate_id": "change.branch",
+    "contract_version": "1.0.0",
+    "owner": "#1593",
+    "category": "change-validation",
+    "purpose": "Branch/ref integrity evidence.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {
+      "subject_types": [
+        "pull_request",
+        "merge_request"
+      ]
+    },
+    "dependencies": [],
+    "severity": "high",
+    "source_refs": [
+      "#1593"
+    ]
+  },
+  {
+    "gate_id": "change.head",
+    "contract_version": "1.0.0",
+    "owner": "#1593",
+    "category": "change-validation",
+    "purpose": "Exact-head and revision-bound evidence.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {
+      "subject_types": [
+        "pull_request",
+        "merge_request"
+      ]
+    },
+    "dependencies": [],
+    "severity": "critical",
+    "source_refs": [
+      "#1593"
+    ]
+  },
+  {
+    "gate_id": "ci.capacity",
+    "contract_version": "1.0.0",
+    "owner": "#1593",
+    "category": "capacity",
+    "purpose": "Quota/runner capacity preflight; not a correctness verdict.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {},
+    "dependencies": [],
+    "severity": "medium",
+    "source_refs": [
+      "#1593"
+    ]
+  },
+  {
+    "gate_id": "trust.vouch",
+    "contract_version": "1.0.0",
+    "owner": "Vouch Check workflow",
+    "category": "trust",
+    "purpose": "Contributor/trust gate; writer capabilities require separate review.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {
+      "subject_types": [
+        "pull_request"
+      ]
+    },
+    "dependencies": [],
+    "severity": "high",
+    "source_refs": [
+      ".github/workflows/vouch-check-pr.yml",
+      "scripts/vouch-check-pr.sh"
+    ]
+  },
+  {
+    "gate_id": "review.human",
+    "contract_version": "1.0.0",
+    "owner": "#1031",
+    "category": "review",
+    "purpose": "Human review and approval evidence; cannot be synthesized by AI.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {
+      "subject_types": [
+        "pull_request",
+        "merge_request"
+      ]
+    },
+    "dependencies": [],
+    "severity": "critical",
+    "source_refs": [
+      "#1031"
+    ]
+  },
+  {
+    "gate_id": "workflow.binding",
+    "contract_version": "1.0.0",
+    "owner": "#1175",
+    "category": "workflow",
+    "purpose": "Workflow-to-engine binding; not the engine registry.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {},
+    "dependencies": [],
+    "severity": "high",
+    "source_refs": [
+      "#1175"
+    ]
+  },
+  {
+    "gate_id": "engine.registry",
+    "contract_version": "1.0.0",
+    "owner": "#1168",
+    "category": "registry",
+    "purpose": "Canonical engine/capability registration; no registration is performed by this implementation.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {},
+    "dependencies": [],
+    "severity": "critical",
+    "source_refs": [
+      "#1168"
+    ]
+  },
+  {
+    "gate_id": "merge.containment",
+    "contract_version": "1.0.0",
+    "owner": "#1569",
+    "category": "merge-release-deployment",
+    "purpose": "Merge containment and protected operation readiness.",
+    "required": true,
+    "lifecycle": "pending",
+    "applicability": {
+      "operations": [
+        "merge"
+      ]
+    },
+    "dependencies": [
+      "authorization.global",
+      "writer.boundary"
+    ],
+    "severity": "critical",
+    "source_refs": [
+      "#1569"
+    ]
+  }
+]
