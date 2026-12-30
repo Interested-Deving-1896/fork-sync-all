@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://Interested-Deving-1896.github.io/fork-sync-all/schema/automation-asset-manifest.schema.json",
+  "title": "FSA Agnostic Automation Asset Inventory",
+  "description": "Read-only local inventory and consumer references. Remote provider coverage and execution evidence are separate sources.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "inventory_scope", "repository", "coverage", "assets", "consumer_edges", "warnings", "safety"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "inventory_scope": {"const": "checked-in-local-files-only"},
+    "repository": {
+      "type": "object", "additionalProperties": false,
+      "required": ["identity", "revision"],
+      "properties": {"identity": {"type": "string"}, "revision": {"type": ["string", "null"]}}
+    },
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete_for_scanned_local_paths", "remote_provider_inventory", "marketplace_inventory", "observed_execution_inventory", "source_revision_evidence", "asset_count", "consumer_reference_count"],
+      "properties": {
+        "complete_for_scanned_local_paths": {"type": "boolean"},
+        "remote_provider_inventory": {"enum": ["not-performed", "partial", "complete"]},
+        "marketplace_inventory": {"enum": ["not-performed", "partial", "complete"]},
+        "observed_execution_inventory": {"enum": ["not-performed", "partial", "complete"]},
+        "source_revision_evidence": {"enum": ["unavailable", "partial", "complete"]},
+        "asset_count": {"type": "integer", "minimum": 0},
+        "consumer_reference_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "assets": {"type": "array", "items": {"$ref": "#/$defs/asset"}},
+    "consumer_edges": {"type": "array", "items": {"$ref": "#/$defs/consumerEdge"}},
+    "warnings": {"type": "array", "items": {"type": "object", "required": ["path", "code", "message"], "properties": {"path": {"type": "string"}, "code": {"type": "string"}, "message": {"type": "string"}}}},
+    "safety": {
+      "type": "object", "additionalProperties": false,
+      "required": ["read_only", "remote_requests", "automation_executed", "provider_writes", "secret_values_collected"],
+      "properties": {"read_only": {"const": true}, "remote_requests": {"const": false}, "automation_executed": {"const": false}, "provider_writes": {"const": false}, "secret_values_collected": {"const": false}}
+    }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object", "additionalProperties": true,
+      "required": ["asset_id", "asset_kind", "provider", "path", "content_digest", "source_revision", "origin", "configuration_references"],
+      "properties": {
+        "asset_id": {"type": "string", "pattern": "^fsa-asset:[a-f0-9]{24}$"},
+        "asset_kind": {"enum": ["action_implementation", "github_workflow", "workflow_template", "gitlab_pipeline", "pipeline_component"]},
+        "provider": {"enum": ["github_actions", "gitlab_ci"]},
+        "path": {"type": "string", "minLength": 1},
+        "content_digest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "source_revision": {"type": ["string", "null"]},
+        "origin": {
+          "type": "object", "additionalProperties": false,
+          "required": ["classification", "confidence", "evidence"],
+          "properties": {
+            "classification": {"enum": ["external-native", "external-imported", "fsa-authored", "fsa-generated", "fsa-adapted", "forked-or-derived", "unknown-or-unverified"]},
+            "confidence": {"enum": ["high", "medium", "low", "unknown"]},
+            "evidence": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "configuration_references": {
+          "type": "object", "additionalProperties": false,
+          "required": ["variables", "secret_refs", "unclassified_environment_refs"],
+          "properties": {"variables": {"type": "array", "items": {"type": "string"}}, "secret_refs": {"type": "array", "items": {"type": "string"}}, "unclassified_environment_refs": {"type": "array", "items": {"type": "string"}}}
+        }
+      }
+    },
+    "consumerEdge": {
+      "type": "object", "additionalProperties": true,
+      "required": ["consumer_path", "consumer_unit", "relationship", "reference", "target", "revision", "revision_immutable", "target_asset_id", "resolution", "consumer_asset_id"],
+      "properties": {
+        "consumer_path": {"type": "string"}, "consumer_unit": {"type": "string"},
+        "relationship": {"type": "string"}, "reference": {"type": "string"},
+        "target": {"type": "string"}, "revision": {"type": ["string", "null"]},
+        "revision_immutable": {"type": "boolean"}, "target_asset_id": {"type": ["string", "null"]},
+        "resolution": {"enum": ["resolved-local", "local-unresolved", "external-or-provider-native"]},
+        "consumer_asset_id": {"type": "string"}
+      }
+    }
+  }
+}
