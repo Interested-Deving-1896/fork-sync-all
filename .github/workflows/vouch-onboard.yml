@@ -4,7 +4,7 @@ name: Vouch Onboard
 #
 # Modes:
 #   admin  — Tier 1 maintainer adds any entry (Tier 1/2/3) via workflow_dispatch
-#   self   — Tier 3 self-service via workflow_dispatch or issue form
+#   self   — Tier 3 self-service via workflow_dispatch
 #   auto   — Scheduled scan of Tier 2 org members for new contributors
 #   seed   — Sync registry seed data → VOUCHED.td (initial setup / repair)
 #
@@ -115,9 +115,6 @@ on:
         type: boolean
         default: false
 
-  issues:
-    types: [opened, reopened]
-
   schedule:
     # Auto-scan Tier 2 org members daily at 03:00 UTC
     - cron: '25 2 * * *' # Daily at 02:25 UTC — moved from 03:00 to spread the 03:xx cluster
@@ -126,28 +123,22 @@ concurrency:
   group: vouch-onboard
   cancel-in-progress: false
 
-env:
-  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-  GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}
-  REPO: ${{ github.repository }}
-  REGISTRY_FILE: config/vouch-registry.yml
-
 jobs:
   onboard:
     name: Vouch Onboard
     runs-on: ubuntu-latest
-    # For issue triggers: only run if the issue has the 'vouch' label or title starts with 'vouch:'
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'issues' &&
-       (contains(github.event.issue.labels.*.name, 'vouch') ||
-        startsWith(github.event.issue.title, 'vouch:')))
+    # Public issue intake is intentionally excluded from this privileged writer.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     timeout-minutes: 15
     permissions:
       contents: write
-      issues: write
+      issues: read
       pull-requests: read
+    env:
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+      GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}
+      REPO: ${{ github.repository }}
+      REGISTRY_FILE: config/vouch-registry.yml
 
     steps:
       - name: Checkout
@@ -157,62 +148,39 @@ jobs:
 
       - name: Determine mode
         id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
             echo "mode=auto" >> "$GITHUB_OUTPUT"
             echo "dry_run=false" >> "$GITHUB_OUTPUT"
-          elif [[ "${{ github.event_name }}" == "issues" ]]; then
-            echo "mode=self" >> "$GITHUB_OUTPUT"
-            echo "dry_run=false" >> "$GITHUB_OUTPUT"
-            # Extract GitHub handle from issue opener
-            echo "requester=${{ github.event.issue.user.login }}" >> "$GITHUB_OUTPUT"
-            echo "issue_number=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
-            echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
-            echo "requester=${{ inputs.github_handle }}" >> "$GITHUB_OUTPUT"
-            echo "issue_number=" >> "$GITHUB_OUTPUT"
+            echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
+            echo "dry_run=$INPUT_DRY_RUN" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Parse issue form (issue trigger)
-        id: parse_issue
-        if: github.event_name == 'issues'
-        run: |
-          # Extract fields from issue body using GitHub issue form format
-          BODY="${{ github.event.issue.body }}"
-          extract_field() {
-            echo "$BODY" | python3 -c "import re,sys; body=sys.stdin.read(); field=sys.argv[1]; pattern=rf'### {re.escape(field)}\s*\n+([^\n#][^\n]*(?:\n(?!###)[^\n]*)*)'; m=re.search(pattern,body,re.MULTILINE); val=m.group(1).strip() if m else ''; print(val if val and val != '_No response_' else '')" "$1" 2>/dev/null || echo ""
-          }
-
-          GITLAB=$(extract_field "GitLab handle(s)")
-          CODEBERG=$(extract_field "Codeberg handle")
-          PROFILE=$(extract_field "Canonical profile URL")
-          CONTEXT=$(extract_field "Context / affiliation")
-
-          echo "gitlab_handles=${GITLAB}" >> "$GITHUB_OUTPUT"
-          echo "codeberg_handle=${CODEBERG}" >> "$GITHUB_OUTPUT"
-          echo "profile_url=${PROFILE}" >> "$GITHUB_OUTPUT"
-          echo "context=${CONTEXT}" >> "$GITHUB_OUTPUT"
+          echo "issue_number=" >> "$GITHUB_OUTPUT"
 
       - name: Run onboarding
         env:
           MODE: ${{ steps.mode.outputs.mode }}
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
           # Admin fields
-          HANDLE: ${{ inputs.handle || steps.mode.outputs.requester }}
+          HANDLE: ${{ inputs.handle || inputs.github_handle || '' }}
           TIER: ${{ inputs.tier || '3' }}
           TYPE: ${{ inputs.entry_type || 'individual' }}
           ROLE: ${{ inputs.role || 'Contributor' }}
           ADDED_BY: ${{ github.actor }}
           SKIP_VERIFY: ${{ inputs.skip_verify || 'false' }}
           # Platform fields
-          GITHUB_HANDLE: ${{ inputs.github_handle || steps.mode.outputs.requester }}
-          GITLAB_HANDLES: ${{ inputs.gitlab_handles || steps.parse_issue.outputs.gitlab_handles || '' }}
-          CODEBERG_HANDLE: ${{ inputs.codeberg_handle || steps.parse_issue.outputs.codeberg_handle || '' }}
-          PROFILE_URL: ${{ inputs.profile_url || steps.parse_issue.outputs.profile_url || '' }}
+          GITHUB_HANDLE: ${{ inputs.github_handle || '' }}
+          GITLAB_HANDLES: ${{ inputs.gitlab_handles || '' }}
+          CODEBERG_HANDLE: ${{ inputs.codeberg_handle || '' }}
+          PROFILE_URL: ${{ inputs.profile_url || '' }}
           # Self-service fields
-          REQUESTER_GITHUB: ${{ steps.mode.outputs.requester }}
-          ISSUE_NUMBER: ${{ steps.mode.outputs.issue_number }}
+          REQUESTER_GITHUB: ${{ inputs.github_handle || '' }}
+          ISSUE_NUMBER: ""
         run: bash scripts/vouch-onboard.sh
 
       - name: Commit registry + VOUCHED.td changes

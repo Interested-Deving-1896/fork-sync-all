@@ -1021,6 +1021,20 @@ run_inject() {
 
 # ── PROPAGATE mode ───────────────────────────────────────────────────────────
 
+# Classify only explicit GitHub rate-limit responses as quota exhaustion.
+# A generic 403 is commonly a permission/scope failure and must be counted as
+# a consumer failure rather than silently treated as a rate-limit skip.
+is_rate_limit_response() {
+  local status="${1:-}"
+  local message="${2:-}"
+  local message_lower="${message,,}"
+  [[ "$status" == "429" ]] && return 0
+  [[ "$status" == "403" && (
+    "$message_lower" == *"rate limit"* ||
+    "$message_lower" == *"abuse detection"*
+  ) ]]
+}
+
 run_propagate() {
   info "========================================"
   info "  PROPAGATE mode"
@@ -1212,15 +1226,28 @@ print(' '.join(names))
       fi
     else
       # Prefetch cache miss — fall back to individual REST call
-      local meta meta_http
-      meta=$(curl -sf -w "\n%{http_code}" \
+      local meta meta_http meta_message
+      meta=$(curl -sS -w "\n%{http_code}" \
         -H "Authorization: token ${GH_TOKEN}" \
         -H "Accept: application/vnd.github+json" \
         "${API}/repos/${c_owner}/${c_repo}" 2>/dev/null) || true
       meta_http=$(echo "$meta" | tail -1)
       meta=$(echo "$meta" | sed '$d')
-      if [[ "$meta_http" == "403" || "$meta_http" == "429" ]]; then
-        warn "  Rate limit hit verifying ${c_slug} — skipping (not counted as failure)."
+      meta_message=$(echo "$meta" | jq -r '.message // empty' 2>/dev/null) || meta_message=""
+      if is_rate_limit_response "$meta_http" "$meta_message"; then
+        warn "  Rate limit hit verifying ${c_slug} — stopping propagation; this consumer is incomplete."
+        (( failed++ )) || true
+        quota_exhausted=1
+        # Preserve resumability and expose incomplete state to OTA reconciliation.
+        if [[ "$DRY_RUN" != "true" ]]; then
+          upsert_repo_variable "$c_owner" "$c_repo" "OTA_SYNC_INCOMPLETE" "true" >/dev/null || true
+        fi
+        echo ""
+        break
+      fi
+      if [[ "$meta_http" == "403" ]]; then
+        warn "  Permission denied verifying ${c_slug} (HTTP 403) — counted as failure."
+        (( failed++ )) || true
         echo ""
         continue
       fi
