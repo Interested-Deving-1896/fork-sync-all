@@ -144,7 +144,6 @@ jobs:
     name: Onboard ${{ matrix.repo.name }}
     runs-on: ubuntu-latest
     needs: [detect, quota]
-    if: needs.quota.outputs.skip == 'false'
     strategy:
       fail-fast: false
       matrix:
