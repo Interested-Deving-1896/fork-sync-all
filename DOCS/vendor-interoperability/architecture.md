@@ -46,7 +46,37 @@ The three engines should use a versioned, provider-neutral operation envelope. A
 - `checkpoint`, retry budget, timeout/resource bounds, and conflict strategy
 - `result`, structured status, timestamps, and redacted audit metadata
 
-The exact JSON/YAML schema should be introduced separately with schema validation and fixtures; this document does not pretend that such a schema already exists.
+The operation, provider-registry, and ownership-policy JSON Schemas now define the initial versioned contracts. The planner and configuration validator enforce the conservative offline subset; fixture tests are the executable contract. Conflict strategies are limited to `reject` and `manual_review`, and every operation must declare `approval_required: true`. The consumer-facing gateway remains design-only; see [Provider Gateway Contract](provider-gateway-contract.md) for its read-only route and security requirements.
+
+## FSA Layout Engine binding
+
+Every vendor operation must carry a `layout_binding` that identifies the canonical
+FSA vendor (`fsa.vendor.fork-sync-all`), layout (`fsa.repository`), schema and
+layout versions, a registered relationship class, an explicit component/path
+scope, and a reference to relationship evidence. The current offline planner
+checks the binding's structure and compatibility; it does not yet resolve the
+evidence reference or prove that the scope is registered in the referenced
+layout manifest. That registry-resolution step remains required before an
+apply-capable integration. The binding is classification and provenance input
+only; it is not an authorization grant and does not replace #1011, provider
+registration, ownership policy, or consumer approval.
+
+The conservative direction/authority compatibility matrix is:
+
+| Layout relationship | Candidate directions | Required authority |
+|---|---|---|
+| `fsa_managed` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
+| `fsa_mirrored` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
+| `fsa_imported` | `from_vendor`, `serve_as_vendor` | `external_provider` |
+| `fsa_template_consumer` | `to_vendor`, `serve_as_vendor` | `fsa_canonical` |
+
+These are compatibility constraints, not permissions. The operation planner
+rejects a direction or authority that contradicts the declared relationship.
+A separate policy decision must still constrain each object/path, provider,
+environment, capability, and mutation. In particular, template-consumer
+operations must scope only explicitly FSA-owned template components; imported
+content must retain upstream provenance and license restrictions; and mirror
+relationships must preserve canonical source authority.
 
 ## Required invariants
 
