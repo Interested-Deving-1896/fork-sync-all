@@ -36,7 +36,7 @@ GROUPS = [
     ]),
     ("BDFS / Filesystem Workspace", [
         "bdfs-dev", "bdfs-dev-btrfs", "bdfs-dev-dwarfs",
-        "bdfs-dev-overlay", "bdfs-package",
+        "bdfs-dev-overlay", "bdfs-package", "validate-bdfs-to-git-lfs",
     ]),
     ("Bugzilla Integration", [
         "onboard-bugzilla", "sync-to-bugzilla",
@@ -50,7 +50,7 @@ GROUPS = [
     ("CI & Failure Resolution", [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
         "rebase-lts", "rate-limit-status", "layered-change-gates-tests",
-        "notify-manager", "runner-status",
+        "notify-manager", "runner-status", "validate-avcarf-git-inspector",
     ]),
     ("Documentation & Publishing", [
         # flush pipeline order: deploy → generate pages → update index → sync docs
