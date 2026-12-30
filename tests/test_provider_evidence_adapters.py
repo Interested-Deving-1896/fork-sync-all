@@ -137,16 +137,28 @@ class ProviderAdapterTests(unittest.TestCase):
                 "group/target", 7, REQUIRED_GL, OBSERVED
             )
 
-    def test_both_adapters_fail_closed_when_branch_ref_moves(self):
-        with self.assertRaises(ProviderEvidenceError):
-            GitHubEvidenceAdapter(GitHubClient(source_sha="c" * 40)).collect(
-                "org/target", 12, REQUIRED_GH, OBSERVED
-            )
-        # A moved GitLab source ref is reported as inconsistent; the gate will block it.
-        result = GitLabEvidenceAdapter(GitLabClient(source_sha="c" * 40)).collect(
+    def test_both_adapters_mark_moved_branch_refs_inconsistent(self):
+        github = GitHubEvidenceAdapter(GitHubClient(source_sha="c" * 40)).collect(
+            "org/target", 12, REQUIRED_GH, OBSERVED
+        )
+        gitlab = GitLabEvidenceAdapter(GitLabClient(source_sha="c" * 40)).collect(
             "group/target", 7, REQUIRED_GL, OBSERVED
         )
-        self.assertFalse(result["branch"]["comparison_consistent"])
+        self.assertFalse(github["branch"]["comparison_consistent"])
+        self.assertFalse(gitlab["branch"]["comparison_consistent"])
+
+    def test_adapter_snapshots_validate_against_shared_evidence_schema(self):
+        import json
+        from pathlib import Path
+        import jsonschema
+
+        schema = json.loads((Path(__file__).resolve().parents[1] / "schemas" / "provider-evidence-snapshot.schema.json").read_text())
+        validator = jsonschema.Draft202012Validator(schema)
+        for snapshot in (
+            GitHubEvidenceAdapter(GitHubClient()).collect("org/target", 12, REQUIRED_GH, OBSERVED),
+            GitLabEvidenceAdapter(GitLabClient()).collect("group/target", 7, REQUIRED_GL, OBSERVED),
+        ):
+            validator.validate(snapshot)
 
     def test_duplicate_required_policy_is_rejected(self):
         with self.assertRaisesRegex(ProviderEvidenceError, "duplicate required-check policy"):
