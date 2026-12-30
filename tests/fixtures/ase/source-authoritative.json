@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "request_id": "ase-fixture-source-to-target",
+  "mode": "plan",
+  "observed_at": "2026-12-24T00:00:00Z",
+  "source": {
+    "provider": "github",
+    "identity": "example/source",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "target": {
+    "provider": "gitlab",
+    "identity": "example/target",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "authority": "source",
+  "complete": true,
+  "objects": [
+    {
+      "object_id": "docs/overview.md",
+      "source_present": true,
+      "source_digest": "sha256:source-value",
+      "target_present": true,
+      "target_digest": "sha256:target-value"
+    },
+    {
+      "object_id": "docs/new.md",
+      "source_present": true,
+      "source_digest": "sha256:new-value",
+      "target_present": false
+    }
+  ]
+}

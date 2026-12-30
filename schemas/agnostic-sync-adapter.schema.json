@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/agnostic-sync-adapter.schema.json",
+  "title": "Agnostic Synchronization Engine adapter capability declaration",
+  "type": "object",
+  "required": ["schema_version", "adapter_id", "provider", "identity_model", "revision_model", "capabilities", "execution_enabled"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "adapter_id": { "type": "string", "minLength": 1 },
+    "provider": { "type": "string", "minLength": 1 },
+    "identity_model": { "type": "string", "minLength": 1 },
+    "revision_model": { "type": "string", "minLength": 1 },
+    "capabilities": {
+      "type": "object",
+      "required": ["object_types", "read_operations", "write_operations", "pagination", "conditional_write", "read_after_write_verification", "rate_limits"],
+      "properties": {
+        "object_types": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "read_operations": { "type": "array", "uniqueItems": true, "items": { "enum": ["list", "get", "compare", "verify"] } },
+        "write_operations": { "type": "array", "uniqueItems": true, "items": { "enum": ["create", "update", "delete"] } },
+        "pagination": {
+          "type": "object",
+          "required": ["supported", "completeness_signal"],
+          "properties": {
+            "supported": { "type": "boolean" },
+            "completeness_signal": { "enum": ["provider_cursor", "total_count", "bounded_inventory", "none"] },
+            "maximum_page_size": { "type": ["integer", "null"], "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "conditional_write": { "type": "boolean" },
+        "read_after_write_verification": { "type": "boolean" },
+        "rate_limits": {
+          "type": "object",
+          "required": ["requests", "window_seconds"],
+          "properties": {
+            "requests": { "type": "integer", "minimum": 1 },
+            "window_seconds": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "pagination": { "properties": { "supported": { "const": true } }, "required": ["supported"] } }, "required": ["pagination"] },
+          "then": { "properties": { "pagination": { "properties": { "completeness_signal": { "enum": ["provider_cursor", "total_count", "bounded_inventory"] } } } } }
+        },
+        {
+          "if": { "properties": { "pagination": { "properties": { "supported": { "const": false } }, "required": ["supported"] } }, "required": ["pagination"] },
+          "then": { "properties": { "pagination": { "properties": { "completeness_signal": { "const": "none" } } } } }
+        },
+        {
+          "if": { "properties": { "write_operations": { "minItems": 1 } }, "required": ["write_operations"] },
+          "then": {
+            "properties": {
+              "conditional_write": { "const": true },
+              "read_after_write_verification": { "const": true }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "execution_enabled": { "const": false }
+  },
+  "additionalProperties": false
+}
