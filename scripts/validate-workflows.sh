@@ -133,6 +133,8 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "validate-avcarf-git-inspector.yml" # read-only AVCARF Git ancestry inspector tests
+  "validate-avcarf-contracts.yml" # offline AVCARF schema and fixture validation
   "layered-change-gates-tests.yml" # offline-only PR/push regression suite for layered change gates
   "book-export.yml"
   "bootstrap-org.yml"
