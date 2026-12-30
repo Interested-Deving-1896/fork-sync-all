@@ -186,6 +186,10 @@ def validate_manifest(data: Any) -> list[str]:
                         errors.append(f"{bp}.authorization must contain authority, required, and mode only")
                     elif authorization.get("authority") != "#1011" or authorization.get("required") is not True or not _in(authorization.get("mode"), {"read_only", "operation_bound"}):
                         errors.append(f"{bp}.authorization must require #1011 with a supported mode")
+                    elif b.get("safety_mode") in {"read_only", "plan_only"} and authorization.get("mode") != "read_only":
+                        errors.append(f"{bp}.authorization mode must be read_only for read_only/plan_only bindings")
+                    elif b.get("safety_mode") == "authorized_operation" and authorization.get("mode") != "operation_bound":
+                        errors.append(f"{bp}.authorization mode must be operation_bound for authorized_operation bindings")
                 verification_contract = b.get("verification_contract")
                 if "verification_contract" in b:
                     if not isinstance(verification_contract, dict) or set(verification_contract) != {"exact_head", "exact_base", "postcondition"}:
@@ -199,6 +203,10 @@ def validate_manifest(data: Any) -> list[str]:
                 _validate_aliases(b.get("aliases"), f"{bp}.aliases", errors, present="aliases" in b)
                 if state == "operational":
                     found_operational = True
+                    if entry.get("lifecycle") != "operational":
+                        errors.append(f"{bp}: operational binding requires engine lifecycle operational")
+                    if b.get("role") == "validation_only":
+                        errors.append(f"{bp}: validation_only binding cannot be operational")
                     for field in ("provider", "repository", "workflow_identity", "invocation", "event_types", "role", "authorization", "verification", "verification_contract", "safety_mode"):
                         if field not in b:
                             errors.append(f"{bp}: operational binding requires {field}")
