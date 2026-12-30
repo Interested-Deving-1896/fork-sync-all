@@ -74,7 +74,7 @@ Sources:
 - https://github.com/ccxt/ccxt/issues/11865
 - https://github.com/ccxt/ccxt/issues/9159
 
-The two upstream issues are historical: #11865 was closed as a duplicate of #9159; #9159 was closed in July 2025 with the maintainer's comment that an API interface/docs could not be found. The Bitbuy Passiv article describes partner API-key connection and warns that the connected service may have permission to buy, sell or withdraw. Neither source proves that the current Bitbuy API is documented, available to all users, compatible with CCXT, or safe for automated trading.
+The two upstream issues are historical: #11865 was closed as a duplicate of #9159; #9159 was closed in July 2025 with the maintainer's comment that an API interface/docs could not be found. The historical API documentation URL linked from #9159 (https://bitbuy.ca/en/bitbuy-api/) currently redirects to Bitbuy's main page rather than exposing API documentation. Bitbuy's current homepage identifies Bitbuy as part of Robinhood and as a trade name of CIRO-regulated Coinsquare Capital Markets Ltd; this corporate/product context does not establish an available public trading API. The 2021 Passiv article describes partner API-key connection and warns that the connected service may have permission to buy, sell or withdraw. Therefore current API availability, endpoint documentation, authentication, permissions and CCXT compatibility remain unverified.
 
 Required audit before implementation:
 - inspect the current fork and upstream exchange class inventory;
