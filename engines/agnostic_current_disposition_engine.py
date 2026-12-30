@@ -87,6 +87,8 @@ def evaluate(snapshot: Mapping[str, Any], *, evaluated_at: str,
             status, reason = "unknown", "revision_mismatch"
         elif not snapshot_fresh:
             status, reason = "stale", "snapshot_stale_or_future_dated"
+        elif not 0 <= (now - _timestamp(record.get("observed_at"), f"{dimension}.observed_at")).total_seconds() <= max_age_seconds:
+            status, reason = "stale", "dimension_evidence_stale_or_future_dated"
         elif status == "pass" and not evidence:
             status, reason = "unknown", "passing_status_without_evidence"
         else:
@@ -96,6 +98,7 @@ def evaluate(snapshot: Mapping[str, Any], *, evaluated_at: str,
         evaluated[dimension] = {
             "status": status,
             "reason": reason,
+            "observed_at": record.get("observed_at"),
             "evidence": sorted(set(evidence)) if isinstance(evidence, list) and all(_nonempty(x) for x in evidence) else [],
         }
 
