@@ -83,6 +83,7 @@ provider-evidence-adapters-tests:
   stage: maintain
   image: python:3.12-alpine
   script:
+    - python3 -m pip install --no-cache-dir jsonschema
     - python3 -m unittest discover -s tests -p 'test_provider_evidence_adapters.py' -v
     - python3 -m unittest discover -s tests -p 'test_domain_engine_manifest.py' -v
   rules:
