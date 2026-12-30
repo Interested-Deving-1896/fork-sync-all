@@ -77,6 +77,14 @@ def test_every_repository_workflow_has_an_explicit_functional_group():
         assert GENERATOR.assign_group(filename) in groups
 
 
+def test_avcarf_validation_workflows_use_the_ci_functional_group():
+    for filename in (
+        "validate-avcarf-git-inspector.yml",
+        "validate-avcarf-contracts.yml",
+    ):
+        assert GENERATOR.assign_group(filename) == "CI & Failure Resolution"
+
+
 def test_unknown_workflow_fails_closed_instead_of_becoming_utility():
     import pytest
 
