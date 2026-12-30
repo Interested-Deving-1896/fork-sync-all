@@ -216,6 +216,12 @@ class ProviderAdapterTests(unittest.TestCase):
         incomplete = dict(github_binding)
         incomplete.pop("workflow_file")
         self.assertTrue(list(validator.iter_errors(incomplete)))
+        validation_only = dict(github_binding, role="validation_only")
+        self.assertTrue(list(validator.iter_errors(validation_only)))
+        mismatched_mode = dict(github_binding, authorization={
+            "authority": "#1011", "required": True, "mode": "operation_bound"
+        })
+        self.assertTrue(list(validator.iter_errors(mismatched_mode)))
 
     def test_github_rest_client_uses_get_only_auth_and_complete_pagination(self):
         transport = FakeTransport([
