@@ -226,16 +226,6 @@
               }
             }
           },
-          "verification": {
-            "properties": {
-              "exact_head": {
-                "const": true
-              },
-              "exact_base": {
-                "const": true
-              }
-            }
-          },
           "verification_contract": {
             "properties": {
               "exact_head": {
@@ -252,6 +242,9 @@
     {
       "if": {
         "properties": {
+          "provider": {
+            "const": "github_actions"
+          },
           "status": {
             "const": "operational"
           }
@@ -270,6 +263,9 @@
     {
       "if": {
         "properties": {
+          "provider": {
+            "const": "gitlab_ci"
+          },
           "status": {
             "const": "operational"
           }
