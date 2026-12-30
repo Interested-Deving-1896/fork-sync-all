@@ -366,7 +366,6 @@
     },
     "workflowBinding": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/domain-engine-workflow-binding.schema.json",
       "title": "FSA Engine Workflow Binding",
       "type": "object",
       "required": [
