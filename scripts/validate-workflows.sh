@@ -126,6 +126,7 @@ ALLOWED_WORKFLOWS=(
   "agnostic-ready-for-review.yml" # local offline ready-for-review contract tests
   "agent-budget-governor.yml"
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
+  "validate-avcarf-git-inspector.yml" # local read-only AVCARF ancestry tests; PR validation only
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
