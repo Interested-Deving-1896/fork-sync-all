@@ -135,6 +135,9 @@ class GitHubEvidenceAdapter:
         source_ref = self.client.get_branch(head_repo, head_branch)
         target_ref = self.client.get_branch(base_repo, base_branch)
         source_ref_sha, target_ref_sha = _branch_sha(source_ref, "source"), _branch_sha(target_ref, "target")
+        pr_number_from_payload = pr.get("number")
+        if not isinstance(pr_number_from_payload, int) or pr_number_from_payload != pull_number:
+            raise ProviderEvidenceError("GitHub PR identity does not match the requested pull number")
         checks: list[dict[str, Any]] = []
         runs = self.client.list_workflow_runs(repository, head_sha, "pull_request")
         for run in runs:
@@ -147,7 +150,8 @@ class GitHubEvidenceAdapter:
                 continue
             run_prs = run.get("pull_requests") or []
             if not run_prs or not any(
-                (x.get("base") or {}).get("sha") == base_sha for x in run_prs if isinstance(x, dict)
+                x.get("number") == pull_number and (x.get("base") or {}).get("sha") == base_sha
+                for x in run_prs if isinstance(x, dict)
             ):
                 continue
             for job in self.client.list_workflow_run_jobs(repository, run_id, attempt):
@@ -159,10 +163,8 @@ class GitHubEvidenceAdapter:
                     observed_at, head_sha, base_sha, job.get("status"), job.get("conclusion")
                 ))
 
-        if not isinstance(pr.get("number"), int):
-            raise ProviderEvidenceError("GitHub PR number is missing")
         request = {
-            "provider": "github", "request_id": str(pr["number"]),
+            "provider": "github", "request_id": str(pr_number_from_payload),
             "state": pr.get("state"), "draft": pr.get("draft"),
             "source_project": head_repo, "target_project": base_repo,
             "source_branch": head_branch, "target_branch": base_branch,
