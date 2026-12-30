@@ -848,7 +848,7 @@
           "Missing or duplicate required dimensions",
           "Unknown dimension or status",
           "Missing, stale, future-dated, or revision-mismatched evidence",
-          "Passing dimension without evidence references"
+          "Non-unknown dimension status without evidence references"
         ],
         "side_effects": "none"
       },
