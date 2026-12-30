@@ -834,7 +834,7 @@
       "contract": {
         "inputs": [
           "Versioned subject identity and exact revision",
-          "Timezone-aware observation and evaluation timestamps",
+          "Timezone-aware snapshot and per-dimension observation timestamps, plus evaluation timestamp",
           "Required dimension list and revision-bound evidence references",
           "Explicit evidence freshness window"
         ],
