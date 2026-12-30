@@ -117,7 +117,7 @@ class ReadOnlyGitInspectorTests(unittest.TestCase):
         shallow_file = Path(git(self.repo, "rev-parse", "--git-path", "shallow"))
         if not shallow_file.is_absolute():
             shallow_file = self.repo / shallow_file
-        shallow_file.write_text(self.base + "\\n", encoding="ascii")
+        shallow_file.write_text(self.base + "\n", encoding="ascii")
         with self.assertRaisesRegex(InspectionError, "source_commit does not identify a commit object"):
             inspect_repository(str(self.repo), self.base, "f" * len(self.base), self.base)
 
