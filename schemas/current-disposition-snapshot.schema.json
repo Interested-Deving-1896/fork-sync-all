@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fork-sync-all.invalid/schemas/current-disposition-snapshot.schema.json",
+  "title": "Agnostic Current Disposition Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "subject", "observed_at", "required_dimensions", "dimensions"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "revision"],
+      "properties": {
+        "kind": {"type": "string", "minLength": 1},
+        "id": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "observed_at": {"type": "string", "format": "date-time"},
+    "required_dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["lifecycle", "validation", "review", "policy", "synchronization"]}
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lifecycle": {"$ref": "#/$defs/dimension"},
+        "validation": {"$ref": "#/$defs/dimension"},
+        "review": {"$ref": "#/$defs/dimension"},
+        "policy": {"$ref": "#/$defs/dimension"},
+        "synchronization": {"$ref": "#/$defs/dimension"}
+      }
+    }
+  },
+  "$defs": {
+    "dimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "revision", "evidence"],
+      "properties": {
+        "status": {"enum": ["pass", "fail", "blocked", "pending", "stale", "unknown", "not_applicable"]},
+        "revision": {"type": "string", "minLength": 1},
+        "evidence": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "reason": {"type": "string"}
+      }
+    }
+  }
+}
