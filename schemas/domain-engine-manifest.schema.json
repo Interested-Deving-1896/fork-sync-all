@@ -230,6 +230,35 @@
                   }
                 }
               }
+            },
+            {
+              "if": {
+                "required": [
+                  "workflow_bindings"
+                ],
+                "properties": {
+                  "workflow_bindings": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "status"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "operational"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "lifecycle": {
+                    "const": "operational"
+                  }
+                }
+              }
             }
           ]
         }
