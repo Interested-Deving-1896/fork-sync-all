@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "mode": "declaration",
+  "nodes": [
+    {
+      "id": "canonical",
+      "platform": "github",
+      "namespace": "Interested-Deving-1896",
+      "repository": "fork-sync-all",
+      "role": "canonical_source"
+    },
+    {
+      "id": "osp",
+      "platform": "github",
+      "namespace": "OpenOS-Project-OSP",
+      "repository": "fork-sync-all",
+      "role": "mirror"
+    },
+    {
+      "id": "ooc",
+      "platform": "github",
+      "namespace": "OpenOS-Project-Ecosystem-OOC",
+      "repository": "fork-sync-all",
+      "role": "mirror"
+    },
+    {
+      "id": "gitlab-ops",
+      "platform": "gitlab",
+      "namespace": "openos-project/ops",
+      "repository": "fork-sync-all",
+      "role": "mirror"
+    }
+  ],
+  "edges": [
+    {
+      "from": "canonical",
+      "to": "osp",
+      "mode": "push",
+      "allowed_refs": [
+        "refs/heads/*",
+        "refs/tags/*"
+      ]
+    },
+    {
+      "from": "osp",
+      "to": "ooc",
+      "mode": "push",
+      "allowed_refs": [
+        "refs/heads/*",
+        "refs/tags/*"
+      ]
+    },
+    {
+      "from": "osp",
+      "to": "gitlab-ops",
+      "mode": "push",
+      "allowed_refs": [
+        "refs/heads/*",
+        "refs/tags/*"
+      ]
+    }
+  ]
+}
