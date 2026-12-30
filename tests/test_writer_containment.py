@@ -207,3 +207,14 @@ def test_full_chain_flush_has_no_executable_jobs():
                     and lines[i].endswith(":")), len(lines))
         block = "\\n".join(lines[start:end])
         assert "if: false" in block
+
+
+def test_vouch_onboard_script_enforces_report_only_at_writer_boundary():
+    script = read("scripts/vouch-onboard.sh")
+    assert 'DRY_RUN="${DRY_RUN:-true}"' in script
+    assert "Live vouch onboarding is disabled pending #1011 authorization" in script
+    assert "report-only: issue comments are disabled" in script
+    assert "report-only: issue state changes are disabled" in script
+    assert "report-only: validated seed operation" in script
+    assert "report-only: validated admin entry" in script
+    assert "report-only: validated self-service entry" in script
