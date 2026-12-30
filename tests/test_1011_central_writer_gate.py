@@ -1,5 +1,6 @@
 """Offline tests for centralized #1011 writer-boundary containment."""
 from pathlib import Path
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,8 +71,10 @@ def test_selected_writer_paths_delegate_to_the_shared_gate_before_any_writer():
     assert 'uaa_1011_writer_gate "fsa.chain.flush.dispatch"' in flush
     assert flush.index("uaa_1011_writer_gate") < flush.index("fsa_quota_check") if "fsa_quota_check" in flush else True
     assert "fsa_api_post" not in flush
-    assert "fsa-adapter.sh" not in flush
-    assert "platform-adapter.sh" not in flush
+    # Match executable source directives, not the explanatory comment naming
+    # the adapter that this path intentionally avoids.
+    assert re.search(r'^\\s*(?:source|\\.)\\s+.*(?:^|/)fsa-adapter\\.sh(?:\\s|$)', flush, re.MULTILINE) is None
+    assert re.search(r'^\\s*(?:source|\\.)\\s+.*(?:^|/)platform-adapter\\.sh(?:\\s|$)', flush, re.MULTILINE) is None
 
 
 def test_shell_syntax_for_central_gate_and_selected_writers():
