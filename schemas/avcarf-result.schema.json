@@ -3,102 +3,594 @@
   "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/avcarf-result.schema.json",
   "title": "AVCARF verified reconciliation result",
   "type": "object",
-  "required": ["schema_version", "request_digest", "verdict", "classification", "inputs", "merge_bases", "conflicts", "candidate", "verification", "provenance"],
+  "required": [
+    "schema_version",
+    "request_digest",
+    "verdict",
+    "classification",
+    "inputs",
+    "merge_bases",
+    "conflicts",
+    "candidate",
+    "verification",
+    "provenance"
+  ],
   "properties": {
-    "schema_version": {"const": 1},
-    "request_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-    "verdict": {"enum": ["verified_candidate", "no_op", "conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]},
-    "classification": {"enum": ["up_to_date", "fast_forward_candidate", "divergent", "unrelated", "shallow_or_incomplete", "unsupported", "invalid"]},
+    "schema_version": {
+      "const": 1
+    },
+    "request_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "verdict": {
+      "enum": [
+        "verified_candidate",
+        "no_op",
+        "conflicts_present",
+        "manual_review_required",
+        "incomplete",
+        "unsupported",
+        "invalid",
+        "aborted"
+      ]
+    },
+    "classification": {
+      "enum": [
+        "up_to_date",
+        "fast_forward_candidate",
+        "divergent",
+        "unrelated",
+        "shallow_or_incomplete",
+        "unsupported",
+        "invalid"
+      ]
+    },
     "inputs": {
       "type": "object",
-      "required": ["base_commit", "source_commit", "target_commit", "object_format", "git_version", "configuration_digest"],
+      "required": [
+        "base_commit",
+        "source_commit",
+        "target_commit",
+        "object_format",
+        "git_version",
+        "configuration_digest"
+      ],
       "properties": {
-        "base_commit": {"$ref": "#/$defs/objectId"},
-        "source_commit": {"$ref": "#/$defs/objectId"},
-        "target_commit": {"$ref": "#/$defs/objectId"},
-        "object_format": {"enum": ["sha1", "sha256"]},
-        "git_version": {"type": "string", "minLength": 1},
-        "configuration_digest": {"$ref": "#/$defs/digest"}
+        "base_commit": {
+          "$ref": "#/$defs/objectId"
+        },
+        "source_commit": {
+          "$ref": "#/$defs/objectId"
+        },
+        "target_commit": {
+          "$ref": "#/$defs/objectId"
+        },
+        "object_format": {
+          "enum": [
+            "sha1",
+            "sha256"
+          ]
+        },
+        "git_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "configuration_digest": {
+          "$ref": "#/$defs/digest"
+        }
       },
       "additionalProperties": false
     },
-    "merge_bases": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/objectId"}},
+    "merge_bases": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/objectId"
+      }
+    },
     "conflicts": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["path", "kind", "stages"],
+        "required": [
+          "path",
+          "kind",
+          "stages"
+        ],
         "properties": {
-          "path": {"type": "string", "minLength": 1},
-          "kind": {"enum": ["content", "add_add", "modify_delete", "rename_rename", "rename_delete", "binary", "symlink", "submodule", "mode", "directory_file", "unknown"]},
-          "stages": {"type": "array", "uniqueItems": true, "items": {"enum": ["base", "ours", "theirs"]}},
-          "object_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/objectId"}},
-          "diagnostic_code": {"type": "string", "pattern": "^[A-Z0-9_]+$"}
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "content",
+              "add_add",
+              "modify_delete",
+              "rename_rename",
+              "rename_delete",
+              "binary",
+              "symlink",
+              "submodule",
+              "mode",
+              "directory_file",
+              "unknown"
+            ]
+          },
+          "stages": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "base",
+                "ours",
+                "theirs"
+              ]
+            }
+          },
+          "object_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/objectId"
+            }
+          },
+          "diagnostic_code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_]+$"
+          }
         },
         "additionalProperties": false
       }
     },
     "candidate": {
-      "type": ["object", "null"],
-      "required": ["tree_id", "deterministic"],
-      "properties": {
-        "tree_id": {"$ref": "#/$defs/objectId"},
-        "deterministic": {"const": true}
-      },
-      "additionalProperties": false
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "tree_id",
+            "deterministic"
+          ],
+          "properties": {
+            "tree_id": {
+              "$ref": "#/$defs/objectId"
+            },
+            "deterministic": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "verification": {
       "type": "object",
-      "required": ["objects_present", "graph_complete", "refs_unchanged", "repository_unchanged", "configuration_pinned", "cleanup_complete"],
+      "required": [
+        "objects_present",
+        "graph_complete",
+        "refs_unchanged",
+        "repository_unchanged",
+        "configuration_pinned",
+        "cleanup_complete"
+      ],
       "properties": {
-        "objects_present": {"type": "boolean"},
-        "graph_complete": {"type": "boolean"},
-        "refs_unchanged": {"type": "boolean"},
-        "repository_unchanged": {"type": "boolean"},
-        "configuration_pinned": {"type": "boolean"},
-        "cleanup_complete": {"type": "boolean"},
-        "checks": {"type": "array", "items": {"type": "string"}}
+        "objects_present": {
+          "type": "boolean"
+        },
+        "graph_complete": {
+          "type": "boolean"
+        },
+        "refs_unchanged": {
+          "type": "boolean"
+        },
+        "repository_unchanged": {
+          "type": "boolean"
+        },
+        "configuration_pinned": {
+          "type": "boolean"
+        },
+        "cleanup_complete": {
+          "type": "boolean"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       },
       "additionalProperties": false
     },
     "provenance": {
       "type": "object",
-      "required": ["format", "artifact_digest", "redacted"],
+      "required": [
+        "format",
+        "artifact_digest",
+        "redacted"
+      ],
       "properties": {
-        "format": {"const": "avcarf-provenance-v1"},
-        "artifact_digest": {"$ref": "#/$defs/digest"},
-        "redacted": {"const": true}
+        "format": {
+          "const": "avcarf-provenance-v1"
+        },
+        "artifact_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "redacted": {
+          "const": true
+        }
       },
       "additionalProperties": false
     }
   },
   "$defs": {
-    "objectId": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
-    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+    "objectId": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "objectIdSha1": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "objectIdSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "successfulVerification": {
+      "type": "object",
+      "required": [
+        "objects_present",
+        "graph_complete",
+        "refs_unchanged",
+        "repository_unchanged",
+        "configuration_pinned",
+        "cleanup_complete"
+      ],
+      "properties": {
+        "objects_present": {
+          "const": true
+        },
+        "graph_complete": {
+          "const": true
+        },
+        "refs_unchanged": {
+          "const": true
+        },
+        "repository_unchanged": {
+          "const": true
+        },
+        "configuration_pinned": {
+          "const": true
+        },
+        "cleanup_complete": {
+          "const": true
+        }
+      }
+    }
   },
   "allOf": [
     {
-      "if": {"properties": {"verdict": {"const": "verified_candidate"}}},
+      "if": {
+        "properties": {
+          "inputs": {
+            "properties": {
+              "object_format": {
+                "const": "sha1"
+              }
+            }
+          }
+        }
+      },
       "then": {
         "properties": {
-          "candidate": {"type": "object"},
-          "conflicts": {"maxItems": 0},
-          "verification": {
+          "inputs": {
             "properties": {
-              "objects_present": {"const": true},
-              "graph_complete": {"const": true},
-              "refs_unchanged": {"const": true},
-              "repository_unchanged": {"const": true},
-              "configuration_pinned": {"const": true},
-              "cleanup_complete": {"const": true}
+              "base_commit": {
+                "$ref": "#/$defs/objectIdSha1"
+              },
+              "source_commit": {
+                "$ref": "#/$defs/objectIdSha1"
+              },
+              "target_commit": {
+                "$ref": "#/$defs/objectIdSha1"
+              }
             }
+          },
+          "merge_bases": {
+            "items": {
+              "$ref": "#/$defs/objectIdSha1"
+            }
+          },
+          "conflicts": {
+            "items": {
+              "properties": {
+                "object_ids": {
+                  "items": {
+                    "$ref": "#/$defs/objectIdSha1"
+                  }
+                }
+              }
+            }
+          },
+          "candidate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tree_id": {
+                    "$ref": "#/$defs/objectIdSha1"
+                  }
+                }
+              }
+            ]
           }
         }
       }
     },
     {
-      "if": {"properties": {"verdict": {"enum": ["conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]}}},
-      "then": {"properties": {"candidate": {"type": "null"}}}
+      "if": {
+        "properties": {
+          "inputs": {
+            "properties": {
+              "object_format": {
+                "const": "sha256"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "inputs": {
+            "properties": {
+              "base_commit": {
+                "$ref": "#/$defs/objectIdSha256"
+              },
+              "source_commit": {
+                "$ref": "#/$defs/objectIdSha256"
+              },
+              "target_commit": {
+                "$ref": "#/$defs/objectIdSha256"
+              }
+            }
+          },
+          "merge_bases": {
+            "items": {
+              "$ref": "#/$defs/objectIdSha256"
+            }
+          },
+          "conflicts": {
+            "items": {
+              "properties": {
+                "object_ids": {
+                  "items": {
+                    "$ref": "#/$defs/objectIdSha256"
+                  }
+                }
+              }
+            }
+          },
+          "candidate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tree_id": {
+                    "$ref": "#/$defs/objectIdSha256"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "verified_candidate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "enum": [
+              "fast_forward_candidate",
+              "divergent"
+            ]
+          },
+          "candidate": {
+            "type": "object"
+          },
+          "conflicts": {
+            "maxItems": 0
+          },
+          "verification": {
+            "$ref": "#/$defs/successfulVerification"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "no_op"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "const": "up_to_date"
+          },
+          "candidate": {
+            "type": "null"
+          },
+          "conflicts": {
+            "maxItems": 0
+          },
+          "verification": {
+            "$ref": "#/$defs/successfulVerification"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "conflicts_present"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "const": "divergent"
+          },
+          "candidate": {
+            "type": "null"
+          },
+          "conflicts": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "enum": [
+              "manual_review_required",
+              "incomplete",
+              "unsupported",
+              "invalid",
+              "aborted"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "candidate": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "manual_review_required"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "enum": [
+              "divergent",
+              "unrelated"
+            ]
+          },
+          "candidate": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "incomplete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "const": "shallow_or_incomplete"
+          },
+          "candidate": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "unsupported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "const": "unsupported"
+          },
+          "candidate": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "invalid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "const": "invalid"
+          },
+          "candidate": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "aborted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "const": "unsupported"
+          },
+          "candidate": {
+            "type": "null"
+          }
+        }
+      }
     }
   ],
   "additionalProperties": false
