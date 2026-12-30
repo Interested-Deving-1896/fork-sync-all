@@ -80,6 +80,27 @@ class ReadOnlyGitInspectorTests(unittest.TestCase):
         self.assertEqual(result["decision"], "manual_review_required")
         self.assertEqual(result["merge_bases"], [])
 
+    def test_unrelated_arbitrary_base_is_rejected(self):
+        source = self.commit_file("source.txt", "source\\n", "source")
+        git(self.repo, "checkout", "--orphan", "unrelated")
+        git(self.repo, "rm", "-rf", ".")
+        (self.repo / "other.txt").write_text("other\\n", encoding="utf-8")
+        git(self.repo, "add", "other.txt")
+        git(self.repo, "commit", "-qm", "unrelated")
+        target = git(self.repo, "rev-parse", "HEAD")
+        with self.assertRaisesRegex(InspectionError, "base_commit must belong"):
+            inspect_repository(str(self.repo), "0" * 40, source, target)
+
+    def test_non_merge_base_ancestor_is_rejected_for_related_histories(self):
+        source = self.commit_file("source.txt", "source\\n", "source")
+        git(self.repo, "reset", "--hard", self.base)
+        target = self.commit_file("target.txt", "target\\n", "target")
+        unrelated_to_both = self.commit_file("extra.txt", "extra\\n", "extra")
+        # The extra commit is a descendant of target, so it cannot be the
+        # shared base of source and target.
+        with self.assertRaisesRegex(InspectionError, "base_commit must be a merge base"):
+            inspect_repository(str(self.repo), unrelated_to_both, source, target)
+
     def test_object_format_mismatch_and_missing_object_fail_closed(self):
         with self.assertRaises(InspectionError):
             inspect_repository(str(self.repo), "0" * 64, self.base, self.base)
