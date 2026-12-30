@@ -536,3 +536,12 @@ consumers:
   - name: git-release-shell
     profile: shell-tools
     skip_osp_setup: true
+
+  # ── Community projects ──────────────────────────────────────────────────────
+  # Cowichan Men's Shed Community Building: self-contained community project.
+  # Registration is intentionally disabled pending review of the project's
+  # human-governance, privacy, and operational-safety requirements.
+  - name: Men-s-Shed-Community-Building
+    profile: infra-core
+    skip_osp_setup: true
+    disabled: true

@@ -1,0 +1,11 @@
+{
+  "provider": "github",
+  "host": "github.com",
+  "organization": "Interested-Deving-1896",
+  "repository": "fork-sync-all",
+  "subject_type": "pull_request",
+  "operation": "update",
+  "change_id": "PR-TEST-1",
+  "base_revision": "base-sha-fixture",
+  "revision": "head-sha-fixture"
+}
