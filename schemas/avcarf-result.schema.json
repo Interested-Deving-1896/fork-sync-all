@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/avcarf-result.schema.json",
+  "title": "AVCARF verified reconciliation result",
+  "type": "object",
+  "required": ["schema_version", "request_digest", "verdict", "classification", "inputs", "merge_bases", "conflicts", "candidate", "verification", "provenance"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "request_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "verdict": {"enum": ["verified_candidate", "no_op", "conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]},
+    "classification": {"enum": ["up_to_date", "fast_forward_candidate", "divergent", "unrelated", "shallow_or_incomplete", "unsupported", "invalid"]},
+    "inputs": {
+      "type": "object",
+      "required": ["base_commit", "source_commit", "target_commit", "object_format", "git_version", "configuration_digest"],
+      "properties": {
+        "base_commit": {"$ref": "#/$defs/objectId"},
+        "source_commit": {"$ref": "#/$defs/objectId"},
+        "target_commit": {"$ref": "#/$defs/objectId"},
+        "object_format": {"enum": ["sha1", "sha256"]},
+        "git_version": {"type": "string", "minLength": 1},
+        "configuration_digest": {"$ref": "#/$defs/digest"}
+      },
+      "additionalProperties": false
+    },
+    "merge_bases": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/objectId"}},
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "kind", "stages"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["content", "add_add", "modify_delete", "rename_rename", "rename_delete", "binary", "symlink", "submodule", "mode", "directory_file", "unknown"]},
+          "stages": {"type": "array", "uniqueItems": true, "items": {"enum": ["base", "ours", "theirs"]}},
+          "object_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/objectId"}},
+          "diagnostic_code": {"type": "string", "pattern": "^[A-Z0-9_]+$"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "candidate": {
+      "type": ["object", "null"],
+      "required": ["tree_id", "deterministic"],
+      "properties": {
+        "tree_id": {"$ref": "#/$defs/objectId"},
+        "deterministic": {"const": true}
+      },
+      "additionalProperties": false
+    },
+    "verification": {
+      "type": "object",
+      "required": ["objects_present", "graph_complete", "refs_unchanged", "repository_unchanged", "configuration_pinned", "cleanup_complete"],
+      "properties": {
+        "objects_present": {"type": "boolean"},
+        "graph_complete": {"type": "boolean"},
+        "refs_unchanged": {"type": "boolean"},
+        "repository_unchanged": {"type": "boolean"},
+        "configuration_pinned": {"type": "boolean"},
+        "cleanup_complete": {"type": "boolean"},
+        "checks": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["format", "artifact_digest", "redacted"],
+      "properties": {
+        "format": {"const": "avcarf-provenance-v1"},
+        "artifact_digest": {"$ref": "#/$defs/digest"},
+        "redacted": {"const": true}
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "objectId": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"verdict": {"const": "verified_candidate"}}},
+      "then": {
+        "properties": {
+          "candidate": {"type": "object"},
+          "conflicts": {"maxItems": 0},
+          "verification": {
+            "properties": {
+              "objects_present": {"const": true},
+              "graph_complete": {"const": true},
+              "refs_unchanged": {"const": true},
+              "repository_unchanged": {"const": true},
+              "configuration_pinned": {"const": true},
+              "cleanup_complete": {"const": true}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"verdict": {"enum": ["conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]}}},
+      "then": {"properties": {"candidate": {"type": "null"}}}
+    }
+  ],
+  "additionalProperties": false
+}
