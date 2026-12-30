@@ -1,0 +1,85 @@
+{
+  "request": {
+    "contract_version": "1.0",
+    "request_id": "fsa-run-fixture-0001",
+    "caller": {"system": "fork-sync-all", "version": "fixture-1", "run_id": "offline-test"},
+    "operation": "analyze_snapshot",
+    "execution_mode": "offline_snapshot_analysis",
+    "authorization": {
+      "provider_access": false,
+      "provider_writes": false,
+      "mirror_propagation": false,
+      "conflict_resolution": false
+    },
+    "snapshot": {
+      "schema_version": "1.0",
+      "snapshot_id": "fsa-contract-equal-001",
+      "captured_at": "2026-12-26T00:00:00Z",
+      "observations": []
+    },
+    "policy": {
+      "schema_version": "1.0",
+      "policy_id": "fsa-contract-fixture-policy",
+      "required_fields": ["provider_id", "identity", "digest", "authority"],
+      "minimum_observations": 2,
+      "allowed_authorities": ["fsa_canonical"],
+      "automatic_conflict_resolution": false,
+      "provider_writes_enabled": false,
+      "approval_required": true
+    }
+  },
+  "response": {
+    "contract_version": "1.0",
+    "request_id": "fsa-run-fixture-0001",
+    "producer": "fsa-mpef",
+    "execution_mode": "offline_snapshot_analysis",
+    "safety": {
+      "provider_accessed": false,
+      "mutations_performed": false,
+      "execution_enabled": false,
+      "automatic_conflict_resolution": false
+    },
+    "report": {
+      "analysis": "parity",
+      "report_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "provider_accessed": false,
+      "mutations_performed": false,
+      "execution_enabled": false
+    }
+  },
+  "plan": {
+    "schema_version": "1.0",
+    "planner": "fsa-mpef-offline-reconciliation",
+    "execution_mode": "offline_report_planning",
+    "status": "review_required",
+    "source_reports": [
+      {"report_index": 0, "report_id": "fixture-divergent-001", "report_type": "parity", "report_sha256": null}
+    ],
+    "recommendation_count": 1,
+    "recommendations": [
+      {
+        "source_report_index": 0,
+        "source_report_id": "fixture-divergent-001",
+        "source_report_type": "parity",
+        "source_report_sha256": null,
+        "source_item_index": 0,
+        "status": "divergent",
+        "reason": "Fixture providers report different digests.",
+        "identity": {"host": "gitlab.com", "namespace": "openos-project", "repository": "fork-sync-all-gitlab", "ref": "refs/heads/main"},
+        "providers": ["gitlab-primary", "github-adapter-source"],
+        "recommendation": "human_review_required",
+        "selected_provider": null
+      }
+    ],
+    "actions": [],
+    "approval_required": true,
+    "human_review_required": true,
+    "automatic_conflict_resolution": false,
+    "provider_accessed": false,
+    "mutations_performed": false,
+    "execution_enabled": false,
+    "apply_capable": false,
+    "canonical_source_selected": false,
+    "plan_sha256": "2de99a7d88de8a627f0f3533fdf0c5afeafaa5e3fa5503a5ad8a70916bbf924f"
+  }
+}

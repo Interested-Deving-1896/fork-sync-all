@@ -169,6 +169,7 @@ ALLOWED_WORKFLOWS=(
   "flush-active-watchdog.yml"
   "flush-lifecycle.yml"
   "forge-readme-parity.yml"
+  "fsa-mpef-bridge.yml" # local offline-only FSA/MPEF contract gate; not exported to consumers
   "fsa-api.yml"
   "agnostic-reviewer-evidence.yml" # read-only advisory reviewer evidence validation
   "fsa-api-containment.yml" # local FSA API loopback safety gate; not exported to consumers
