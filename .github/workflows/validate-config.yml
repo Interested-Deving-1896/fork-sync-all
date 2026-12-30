@@ -10,6 +10,8 @@ on:
     paths:
       - config/domain-engine-manifest.json
       - schemas/domain-engine-manifest.schema.json
+      - schemas/domain-engine-workflow-binding.schema.json
+      - schemas/provider-evidence-snapshot.schema.json
       - config/gitlab-subgroups.yml
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
@@ -47,6 +49,8 @@ on:
     paths:
       - config/domain-engine-manifest.json
       - schemas/domain-engine-manifest.schema.json
+      - schemas/domain-engine-workflow-binding.schema.json
+      - schemas/provider-evidence-snapshot.schema.json
       - config/gitlab-subgroups.yml
       - config/live-chain-manifest.json
       - config/flush-stage-contracts.yml
