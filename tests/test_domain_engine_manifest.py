@@ -238,7 +238,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs", "agnostic-layered-change-gates", "change-gate.provider-evidence-collection"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -247,6 +247,25 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     normalization = entries["git-platform.state-normalization"]
     assert normalization["lifecycle"] == "partial"
     assert normalization["contract"]["side_effects"] == "none"
+
+def test_layered_change_gates_candidate_is_registered_pending_with_validation_only_bindings():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-layered-change-gates"]
+    capability = entries["change-gate.provider-evidence-collection"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == [capability["id"]]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "partial", "missing"]
+    assert [binding["role"] for binding in engine["workflow_bindings"][:2]] == ["validation_only", "validation_only"]
+    assert engine["workflow_bindings"][0]["provider"] == "github_actions"
+    assert engine["workflow_bindings"][1]["provider"] == "gitlab_ci"
+    assert engine["workflow_bindings"][2]["status"] == "missing"
+    assert capability["lifecycle"] == "pending"
+    assert capability["contract"]["side_effects"] == "read_only"
+
 
 def test_requested_appstream_and_read_only_protocol_candidates_remain_pending_and_read_only():
     path = ROOT / "config" / "domain-engine-manifest.json"
