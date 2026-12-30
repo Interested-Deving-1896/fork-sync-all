@@ -1,0 +1,18 @@
+{
+  "records": [
+    {
+      "schema_version": "1.0.0",
+      "identity_domain": "repository",
+      "entity_kind": "repository",
+      "authority": {"kind": "git-provider", "namespace": "github.com/example"},
+      "canonical_id": "repo:example/project",
+      "native_identifiers": [{"system": "github.com", "kind": "repository-id", "value": "123456", "immutable": true}],
+      "locators": [{"kind": "https-url", "value": "https://github.com/example/project", "mutable": true}],
+      "aliases": [],
+      "relationships": [],
+      "evidence": ["fixture:provider-repository-record"],
+      "status": "resolved",
+      "reason_codes": []
+    }
+  ]
+}
