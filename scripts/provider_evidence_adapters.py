@@ -149,8 +149,11 @@ class GitHubEvidenceAdapter:
             ):
                 continue
             for job in self.client.list_workflow_run_jobs(repository, run_id, attempt):
+                job_name = job.get("name")
+                if not isinstance(job_name, str) or not job_name.strip():
+                    continue
                 checks.append(_check(
-                    job.get("name", ""), run_repo, "pull_request", identity, run_id, attempt,
+                    job_name, run_repo, "pull_request", identity, run_id, attempt,
                     observed_at, head_sha, base_sha, job.get("status"), job.get("conclusion")
                 ))
 
@@ -219,9 +222,12 @@ class GitLabEvidenceAdapter:
                     observed_at, head_sha, base_sha, job.get("status")
                 ))
 
+        mr_state = mr.get("state")
+        normalized_state = "open" if mr_state in ("opened", "open") else "closed" if mr_state == "closed" else mr_state
+        draft_value = mr.get("draft") if isinstance(mr.get("draft"), bool) else None
         request = {
             "provider": "gitlab", "request_id": str(mr.get("iid", merge_request_iid)),
-            "state": mr.get("state"), "draft": bool(mr.get("draft", False)),
+            "state": normalized_state, "draft": draft_value,
             "source_project": source_project, "target_project": actual_target,
             "source_branch": source_branch, "target_branch": target_branch,
             "author": (mr.get("author") or {}).get("username"),
