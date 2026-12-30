@@ -6,7 +6,7 @@
   "required": ["schema_version", "request_digest", "verdict", "classification", "inputs", "merge_bases", "conflicts", "candidate", "verification", "provenance"],
   "properties": {
     "schema_version": {"const": 1},
-    "request_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "request_digest": {"$ref": "#/$defs/digest"},
     "verdict": {"enum": ["verified_candidate", "no_op", "conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]},
     "classification": {"enum": ["up_to_date", "fast_forward_candidate", "divergent", "unrelated", "shallow_or_incomplete", "unsupported", "invalid"]},
     "inputs": {
@@ -39,13 +39,18 @@
       }
     },
     "candidate": {
-      "type": ["object", "null"],
-      "required": ["tree_id", "deterministic"],
-      "properties": {
-        "tree_id": {"$ref": "#/$defs/objectId"},
-        "deterministic": {"const": true}
-      },
-      "additionalProperties": false
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["tree_id", "deterministic"],
+          "properties": {
+            "tree_id": {"$ref": "#/$defs/objectId"},
+            "deterministic": {"const": true}
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "verification": {
       "type": "object",
@@ -74,32 +79,101 @@
   },
   "$defs": {
     "objectId": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "objectIdSha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "objectIdSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
   },
   "allOf": [
     {
-      "if": {"properties": {"verdict": {"const": "verified_candidate"}}},
+      "if": {"properties": {"inputs": {"properties": {"object_format": {"const": "sha1"}}}}},
       "then": {
         "properties": {
-          "candidate": {"type": "object"},
-          "conflicts": {"maxItems": 0},
-          "verification": {
-            "properties": {
-              "objects_present": {"const": true},
-              "graph_complete": {"const": true},
-              "refs_unchanged": {"const": true},
-              "repository_unchanged": {"const": true},
-              "configuration_pinned": {"const": true},
-              "cleanup_complete": {"const": true}
-            }
-          }
+          "inputs": {"properties": {
+            "base_commit": {"$ref": "#/$defs/objectIdSha1"},
+            "source_commit": {"$ref": "#/$defs/objectIdSha1"},
+            "target_commit": {"$ref": "#/$defs/objectIdSha1"}
+          }},
+          "merge_bases": {"items": {"$ref": "#/$defs/objectIdSha1"}},
+          "conflicts": {"items": {"properties": {"object_ids": {"items": {"$ref": "#/$defs/objectIdSha1"}}}},
+          "candidate": {"oneOf": [
+            {"type": "null"},
+            {"properties": {"tree_id": {"$ref": "#/$defs/objectIdSha1"}}}
+          ]}
         }
       }
     },
     {
-      "if": {"properties": {"verdict": {"enum": ["conflicts_present", "manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]}}},
+      "if": {"properties": {"inputs": {"properties": {"object_format": {"const": "sha256"}}}}},
+      "then": {
+        "properties": {
+          "inputs": {"properties": {
+            "base_commit": {"$ref": "#/$defs/objectIdSha256"},
+            "source_commit": {"$ref": "#/$defs/objectIdSha256"},
+            "target_commit": {"$ref": "#/$defs/objectIdSha256"}
+          }},
+          "merge_bases": {"items": {"$ref": "#/$defs/objectIdSha256"}},
+          "conflicts": {"items": {"properties": {"object_ids": {"items": {"$ref": "#/$defs/objectIdSha256"}}}},
+          "candidate": {"oneOf": [
+            {"type": "null"},
+            {"properties": {"tree_id": {"$ref": "#/$defs/objectIdSha256"}}}
+          ]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"verdict": {"const": "verified_candidate"}}},
+      "then": {
+        "properties": {
+          "classification": {"enum": ["fast_forward_candidate", "divergent"]},
+          "candidate": {"type": "object"},
+          "conflicts": {"maxItems": 0},
+          "verification": {"$ref": "#/$defs/successfulVerification"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"verdict": {"const": "no_op"}}},
+      "then": {
+        "properties": {
+          "classification": {"const": "up_to_date"},
+          "candidate": {"type": "null"},
+          "conflicts": {"maxItems": 0},
+          "verification": {"$ref": "#/$defs/successfulVerification"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"verdict": {"const": "conflicts_present"}}},
+      "then": {
+        "properties": {
+          "classification": {"const": "divergent"},
+          "candidate": {"type": "null"},
+          "conflicts": {"minItems": 1}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"verdict": {"enum": ["manual_review_required", "incomplete", "unsupported", "invalid", "aborted"]}}},
       "then": {"properties": {"candidate": {"type": "null"}}}
     }
   ],
+  "$defs": {
+    "objectId": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "objectIdSha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "objectIdSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "successfulVerification": {
+      "type": "object",
+      "required": ["objects_present", "graph_complete", "refs_unchanged", "repository_unchanged", "configuration_pinned", "cleanup_complete"],
+      "properties": {
+        "objects_present": {"const": true},
+        "graph_complete": {"const": true},
+        "refs_unchanged": {"const": true},
+        "repository_unchanged": {"const": true},
+        "configuration_pinned": {"const": true},
+        "cleanup_complete": {"const": true}
+      }
+    }
+  },
   "additionalProperties": false
 }
