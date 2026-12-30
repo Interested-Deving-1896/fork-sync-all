@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Gate Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "gate_id",
+    "contract_version",
+    "subject",
+    "status",
+    "evaluator_id",
+    "evaluator_version",
+    "observed_at",
+    "evidence"
+  ],
+  "properties": {
+    "gate_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "provider",
+        "host",
+        "repository",
+        "revision"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "organization": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "subject_type": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "base_revision": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "change_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "status": {
+      "enum": [
+        "pass",
+        "fail",
+        "blocked",
+        "pending",
+        "skipped",
+        "not_applicable",
+        "stale",
+        "unknown",
+        "error",
+        "advisory"
+      ]
+    },
+    "evaluator_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evaluator_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}
