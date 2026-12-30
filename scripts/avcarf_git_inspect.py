@@ -101,7 +101,7 @@ def inspect_repository(repo_path: str, base_commit: str, source_commit: str,
 
     source_in_target = _is_ancestor(repo, source, target, timeout_seconds)
     target_in_source = _is_ancestor(repo, target, source, timeout_seconds)
-    merge_bases_text = _run(repo, ["merge-base", "--all", source, target], timeout_seconds) if not (source_in_target or target_in_source) else ""
+    merge_bases_text = _merge_bases(repo, source, target, timeout_seconds) if not (source_in_target or target_in_source) else ""
     merge_bases = sorted(set(merge_bases_text.splitlines())) if merge_bases_text else []
 
     if source_in_target:
@@ -159,6 +159,28 @@ def _is_ancestor(repo: Path, older: str, newer: str, timeout: int) -> bool:
     if result.returncode not in (0, 1):
         raise InspectionError("ancestry check failed")
     return result.returncode == 0
+
+
+
+def _merge_bases(repo: Path, left: str, right: str, timeout: int) -> str:
+    env = {k: v for k, v in os.environ.items() if k not in _BLOCKED_ENV}
+    env.update({
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_NO_REPLACE_OBJECTS": "1", "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0", "GIT_ATTR_NOSYSTEM": "1",
+        "GIT_ALLOW_PROTOCOL": "",
+    })
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo), "merge-base", "--all", left, right],
+            check=False, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", env=env, timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise InspectionError(f"merge-base analysis failed: {type(exc).__name__}") from exc
+    if result.returncode not in (0, 1):
+        raise InspectionError("merge-base analysis failed")
+    return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def _report(object_format: str, base: str, source: str, target: str,
