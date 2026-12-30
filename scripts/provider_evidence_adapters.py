@@ -251,3 +251,210 @@ class GitLabEvidenceAdapter:
         }
         return {"request": request, "branch": branch,
                 "head": _finish_head(head_sha, base_sha, required, checks)}
+
+
+# ── Authenticated, GET-only REST clients ──────────────────────────────────────
+# These clients accept credentials from their caller. They never read secrets
+# from disk/environment and expose no mutation method.
+
+import json
+import math
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Mapping
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Reject redirects so an authorization header cannot cross origins."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class UrllibGetTransport:
+    """Small standard-library HTTPS GET transport with bounded response size."""
+
+    def __init__(self, max_response_bytes: int = 8 *  1024 * 1024):
+        self.max_response_bytes = max_response_bytes
+        self.opener = urllib.request.build_opener(_NoRedirect)
+
+    def get(self, url: str, headers: dict[str, str], timeout: float) -> tuple[bytes, Mapping[str, str]]:
+        request = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with self.opener.open(request, timeout=timeout) as response:
+                body = response.read(self.max_response_bytes + 1)
+                if len(body) > self.max_response_bytes:
+                    raise ProviderEvidenceError("provider response exceeded the configured size limit")
+                return body, dict(response.headers.items())
+        except urllib.error.HTTPError as exc:
+            # Do not echo response bodies or request headers; they may contain
+            # provider-specific details and should not enter logs by default.
+            raise ProviderEvidenceError(f"provider GET failed with HTTP {exc.code}") from None
+        except ProviderEvidenceError:
+            raise
+        except Exception as exc:
+            raise ProviderEvidenceError(f"provider GET failed ({type(exc).__name__})") from None
+
+
+class _ReadOnlyRestClient:
+    def __init__(self, base_url: str, token: str, transport: Any = None, timeout: float = 15.0):
+        parsed = urllib.parse.urlsplit(base_url)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("provider API base URL must be an HTTPS origin/path without userinfo, query, or fragment")
+        if not isinstance(token, str) or not token.strip():
+            raise ValueError("a caller-supplied provider token is required")
+        if not isinstance(timeout, (int, float)) or timeout <= 0:
+            raise ValueError("timeout must be positive")
+        self.base_url = base_url.rstrip("/")
+        self.origin = (parsed.scheme, parsed.netloc)
+        self.token = token
+        self.transport = transport or UrllibGetTransport()
+        self.timeout = float(timeout)
+
+    def _headers(self) -> dict[str, str]:
+        raise NotImplementedError
+
+    def _get(self, path: str, params: dict[str, Any] | None = None) -> tuple[Any, Mapping[str, str]]:
+        url = self.base_url + path
+        if params:
+            url += "?" + urllib.parse.urlencode(params, doseq=True)
+        parsed = urllib.parse.urlsplit(url)
+        if (parsed.scheme, parsed.netloc) != self.origin:
+            raise ProviderEvidenceError("provider pagination attempted to leave the configured HTTPS origin")
+        try:
+            body, headers = self.transport.get(url, self._headers(), self.timeout)
+            if not isinstance(body, (bytes, bytearray)):
+                raise ProviderEvidenceError("provider transport returned a non-byte response")
+            data = json.loads(body.decode("utf-8"))
+        except ProviderEvidenceError:
+            raise
+        except Exception as exc:
+            raise ProviderEvidenceError(f"provider response could not be decoded ({type(exc).__name__})") from None
+        return data, {str(k).lower(): str(v) for k, v in headers.items()}
+
+    def _paginate(self, path: str, params: dict[str, Any], collection_key: str | None = None) -> list[dict[str, Any]]:
+        page = 1
+        collected: list[dict[str, Any]] = []
+        total_count = None
+        while page <= 100:
+            query = dict(params)
+            query.update({"per_page": 100, "page": page})
+            data, headers = self._get(path, query)
+            if collection_key is None:
+                if not isinstance(data, list):
+                    raise ProviderEvidenceError("provider list endpoint did not return an array")
+                items = data
+            else:
+                if not isinstance(data, dict) or not isinstance(data.get(collection_key), list):
+                    raise ProviderEvidenceError(f"provider response is missing {collection_key}")
+                items = data[collection_key]
+                count = data.get("total_count")
+                if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
+                    total_count = count
+            if any(not isinstance(item, dict) for item in items):
+                raise ProviderEvidenceError("provider list contains a non-object item")
+            collected.extend(items)
+            if total_count is not None:
+                if len(collected) >= total_count:
+                    return collected
+                page += 1
+                continue
+            next_page = headers.get("x-next-page")
+            if next_page:
+                try:
+                    page = int(next_page)
+                except ValueError:
+                    raise ProviderEvidenceError("provider pagination returned an invalid next-page value") from None
+                continue
+            if len(items) == 100:
+                page += 1
+                continue
+            return collected
+        raise ProviderEvidenceError("provider pagination exceeded 100 pages; evidence is incomplete")
+
+
+class GitHubRestEvidenceClient(_ReadOnlyRestClient):
+    """GitHub REST read client. Required token permissions: pull-requests:read,
+    actions:read, and contents:read. Only GET endpoints are exposed.
+    """
+
+    def __init__(self, token: str, transport: Any = None, timeout: float = 15.0):
+        super().__init__("https://api.github.com", token, transport, timeout)
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self.token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+        }
+
+    @staticmethod
+    def _repo(repo: str) -> str:
+        if not isinstance(repo, str) or repo.count("/") != 1 or any(not x for x in repo.split("/")):
+            raise ValueError("GitHub repository must be owner/name")
+        return urllib.parse.quote(repo, safe="/")
+
+    def get_pull_request(self, repo: str, number: int) -> dict[str, Any]:
+        data, _ = self._get(f"/repos/{self._repo(repo)}/pulls/{int(number)}")
+        if not isinstance(data, dict):
+            raise ProviderEvidenceError("GitHub pull request endpoint returned a non-object")
+        return data
+
+    def get_branch(self, repo: str, branch: str) -> dict[str, Any]:
+        path = urllib.parse.quote(branch, safe="")
+        data, _ = self._get(f"/repos/{self._repo(repo)}/branches/{path}")
+        if not isinstance(data, dict):
+            raise ProviderEvidenceError("GitHub branch endpoint returned a non-object")
+        return data
+
+    def list_workflow_runs(self, repo: str, head_sha: str, event: str) -> list[dict[str, Any]]:
+        return self._paginate(
+            f"/repos/{self._repo(repo)}/actions/runs",
+            {"head_sha": head_sha, "event": event}, "workflow_runs",
+        )
+
+    def list_workflow_run_jobs(self, repo: str, run_id: int, run_attempt: int) -> list[dict[str, Any]]:
+        return self._paginate(
+            f"/repos/{self._repo(repo)}/actions/runs/{int(run_id)}/attempts/{int(run_attempt)}/jobs",
+            {}, "jobs",
+        )
+
+
+class GitLabRestEvidenceClient(_ReadOnlyRestClient):
+    """GitLab REST read client. Required token scope: read_api.
+    Only GET endpoints are exposed; project paths are URL-encoded as one segment.
+    """
+
+    def __init__(self, base_url: str, token: str, transport: Any = None, timeout: float = 15.0):
+        super().__init__(base_url, token, transport, timeout)
+
+    def _headers(self) -> dict[str, str]:
+        return {"PRIVATE-TOKEN": self.token, "Accept": "application/json"}
+
+    @staticmethod
+    def _project(project: str) -> str:
+        if not isinstance(project, str) or not project.strip():
+            raise ValueError("GitLab project path or ID is required")
+        return urllib.parse.quote(project, safe="")
+
+    def get_merge_request(self, project: str, iid: int) -> dict[str, Any]:
+        data, _ = self._get(f"/projects/{self._project(project)}/merge_requests/{int(iid)}")
+        if not isinstance(data, dict):
+            raise ProviderEvidenceError("GitLab merge request endpoint returned a non-object")
+        return data
+
+    def get_branch(self, project: str, branch: str) -> dict[str, Any]:
+        data, _ = self._get(
+            f"/projects/{self._project(project)}/repository/branches/{urllib.parse.quote(branch, safe='')}"
+        )
+        if not isinstance(data, dict):
+            raise ProviderEvidenceError("GitLab branch endpoint returned a non-object")
+        return data
+
+    def list_merge_request_pipelines(self, project: str, iid: int) -> list[dict[str, Any]]:
+        return self._paginate(f"/projects/{self._project(project)}/merge_requests/{int(iid)}/pipelines", {})
+
+    def list_pipeline_jobs(self, project: str, pipeline_id: int) -> list[dict[str, Any]]:
+        return self._paginate(f"/projects/{self._project(project)}/pipelines/{int(pipeline_id)}/jobs", {})
