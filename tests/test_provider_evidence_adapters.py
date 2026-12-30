@@ -18,7 +18,7 @@ class GitHubClient:
         self.runs = runs if runs is not None else [{
             "id": 101, "run_attempt": 2, "event": "pull_request", "head_sha": HEAD,
             "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
-            "pull_requests": [{"base": {"sha": BASE}}],
+            "pull_requests": [{"number": 12, "base": {"sha": BASE}}],
         }]
         self.source_sha, self.target_sha = source_sha, target_sha
 
@@ -92,7 +92,7 @@ class ProviderAdapterTests(unittest.TestCase):
         runs = [
             {"id": 101, "run_attempt": 1, "event": "pull_request", "head_sha": HEAD,
              "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
-             "pull_requests": [{"base": {"sha": BASE}}]},
+             "pull_requests": [{"number": 12, "base": {"sha": BASE}}]},
             {"id": 101, "run_attempt": 2, "event": "pull_request", "head_sha": HEAD,
              "path": ".github/workflows/tests.yml", "repository": {"full_name": "org/target"},
              "pull_requests": [{"base": {"sha": BASE}}]},
