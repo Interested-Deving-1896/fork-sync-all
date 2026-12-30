@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Read-only GitHub/GitLab evidence adapters for the layered change-gate contract.
+
+The adapters accept an authenticated, GET-only provider client by dependency
+injection. They never construct credentials, make writes, dispatch workflows,
+approve, merge, comment, label, or mutate provider state.
+"""
+from __future__ import annotations
+
+from typing import Any, Protocol
+
+
+class ProviderEvidenceError(ValueError):
+    """Provider data is incomplete, ambiguous, or not bound to the requested refs."""
+
+
+class ReadOnlyEvidenceClient(Protocol):
+    """Minimal read-only methods required from a provider-specific API client."""
+
+
+def _required_checks(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if not isinstance(items, list) or not items:
+        raise ProviderEvidenceError("required-check policy must be a non-empty list")
+    result = []
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise ProviderEvidenceError("required-check entries must be objects")
+        name, identity = item.get("name"), item.get("workflow_identity")
+        if not isinstance(name, str) or not name.strip() or not isinstance(identity, str) or not identity.strip():
+            raise ProviderEvidenceError("each required check needs non-empty name and workflow_identity")
+        key = (name, identity)
+        if key in seen:
+            raise ProviderEvidenceError(f"duplicate required-check policy: {name} / {identity}")
+        seen.add(key)
+        result.append({"name": name, "workflow_identity": identity})
+    return result
+
+
+def _sha(value: Any) -> bool:
+    return isinstance(value, str) and len(value) in (40, 64) and all(c in "0123456789abcdefABCDEF" for c in value)
+
+
+def _branch_sha(branch: Any, label: str) -> str:
+    if not isinstance(branch, dict):
+        raise ProviderEvidenceError(f"{label} branch response is missing")
+    commit = branch.get("commit")
+    sha = commit.get("id") if isinstance(commit, dict) else None
+    if not sha:
+        sha = commit.get("sha") if isinstance(commit, dict) else None
+    if not _sha(sha):
+        raise ProviderEvidenceError(f"{label} branch does not expose a full commit SHA")
+    return sha
+
+
+def _conclusion(status: Any, conclusion: Any = None) -> tuple[str, str]:
+    raw = conclusion or status
+    mapping = {
+        "success": "success", "failure": "failure", "failed": "failure",
+        "cancelled": "cancelled", "canceled": "cancelled",
+        "skipped": "skipped", "neutral": "neutral",
+    }
+    if status in ("completed", "success", "failed", "canceled", "cancelled", "skipped"):
+        return "completed", mapping.get(raw, "unknown")
+    if status in ("queued", "pending", "created", "running", "in_progress", "waiting_for_resource", "preparing", "manual"):
+        return "pending", "pending"
+    return "unknown", "unknown"
+
+
+def _check(name: str, repository: str, event: str, workflow_identity: str,
+           run_id: Any, run_attempt: Any, observed_at: str, head_sha: str,
+           base_sha: str, status: Any, conclusion: Any = None) -> dict[str, Any]:
+    if not isinstance(run_id, (str, int)) or str(run_id).strip() == "":
+        raise ProviderEvidenceError(f"check {name!r} has no provider run/job ID")
+    if not isinstance(run_attempt, int) or isinstance(run_attempt, bool) or run_attempt < 1:
+        raise ProviderEvidenceError(f"check {name!r} has no positive run attempt")
+    normalized_status, normalized_conclusion = _conclusion(status, conclusion)
+    return {
+        "name": name, "repository": repository, "event": event,
+        "workflow_identity": workflow_identity, "run_id": run_id,
+        "run_attempt": run_attempt, "observed_at": observed_at,
+        "head_sha": head_sha, "base_sha": base_sha,
+        "status": normalized_status, "conclusion": normalized_conclusion,
+    }
+
+
+def _finish_head(head_sha: str, base_sha: str, required: list[dict[str, Any]],
+                 checks: list[dict[str, Any]]) -> dict[str, Any]:
+    requirements = []
+    for expected in required:
+        matches = [c for c in checks if c["name"] == expected["name"]
+                   and c["workflow_identity"] == expected["workflow_identity"]
+                   and c["head_sha"] == head_sha and c["base_sha"] == base_sha]
+        if len(matches) != 1:
+            raise ProviderEvidenceError(
+                f"required check {expected['name']!r} / {expected['workflow_identity']!r} "
+                f"has {len(matches)} exact-head/base observations; exactly one is required"
+            )
+        match = matches[0]
+        requirements.append({
+            "name": expected["name"], "workflow_identity": expected["workflow_identity"],
+            "run_id": match["run_id"], "run_attempt": match["run_attempt"],
+        })
+    return {"head_sha": head_sha, "base_sha": base_sha,
+            "required_checks": requirements, "checks": checks}
+
+
+class GitHubEvidenceAdapter:
+    """Collect a PR snapshot from an injected GitHub read-only client.
+
+    Client methods: get_pull_request(repo, number), get_branch(repo, branch),
+    list_workflow_runs(repo, head_sha, event), and
+    list_workflow_run_jobs(repo, run_id, run_attempt).
+    """
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def collect(self, repository: str, pull_number: int, required_checks: list[dict[str, Any]],
+                observed_at: str) -> dict[str, Any]:
+        required = _required_checks(required_checks)
+        pr = self.client.get_pull_request(repository, pull_number)
+        head, base = pr.get("head", {}), pr.get("base", {})
+        head_repo = (head.get("repo") or {}).get("full_name")
+        base_repo = (base.get("repo") or {}).get("full_name")
+        head_branch, base_branch = head.get("ref"), base.get("ref")
+        head_sha, base_sha = head.get("sha"), base.get("sha")
+        if not all(isinstance(v, str) and v.strip() for v in (head_repo, base_repo, head_branch, base_branch)):
+            raise ProviderEvidenceError("GitHub PR source/target repository or branch identity is incomplete")
+        if not _sha(head_sha) or not _sha(base_sha):
+            raise ProviderEvidenceError("GitHub PR head/base is not pinned to full commit SHAs")
+
+        source_ref = self.client.get_branch(head_repo, head_branch)
+        target_ref = self.client.get_branch(base_repo, base_branch)
+        source_ref_sha, target_ref_sha = _branch_sha(source_ref, "source"), _branch_sha(target_ref, "target")
+        checks: list[dict[str, Any]] = []
+        runs = self.client.list_workflow_runs(repository, head_sha, "pull_request")
+        for run in runs:
+            if run.get("event") != "pull_request" or run.get("head_sha") != head_sha:
+                continue
+            run_id, attempt = run.get("id"), run.get("run_attempt")
+            identity = run.get("path")
+            run_repo = (run.get("repository") or {}).get("full_name") or repository
+            if not isinstance(identity, str) or not identity.strip():
+                continue
+            run_prs = run.get("pull_requests") or []
+            if run_prs and not any(
+                (x.get("base") or {}).get("sha") == base_sha for x in run_prs if isinstance(x, dict)
+            ):
+                continue
+            for job in self.client.list_workflow_run_jobs(repository, run_id, attempt):
+                checks.append(_check(
+                    job.get("name", ""), run_repo, "pull_request", identity, run_id, attempt,
+                    observed_at, head_sha, base_sha, job.get("status"), job.get("conclusion")
+                ))
+
+        if not isinstance(pr.get("number"), int):
+            raise ProviderEvidenceError("GitHub PR number is missing")
+        request = {
+            "provider": "github", "request_id": str(pr["number"]),
+            "state": pr.get("state"), "draft": pr.get("draft"),
+            "source_project": head_repo, "target_project": base_repo,
+            "source_branch": head_branch, "target_branch": base_branch,
+            "author": (pr.get("user") or {}).get("login"),
+            "expected_head_sha": head_sha, "expected_target_sha": base_sha,
+        }
+        branch = {
+            "observed_at": observed_at, "source_project": head_repo, "source_branch": head_branch,
+            "source_sha": source_ref_sha, "source_ref_exists": True,
+            "target_project": base_repo, "target_branch": base_branch, "target_sha": target_ref_sha,
+            "target_ref_exists": True, "comparison_consistent": source_ref_sha == head_sha and target_ref_sha == base_sha,
+            "protected": target_ref.get("protected") if isinstance(target_ref.get("protected"), bool) else None,
+        }
+        return {"request": request, "branch": branch,
+                "head": _finish_head(head_sha, base_sha, required, checks)}
+
+
+class GitLabEvidenceAdapter:
+    """Collect an MR snapshot from an injected GitLab read-only client.
+
+    Client methods: get_merge_request(project, iid), get_branch(project, branch),
+    list_pipelines(project, ref, sha, source), and list_pipeline_jobs(project, pipeline_id).
+    GitLab job IDs are used as unique run IDs; run_attempt=1 because each job
+    execution has its own immutable provider job ID. Duplicate job names remain
+    ambiguous and fail closed.
+    """
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def collect(self, target_project: str, merge_request_iid: int,
+                required_checks: list[dict[str, Any]], observed_at: str) -> dict[str, Any]:
+        required = _required_checks(required_checks)
+        mr = self.client.get_merge_request(target_project, merge_request_iid)
+        source_project = (mr.get("source_project") or {}).get("path_with_namespace")
+        actual_target = (mr.get("target_project") or {}).get("path_with_namespace") or target_project
+        source_branch, target_branch = mr.get("source_branch"), mr.get("target_branch")
+        diff_refs = mr.get("diff_refs") or {}
+        head_sha, base_sha = diff_refs.get("head_sha"), diff_refs.get("base_sha")
+        if not all(isinstance(v, str) and v.strip() for v in (source_project, actual_target, source_branch, target_branch)):
+            raise ProviderEvidenceError("GitLab MR source/target project or branch identity is incomplete")
+        if not _sha(head_sha) or not _sha(base_sha):
+            raise ProviderEvidenceError("GitLab MR diff refs do not expose exact full head/base SHAs")
+
+        source_ref = self.client.get_branch(source_project, source_branch)
+        target_ref = self.client.get_branch(actual_target, target_branch)
+        source_ref_sha, target_ref_sha = _branch_sha(source_ref, "source"), _branch_sha(target_ref, "target")
+        checks: list[dict[str, Any]] = []
+        pipelines = self.client.list_pipelines(actual_target, source_branch, head_sha, "merge_request_event")
+        for pipeline in pipelines:
+            if pipeline.get("source") != "merge_request_event" or pipeline.get("sha") != head_sha:
+                continue
+            for job in self.client.list_pipeline_jobs(actual_target, pipeline.get("id")):
+                name = job.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    continue
+                checks.append(_check(
+                    name, actual_target, "merge_request", name, job.get("id"), 1,
+                    observed_at, head_sha, base_sha, job.get("status")
+                ))
+
+        request = {
+            "provider": "gitlab", "request_id": str(mr.get("iid", merge_request_iid)),
+            "state": mr.get("state"), "draft": bool(mr.get("draft", False)),
+            "source_project": source_project, "target_project": actual_target,
+            "source_branch": source_branch, "target_branch": target_branch,
+            "author": (mr.get("author") or {}).get("username"),
+            "expected_head_sha": head_sha, "expected_target_sha": base_sha,
+        }
+        branch = {
+            "observed_at": observed_at, "source_project": source_project, "source_branch": source_branch,
+            "source_sha": source_ref_sha, "source_ref_exists": True,
+            "target_project": actual_target, "target_branch": target_branch, "target_sha": target_ref_sha,
+            "target_ref_exists": True, "comparison_consistent": source_ref_sha == head_sha and target_ref_sha == base_sha,
+            "protected": target_ref.get("protected") if isinstance(target_ref.get("protected"), bool) else None,
+        }
+        return {"request": request, "branch": branch,
+                "head": _finish_head(head_sha, base_sha, required, checks)}
