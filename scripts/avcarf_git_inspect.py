@@ -99,6 +99,14 @@ def inspect_repository(repo_path: str, base_commit: str, source_commit: str,
         if _run(repo, ["cat-file", "-t", oid], timeout_seconds) != "commit":
             raise InspectionError(f"{name} does not identify a commit object")
 
+    # The supplied base is part of the immutable request, so it must actually
+    # be a common ancestor of the two compared tips. Merely checking that the
+    # object exists would allow a stale or unrelated base to be silently
+    # accepted while reporting ancestry for a different comparison.
+    if not (_is_ancestor(repo, base, source, timeout_seconds)
+            and _is_ancestor(repo, base, target, timeout_seconds)):
+        raise InspectionError("base_commit must be an ancestor of both source_commit and target_commit")
+
     source_in_target = _is_ancestor(repo, source, target, timeout_seconds)
     target_in_source = _is_ancestor(repo, target, source, timeout_seconds)
     merge_bases_text = _merge_bases(repo, source, target, timeout_seconds) if not (source_in_target or target_in_source) else ""
