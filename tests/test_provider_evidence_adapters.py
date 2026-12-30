@@ -160,6 +160,37 @@ class ProviderAdapterTests(unittest.TestCase):
         ):
             validator.validate(snapshot)
 
+    def test_operational_binding_contract_requires_provider_specific_identity(self):
+        import json
+        from pathlib import Path
+        import jsonschema
+
+        schema = json.loads((Path(__file__).resolve().parents[1] / "schemas" / "domain-engine-workflow-binding.schema.json").read_text())
+        validator = jsonschema.Draft202012Validator(schema)
+        github_binding = {
+            "status": "operational", "provider": "github_actions", "repository": "org/repo",
+            "workflow_identity": ".github/workflows/ci.yml", "workflow_file": ".github/workflows/ci.yml",
+            "invocation": "pull_request", "event_types": ["pull_request"], "role": "operational",
+            "authorization": {"authority": "#1011", "required": True, "mode": "read_only"},
+            "verification": "Exact head and base read-back", "verification_contract": {
+                "exact_head": True, "exact_base": True, "postcondition": "exact-head CI is successful"
+            }, "safety_mode": "read_only"
+        }
+        gitlab_binding = {
+            "status": "operational", "provider": "gitlab_ci", "repository": "group/repo",
+            "workflow_identity": "unit-tests", "job_name": "unit-tests",
+            "invocation": "merge_request_event", "event_types": ["merge_request_event"], "role": "operational",
+            "authorization": {"authority": "#1011", "required": True, "mode": "read_only"},
+            "verification": "Exact head and base read-back", "verification_contract": {
+                "exact_head": True, "exact_base": True, "postcondition": "exact-head CI is successful"
+            }, "safety_mode": "read_only"
+        }
+        validator.validate(github_binding)
+        validator.validate(gitlab_binding)
+        incomplete = dict(github_binding)
+        incomplete.pop("workflow_file")
+        self.assertTrue(list(validator.iter_errors(incomplete)))
+
     def test_duplicate_required_policy_is_rejected(self):
         with self.assertRaisesRegex(ProviderEvidenceError, "duplicate required-check policy"):
             GitHubEvidenceAdapter(GitHubClient()).collect(
