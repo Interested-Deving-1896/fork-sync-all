@@ -114,6 +114,7 @@ ALLOWED_WORKFLOWS=(
   "shallow-reclone-chromium.yml"        # manual: shallow-reclone large GitLab mirrors to reclaim storage
   "merge-to-monorepo.yml"       # manual: merge repos into a monorepo
   "test-monorepo-import.yml"     # PR/push: fail-closed monorepo import safety regression tests
+  "validate-bdfs-to-git-lfs.yml" # offline BDFS artifact admission and Git LFS pointer planning only
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
@@ -123,6 +124,7 @@ ALLOWED_WORKFLOWS=(
   "agnostic-ready-for-review.yml" # local offline ready-for-review contract tests
   "agent-budget-governor.yml"
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
+  "validate-avcarf-git-inspector.yml" # local read-only AVCARF ancestry tests; PR validation only
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
@@ -131,6 +133,7 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "akamai-linode-import-qualification.yml" # read-only offline qualification tests for upstream import manifests
   "layered-change-gates-tests.yml" # offline-only PR/push regression suite for layered change gates
   "book-export.yml"
   "bootstrap-org.yml"
