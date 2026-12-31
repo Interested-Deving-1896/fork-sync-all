@@ -30,6 +30,7 @@ def test_avcarf_validation_workflows_are_explicitly_allowlisted():
     for filename in (
         "validate-avcarf-git-inspector.yml",
         "validate-avcarf-contracts.yml",
+        "validate-avcarf-merge-tree.yml",
     ):
         assert f'"{filename}"' in match.group(1)
 
