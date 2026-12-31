@@ -84,6 +84,21 @@ def test_unknown_workflow_fails_closed_instead_of_becoming_utility():
         GENERATOR.assign_group("new-engine-without-registration.yml")
 
 
+
+def test_avcarf_validation_workflows_use_only_the_ci_functional_group():
+    for filename in (
+        "validate-avcarf-git-inspector.yml",
+        "validate-avcarf-contracts.yml",
+    ):
+        assert GENERATOR.assign_group(filename) == "CI & Failure Resolution"
+        matching_groups = [
+            group_name
+            for group_name, patterns in GENERATOR.GROUPS
+            if any(pattern in filename for pattern in patterns)
+        ]
+        assert matching_groups == ["CI & Failure Resolution"]
+
+
 def test_readme_group_counts_use_the_same_classifier(tmp_path):
     readme = tmp_path / "README.md"
     readme.write_text(
