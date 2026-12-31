@@ -90,6 +90,20 @@ class GateEngineTests(unittest.TestCase):
             "unknown",
         )
 
+    def test_boolean_freshness_windows_are_rejected(self):
+        for value in (True, False):
+            with self.subTest(value=value):
+                with self.assertRaises(ENGINE.GateContractError):
+                    aggregate([descriptor()], [result()], max_age_seconds=value)
+
+    def test_non_negative_integer_freshness_windows_are_accepted(self):
+        for value in (0, 1, 86400):
+            with self.subTest(value=value):
+                report = aggregate(
+                    [descriptor()], [result()], max_age_seconds=value
+                )
+                self.assertEqual(report["status"], "pass")
+
     def test_stale_evidence_does_not_pass(self):
         old = result(observed_at="2026-12-20T00:00:00Z")
         self.assertEqual(
