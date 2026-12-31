@@ -86,7 +86,9 @@ def test_planner_and_publisher_have_separate_permissions_and_no_long_lived_token
     assert "persist-credentials: false" in WORKFLOW
     assert "actions/upload-artifact@" in WORKFLOW and "actions/download-artifact@" in WORKFLOW
     assert "needs.plan.outputs.proposal == 'true'" in WORKFLOW
-    assert not re.search(r"^    permissions:\n      contents: write", WORKFLOW, re.M)
+    parsed = yaml.safe_load(WORKFLOW)
+    assert parsed["jobs"]["plan"]["permissions"] == {"contents": "read"}
+    assert parsed["jobs"]["publish"]["permissions"] == {"contents": "write", "pull-requests": "write"}
 
 def test_scheduled_proposals_remain_opt_in_and_dry_run_by_default():
     assert "VOUCH_REGISTRY_SCHEDULED_PROPOSALS" in WORKFLOW
