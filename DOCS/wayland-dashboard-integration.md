@@ -212,3 +212,24 @@ Do not claim support merely because a protocol XML exists. Record the tested com
 ## 11. Non-goals for this milestone
 
 This proposal does not enable a compositor, start a remote desktop, install system packages, change host display sessions, open network ports, expose clipboard/file transfer, provision public endpoints, deploy services, change credentials, publish releases, propagate mirrors, or merge itself. Those actions require separate review and authorization under FSA's governance gate.
+
+
+## 12. Repository baseline snapshot (2026-12-31 UTC)
+
+The following are exact default-branch head observations from the GitHub repository API. They are inventory evidence, **not** a recommendation to consume floating branches. Pin reviewed commits in a future provider manifest.
+
+| Project | Upstream branch @ observed HEAD | FSA fork branch @ observed HEAD | Relationship / license metadata |
+|---|---|---|---|
+| wland | `pithings/wland:main` @ `9fb5cfc66893e1b58bd9d329e79a0e9cdf6664f1` | `Interested-Deving-1896/wland:main` @ same SHA | Fork matches upstream at snapshot. GitHub API reports `NOASSERTION`; upstream README states MPL-2.0 and MIT. Preserve both license texts and verify per-file notices. |
+| Greenfield | `udevbe/greenfield:master` @ `e5995757c99ac2cd110a0c7beebb6ba54a11a0d9` | `Interested-Deving-1896/greenfield:master` @ same SHA | Fork matches upstream at snapshot. GitHub metadata: AGPL-3.0. |
+| Domicile | `cprussin/domicile:main` @ `bca4a65683519ef1ee4e8cc3fdcffe1671fdc295` | `Interested-Deving-1896/domicile:main` @ same SHA | Fork matches upstream at snapshot. GitHub metadata: MIT; Chromium-derived files retain their separate notices/licenses. |
+| QtWayland | `qt/qtwayland:dev` @ `6a33316c200bb5982bad7d06d40fe8b9bd092fac` | `Interested-Deving-1896/qtwayland:dev` @ `3921df5b4c556b61f459aab9963dc8f45479f9cb` | Fork is not at the observed upstream HEAD; review and synchronize intentionally before adoption. GitHub metadata reports `NOASSERTION`; inspect the Qt repository's applicable licensing files and per-file notices. |
+| KWayland | `KDE/kwayland:master` @ `b3edad055cb3afbd8ba323b6048d23efa7441c80` | `Interested-Deving-1896/kwayland:master` @ `fe88d160a9b3d6edc86138acfd17d998da3d7ac8` | Fork is not at the observed upstream HEAD; review and synchronize intentionally before adoption. GitHub API did not return an SPDX license value; inspect the exact checkout's license and source headers. |
+
+Snapshot notes:
+- These SHAs were read from repository refs during this work. Re-query before any build or update because default branches can move.
+- The three browser/desktop forks (wland, Greenfield and Domicile) matched their upstream default branch heads at this snapshot.
+- QtWayland and KWayland forks have distinct older heads; do not treat them as current upstream mirrors or base new integration on them without a reviewed sync.
+- Build requirements and feature claims vary by commit and host. wland documents Zig 0.16, Bun and Node 22.18+; Greenfield documents Node 20+, Yarn 4+ and native build dependencies. Domicile requires its patched Chromium/desktop build path. QtWayland requires Wayland and xkbcommon dependencies. Validate exact versions and reproducibility in a disposable builder before pinning.
+- The upstream sources document distinct maturity levels: wland is a small browser compositor with an explicit no-authentication limitation; Greenfield is a browser compositor library/runtime; Domicile is an experimental patched-Chromium desktop; QtWayland/KWayland are native Qt/KDE libraries, not drop-in dashboard services.
+
