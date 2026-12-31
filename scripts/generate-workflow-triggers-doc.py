@@ -50,7 +50,7 @@ GROUPS = [
     ("CI & Failure Resolution", [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
         "rebase-lts", "rate-limit-status", "layered-change-gates-tests",
-        "notify-manager", "runner-status", "validate-avcarf-git-inspector",
+        "notify-manager", "runner-status", "validate-avcarf-git-inspector", "validate-avcarf-contracts",
     ]),
     ("Documentation & Publishing", [
         # flush pipeline order: deploy → generate pages → update index → sync docs
@@ -100,7 +100,7 @@ GROUPS = [
         "cleanup-branches", "cleanup-pollution",
         "sync-template", "update-infra-deps",
         "generate-dep-graph", "token-health", "rotate-token",
-        "validate-config", "validate-avcarf-git-inspector", "validate-avcarf-contracts",
+        "validate-config",
         "branch-hygiene-report", "manage-subtrees",
         "org-storage-maintenance", "pin-manager",
         "update-kde-builder-vendor", "support-bundle",
