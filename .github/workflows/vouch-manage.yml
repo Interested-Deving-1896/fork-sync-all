@@ -91,7 +91,7 @@ jobs:
 
       - name: Apply vouch change
         id: apply
-        if: steps.perms.outputs.authorized == 'true' && steps.cmd.outputs.action != 'none' && inputs.dry_run != true
+        if: false # Runner-local registry mutation remains disabled pending #1011 writer authorization
         env:
           ACTION: ${{ steps.cmd.outputs.action }}
           USERNAME: ${{ steps.cmd.outputs.username }}
