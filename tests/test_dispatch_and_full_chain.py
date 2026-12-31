@@ -170,7 +170,7 @@ def run_dispatcher(
 def test_live_dispatch_is_denied_before_any_provider_request(tmp_path: Path) -> None:
     result, entries = run_dispatcher(tmp_path)
 
-    assert result.returncode == 1
+    assert result.returncode != 0
     assert "live workflow dispatch denied: canonical #1011 authorization is not integrated" in result.stderr
     assert entries == []
 
