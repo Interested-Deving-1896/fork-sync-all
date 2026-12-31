@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Gate Descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "gate_id",
+    "contract_version",
+    "owner",
+    "category",
+    "required",
+    "lifecycle",
+    "applicability",
+    "dependencies"
+  ],
+  "properties": {
+    "gate_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "contract_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent_gate_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "required": {
+      "type": "boolean"
+    },
+    "lifecycle": {
+      "enum": [
+        "proposed",
+        "pending",
+        "registered",
+        "validating",
+        "active",
+        "suspended",
+        "deprecated",
+        "retired",
+        "unknown"
+      ]
+    },
+    "subject_types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "applicability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "informational"
+      ]
+    },
+    "evidence_contract": {
+      "type": "object"
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
