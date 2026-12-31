@@ -6,6 +6,7 @@ This directory defines a provider-neutral data contract for the FSA Dashboard Wa
 
 - `wayland-session-v1.schema.json`: JSON Schema Draft 2020-12 for request, session and event envelopes.
 - `fixtures/session-request-minimal.json`: minimal safe request fixture; clipboard, file transfer, audio and capture are disabled.
+- `test_wayland_session_contract.py`: dependency-free Python smoke checks for schema/fixture structure and security invariants.
 
 ## Security semantics
 
@@ -26,12 +27,12 @@ This directory defines a provider-neutral data contract for the FSA Dashboard Wa
 
 ## Offline validation
 
-Use a JSON Schema Draft 2020-12 validator in CI when a supported validation toolchain is available. Minimum fixture checks:
+Run the dependency-free smoke checks from the repository root:
 
-1. The supplied request fixture validates.
-2. Unknown properties are rejected.
-3. Invalid dimensions and malformed profile identifiers are rejected.
-4. Clipboard and file-transfer permissions are false unless explicitly granted.
-5. No endpoint/token field is accepted in the request or session envelope.
+```sh
+python3 DOCS/schemas/test_wayland_session_contract.py
+```
+
+These checks assert the schema draft/envelope structure, safe fixture defaults, strict object properties, display bounds, deny-by-default capability declarations and absence of endpoint/token fields. **They are not a complete JSON Schema Draft 2020-12 validator** and do not prove that every possible instance conforms. A full standards-compliant validator should be wired into CI once the repository's supported dependency/toolchain is selected.
 
 No provider process, socket, container, VM, package installation or network listener is started by this contract.
