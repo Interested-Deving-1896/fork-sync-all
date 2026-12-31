@@ -18,8 +18,8 @@ def test_privileged_onboarding_has_no_public_issue_trigger_or_body_interpolation
     assert "workflow_dispatch:" in WORKFLOW and "schedule:" in WORKFLOW
 
 def test_workflow_dispatch_values_are_passed_as_environment_data():
-    assert 'INPUT_MODE: ${{ inputs.mode }}' in WORKFLOW
-    assert 'REQUESTER_GITHUB: ${{ inputs.github_handle || \'\' }}' in WORKFLOW
+    assert 'MODE: ${{ steps.mode.outputs.mode }}' in WORKFLOW
+    assert 'REQUESTER_GITHUB: ${{ steps.mode.outputs.requester }}' in WORKFLOW
     assert 'requester=$INPUT_GITHUB_HANDLE' not in WORKFLOW
     assert 'run: bash scripts/vouch-onboard.sh' in WORKFLOW
     assert 'GITLAB_HANDLES: ${{ inputs.gitlab_handles || \'\' }}' in WORKFLOW
