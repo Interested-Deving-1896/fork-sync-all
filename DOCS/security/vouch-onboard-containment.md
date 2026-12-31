@@ -4,21 +4,21 @@
 
 ## Existing containment
 
-- The public \`issues\` trigger and issue-body parser are absent from the privileged onboarding workflow.
+- The public `issues` trigger and issue-body parser are absent from the privileged onboarding workflow.
 - Workflow-dispatch values are passed as environment data, not inserted into shell program text.
-- Registry entry serialization uses \`scripts/vouch_entry_builder.py\` and \`yaml.safe_dump\`.
+- Registry entry serialization uses `scripts/vouch_entry_builder.py` and `yaml.safe_dump`.
 - Offline regression tests cover hostile values, schema validation, and public issue-trigger removal.
 
 ## Writer redesign proposed in this branch
 
-- Manual dispatch requires an explicit \`authorize_registry_change=true\` input and the configured Tier 1 owner identity. Missing or false authorization fails closed.
-- Scheduled scans default to read-only dry-run. Creating a scheduled proposal requires the explicit repository variable \`VOUCH_REGISTRY_SCHEDULED_PROPOSALS=enabled\`; no such setting was changed here.
-- The planner job has only \`contents: read\`; its read-only \`GITHUB_TOKEN\` is scoped to the planner step. It receives no PAT, GitLab token, or write-capable credential.
+- Manual dispatch requires an explicit `authorize_registry_change=true` input and the configured Tier 1 owner identity. Missing or false authorization fails closed.
+- Scheduled scans default to read-only dry-run. Creating a scheduled proposal requires the explicit repository variable `VOUCH_REGISTRY_SCHEDULED_PROPOSALS=enabled`; no such setting was changed here.
+- The planner job has only `contents: read`; its read-only `GITHUB_TOKEN` is scoped to the planner step. It receives no PAT, GitLab token, or write-capable credential.
 - The planner uploads only the two proposed registry files as a short-lived artifact when changes exist.
-- A separate publisher job runs only when the planner reports a proposal. It receives \`contents: write\` and \`pull-requests: write\`, and uses the ephemeral workflow \`GITHUB_TOKEN\` only to create a unique proposal branch and draft PR.
-- No job writes directly to \`main\`; there is no force-push, auto-merge, or merge action.
-- Registry YAML is passed to Python through a temporary data file and parsed with \`yaml.safe_load\`; it is not interpolated into Python source.
-- Existing \`SYNC_TOKEN\` and \`GITLAB_SYNC_TOKEN\` secrets are no longer referenced by this workflow; their values are not changed.
+- A separate publisher job runs only when the planner reports a proposal. It receives `contents: write` and `pull-requests: write`, and uses the ephemeral workflow `GITHUB_TOKEN` only to create a unique proposal branch and draft PR.
+- No job writes directly to `main`; there is no force-push, auto-merge, or merge action.
+- Registry YAML is passed to Python through a temporary data file and parsed with `yaml.safe_load`; it is not interpolated into Python source.
+- Existing `SYNC_TOKEN` and `GITLAB_SYNC_TOKEN` secrets are no longer referenced by this workflow; their values are not changed.
 
 ## Explicit non-actions and remaining gates
 
