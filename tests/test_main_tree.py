@@ -85,6 +85,38 @@ class MainTreeTests(unittest.TestCase):
         other["coverage"]["unavailable_paths"] = ["restricted/"]
         self.assertTrue(any("complete scans cannot contain unavailable_paths" in error for error in main_tree.validate(other)))
 
+    def test_tree_parent_with_descendant_is_valid(self):
+        other = copy.deepcopy(self.snapshot)
+        other["entries"][0]["path"] = "docs"
+        other["entries"][0]["mode"] = "040000"
+        other["entries"][0]["type"] = "tree"
+        other["entries"].append({
+            "path": "docs/guide.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "5" * 40,
+            "ownership": {"class": "unknown", "evidence": []},
+        })
+        other["coverage"]["scanned_entries"] = 3
+        self.assertFalse(any("path hierarchy collision" in error for error in main_tree.validate(other)))
+
+    def test_malformed_observation_type_returns_validation_error(self):
+        other = copy.deepcopy(self.snapshot)
+        other["observed_at"] = 123
+        self.assertTrue(any("observed_at" in error for error in main_tree.validate(other)))
+
+    def test_naive_observation_timestamp_is_rejected(self):
+        other = copy.deepcopy(self.snapshot)
+        other["observed_at"] = "2026-12-21T20:00:00"
+        self.assertTrue(any("timezone" in error for error in main_tree.validate(other)))
+
+    def test_unhashable_git_mode_and_ownership_are_rejected(self):
+        other = copy.deepcopy(self.snapshot)
+        other["entries"][0]["mode"] = []
+        other["entries"][0]["ownership"]["class"] = []
+        self.assertTrue(any("unsupported Git mode" in error for error in main_tree.validate(other)))
+        self.assertTrue(any("ownership" in error for error in main_tree.validate(other)))
+
 
 if __name__ == "__main__":
     unittest.main()
