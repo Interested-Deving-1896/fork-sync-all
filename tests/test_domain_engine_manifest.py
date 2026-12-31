@@ -498,9 +498,21 @@ def test_schema_and_validator_agree_on_operational_binding_and_all_capability_it
         implementation={"entrypoint": "scripts/audit.py", "scope": "read-only audit"},
         workflow_bindings=[{
             "status": "operational",
+            "provider": "github_actions",
+            "repository": "org/repo",
+            "workflow_identity": ".github/workflows/audit.yml",
             "workflow_file": ".github/workflows/audit.yml",
-            "invocation": "python3 scripts/audit.py --check",
+            "invocation": "pull_request",
+            "event_types": ["pull_request"],
+            "role": "operational",
+            "authorization": {"authority": "#1011", "required": True, "mode": "read_only"},
             "verification": "assert exact-head evidence exists",
+            "verification_contract": {
+                "exact_head": True,
+                "exact_base": True,
+                "postcondition": "the audit report binds the exact request head and base",
+            },
+            "safety_mode": "read_only",
         }],
     ))
     assert MODULE.validate_manifest(complete_operational) == []
