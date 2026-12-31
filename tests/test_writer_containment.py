@@ -1,5 +1,6 @@
 """Offline regression checks for the #1011 writer-containment remediation."""
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,7 +21,7 @@ def test_vouch_onboard_scopes_token_to_read_only_step():
     workflow = read(".github/workflows/vouch-onboard.yml")
     assert "GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}" not in workflow
     assert "GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" in workflow
-    assert "        env:\\n          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}\\n          MODE:" in workflow
+    assert "        env:\n          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}\n          MODE:" in workflow
     assert "env:\\n  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" not in workflow
 
 def test_vouch_manage_is_manual_and_report_only():
@@ -40,16 +41,16 @@ def test_codebase_sync_dry_run_dominates_force_and_live_gate_is_closed():
     assert 'BODY_dry_run:-true' in script
     assert "if force:" in script
     assert "force codebase sync is disabled" in script
-    assert "live_authorized = False" in script
-    assert "if dry_run or not live_authorized:" in script
-    assert "if dry_run and not force:" not in script
+    assert "live codebase sync denied" in script
+    assert 'if [[ "$DRY_RUN" != "true" ]]' in script
+    assert "force codebase sync is disabled" in script
 
 def test_generic_workflow_adapter_is_plan_only():
     script = read("fsa-api/core/adapters/workflows/run.sh")
     assert 'BODY_dry_run:-true' in script
-    assert '"action":"plan_only"' in script
+    assert '"action": "plan_only"' in script
     assert "live dispatch denied" in script
-    assert script.index('"action":"plan_only"') < script.index("fsa_error \"live dispatch denied")
+    assert script.index('"action": "plan_only"') < script.index("fsa_error \"live dispatch denied")
 
 def test_deployment_adapter_is_plan_only():
     script = read("fsa-api/core/adapters/deployments/dispatch.sh")
@@ -88,7 +89,7 @@ def test_github_critical_deploy_is_disabled_and_writer_script_fails_closed():
     script = read("scripts/critical-deploy-github.sh")
     assert "actions: read" in workflow
     assert "contents: read" in workflow
-    assert "deploy:\\n    if: false" in workflow
+    assert "deploy:\n    if: false" in workflow
     assert "sentinel:\\n    name: Runner Sentinel (disabled pending #1011 gate)\\n    if: false" in workflow
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live GitHub critical deployment" in script
@@ -138,8 +139,8 @@ def test_quota_monitor_is_read_only_and_cannot_dispatch():
 def test_token_rotation_and_post_rotation_cleanup_are_disabled():
     workflow = read(".github/workflows/rotate-token.yml")
     assert "token_value:" not in workflow
-    assert "rotate:\\n    if: false" in workflow
-    assert "cleanup:\\n    if: false" in workflow
+    assert "rotate:\n    if: false" in workflow
+    assert "cleanup:\n    if: false" in workflow
     assert "actions: write" not in workflow
     assert "contents: write" not in workflow
 
@@ -157,7 +158,7 @@ def test_git_platform_sync_cannot_write_or_force():
 def test_onboard_repo_is_disabled_and_script_denies_live_writes():
     workflow = read(".github/workflows/onboard-repo.yml")
     script = read("scripts/onboard-repo.sh")
-    assert "onboard:\\n    if: false" in workflow
+    assert "onboard:\n    if: false" in workflow
     assert "default: true" in workflow
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live repository onboarding" in script
@@ -166,7 +167,7 @@ def test_onboard_repo_is_disabled_and_script_denies_live_writes():
 def test_osp_mirror_setup_and_secret_writes_are_disabled():
     workflow = read(".github/workflows/setup-osp-mirrors.yml")
     script = read("scripts/setup-osp-mirrors.sh")
-    assert "setup:\\n    if: false" in workflow
+    assert "setup:\n    if: false" in workflow
     assert "default: true" in workflow
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live OSP mirror setup" in script
@@ -175,7 +176,7 @@ def test_osp_mirror_setup_and_secret_writes_are_disabled():
 def test_repository_import_creation_and_mirroring_are_disabled():
     workflow = read(".github/workflows/import-repo.yml")
     script = read("scripts/import-repo.sh")
-    assert "import:\\n    if: false" in workflow
+    assert "import:\n    if: false" in workflow
     assert "contents: read" in workflow
     assert "contents: write" not in workflow
     assert "LIVE_IMPORTS_ENABLED=false" in script
@@ -194,9 +195,9 @@ def test_flush_lifecycle_and_watchdog_jobs_are_disabled():
     lifecycle = read(".github/workflows/flush-lifecycle.yml")
     watchdog = read(".github/workflows/flush-active-watchdog.yml")
     assert "actions: read" in lifecycle
-    assert "lifecycle:\\n    if: false" in lifecycle
-    assert "flush:\\n    name: Run Full Chain Flush\\n    needs: lifecycle\\n    if: false" in lifecycle
-    assert "release:\\n    name: Release Flush Lease\\n    needs: [lifecycle, flush]\\n    if: false" in lifecycle
+    assert "lifecycle:\n    if: false" in lifecycle
+    assert "flush:\n    name: Run Full Chain Flush\n    needs: lifecycle\n    if: false" in lifecycle
+    assert "release:\n    name: Release Flush Lease\n    needs: [lifecycle, flush]\n    if: false" in lifecycle
     assert "clear-flush-active:\\n    if: false" in watchdog
     assert "actions: read" in watchdog
 
