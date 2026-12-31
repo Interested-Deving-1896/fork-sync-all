@@ -435,15 +435,9 @@
           "minLength": 1
         },
         "invocation": {
-          "enum": [
-            "workflow_dispatch",
-            "pull_request",
-            "push",
-            "merge_request_event",
-            "pipeline",
-            "reusable_workflow",
-            "internal_api"
-          ]
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
         },
         "event_types": {
           "type": "array",
