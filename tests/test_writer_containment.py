@@ -15,6 +15,14 @@ def test_vouch_onboard_has_no_public_issue_trigger_or_repository_writer():
     assert "git push origin main" not in workflow
     assert "Parse issue form" not in workflow
 
+
+def test_vouch_onboard_scopes_token_to_read_only_step():
+    workflow = read(".github/workflows/vouch-onboard.yml")
+    assert "GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}" not in workflow
+    assert "GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" in workflow
+    assert "        env:\\n          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}\\n          MODE:" in workflow
+    assert "env:\\n  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" not in workflow
+
 def test_vouch_manage_is_manual_and_report_only():
     workflow = read(".github/workflows/vouch-manage.yml")
     assert "issue_comment:" not in workflow
@@ -24,7 +32,8 @@ def test_vouch_manage_is_manual_and_report_only():
     assert "git push" not in workflow
     assert "gh pr create" not in workflow
     assert "issues/comments/" not in workflow
-    assert "inputs.dry_run != true" in workflow
+    assert "if: false # Runner-local registry mutation remains disabled pending #1011 writer authorization" in workflow
+    assert "inputs.dry_run != true" not in workflow
 
 def test_codebase_sync_dry_run_dominates_force_and_live_gate_is_closed():
     script = read("fsa-api/core/adapters/codebase/sync.sh")
