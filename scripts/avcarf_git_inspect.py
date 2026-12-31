@@ -80,6 +80,17 @@ def inspect_repository(repo_path: str, base_commit: str, source_commit: str,
     if not expected_length or any(len(x) != expected_length for x in (base, source, target)):
         raise InspectionError("object format and pinned object ID widths do not match")
 
+    # Validate the exact endpoint objects even when history is shallow.
+    # Shallow history limits ancestry evidence; it must not turn nonexistent
+    # or non-commit pins into apparently accepted inputs.
+    for name, oid in (("base_commit", base), ("source_commit", source), ("target_commit", target)):
+        try:
+            object_type = _run(repo, ["cat-file", "-t", oid], timeout_seconds)
+        except InspectionError as exc:
+            raise InspectionError(f"{name} does not resolve to a commit object") from exc
+        if object_type != "commit":
+            raise InspectionError(f"{name} does not identify a commit object")
+
     if _run(repo, ["rev-parse", "--is-shallow-repository"], timeout_seconds) == "true":
         return _report(object_format, base, source, target, "shallow_or_incomplete",
                        [], "history is shallow; ancestry cannot be established")
@@ -94,10 +105,6 @@ def inspect_repository(repo_path: str, base_commit: str, source_commit: str,
         alternates = (repo / alternates).resolve()
     if alternates.exists() and alternates.read_text(encoding="utf-8").strip():
         raise InspectionError("alternate object store is configured")
-
-    for name, oid in (("base_commit", base), ("source_commit", source), ("target_commit", target)):
-        if _run(repo, ["cat-file", "-t", oid], timeout_seconds) != "commit":
-            raise InspectionError(f"{name} does not identify a commit object")
 
     # The supplied base is part of the immutable request, so it must actually
     # be a common ancestor of the two compared tips. Merely checking that the
