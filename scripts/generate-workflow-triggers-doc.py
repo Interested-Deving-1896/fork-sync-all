@@ -50,7 +50,7 @@ GROUPS = [
     ("CI & Failure Resolution", [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
         "rebase-lts", "rate-limit-status", "layered-change-gates-tests",
-        "notify-manager", "runner-status", "validate-avcarf-git-inspector",
+        "notify-manager", "runner-status", "validate-avcarf-git-inspector", "validate-avcarf-contracts",
     ]),
     ("Documentation & Publishing", [
         # flush pipeline order: deploy → generate pages → update index → sync docs
@@ -71,6 +71,7 @@ GROUPS = [
         "sync-shell-tools", "sync-uaa-vendor", "sync-upstream-mirrors",
         "test-monorepo-import",
         "upstream-contribute-caller", "upstream-workflow-proposal",
+        "akamai-linode-import-qualification",
         "integrate-shell-tools",
     ]),
     ("Full Pipeline", [
