@@ -7,7 +7,6 @@ import json
 import re
 import sys
 from datetime import datetime
-from pathlib import PurePosixPath
 from typing import Any
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40,64}$")
@@ -50,10 +49,15 @@ def validate(snapshot: dict[str, Any]) -> list[str]:
             errors.append(f"{field}: required non-empty string")
     if snapshot.get("schema_version") != "1.0.0":
         errors.append("schema_version: expected 1.0.0")
+    observed_at = snapshot.get("observed_at")
     try:
-        datetime.fromisoformat(snapshot.get("observed_at", "").replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        errors.append("observed_at: expected an ISO 8601 date-time")
+        if not isinstance(observed_at, str):
+            raise ValueError("not a string")
+        parsed_time = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        if parsed_time.tzinfo is None:
+            raise ValueError("timezone is required")
+    except ValueError:
+        errors.append("observed_at: expected an ISO 8601 date-time with timezone")
     repo = snapshot.get("repository")
     if not isinstance(repo, dict) or any(
         not isinstance(repo.get(key), str) or not repo[key]
@@ -102,7 +106,7 @@ def validate(snapshot: dict[str, Any]) -> list[str]:
 
         mode = entry.get("mode")
         object_type = entry.get("type")
-        if mode not in MODES:
+        if not isinstance(mode, str) or mode not in MODES:
             errors.append(f"{prefix}.mode: unsupported Git mode")
         elif object_type != MODE_TYPES[mode]:
             errors.append(f"{prefix}.type: Git mode {mode} requires object type {MODE_TYPES[mode]}")
@@ -111,18 +115,28 @@ def validate(snapshot: dict[str, Any]) -> list[str]:
         if not isinstance(entry.get("sha"), str) or not SHA_RE.fullmatch(entry["sha"]):
             errors.append(f"{prefix}.sha: expected a 40- or 64-character hexadecimal object id")
         owner = entry.get("ownership")
-        if not isinstance(owner, dict) or owner.get("class") not in OWNERSHIP or not isinstance(owner.get("evidence"), list):
-            errors.append(f"{prefix}.ownership: class and evidence are required")
+        if (
+            not isinstance(owner, dict)
+            or not isinstance(owner.get("class"), str)
+            or owner.get("class") not in OWNERSHIP
+            or not isinstance(owner.get("evidence"), list)
+            or any(not isinstance(item, str) for item in owner.get("evidence", []))
+        ):
+            errors.append(f"{prefix}.ownership: class and string evidence entries are required")
 
     # A Git tree cannot contain both a file-like entry and a descendant path.
-    valid_paths = [entry["path"] for entry in entries if isinstance(entry, dict) and _valid_path(entry.get("path"))]
-    path_set = set(valid_paths)
-    for path in valid_paths:
+    valid_entries = {
+        entry["path"]: entry
+        for entry in entries
+        if isinstance(entry, dict) and _valid_path(entry.get("path"))
+    }
+    for path in valid_entries:
         parts = path.split("/")
         for end in range(1, len(parts)):
             parent = "/".join(parts[:end])
-            if parent in path_set:
-                errors.append(f"path hierarchy collision: {parent} is also an entry parent of {path}")
+            parent_entry = valid_entries.get(parent)
+            if parent_entry is not None and parent_entry.get("mode") != "040000":
+                errors.append(f"path hierarchy collision: {parent} is not a tree but is a parent of {path}")
                 break
 
     if isinstance(coverage, dict):
