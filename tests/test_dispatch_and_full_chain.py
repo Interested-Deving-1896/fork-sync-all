@@ -163,91 +163,16 @@ def run_dispatcher(
         text=True,
         check=False,
     )
-    entries = [json.loads(line) for line in log.read_text().splitlines()]
+    entries = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     return result, entries
 
 
-def test_http_200_uses_exact_returned_run_id_and_current_api_header(tmp_path: Path) -> None:
+def test_live_dispatch_is_denied_before_any_provider_request(tmp_path: Path) -> None:
     result, entries = run_dispatcher(tmp_path)
 
-    assert result.returncode == 0, result.stderr
-    assert "Dispatched exact run 4242" in result.stderr
-    assert "Run ID: 4242" in result.stderr
-    calls = [entry for entry in entries if "args" in entry]
-    dispatch = next(entry for entry in calls if "/dispatches" in entry["url"])
-    assert "X-GitHub-Api-Version: 2026-03-10" in dispatch["args"]
-    assert any(entry["url"].endswith("/actions/runs/4242") for entry in calls)
-    assert not any(entry["url"].endswith("/actions/runs/5252") for entry in calls)
-
-
-def test_http_204_legacy_response_correlates_single_new_dispatch(tmp_path: Path) -> None:
-    result, entries = run_dispatcher(tmp_path, code="204")
-
-    assert result.returncode == 0, result.stderr
-    assert "Legacy HTTP 204 dispatch accepted" in result.stderr
-    assert "Run ID: 5252" in result.stderr
-    calls = [entry for entry in entries if "args" in entry]
-    assert any(entry["url"].endswith("/actions/runs/5252") for entry in calls)
-
-
-def test_cancelled_run_is_redispatched_once_before_success(tmp_path: Path) -> None:
-    result, entries = run_dispatcher(tmp_path, cancel_first=True)
-
-    assert result.returncode == 0, result.stderr
-    assert "was cancelled — re-dispatching (1 retries remaining)" in result.stderr
-    dispatches = [entry for entry in entries if "/dispatches" in entry.get("url", "")]
-    assert len(dispatches) == 2
-    assert "Run ID: 4243" in result.stderr
-
-
-def test_timeout_cancels_only_the_exact_dispatched_run(tmp_path: Path) -> None:
-    result, entries = run_dispatcher(
-        tmp_path, timeout="1", run_in_progress=True, force_timeout=True
-    )
-
     assert result.returncode == 1
-    assert "Cancellation requested for timed-out run 4242" in result.stderr
-    assert "Timed out after 1m waiting for child.yml" in result.stderr
-    calls = [entry for entry in entries if "args" in entry]
-    cancel_calls = [entry for entry in calls if entry["url"].endswith("/cancel")]
-    assert [entry["url"] for entry in cancel_calls] == [
-        "https://api.github.com/repos/example/repo/actions/runs/4242/cancel"
-    ]
-
-
-def test_timeout_leaves_adopted_run_active_by_default(tmp_path: Path) -> None:
-    result, entries = run_dispatcher(
-        tmp_path,
-        timeout="1",
-        run_in_progress=True,
-        force_timeout=True,
-        adopt_active=True,
-        inputs="{}",
-    )
-
-    assert result.returncode == 1
-    assert "Found existing in_progress run 7777" in result.stderr
-    assert "was adopted, not dispatched by this invocation; leaving it active" in result.stderr
-    calls = [entry for entry in entries if "args" in entry]
-    assert not any(entry["url"].endswith("/cancel") for entry in calls)
-    assert not any("/dispatches" in entry["url"] for entry in calls)
-
-
-def test_timeout_can_explicitly_cancel_adopted_run(tmp_path: Path) -> None:
-    result, entries = run_dispatcher(
-        tmp_path,
-        timeout="1",
-        run_in_progress=True,
-        force_timeout=True,
-        adopt_active=True,
-        cancel_adopted=True,
-        inputs="{}",
-    )
-
-    assert result.returncode == 1
-    assert "Cancellation requested for timed-out run 7777" in result.stderr
-    calls = [entry for entry in entries if "args" in entry]
-    assert sum(entry["url"].endswith("/runs/7777/cancel") for entry in calls) == 1
+    assert "live workflow dispatch denied: canonical #1011 authorization is not integrated" in result.stderr
+    assert entries == []
 
 
 def test_timeout_cancellation_option_is_validated(tmp_path: Path) -> None:
