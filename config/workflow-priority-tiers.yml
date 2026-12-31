@@ -146,6 +146,9 @@ tiers:
   - name: "CI"
     tier: 3
 
+  - name: "Validate AVCARF Read-Only Git Inspector"
+    tier: 3
+
   - name: "Cleanup Stale Branches"
     tier: 3
   - name: "Cleanup Template Pollution"
@@ -465,5 +468,9 @@ tiers:
   # ── Tier 4: LOW ─────────────────────────────────────────────────────────────
   # Non-critical maintenance, translation, and reporting.
   # Cancelled first when quota drops below reserve floor.
+
+  - name: "FSA Layout Reconciliation Tests"
+    tier: 3
+
 
 default_tier: 3

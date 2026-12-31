@@ -25,6 +25,42 @@ fi
 
 ACTIVE_PLATFORM="${PA_PLATFORM:-github}"
 
+# All provider dispatches are denied until this adapter consumes a verified,
+# immutable, one-time #1011 decision bound to the exact target/ref/inputs.
+DRY_RUN="${BODY_dry_run:-true}"
+INPUTS_JSON="${BODY_inputs:-{}}"
+if [[ "$DRY_RUN" != "true" && "$DRY_RUN" != "false" ]]; then
+  fsa_error "invalid dry_run; expected boolean" 400
+  exit 0
+fi
+if [[ "$DRY_RUN" != "true" ]]; then
+  fsa_error "live workflow dispatch denied: verified #1011 authorization is not integrated at this boundary" 403
+  exit 0
+fi
+FSA_PLAN_WORKFLOW="$WORKFLOW_NAME" FSA_PLAN_REF="$REF" \
+FSA_PLAN_PLATFORM="$ACTIVE_PLATFORM" FSA_PLAN_INPUTS="$INPUTS_JSON" \
+python3 - <<'PY'
+import json, os, sys
+try:
+    inputs = json.loads(os.environ.get("FSA_PLAN_INPUTS", "{}"))
+except (TypeError, ValueError):
+    print(json.dumps({"ok": False, "error": "workflow inputs must be valid JSON"}))
+    sys.exit(0)
+if not isinstance(inputs, dict):
+    print(json.dumps({"ok": False, "error": "workflow inputs must be a JSON object"}))
+    sys.exit(0)
+print(json.dumps({
+    "ok": True,
+    "action": "plan_only",
+    "workflow": os.environ["FSA_PLAN_WORKFLOW"],
+    "ref": os.environ["FSA_PLAN_REF"],
+    "platform": os.environ["FSA_PLAN_PLATFORM"],
+    "input_count": len(inputs),
+    "dispatch_performed": False,
+}, sort_keys=True))
+PY
+exit 0
+
 # ── GitLab: trigger pipeline ──────────────────────────────────────────────────
 if [[ "$ACTIVE_PLATFORM" == "gitlab" ]]; then
   gitlab_host="${PA_HOST:-https://gitlab.com}"
