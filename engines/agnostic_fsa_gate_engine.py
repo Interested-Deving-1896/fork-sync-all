@@ -131,7 +131,7 @@ def aggregate_gates(
     if not isinstance(subject, Mapping):
         raise GateContractError("subject must be an object")
     subject_key = _subject_key(subject)
-    if not isinstance(max_age_seconds, int) or max_age_seconds < 0:
+    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int) or max_age_seconds < 0:
         raise GateContractError("max_age_seconds must be a non-negative integer")
     current_time = _parse_time(now)
 
