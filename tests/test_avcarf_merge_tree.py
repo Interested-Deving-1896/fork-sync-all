@@ -59,7 +59,7 @@ class IsolatedMergeTreeTests(unittest.TestCase):
     def test_non_unique_or_incorrect_base_fails_closed(self):
         source = self.branch_commit("source", "source.txt", "source\n")
         target = self.branch_commit("target", "target.txt", "target\n")
-        with self.assertRaisesRegex(ReconciliationError, "unique merge base"):
+        with self.assertRaisesRegex(ReconciliationError, "ancestor of both pinned tips"):
             reconcile_candidate_tree(str(self.repo), source, source, target)
 
     def test_bare_repository_is_rejected(self):
