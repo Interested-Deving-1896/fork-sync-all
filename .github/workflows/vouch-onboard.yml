@@ -123,8 +123,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-  GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}
   REPO: ${{ github.repository }}
   REGISTRY_FILE: config/vouch-registry.yml
 
@@ -154,6 +152,7 @@ jobs:
 
       - name: Run onboarding
         env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           MODE: ${{ steps.mode.outputs.mode }}
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
           # Admin fields
