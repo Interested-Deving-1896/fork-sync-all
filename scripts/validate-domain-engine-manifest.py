@@ -166,8 +166,8 @@ def validate_manifest(data: Any) -> list[str]:
                         errors.append(f"{bp}.{optional_text} must be a non-empty string")
                 if "provider" in b and not _in(b["provider"], {"github_actions", "gitlab_ci"}):
                     errors.append(f"{bp}.provider must be github_actions or gitlab_ci")
-                if "invocation" in b and not _in(b["invocation"], {"workflow_dispatch", "pull_request", "push", "merge_request_event", "pipeline", "reusable_workflow", "internal_api"}):
-                    errors.append(f"{bp}.invocation is unsupported")
+                if "invocation" in b and (not isinstance(b["invocation"], str) or not b["invocation"].strip()):
+                    errors.append(f"{bp}.invocation must be a non-empty string")
                 if "role" in b and not _in(b["role"], {"validation_only", "operational", "monitoring", "reporting", "dispatch"}):
                     errors.append(f"{bp}.role is unsupported")
                 if "safety_mode" in b and not _in(b["safety_mode"], {"read_only", "plan_only", "authorized_operation"}):
