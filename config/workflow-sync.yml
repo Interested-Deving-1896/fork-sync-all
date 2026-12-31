@@ -683,6 +683,9 @@ github_only:
   - workflow_file: fsa-layout-reconciliation.yml
     reason: Read-only Git tree inventory, planning, and validation; no GitLab write or propagation counterpart.
 
+  - workflow_file: akamai-linode-import-qualification.yml
+    reason: Runs read-only offline manifest and discovery tests for the Akamai/Linode import qualification adapter; no upstream import or provider writes
+
 
 gitlab_only:
   - job: secret-scan

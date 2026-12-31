@@ -1,0 +1,35 @@
+name: Akamai/Linode Offline Qualification Tests
+
+on:
+  pull_request:
+    paths:
+      - "integrations/akamai-linode-import/**"
+      - ".github/workflows/akamai-linode-import-qualification.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: akamai-linode-qualification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    name: Offline manifest and discovery tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # ratchet:actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Run offline qualification unit tests
+        run: |
+          python -m unittest discover \
+            -s integrations/akamai-linode-import \
+            -p 'test_*.py' \
+            -v
