@@ -117,6 +117,7 @@ ALLOWED_WORKFLOWS=(
   "validate-bdfs-to-git-lfs.yml" # offline BDFS artifact admission and Git LFS pointer planning only
   "validate-avcarf-git-inspector.yml" # local read-only Git ancestry inspector regression tests
   "validate-avcarf-contracts.yml" # local AVCARF contract schema and validation regression tests
+  "validate-avcarf-merge-tree.yml" # isolated AVCARF merge-tree prototype tests; PR validation only
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
