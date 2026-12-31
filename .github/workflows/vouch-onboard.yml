@@ -80,7 +80,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      proposal: \${{ steps.changes.outputs.proposal }}
+      proposal: ${{ steps.changes.outputs.proposal }}
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
@@ -89,11 +89,11 @@ jobs:
       - name: Determine mode and authorization
         id: mode
         env:
-          EVENT_NAME: \${{ github.event_name }}
-          INPUT_MODE: \${{ inputs.mode }}
-          INPUT_DRY_RUN: \${{ inputs.dry_run }}
-          INPUT_AUTHORIZED: \${{ inputs.authorize_registry_change }}
-          SCHEDULED_PROPOSALS_ENABLED: \${{ vars.VOUCH_REGISTRY_SCHEDULED_PROPOSALS }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_AUTHORIZED: ${{ inputs.authorize_registry_change }}
+          SCHEDULED_PROPOSALS_ENABLED: ${{ vars.VOUCH_REGISTRY_SCHEDULED_PROPOSALS }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "schedule" ]]; then
@@ -111,28 +111,28 @@ jobs:
           fi
       - name: Run onboarding planner
         env:
-          GH_TOKEN: \${{ github.token }}
-          MODE: \${{ steps.mode.outputs.mode }}
-          DRY_RUN: \${{ steps.mode.outputs.dry_run }}
-          REPO: \${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.mode.outputs.mode }}
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          REPO: ${{ github.repository }}
           REGISTRY_FILE: config/vouch-registry.yml
-          HANDLE: \${{ inputs.handle || inputs.github_handle || '' }}
-          TIER: \${{ inputs.tier || '3' }}
-          TYPE: \${{ inputs.entry_type || 'individual' }}
-          ROLE: \${{ inputs.role || 'Contributor' }}
-          ADDED_BY: \${{ github.actor }}
-          SKIP_VERIFY: \${{ inputs.skip_verify || 'false' }}
-          GITHUB_HANDLE: \${{ inputs.github_handle || '' }}
-          GITLAB_HANDLES: \${{ inputs.gitlab_handles || '' }}
-          CODEBERG_HANDLE: \${{ inputs.codeberg_handle || '' }}
-          PROFILE_URL: \${{ inputs.profile_url || '' }}
-          REQUESTER_GITHUB: \${{ inputs.github_handle || '' }}
+          HANDLE: ${{ inputs.handle || inputs.github_handle || '' }}
+          TIER: ${{ inputs.tier || '3' }}
+          TYPE: ${{ inputs.entry_type || 'individual' }}
+          ROLE: ${{ inputs.role || 'Contributor' }}
+          ADDED_BY: ${{ github.actor }}
+          SKIP_VERIFY: ${{ inputs.skip_verify || 'false' }}
+          GITHUB_HANDLE: ${{ inputs.github_handle || '' }}
+          GITLAB_HANDLES: ${{ inputs.gitlab_handles || '' }}
+          CODEBERG_HANDLE: ${{ inputs.codeberg_handle || '' }}
+          PROFILE_URL: ${{ inputs.profile_url || '' }}
+          REQUESTER_GITHUB: ${{ inputs.github_handle || '' }}
           ISSUE_NUMBER: ""
         run: bash scripts/vouch-onboard.sh
       - name: Detect proposed file changes
         id: changes
         env:
-          DRY_RUN: \${{ steps.mode.outputs.dry_run }}
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
         run: |
           set -euo pipefail
           if [[ "$DRY_RUN" != "true" ]] && ! git diff --quiet -- config/vouch-registry.yml .github/VOUCHED.td; then
@@ -153,19 +153,19 @@ jobs:
       - name: Summary
         if: always()
         env:
-          MODE: \${{ steps.mode.outputs.mode }}
-          DRY_RUN: \${{ steps.mode.outputs.dry_run }}
-          PROPOSAL: \${{ steps.changes.outputs.proposal }}
+          MODE: ${{ steps.mode.outputs.mode }}
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          PROPOSAL: ${{ steps.changes.outputs.proposal }}
         run: |
           {
             echo "## Vouch Registry Plan"
             echo ""
             echo "| Field | Value |"
             echo "|---|---|"
-            echo "| Mode | \${MODE:-not-authorized} |"
-            echo "| Actor | \${GITHUB_ACTOR} |"
-            echo "| Dry run | \${DRY_RUN:-unknown} |"
-            echo "| Proposal artifact | \${PROPOSAL:-not-created} |"
+            echo "| Mode | ${MODE:-not-authorized} |"
+            echo "| Actor | ${GITHUB_ACTOR} |"
+            echo "| Dry run | ${DRY_RUN:-unknown} |"
+            echo "| Proposal artifact | ${PROPOSAL:-not-created} |"
             echo "| Planner permissions | contents: read |"
             echo "| Registry publication | separate job only |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -190,10 +190,10 @@ jobs:
           path: .
       - name: Create isolated registry proposal
         env:
-          GH_TOKEN: \${{ github.token }}
-          MODE: \${{ github.event_name == 'schedule' && 'auto' || inputs.mode }}
-          ACTOR: \${{ github.actor }}
-          RUN_ID: \${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ github.event_name == 'schedule' && 'auto' || inputs.mode }}
+          ACTOR: ${{ github.actor }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
           git add config/vouch-registry.yml .github/VOUCHED.td
@@ -201,9 +201,9 @@ jobs:
             echo "No registry changes; no PR required."
             exit 0
           fi
-          branch="vouch/registry-proposal-\${RUN_ID}"
+          branch="vouch/registry-proposal-${RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(vouch): propose registry update via \${MODE} mode" -m "Prepared by \${ACTOR}; run \${RUN_ID}. Requires normal protected-branch review."
-          git push origin "HEAD:refs/heads/\${branch}"
-          gh pr create --draft --base main --head "\${branch}" --title "chore(vouch): propose registry update (\${MODE})" --body "Automated registry proposal only. No direct write to main occurred. Review the registry diff and required checks before any merge.\n\nMode: \${MODE}\nActor: \${ACTOR}\nRun: \${RUN_ID}"
+          git commit -m "chore(vouch): propose registry update via ${MODE} mode" -m "Prepared by ${ACTOR}; run ${RUN_ID}. Requires normal protected-branch review."
+          git push origin "HEAD:refs/heads/${branch}"
+          gh pr create --draft --base main --head "${branch}" --title "chore(vouch): propose registry update (${MODE})" --body "Automated registry proposal only. No direct write to main occurred. Review the registry diff and required checks before any merge.\n\nMode: ${MODE}\nActor: ${ACTOR}\nRun: ${RUN_ID}"
