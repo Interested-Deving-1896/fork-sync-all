@@ -22,7 +22,7 @@ def test_vouch_onboard_scopes_token_to_read_only_step():
     assert "GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}" not in workflow
     assert "GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" in workflow
     assert "        env:\n          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}\n          MODE:" in workflow
-    assert "env:\\n  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" not in workflow
+    assert "env:\n  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}" not in workflow
 
 def test_vouch_manage_is_manual_and_report_only():
     workflow = read(".github/workflows/vouch-manage.yml")
