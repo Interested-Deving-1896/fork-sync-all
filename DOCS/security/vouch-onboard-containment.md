@@ -27,7 +27,7 @@
 - This branch does not activate the redesign while it remains unmerged.
 - A draft PR is not approval to merge or activate the writer. Independent review under Global Authorization Gate #1011, exact-head validation, and normal protected-branch requirements remain mandatory.
 - Public issue-form self-service intake remains paused.
-- No review request, merge, deployment, or mirror propagation is authorized by this branch.
+- A scoped independent review request for this PR is authorized by the 2026-12-30 owner instruction; review approval, merge, deployment, and mirror propagation are not implied.
 
 ## Validation status
 
