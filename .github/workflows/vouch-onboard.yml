@@ -78,6 +78,7 @@ jobs:
        inputs.authorize_registry_change == true)
     timeout-minutes: 15
     permissions:
+      actions: read
       contents: read
     outputs:
       proposal: ${{ steps.changes.outputs.proposal }}
