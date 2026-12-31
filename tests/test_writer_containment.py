@@ -55,7 +55,7 @@ def test_generic_workflow_adapter_is_plan_only():
 def test_deployment_adapter_is_plan_only():
     script = read("fsa-api/core/adapters/deployments/dispatch.sh")
     assert 'BODY_dry_run:-true' in script
-    assert '"action":"plan_only"' in script
+    assert '"action": "plan_only"' in script
     assert "live deployment dispatch denied" in script
 
 def test_gitlab_critical_deploy_cannot_enter_live_mode_or_fallback_to_plain_push():
@@ -90,7 +90,7 @@ def test_github_critical_deploy_is_disabled_and_writer_script_fails_closed():
     assert "actions: read" in workflow
     assert "contents: read" in workflow
     assert "deploy:\n    if: false" in workflow
-    assert "sentinel:\\n    name: Runner Sentinel (disabled pending #1011 gate)\\n    if: false" in workflow
+    assert "sentinel:\n    name: Runner Sentinel (disabled pending #1011 gate)\n    if: false" in workflow
     assert 'DRY_RUN="${DRY_RUN:-true}"' in script
     assert "Refusing live GitHub critical deployment" in script
 
@@ -198,7 +198,7 @@ def test_flush_lifecycle_and_watchdog_jobs_are_disabled():
     assert "lifecycle:\n    if: false" in lifecycle
     assert "flush:\n    name: Run Full Chain Flush\n    needs: lifecycle\n    if: false" in lifecycle
     assert "release:\n    name: Release Flush Lease\n    needs: [lifecycle, flush]\n    if: false" in lifecycle
-    assert "clear-flush-active:\\n    if: false" in watchdog
+    assert "clear-flush-active:\n    if: false" in watchdog
     assert "actions: read" in watchdog
 
 
