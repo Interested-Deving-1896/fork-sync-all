@@ -100,7 +100,7 @@ GROUPS = [
         "cleanup-branches", "cleanup-pollution",
         "sync-template", "update-infra-deps",
         "generate-dep-graph", "token-health", "rotate-token",
-        "validate-config", "validate-avcarf-git-inspector", "validate-avcarf-contracts",
+        "validate-config",
         "branch-hygiene-report", "manage-subtrees",
         "org-storage-maintenance", "pin-manager",
         "update-kde-builder-vendor", "support-bundle",
