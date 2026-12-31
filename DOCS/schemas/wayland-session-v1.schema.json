@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/wayland-session-v1.schema.json",
+  "title": "FSA Wayland Session Contract v1",
+  "description": "Offline provider-neutral request, session, endpoint, capabilities and event envelope. This schema does not authorize runtime access.",
+  "oneOf": [
+    { "$ref": "#/$defs/sessionRequest" },
+    { "$ref": "#/$defs/session" },
+    { "$ref": "#/$defs/sessionEvent" }
+  ],
+  "$defs": {
+    "id": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "sessionRequest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "apiVersion", "workspaceProfile", "applicationAllowlist", "requestedCapabilities"],
+      "properties": {
+        "kind": { "const": "SessionRequest" },
+        "apiVersion": { "const": "v1" },
+        "workspaceProfile": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "applicationAllowlist": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 128 }, "uniqueItems": true, "maxItems": 64 },
+        "requestedCapabilities": { "$ref": "#/$defs/capabilitySet" },
+        "display": { "type": "object", "additionalProperties": false, "properties": {
+          "width": { "type": "integer", "minimum": 320, "maximum": 7680 },
+          "height": { "type": "integer", "minimum": 240, "maximum": 4320 },
+          "scale": { "type": "number", "minimum": 0.5, "maximum": 4 }
+        } }
+      }
+    },
+    "capabilitySet": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "pointer": { "type": "boolean", "default": false },
+        "keyboard": { "type": "boolean", "default": false },
+        "touch": { "type": "boolean", "default": false },
+        "clipboardRead": { "type": "boolean", "default": false },
+        "clipboardWrite": { "type": "boolean", "default": false },
+        "fileTransferIn": { "type": "boolean", "default": false },
+        "fileTransferOut": { "type": "boolean", "default": false },
+        "audio": { "type": "boolean", "default": false },
+        "screenCapture": { "type": "boolean", "default": false },
+        "multiOutput": { "type": "boolean", "default": false }
+      }
+    },
+    "session": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "apiVersion", "id", "providerId", "state", "createdAt", "expiresAt", "capabilities", "policyVersion"],
+      "properties": {
+        "kind": { "const": "Session" }, "apiVersion": { "const": "v1" },
+        "id": { "$ref": "#/$defs/id" },
+        "providerId": { "enum": ["wland", "greenfield", "qtwayland", "other"] },
+        "state": { "enum": ["requested", "authorized", "allocating", "starting", "ready", "stopping", "stopped", "denied", "failed"] },
+        "createdAt": { "$ref": "#/$defs/timestamp" }, "expiresAt": { "$ref": "#/$defs/timestamp" },
+        "capabilities": { "$ref": "#/$defs/capabilitySet" },
+        "policyVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "resourceBudget": { "type": "object", "additionalProperties": false, "properties": {
+          "cpuMillicores": { "type": "integer", "minimum": 1 },
+          "memoryMiB": { "type": "integer", "minimum": 64 },
+          "pids": { "type": "integer", "minimum": 1 }
+        } }
+      }
+    },
+    "sessionEvent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "apiVersion", "sessionId", "type", "occurredAt", "correlationId"],
+      "properties": {
+        "kind": { "const": "SessionEvent" }, "apiVersion": { "const": "v1" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["created", "ready", "disconnected", "reconnected", "resized", "capability-changed", "policy-denied", "terminated", "failed"] },
+        "occurredAt": { "$ref": "#/$defs/timestamp" },
+        "correlationId": { "$ref": "#/$defs/id" },
+        "reasonCode": { "type": "string", "maxLength": 64 }
+      }
+    }
+  }
+}
