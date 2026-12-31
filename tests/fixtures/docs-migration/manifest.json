@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "migration_id": "fixture-docs-001",
+  "source_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "files": [
+    "README.md"
+  ],
+  "mappings": [
+    {
+      "from": "old-owner/old-repo",
+      "to": "new-owner/new-repo",
+      "classification": "canonical_repository_url"
+    }
+  ]
+}
