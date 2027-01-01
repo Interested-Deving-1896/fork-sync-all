@@ -106,7 +106,7 @@ def test_full_chain_writer_jobs_are_disabled_until_authorization():
     )
 
     contract = (ROOT / ".github/workflows/mirror-parity-contract.yml").read_text()
-    assert "permissions:\\n  contents: read" in contract
+    assert "permissions:\n  contents: read" in contract
     assert "actions: write" not in contract
     assert "contents: write" not in contract
 
