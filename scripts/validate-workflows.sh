@@ -127,6 +127,7 @@ ALLOWED_WORKFLOWS=(
   "agent-budget-governor.yml"
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
   "validate-avcarf-git-inspector.yml" # local read-only AVCARF ancestry tests; PR validation only
+  "validate-avcarf-contracts.yml" # offline AVCARF schema and fixture validation
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
@@ -195,6 +196,7 @@ ALLOWED_WORKFLOWS=(
   "manage-repo-settings.yml"
   "manage-subtrees.yml"
   "merge-ready-prs.yml"
+  "mirror-parity-contract.yml"   # pinned offline MPEF contract gate for release/full pipeline
   "mirror-chain-dispatch.yml"
   "mirror-flatpak.yml"
   "mirror-ghcr.yml"
