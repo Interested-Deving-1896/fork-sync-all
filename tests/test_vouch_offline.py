@@ -220,6 +220,27 @@ class VouchOfflineTests(unittest.TestCase):
                 request, make_evidence(request), self.registry, BASE_SHA, now=NOW
             )
 
+    def test_plan_rejects_mutation_even_if_stale_digest_is_retained(self):
+        decision = make_signed_decision(self.request, self.plan, self.private_key)
+        mutated_plan = dict(self.plan, expected_base_sha="c" * 40)
+        with self.assertRaises(offline.AdmissionError):
+            offline.verify_authorization_decision(
+                decision, self.request, mutated_plan, self.trusted, now=NOW
+            )
+
+    def test_planner_rejects_non_individual_self_service_entry(self):
+        request = copy.deepcopy(self.request)
+        request["requested_entry"]["entry_type"] = "org"
+        with self.assertRaises(offline.AdmissionError):
+            offline.validate_and_plan(
+                request, make_evidence(request), self.registry, BASE_SHA, now=NOW
+            )
+
+    def test_unicode_normalization_key_collision_is_rejected(self):
+        value = {"é": 1, "e\\u0301": 2}
+        with self.assertRaises(offline.AdmissionError):
+            offline.canonical_json(value)
+
 
 if __name__ == "__main__":
     unittest.main()
