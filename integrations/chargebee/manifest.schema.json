@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/integrations/chargebee/manifest.schema.json",
+  "title": "FSA Chargebee Provider Manifest",
+  "description": "Offline provider registration. Contains secret references only and grants no API or transaction authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "environment", "api", "capabilities", "security"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider_id", "provider_type", "display_name", "upstream"],
+      "properties": {
+        "provider_id": { "const": "chargebee" },
+        "provider_type": { "const": "billing_subscription" },
+        "display_name": { "const": "Chargebee" },
+        "upstream": { "const": "https://github.com/chargebee" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "site_name", "region", "mode", "secret_ref"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+        "site_name": { "type": "string", "pattern": "^[a-zA-Z0-9-]{1,50}$" },
+        "region": { "enum": ["us", "eu", "au", "other"] },
+        "mode": { "enum": ["test", "live"] },
+        "secret_ref": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 256,
+          "pattern": "^(vault|op|aws-secretsmanager|azure-keyvault|gcp-secretmanager)://"
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["api_version", "product_catalog_version", "base_url_policy", "sdk"],
+      "properties": {
+        "api_version": { "enum": ["v1", "v2"] },
+        "product_catalog_version": { "enum": ["v1", "v2", "not_applicable"] },
+        "base_url_policy": { "const": "derive_from_validated_site_and_region" },
+        "sdk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["language", "package", "version_pin"],
+          "properties": {
+            "language": { "enum": ["node", "python", "php", "java", "ruby", "dotnet", "go", "raw_http"] },
+            "package": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "version_pin": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([+-][A-Za-z0-9.-]+)?$" }
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["customers_read", "catalog_read", "subscriptions_read", "invoices_read", "events_read", "checkout", "mutations"],
+      "properties": {
+        "customers_read": { "type": "boolean" },
+        "catalog_read": { "type": "boolean" },
+        "subscriptions_read": { "type": "boolean" },
+        "invoices_read": { "type": "boolean" },
+        "events_read": { "type": "boolean" },
+        "checkout": { "const": false },
+        "mutations": { "const": false }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["credential_material_committed", "client_side_secret_exposure", "network_access_enabled"],
+      "properties": {
+        "credential_material_committed": { "const": false },
+        "client_side_secret_exposure": { "const": false },
+        "network_access_enabled": { "const": false }
+      }
+    }
+  }
+}
