@@ -81,7 +81,7 @@ def _repository(value: Any, context: str) -> str:
 def _git(repo: Path, *args: str) -> str:
     try:
         result = subprocess.run(
-            ["git", "-C", str(repo), *args], check=True, capture_output=True,
+            ["git", "--no-replace-objects", "-C", str(repo), *args], check=True, capture_output=True,
             text=True, encoding="utf-8", errors="strict", timeout=30,
             env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "GIT_TERMINAL_PROMPT": "0"},
         )
