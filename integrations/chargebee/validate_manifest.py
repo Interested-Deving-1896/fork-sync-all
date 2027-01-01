@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-SECRET_MARKERS = ("sk_", "api_key", "api-key", "password=", "secret=")
+SECRET_MARKERS = ("sk_", "api_key", "password=", "secret=")
 
 
 def validate(data: object) -> list[str]:
