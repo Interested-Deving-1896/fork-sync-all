@@ -130,6 +130,7 @@ def build_plan(snapshot: dict[str, Any], desired: dict[str, Any]) -> dict[str, A
         "schema_version": SCHEMA_VERSION,
         "provider_identity": identity,
         "principal": normalized["principal"],
+        "permission_evidence": copy.deepcopy(normalized["permissions"]),
         "current_snapshot_digest": normalized["snapshot_digest"],
         "target_state_digest": target_digest,
         "operations": operations,
@@ -158,6 +159,8 @@ def validate_authorization(plan: dict[str, Any], authorization: dict[str, Any]) 
     for key, value in expected.items():
         if authorization.get(key) != value:
             errors.append(f"authorization {key} mismatch")
+    if plan.get("operations") and plan.get("permission_evidence", {}).get("administration") != "write":
+        errors.append("provider permission evidence does not prove administration:write")
     expiry = authorization.get("expires_at")
     if not isinstance(expiry, str):
         errors.append("authorization expires_at is required")
