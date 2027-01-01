@@ -116,7 +116,7 @@ class ChargebeeReadOnlyClient:
         )
 
     def _get(self, resource: str, params: Mapping[str, str | int] | None = None) -> dict:
-        if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", resource):
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}(?:/[A-Za-z0-9_:-]{1,100})?", resource):
             raise ValueError("invalid Chargebee resource path")
         query = urllib.parse.urlencode(params or {})
         url = f"{self._base_url}/{resource}" + (f"?{query}" if query else "")
