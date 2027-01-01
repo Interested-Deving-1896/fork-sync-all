@@ -5,6 +5,15 @@ name: Mirror Parity Engine Contract Validation
 # contract. It does NOT collect live provider evidence or prove mirror parity.
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/mirror-parity-contract.yml"
+      - ".github/workflows/full-chain-flush.yml"
+      - ".github/workflows/ota-release.yml"
+      - ".github/workflows/release.yaml"
+      - "scripts/validate-workflows.sh"
+      - "tests/test_mpef_pipeline_wiring.py"
+      - "DOCS/mpef-pipeline-integration.md"
   workflow_call:
     inputs:
       pipeline_context:
@@ -24,7 +33,7 @@ jobs:
       MPEF_REPOSITORY: Interested-Deving-1896/FSA-Mirror-Parity-Engine-Framework
       # Immutable SHA-256 Git commit on MPEF main, observed 2026-12-31.
       MPEF_COMMIT: 4643960da05855836cdd20abfc48263916c9aca6bf56b1f86bf49a43192d2607
-      PIPELINE_CONTEXT: ${{ inputs.pipeline_context }}
+      PIPELINE_CONTEXT: ${{ inputs.pipeline_context || github.event_name }}
     steps:
       - name: Checkout FSA caller repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
