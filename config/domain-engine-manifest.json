@@ -801,6 +801,63 @@
       "notes": "Candidate registration only. Keep lifecycle pending and publication blocked until independent architecture/security review, expanded denial-path and fake-provider zero-write tests, accepted workflow binding under #1175, and separately authorized provider implementation are complete."
     },
     {
+      "id": "agnostic-current-disposition-engine",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Current Disposition Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "provides": [
+        "fsa.subject.current-disposition"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "engines/agnostic_current_disposition_engine.py",
+        "scope": "Offline deterministic evaluator of captured provider-neutral subject evidence. No live provider collection, authorization decision, or mutation."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow binding is authorized or implemented in this initial offline milestone."
+        }
+      ],
+      "dependencies": [],
+      "notes": "Initial offline implementation and fixture tests are proposed on engines/agnostic-current-disposition-engine. Pending canonical #1168 registration acceptance and #1175 workflow binding. 'current' is not merge readiness or authorization; #1011 remains authoritative."
+    },
+    {
+      "id": "fsa.subject.current-disposition",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Current Disposition Engine",
+      "lifecycle": "pending",
+      "contract_version": "1.0.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Versioned subject identity and exact revision",
+          "Timezone-aware snapshot and per-dimension observation timestamps, plus evaluation timestamp",
+          "Required dimension list and revision-bound evidence references",
+          "Explicit evidence freshness window"
+        ],
+        "outputs": [
+          "Deterministic current/fail/blocked/stale/pending/unknown disposition",
+          "Per-dimension status, reason codes, and evidence references",
+          "Explicit authorization=not_evaluated and mutation_performed=false"
+        ],
+        "errors": [
+          "Unsupported schema or malformed subject identity",
+          "Missing or duplicate required dimensions",
+          "Unknown dimension or status",
+          "Missing, stale, future-dated, or revision-mismatched evidence",
+          "Non-unknown dimension status without evidence references"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-current-disposition-engine"
+      ],
+      "notes": "Provider-neutral offline capability. Does not collect provider data, infer missing evidence as success, authorize operations, merge, update branches, or dispatch workflows."
+    },
+    {
       "id": "agnostic-pr-mr-preservation",
       "kind": "engine",
       "owner": "FSA #1852 — Agnostic PR/MR Preservation Engine",

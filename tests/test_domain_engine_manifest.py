@@ -480,6 +480,24 @@ def test_agnostic_independent_review_engine_is_pending_and_read_only():
     assert any("no merge" in item.lower() for item in capability["contract"]["outputs"])
 
 
+
+def test_current_disposition_candidate_remains_pending_read_only_and_non_authorizing():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-current-disposition-engine"]
+    capability = entries["fsa.subject.current-disposition"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == ["fsa.subject.current-disposition"]
+    assert engine["workflow_bindings"][0]["status"] == "missing"
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["implementation_engines"] == [engine["id"]]
+    assert "authorization" in " ".join(capability["contract"]["outputs"])
+
 def test_three_governance_evidence_engine_candidates_remain_pending_and_unbound():
     path = ROOT / "config" / "domain-engine-manifest.json"
     data = json.loads(path.read_text(encoding="utf-8"))
