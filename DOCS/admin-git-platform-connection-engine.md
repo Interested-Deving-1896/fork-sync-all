@@ -49,6 +49,10 @@ An adapter must not advertise an operation as supported merely because an endpoi
 - **Bounded execution:** enforce request, pagination, response-size, retry, timeout, and rate-limit bounds. Do not blindly retry non-idempotent or ambiguous writes.
 - **No unsafe fallback:** if a connector or provider adapter lacks an administrative operation, stop and report the exact missing permission/capability. Do not switch to personal tokens, alternate accounts, raw network access, or another execution channel to evade that limitation.
 
+## Existing Manage Repo Settings workflow audit
+
+The existing `manage-repo-settings.yml` / `scripts/manage-repo-settings.sh` implementation is a separate repository-settings drift tool. Its declarative YAML covers repository metadata, feature toggles, merge-method preferences, topics, vulnerability alerts, and automated security fixes. It does **not** implement ruleset or branch-protection administration. Its check mode is read-only, but its manual `apply` mode performs direct REST mutations using `SYNC_TOKEN`; the workflow declares only `contents: read` for its job token and does not demonstrate an operation-bound #1011 authorization decision, per-operation provider capability proof, or independent read-back of protected settings. Therefore it is not a safe administrative adapter to invoke for the new engine's protected-write scope. The new engine may reuse its declarative drift-reporting concepts, but must not delegate protected writes to this script or inherit its credential path. Any future integration requires a separately reviewed authorization and provider-adapter boundary.
+
 ## Initial GitHub adapter scope
 
 The first adapter should be GitHub-specific and explicitly versioned. Its read-only phase should inspect:
