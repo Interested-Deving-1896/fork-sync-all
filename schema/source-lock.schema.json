@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Reproducible Source Lock",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "lock_id", "sources"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "lock_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "sources": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["source_id", "vcs", "url", "ref", "commit", "source_digest", "license_status"],
+        "properties": {
+          "source_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"},
+          "vcs": {"const": "git"},
+          "url": {"type": "string", "format": "uri", "pattern": "^https://"},
+          "ref": {"type": "string", "minLength": 1},
+          "commit": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+          "source_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "license_status": {"enum": ["identified", "review_required", "restricted", "unknown"]},
+          "license_expression": {"type": "string"},
+          "subdirectory": {"type": "string"},
+          "notes": {"type": "string"}
+        }
+      }
+    }
+  }
+}
