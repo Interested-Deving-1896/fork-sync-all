@@ -242,6 +242,14 @@ class VouchOfflineTests(unittest.TestCase):
                 request, make_evidence(request), self.registry, BASE_SHA, now=NOW
             )
 
+    def test_schema_rejects_empty_profile_url_list(self):
+        request = copy.deepcopy(self.request)
+        request["requested_entry"]["profile_urls"] = []
+        with self.assertRaises(offline.AdmissionError):
+            offline.validate_and_plan(
+                request, make_evidence(request), self.registry, BASE_SHA, now=NOW
+            )
+
     def test_unicode_normalization_key_collision_is_rejected(self):
         value = {"é": 1, "e\u0301": 2}
         with self.assertRaises(offline.AdmissionError):
