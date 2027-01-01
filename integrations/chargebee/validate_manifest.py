@@ -9,7 +9,6 @@ import re
 import sys
 from pathlib import Path
 
-
 SECRET_MARKERS = ("sk_", "api_key", "api-key", "password=", "secret=")
 
 
@@ -59,7 +58,7 @@ def validate(data: object) -> list[str]:
         languages = {"node", "python", "php", "java", "ruby", "dotnet", "go", "raw_http"}
         if not isinstance(sdk, dict) or sdk.get("language") not in languages:
             errors.append("api.sdk language is unsupported")
-        elif not isinstance(sdk.get("version_pin"), str) or not re.fullmatch(r"\\d+\\.\\d+\\.\\d+([+-][A-Za-z0-9.-]+)?", sdk["version_pin"]):
+        elif not isinstance(sdk.get("version_pin"), str) or not re.fullmatch(r"\d+\.\d+\.\d+([+-][A-Za-z0-9.-]+)?", sdk["version_pin"]):
             errors.append("api.sdk.version_pin must be an exact semantic version")
 
     capabilities = data.get("capabilities")
