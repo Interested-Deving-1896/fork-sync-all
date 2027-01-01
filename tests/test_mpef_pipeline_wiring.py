@@ -9,6 +9,15 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 MPEF_COMMIT = "4643960da05855836cdd20abfc48263916c9aca6bf56b1f86bf49a43192d2607"
 
 
+def job_body(workflow, name):
+    match = re.search(
+        rf"^  {re.escape(name)}:\\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\\n|\\Z)",
+        workflow,
+        re.M | re.S,
+    )
+    return None if match is None else match.group("body")
+
+
 class MPEFPipelineWiringTests(unittest.TestCase):
     def read(self, name):
         return (WORKFLOWS / name).read_text(encoding="utf-8")
@@ -17,30 +26,43 @@ class MPEFPipelineWiringTests(unittest.TestCase):
         workflow = self.read("mirror-parity-contract.yml")
         self.assertIn("workflow_call:", workflow)
         self.assertIn(MPEF_COMMIT, workflow)
-        self.assertIn("permissions:\n  contents: read", workflow)
-        self.assertIn("Live GitHub/GitLab collection: **not implemented or performed by this job**", workflow)
+        self.assertIn("permissions:\\n  contents: read", workflow)
+        self.assertIn(
+            "Live GitHub/GitLab collection: **not implemented or performed by this job**",
+            workflow,
+        )
         self.assertNotIn("secrets:", workflow)
 
     def test_full_chain_gate_precedes_publication(self):
         workflow = self.read("full-chain-flush.yml")
-        self.assertRegex(
-            workflow,
-            r"mirror_parity_contract:\n(?:(?!\n  [a-zA-Z_]+:).)*?uses: \.\/\.github\/workflows\/mirror-parity-contract\.yml",
-        )
-        publish = re.search(r"  publish_phase:\n(?P<body>.*?)(?=\n  [a-zA-Z_]+:|\Z)", workflow, re.S)
+        gate = job_body(workflow, "mirror_parity_contract")
+        publish = job_body(workflow, "publish_phase")
+        self.assertIsNotNone(gate)
         self.assertIsNotNone(publish)
-        self.assertIn("mirror_parity_contract", publish.group("body"))
+        self.assertIn("needs: [source_phase, post_reconcile_phase]", gate)
+        self.assertNotIn("mirror_parity_contract]", gate)
+        self.assertIn("uses: ./.github/workflows/mirror-parity-contract.yml", gate)
+        self.assertIn("mirror_parity_contract", publish)
 
     def test_ota_release_gate_precedes_sbom_and_delivery(self):
         workflow = self.read("ota-release.yml")
-        self.assertIn("mirror_parity_contract", workflow)
-        self.assertRegex(workflow, r"sbom:\n(?:(?!\n  [a-zA-Z_]+:).)*?needs: \[guard, mirror_parity_contract\]")
-        self.assertRegex(workflow, r"deliver:\n(?:(?!\n  [a-zA-Z_]+:).)*?mirror_parity_contract")
+        gate = job_body(workflow, "mirror_parity_contract")
+        sbom = job_body(workflow, "sbom")
+        deliver = job_body(workflow, "deliver")
+        self.assertIsNotNone(gate)
+        self.assertIsNotNone(sbom)
+        self.assertIsNotNone(deliver)
+        self.assertIn("needs: [guard]", gate)
+        self.assertIn("needs: [guard, mirror_parity_contract]", sbom)
+        self.assertIn("mirror_parity_contract", deliver)
 
     def test_release_gate_precedes_release_job(self):
         workflow = self.read("release.yaml")
-        self.assertIn("mirror_parity_contract", workflow)
-        self.assertRegex(workflow, r"release:\n(?:(?!\n  [a-zA-Z_]+:).)*?needs: mirror_parity_contract")
+        gate = job_body(workflow, "mirror_parity_contract")
+        release = job_body(workflow, "release")
+        self.assertIsNotNone(gate)
+        self.assertIsNotNone(release)
+        self.assertIn("needs: mirror_parity_contract", release)
 
     def test_new_workflow_is_registered_in_workflow_allowlist(self):
         allowlist = (ROOT / "scripts" / "validate-workflows.sh").read_text(encoding="utf-8")
