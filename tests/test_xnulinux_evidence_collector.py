@@ -109,7 +109,7 @@ class CollectorTests(unittest.TestCase):
                             "status": "completed",
                             "conclusion": "failure",
                             "head_sha": sha,
-                            "created_at": self.observed_at,
+                            "created_at": (self.now + timedelta(seconds=1)).isoformat().replace("+00:00", "Z"),
                             "completed_at": self.observed_at,
                             "app": {"slug": "fixture-checker"},
                         })
