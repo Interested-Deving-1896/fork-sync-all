@@ -81,9 +81,9 @@ class IsolatedMergeTreeTests(unittest.TestCase):
             encoding="utf-8",
         )
         hook.chmod(0o755)
-        git(self.repo, "config", "core.fsmonitor", str(hook))
         source = self.branch_commit("fsmonitor-source", "source.txt", "source\\n")
         target = self.branch_commit("fsmonitor-target", "target.txt", "target\\n")
+        git(self.repo, "config", "core.fsmonitor", str(hook))
         result = reconcile_candidate_tree(str(self.repo), self.base, source, target)
         self.assertFalse(marker.exists(), "repository-configured fsmonitor hook was executed")
         self.assertEqual(result["verdict"], "candidate_tree_computed_unqualified")
