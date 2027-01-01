@@ -95,8 +95,9 @@ class GitHubCollectorTests(unittest.TestCase):
             "/repos/acme/project/git/trees/" + "b" * 40 + "?recursive=1": {"truncated": True, "tree": []},
         })
         collector = MainTreeGitHubCollector(fake, max_tree_requests=1)
-        with self.assertRaises(GitHubAPIError):
-            collector.collect("acme/project")
+        snapshot = collector.collect("acme/project")
+        self.assertFalse(snapshot["coverage"]["complete"])
+        self.assertTrue(snapshot["coverage"]["unavailable_paths"])
 
     def test_gitlinks_are_recorded_without_initialization(self):
         fake = FakeClient({
