@@ -27,15 +27,23 @@ mutations in this milestone.
   remote writes disabled.
 - Execution: no network, credentials, webhook, scheduler, or mutation adapter.
 
+## Reconciliation
+
+The offline reconciliation module scans normalized GitHub PR / GitLab MR
+snapshots for explicit `BUG:` and `CCBUG:` markers and allowlisted HTTPS
+Bugzilla URLs. It reports correlation candidates with provenance (title,
+description, or commit message), reference text, and offsets. It does not infer
+relationships from semantic similarity, fetch provider data, post comments,
+apply labels, or modify Bugzilla issues. An explicit reference is not proof
+that an issue is fixed.
+
 ## Integration plan
 
 1. Offline planner and tests (implemented).
-2. Read-only Bugzilla REST adapter, qualified against a test instance and
-   allowlisted host.
-3. Cross-reference adapter for GitHub PRs and GitLab MRs, including BUG:,
-   CCBUG:, issue URLs, and linked commit metadata.
-4. Reviewer queue with deduplication, provenance, audit trail, and explicit
-   dispositions.
+2. Read-only Bugzilla REST adapter with mocked-transport contract tests.
+3. Offline explicit-reference reconciliation for GitHub PRs and GitLab MRs (implemented).
+4. Provider snapshot ingestion and reviewer queue with deduplication, provenance,
+   audit trail, and explicit dispositions (next).
 5. Optional provider mutation adapter only after separate authorization,
    sandbox test, least-privilege credential review, and rollback plan.
 
