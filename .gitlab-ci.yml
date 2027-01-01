@@ -507,7 +507,7 @@ rate-limit-rerun:
     GH_TOKEN: $WORKFLOW_SECRET
     GITHUB_OWNER: "Interested-Deving-1896"
     GITHUB_REPO: "fork-sync-all"
-    DRY_RUN: "false"
+    DRY_RUN: "true"
   script:
     - |
       manifest=$(bash scripts/scan-rate-limit-failures.sh)
