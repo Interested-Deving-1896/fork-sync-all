@@ -60,3 +60,9 @@ def test_unknown_workflow_is_rejected_by_the_strict_allowlist(tmp_path):
     assert result.returncode == 1
     assert f"UNKNOWN WORKFLOW: {unknown}" in result.stderr
     assert "blocking propagation" in result.stderr
+
+def test_claim_calibration_workflow_is_explicitly_allowlisted():
+    script = Path(REPO_ROOT, "scripts", "validate-workflows.sh").read_text(encoding="utf-8")
+    match = re.search(r"ALLOWED_WORKFLOWS=\\(\\n(.*?)\\n\\)", script, re.DOTALL)
+    assert match, "expected the strict ALLOWED_WORKFLOWS array"
+    assert '"claim-calibration.yml"' in match.group(1)
