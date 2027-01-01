@@ -8,14 +8,19 @@ a remote report.
 The KDE implementation demonstrates useful patterns: inspect report history
 and comments, batch candidate selection, avoid overwriting manual maintainer
 decisions, separate test and production instances, and schedule routine
-maintenance. It also contains write operations for comments, severity,
+maintenance. Its NEEDSINFO flow waits 15 days before a reminder and considers
+closure only after a further unanswered 15-day period following a bot-authored
+reminder; very old legacy reports are excluded. Its quick modules use recent
+report windows, comment-count thresholds, product exclusions, duplicate counts,
+and manual-priority-history checks. It also contains write operations for comments, severity,
 priority, and report status. FSA deliberately does not reproduce those
 mutations in this milestone.
 
 ## Contract
 
-- Input: normalized report ID, product, version, status, summary, age, and
-  verified duplicate count.
+- Input: normalized report ID, product, version, status, summary, status-change
+  age, last-comment age and author, comment count, recent-change age, verified
+  duplicate count, and human-priority-history indicator.
 - Output: rule ID, recommendation, evidence, timestamp, and human-review
   disposition.
 - Policy: disabled by default; dry-run; project-owned support matrix;
