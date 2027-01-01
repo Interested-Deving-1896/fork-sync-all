@@ -6,9 +6,7 @@ the inspectable KDE sysadmin implementation
 (https://gitlab.com/openos-project/kde-ecosystem-deving/kde-groups/sysadmin/bugzilla-bot).
 
 This first milestone is offline and proposal-only. It normalizes Bugzilla
-reports, evaluates configurable signals for stale waiting-for-information
-reports, unsupported product versions, crash-like titles, wishlist requests,
-and duplicate pressure, then emits explainable recommendations with evidence.
+reports and models KDE-style NEEDSINFO as a two-stage review: consider a reminder after 15 days, then consider closure only after a further 15 unanswered days following a bot-authored reminder. A 365-day legacy guard prevents disturbing very old reports. The quick rules add recent UNCONFIRMED crash/wishlist signals and duplicate-pressure priority hints, with comment-count, product-exclusion, and manual-priority-history safeguards. Every outcome is a recommendation only.
 
 It does not connect to Bugzilla, GitLab, GitHub, or KDE Invent. It does not
 copy KDE's Ruby implementation, run its cron jobs, or perform any remote
