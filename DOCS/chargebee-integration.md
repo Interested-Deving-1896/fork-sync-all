@@ -32,11 +32,13 @@ Chargebee remains the source of truth for its own billing records.
 
 Chargebee publishes OpenAPI specifications for API v1 and API v2 with Product
 Catalog v1/v2, plus a specification used for SDK generation. Official SDKs are
-available for Node.js, Python, PHP, Java, Ruby, .NET and Go. The first FSA
-adapter should select one SDK/runtime only after the target FSA execution
-environment is confirmed; raw HTTP remains a viable contract-test transport.
-Pin the SDK version and OpenAPI source revision before generating or vendoring
-code.
+available for Node.js, Python, PHP, Java, Ruby, .NET and Go. The initial FSA client is a small standard-library, GET-only transport with
+injected I/O, site-bound HTTPS host validation, redirect refusal, bounded
+timeouts, Basic Auth construction, error classification, and complete
+next_offset pagination. It intentionally does not expose mutation methods.
+A production SDK choice should be made only after the target FSA execution
+environment is confirmed. Pin the SDK version and OpenAPI source revision
+before generating or vendoring code.
 
 ## Integration layers
 
@@ -113,10 +115,11 @@ Run the offline manifest tests:
     python3 -m unittest discover -s integrations/chargebee -v
     python3 integrations/chargebee/validate_manifest.py integrations/chargebee/manifest.example.json
 
-After this contract is reviewed, the next code milestone is a mockable
-read-only adapter plus fixtures for authentication construction (without
-printing credentials), pagination, rate limits, timeout/error mapping, event
-envelope parsing, and resource-version ordering. A real test-site connection
-requires an approved read-only secret reference and explicit environment
-authorization. Checkout, webhooks, financial mutations and production
-activation remain separate gates.
+The GET-only adapter is now covered by mocked tests for Basic Auth construction,
+credential redaction, pagination, repeated cursors, page bounds, rate limits,
+HTTP errors, and host restrictions. The next code milestone is fixture-backed
+event-envelope parsing, durable deduplication semantics, resource-version
+ordering, and reconciliation. A real test-site connection requires an
+approved read-only secret reference and explicit environment authorization.
+Checkout, public webhooks, financial mutations and production activation
+remain separate gates.
