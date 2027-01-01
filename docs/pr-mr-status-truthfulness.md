@@ -1,31 +1,19 @@
 # PR/MR Status Truthfulness & Readiness Reconciliation
 
-This offline-first contract keeps check status, review status, draft lifecycle, mergeability, policy and evidence freshness independent.
+Narrow offline-first reconciliation and explanation layer; not a status collector, dashboard, merge executor or authorization authority.
 
-## Why green checks can coexist with work in progress
+Checks, review, review requirement, lifecycle, mergeability, policy and evidence freshness remain independent. `checks=passed` describes only check evidence. A draft PR may simultaneously have passing checks, no requested reviewers and draft lifecycle.
 
-A successful check conclusion describes the checks observed for a particular revision. It does not mean that a draft PR has been marked ready, that reviewers have been requested, that required approvals exist, or that branch protection permits merging. The dimensions can therefore be simultaneously true:
+`review=none_requested` is the observed review state. `review_requirement=required|not_required|unknown` is a separate policy conclusion. Unknown requirements fail closed. `not_required` requires a non-empty `review_requirement_source` identifying the authoritative ruleset/policy evidence; it must never be inferred from no requested reviewers or a generic policy-satisfied flag.
 
-- checks: `passed`
-- review: `none_requested`
-- lifecycle: `draft`
-- mergeability: `blocked_by_draft`
-- overall disposition: `draft`
+Evidence must be complete, fresh, tied to exact head/base SHAs, include at least one non-empty source, and carry an ISO-8601 observation time.
 
-The phrase “All checks have passed” must remain explicitly scoped to check evidence. It must never be promoted to “all PR requirements passed”.
+A positive result is named `eligibility_candidate`, never `merge_ready`. Output always says `merge_authorized=false` and `mutations_performed=false`. It is only an input to existing guarded owners.
 
-## Contract and evaluator
+The JSON report includes a human-readable `explanation` and a list of `next_actions`. Each suggested action names its existing owner and is explicitly marked `non_authorizing`. For example, a draft with passing checks explains that checks passed only for the exact head SHA, that the request remains a draft, and that no requested reviewers is not approval. Suggestions route evidence refresh to #1156, lifecycle questions to #962, readiness/policy reconciliation to #1631, and guarded eligibility/authorization to #1542/#1011. The evaluator never performs those actions.
 
-- Schema: `schemas/pr-mr-status/pr-mr-status-snapshot.schema.json`
-- Offline evaluator: `scripts/pr_mr_status_reconcile.py`
-- Tests: `tests/test_pr_mr_status_reconcile.py`
+Ownership: #1156 owns check evidence; #1631 owns PR/MR branch-update presentation and readiness dimensions; #1542 owns guarded merge eligibility; #1545 owns end-to-end gap accounting; #1011 remains sole authorization authority; #1168 sole engine registry; #1175 sole workflow-binding authority.
 
-The evaluator consumes one normalized snapshot. Evidence must be complete, fresh and bound to the exact head and base SHAs before an affirmative readiness conclusion is possible. The evaluator is read-only and reports `mutations_performed: false`.
+Schema: `schemas/pr-mr-status/pr-mr-status-snapshot.schema.json`; evaluator: `scripts/pr_mr_status_reconcile.py`; tests: `tests/test_pr_mr_status_reconcile.py`.
 
-## Ownership boundaries
-
-This is a reconciliation/presentation layer, not a check collector, review collector, provider adapter, merge executor, reviewer requester, or authorization authority. Integrate with #1156 for check evidence and #1631 for PR/MR readiness dimensions; #1542 remains the guarded merge-eligibility owner. #1011 remains the sole authorization authority, #1168 the sole engine registry and #1175 the sole workflow-binding authority.
-
-## Limitations
-
-The first implementation is a deterministic offline foundation. It does not query GitHub/GitLab, infer policy from missing data, request reviews, change draft state, update branches, merge, or claim live provider readiness. Provider adapters and registry/workflow integration require their own validated contracts and gates.
+Provider adapters are outside this offline implementation.
