@@ -109,6 +109,8 @@ def verify_git_evidence(snapshot: dict[str, Any], repository_path: Path) -> dict
     if not isinstance(target, dict) or not isinstance(source, dict):
         raise ReconstructionError("target_base and source objects are required")
     target_sha = _sha(target.get("sha"), "target_base.sha")
+    target_ref = _git_ref(_required_text(target, "ref", "target_base"), "target_base.ref")
+    source_ref = _git_ref(_required_text(source, "ref", "source"), "source.ref")
     base_sha = _sha(source.get("base_sha"), "source.base_sha")
     head_sha = _sha(source.get("head_sha"), "source.head_sha")
     commits = source.get("commits")
@@ -119,6 +121,12 @@ def verify_git_evidence(snapshot: dict[str, Any], repository_path: Path) -> dict
         kind = _git(repo, "cat-file", "-t", oid)
         if kind != "commit":
             raise ReconstructionError(f"{label} object is not a Git commit")
+    target_ref_sha = _git(repo, "rev-parse", "--verify", f"refs/heads/{target_ref}^{{commit}}")
+    source_ref_sha = _git(repo, "rev-parse", "--verify", f"refs/heads/{source_ref}^{{commit}}")
+    if target_ref_sha != target_sha:
+        raise ReconstructionError("target ref does not resolve to the pinned target base SHA")
+    if source_ref_sha != head_sha:
+        raise ReconstructionError("source ref does not resolve to the pinned source head SHA")
     if _git(repo, "merge-base", "--is-ancestor", base_sha, head_sha) == "":
         pass
     # --is-ancestor returns zero on success; subprocess errors are raised otherwise.
