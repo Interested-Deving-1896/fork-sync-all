@@ -20,14 +20,14 @@ Chargebee is an optional billing-provider adapter behind FSA provider-neutral co
 | Component | Responsibility | Initial posture |
 |---|---|---|
 | Provider registry | Identity, API/catalog version, environment, capabilities, SDK pin and policy | Offline manifest only |
-| Server-side API adapter | Customers, subscriptions, catalog, invoices, payments, credits and usage | Interface/design first |
+| Server-side API adapter | Bounded customer/catalog/subscription/invoice reads | GET-only transport implemented; resource coverage pending |
 | Checkout adapter | Hosted Pages / Chargebee.js hand-off and completion reconciliation | No live checkout |
 | Webhook ingress | Event authentication, deduplication, ordering, replay and reconciliation | No listener |
 | Entitlement projection | Map verified subscription/item state to FSA consumer entitlements | Read-only projection design |
 | Reconciliation engine | Compare local projection with provider state and surface drift | Fixture-only |
 | Observability | Redacted audit events, correlation IDs, metrics and traces | Schema/design only |
 
-The first implementation should be server-side and read-only: retrieve/list approved test-site resources using a narrowly scoped read-only key, then emit normalized fixture evidence. Mutations such as customer creation, checkout, subscription changes/cancellation, refunds, payment collection, credit notes, and webhook endpoint management require separate capability approvals.
+The initial client is server-side and GET-only, with injected transport for offline tests, HTTPS Chargebee host validation bound to the configured site, redirects disabled, bounded timeouts, redacted credential representation, HTTP error classification, and bounded next_offset pagination. It is not yet connected to a live site. The next implementation step is to add normalized resource projections and event reconciliation using fixtures. Mutations such as customer creation, checkout, subscription changes/cancellation, refunds, payment collection, credit notes, and webhook endpoint management require separate capability approvals.
 
 ## Security and correctness requirements
 
