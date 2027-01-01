@@ -3,11 +3,12 @@
   "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/avcarf-qualification-catalog.schema.json",
   "title": "AVCARF qualification fixture catalog",
   "type": "object",
-  "required": ["schema_version", "suite", "status", "fixtures"],
+  "required": ["schema_version", "suite", "status", "execution_authorized", "fixtures"],
   "properties": {
     "schema_version": {"const": 1},
     "suite": {"const": "avcarf-contract-qualification"},
     "status": {"enum": ["specification_only_not_executed", "executed_unqualified", "qualified"]},
+    "execution_authorized": {"const": false},
     "fixtures": {
       "type": "object",
       "minProperties": 1,
