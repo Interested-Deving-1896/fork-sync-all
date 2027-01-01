@@ -1,0 +1,112 @@
+name: Mirror Parity Engine Contract Validation
+
+# Reusable offline contract gate for FSA release and full-chain pipelines.
+# This validates the pinned MPEF implementation and its FSA invocation/report
+# contract. It does NOT collect live provider evidence or prove mirror parity.
+
+on:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - ".github/workflows/mirror-parity-contract.yml"
+      - ".github/workflows/full-chain-flush.yml"
+      - ".github/workflows/ota-release.yml"
+      - ".github/workflows/release.yaml"
+      - "scripts/validate-workflows.sh"
+      - "tests/test_mpef_pipeline_wiring.py"
+      - "DOCS/mpef-pipeline-integration.md"
+  pull_request:
+    paths:
+      - ".github/workflows/mirror-parity-contract.yml"
+      - ".github/workflows/full-chain-flush.yml"
+      - ".github/workflows/ota-release.yml"
+      - ".github/workflows/release.yaml"
+      - "scripts/validate-workflows.sh"
+      - "tests/test_mpef_pipeline_wiring.py"
+      - "DOCS/mpef-pipeline-integration.md"
+  workflow_call:
+    inputs:
+      pipeline_context:
+        description: "Calling pipeline name for audit summaries"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate pinned MPEF contracts (offline only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MPEF_REPOSITORY: Interested-Deving-1896/FSA-Mirror-Parity-Engine-Framework
+      # Immutable SHA-256 Git commit on MPEF main, observed 2026-12-31.
+      MPEF_COMMIT: 4643960da05855836cdd20abfc48263916c9aca6bf56b1f86bf49a43192d2607
+      PIPELINE_CONTEXT: ${{ inputs.pipeline_context || github.event_name }}
+    steps:
+      - name: Checkout FSA caller repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify FSA pipeline wiring
+        run: |
+          python3 -m unittest discover -s tests -p 'test_mpef_pipeline_wiring.py' -v
+
+      - name: Download pinned MPEF source archive
+        env:
+          GH_API_URL: ${{ github.api_url }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/fsa-mpef-source.tar.gz"
+          destination="$RUNNER_TEMP/fsa-mpef"
+          mkdir -p "$destination"
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            "${GH_API_URL}/repos/${MPEF_REPOSITORY}/tarball/${MPEF_COMMIT}" \
+            -o "$archive"
+          python3 - "$archive" "$destination" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          archive, destination = sys.argv[1], Path(sys.argv[2])
+          with tarfile.open(archive, "r:gz") as bundle:
+              bundle.extractall(destination, filter="data")
+          roots = [item for item in destination.iterdir() if item.is_dir()]
+          if len(roots) != 1:
+              raise SystemExit("Unexpected MPEF source archive layout")
+          root = roots[0]
+          for item in root.iterdir():
+              item.rename(destination / item.name)
+          root.rmdir()
+          PY
+
+      - name: Install MPEF schema-test dependency
+        run: python3 -m pip install --disable-pip-version-check 'jsonschema>=4.22,<5'
+
+      - name: Run MPEF unit, schema, and invocation-contract tests
+        working-directory: ${{ runner.temp }}/fsa-mpef
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run deterministic parity fixture
+        working-directory: ${{ runner.temp }}/fsa-mpef
+        run: |
+          python3 -m fsa_mpef.cli compare \
+            --snapshot tests/fixtures/gitlab-parity-example.json \
+            --policy config/parity-policy.json
+
+      - name: Record scope and result
+        if: always()
+        run: |
+          {
+            echo "## Mirror Parity Engine contract validation"
+            echo
+            echo "- Calling pipeline: \`$PIPELINE_CONTEXT\`"
+            echo "- MPEF source: \`$MPEF_REPOSITORY@$MPEF_COMMIT\`"
+            echo "- Scope: offline unit/schema/invocation tests and deterministic fixture comparison."
+            echo "- Live GitHub/GitLab collection: **not implemented or performed by this job**."
+            echo "- Real mirror parity verdict: **not produced by this job**."
+            echo "- Provider writes, mirror propagation, conflict resolution, releases, and deployments: not performed by this job."
+          } >> "$GITHUB_STEP_SUMMARY"
