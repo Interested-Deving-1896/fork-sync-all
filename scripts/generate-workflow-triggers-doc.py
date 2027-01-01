@@ -102,6 +102,7 @@ GROUPS = [
         "sync-template", "update-infra-deps",
         "generate-dep-graph", "token-health", "rotate-token",
         "validate-config",
+        "validate-origins-source-manifest",
         "branch-hygiene-report", "manage-subtrees",
         "org-storage-maintenance", "pin-manager",
         "update-kde-builder-vendor", "support-bundle",

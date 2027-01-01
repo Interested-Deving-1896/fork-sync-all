@@ -1,0 +1,451 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "1.0.0",
+  "generated_at": "2026-12-29T00:00:00Z",
+  "inventory_source": {
+    "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+    "ref": "main",
+    "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+    "tree_sha": "e8f6a7d07f372d739ba91539943eb254a361b7ea",
+    "gitmodules_blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+    "readme_origins_status": "no_upstream_influences_recorded",
+    "note": "Pinned gitlink inventory from .gitmodules and Git tree at the exact commit above. README.md explicitly records no upstream influences. Fork identities, mirror destinations, adapter mappings, licenses, platform support, and architecture support are not inferred."
+  },
+  "sources": [
+    {
+      "source_id": "integrations.ashos",
+      "canonical_upstream_url": "https://gitlab.com/openos-project/linux-kernel_filesystem_deving/ashos.git",
+      "source_host": "gitlab.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/ashos",
+      "pinned_revision": "e408cedc5bec4fd3a5f52fb9ddf3296030415d14",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "e408cedc5bec4fd3a5f52fb9ddf3296030415d14"
+      }
+    },
+    {
+      "source_id": "integrations.bootc-upstream",
+      "canonical_upstream_url": "https://github.com/bootc-dev/bootc.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/bootc-upstream",
+      "pinned_revision": "e0975251e7605771767482336a1840cd32f87ee1",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "e0975251e7605771767482336a1840cd32f87ee1"
+      }
+    },
+    {
+      "source_id": "integrations.btr-fs-git",
+      "canonical_upstream_url": "https://gitlab.com/openos-project/linux-kernel_filesystem_deving/btr-fs-git.git",
+      "source_host": "gitlab.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/btr-fs-git",
+      "pinned_revision": "3f7f04efb175fbbe214f3b33a0ecca5af953fd9e",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "3f7f04efb175fbbe214f3b33a0ecca5af953fd9e"
+      }
+    },
+    {
+      "source_id": "integrations.btrfs-assistant",
+      "canonical_upstream_url": "https://gitlab.com/openos-project/linux-kernel_filesystem_deving/btrfs-assistant.git",
+      "source_host": "gitlab.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/btrfs-assistant",
+      "pinned_revision": "1740a8c7212ed26ac34dce4331d6eace6aeafa4a",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "1740a8c7212ed26ac34dce4331d6eace6aeafa4a"
+      }
+    },
+    {
+      "source_id": "integrations.devcontainers-action",
+      "canonical_upstream_url": "https://github.com/devcontainers/action.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/devcontainers-action",
+      "pinned_revision": "c40c27d8968de19aa7799e0b5d11d1b19621784b",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "c40c27d8968de19aa7799e0b5d11d1b19621784b"
+      }
+    },
+    {
+      "source_id": "integrations.devcontainers-ci",
+      "canonical_upstream_url": "https://github.com/devcontainers/ci.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/devcontainers-ci",
+      "pinned_revision": "ec57048782339b3ffd4cd60975884e5a8a4795c9",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "ec57048782339b3ffd4cd60975884e5a8a4795c9"
+      }
+    },
+    {
+      "source_id": "integrations.devcontainers-cli",
+      "canonical_upstream_url": "https://github.com/devcontainers/cli.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/devcontainers-cli",
+      "pinned_revision": "65f98a518a1f62355a08e6f38e9d6bfb9a0d8ac9",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "65f98a518a1f62355a08e6f38e9d6bfb9a0d8ac9"
+      }
+    },
+    {
+      "source_id": "integrations.devcontainers-features",
+      "canonical_upstream_url": "https://github.com/devcontainers/features.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/devcontainers-features",
+      "pinned_revision": "8bd6ad7cbd5095dea611ef4bb901bb05d494917e",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "8bd6ad7cbd5095dea611ef4bb901bb05d494917e"
+      }
+    },
+    {
+      "source_id": "integrations.devcontainers-images",
+      "canonical_upstream_url": "https://github.com/devcontainers/images.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/devcontainers-images",
+      "pinned_revision": "31b61b521d55926d62c748b659f24ae71774c0e3",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "31b61b521d55926d62c748b659f24ae71774c0e3"
+      }
+    },
+    {
+      "source_id": "integrations.devcontainers-spec",
+      "canonical_upstream_url": "https://github.com/devcontainers/spec.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/devcontainers-spec",
+      "pinned_revision": "c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421"
+      }
+    },
+    {
+      "source_id": "integrations.devcontainers-templates",
+      "canonical_upstream_url": "https://github.com/devcontainers/templates.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/devcontainers-templates",
+      "pinned_revision": "b364506648ae0ca14b8fe1a2ca3508f995acb101",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "b364506648ae0ca14b8fe1a2ca3508f995acb101"
+      }
+    },
+    {
+      "source_id": "integrations.frzr-meta-root",
+      "canonical_upstream_url": "https://gitlab.com/openos-project/linux-kernel_filesystem_deving/frzr-meta-root.git",
+      "source_host": "gitlab.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/frzr-meta-root",
+      "pinned_revision": "bf029f42606b53c7479515a78b707767b49bd01e",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "bf029f42606b53c7479515a78b707767b49bd01e"
+      }
+    },
+    {
+      "source_id": "integrations.gitlab-enhanced",
+      "canonical_upstream_url": "https://gitlab.com/openos-project/git-management_deving/gitlab-enhanced.git",
+      "source_host": "gitlab.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/gitlab-enhanced",
+      "pinned_revision": "b61a6a0af21554fd138401e2ab21538248eaf0da",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "b61a6a0af21554fd138401e2ab21538248eaf0da"
+      }
+    },
+    {
+      "source_id": "integrations.incus-os-upstream",
+      "canonical_upstream_url": "https://github.com/lxc/incus-os.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/incus-os-upstream",
+      "pinned_revision": "386dfed0f333f9a6f500a9fe5d27679bca09825d",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "386dfed0f333f9a6f500a9fe5d27679bca09825d"
+      }
+    },
+    {
+      "source_id": "integrations.ostree-upstream",
+      "canonical_upstream_url": "https://github.com/ostreedev/ostree.git",
+      "source_host": "github.com",
+      "source_kind": "git_submodule",
+      "owning_project": "btrfs-dwarfs-framework",
+      "consumer_repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "submodule_path": "integrations/ostree-upstream",
+      "pinned_revision": "1d2b902b5513287355ad3322cb4027b67bb71b88",
+      "branch": null,
+      "tag": null,
+      "working_repository_url": null,
+      "mirror_destinations": [],
+      "adapter_path": null,
+      "license_spdx": null,
+      "supported_platforms": [],
+      "supported_architectures": [],
+      "artifact_roles": [
+        "upstream_source"
+      ],
+      "lifecycle": "needs_review",
+      "evidence": {
+        "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+        "commit": "7e38f8ab69b4bf7f010f5d03a8be1f260a7b3fd2",
+        "path": ".gitmodules",
+        "blob_sha": "dfadd8f61b08afccb64aaeaf12474e616fb90f7c",
+        "gitlink_sha": "1d2b902b5513287355ad3322cb4027b67bb71b88"
+      }
+    }
+  ]
+}

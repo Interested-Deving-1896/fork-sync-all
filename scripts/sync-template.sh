@@ -258,6 +258,11 @@ EXCLUDED_PATHS=(
   # that are only meaningful on the fork-sync-all repo itself.
   ".gitlab-ci.yml"
   ".gitlab"
+  # Origins inventory and its local validator workflow are FSA-owned until a
+  # reviewed BDFS consumer allowlist explicitly opts into the versioned schema.
+  "config/origins-source-manifest.json"
+  "schemas/origins-source-manifest.schema.json"
+  ".github/workflows/validate-origins-source-manifest.yml"
   # Never propagate fork-sync-all-only config files to consumers.
   "config/workflow-cost-profiles.yml"
   "config/workflow-sync.yml"

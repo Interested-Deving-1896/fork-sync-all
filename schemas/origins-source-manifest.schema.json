@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Origins Source Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_version",
+    "generated_at",
+    "inventory_source",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "manifest_version": {
+      "type": "string",
+      "pattern": "^1\\.0\\.0$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "inventory_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "ref",
+        "commit",
+        "tree_sha",
+        "gitmodules_blob_sha",
+        "readme_origins_status",
+        "note"
+      ],
+      "properties": {
+        "repository": {
+          "const": "Interested-Deving-1896/btrfs-dwarfs-framework"
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "tree_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "gitmodules_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "readme_origins_status": {
+          "const": "no_upstream_influences_recorded"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 20
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_id",
+          "canonical_upstream_url",
+          "source_host",
+          "source_kind",
+          "owning_project",
+          "consumer_repository",
+          "submodule_path",
+          "pinned_revision",
+          "branch",
+          "tag",
+          "working_repository_url",
+          "mirror_destinations",
+          "adapter_path",
+          "license_spdx",
+          "supported_platforms",
+          "supported_architectures",
+          "artifact_roles",
+          "lifecycle",
+          "evidence"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]+$"
+          },
+          "canonical_upstream_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "source_host": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_kind": {
+            "const": "git_submodule"
+          },
+          "owning_project": {
+            "const": "btrfs-dwarfs-framework"
+          },
+          "consumer_repository": {
+            "const": "Interested-Deving-1896/btrfs-dwarfs-framework"
+          },
+          "submodule_path": {
+            "type": "string",
+            "pattern": "^integrations/[A-Za-z0-9._-]+$"
+          },
+          "pinned_revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "working_repository_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mirror_destinations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "adapter_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "license_spdx": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supported_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supported_architectures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "artifact_roles": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "upstream_source",
+                "build_tool",
+                "interface",
+                "artifact_feeder"
+              ]
+            }
+          },
+          "lifecycle": {
+            "type": "string",
+            "enum": [
+              "needs_review",
+              "validated",
+              "accepted",
+              "deprecated"
+            ]
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "repository",
+              "commit",
+              "path",
+              "blob_sha",
+              "gitlink_sha"
+            ],
+            "properties": {
+              "repository": {
+                "const": "Interested-Deving-1896/btrfs-dwarfs-framework"
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "path": {
+                "const": ".gitmodules"
+              },
+              "blob_sha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "gitlink_sha": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
