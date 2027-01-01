@@ -26,6 +26,6 @@ jobs:
       - name: Validate JSON fixtures and policy
         run: python -c "import json,pathlib; [json.loads(p.read_text()) for p in pathlib.Path('engines/bugzilla-maintenance').rglob('*.json')]"
       - name: Run offline planner tests
-        run: python -m unittest discover -s engines/bugzilla-maintenance/tests -v
+        run: PYTHONPATH=engines/bugzilla-maintenance python -m unittest discover -s engines/bugzilla-maintenance/tests -v
       - name: Generate dry-run recommendations
         run: python engines/bugzilla-maintenance/planner.py --policy engines/bugzilla-maintenance/policy.example.json --input engines/bugzilla-maintenance/fixtures/reports.example.json
