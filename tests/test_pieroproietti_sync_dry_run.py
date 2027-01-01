@@ -8,11 +8,11 @@ SCRIPT = ROOT / "scripts" / "sync-pieroproietti-gl-forks.sh"
 WORKFLOW = ROOT / ".github" / "workflows" / "sync-pieroproietti-gl-forks.yml"
 
 
-def test_workflow_passes_a_normalized_boolean_dry_run_value():
+def test_workflow_defaults_scheduled_and_manual_runs_to_dry_run():
     text = WORKFLOW.read_text(encoding="utf-8")
     assert (
-        "DRY_RUN: ${{ inputs.dry_run == true || "
-        "github.event.inputs.dry_run == 'true' }}"
+        "DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || "
+        "inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}"
     ) in text
 
 
