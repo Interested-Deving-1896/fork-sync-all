@@ -115,11 +115,13 @@ Run the offline manifest tests:
     python3 -m unittest discover -s integrations/chargebee -v
     python3 integrations/chargebee/validate_manifest.py integrations/chargebee/manifest.example.json
 
-The GET-only adapter is now covered by mocked tests for Basic Auth construction,
+The GET-only adapter is covered by mocked tests for Basic Auth construction,
 credential redaction, pagination, repeated cursors, page bounds, rate limits,
-HTTP errors, and host restrictions. The next code milestone is fixture-backed
-event-envelope parsing, durable deduplication semantics, resource-version
-ordering, and reconciliation. A real test-site connection requires an
-approved read-only secret reference and explicit environment authorization.
-Checkout, public webhooks, financial mutations and production activation
-remain separate gates.
+HTTP errors, and host restrictions. The event milestone now includes fixture-
+backed envelope validation and a SQLite inbox with durable event-ID
+deduplication, stale resource-version classification, and deterministic event
+ordering. This inbox is not a webhook listener and does not authenticate event
+sources or apply billing/entitlement projections. A real test-site connection
+requires an approved read-only secret reference and explicit environment
+authorization. Checkout, public webhooks, financial mutations and production
+activation remain separate gates.
