@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.avcarf_merge_tree import ReconciliationError, reconcile_candidate_tree
+from scripts.avcarf_merge_tree import ReconciliationError, _snapshot, reconcile_candidate_tree
 
 
 def git(path: Path, *args: str) -> str:
@@ -38,6 +38,15 @@ class IsolatedMergeTreeTests(unittest.TestCase):
         git(self.repo, "add", filename)
         git(self.repo, "commit", "-qm", name)
         return git(self.repo, "rev-parse", "HEAD")
+
+    def test_snapshot_detects_local_config_and_detached_head_changes(self):
+        initial = _snapshot(self.repo, 10)
+        git(self.repo, "config", "avcarf.test-setting", "changed")
+        changed_config = _snapshot(self.repo, 10)
+        self.assertNotEqual(initial[3], changed_config[3], "local config drift was not detected")
+        git(self.repo, "checkout", "--detach", "-q", self.base)
+        detached_head = _snapshot(self.repo, 10)
+        self.assertNotEqual(changed_config[1], detached_head[1], "HEAD state drift was not detected")
 
     def test_clean_merge_emits_tree_from_isolated_database_only(self):
         source = self.branch_commit("source", "source.txt", "source\n")
