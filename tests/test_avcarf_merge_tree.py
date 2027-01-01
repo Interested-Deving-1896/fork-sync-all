@@ -73,6 +73,21 @@ class IsolatedMergeTreeTests(unittest.TestCase):
         self.assertEqual(result["verdict"], "conflicts_present")
         self.assertIsNone(result["candidate_tree"])
 
+    def test_repository_fsmonitor_hook_is_not_executed(self):
+        marker = self.root / "fsmonitor-hook-ran"
+        hook = self.root / "fsmonitor-hook"
+        hook.write_text(
+            "#!/bin/sh\ntouch " + str(marker) + "\nprintf 'token\\n'\n",
+            encoding="utf-8",
+        )
+        hook.chmod(0o755)
+        git(self.repo, "config", "core.fsmonitor", str(hook))
+        source = self.branch_commit("fsmonitor-source", "source.txt", "source\\n")
+        target = self.branch_commit("fsmonitor-target", "target.txt", "target\\n")
+        result = reconcile_candidate_tree(str(self.repo), self.base, source, target)
+        self.assertFalse(marker.exists(), "repository-configured fsmonitor hook was executed")
+        self.assertEqual(result["verdict"], "candidate_tree_computed_unqualified")
+
     def test_non_unique_or_incorrect_base_fails_closed(self):
         source = self.branch_commit("source", "source.txt", "source\n")
         target = self.branch_commit("target", "target.txt", "target\n")
