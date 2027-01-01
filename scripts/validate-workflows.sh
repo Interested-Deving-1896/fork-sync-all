@@ -115,6 +115,8 @@ ALLOWED_WORKFLOWS=(
   "merge-to-monorepo.yml"       # manual: merge repos into a monorepo
   "test-monorepo-import.yml"     # PR/push: fail-closed monorepo import safety regression tests
   "validate-bdfs-to-git-lfs.yml" # offline BDFS artifact admission and Git LFS pointer planning only
+  "validate-avcarf-git-inspector.yml" # local read-only Git ancestry inspector regression tests
+  "validate-avcarf-contracts.yml" # local AVCARF contract schema and validation regression tests
 
   # ── Audited repository workflows ────────────────────────────────────────
   # These workflows are intentionally local to FSA or selectively exported
@@ -125,6 +127,7 @@ ALLOWED_WORKFLOWS=(
   "agent-budget-governor.yml"
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
   "validate-avcarf-git-inspector.yml" # local read-only AVCARF ancestry tests; PR validation only
+  "validate-avcarf-contracts.yml" # offline AVCARF schema and fixture validation
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
@@ -133,6 +136,7 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "akamai-linode-import-qualification.yml" # read-only offline qualification tests for upstream import manifests
   "layered-change-gates-tests.yml" # offline-only PR/push regression suite for layered change gates
   "book-export.yml"
   "bootstrap-org.yml"
@@ -192,6 +196,7 @@ ALLOWED_WORKFLOWS=(
   "manage-repo-settings.yml"
   "manage-subtrees.yml"
   "merge-ready-prs.yml"
+  "mirror-parity-contract.yml"   # pinned offline MPEF contract gate for release/full pipeline
   "mirror-chain-dispatch.yml"
   "mirror-flatpak.yml"
   "mirror-ghcr.yml"
