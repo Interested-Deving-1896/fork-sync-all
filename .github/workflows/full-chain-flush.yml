@@ -986,14 +986,14 @@ jobs:
 
   mirror_parity_contract:
     name: FSA Mirror Parity Engine contract gate
-    needs: [source_phase, post_reconcile_phase, mirror_parity_contract]
+    needs: [source_phase, post_reconcile_phase]
     uses: ./.github/workflows/mirror-parity-contract.yml
     with:
       pipeline_context: full-chain-flush
 
   publish_phase:
     name: Build documentation artifacts
-    needs: [source_phase, post_reconcile_phase]
+    needs: [source_phase, post_reconcile_phase, mirror_parity_contract]
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
