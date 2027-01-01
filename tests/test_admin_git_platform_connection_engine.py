@@ -99,7 +99,18 @@ def test_authorization_must_bind_exact_plan_and_expiry():
         "target_state_digest": plan["target_state_digest"], "plan_digest": plan["plan_digest"],
         "expires_at": "2099-01-01T00:00:00Z", "decision": "allow",
     }
-    assert ENGINE.validate_authorization(plan, authorization) == []
+    assert "provider permission evidence does not prove administration:write" in ENGINE.validate_authorization(plan, authorization)
+    writable_snapshot = snapshot(permissions={"administration": "write"})
+    writable_plan = ENGINE.build_plan(writable_snapshot, {"branch_protection": {"enforce_admins": True}})
+    authorization.update({
+        "provider_identity": writable_plan["provider_identity"],
+        "principal": writable_plan["principal"],
+        "operation_ids": [item["operation_id"] for item in writable_plan["operations"]],
+        "current_snapshot_digest": writable_plan["current_snapshot_digest"],
+        "target_state_digest": writable_plan["target_state_digest"],
+        "plan_digest": writable_plan["plan_digest"],
+    })
+    assert ENGINE.validate_authorization(writable_plan, authorization) == []
     authorization["target_state_digest"] = "stale"
     assert any("target_state_digest mismatch" in error
                for error in ENGINE.validate_authorization(plan, authorization))
