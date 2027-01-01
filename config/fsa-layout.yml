@@ -46,7 +46,12 @@ components:
     path: fsa-api
     required: false
     roles: [source, mirror]
-    description: FSA-API and its generic UAA foundation
+    description: FSA-API transport/adapters and its generic UAA foundation
+  - id: ai
+    path: fsa-ai
+    required: false
+    roles: [source, mirror]
+    description: FSA-AI domain capabilities, provider-neutral agent/tool contracts, evaluation and policy interfaces
   - id: registered-imports
     path: registered-imports.json
     required: false
@@ -77,6 +82,7 @@ roles:
 ownership:
   layout_contract: "FSA vendor"
   api_contract: "FSA-API"
+  ai_contract: "FSA-AI"
   import_registry: "FSA registered-imports"
   template_policy: "FSA template-manifest and template-consumers"
   mirror_policy: "FSA mirror-chain policy"
