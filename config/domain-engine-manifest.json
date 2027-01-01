@@ -856,6 +856,161 @@
         "agnostic-current-disposition-engine"
       ],
       "notes": "Provider-neutral offline capability. Does not collect provider data, infer missing evidence as success, authorize operations, merge, update branches, or dispatch workflows."
+    },
+    {
+      "id": "agnostic-pr-mr-preservation",
+      "kind": "engine",
+      "owner": "FSA #1852 — Agnostic PR/MR Preservation Engine",
+      "display_name": "Agnostic PR/MR Preservation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "git.pr-mr.preservation"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "Design-only candidate. No operational or validation workflow binding is established; #1175 binding is deferred."
+        }
+      ],
+      "notes": "Pending design candidate tracked by #1852. Reuses #1451 branch-boundary, #1194 collaboration lifecycle, #1223 provider interoperability and #1237/#1248 evidence provenance/journal semantics. No implementation, provider collection adapter, operational binding or Full Pipeline membership is claimed. Pending record is not canonical acceptance."
+    },
+    {
+      "id": "git.pr-mr.preservation",
+      "kind": "capability",
+      "owner": "FSA #1852 — Agnostic PR/MR Preservation Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical provider/host/organization/repository and PR/MR identity with exact base/head refs and SHAs",
+          "Provider-provenance PR/MR lifecycle, commit, changed-file, review, discussion, check and workflow evidence",
+          "Capture time, pagination/completeness, access limitations, redaction policy and evidence retention/digest policy"
+        ],
+        "outputs": [
+          "Versioned immutable preservation envelope with source-attributed, timestamped and revision-bound evidence references",
+          "Explicit complete/partial/inaccessible/stale/ambiguous capture status and supersession links",
+          "Deterministic normalized GitHub/GitLab evidence while preserving provider-specific semantics; no mutation or authorization"
+        ],
+        "errors": [
+          "Unknown or conflicting PR/MR identity or cross-provider correlation",
+          "Missing, stale, inaccessible, truncated, mismatched or replayed evidence",
+          "Malformed schema, digest mismatch, unsupported provider semantics or redaction failure"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-pr-mr-preservation"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Reuses #1237/#1248 evidence journal and #1223 provider identity mapping; does not create a competing evidence store or duplicate #1451/#1194 ownership."
+    },
+    {
+      "id": "agnostic-merged-revision-verification",
+      "kind": "engine",
+      "owner": "FSA #1853 — Agnostic Merged Revision Verification Engine",
+      "display_name": "Agnostic Merged Revision Verification Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "git.merged-revision.verification"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "Design-only candidate. No operational or validation workflow binding is established; #1175 binding is deferred."
+        }
+      ],
+      "notes": "Pending design candidate tracked by #1853. Supplies exact merge verification evidence to #1255 Merged Reporting and consumes #1569 merge-containment facts. It does not merge, authorize merges, or create a second reporting store. No implementation or Full Pipeline membership is claimed."
+    },
+    {
+      "id": "git.merged-revision.verification",
+      "kind": "capability",
+      "owner": "FSA #1853 — Agnostic Merged Revision Verification Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical provider/repository/PR-MR identity and exact base/head/resulting commit SHAs",
+          "Git ancestry/object evidence and provider merge metadata with provenance",
+          "Pre-merge review/check evidence and post-merge CI/check evidence bound to exact resulting revision",
+          "Independent mirror/downstream parity observations when requested"
+        ],
+        "outputs": [
+          "Exact merge-strategy and target-branch inclusion verdict with evidence references",
+          "Distinct pre-merge and post-merge verification outcomes bound to their respective SHAs",
+          "Explicit verified/not-merged/unknown/incomplete/stale/conflicting/unsupported verdicts; mirror parity remains separate"
+        ],
+        "errors": [
+          "Unknown merge result or ambiguous target ref",
+          "Target inclusion or ancestry unproven, provider/Git evidence conflict",
+          "Missing, skipped, stale, failed, inaccessible or wrong-revision required checks",
+          "Unsupported merge strategy or incomplete mirror/downstream evidence"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-merged-revision-verification"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Feeds #1255 merged reporting; reuses #1569/#1237/#1248. Merge verification does not grant acceptance, authorization, deployability or release readiness."
+    },
+    {
+      "id": "agnostic-governance-exception-management",
+      "kind": "engine",
+      "owner": "FSA #1854 — Agnostic Governance Exception Management Engine",
+      "display_name": "Agnostic Governance Exception Management Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "governance.exception-management"
+      ],
+      "consumes": [],
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "Design-only candidate. No operational or validation workflow binding is established; #1175 binding is deferred."
+        }
+      ],
+      "notes": "Pending design candidate tracked by #1854. Reuses #1237/#1248 canonical evidence identity/journal, #1254 policy outcomes, #1326/#1352 enforcement findings and #1628 aggregation. It is not an authorization, policy, event-store or remediation authority. No implementation or Full Pipeline membership is claimed."
+    },
+    {
+      "id": "governance.exception-management",
+      "kind": "capability",
+      "owner": "FSA #1854 — Agnostic Governance Exception Management Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Canonical operation/change identity and provenance-bearing #1237/#1248 evidence references",
+          "Expected #1011 authorization, #1254 policy, review, CI and #1326/#1352 writer-boundary requirements with exact versions",
+          "Observed event/outcome, affected provider/resource/revision, actor identity, timestamps and evidence completeness/freshness"
+        ],
+        "outputs": [
+          "Stable exception classification, severity, containment and disposition record with append-only history references",
+          "Distinct attempted/accepted/completed/verified outcomes and explicit open/investigating/contained/remediation/resolution/accepted-risk states",
+          "Evidence-backed reconciliation report; no retroactive authorization, waiver or autonomous remediation"
+        ],
+        "errors": [
+          "Missing, stale, inaccessible, conflicting, malformed or tampered evidence",
+          "Operation identity, actor, scope or policy version mismatch",
+          "Invalid disposition transition, missing independent verification or attempted authority escalation"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-governance-exception-management"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Reuses #1237/#1248 journal and #1254/#1326/#1352 evidence. Recording, remediation or risk acceptance never retroactively authorizes an action and never replaces #1011."
     }
   ]
 }
