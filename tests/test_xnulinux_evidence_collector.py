@@ -21,6 +21,7 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 XNU_SHA, BDFS_SHA, KPORT_SHA = "1" * 40, "2" * 40, "3" * 40
+MISSING = object()
 REPOSITORIES = {
     "xnulinux": "Interested-Deving-1896/xnulinux",
     "bdfs": "Interested-Deving-1896/btrfs-dwarfs-framework",
@@ -68,9 +69,9 @@ class CollectorTests(unittest.TestCase):
         self.temp.cleanup()
 
     def api(self, wrong_check_head=False, wrong_run_head=False, latest_check_failed=False,
-            check_completed_at=None, run_completed_at=None, missing_app=False):
-        check_time = check_completed_at or self.observed_at
-        run_time = run_completed_at or self.observed_at
+            check_completed_at=MISSING, run_completed_at=MISSING, missing_app=False):
+        check_time = self.observed_at if check_completed_at is MISSING else check_completed_at
+        run_time = self.observed_at if run_completed_at is MISSING else run_completed_at
 
         def fake(path, token):
             if "/actions/runs/" in path:
@@ -91,7 +92,7 @@ class CollectorTests(unittest.TestCase):
                         "status": "completed",
                         "conclusion": "success",
                         "head_sha": ("9" * 40 if wrong_check_head else sha),
-                        "created_at": check_time,
+                        "created_at": check_time or self.observed_at,
                         "completed_at": check_time,
                         "app": {} if missing_app else {"slug": "fixture-checker"},
                     } for index, check_name in enumerate(REQUIRED[name])]
@@ -161,7 +162,11 @@ class CollectorTests(unittest.TestCase):
 
     def test_rejects_missing_completion_timestamp(self):
         with self.assertRaisesRegex(MODULE.EvidenceError, "completion timestamp is missing"):
-            self.collect(self.api(check_completed_at=None, run_completed_at=None))
+            self.collect(self.api(check_completed_at=None))
+
+    def test_rejects_missing_artifact_run_completion_timestamp(self):
+        with self.assertRaisesRegex(MODULE.EvidenceError, "completion timestamp is missing"):
+            self.collect(self.api(run_completed_at=None))
 
     def test_rejects_missing_verifier_identity(self):
         with self.assertRaisesRegex(MODULE.EvidenceError, "no verifier app identity"):
