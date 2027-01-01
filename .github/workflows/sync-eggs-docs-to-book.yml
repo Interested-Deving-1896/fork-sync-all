@@ -17,7 +17,7 @@ on:
       dry_run:
         description: 'Copy and compare docs without committing or pushing to the book repository'
         required: false
-        default: false
+        default: true
         type: boolean
 
 permissions:
@@ -37,6 +37,9 @@ jobs:
   sync-docs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # repository_dispatch and all non-manual events are always read-only.
+      DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != false }}
     steps:
       - name: Checkout fork-sync-all (for scripts/)
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
@@ -70,7 +73,7 @@ jobs:
           echo "Synced docs/ from penguins-eggs @ $(git -C eggs rev-parse --short HEAD)"
 
       - name: Commit and push if changed
-        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        if: ${{ env.DRY_RUN == 'false' }}
         run: |
           cd book
           git config user.email "sync-bot@github.com"
@@ -91,7 +94,7 @@ jobs:
           fi
 
       - name: Report dry-run changes
-        if: ${{ inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
+        if: ${{ env.DRY_RUN == 'true' }}
         run: |
           if [[ -z "$(git -C book status --porcelain)" ]]; then
             echo "Dry-run: penguins-eggs-book docs are current."

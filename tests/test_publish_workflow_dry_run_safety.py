@@ -103,10 +103,15 @@ def test_document_generation_runs_but_git_writes_are_live_only() -> None:
 
 
 def test_cross_repository_egg_docs_sync_keeps_its_own_dry_run_guard() -> None:
+    config = workflow("sync-eggs-docs-to-book.yml")
+    dry_run = config["jobs"]["sync-docs"]["env"]["DRY_RUN"]
+    assert "github.event_name != 'workflow_dispatch'" in dry_run
+    assert "inputs.dry_run != false" in dry_run
+
     publisher = step(
         "sync-eggs-docs-to-book.yml", "sync-docs", "Commit and push if changed"
     )
-    assert_live_only(publisher)
+    assert str(publisher.get("if", "")) == "${{ env.DRY_RUN == 'false' }}"
     checkout = step(
         "sync-eggs-docs-to-book.yml", "sync-docs", "Checkout penguins-eggs-book"
     )
