@@ -447,14 +447,6 @@ workflows:
     input.
   synopsis: One-shot cleanup of superseded repos across GitHub orgs and GitLab. Manual
     dispatch only.
-- name: Deploy Book
-  min_quota: 50
-  cost_low: 5
-  cost_mid: 10
-  cost_high: 20
-  basis: code-audit
-  synopsis: Builds the mdBook documentation site from DOCS/ and deploys it to GitHub
-    Pages at interested-deving-1896.github.io/fork-sync-all/.
 - name: Devcontainer SDK
   min_quota: 50
   cost_low: 0
