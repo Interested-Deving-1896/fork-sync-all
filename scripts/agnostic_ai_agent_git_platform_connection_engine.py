@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -31,7 +30,6 @@ FORBIDDEN_SECRET_KEYS = frozenset({
     "token", "access_token", "refresh_token", "password", "secret",
     "private_key", "authorization", "auth_header", "credential_value",
 })
-HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class ConnectionError(ValueError):
@@ -86,6 +84,7 @@ def _identity(identity: Any) -> dict[str, str]:
         "agent_id": _required_text(identity, "agent_id"),
         "issuer": _required_text(identity, "issuer"),
         "subject": _required_text(identity, "subject"),
+        "verified": True,
     }
 
 
@@ -154,7 +153,10 @@ def plan_session(
     if authorization_evidence is not None:
         _reject_secret_values(authorization_evidence)
 
-    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None or current.utcoffset() is None:
+        raise ConnectionError("evaluation time must include a timezone")
+    current = current.astimezone(timezone.utc)
     request_id = _required_text(request, "request_id")
     agent = _identity(request.get("agent_identity"))
     target = _target(request.get("target"))
