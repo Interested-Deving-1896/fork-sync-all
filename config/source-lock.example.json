@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "lock_id": "example-source-lock",
+  "sources": [
+    {
+      "source_id": "example-runtime",
+      "vcs": "git",
+      "url": "https://github.com/example/runtime.git",
+      "ref": "refs/heads/main",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "source_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "license_status": "review_required",
+      "notes": "Illustrative fixture only; not a real source pin."
+    }
+  ]
+}
