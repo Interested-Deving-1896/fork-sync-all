@@ -116,6 +116,40 @@ def test_authorization_must_bind_exact_plan_and_expiry():
                for error in ENGINE.validate_authorization(plan, authorization))
 
 
+
+def test_plan_preserves_nested_allowlisted_status_check_object():
+    desired = {"branch_protection": {"required_status_checks": {
+        "strict": True, "contexts": ["CI Required", "PR Gate"]}}}
+    plan = ENGINE.build_plan(snapshot(), desired)
+    assert plan["status"] == "planned"
+    assert plan["operations"][0]["path"] == "branch_protection.required_status_checks"
+    assert plan["operations"][0]["after"] == desired["branch_protection"]["required_status_checks"]
+
+
+def test_contract_json_schema_validates_snapshot_plan_and_authorization():
+    import json
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "admin-git-platform-connection.schema.json").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    snapshot_validator = jsonschema.Draft202012Validator(schema["$defs"]["snapshot"])
+    plan_validator = jsonschema.Draft202012Validator(schema["$defs"]["plan"])
+    auth_validator = jsonschema.Draft202012Validator(schema["$defs"]["authorization"])
+    normalized = ENGINE.normalize_snapshot(snapshot())
+    plan = ENGINE.build_plan(snapshot(), {"branch_protection": {"enforce_admins": True}})
+    assert list(snapshot_validator.iter_errors(snapshot())) == []
+    assert list(plan_validator.iter_errors(plan)) == []
+    auth = {
+        "provider_identity": plan["provider_identity"], "principal": plan["principal"],
+        "operation_ids": [item["operation_id"] for item in plan["operations"]],
+        "current_snapshot_digest": plan["current_snapshot_digest"],
+        "target_state_digest": plan["target_state_digest"], "plan_digest": plan["plan_digest"],
+        "expires_at": "2099-01-01T00:00:00Z", "decision": "allow",
+    }
+    assert list(auth_validator.iter_errors(auth)) == []
+    assert len(normalized["snapshot_digest"]) == 64
+
+
 def test_apply_is_fail_closed_without_provider_side_effects():
     result = ENGINE.run("apply", {})
     assert result["status"] == "blocked"
