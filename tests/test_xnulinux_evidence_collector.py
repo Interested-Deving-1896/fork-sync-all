@@ -19,6 +19,12 @@ SPEC = importlib.util.spec_from_file_location(
 assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+CALIBRATION_SPEC = importlib.util.spec_from_file_location(
+    "fsa_claim_calibration", ROOT / "scripts/claim_calibration.py"
+)
+assert CALIBRATION_SPEC and CALIBRATION_SPEC.loader
+CALIBRATION = importlib.util.module_from_spec(CALIBRATION_SPEC)
+CALIBRATION_SPEC.loader.exec_module(CALIBRATION)
 
 XNU_SHA, BDFS_SHA, KPORT_SHA = "1" * 40, "2" * 40, "3" * 40
 MISSING = object()
@@ -150,10 +156,18 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(artifact_evidence["artifact_source_revision"], XNU_SHA)
         self.assertEqual(artifact_evidence["profile_digest"], repos["bdfs"]["profile"]["profile_digest"])
 
+    def test_claim_calibration_consumes_collector_output(self):
+        manifest = self.collect()
+        result = CALIBRATION.evaluate({"claims": manifest["claims"], "evidence": manifest["evidence"]})
+        self.assertEqual(result["summary"]["supported"], len(manifest["claims"]))
+        self.assertEqual(result["summary"]["inconclusive"], 0)
+
     def test_stale_source_timestamps_are_not_marked_fresh(self):
         stale = (self.now - timedelta(hours=25)).isoformat().replace("+00:00", "Z")
         manifest = self.collect(self.api(check_completed_at=stale, run_completed_at=stale))
         self.assertTrue(all(item["fresh"] is False for item in manifest["evidence"]))
+        result = CALIBRATION.evaluate({"claims": manifest["claims"], "evidence": manifest["evidence"]})
+        self.assertEqual(result["summary"]["inconclusive"], len(manifest["claims"]))
 
     def test_future_source_timestamps_are_not_marked_fresh(self):
         future = (self.now + timedelta(minutes=1)).isoformat().replace("+00:00", "Z")
