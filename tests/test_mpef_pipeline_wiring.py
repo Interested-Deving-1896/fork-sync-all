@@ -31,6 +31,7 @@ class MPEFPipelineWiringTests(unittest.TestCase):
             "Live GitHub/GitLab collection: **not implemented or performed by this job**",
             workflow,
         )
+        self.assertIn("persist-credentials: false", workflow)
         self.assertNotIn("secrets:", workflow)
 
     def test_full_chain_gate_precedes_publication(self):
