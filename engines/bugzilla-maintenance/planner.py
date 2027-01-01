@@ -90,7 +90,7 @@ def _recommend(report, policy):
                 and isinstance(comments, int) and comments >= rules["duplicate_priority_min_comments"]
                 and change_hours <= rules["duplicate_priority_scan_window_hours"]
                 and str(report.get("priority", "")).upper() != "VHI"
-                and report.get("last_priority_change_by_human") is not True):
+                and report.get("last_priority_change_by_human") is False):
             level = "very_high" if dupes >= limits["very_high"] else "high"
             add("bugzilla.duplicates.priority_signal", "review_priority_change",
                 {"verified_duplicate_count": dupes, "suggested_level": level,
