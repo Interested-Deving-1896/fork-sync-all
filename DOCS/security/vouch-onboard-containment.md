@@ -13,7 +13,7 @@
 
 - Manual dispatch requires an explicit `authorize_registry_change=true` input and the configured Tier 1 owner identity. Missing or false authorization fails closed.
 - Scheduled scans default to read-only dry-run. Creating a scheduled proposal requires the explicit repository variable `VOUCH_REGISTRY_SCHEDULED_PROPOSALS=enabled`; no such setting was changed here.
-- The planner job has only `contents: read`; its read-only `GITHUB_TOKEN` is scoped to the planner step. It receives no PAT, GitLab token, or write-capable credential.
+- The planner job has `actions: read` and `contents: read` only; its ephemeral `GITHUB_TOKEN` is scoped to the planner step. The Actions read permission supports workflow inventory/discovery and grants no write capability. It receives no PAT, GitLab token, or write-capable credential.
 - The planner uploads only the two proposed registry files as a short-lived artifact when changes exist.
 - A separate publisher job runs only when the planner reports a proposal. It receives `contents: write` and `pull-requests: write`, and uses the ephemeral workflow `GITHUB_TOKEN` only to create a unique proposal branch and draft PR.
 - No job writes directly to `main`; there is no force-push, auto-merge, or merge action.
