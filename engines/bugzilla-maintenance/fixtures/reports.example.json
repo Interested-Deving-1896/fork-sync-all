@@ -1,4 +1,7 @@
 [
-  {"id": 10001, "product": "plasma-desktop", "version": "6.4", "status": "WAITINGFORINFO", "summary": "Plasma panel issue", "last_change_days": 45, "duplicate_count": 0},
-  {"id": 10002, "product": "plasma-desktop", "version": "6.6", "status": "UNCONFIRMED", "summary": "Application crash after login", "last_change_days": 2, "duplicate_count": 0}
+  {"id": 10001, "product": "plasma-desktop", "version": "6.6", "status": "NEEDSINFO", "summary": "Panel issue", "status_changed_days": 25, "last_comment_days": 20, "last_comment_by_bot": false, "comments_count": 2},
+  {"id": 10002, "product": "plasma-desktop", "version": "6.6", "status": "NEEDSINFO", "summary": "Login issue", "status_changed_days": 45, "last_comment_days": 18, "last_comment_by_bot": true, "comments_count": 3},
+  {"id": 10003, "product": "plasma-desktop", "version": "6.6", "status": "UNCONFIRMED", "summary": "Application crash after login", "last_change_hours": 1, "comments_count": 1, "severity": "normal"},
+  {"id": 10004, "product": "plasma-desktop", "version": "6.6", "status": "UNCONFIRMED", "summary": "[wish] Add a new panel feature", "last_change_hours": 1, "comments_count": 1, "severity": "normal"},
+  {"id": 10005, "product": "plasma-desktop", "version": "6.6", "status": "UNCONFIRMED", "summary": "Frequent crash", "last_change_hours": 1, "comments_count": 6, "verified_duplicate_count": 10, "priority": "NORMAL", "last_priority_change_by_human": false}
 ]
