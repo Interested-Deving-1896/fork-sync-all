@@ -18,22 +18,37 @@
     "control_plane": {"$ref": "#/$defs/repository"},
     "generation_backends": {
       "type": "array", "minItems": 2, "maxItems": 2,
-      "items": {"allOf": [{"$ref": "#/$defs/repository"}, {
-        "type": "object", "required": ["generation", "proposed_locator", "suite_source_pin", "role"],
-        "properties": {
-          "generation": {"enum": ["legacy", "next"]},
-          "proposed_locator": {"type": "string", "minLength": 3},
-          "suite_source_pin": {"$ref": "#/$defs/sha"}
-        }
-      }]}
-    },
-    "code_sources": {"type": "array", "items": {"allOf": [{"$ref": "#/$defs/repository"}, {
-      "type": "object", "required": ["suite_source_pin", "pin_status"],
-      "properties": {
-        "suite_source_pin": {"$ref": "#/$defs/sha"},
-        "pin_status": {"enum": ["aligned", "drift_detected", "not_pinned"]}
+      "items": {
+        "allOf": [
+          {"$ref": "#/$defs/repositoryBase"},
+          {
+            "type": "object", "required": ["generation", "proposed_locator", "suite_source_pin"],
+            "properties": {
+              "generation": {"enum": ["legacy", "next"]},
+              "proposed_locator": {"type": "string", "minLength": 3},
+              "suite_source_pin": {"$ref": "#/$defs/sha"}
+            }
+          }
+        ],
+        "unevaluatedProperties": false
       }
-    }]}},
+    },
+    "code_sources": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {"$ref": "#/$defs/repositoryBase"},
+          {
+            "type": "object", "required": ["suite_source_pin", "pin_status"],
+            "properties": {
+              "suite_source_pin": {"$ref": "#/$defs/sha"},
+              "pin_status": {"enum": ["aligned", "drift_detected", "not_pinned"]}
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
     "distribution_feeds": {"type": "array", "items": {"$ref": "#/$defs/repository"}},
     "policy": {
       "type": "object", "additionalProperties": false,
@@ -50,8 +65,8 @@
   },
   "$defs": {
     "sha": {"type": "string", "pattern": "^[a-fA-F0-9]{40}$"},
-    "repository": {
-      "type": "object", "additionalProperties": false,
+    "repositoryBase": {
+      "type": "object",
       "required": ["repository_id", "current_locator", "role", "default_branch", "observed_head"],
       "properties": {
         "repository_id": {"type": "string", "pattern": "^[1-9][0-9]*$"},
@@ -60,6 +75,10 @@
         "default_branch": {"type": "string", "minLength": 1},
         "observed_head": {"$ref": "#/$defs/sha"}
       }
+    },
+    "repository": {
+      "allOf": [{"$ref": "#/$defs/repositoryBase"}],
+      "unevaluatedProperties": false
     }
   }
 }
