@@ -1910,56 +1910,15 @@ wasn't set at environment creation time. Check with `echo ${#GITLAB_TOKEN}`.
 
 ---
 
-## Auto-merge PRs
+## Automatic merging (disabled)
 
-`scripts/auto-merge-prs.sh` merges open PRs once their required checks pass.
-Three hybrid detections run per PR at runtime — no static configuration needed.
+Automatic PR merging is currently disabled.
 
-### Scope detection (which PRs to merge)
-
-Priority order — first match wins:
-1. Label `auto-merge` present → merge (explicit opt-in)
-2. PR author login ends in `[bot]`, or matches the SYNC_TOKEN owner → merge (automation output)
-3. `AUTO_MERGE_ALL=true` env var → merge all open PRs
-4. Default → skip (human PRs require explicit opt-in)
-
-Bot detection uses the token owner resolved via `GET /user` at startup (1 API call,
-cached for the run). Any login matching `*[bot]` is also treated as a bot regardless
-of token ownership.
-
-### Strategy detection (how to merge)
-
-Per-PR, based on commit history (`GET /repos/{repo}/pulls/{n}/commits`):
-- Single commit → `rebase` (linear history, no merge commit)
-- Multiple commits, single author → `squash` (clean history)
-- Multiple commits, multiple authors → `merge` (preserves attribution)
-
-Override with `MERGE_STRATEGY=squash|rebase|merge`.
-
-### Mechanism detection (when to fire)
-
-Detected once per run via `GET /repos/{repo}/branches/{base}/protection`:
-- Required status checks configured → **native auto-merge** (`gh pr merge --auto`).
-  GitHub queues the merge and fires it exactly when checks pass. Zero polling,
-  no runner time consumed waiting.
-- No branch protection / no required checks → **poll** `mergeable_state` until
-  `clean`, then merge directly. Polls every `POLL_INTERVAL_SEC` (default 30s)
-  up to `POLL_TIMEOUT_MIN` (default 5min), subject to the total
-  `MAX_RUN_DURATION_MIN` run budget (default 35min).
-
-Override with `MERGE_MECHANISM=native|poll`.
-
-### Workflow trigger
-
-`auto-merge-prs.yml` fires on:
-- `workflow_run` completion of `Validate Config` with `conclusion == success`
-  (primary — fires immediately after CI passes on any PR)
-- Schedule every 2h at :55 (fallback for PRs already green before the workflow existed)
-- `workflow_dispatch` with optional `pr_filter` (comma-separated PR numbers)
-
-Registered: tier 3 MEDIUM, `min_quota: 300`.
-
----
+- `.github/workflows/auto-merge-prs.yml` contains an unconditional-false job and read-only contents/PR permissions. Its triggers do not activate a merge executor.
+- `.github/workflows/merge-ready-prs.yml` is also disabled and read-only.
+- `scripts/auto-merge-prs.sh` is retained as legacy code and is capable of enabling native auto-merge or performing direct merges, including optional head-branch deletion. It must not be invoked by another workflow, scheduled task, or manual automation while this policy is in force.
+- A successful CI run, bot-authored PR, `auto-merge` label, or quota condition is not authorization to merge.
+- Re-enablement requires a separate governance decision, explicit authorization, verified caller/credential scope, and the repository's applicable protections. Do not silently restore the former workflow trigger.
 
 ## AI agent compute-budget governor
 
