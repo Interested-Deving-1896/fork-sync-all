@@ -132,9 +132,9 @@ def test_contract_json_schema_validates_snapshot_plan_and_authorization():
 
     schema = json.loads((ROOT / "schemas" / "admin-git-platform-connection.schema.json").read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator.check_schema(schema)
-    snapshot_validator = jsonschema.Draft202012Validator(schema["$defs"]["snapshot"])
-    plan_validator = jsonschema.Draft202012Validator(schema["$defs"]["plan"])
-    auth_validator = jsonschema.Draft202012Validator(schema["$defs"]["authorization"])
+    snapshot_validator = jsonschema.Draft202012Validator({"$ref": "#/$defs/snapshot", "$defs": schema["$defs"]})
+    plan_validator = jsonschema.Draft202012Validator({"$ref": "#/$defs/plan", "$defs": schema["$defs"]})
+    auth_validator = jsonschema.Draft202012Validator({"$ref": "#/$defs/authorization", "$defs": schema["$defs"]})
     normalized = ENGINE.normalize_snapshot(snapshot())
     plan = ENGINE.build_plan(snapshot(), {"branch_protection": {"enforce_admins": True}})
     assert list(snapshot_validator.iter_errors(snapshot())) == []
