@@ -72,17 +72,26 @@ Replay protection requires a durable, atomic consumed-decision ledger keyed by d
 
 Recovery is forward-only: close or supersede invalid requests/decisions, preserve audit evidence, and issue a new decision against the new request/base digest. Never silently rewrite an approval or mutate a consumed decision.
 
-## 8. Rollout stages and acceptance
+## 8. Offline implementation status and rollout stages
 
-A. **Offline contract tranche (this PR):** schemas, threat model, deterministic planning rules, and regression tests only.
-B. **Read-only intake:** separate workflow/service with no write secrets; test hostile payloads, replay, malformed envelopes, and provider outages.
-C. **Decision verifier:** implement canonical signing, pinned-key rotation/revocation, expiry, nonce ledger, and independent test vectors.
-D. **Offline planner:** produce reproducible plan/diff with no network or credentials; bind output digest to approval.
-E. **Protected PR writer:** implement isolated protected-environment job, least-privilege App token, exact-head checks, atomic replay handling, and PR-only publication.
-F. **Shadow evaluation:** compare plans with current behavior without publishing; prove no false approvals and no bypass.
-G. **Separate activation authorization:** only after independent review and exact-head CI, obtain a new explicit #1011 authorization for workflow wiring, credentials, environment protection, and any live writer activation.
+The following offline-only implementation now exists in this PR:
 
-Acceptance requires adversarial tests for injection, path traversal, URL/host confusion, duplicate identities, stale evidence, signature substitution, key revocation, expired approvals, nonce replay, request mutation, base/head drift, artifact substitution, concurrent writers, partial publication, and fail-closed provider outages. Tests must prove that skipped/unknown checks never count as success.
+- `scripts/vouch_offline.py` provides strict JSON parsing (duplicate-key rejection), NFC canonicalization, SHA-256 request/evidence/plan digests, schema validation, evidence-shape and freshness checks, deterministic plan-only generation, and Ed25519 decision-signature verification.
+- The planner is deliberately limited to individual Tier 3 entries, fixes the repository ID/name, target ref, registry path, and operation in code, rejects duplicate handles, constrains profile hosts, and always emits `publication_enabled=false` and `writes_performed=0`.
+- The verifier checks the exact request and recomputed plan digest, fixed repository/ref/path policy, decision expiry, signature algorithm, and a caller-supplied trusted public-key snapshot. It fails closed if the pinned `cryptography` dependency is unavailable.
+- `requirements-vouch-offline.txt` pins the verifier/test dependencies. The existing read-only `validate-config.yml` PR validation installs these dependencies before running the repository test suite. It does not expose secrets or grant write permissions.
+
+Important limits: the evidence envelope is treated as supplied evidence; this code validates its shape, digest format, binding, allowlisted source URL, and freshness but does not fetch provider data or independently prove the underlying claim. Trusted-key validity/revocation management is external to this offline function. The consumed-decision input is only a read-only snapshot: there is no durable atomic nonce/decision ledger or replay reservation. The planner and verifier perform no network calls, filesystem writes, Git operations, credential access, or publication. A verified decision is not writer authorization: the result explicitly keeps publication disabled.
+
+A. **Offline contracts and threat model:** implemented in this PR.
+B. **Offline planner:** implemented as deterministic plan-only output; evidence collection and provider adapters remain future work.
+C. **Offline Ed25519 verifier:** implemented against caller-supplied pinned keys; key lifecycle and durable replay protection remain future work.
+D. **Read-only intake/evidence collection:** not implemented.
+E. **Protected PR writer:** not implemented.
+F. **Shadow evaluation:** not implemented.
+G. **Separate activation authorization:** still required before workflow wiring, credentials, environment protection, or any live writer activation.
+
+Acceptance still requires independent evidence adapters, trusted-key lifecycle/revocation, durable atomic replay prevention, adversarial tests for concurrent writers and partial publication, and a separately authorized protected writer. Tests must prove that skipped/unknown checks never count as success.
 
 ## 9. Explicit non-goals and boundaries
 
