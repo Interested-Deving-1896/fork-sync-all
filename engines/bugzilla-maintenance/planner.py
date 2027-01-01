@@ -64,7 +64,7 @@ def _recommend(report, policy):
 
     # Quick-bot signals are deliberately conservative: recent, low-comment
     # reports only; excluded products and existing/manual decisions are kept.
-    change_hours = report.get("last_change_hours)
+    change_hours = report.get("last_change_hours")
     if status == "UNCONFIRMED" and isinstance(change_hours, (int, float)):
         crash_terms = [term for term in rules["crash_title_terms"] if term.casefold() in summary]
         if (crash_terms and product not in [x.casefold() for x in rules["crash_excluded_products"]]
