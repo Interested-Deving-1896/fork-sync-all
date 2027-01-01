@@ -18,7 +18,7 @@ class MPEFPipelineWiringTests(unittest.TestCase):
         self.assertIn("workflow_call:", workflow)
         self.assertIn(MPEF_COMMIT, workflow)
         self.assertIn("permissions:\n  contents: read", workflow)
-        self.assertIn("Live GitHub/GitLab collection: **not implemented or performed**", workflow)
+        self.assertIn("Live GitHub/GitLab collection: **not implemented or performed by this job**", workflow)
         self.assertNotIn("secrets:", workflow)
 
     def test_full_chain_gate_precedes_publication(self):
