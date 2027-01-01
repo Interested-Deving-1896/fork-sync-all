@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import base64
 import copy
+import importlib.util
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from scripts import vouch_offline as offline
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("vouch_offline", ROOT / "scripts" / "vouch_offline.py")
+offline = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(offline)
 
 
 NOW = datetime(2026, 12, 31, 18, 0, tzinfo=timezone.utc)
