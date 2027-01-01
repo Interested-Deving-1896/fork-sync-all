@@ -101,7 +101,8 @@ fsa_api_delete() { fsa_api_write_denied "DELETE" "${1:-unknown}"; }
 fsa_graphql() {
   local query="$1"
   # Permit read queries only; reject GraphQL mutations.
-  if [[ "$query" =~ (^|[[:space:]])mutation([[:space:]{(]|$) ]]; then
+  # Conservatively reject any mutation keyword; false positives fail closed.
+  if [[ "$query" == *mutation* ]]; then
     fsa_api_write_denied "GRAPHQL MUTATION" "graphql"
     return 1
   fi
