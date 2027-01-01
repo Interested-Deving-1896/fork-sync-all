@@ -1,0 +1,26 @@
+name: Bugzilla Maintenance Contract
+
+on:
+  pull_request:
+    paths:
+      - "engines/bugzilla-maintenance/**"
+      - ".github/workflows/bugzilla-maintenance-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Validate JSON fixtures and policy
+        run: python -c "import json,pathlib; [json.loads(p.read_text()) for p in pathlib.Path('engines/bugzilla-maintenance').rglob('*.json')]"
+      - name: Run offline planner tests
+        run: python -m unittest discover -s engines/bugzilla-maintenance/tests -v
+      - name: Generate dry-run recommendations
+        run: python engines/bugzilla-maintenance/planner.py --policy engines/bugzilla-maintenance/policy.example.json --input engines/bugzilla-maintenance/fixtures/reports.example.json
