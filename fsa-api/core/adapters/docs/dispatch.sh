@@ -60,20 +60,7 @@ if ! echo "$DOCS_STEMS" | grep -qw "$stem"; then
   exit 0
 fi
 
-fsa_quota_check 30 || exit 0
-
-# Dispatch
-fsa_api_post \
-  "/repos/${FSA_REPO}/actions/workflows/${workflow_file}/dispatches" \
-  "{\"ref\":\"${REF}\",\"inputs\":${INPUTS_JSON}}" > /dev/null
-
-sleep 2
-runs=$(fsa_api_get "/repos/${FSA_REPO}/actions/workflows/${workflow_file}/runs?per_page=1")
-run_url=$(echo "$runs" | python3 -c "
-import json,sys
-d=json.load(sys.stdin)
-runs=d.get('workflow_runs',[])
-print(runs[0].get('html_url','') if runs else '')
-" 2>/dev/null || echo "")
-
-echo "{\"ok\":true,\"workflow\":\"${workflow_file}\",\"ref\":\"${REF}\",\"run_url\":\"${run_url}\"}"
+# Fail closed: this endpoint dispatches a provider-side workflow write.
+# The immutable operation-bound #1011 authorization consumer is not wired here.
+fsa_error "workflow dispatch is disabled until operation-bound #1011 authorization is enforced" 403
+exit 0
