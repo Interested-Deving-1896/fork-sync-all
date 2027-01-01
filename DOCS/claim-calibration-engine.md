@@ -16,7 +16,7 @@ The existing `.github/workflows/xnulinux-evidence-gate.yml` is the first produce
 - One structured completion claim per required GitHub check-run, scoped to the exact repository and full commit SHA.
 - One verification claim for the KPort source-bundle artifact, scoped to its exact workflow run.
 - Evidence IDs, provider source IDs, exact source revisions, completion timestamps, check-app/verifier identity, artifact/profile digests, and versioned policy identifiers.
-- A freshness decision based on the source completion timestamp and a 24-hour maximum age. Missing, malformed, timezone-less, or future timestamps fail collection; stale timestamps remain explicitly `fresh=false` and therefore produce inconclusive calibration findings.
+- A freshness decision based on the source completion timestamp and a 24-hour maximum age. Missing, malformed, or timezone-less timestamps fail collection. Future and older-than-24-hour timestamps are marked `fresh=false` and therefore produce inconclusive calibration findings.
 
 The evidence-gate job passes only the bounded claims/evidence JSON to this repository's reusable `.github/workflows/claim-calibration.yml` workflow. The job-output payload is capped at 900 KiB, below the evaluator's 1 MiB input limit. The reusable workflow remains read-only, uses `contents: read`, has no provider API or secret access, and retains its report artifact for seven days.
 
