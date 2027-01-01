@@ -1,0 +1,13 @@
+{
+  "id": "ev_fixture_subscription_changed",
+  "event_type": "subscription_changed",
+  "occurred_at": 1735689600,
+  "resource_version": 42,
+  "api_version": "v2",
+  "content": {
+    "subscription": {
+      "id": "sub_fixture_001",
+      "status": "active"
+    }
+  }
+}

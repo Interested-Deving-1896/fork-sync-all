@@ -144,6 +144,7 @@ ALLOWED_WORKFLOWS=(
   "btrfs-devel-sync.yml"
   "bugzilla-failure-report.yml"
   "bugzilla-milestone-ship.yml"
+  "chargebee-contract.yml" # offline Chargebee provider contract validation
   "build-arm64.yml"
   "build-selfhosted.yml"
   "build-x86.yml"

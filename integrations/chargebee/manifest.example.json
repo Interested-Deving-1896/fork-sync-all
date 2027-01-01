@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "provider": {
+    "provider_id": "chargebee",
+    "provider_type": "billing_subscription",
+    "display_name": "Chargebee",
+    "upstream": "https://github.com/chargebee"
+  },
+  "environment": {
+    "name": "example-test",
+    "site_name": "replace-with-test-site",
+    "region": "us",
+    "mode": "test",
+    "secret_ref": "vault://fsa/providers/chargebee/example-test/read-only-api-key"
+  },
+  "api": {
+    "api_version": "v2",
+    "product_catalog_version": "v2",
+    "base_url_policy": "derive_from_validated_site_and_region",
+    "sdk": {
+      "language": "raw_http",
+      "package": "Chargebee REST API",
+      "version_pin": "1.0.0"
+    }
+  },
+  "capabilities": {
+    "customers_read": true,
+    "catalog_read": true,
+    "subscriptions_read": true,
+    "invoices_read": true,
+    "events_read": true,
+    "checkout": false,
+    "mutations": false
+  },
+  "security": {
+    "credential_material_committed": false,
+    "client_side_secret_exposure": false,
+    "network_access_enabled": false
+  }
+}
