@@ -197,6 +197,8 @@ def adapt_vendor_evidence(record: Mapping[str, Any]) -> list[dict[str, Any]]:
     return adapted
 
 def evaluate(payload: Mapping[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, Mapping):
+        raise ValueError("top-level input must be an object")
     claims = payload.get("claims")
     evidence = (adapt_vendor_evidence(payload["record"])
                 if isinstance(payload.get("record"), dict) else payload.get("evidence"))
