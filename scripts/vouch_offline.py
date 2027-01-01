@@ -189,13 +189,13 @@ def validate_evidence(
             raise AdmissionError("evidence subject does not match requester")
         if not isinstance(method, str) or method not in ALLOWED_METHODS or result != "verified":
             raise AdmissionError("evidence method/result is not an accepted verification")
+        source = _safe_profile_url(item["source"])
         expected_hosts = {"github": "github.com", "gitlab": "gitlab.com", "codeberg": "codeberg.org"}
-        if urlsplit(item["source"]).hostname != expected_hosts[provider]:
+        if urlsplit(source).hostname != expected_hosts[provider]:
             raise AdmissionError("evidence source host does not match its provider")
         item_time = _parse_time(item["observed_at"], "evidence observation timestamp")
         if item_time > now or now - item_time > MAX_EVIDENCE_AGE or item_time > observed:
             raise AdmissionError("evidence observation is future-dated, stale, or after envelope time")
-        _safe_profile_url(item["source"])
         if not isinstance(item["sha256"], str) or not SHA256_RE.fullmatch(item["sha256"]):
             raise AdmissionError("evidence observation digest must be lowercase SHA-256")
         verified_methods.add(item["method"])
