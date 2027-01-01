@@ -237,7 +237,7 @@ class VouchOfflineTests(unittest.TestCase):
             )
 
     def test_unicode_normalization_key_collision_is_rejected(self):
-        value = {"é": 1, "e\\u0301": 2}
+        value = {"é": 1, "e\u0301": 2}
         with self.assertRaises(offline.AdmissionError):
             offline.canonical_json(value)
 
