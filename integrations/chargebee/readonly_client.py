@@ -89,6 +89,7 @@ class ChargebeeReadOnlyClient:
             parsed.scheme != "https"
             or not parsed.hostname
             or not parsed.hostname.lower().endswith(".chargebee.com")
+            or not parsed.hostname.lower().startswith(site_name.lower() + ".")
             or parsed.username is not None
             or parsed.password is not None
             or parsed.query
