@@ -53,6 +53,7 @@ class AgentGitConnectionTests(unittest.TestCase):
         self.assertFalse(first["execution_enabled"])
         self.assertFalse(first["mutation_enabled"])
         self.assertFalse(first["session"]["credential_values_included"])
+        self.assertTrue(first["session"]["agent_identity"]["verified"])
         self.assertEqual(first["session"]["allowed_operations"], ["pull_requests.read", "repository.read"])
 
     def test_unverified_agent_identity_is_rejected(self):
@@ -61,14 +62,16 @@ class AgentGitConnectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ENGINE.ConnectionError, "not verified"):
             ENGINE.plan_session(request, SNAPSHOT, now=NOW)
 
-    def test_caller_cannot_smuggle_identity_claim_as_verified(self):
+    def test_verified_flag_is_an_upstream_assertion_not_local_authentication(self):
         request = copy.deepcopy(REQUEST)
         request["agent_identity"] = {"agent_id": "spoofed", "issuer": "caller", "subject": "me", "verified": True}
-        # The pure planner validates the trust assertion's shape only. The docs
-        # require the caller/identity adapter to source this from a trusted issuer.
-        # It never treats this object as proof outside the supplied boundary.
+        # This offline planner forwards a caller-supplied assertion. It does not
+        # authenticate the issuer or prove that the claim is genuine; a trusted
+        # identity adapter must establish that before invoking this function.
         result = ENGINE.plan_session(request, SNAPSHOT, now=NOW)
         self.assertEqual(result["session"]["agent_identity"]["agent_id"], "spoofed")
+        self.assertTrue(result["session"]["agent_identity"]["verified"])
+        self.assertFalse(result["session"]["execution_enabled"])
 
     def test_ambiguous_or_credential_bearing_target_is_rejected(self):
         request = copy.deepcopy(REQUEST)
