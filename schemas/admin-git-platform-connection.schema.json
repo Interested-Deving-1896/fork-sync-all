@@ -7,65 +7,195 @@
     "identity": {
       "type": "object",
       "properties": {
-        "provider": {"type": "string", "enum": ["github", "gitlab"]},
-        "api_instance": {"type": "string", "minLength": 1},
-        "repository_id": {"type": "string", "minLength": 1},
-        "repository": {"type": "string", "minLength": 1},
-        "principal": {"type": "string", "minLength": 1}
+        "provider": {
+          "type": "string",
+          "enum": [
+            "github",
+            "gitlab"
+          ]
+        },
+        "api_instance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "principal": {
+          "type": "string",
+          "minLength": 1
+        }
       },
-      "required": ["provider", "api_instance", "repository_id", "repository", "principal"],
-      "additionalProperties": false
+      "required": [
+        "provider",
+        "api_instance",
+        "repository_id",
+        "repository",
+        "principal"
+      ]
     },
     "snapshot": {
       "allOf": [
-        {"$ref": "#/$defs/identity"},
+        {
+          "$ref": "#/$defs/identity"
+        },
         {
           "type": "object",
           "properties": {
-            "observed_at": {"type": "string", "format": "date-time"},
-            "api_version": {"type": "string"},
-            "revision": {"type": ["string", "null"]},
-            "settings": {"type": "object"},
-            "permissions": {"type": "object"},
-            "pagination_complete": {"const": true}
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "api_version": {
+              "type": "string"
+            },
+            "revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "settings": {
+              "type": "object"
+            },
+            "permissions": {
+              "type": "object"
+            },
+            "pagination_complete": {
+              "const": true
+            }
           },
-          "required": ["observed_at", "settings", "permissions", "pagination_complete"],
-          "additionalProperties": false
+          "required": [
+            "observed_at",
+            "settings",
+            "permissions",
+            "pagination_complete"
+          ]
         }
       ]
     },
     "authorization": {
       "type": "object",
       "properties": {
-        "provider_identity": {"$ref": "#/$defs/identity"},
-        "principal": {"type": "string", "minLength": 1},
-        "operation_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
-        "current_snapshot_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "target_state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "plan_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "expires_at": {"type": "string", "format": "date-time"},
-        "decision": {"const": "allow"}
+        "provider_identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "principal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "current_snapshot_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "target_state_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "plan_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decision": {
+          "const": "allow"
+        }
       },
-      "required": ["provider_identity", "principal", "operation_ids", "current_snapshot_digest", "target_state_digest", "plan_digest", "expires_at", "decision"],
+      "required": [
+        "provider_identity",
+        "principal",
+        "operation_ids",
+        "current_snapshot_digest",
+        "target_state_digest",
+        "plan_digest",
+        "expires_at",
+        "decision"
+      ],
       "additionalProperties": false
     },
     "plan": {
       "type": "object",
       "properties": {
-        "schema_version": {"const": "0.1.0"},
-        "provider_identity": {"$ref": "#/$defs/identity"},
-        "principal": {"type": "string", "minLength": 1},
-        "permission_evidence": {"type": "object"},
-        "current_snapshot_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "target_state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "operations": {"type": "array", "items": {"type": "object"}},
-        "blocked_paths": {"type": "array", "items": {"type": "string"}},
-        "status": {"enum": ["blocked", "no_change", "planned"]},
-        "apply_enabled": {"const": false},
-        "authorization_required": {"type": "boolean"},
-        "plan_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "provider_identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "principal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permission_evidence": {
+          "type": "object"
+        },
+        "current_snapshot_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "target_state_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "blocked_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "enum": [
+            "blocked",
+            "no_change",
+            "planned"
+          ]
+        },
+        "apply_enabled": {
+          "const": false
+        },
+        "authorization_required": {
+          "type": "boolean"
+        },
+        "plan_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
       },
-      "required": ["schema_version", "provider_identity", "principal", "permission_evidence", "current_snapshot_digest", "target_state_digest", "operations", "blocked_paths", "status", "apply_enabled", "authorization_required", "plan_digest"],
+      "required": [
+        "schema_version",
+        "provider_identity",
+        "principal",
+        "permission_evidence",
+        "current_snapshot_digest",
+        "target_state_digest",
+        "operations",
+        "blocked_paths",
+        "status",
+        "apply_enabled",
+        "authorization_required",
+        "plan_digest"
+      ],
       "additionalProperties": false
     }
   }
