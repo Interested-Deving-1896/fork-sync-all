@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "enabled": false,
+  "mode": "dry_run",
+  "rules": {
+    "waiting_for_info_days": 30,
+    "crash_title_terms": ["crash", "segfault", "segmentation fault"],
+    "wishlist_title_terms": ["[wish]", "[feature]", "[request]", "feature request", "wishlist"],
+    "duplicate_priority_thresholds": {"high": 5, "very_high": 10}
+  },
+  "support_matrix": {
+    "product": "example-product",
+    "supported_versions": [],
+    "unsupported_versions": []
+  },
+  "mutation_policy": {
+    "allow_remote_writes": false,
+    "require_human_approval": true,
+    "permitted_actions": []
+  }
+}
