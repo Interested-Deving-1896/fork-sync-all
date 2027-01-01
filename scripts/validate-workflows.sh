@@ -197,6 +197,7 @@ ALLOWED_WORKFLOWS=(
   "manage-repo-settings.yml"
   "manage-subtrees.yml"
   "merge-ready-prs.yml"
+  "mirror-parity-contract.yml"   # pinned offline MPEF contract gate for release/full pipeline
   "mirror-chain-dispatch.yml"
   "mirror-flatpak.yml"
   "mirror-ghcr.yml"
