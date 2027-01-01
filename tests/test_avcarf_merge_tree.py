@@ -18,7 +18,8 @@ def git(path: Path, *args: str) -> str:
 class IsolatedMergeTreeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.repo = Path(self.temp.name) / "repo"
+        self.root = Path(self.temp.name)
+        self.repo = self.root / "repo"
         self.repo.mkdir()
         git(self.repo, "init", "-q")
         git(self.repo, "config", "user.name", "AVCARF test")
@@ -56,6 +57,22 @@ class IsolatedMergeTreeTests(unittest.TestCase):
         self.assertIsNone(result["candidate_tree"])
         self.assertIn("same.txt", result["conflict_diagnostics"])
 
+    def test_repository_external_merge_driver_is_not_executed(self):
+        (self.repo / ".gitattributes").write_text("*.txt merge=avcarf_probe\n", encoding="utf-8")
+        (self.repo / "same.txt").write_text("base\n", encoding="utf-8")
+        git(self.repo, "add", ".gitattributes", "same.txt")
+        git(self.repo, "commit", "-qm", "add merge-driver attribute")
+        base = git(self.repo, "rev-parse", "HEAD")
+        marker = self.root / "external-driver-ran"
+        source = self.branch_commit("driver-source", "same.txt", "source\n")
+        target = self.branch_commit("driver-target", "same.txt", "target\n")
+        git(self.repo, "config", "merge.avcarf_probe.name", "untrusted test driver")
+        git(self.repo, "config", "merge.avcarf_probe.driver", f"touch {marker}")
+        result = reconcile_candidate_tree(str(self.repo), base, source, target)
+        self.assertFalse(marker.exists(), "repository-configured external merge driver was executed")
+        self.assertEqual(result["verdict"], "conflicts_present")
+        self.assertIsNone(result["candidate_tree"])
+
     def test_non_unique_or_incorrect_base_fails_closed(self):
         source = self.branch_commit("source", "source.txt", "source\n")
         target = self.branch_commit("target", "target.txt", "target\n")
@@ -63,7 +80,7 @@ class IsolatedMergeTreeTests(unittest.TestCase):
             reconcile_candidate_tree(str(self.repo), source, source, target)
 
     def test_bare_repository_is_rejected(self):
-        bare = Path(self.temp.name) / "bare.git"
+        bare = self.root / "bare.git"
         git(self.repo, "clone", "-q", "--bare", str(self.repo), str(bare))
         with self.assertRaisesRegex(ReconciliationError, "non-bare"):
             reconcile_candidate_tree(str(bare), self.base, self.base, self.base)
