@@ -28,6 +28,14 @@ BASE_BRANCH="${BASE_BRANCH:-master}"
 FEATURE_BRANCH="${FEATURE_BRANCH:-all-features}"
 LTS_BRANCH="${LTS_BRANCH:-lts}"
 
+# Fail closed: every invocation is read-only unless explicitly opted in.
+DRY_RUN_RAW="${DRY_RUN:-true}"
+case "${DRY_RUN_RAW,,}" in
+  true|1|yes) DRY_RUN=true ;;
+  false|0|no) DRY_RUN=false ;;
+  *) echo "Invalid DRY_RUN value: ${DRY_RUN_RAW}" >&2; exit 2 ;;
+esac
+
 API="https://api.github.com"
 REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${TARGET_REPO}.git"
 WORK_DIR=$(mktemp -d)
@@ -57,16 +65,21 @@ upstream_repo=$(gh_api GET "${API}/repos/${TARGET_REPO}" \
   | jq -r '.parent.full_name // empty' 2>/dev/null)
 echo "  Upstream parent: ${upstream_repo:-unknown}"
 
-sync_result=$(gh_api POST "${API}/repos/${TARGET_REPO}/merge-upstream" \
-  -H "Content-Type: application/json" \
-  -d "{\"branch\":\"${BASE_BRANCH}\"}") || true
-merge_type=$(echo "$sync_result" | jq -r '.merge_type // empty' 2>/dev/null)
-case "$merge_type" in
-  fast-forward) echo "  ${BASE_BRANCH} fast-forwarded from upstream." ;;
-  none)         echo "  ${BASE_BRANCH} already up to date (API)." ;;
-  merge)        echo "  ${BASE_BRANCH} merged from upstream." ;;
-  *)            echo "  ${BASE_BRANCH} sync status: ${merge_type:-unknown}" ;;
-esac
+if [[ "$DRY_RUN" == "true" ]]; then
+  echo "  DRY_RUN=true: skipping merge-upstream API write."
+else
+  sync_result=$(gh_api POST "${API}/repos/${TARGET_REPO}/merge-upstream" \
+    -H "Content-Type: application/json" \
+    -d "{\"branch\":\"${BASE_BRANCH}\"}") || true
+  merge_type=$(echo "$sync_result" | jq -r '.merge_type // empty' 2>/dev/null)
+  case "$merge_type" in
+    fast-forward) echo "  ${BASE_BRANCH} fast-forwarded from upstream." ;;
+    none)         echo "  ${BASE_BRANCH} already up to date (API)." ;;
+    merge)        echo "  ${BASE_BRANCH} merged from upstream." ;;
+    *)            echo "  ${BASE_BRANCH} sync status: ${merge_type:-unknown}" ;;
+  esac
+fi
+
 
 # ── Helper: rebase current HEAD onto base, resolving conflicts with -Xours ────
 # Call after checking out the branch to rebase. Does not capture output.
@@ -124,9 +137,13 @@ if [[ -n "$upstream_repo" ]]; then
     if [[ "$local_sha" != "$upstream_sha" ]]; then
       echo "  Local ${BASE_BRANCH} (${local_sha:0:7}) differs from upstream (${upstream_sha:0:7}) — updating."
       git reset --hard "upstream/${BASE_BRANCH}" 2>&1
-      git push --force-with-lease origin "${BASE_BRANCH}" 2>&1 || \
-        git push --force origin "${BASE_BRANCH}" 2>&1
-      echo "  ${BASE_BRANCH} updated to upstream tip."
+      if [[ "$DRY_RUN" == "true" ]]; then
+        echo "  DRY_RUN=true: would update remote ${BASE_BRANCH} to ${upstream_sha}; no push performed."
+      else
+        git push --force-with-lease origin "${BASE_BRANCH}" 2>&1 || \
+          git push --force origin "${BASE_BRANCH}" 2>&1
+        echo "  ${BASE_BRANCH} updated to upstream tip."
+      fi
     else
       echo "  ${BASE_BRANCH} is current with upstream."
     fi
@@ -153,9 +170,13 @@ base_tip=$(git rev-parse "${BASE_BRANCH}")
 echo "  Rebasing onto ${BASE_BRANCH} tip: ${base_tip:0:7}"
 do_rebase "$base_tip"
 
-step "Force-pushing ${FEATURE_BRANCH} to ${TARGET_REPO}"
-git push --force-with-lease origin "${FEATURE_BRANCH}" 2>&1 || \
-  git push --force origin "${FEATURE_BRANCH}" 2>&1
+step "Publishing ${FEATURE_BRANCH} result to ${TARGET_REPO}"
+if [[ "$DRY_RUN" == "true" ]]; then
+  echo "  DRY_RUN=true: would force-update ${FEATURE_BRANCH}; no push performed."
+else
+  git push --force-with-lease origin "${FEATURE_BRANCH}" 2>&1 || \
+    git push --force origin "${FEATURE_BRANCH}" 2>&1
+fi
 feature_sha=$(git rev-parse HEAD)
 
 # ── 5. Build lts from the freshly rebased all-features ────────────────────────
@@ -167,8 +188,12 @@ feature_sha=$(git rev-parse HEAD)
 step "Building ${LTS_BRANCH} from rebased ${FEATURE_BRANCH}"
 git checkout -B "${LTS_BRANCH}" HEAD 2>&1
 
-step "Force-pushing ${LTS_BRANCH} to ${TARGET_REPO}"
-git push --force origin "${LTS_BRANCH}" 2>&1
+step "Publishing ${LTS_BRANCH} to ${TARGET_REPO}"
+if [[ "$DRY_RUN" == "true" ]]; then
+  echo "  DRY_RUN=true: would force-update ${LTS_BRANCH}; no push performed."
+else
+  git push --force origin "${LTS_BRANCH}" 2>&1
+fi
 lts_sha=$(git rev-parse HEAD)
 base_sha=$(git rev-parse "${BASE_BRANCH}")
 
