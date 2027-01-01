@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "provider": {
+    "provider_id": "github",
+    "host": "github.com",
+    "owner": "Interested-Deving-1896"
+  },
+  "control_plane": {
+    "repository_id": "1482823378",
+    "current_locator": "Interested-Deving-1896/Penguins-Eggs-Suite",
+    "role": "suite_control_plane",
+    "default_branch": "main",
+    "observed_head": "3b5ef84b10a728ae520ec331e472cab50c6e87f4474468cafea71b0a7811588d"
+  },
+  "generation_backends": [
+    {
+      "generation": "legacy",
+      "repository_id": "943612934",
+      "current_locator": "Interested-Deving-1896/penguins-eggs",
+      "proposed_locator": "Interested-Deving-1896/penguins-eggs-legacy",
+      "role": "legacy_generation_backend",
+      "default_branch": "all-features",
+      "observed_head": "6dec057e70b5069e60e3d8330824e9040a773a75",
+      "suite_source_pin": "6dec057e70b5069e60e3d8330824e9040a773a75"
+    },
+    {
+      "generation": "next",
+      "repository_id": "1209721977",
+      "current_locator": "Interested-Deving-1896/oa-tools",
+      "proposed_locator": "Interested-Deving-1896/penguins-eggs",
+      "role": "next_generation_backend",
+      "default_branch": "main",
+      "observed_head": "665afd89b7d77f2c8033654a0ff2a54ddf9005a0",
+      "suite_source_pin": "665afd89b7d77f2c8033654a0ff2a54ddf9005a0"
+    }
+  ],
+  "code_sources": [
+    {
+      "repository_id": "1169663441",
+      "current_locator": "Interested-Deving-1896/penguins-eggs-integrations",
+      "role": "core_integrations",
+      "default_branch": "master",
+      "observed_head": "74159a47450cfa6ba15d08c29fa5115525b08423",
+      "suite_source_pin": "7a3a35757c9c18ddd23465b13735cf55ac8431a2",
+      "pin_status": "drift_detected"
+    },
+    {
+      "repository_id": "1167034536",
+      "current_locator": "Interested-Deving-1896/eggs-gui",
+      "role": "multi_interface_frontend",
+      "default_branch": "master",
+      "observed_head": "9115d7a71be0c0b3ac62c5b80abd3edb10481cfa",
+      "suite_source_pin": "9115d7a71be0c0b3ac62c5b80abd3edb10481cfa",
+      "pin_status": "aligned"
+    },
+    {
+      "repository_id": "1482790865",
+      "current_locator": "Interested-Deving-1896/penguins-gui",
+      "role": "desktop_frontend",
+      "default_branch": "main",
+      "observed_head": "795f5b18ee5b6db919c79a249e0f164f253e59d9",
+      "suite_source_pin": "795f5b18ee5b6db919c79a249e0f164f253e59d9",
+      "pin_status": "aligned"
+    }
+  ],
+  "distribution_feeds": [
+    {
+      "repository_id": "1087372028",
+      "current_locator": "Interested-Deving-1896/penguins-eggs-repo",
+      "role": "native_package_distribution",
+      "default_branch": "main",
+      "observed_head": "4f570975a06d540a4947ea160fbe3161670dc09f"
+    },
+    {
+      "repository_id": "1087372355",
+      "current_locator": "Interested-Deving-1896/penguins-eggs-ppa",
+      "role": "ubuntu_ppa_distribution",
+      "default_branch": "master",
+      "observed_head": "1d3e4063d66e7913ee8d42846154c90abaaec9a1"
+    }
+  ],
+  "policy": {
+    "identity_key": "provider.host+provider.repository_id",
+    "locator_is_mutable": true,
+    "observations_are_snapshots": true,
+    "rename_execution_enabled": false,
+    "documentation_write_enabled": false,
+    "feed_repositories_are_code_sources": false
+  }
+}
