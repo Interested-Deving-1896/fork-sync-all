@@ -27,7 +27,11 @@ Chargebee is an optional billing-provider adapter behind FSA provider-neutral co
 | Reconciliation engine | Compare local projection with provider state and surface drift | Fixture-only |
 | Observability | Redacted audit events, correlation IDs, metrics and traces | Schema/design only |
 
-The initial client is server-side and GET-only, with injected transport for offline tests, HTTPS Chargebee host validation bound to the configured site, redirects disabled, bounded timeouts, redacted credential representation, HTTP error classification, and bounded next_offset pagination. It is not yet connected to a live site. The next implementation step is to add normalized resource projections and event reconciliation using fixtures. Mutations such as customer creation, checkout, subscription changes/cancellation, refunds, payment collection, credit notes, and webhook endpoint management require separate capability approvals.
+The initial client is server-side and GET-only, with injected transport for offline tests, HTTPS Chargebee host validation bound to the configured site, redirects disabled, bounded timeouts, redacted credential representation, HTTP error classification, and bounded next_offset pagination. It is not yet connected to a live site.
+
+The event milestone now includes strict event-envelope normalization and a SQLite-backed inbox. Event IDs are unique, duplicate deliveries return `duplicate`, lower resource versions are retained but marked `stale`, and accepted events can be read in deterministic resource-version order. This is an offline storage primitive, not a webhook endpoint or authenticity check. It does not apply entitlement or billing projections. Before any production use, event authenticity, encrypted storage, retention, privacy, and transactional projection semantics must be separately designed and authorized.
+
+Mutations such as customer creation, checkout, subscription changes/cancellation, refunds, payment collection, credit notes, and webhook endpoint management require separate capability approvals.
 
 ## Security and correctness requirements
 
@@ -38,7 +42,7 @@ The initial client is server-side and GET-only, with injected transport for offl
 5. **Pagination:** follow next_offset until absent; preserve page counts and completion status. Never label a truncated result complete.
 6. **Rate limits/retries:** honor provider rate-limit responses and retry guidance; use bounded backoff, jitter, deadlines, and retry budgets. Avoid retrying non-idempotent requests without idempotency.
 7. **Webhook delivery:** acknowledge only after durable acceptance. Deduplicate by event ID, handle retries and out-of-order delivery, and compare resource_version before applying snapshots. Retrieve current provider state when necessary.
-8. **Webhook trust:** use configured endpoint authentication and validate event integrity by retrieving the event through the authenticated API when required. Source-IP allowlists are supplementary, not sole authentication.
+8. **Webhook trust:** the inbox accepts untrusted fixtures only. A future ingress must authenticate the source and validate event integrity, including authenticated API retrieval where required. Source-IP allowlists are supplementary, not sole authentication.
 9. **Checkout/PCI boundary:** use Chargebee-hosted checkout or supported Chargebee.js embedding; do not create a home-grown card-data form or embed hosted-page URLs in arbitrary iframes. Never collect or store PAN/CVV in FSA.
 10. **Data minimization:** persist only fields needed for billing state and entitlements; redact customer/payment personal data from logs and audit artifacts. Define retention and deletion handling before live use.
 11. **Environment separation:** test and live sites, keys, webhook endpoints, callback URLs, and data stores must be isolated and explicitly labeled.
@@ -62,7 +66,7 @@ Keep money as integer minor units plus ISO currency; do not use binary floating 
 
 1. Contract: provider manifest, schema, offline validation and documentation.
 2. Read-only adapter: mockable transport, test-site configuration contract, customer/catalog/subscription/invoice retrieval and pagination completeness.
-3. Event pipeline: webhook verification, durable inbox, deduplication, ordering, replay protection and reconciliation fixtures.
+3. Event pipeline: fixture-backed envelope validation, durable inbox, event-ID deduplication, resource-version ordering and stale-event classification implemented; authenticated ingress and replay policy remain gated.
 4. Checkout: hosted-page/Chargebee.js integration with server-created sessions and post-return server-side verification.
 5. Entitlements: deterministic normalized projection and consumer contract.
 6. Mutations: separately gated idempotent operations with explicit authorization, audit, sandbox test evidence and rollback/reconciliation plan.
@@ -70,6 +74,6 @@ Keep money as integer minor units plus ISO currency; do not use binary floating 
 
 ## Validation
 
-Run python3 -m unittest discover -s integrations/chargebee -v and python3 integrations/chargebee/validate_manifest.py integrations/chargebee/manifest.example.json.
+Run `python3 -m unittest discover -s integrations/chargebee -v` and `python3 integrations/chargebee/validate_manifest.py integrations/chargebee/manifest.example.json`.
 
 A valid manifest establishes only internal configuration consistency. It does not prove account ownership, credential validity, API availability, compliance, or authorization to transact.
