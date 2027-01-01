@@ -25,6 +25,7 @@ TARGET_REF = "refs/heads/main"
 TARGET_PATH = "config/vouch-registry.yml"
 OPERATION = "create_registry_pull_request"
 MAX_EVIDENCE_AGE = timedelta(hours=24)
+MAX_REQUEST_AGE = timedelta(days=7)
 MAX_DECISION_AGE = timedelta(hours=24)
 ALLOWED_PROVIDERS = {"github", "gitlab", "codeberg"}
 ALLOWED_HOSTS = {"github.com", "gitlab.com", "codeberg.org"}
@@ -73,7 +74,13 @@ def _normalize(value: Any) -> Any:
     if isinstance(value, dict):
         if any(not isinstance(key, str) for key in value):
             raise AdmissionError("object keys must be strings")
-        return {_normalize(key): _normalize(item) for key, item in value.items()}
+        normalized: dict[str, Any] = {}
+        for key, item in value.items():
+            normalized_key = unicodedata.normalize("NFC", key)
+            if normalized_key in normalized:
+                raise AdmissionError("object keys collide after Unicode normalization")
+            normalized[normalized_key] = _normalize(item)
+        return normalized
     if value is None or isinstance(value, (bool, int, float)):
         if isinstance(value, float) and (value != value or abs(value) == float("inf")):
             raise AdmissionError("non-finite number")
@@ -203,6 +210,11 @@ def validate_and_plan(
     evidence = _normalize(dict(evidence))
     registry = _normalize(dict(registry))
     validate_schema(request, "vouch-intake-request.schema.json")
+    received_at = _parse_time(request["received_at"], "request.received_at")
+    if received_at > now or now - received_at > MAX_REQUEST_AGE:
+        raise AdmissionError("request is future-dated or outside the seven-day intake window")
+    if request["requested_entry"]["entry_type"] != "individual":
+        raise AdmissionError("offline self-service planner admits individual Tier 3 entries only")
     request_digest = sha256_hex(request)
     methods, evidence_digest = validate_evidence(evidence, request, request_digest, now)
     if not isinstance(expected_base_sha, str) or not OBJECT_RE.fullmatch(expected_base_sha):
@@ -210,8 +222,8 @@ def validate_and_plan(
     if not isinstance(registry, dict) or not isinstance(registry.get("entries"), list):
         raise AdmissionError("registry must contain an entries array")
     handle = request["requester"]["handle"].strip()
-    if not handle or handle != request["requester"]["handle"]:
-        raise AdmissionError("requester handle must be non-empty and already trimmed")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", handle) or handle != request["requester"]["handle"]:
+        raise AdmissionError("requester handle must be a trimmed provider-safe identifier")
     for entry in registry["entries"]:
         if not isinstance(entry, dict) or not isinstance(entry.get("handle"), str):
             raise AdmissionError("registry contains a malformed entry")
@@ -222,7 +234,13 @@ def validate_and_plan(
     for url in profile_urls:
         _safe_profile_url(url)
     provider = request["requester"]["provider"]
+    provider_hosts = {"github": "github.com", "gitlab": "gitlab.com", "codeberg": "codeberg.org"}
+    if urlsplit(profile_urls[0]).hostname != provider_hosts[provider]:
+        raise AdmissionError("primary profile URL host does not match requester provider")
     platform_handles = dict(requested.get("platform_handles", {}))
+    for platform, platform_handle in platform_handles.items():
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", platform_handle):
+            raise AdmissionError(f"invalid {platform} platform handle")
     if provider in platform_handles and platform_handles[provider].casefold() != handle.casefold():
         raise AdmissionError("requester provider handle conflicts with asserted identity")
     platform_handles[provider] = handle
@@ -280,6 +298,26 @@ def verify_authorization_decision(
     decision = _normalize(dict(decision))
     request = _normalize(dict(request))
     validate_schema(decision, "vouch-authorization-decision.schema.json")
+    validate_schema(request, "vouch-intake-request.schema.json")
+    if not isinstance(plan, Mapping):
+        raise AdmissionError("plan must be an object")
+    plan_body = {key: value for key, value in plan.items() if key != "plan_sha256"}
+    computed_plan_digest = sha256_hex(plan_body)
+    if plan.get("plan_sha256") != computed_plan_digest:
+        raise AdmissionError("plan digest does not match its canonical contents")
+    if (
+        plan.get("mode") != "plan-only"
+        or plan.get("publication_enabled") is not False
+        or plan.get("publication_status") != "blocked-not-authorized"
+        or plan.get("writes_performed") != 0
+        or plan.get("repository") != REPOSITORY
+        or plan.get("repository_id") != REPOSITORY_ID
+        or plan.get("target_ref") != TARGET_REF
+        or plan.get("target_path") != TARGET_PATH
+        or plan.get("request_id") != request["request_id"]
+        or plan.get("request_sha256") != sha256_hex(request)
+    ):
+        raise AdmissionError("plan violates the fixed offline-only policy")
     if decision["decision"] != "approved":
         raise AdmissionError("authorization decision is not approved")
     issued = _parse_time(decision["issued_at"], "decision.issued_at")
