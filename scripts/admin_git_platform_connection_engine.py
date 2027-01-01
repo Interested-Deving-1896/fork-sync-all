@@ -81,7 +81,7 @@ def normalize_snapshot(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _flatten(value: Any, prefix: str = "") -> dict[str, Any]:
-    if not isinstance(value, dict):
+    if prefix in ALLOWED_PATHS or not isinstance(value, dict):
         return {prefix: value}
     result: dict[str, Any] = {}
     for key in sorted(value):
