@@ -104,7 +104,7 @@ jobs:
             echo "- Calling pipeline: \`$PIPELINE_CONTEXT\`"
             echo "- MPEF source: \`$MPEF_REPOSITORY@$MPEF_COMMIT\`"
             echo "- Scope: offline unit/schema/invocation tests and deterministic fixture comparison."
-            echo "- Live GitHub/GitLab collection: **not implemented or performed**."
+            echo "- Live GitHub/GitLab collection: **not implemented or performed by this job**."
             echo "- Real mirror parity verdict: **not produced by this job**."
             echo "- Provider writes, mirror propagation, conflict resolution, releases, and deployments: not performed by this job."
           } >> "$GITHUB_STEP_SUMMARY"
