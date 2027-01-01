@@ -28,16 +28,37 @@ priority methods.
   are not included in exception messages.
 - The planner never makes live requests; CI exercises the adapter only with a mocked transport.
 
-Example (explicit host allowlist; no live request is made by this example):
+## Read-only GitHub/GitLab reconciliation
+
+`reconciliation.py` extracts explicit `BUG:` and `CCBUG:` markers and
+Bugzilla URLs from normalized GitHub PR / GitLab MR title, description, and
+commit-message snapshots. It requires the caller to provide an HTTPS hostname
+allowlist for Bugzilla URLs. Each result preserves the source field, exact
+reference text, and text offsets so reviewers can inspect provenance.
+
+The parser is deliberately conservative:
+- No semantic/fuzzy matching, inferred issue relationships, or provider API calls.
+- No PR/MR comments, labels, statuses, Bugzilla changes, or other remote writes.
+- Matches are explicit-reference candidates, not proof of resolution or closure.
+- Unknown providers, invalid change-request IDs, and malformed commit collections
+  fail closed.
+
+Example (offline only):
 
 ```python
-from adapter import BugzillaReadOnlyClient
+from reconciliation import reconcile_change_request
 
-client = BugzillaReadOnlyClient(
-    "https://bugs.example.org",
-    allowed_hosts={"bugs.example.org"},
+result = reconcile_change_request(
+    {
+        "provider": "github",
+        "repository": "org/project",
+        "number": 42,
+        "title": "Fix BUG:12345",
+        "body": "Context and validation details",
+        "commits": [{"message": "CCBUG:67890"}],
+    },
+    allowed_bugzilla_hosts={"bugs.kde.org"},
 )
-# client.search_bugs({"status": "UNCONFIRMED", "limit": 50, "offset": 0})
 ```
 
 ## Safety and operating boundary
