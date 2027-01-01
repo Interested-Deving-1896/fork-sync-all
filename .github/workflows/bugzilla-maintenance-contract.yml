@@ -1,6 +1,11 @@
 name: Bugzilla Maintenance Contract
 
 on:
+  push:
+    branches: ["feat/bugzilla-maintenance-engine"]
+    paths:
+      - "engines/bugzilla-maintenance/**"
+      - ".github/workflows/bugzilla-maintenance-contract.yml"
   pull_request:
     paths:
       - "engines/bugzilla-maintenance/**"
