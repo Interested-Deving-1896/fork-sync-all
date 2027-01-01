@@ -49,12 +49,22 @@ def _safe_relative_path(value: Any, context: str) -> str:
 
 def _git_ref(value: Any, context: str) -> str:
     if not isinstance(value, str) or not value or value.startswith("-"):
-        raise ReconstructionError(f"{context} is not a valid Git ref")
+        raise ReconstructionError(f"{context} is not a valid Git branch ref")
     if (_FORBIDDEN_REF.search(value) or value.startswith("/") or value.endswith(("/", "."))
             or "//" in value or ".." in value or "@{" in value):
-        raise ReconstructionError(f"{context} is not a valid Git ref")
+        raise ReconstructionError(f"{context} is not a valid Git branch ref")
     if any(part.startswith(".") or part.endswith(".lock") for part in value.split("/")):
-        raise ReconstructionError(f"{context} is not a valid Git ref")
+        raise ReconstructionError(f"{context} is not a valid Git branch ref")
+    try:
+        checked = subprocess.run(
+            ["git", "check-ref-format", "--branch", value],
+            check=False, capture_output=True, text=True, timeout=10,
+            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "GIT_TERMINAL_PROMPT": "0"},
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ReconstructionError(f"cannot validate {context} with Git: {exc}") from exc
+    if checked.returncode != 0:
+        raise ReconstructionError(f"{context} is not accepted by git check-ref-format")
     return value
 
 
