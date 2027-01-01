@@ -44,7 +44,7 @@ def _env() -> dict[str, str]:
 def _run(repo: Path, args: list[str], timeout: int, *, check: bool = True) -> subprocess.CompletedProcess[str]:
     try:
         result = subprocess.run(
-            ["git", "-C", str(repo), *args], check=False, capture_output=True,
+            ["git", "-C", str(repo), "-c", "core.fsmonitor=false", *args], check=False, capture_output=True,
             text=True, encoding="utf-8", errors="replace", env=_env(), timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
