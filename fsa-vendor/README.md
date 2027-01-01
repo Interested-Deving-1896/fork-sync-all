@@ -24,6 +24,9 @@ The directories are introduced as architecture boundaries. Empty implementation 
 
 - **FSA Vendor Engine** owns publication planning, catalog generation, versioning, consumer discovery, delivery policy, and publication evidence.
 - **FSA Layout Engine**, nested as an internal subsystem at `engine/layout/`, owns canonical repository relationships, path ownership, delegation, mirror/import classification, and layout reconciliation. It remains the authoritative layout policy; the Vendor Engine consumes its decisions and does not redefine them.
+- **FSA-API** is a separate transport/adapter component under fsa-api/. Vendor consumers may discover approved API contracts, but the catalog must not expose internal control-plane routes or imply that route metadata proves authentication.
+- **FSA-AI** is a separate domain-capability component under the optional fsa-ai/ layout path. It owns provider-neutral agent/model/tool contracts, budget admission, evaluation, provenance, redaction, and sandbox policy. FSA-API may expose bounded interfaces to it; transport and AI policy remain separate.
+- **FSA as Harness** is a consumer/integration profile of FSA as Vendor. It consumes approved, versioned capability records and binds them to local workflow entrypoints through the Agnostic Actions Workflow Binding Engine (#1755) and binding acceptance contract (#1175).
 - **FSA control plane** remains outside this directory. Privileged workflows, organization maintenance, credentials, mirror orchestration, and internal operational scripts are not vendor payloads.
 - **Vendor catalog/contracts** expose only explicitly approved capabilities and stable consumer-facing interfaces.
 
@@ -36,6 +39,9 @@ The directories are introduced as architecture boundaries. Empty implementation 
 5. Preserve source commit, content digest, license, SBOM/signature/attestation references where available.
 6. Consumer relationship is independent of vendor capability subscription. A repository may be a mirror, import, managed repo, or template consumer and separately consume approved FSA vendor capabilities.
 7. Every publication is reproducible, attributable, revocable, and auditable.
+8. A vendor capability subscription or FSA Layout relationship never grants workflow execution, repository writes, model/tool access, or authorization.
+9. API and AI capabilities must be separately allowlisted, versioned, digest-pinned, and scoped; no raw secrets, provider credentials, privileged routes, arbitrary tools, or unrestricted repository content enter the catalog.
+
 
 ## Historical template-pollution audit
 
@@ -50,3 +56,8 @@ The audit compares all three by path, blob identity/content digest, mode, rename
 ## Status
 
 This directory establishes the intended boundary only. It does not activate publication, create a network API, modify consumers, or authorize writes. Implementation proceeds through schemas, fixtures, deterministic read-only validation, independent review, and only then separately authorized operations.
+
+
+## FSA-API / FSA-AI / Harness contract
+
+See [FSA-API, FSA-AI, Harness, Vendor, and Layout integration contract](../DOCS/vendor-interoperability/fsa-api-ai-harness-contract.md). It defines component ownership, Layout relationship constraints, capability and binding envelopes, the current API authentication blocker, and the staged offline-first delivery sequence.

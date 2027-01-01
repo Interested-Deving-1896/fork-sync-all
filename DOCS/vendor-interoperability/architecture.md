@@ -140,3 +140,10 @@ The shared core should be implemented once. The three directional engines should
 - FSA issue #1205: Vendor Interoperability design and implementation tracking.
 - FSA PR #1203: API loopback containment (pending validation repair).
 - FSA PR #1204: UAA full vendor checkout fix (merged).
+
+
+## FSA-API / FSA-AI and Harness integration
+
+FSA-API is the transport/adapter surface; FSA-AI is the domain capability layer; FSA as Vendor publishes only allowlisted, versioned capabilities; and FSA as Harness consumes those capabilities through explicit workflow bindings. FSA Layout supplies identity, ownership, and path scope without granting permission.
+
+See the [integration contract](fsa-api-ai-harness-contract.md) for the responsibility matrix, relationship constraints, API authentication blocker, AI safety boundary, catalog/binding envelope, and delivery gates. This does not activate API network exposure, model/tool execution, vendor publication, workflow dispatch, or consumer propagation.
