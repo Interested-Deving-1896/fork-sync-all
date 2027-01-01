@@ -33,7 +33,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
 
 OWNER="${GITHUB_OWNER:-Interested-Deving-1896}"
 REPO="${GITHUB_REPO:-fork-sync-all}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 RESET_BUFFER_SEC="${RESET_BUFFER_SEC:-60}"
 GH_API="https://api.github.com"
 
@@ -46,16 +46,6 @@ summary_append() {
   [[ -n "$SUMMARY_FILE" ]] && echo "$1" >> "$SUMMARY_FILE"
 }
 
-gh_post() {
-  local url="$1" data="$2"
-  curl -s -o /dev/null -w "%{http_code}" \
-    -X POST \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    -H "Content-Type: application/json" \
-    -d "$data" \
-    "$url"
-}
 
 # ── Read manifest ─────────────────────────────────────────────────────────────
 
@@ -77,6 +67,13 @@ if [[ "$CANDIDATE_COUNT" -eq 0 ]]; then
   summary_append ""
   summary_append "> No rate-limit-caused failures found in the scan window."
   exit 0
+fi
+
+# Live dispatch is disabled until an immutable operation-bound #1011 verifier
+# is integrated. DRY_RUN=false must never enable a provider-side write.
+if [[ "$DRY_RUN" != "true" ]]; then
+  warn "Live workflow dispatch is disabled: no verified operation-bound #1011 authorization."
+  exit 1
 fi
 
 info "Processing ${CANDIDATE_COUNT} rate-limit candidate(s)"
@@ -237,20 +234,8 @@ print(json.dumps({'ref': 'main', 'inputs': inputs}))
 
   info "  Dispatching ${wf_file}..."
 
-  HTTP_STATUS=$(gh_post \
-    "${GH_API}/repos/${OWNER}/${REPO}/actions/workflows/${wf_file}/dispatches" \
-    "$DISPATCH_PAYLOAD")
-
-  # workflow_dispatch returns 204 No Content on success
-  if [[ "$HTTP_STATUS" == "204" ]]; then
-    info "  ✅ Dispatched ${wf_file} (HTTP 204)"
-    summary_append "| ${run_id} | \`${wf_file}\` | ${RESET_STR} | ${SLEEP_SEC}s | ✅ dispatched |"
-    (( dispatches_ok++ )) || true
-  else
-    warn "  ❌ Dispatch failed for ${wf_file} (HTTP ${HTTP_STATUS})"
-    summary_append "| ${run_id} | \`${wf_file}\` | ${RESET_STR} | ${SLEEP_SEC}s | ❌ HTTP ${HTTP_STATUS} |"
-    (( dispatches_failed++ )) || true
-  fi
+  warn "Live workflow dispatch is disabled by the #1011 authorization gate."
+  (( dispatches_skipped++ )) || true
 
 done < <(echo "$SORTED_MANIFEST" | python3 -c "
 import sys, json
