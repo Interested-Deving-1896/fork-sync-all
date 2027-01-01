@@ -1,14 +1,14 @@
 name: Vouch Manage
 
-# Manages contributor vouch status via issue/PR comments.
+# Manages contributor vouch status via issue/PR comments or an authorized manual dispatch.
 #
 # Commands (maintainers with write+ access only):
 #   vouch @username    — add to VOUCHED.td, opens PR
 #   unvouch @username  — remove from VOUCHED.td, opens PR
 #   denounce @username [reason] — add denouncement, opens PR
 #
-# After a vouch PR merges, vouch-check-pr re-runs automatically on any
-# open PRs from the newly vouched contributor.
+# Manual dispatch uses the same permission check and command validation.
+# After a vouch PR merges, vouch-check-pr re-runs automatically on open PRs.
 
 on:
   issue_comment:
@@ -23,43 +23,46 @@ on:
       username:
         description: 'GitHub username to act on'
         required: true
+        type: string
       reason:
-        description: 'Reason (required for denounce)'
+        description: 'Reason (optional for denounce)'
         required: false
+        type: string
       dry_run:
         description: 'Report only, do not open PR'
         type: boolean
         default: false
 
 concurrency:
-  group: vouch-manage-${{ github.event.issue.number }}
+  group: vouch-manage-${{ github.event.issue.number || github.run_id }}
   cancel-in-progress: false
 
+# The workflow's write operations use the separately scoped SYNC_TOKEN.
+# Keep the automatic GITHUB_TOKEN read-only as defense in depth.
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
 
 jobs:
   manage:
     name: Manage Vouch
     runs-on: ubuntu-latest
-    # Only run on comments containing vouch commands
     if: |
-      contains(github.event.comment.body, 'vouch @') ||
-      contains(github.event.comment.body, 'unvouch @') ||
-      contains(github.event.comment.body, 'denounce @')
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' &&
+       (contains(github.event.comment.body, 'vouch @') ||
+        contains(github.event.comment.body, 'unvouch @') ||
+        contains(github.event.comment.body, 'denounce @')))
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
           fetch-depth: 1
 
-      - name: Check commenter permissions
+      - name: Check requester permissions
         id: perms
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          COMMENTER: ${{ github.event.comment.user.login }}
+          COMMENTER: ${{ github.event.comment.user.login || github.actor }}
           REPO: ${{ github.repository }}
         run: |
           perm=$(curl -sf \
@@ -73,37 +76,62 @@ jobs:
             *) echo "authorized=false" >> "$GITHUB_OUTPUT" ;;
           esac
 
-      - name: Parse command
+      - name: Parse and validate command
         id: cmd
         if: steps.perms.outputs.authorized == 'true'
         env:
-          COMMENT_BODY: ${{ github.event.comment.body }}
+          TRIGGER_EVENT: ${{ github.event_name }}
+          COMMENT_BODY: ${{ github.event.comment.body || '' }}
+          COMMAND_INPUT: ${{ github.event.inputs.command || '' }}
+          USERNAME_INPUT: ${{ github.event.inputs.username || '' }}
+          REASON_INPUT: ${{ github.event.inputs.reason || '' }}
+          DRY_RUN_INPUT: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           python3 - <<'PYEOF'
-          import os, re, sys
+          import os
+          import re
+          import sys
 
-          body = os.environ.get("COMMENT_BODY", "")
-          output = os.environ.get("GITHUB_OUTPUT", "/dev/null")
+          trigger = os.environ.get("TRIGGER_EVENT", "")
+          dry_run = os.environ.get("DRY_RUN_INPUT", "false").lower() == "true"
+          if trigger == "workflow_dispatch":
+              action = os.environ.get("COMMAND_INPUT", "").strip()
+              username = os.environ.get("USERNAME_INPUT", "").strip()
+              reason = os.environ.get("REASON_INPUT", "").strip()
+          else:
+              body = os.environ.get("COMMENT_BODY", "")
+              match = re.search(
+                  r"(?m)^[ \t]*(vouch|unvouch|denounce)[ \t]+@([A-Za-z0-9_-]{1,39})(?:[ \t]+([^\r\n]*))?[ \t]*$",
+                  body,
+              )
+              if not match:
+                  print("No valid command found", file=sys.stderr)
+                  with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                      output.write("action=none\n")
+                  sys.exit(0)
+              action, username, reason = match.group(1), match.group(2), (match.group(3) or "").strip()
 
-          # Match: vouch/unvouch/denounce @username [optional reason]
-          m = re.search(r'\b(vouch|unvouch|denounce)\s+@([A-Za-z0-9_-]+)(?:\s+(.+))?', body)
-          if not m:
-              print("No valid command found", file=sys.stderr)
-              with open(output, "a") as f:
-                  f.write("action=none\n")
-              sys.exit(0)
+          if action not in {"vouch", "unvouch", "denounce"}:
+              print("Unsupported command", file=sys.stderr)
+              sys.exit(1)
+          if not re.fullmatch(r"[A-Za-z0-9_-]{1,39}", username):
+              print("Invalid GitHub username", file=sys.stderr)
+              sys.exit(1)
+          if len(reason) > 500 or any(ord(char) < 32 or ord(char) == 127 for char in reason):
+              print("Reason must be a single line of at most 500 printable characters", file=sys.stderr)
+              sys.exit(1)
 
-          action, username, reason = m.group(1), m.group(2), (m.group(3) or "").strip()
-          with open(output, "a") as f:
-              f.write(f"action={action}\n")
-              f.write(f"username={username}\n")
-              f.write(f"reason={reason}\n")
-          print(f"Command: {action} @{username}" + (f" ({reason})" if reason else ""))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"action={action}\n")
+              output.write(f"username={username}\n")
+              output.write(f"reason={reason}\n")
+              output.write(f"dry_run={str(dry_run).lower()}\n")
+          print(f"Command validated: {action} @{username}")
           PYEOF
 
       - name: Apply vouch change
         id: apply
-        if: steps.perms.outputs.authorized == 'true' && steps.cmd.outputs.action != 'none'
+        if: steps.perms.outputs.authorized == 'true' && steps.cmd.outputs.action != 'none' && steps.cmd.outputs.dry_run != 'true'
         env:
           ACTION: ${{ steps.cmd.outputs.action }}
           USERNAME: ${{ steps.cmd.outputs.username }}
@@ -111,56 +139,53 @@ jobs:
           VOUCHED_FILE: .github/VOUCHED.td
         run: |
           python3 - <<'PYEOF'
-          import os, sys, re
+          import os
+          import re
+          import sys
 
-          action   = os.environ["ACTION"]
+          action = os.environ["ACTION"]
           username = os.environ["USERNAME"]
-          reason   = os.environ.get("REASON", "").strip()
-          vfile    = os.environ["VOUCHED_FILE"]
-          output   = os.environ.get("GITHUB_OUTPUT", "/dev/null")
+          reason = os.environ.get("REASON", "").strip()
+          vfile = os.environ["VOUCHED_FILE"]
+          output = os.environ["GITHUB_OUTPUT"]
 
-          with open(vfile) as f:
-              lines = f.readlines()
+          with open(vfile, encoding="utf-8") as source:
+              lines = source.readlines()
 
-          entry_re = re.compile(r'^-?github:' + re.escape(username) + r'(\s|$)', re.IGNORECASE)
-          existing = [i for i, l in enumerate(lines) if entry_re.match(l.strip())]
+          entry_re = re.compile(r"^-?github:" + re.escape(username) + r"(\s|$)", re.IGNORECASE)
+          existing = [i for i, line in enumerate(lines) if entry_re.match(line.strip())]
 
           if action == "vouch":
-              # Remove any existing entry (including denouncements) then add clean vouch
-              lines = [l for i, l in enumerate(lines) if i not in existing]
-              # Insert alphabetically after last comment/blank header block
+              lines = [line for i, line in enumerate(lines) if i not in existing]
               insert_at = len(lines)
               new_entry = f"github:{username}\n"
-              for i, l in enumerate(lines):
-                  stripped = l.strip()
+              for i, line in enumerate(lines):
+                  stripped = line.strip()
                   if stripped and not stripped.startswith("#") and stripped > f"github:{username}":
                       insert_at = i
                       break
               lines.insert(insert_at, new_entry)
               change = f"vouched github:{username}"
-
           elif action == "unvouch":
               if not existing:
                   print(f"@{username} not found in VOUCHED.td", file=sys.stderr)
-                  with open(output, "a") as f:
-                      f.write("changed=false\n")
+                  with open(output, "a", encoding="utf-8") as result:
+                      result.write("changed=false\n")
                   sys.exit(0)
-              lines = [l for i, l in enumerate(lines) if i not in existing]
+              lines = [line for i, line in enumerate(lines) if i not in existing]
               change = f"removed github:{username}"
-
-          elif action == "denounce":
-              lines = [l for i, l in enumerate(lines) if i not in existing]
+          else:
+              lines = [line for i, line in enumerate(lines) if i not in existing]
               suffix = f" {reason}" if reason else ""
-              new_entry = f"-github:{username}{suffix}\n"
-              lines.append(new_entry)
+              lines.append(f"-github:{username}{suffix}\n")
               change = f"denounced github:{username}"
 
-          with open(vfile, "w") as f:
-              f.writelines(lines)
+          with open(vfile, "w", encoding="utf-8") as target:
+              target.writelines(lines)
 
-          with open(output, "a") as f:
-              f.write("changed=true\n")
-              f.write(f"change_summary={change}\n")
+          with open(output, "a", encoding="utf-8") as result:
+              result.write("changed=true\n")
+              result.write(f"change_summary={change}\n")
           print(f"Applied: {change}")
           PYEOF
 
@@ -171,24 +196,24 @@ jobs:
           ACTION: ${{ steps.cmd.outputs.action }}
           USERNAME: ${{ steps.cmd.outputs.username }}
           CHANGE_SUMMARY: ${{ steps.apply.outputs.change_summary }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-          COMMENTER: ${{ github.event.comment.user.login }}
+          REQUESTER: ${{ github.event.comment.user.login || github.actor }}
+          REQUEST_CONTEXT: ${{ github.event.issue.number && format('issue/PR #{0}', github.event.issue.number) || 'workflow_dispatch' }}
         run: |
           branch="vouch/${ACTION}-${USERNAME}-$(date +%s)"
           git config user.name "vouch-bot"
           git config user.email "vouch@fork-sync-all"
           git checkout -b "$branch"
           git add .github/VOUCHED.td
-          git commit -m $'chore(vouch): '"${CHANGE_SUMMARY}"$'\n\nRequested by @'"${COMMENTER}"$' in #'"${ISSUE_NUMBER}"$'\n\nCo-authored-by: Ona <no-reply@ona.com>'
+          git commit -m $'chore(vouch): '${CHANGE_SUMMARY}$'\n\nRequested by @'${REQUESTER}$' via '${REQUEST_CONTEXT}$'\n\nCo-authored-by: Ona <no-reply@ona.com>'
           git push origin "$branch"
           gh pr create \
             --title "chore(vouch): ${CHANGE_SUMMARY}" \
             --base main \
             --head "$branch" \
-            --body $'Vouch change requested by @'"${COMMENTER}"$' in #'"${ISSUE_NUMBER}"$'.\n\n**Change:** `'"${CHANGE_SUMMARY}"$'`\n\nThis PR was opened automatically by `vouch-manage.yml`. Merge to apply.'
+            --body "Vouch change requested by @${REQUESTER} via ${REQUEST_CONTEXT}.\n\n**Change:** ` ${CHANGE_SUMMARY} `\n\nThis PR was opened automatically by `vouch-manage.yml`. Merge to apply."
 
       - name: React to comment
-        if: always()
+        if: always() && github.event_name == 'issue_comment'
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           COMMENT_ID: ${{ github.event.comment.id }}
