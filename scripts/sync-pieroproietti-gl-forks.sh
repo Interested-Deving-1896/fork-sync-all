@@ -177,7 +177,7 @@ for r in releases:
     published = r["published_at"]
     desc = (
         f"> Mirrored from [{gh_path} {tag}]"
-        f"(https://github.com/{gh_path}/releases/tag/{tag})\\n\\n{body}"
+        f"(https://github.com/{gh_path}/releases/tag/{tag})\n\n{body}"
     )
     payload = json.dumps({
         "name": name, "tag_name": tag,
