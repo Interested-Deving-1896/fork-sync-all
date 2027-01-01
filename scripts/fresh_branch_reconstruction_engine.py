@@ -259,8 +259,11 @@ def build_plan(snapshot: dict[str, Any], git_evidence: dict[str, Any] | None = N
 
 def _open_verified_artifact(root: Path, relative: str) -> int:
     relative = _safe_relative_path(relative, "patch_artifact")
-    flags_dir = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    flags_file = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    if (not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY")
+            or os.open not in getattr(os, "supports_dir_fd", set())):
+        raise ReconstructionError("descriptor-relative no-follow artifact verification is unsupported on this platform")
+    flags_dir = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    flags_file = os.O_RDONLY | os.O_NOFOLLOW
     root_fd = os.open(root, flags_dir)
     current_fd = root_fd
     try:
