@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "example.offline-model",
+  "provider_version": "0.0.0-fixture",
+  "provider_kind": "model",
+  "capabilities": [
+    "text-generation",
+    "structured-output"
+  ],
+  "availability": "offline_fixture",
+  "execution": "disabled",
+  "provenance": {
+    "source_repository": "https://example.invalid/provider-fixture",
+    "license": "fixture-only"
+  },
+  "notes": "Synthetic fixture; no provider endpoint, key, or live service exists."
+}
