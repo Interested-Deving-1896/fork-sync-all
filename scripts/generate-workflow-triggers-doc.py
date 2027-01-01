@@ -38,6 +38,9 @@ GROUPS = [
         "bdfs-dev", "bdfs-dev-btrfs", "bdfs-dev-dwarfs",
         "bdfs-dev-overlay", "bdfs-package", "validate-bdfs-to-git-lfs",
     ]),
+    ("Billing & Commerce", [
+        "chargebee-contract",
+    ]),
     ("Bugzilla Integration", [
         "onboard-bugzilla", "sync-to-bugzilla",
         "bugzilla-failure-report", "bugzilla-milestone-ship",
