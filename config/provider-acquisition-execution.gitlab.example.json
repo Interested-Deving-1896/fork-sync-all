@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "provider": "gitlab",
+  "provider_origin": "https://gitlab.com",
+  "repository_url": "https://gitlab.com/acme/group/widget",
+  "expected_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "archive_url": "https://gitlab.com/acme/group/widget/-/archive/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/widget-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.tar.gz",
+  "request_timeout_seconds": 30,
+  "maximum_response_bytes": 10485760,
+  "redirect_policy": "same_origin_only",
+  "credential_mode": "anonymous_read_only",
+  "extraction_enabled": false,
+  "source_execution_enabled": false,
+  "repository_writes_enabled": false,
+  "mirror_propagation_enabled": false
+}
