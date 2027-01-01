@@ -1,0 +1,4 @@
+[
+  {"id": 10001, "product": "plasma-desktop", "version": "6.4", "status": "WAITINGFORINFO", "summary": "Plasma panel issue", "last_change_days": 45, "duplicate_count": 0},
+  {"id": 10002, "product": "plasma-desktop", "version": "6.6", "status": "UNCONFIRMED", "summary": "Application crash after login", "last_change_days": 2, "duplicate_count": 0}
+]
