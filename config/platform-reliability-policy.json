@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "engine": "platform-reliability-quota-incident",
+  "mode": "observe_only",
+  "unknown_state": "fail_closed",
+  "thresholds": {
+    "warning_percent_remaining": 25,
+    "critical_percent_remaining": 10,
+    "minimum_observation_freshness_seconds": 900
+  },
+  "budgets": {
+    "reserve_critical_capacity": true,
+    "priority_tiers": {
+      "critical": 1,
+      "high": 2,
+      "normal": 3,
+      "low": 4
+    },
+    "prevent_retry_storms": true,
+    "deduplicate_by_exact_head": true
+  },
+  "retry": {
+    "automatic": false,
+    "honor_retry_after": true,
+    "honor_reset_timestamp": true,
+    "exponential_backoff": true,
+    "jitter": true,
+    "maximum_attempts": 3,
+    "loop_guard": true
+  },
+  "remediation": {
+    "dry_run_default": true,
+    "allow_read_only_diagnosis": true,
+    "allow_automatic_dispatch": false,
+    "allow_automatic_cancellation": false,
+    "allow_runner_reassignment": false,
+    "allow_runner_creation": false,
+    "allow_quota_or_billing_changes": false,
+    "allow_credential_changes": false,
+    "allow_branch_or_mirror_writes": false,
+    "require_action_specific_authorization": true
+  },
+  "platforms": {
+    "github_actions": {
+      "adapter_status": "existing_capability_assimilation",
+      "resources": ["api_primary", "api_secondary", "api_concurrency", "ci_queue_capacity", "runner_availability"]
+    },
+    "gitlab_ci": {
+      "adapter_status": "read_only_adapter_required",
+      "resources": ["api_per_minute", "api_concurrency", "ci_compute_minutes", "ci_job_concurrency", "ci_queue_capacity", "runner_availability"]
+    },
+    "gitlab_enhanced": {
+      "adapter_status": "integration_candidate",
+      "resources": ["api_per_minute", "runner_capacity", "runner_availability"]
+    },
+    "forgejo_gitea": {
+      "adapter_status": "planned",
+      "resources": ["api_primary", "api_per_minute", "ci_queue_capacity", "runner_availability"]
+    },
+    "bitbucket": {
+      "adapter_status": "planned",
+      "resources": ["api_per_minute", "api_concurrency", "ci_compute_minutes", "ci_queue_capacity"]
+    },
+    "azure_devops": {
+      "adapter_status": "planned",
+      "resources": ["api_per_minute", "api_concurrency", "ci_compute_minutes", "ci_queue_capacity", "runner_availability"]
+    },
+    "jenkins": {
+      "adapter_status": "planned",
+      "resources": ["api_per_minute", "ci_job_concurrency", "ci_queue_capacity", "runner_availability"]
+    },
+    "buildkite": {
+      "adapter_status": "planned",
+      "resources": ["api_per_minute", "ci_compute_minutes", "ci_queue_capacity", "runner_availability"]
+    }
+  },
+  "incident": {
+    "states": ["detected", "triaged", "diagnosed", "planned", "authorized", "executing", "verified", "resolved", "blocked", "unknown", "reopened"],
+    "required_evidence": ["provider", "resource_or_failure_class", "observed_at", "source_reference", "confidence"],
+    "resolution_requires_fresh_health_observation": true
+  }
+}
