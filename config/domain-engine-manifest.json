@@ -872,12 +872,12 @@
       ],
       "implementation": {
         "entrypoint": "scripts/admin_git_platform_connection_engine.py",
-        "scope": "Proposed entrypoint only; no implementation or live provider adapter is included in this candidate. See DOCS/admin-git-platform-connection-engine.md. Discovery/audit/plan/validate/verify modes are intended to be read-only; protected writes require qualified provider permissions and fresh operation-bound #1011 authorization."
+        "scope": "Implemented offline core at scripts/admin_git_platform_connection_engine.py: deterministic snapshot normalization, SHA-256 snapshot/plan digests, allow-listed plan generation, exact-plan authorization validation, and read-only audit/plan/validate modes. No network transport or live provider adapter is present; discover reports adapters unavailable and apply is hard-disabled. The implementation remains pending and is not workflow-bound."
       },
       "workflow_bindings": [
         {
           "status": "missing",
-          "reason": "No workflow invokes and independently verifies this engine. Existing Manage Repo Settings behavior has not yet been audited for reuse or bound to this engine. No operational provider connection, administrative write, or Full Pipeline membership is claimed."
+          "reason": "No workflow invokes and independently verifies this engine. Offline unit tests are present, but there is no live provider adapter, permission qualification, #1011 resolver binding, or Full Pipeline membership."
         }
       ],
       "dependencies": [
@@ -887,7 +887,7 @@
           "reason": "Reuse existing provider identity and state-observation semantics; avoid a competing inventory."
         }
       ],
-      "notes": "Pending architecture/contract candidate. The engine cannot grant ChatGPT connector or provider-app permissions. GitHub is the first proposed adapter; GitLab and other providers require separate qualification. No credential handling, provider mutation, or live administrative operation is implemented."
+      "notes": "Pending offline implementation candidate. The implemented core is deterministic and has no network client or provider write path. GitHub/GitLab adapters, trusted credential injection, live #1011 authorization resolution, security review, and operational workflow binding remain unimplemented. No provider mutation is available."
     },
     {
       "id": "git-platform.admin-configuration",
