@@ -7,6 +7,7 @@ an environment qualification or provider adapter.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -54,10 +55,16 @@ def _run(repo: Path, args: list[str], timeout: int, *, check: bool = True) -> su
     return result
 
 
-def _snapshot(repo: Path, timeout: int) -> tuple[str, str]:
+def _snapshot(repo: Path, timeout: int) -> tuple[str, str, str, str]:
+    """Capture ref, HEAD, worktree, and local-config identity without exposing config values."""
     refs = _run(repo, ["for-each-ref", "--format=%(refname) %(objectname)"], timeout).stdout
+    head = _run(repo, ["rev-parse", "--verify", "HEAD"], timeout).stdout.strip()
+    symbolic_head = _run(repo, ["symbolic-ref", "-q", "HEAD"], timeout, check=False)
+    head_state = symbolic_head.stdout.strip() if symbolic_head.returncode == 0 else "detached"
     status = _run(repo, ["status", "--porcelain=v1", "--untracked-files=all"], timeout).stdout
-    return refs, status
+    local_config = _run(repo, ["config", "--local", "--null", "--list"], timeout).stdout
+    config_digest = hashlib.sha256(local_config.encode("utf-8")).hexdigest()
+    return refs, head + "\\n" + head_state, status, config_digest
 
 
 def _is_ancestor(repo: Path, older: str, newer: str, timeout: int) -> bool:
