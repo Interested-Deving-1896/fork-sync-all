@@ -118,11 +118,11 @@ Promotion to `operational` requires implementation, deterministic tests, securit
 
 - Lifecycle: `pending`.
 - Safety class: `protected_mutation` candidate, with discovery/audit/plan/validate/verify modes separately constrained to no-write behavior.
-- Implementation: not present in this proposal.
-- GitHub adapter: not implemented or permission-qualified.
+- Implementation: offline deterministic core and unit tests are present on this feature branch; no network transport or live provider adapter exists.
+- GitHub adapter: not implemented or permission-qualified; discovery reports unavailable.
 - GitLab adapter: not implemented.
-- Workflow binding: missing.
+- Workflow binding: missing; offline tests do not constitute an operational provider binding.
 - Live provider changes: none.
 - Full Pipeline membership: not claimed.
 
-The immediate purpose is to establish the architecture and contract so FSA can later obtain and use a properly permissioned administrative Git-platform connection without confusing application permissions, connector capabilities, user authorization, and verified provider state.
+The feature branch now includes an offline core for deterministic snapshot normalization, allow-listed planning, plan-bound authorization validation, and read-only modes. It deliberately has no network client; `apply` is hard-disabled and provider discovery reports both adapters unavailable. The immediate purpose remains to establish the architecture and contract so FSA can later obtain and use a properly permissioned administrative Git-platform connection without confusing application permissions, connector capabilities, user authorization, and verified provider state.
