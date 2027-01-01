@@ -17,8 +17,10 @@ A candidate tree ID is returned only when Git reports a clean merge and the
 object is independently confirmed to be a tree. A conflicted merge returns
 structured non-success with no candidate.
 
-The input repository is checked for unchanged refs and worktree status after
-the operation. The temporary object database is removed when the operation
+The input repository is checked for unchanged refs, detached/symbolic HEAD
+identity, worktree status, and a SHA-256 digest of its local Git configuration
+after the operation. The digest is compared internally and configuration values
+are not emitted in the result. The temporary object database is removed when the operation
 ends. No source refs are created, updated, or deleted, and no provider API is
 called.
 
@@ -47,7 +49,8 @@ python -m unittest discover -s tests -p 'test_avcarf_merge_tree.py' -v
 ```
 
 The tests cover a clean divergent merge, a content conflict with no candidate,
-an invalid pinned base, and rejection of bare repositories. They are regression
+an invalid pinned base, rejection of bare repositories, and detection of local
+configuration/HEAD snapshot drift. They are regression
 tests only; hosted CI success is not environment qualification.
 
 ## Remaining acceptance work
