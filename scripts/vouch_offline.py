@@ -135,6 +135,8 @@ def _parse_time(value: str, field: str) -> datetime:
 
 
 def _safe_profile_url(value: str) -> str:
+    if not isinstance(value, str):
+        raise AdmissionError("profile URL must be a string")
     try:
         parts = urlsplit(value)
         host = (parts.hostname or "").lower()
@@ -178,12 +180,18 @@ def validate_evidence(
         if not isinstance(item, dict) or set(item) != fields:
             raise AdmissionError("evidence observation has unknown or missing fields")
         provider = item["provider"]
-        if provider not in ALLOWED_PROVIDERS:
+        subject = item["subject"]
+        method = item["method"]
+        result = item["result"]
+        if not isinstance(provider, str) or provider not in ALLOWED_PROVIDERS:
             raise AdmissionError("unsupported evidence provider")
-        if item["subject"].casefold() != requester["handle"].casefold():
+        if not isinstance(subject, str) or subject.casefold() != requester["handle"].casefold():
             raise AdmissionError("evidence subject does not match requester")
-        if item["method"] not in ALLOWED_METHODS or item["result"] != "verified":
+        if not isinstance(method, str) or method not in ALLOWED_METHODS or result != "verified":
             raise AdmissionError("evidence method/result is not an accepted verification")
+        expected_hosts = {"github": "github.com", "gitlab": "gitlab.com", "codeberg": "codeberg.org"}
+        if urlsplit(item["source"]).hostname != expected_hosts[provider]:
+            raise AdmissionError("evidence source host does not match its provider")
         item_time = _parse_time(item["observed_at"], "evidence observation timestamp")
         if item_time > now or now - item_time > MAX_EVIDENCE_AGE or item_time > observed:
             raise AdmissionError("evidence observation is future-dated, stale, or after envelope time")
@@ -303,19 +311,38 @@ def verify_authorization_decision(
         raise AdmissionError("plan must be an object")
     plan_body = {key: value for key, value in plan.items() if key != "plan_sha256"}
     computed_plan_digest = sha256_hex(plan_body)
-    if plan.get("plan_sha256") != computed_plan_digest:
-        raise AdmissionError("plan digest does not match its canonical contents")
+    required_plan_fields = {
+        "schema_version", "mode", "publication_enabled", "publication_status", "decision",
+        "operation", "repository_id", "repository", "target_ref", "target_path",
+        "expected_base_sha", "request_id", "request_sha256", "evidence_sha256",
+        "proposed_entry", "provider_quota_evidence", "writes_performed", "plan_sha256",
+    }
+    proposed = plan.get("proposed_entry")
     if (
-        plan.get("mode") != "plan-only"
+        set(plan) != required_plan_fields
+        or plan.get("plan_sha256") != computed_plan_digest
+        or plan.get("schema_version") != 1
+        or plan.get("mode") != "plan-only"
         or plan.get("publication_enabled") is not False
         or plan.get("publication_status") != "blocked-not-authorized"
+        or plan.get("decision") != "plan-only-review-required"
+        or plan.get("operation") != OPERATION
         or plan.get("writes_performed") != 0
+        or plan.get("provider_quota_evidence") != "not-inspected"
         or plan.get("repository") != REPOSITORY
         or plan.get("repository_id") != REPOSITORY_ID
         or plan.get("target_ref") != TARGET_REF
         or plan.get("target_path") != TARGET_PATH
+        or not isinstance(plan.get("expected_base_sha"), str)
+        or not OBJECT_RE.fullmatch(plan.get("expected_base_sha", ""))
+        or not isinstance(plan.get("evidence_sha256"), str)
+        or not SHA256_RE.fullmatch(plan.get("evidence_sha256", ""))
         or plan.get("request_id") != request["request_id"]
         or plan.get("request_sha256") != sha256_hex(request)
+        or not isinstance(proposed, dict)
+        or proposed.get("handle") != request["requester"]["handle"]
+        or proposed.get("tier") != 3
+        or proposed.get("dispatch") != {"scope": "none"}
     ):
         raise AdmissionError("plan violates the fixed offline-only policy")
     if decision["decision"] != "approved":
