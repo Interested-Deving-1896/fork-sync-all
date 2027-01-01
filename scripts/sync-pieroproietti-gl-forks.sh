@@ -18,7 +18,17 @@
 
 set -uo pipefail
 
+DRY_RUN_RAW="${DRY_RUN:-false}"
+case "${DRY_RUN_RAW,,}" in
+  true|1|yes) DRY_RUN=true ;;
+  false|0|no|"") DRY_RUN=false ;;
+  *) echo "[error] DRY_RUN must be true/false (or 1/0, yes/no); refusing to continue." >&2; exit 2 ;;
+esac
+
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is required}"
+info()  { echo "[sync] $*" >&2; }
+warn()  { echo "[warn] $*" >&2; }
+
 
 GL_API="https://gitlab.com/api/v4"
 
@@ -28,9 +38,6 @@ GH_TOKEN="${GH_TOKEN:-}"
 if [[ -n "$GH_TOKEN" ]]; then
   source "$(dirname "${BASH_SOURCE[0]}")/includes/gh-api.sh"
 fi
-
-info()  { echo "[sync] $*" >&2; }
-warn()  { echo "[warn] $*" >&2; }
 
 # gl_get <url> — GitLab REST GET with simple retry on transient errors (5xx/429).
 gl_get() {
@@ -108,18 +115,25 @@ for entry in "${REPOS[@]}"; do
 
   cd "$work_dir/mirror" || exit 1
 
-  # Push all refs (branches + tags) to GitLab
-  # --prune would delete our local-only branches, so we push selectively:
-  # 1. All tags (safe — additive only)
-  info "Pushing tags ..."
-  git push "$gl_auth_url" --tags 2>&1 | grep -v "^$" || true
+  # DRY_RUN is a hard write barrier: inspect refs, but never invoke git push.
+  if [[ "$DRY_RUN" == "true" ]]; then
+    tag_count=$(git tag --list | wc -l | tr -d ' ')
+    info "DRY_RUN: would push tags (local tag count: ${tag_count}); no push invoked."
+  else
+    info "Pushing tags ..."
+    git push "$gl_auth_url" --tags 2>&1 | grep -v "^$" || true
+  fi
 
   # 2. Upstream branches only (force to match upstream HEAD)
   for branch in $upstream_branches; do
     ref="refs/heads/${branch}"
     if git show-ref --verify --quiet "$ref" 2>/dev/null; then
-      info "Pushing branch ${branch} ..."
-      git push "$gl_auth_url" "+${ref}:${ref}" 2>&1 | grep -v "^$" || true
+      if [[ "$DRY_RUN" == "true" ]]; then
+        info "DRY_RUN: would force-update branch ${branch}; no push invoked."
+      else
+        info "Pushing branch ${branch} ..."
+        git push "$gl_auth_url" "+${ref}:${ref}" 2>&1 | grep -v "^$" || true
+      fi
     else
       info "Branch ${branch} not found in upstream — skipping"
     fi
@@ -138,8 +152,9 @@ for entry in "${REPOS[@]}"; do
   existing_tags=$(echo "$gl_releases" | python3 -c \
     "import sys,json; [print(r['tag_name']) for r in json.load(sys.stdin)]" 2>/dev/null || true)
 
-  GH_RELEASES_JSON="$gh_releases" python3 - << 'PYEOF'
-import sys, json, os, urllib.request, urllib.error
+  DRY_RUN="$DRY_RUN" GL_API="$GL_API" GL_PID="$gl_pid" GH_PATH="$gh_path" \
+    EXISTING_TAGS="$existing_tags" GH_RELEASES_JSON="$gh_releases" python3 - << 'PYEOF'
+import json, os, urllib.request, urllib.error
 
 releases = json.loads(os.environ.get("GH_RELEASES_JSON", "[]"))
 token = os.environ.get("GITLAB_TOKEN", "")
@@ -147,18 +162,22 @@ api = os.environ.get("GL_API", "")
 pid = os.environ.get("GL_PID", "")
 gh_path = os.environ.get("GH_PATH", "")
 existing = set(os.environ.get("EXISTING_TAGS", "").splitlines())
+dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
 
 for r in releases:
     tag = r["tag_name"]
     if tag in existing:
         print(f"  release {tag} already exists — skip")
         continue
+    if dry_run:
+        print(f"  DRY_RUN: would create GitLab release {tag}; no API write invoked")
+        continue
     name = r.get("name") or tag
     body = r.get("body") or ""
     published = r["published_at"]
     desc = (
         f"> Mirrored from [{gh_path} {tag}]"
-        f"(https://github.com/{gh_path}/releases/tag/{tag})\n\n{body}"
+        f"(https://github.com/{gh_path}/releases/tag/{tag})\\n\\n{body}"
     )
     payload = json.dumps({
         "name": name, "tag_name": tag,
@@ -172,7 +191,7 @@ for r in releases:
     )
     try:
         with urllib.request.urlopen(req) as resp:
-            d = json.load(resp)
+            json.load(resp)
             print(f"  ✅ release {tag}")
     except urllib.error.HTTPError as e:
         body_err = e.read().decode()
