@@ -11,8 +11,6 @@ name: Rate-Limit Re-trigger
 # to catch re-trigger opportunities without burning quota on repeated scans.
 
 on:
-  schedule:
-    - cron: '5 */4 * * *'
   workflow_dispatch:
     inputs:
       lookback_hours:
@@ -20,11 +18,6 @@ on:
         required: false
         default: "2"
         type: string
-      dry_run:
-        description: "Scan and report without re-triggering"
-        required: false
-        default: "false"
-        type: boolean
       reset_buffer_sec:
         description: "Extra seconds to wait after reset epoch before re-triggering"
         required: false
@@ -36,7 +29,7 @@ concurrency:
   cancel-in-progress: true # Runs every 2h — a newer run will catch any missed re-triggers
 
 permissions:
-  actions: write # needed for rerun-failed-jobs API
+  actions: read
   contents: read
 
 jobs:
@@ -55,7 +48,7 @@ jobs:
       - name: Check FSA mode
         id: fsa
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           FSA_MANAGED: ${{ vars.FSA_MANAGED }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -71,7 +64,7 @@ jobs:
         id: scan
         if: steps.fsa.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           GITHUB_OWNER: ${{ github.repository_owner }}
           GITHUB_REPO: ${{ github.event.repository.name }}
           LOOKBACK_HOURS: ${{ inputs.lookback_hours || '2' }}
@@ -95,11 +88,11 @@ jobs:
       - name: Re-trigger after reset
         if: steps.fsa.outputs.enabled == 'true' && steps.scan.outputs.candidate_count != '0'
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           GITHUB_OWNER: ${{ github.repository_owner }}
           GITHUB_REPO: ${{ github.event.repository.name }}
           MANIFEST_FILE: ${{ steps.scan.outputs.manifest_file }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRY_RUN: "true"
           RESET_BUFFER_SEC: ${{ inputs.reset_buffer_sec || '60' }}
           # Loop guard: this variable is visible in the re-triggered run's environment
           # via the rerun API. The scanner checks for it and skips such runs.
