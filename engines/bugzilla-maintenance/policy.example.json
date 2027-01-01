@@ -3,15 +3,29 @@
   "enabled": false,
   "mode": "dry_run",
   "rules": {
-    "waiting_for_info_days": 30,
+    "needsinfo_remind_after_days": 15,
+    "needsinfo_close_after_reminder_days": 15,
+    "needsinfo_legacy_ignore_days": 365,
+    "needsinfo_protected_legacy_ids": [],
+    "needsinfo_reporter_reply_products": [],
     "crash_title_terms": ["crash", "segfault", "segmentation fault"],
+    "crash_excluded_products": ["krita"],
+    "crash_max_comments": 1,
+    "crash_scan_window_hours": 3,
     "wishlist_title_terms": ["[wish]", "[feature]", "[request]", "feature request", "wishlist"],
-    "duplicate_priority_thresholds": {"high": 5, "very_high": 10}
+    "wishlist_excluded_products": ["krita"],
+    "wishlist_max_comments": 1,
+    "wishlist_scan_window_hours": 3,
+    "duplicate_priority_thresholds": {"high": 5, "very_high": 10},
+    "duplicate_priority_min_comments": 5,
+    "duplicate_priority_scan_window_hours": 3
   },
   "support_matrix": {
     "product": "example-product",
-    "supported_versions": [],
-    "unsupported_versions": []
+    "unsupported_versions": [],
+    "protected_versions": [],
+    "almost_eol_version": null,
+    "oldest_supported_version": null
   },
   "mutation_policy": {
     "allow_remote_writes": false,
