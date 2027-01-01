@@ -78,6 +78,7 @@ GROUPS = [
         "flush-lifecycle",
         "pre-flush-prep",
         "full-chain-flush",
+        "mirror-parity-contract",
         "post-flush-prep",
         "critical-deploy",
         "flush-active-watchdog",
