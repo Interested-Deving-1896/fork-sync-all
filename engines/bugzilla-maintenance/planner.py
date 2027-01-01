@@ -12,6 +12,15 @@ def load_json(path):
         return json.load(handle)
 
 
+def _version_tuple(value):
+    if not isinstance(value, str):
+        return None
+    parts = value.split(".")
+    if not parts or any(not part.isdigit() for part in parts):
+        return None
+    return tuple(int(part) for part in parts)
+
+
 def _recommend(report, policy):
     rules = policy["rules"]
     report_id = report.get("id")
@@ -98,10 +107,27 @@ def _recommend(report, policy):
 
     matrix = policy.get("support_matrix", {})
     version = report.get("version")
-    if version in matrix.get("unsupported_versions", []) and version not in matrix.get("protected_versions", []):
-        add("product.version.unsupported", "review_support_policy",
-            {"product": report.get("product"), "version": version,
-             "source": "project_support_matrix"})
+    matrix_product = matrix.get("product")
+    protected = matrix.get("protected_versions", [])
+    if (version not in protected and (matrix_product is None or product == str(matrix_product).casefold())):
+        if version in matrix.get("unsupported_versions", []):
+            add("product.version.unsupported", "review_support_policy",
+                {"product": report.get("product"), "version": version,
+                 "source": "project_support_matrix"})
+        else:
+            current_version = _version_tuple(version)
+            oldest_version = _version_tuple(matrix.get("oldest_supported_version"))
+            almost_eol_version = _version_tuple(matrix.get("almost_eol_version"))
+            if current_version and oldest_version and current_version < oldest_version:
+                if almost_eol_version and current_version >= almost_eol_version:
+                    add("product.version.almost_eol", "review_upgrade_nudge",
+                        {"product": report.get("product"), "version": version,
+                         "almost_eol_version": matrix.get("almost_eol_version"),
+                         "oldest_supported_version": matrix.get("oldest_supported_version")})
+                else:
+                    add("product.version.unsupported", "review_unsupported_version_closure",
+                        {"product": report.get("product"), "version": version,
+                         "oldest_supported_version": matrix.get("oldest_supported_version")})
     return results
 
 
