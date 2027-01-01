@@ -227,7 +227,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs", "agnostic-current-disposition-engine", "fsa.subject.current-disposition"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -478,3 +478,22 @@ def test_agnostic_independent_review_engine_is_pending_and_read_only():
     assert any("self-review" in item.lower() for item in capability["contract"]["errors"])
     assert any("#1011" in item for item in capability["contract"]["inputs"])
     assert any("no merge" in item.lower() for item in capability["contract"]["outputs"])
+
+
+
+def test_current_disposition_candidate_remains_pending_read_only_and_non_authorizing():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-current-disposition-engine"]
+    capability = entries["fsa.subject.current-disposition"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == ["fsa.subject.current-disposition"]
+    assert engine["workflow_bindings"][0]["status"] == "missing"
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["implementation_engines"] == [engine["id"]]
+    assert "authorization" in " ".join(capability["contract"]["outputs"])
