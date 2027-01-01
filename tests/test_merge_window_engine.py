@@ -47,6 +47,7 @@ def reconciliation_plan():
         "admitted_candidate_ids": ["a"],
         "candidate_evaluations": [{
             "candidate_id": "a", "identity": {
+                "provider_id": "github", "repository_id": "owner/repo", "change_id": "pull/1",
                 "head_sha": "1" * 40, "base_sha": "2" * 40,
                 "target_ref": "refs/heads/main"
             }
@@ -55,6 +56,22 @@ def reconciliation_plan():
     plan["plan_digest"] = engine.digest(plan)
     return plan
 
+
+def post_window_checkpoint(**updates):
+    value = checkpoint(checkpoint_type="post_window", checkpoint_id="post-1")
+    value.update(updates)
+    return engine.capture_checkpoint(value)
+
+
+def observation(**updates):
+    value = {
+        "candidate_id": "a", "provider_id": "github", "repository_id": "owner/repo",
+        "change_id": "pull/1", "candidate_head_sha": "1" * 40,
+        "base_sha": "2" * 40, "target_ref": "refs/heads/main",
+        "independently_verified": True,
+    }
+    value.update(updates)
+    return value
 
 def request(candidates=None, **window_updates):
     window = {
@@ -103,6 +120,53 @@ class CheckpointTests(unittest.TestCase):
     def test_timezone_required(self):
         with self.assertRaises(ValueError):
             engine.capture_checkpoint(checkpoint(captured_at="2026-12-26T18:00:00"))
+
+
+    def test_checkpoint_rejects_unknown_root_property(self):
+        with self.assertRaisesRegex(ValueError, "unsupported properties"):
+            engine.capture_checkpoint(checkpoint(unrecognized=True))
+
+    def test_checkpoint_rejects_unknown_nested_properties(self):
+        for updates in (
+            {"source_revisions": [{"source_id": "repo", "revision": "abc", "unexpected": "x"}]},
+            {"evidence_refs": [{"evidence_id": "e1", "owner": "#1290", "revision": "r1", "unexpected": "x"}]},
+        ):
+            with self.subTest(updates=updates):
+                with self.assertRaisesRegex(ValueError, "unsupported properties"):
+                    engine.capture_checkpoint(checkpoint(**updates))
+
+    def test_checkpoint_enforces_identifier_length(self):
+        with self.assertRaisesRegex(ValueError, "1 to 200"):
+            engine.capture_checkpoint(checkpoint(checkpoint_id="x" * 201))
+
+    def test_checkpoint_enforces_rfc3339_timestamps_at_all_schema_paths(self):
+        for updates in (
+            {"captured_at": "2026-12-26"},
+            {"source_revisions": [{"source_id": "repo", "revision": "abc", "observed_at": "2026-12-26T18:00:00"}]},
+        ):
+            with self.subTest(updates=updates):
+                with self.assertRaisesRegex(ValueError, "RFC 3339"):
+                    engine.capture_checkpoint(checkpoint(**updates))
+
+    def test_checkpoint_validates_optional_schema_properties(self):
+        invalid_updates = (
+            {"checkpoint_digest": "sha256:NOT-LOWERCASE"},
+            {"engine_version": 7},
+            {"read_only": False},
+            {"evidence_refs": [{"evidence_id": "e1", "owner": "#1290", "revision": "r1", "digest": "bad"}]},
+        )
+        for updates in invalid_updates:
+            with self.subTest(updates=updates):
+                with self.assertRaises(ValueError):
+                    engine.capture_checkpoint(checkpoint(**updates))
+
+    def test_checkpoint_accepts_valid_optional_schema_properties(self):
+        captured = engine.capture_checkpoint(checkpoint(
+            source_revisions=[{"source_id": "repo", "revision": "abc", "observed_at": "2026-12-26T18:00:00Z"}],
+            evidence_refs=[{"evidence_id": "e1", "owner": "#1290", "revision": "r1", "digest": "sha256:" + "a" * 64}],
+        ))
+        self.assertTrue(captured["read_only"])
+        self.assertEqual(len(captured["checkpoint_digest"]), 71)
 
 
 class PlanningTests(unittest.TestCase):
@@ -226,48 +290,136 @@ class LifecycleAndReconciliationTests(unittest.TestCase):
 
     def test_reconciliation_requires_independent_verification(self):
         plan = reconciliation_plan()
-        post = {"checkpoint_digest": "sha256:" + "c" * 64}
-        report = engine.reconcile_window(plan, post, [{"candidate_id": "a", "merge_observed": True, "independently_verified": False, "resulting_head_sha": "d" * 40, "candidate_head_sha": "1" * 40, "base_sha": "2" * 40, "target_ref": "refs/heads/main"}])
+        report = engine.reconcile_window(
+            plan, post_window_checkpoint(),
+            [observation(merge_observed=True, independently_verified=False,
+                         resulting_head_sha="d" * 40)]
+        )
         self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
         self.assertFalse(report["milestone_completion_asserted"])
 
     def test_missing_reconciliation_observation_is_ambiguous(self):
-        plan = reconciliation_plan()
-        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [])
+        report = engine.reconcile_window(reconciliation_plan(), post_window_checkpoint(), [])
         self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
 
     def test_verified_external_merge_observation_is_reported_not_performed(self):
-        plan = reconciliation_plan()
-        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "merge_observed": True, "independently_verified": True, "resulting_head_sha": "d" * 40, "candidate_head_sha": "1" * 40, "base_sha": "2" * 40, "target_ref": "refs/heads/main"}])
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(merge_observed=True, resulting_head_sha="d" * 40)]
+        )
         self.assertEqual(report["candidate_results"][0]["status"], "merged_verified")
         self.assertFalse(report["merge_execution_enabled"])
+        self.assertEqual(report["post_checkpoint_digest"], post_window_checkpoint()["checkpoint_digest"])
 
-    def test_reconciliation_reports_partial_application(self):
-        plan = reconciliation_plan()
-        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "partial_application": True, "independently_verified": True}])
+    def test_reconciliation_reports_partial_application_with_exact_identity(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(partial_application=True)]
+        )
         self.assertEqual(report["candidate_results"][0]["status"], "partially_applied")
 
-    def test_reconciliation_reports_verified_failure(self):
-        plan = reconciliation_plan()
-        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "failed": True, "independently_verified": True}])
+    def test_reconciliation_reports_verified_failure_with_exact_identity(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(failed=True)]
+        )
         self.assertEqual(report["candidate_results"][0]["status"], "failed")
 
-    def test_reconciliation_reports_unverifiable_observation(self):
-        plan = reconciliation_plan()
-        report = engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a", "unverifiable": True}])
+    def test_reconciliation_reports_external_change_only_after_identity_verification(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(external_change=True)]
+        )
+        self.assertEqual(report["candidate_results"][0]["status"], "externally_changed")
+
+    def test_reconciliation_reports_unverifiable_outcome_only_after_identity_verification(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(unverifiable=True)]
+        )
         self.assertEqual(report["candidate_results"][0]["status"], "unverifiable")
 
+    def test_verified_not_merged_observation_requires_exact_identity(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(merge_observed=False)]
+        )
+        self.assertEqual(report["candidate_results"][0]["status"], "not_merged_verified")
+
+    def test_identity_mismatch_fails_closed_for_every_outcome_class_and_identity_field(self):
+        outcomes = (
+            {"merge_observed": True, "resulting_head_sha": "d" * 40},
+            {"partial_application": True}, {"failed": True},
+            {"merge_observed": False}, {"external_change": True}, {"unverifiable": True},
+        )
+        mismatches = {
+            "provider_id": "gitlab", "repository_id": "other/repo", "change_id": "merge_request/2",
+            "candidate_head_sha": "e" * 40, "base_sha": "f" * 40, "target_ref": "refs/heads/release",
+        }
+        for field, wrong_value in mismatches.items():
+            for outcome in outcomes:
+                with self.subTest(field=field, outcome=outcome):
+                    report = engine.reconcile_window(
+                        reconciliation_plan(), post_window_checkpoint(),
+                        [observation(**{field: wrong_value}, **outcome)]
+                    )
+                    self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
+                    self.assertIn("identity", report["candidate_results"][0]["reasons"][0])
+
+    def test_contradictory_outcome_flags_fail_closed(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(merge_observed=True, partial_application=True, resulting_head_sha="d" * 40)]
+        )
+        self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
+        self.assertIn("contradictory", report["candidate_results"][0]["reasons"][0])
+
+    def test_missing_identity_fails_closed(self):
+        item = observation(partial_application=True)
+        item.pop("change_id")
+        report = engine.reconcile_window(reconciliation_plan(), post_window_checkpoint(), [item])
+        self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
+
     def test_duplicate_reconciliation_observation_rejected(self):
-        plan = reconciliation_plan()
         with self.assertRaisesRegex(ValueError, "duplicate"):
-            engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [{"candidate_id": "a"}, {"candidate_id": "a"}])
+            engine.reconcile_window(
+                reconciliation_plan(), post_window_checkpoint(),
+                [observation(), observation()]
+            )
 
     def test_tampered_plan_rejected_during_reconciliation(self):
         plan = reconciliation_plan()
         plan["admitted_candidate_ids"] = []
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
-            engine.reconcile_window(plan, {"checkpoint_digest": "sha256:" + "c" * 64}, [])
+            engine.reconcile_window(plan, post_window_checkpoint(), [])
 
+    def test_post_checkpoint_requires_complete_post_window_snapshot(self):
+        with self.assertRaisesRegex(ValueError, "post-window checkpoint"):
+            engine.reconcile_window(reconciliation_plan(), {"checkpoint_digest": "sha256:" + "c" * 64}, [])
+
+    def test_post_checkpoint_rejects_malformed_digest(self):
+        post = post_window_checkpoint()
+        post["checkpoint_digest"] = "sha256:not-a-digest"
+        with self.assertRaisesRegex(ValueError, "valid sha256"):
+            engine.reconcile_window(reconciliation_plan(), post, [])
+
+    def test_post_checkpoint_rejects_digest_tampering(self):
+        post = post_window_checkpoint()
+        post["scope"] = {"repository": "attacker/changed"}
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            engine.reconcile_window(reconciliation_plan(), post, [])
+
+    def test_post_checkpoint_must_be_post_window_type(self):
+        wrong_type = engine.capture_checkpoint(checkpoint(checkpoint_type="pre_window"))
+        with self.assertRaisesRegex(ValueError, "checkpoint_type post_window"):
+            engine.reconcile_window(reconciliation_plan(), wrong_type, [])
+
+    def test_resulting_head_must_be_a_git_object_id(self):
+        report = engine.reconcile_window(
+            reconciliation_plan(), post_window_checkpoint(),
+            [observation(merge_observed=True, resulting_head_sha="not-a-sha")]
+        )
+        self.assertEqual(report["candidate_results"][0]["status"], "ambiguous")
 
 class SideEffectBoundaryTests(unittest.TestCase):
     def test_engine_has_no_network_or_mutation_imports(self):

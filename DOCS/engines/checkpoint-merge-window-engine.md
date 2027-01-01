@@ -33,7 +33,7 @@ Supported operations:
 - capture_checkpoint: validate a complete source snapshot and calculate a stable SHA-256 digest.
 - plan_window: evaluate candidates from caller-supplied evidence, apply admission cutoff and capacity, and produce deterministic dependency order and plan digest.
 - transition_window: validate one state transition without persisting or executing it.
-- reconcile_window: classify supplied post-window observations; a merge is reported as verified only when independent verification and resulting ref identity are present.
+- reconcile_window: validate a complete, digested post-window checkpoint and classify supplied observations only when independent verification binds the exact planned provider, repository, change, candidate head, base, and target ref.
 
 The implementation uses only the Python standard library. It performs no network calls, subprocess execution, provider access, repository writes, merge operations, queue operations, or workflow dispatches.
 
@@ -49,7 +49,11 @@ Eligibility is advisory only. A separate, independently authorized writer must r
 
 The lifecycle transition validator rejects invalid state changes and requires a reason for blocked, cancelled, or reconciliation-required transitions. It does not store events or create a journal.
 
-Reconciliation consumes a post-window checkpoint and independent observations. It distinguishes verified merged/not-merged outcomes, partial application, external change, verified failure, ambiguity, and unverifiability. Missing or ambiguous observations remain ambiguous. A window closure does not imply milestone completion; milestone criteria remain owned by #964/#1288 and must be independently recomputed from authoritative evidence.
+Reconciliation revalidates the complete post-window checkpoint against the full `merge-window-checkpoint.schema.json` contract and recomputes its canonical SHA-256 digest. Runtime validation enforces root and nested `additionalProperties: false`, required fields, identifier length, enumerations, RFC 3339 timestamps, optional digest/version/read-only property constraints, and complete provenance; a missing, malformed, mismatched, incomplete, or non-post-window checkpoint is rejected. Every outcome requires independently verified identity binding to the exact planned provider ID, repository ID, change ID, candidate head SHA, base SHA, and target ref. This applies equally to merged, not-merged, partial, failed, external-change, and unverifiable outcomes. Missing or mismatched identity, absent independent verification, contradictory evidence, or an invalid resulting Git object ID remains ambiguous. An unverifiable outcome means the outcome itself cannot be established even though the observation's exact candidate identity was independently verified. A window closure does not imply milestone completion; milestone criteria remain owned by #964/#1288 and must be independently recomputed from authoritative evidence.
+
+## Reconciliation evidence contract
+
+The reconciliation API accepts a post-window checkpoint snapshot using the complete checkpoint schema contract, including its complete provenance fields and a precomputed `sha256:` digest. The runtime rejects unknown root or nested fields, validates every declared property constraint, then recomputes and compares that digest before reporting. Each candidate observation must repeat `provider_id`, `repository_id`, `change_id`, `candidate_head_sha`, `base_sha`, and `target_ref` exactly as planned, and set `independently_verified: true`. The `resulting_head_sha` for a reported merge must be a 40- or 64-character lowercase hexadecimal Git object ID. These checks classify evidence only; they do not execute or authorize a merge.
 
 ## Schemas and fixtures
 
@@ -71,4 +75,4 @@ JSON Schema files target Draft 2020-12. The example fixture is a deterministic, 
 
 No merges, auto-merge, merge-queue admission, live provider writes, workflow dispatch/reruns, mirror propagation, registry edits/activation, workflow binding, settings/credentials/protection changes, releases, deployments, production activation, or live acceptance. The scheduled auto-merge-prs workflow is not called, enabled, or changed.
 
-Independent review is required before any integration. #1168 and #1175 retain their respective registration and binding decisions.
+Independent review is required before any integration. The reconciliation hardening is submitted as a separate draft PR and remains unmerged pending that review. #1168 and #1175 retain their respective registration and binding decisions.
