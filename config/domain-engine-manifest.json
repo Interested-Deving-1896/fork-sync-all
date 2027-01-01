@@ -856,6 +856,76 @@
         "agnostic-current-disposition-engine"
       ],
       "notes": "Provider-neutral offline capability. Does not collect provider data, infer missing evidence as success, authorize operations, merge, update branches, or dispatch workflows."
+    },
+    {
+      "id": "agnostic-admin-git-platform-connection",
+      "kind": "engine",
+      "owner": "FSA — Agnostic Admin Git-Platform Connection Engine (proposed)",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "protected_mutation",
+      "provides": [
+        "git-platform.admin-configuration"
+      ],
+      "consumes": [
+        "git-platform.state-normalization"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/admin_git_platform_connection_engine.py",
+        "scope": "Implemented offline core at scripts/admin_git_platform_connection_engine.py: deterministic snapshot normalization, SHA-256 snapshot/plan digests, allow-listed plan generation, exact-plan authorization validation, and read-only audit/plan/validate modes. No network transport or live provider adapter is present; discover reports adapters unavailable and apply is hard-disabled. The implementation remains pending and is not workflow-bound."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No workflow invokes and independently verifies this engine. Offline unit tests are present, but there is no live provider adapter, permission qualification, #1011 resolver binding, or Full Pipeline membership."
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "agnostic-git-platform-tracking",
+          "kind": "engine",
+          "reason": "Reuse existing provider identity and state-observation semantics; avoid a competing inventory."
+        }
+      ],
+      "notes": "Pending offline implementation candidate. The implemented core is deterministic and has no network client or provider write path. GitHub/GitLab adapters, trusted credential injection, live #1011 authorization resolution, security review, and operational workflow binding remain unimplemented. No provider mutation is available."
+    },
+    {
+      "id": "git-platform.admin-configuration",
+      "kind": "capability",
+      "owner": "FSA — Agnostic Admin Git-Platform Connection Engine (proposed)",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "protected_mutation",
+      "contract": {
+        "inputs": [
+          "Canonical provider, API-instance, repository and authenticated-principal identity with provider-returned permission evidence",
+          "Versioned normalized administrative configuration snapshot with freshness, pagination completeness and deterministic digest",
+          "Desired repository policy and explicit operation allow-list",
+          "Fresh #1011 authorization decision bound to provider, repository, principal, operation set, current-state digest, target-state digest and expiry",
+          "Provider adapter capability declaration, API version and concurrency/precondition evidence"
+        ],
+        "outputs": [
+          "Normalized administrative configuration snapshot with per-field verified, divergent, stale, incomplete, unsupported, inaccessible or unknown states",
+          "Deterministic minimal change plan with before/after values, required permissions, preconditions, expected postconditions and blocked reasons",
+          "Explicit apply outcome distinguishing denied, blocked, applied, ambiguous, failed and verified states",
+          "Fresh provider read-back evidence and redacted audit record correlated to exact operation and plan digests"
+        ],
+        "errors": [
+          "Ambiguous or changed provider, instance, repository or authenticated-principal identity",
+          "Missing, insufficient or unverified provider permission or unsupported administrative operation",
+          "Missing, stale, expired, mismatched or unverifiable #1011 authorization",
+          "Stale snapshot, incomplete pagination, changed precondition or concurrency conflict",
+          "Malformed provider response, unsafe endpoint/resource, redirect, rate limit, timeout or response-size breach",
+          "Credential exposure or redaction failure",
+          "Ambiguous write completion, failed read-back, divergent postcondition or unavailable verification endpoint"
+        ],
+        "side_effects": "declared"
+      },
+      "implementation_engines": [
+        "agnostic-admin-git-platform-connection"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending contract only. Discovery/audit/plan/validate/verify must not mutate provider state. Protected writes are unavailable until provider-side permissions, operation-specific adapter support, fresh #1011 authorization and independent post-write verification are established. This capability does not grant permissions or bypass connector limitations."
     }
   ]
 }
