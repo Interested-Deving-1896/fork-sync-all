@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline, proposal-only Bugzilla maintenance planner."""
+"""Offline, proposal-only planner for KDE-style Bugzilla maintenance signals."""
 
 import argparse
 import json
@@ -20,6 +20,8 @@ def _recommend(report, policy):
     results = []
     summary = str(report.get("summary", "")).casefold()
     status = str(report.get("status", "")).upper()
+    product = str(report.get("product", "")).casefold()
+    comments = report.get("comments_count")
 
     def add(rule_id, suggestion, evidence):
         results.append({
@@ -31,32 +33,72 @@ def _recommend(report, policy):
             "executed": False
         })
 
-    age = report.get("last_change_days")
-    threshold = rules["waiting_for_info_days"]
-    if status == "WAITINGFORINFO" and isinstance(age, int) and age >= threshold:
-        add("bugzilla.waiting_for_info.stale", "review_for_reminder_or_closure",
-            {"status": status, "last_change_days": age, "threshold_days": threshold})
+    # KDE's original NEEDSINFO flow is two-stage: reminder, then closure only
+    # after the bot reminder itself has remained unanswered.
+    if status == "NEEDSINFO":
+        if report_id in rules["needsinfo_protected_legacy_ids"]:
+            return results
+        if (product in [x.casefold() for x in rules["needsinfo_reporter_reply_products"]]
+                and report.get("reporter_commented_since_status_change") is True):
+            add("bugzilla.needsinfo.reporter_replied", "review_revert_to_unconfirmed",
+                {"product": product, "reporter_commented_since_status_change": True})
+            return results
+        status_age = report.get("status_changed_days")
+        comment_age = report.get("last_comment_days")
+        age = comment_age if isinstance(comment_age, int) else status_age
+        remind_after = rules["needsinfo_remind_after_days"]
+        close_after = rules["needsinfo_close_after_reminder_days"]
+        legacy_after = rules["needsinfo_legacy_ignore_days"]
+        if isinstance(status_age, int) and status_age >= remind_after and isinstance(age, int):
+            if age >= legacy_after:
+                return results
+            if age >= close_after and report.get("last_comment_by_bot") is True:
+                add("bugzilla.needsinfo.unanswered_after_reminder", "review_close_worksforme",
+                    {"status_changed_days": status_age, "last_comment_days": age,
+                     "last_comment_by_bot": True, "close_after_days": close_after})
+            elif age >= remind_after and report.get("last_comment_by_bot") is not True:
+                add("bugzilla.needsinfo.reminder_due", "review_send_reminder",
+                    {"status_changed_days": status_age, "last_comment_days": age,
+                     "remind_after_days": remind_after})
+        return results
 
-    crash = [term for term in rules["crash_title_terms"] if term.casefold() in summary]
-    if crash:
-        add("bugzilla.title.crash_signal", "review_severity_crash",
-            {"matched_terms": crash, "summary": report.get("summary", "")})
+    # Quick-bot signals are deliberately conservative: recent, low-comment
+    # reports only; excluded products and existing/manual decisions are kept.
+    change_hours = report.get("last_change_hours)
+    if status == "UNCONFIRMED" and isinstance(change_hours, (int, float)):
+        crash_terms = [term for term in rules["crash_title_terms"] if term.casefold() in summary]
+        if (crash_terms and product not in [x.casefold() for x in rules["crash_excluded_products"]]
+                and change_hours <= rules["crash_scan_window_hours"]
+                and isinstance(comments, int) and comments <= rules["crash_max_comments"]
+                and str(report.get("severity", "")).casefold() != "crash"):
+            add("bugzilla.title.crash_signal", "review_severity_crash",
+                {"matched_terms": crash_terms, "comments_count": comments,
+                 "last_change_hours": change_hours, "summary": report.get("summary", "")})
 
-    wishlist = [term for term in rules["wishlist_title_terms"] if term.casefold() in summary]
-    if wishlist:
-        add("bugzilla.title.wishlist_signal", "review_severity_wishlist",
-            {"matched_terms": wishlist, "summary": report.get("summary", "")})
+        wishlist_terms = [term for term in rules["wishlist_title_terms"] if term.casefold() in summary]
+        if (wishlist_terms and product not in [x.casefold() for x in rules["wishlist_excluded_products"]]
+                and change_hours <= rules["wishlist_scan_window_hours"]
+                and isinstance(comments, int) and comments <= rules["wishlist_max_comments"]
+                and str(report.get("severity", "")).casefold() != "wishlist"):
+            add("bugzilla.title.wishlist_signal", "review_severity_wishlist",
+                {"matched_terms": wishlist_terms, "comments_count": comments,
+                 "last_change_hours": change_hours, "summary": report.get("summary", "")})
 
-    dupes = report.get("duplicate_count")
-    limits = rules["duplicate_priority_thresholds"]
-    if isinstance(dupes, int) and dupes >= limits["high"]:
-        level = "very_high" if dupes >= limits["very_high"] else "high"
-        add("bugzilla.duplicates.priority_signal", "review_priority_change",
-            {"duplicate_count": dupes, "suggested_level": level})
+        dupes = report.get("verified_duplicate_count")
+        limits = rules["duplicate_priority_thresholds"]
+        if (isinstance(dupes, int) and dupes >= limits["high"]
+                and isinstance(comments, int) and comments >= rules["duplicate_priority_min_comments"]
+                and change_hours <= rules["duplicate_priority_scan_window_hours"]
+                and str(report.get("priority", "")).upper() != "VHI"
+                and report.get("last_priority_change_by_human") is not True):
+            level = "very_high" if dupes >= limits["very_high"] else "high"
+            add("bugzilla.duplicates.priority_signal", "review_priority_change",
+                {"verified_duplicate_count": dupes, "suggested_level": level,
+                 "last_priority_change_by_human": False})
 
     matrix = policy.get("support_matrix", {})
     version = report.get("version")
-    if version in matrix.get("unsupported_versions", []):
+    if version in matrix.get("unsupported_versions", []) and version not in matrix.get("protected_versions", []):
         add("product.version.unsupported", "review_support_policy",
             {"product": report.get("product"), "version": version,
              "source": "project_support_matrix"})
