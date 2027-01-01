@@ -170,9 +170,11 @@ def validate_evidence(
     observed = _parse_time(evidence.get("observed_at"), "evidence.observed_at")
     if observed > now or now - observed > MAX_EVIDENCE_AGE:
         raise AdmissionError("evidence is future-dated or stale")
+    if len(canonical_json(evidence)) > 64 * 1024:
+        raise AdmissionError("evidence envelope exceeds the 64 KiB canonical size limit")
     observations = evidence.get("observations")
-    if not isinstance(observations, list) or not observations:
-        raise AdmissionError("at least one independent evidence observation is required")
+    if not isinstance(observations, list) or not observations or len(observations) > 32:
+        raise AdmissionError("evidence must contain between one and 32 observations")
     requester = request["requester"]
     verified_methods: set[str] = set()
     for item in observations:
@@ -223,7 +225,10 @@ def validate_and_plan(
         raise AdmissionError("request is future-dated or outside the seven-day intake window")
     if request["requested_entry"]["entry_type"] != "individual":
         raise AdmissionError("offline self-service planner admits individual Tier 3 entries only")
-    request_digest = sha256_hex(request)
+    request_bytes = canonical_json(request)
+    if len(request_bytes) > 16 * 1024:
+        raise AdmissionError("request exceeds the 16 KiB canonical size limit")
+    request_digest = hashlib.sha256(request_bytes).hexdigest()
     methods, evidence_digest = validate_evidence(evidence, request, request_digest, now)
     if not isinstance(expected_base_sha, str) or not OBJECT_RE.fullmatch(expected_base_sha):
         raise AdmissionError("expected base SHA must be a lowercase Git object ID")
@@ -341,8 +346,19 @@ def verify_authorization_decision(
         or plan.get("request_sha256") != sha256_hex(request)
         or not isinstance(proposed, dict)
         or proposed.get("handle") != request["requester"]["handle"]
+        or set(proposed) != {
+            "handle", "tier", "type", "role", "active", "added_by", "added_at",
+            "platforms", "url", "verification", "dispatch",
+        }
         or proposed.get("tier") != 3
+        or proposed.get("type") != "individual"
+        or proposed.get("active") is not True
+        or proposed.get("added_by") != "vouch-offline-planner"
+        or proposed.get("role") != request["requested_entry"]["role"]
         or proposed.get("dispatch") != {"scope": "none"}
+        or not isinstance(proposed.get("platforms"), dict)
+        or not isinstance(proposed.get("verification"), list)
+        or not proposed.get("verification")
     ):
         raise AdmissionError("plan violates the fixed offline-only policy")
     if decision["decision"] != "approved":
