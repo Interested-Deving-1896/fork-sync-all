@@ -89,12 +89,26 @@ exit 0
     assert result.returncode == 0, result.stderr
 
 
-def test_full_chain_jobs_are_disabled_until_authorization():
-    full_chain = (ROOT / ".github/workflows/full-chain-flush.yml").read_text()
+def test_full_chain_writer_jobs_are_disabled_until_authorization():
+    full_chain_path = ROOT / ".github/workflows/full-chain-flush.yml"
+    full_chain = full_chain_path.read_text()
     jobs = yaml.safe_load(full_chain)["jobs"]
 
+    # This reusable contract job is deliberately retained: it runs offline
+    # with contents:read only and performs no provider collection or writes.
+    read_only_contract_jobs = {"mirror_parity_contract"}
     assert jobs
-    assert all(job.get("if") is False for job in jobs.values())
+    assert read_only_contract_jobs <= jobs.keys()
+    assert all(
+        job.get("if") is False
+        for name, job in jobs.items()
+        if name not in read_only_contract_jobs
+    )
+
+    contract = (ROOT / ".github/workflows/mirror-parity-contract.yml").read_text()
+    assert "permissions:\\n  contents: read" in contract
+    assert "actions: write" not in contract
+    assert "contents: write" not in contract
 
 def test_registered_import_loop_does_not_use_local_outside_function() -> None:
     script = (ROOT / "scripts/sync-registered-imports.sh").read_text()
