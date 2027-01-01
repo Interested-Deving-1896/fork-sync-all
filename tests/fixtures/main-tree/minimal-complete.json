@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "provider": "github",
   "repository": {
     "id": "repo-123",
@@ -23,11 +23,15 @@
       "sha": "3333333333333333333333333333333333333333",
       "size": 120,
       "ownership": {
-        "class": "project_owned",
-        "evidence": [
-          "fixture"
-        ],
-        "confidence": "high"
+        "classifications": [
+          {
+            "class": "project_owned",
+            "evidence": [
+              "fixture"
+            ],
+            "confidence": "high"
+          }
+        ]
       }
     },
     {
@@ -37,11 +41,15 @@
       "sha": "4444444444444444444444444444444444444444",
       "size": 64,
       "ownership": {
-        "class": "fsa_managed",
-        "evidence": [
-          "fixture"
-        ],
-        "confidence": "medium"
+        "classifications": [
+          {
+            "class": "fsa_managed",
+            "evidence": [
+              "fixture"
+            ],
+            "confidence": "medium"
+          }
+        ]
       }
     }
   ],

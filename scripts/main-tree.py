@@ -11,18 +11,13 @@ from typing import Any
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40,64}$")
 MODES = {"100644", "100755", "120000", "160000", "040000"}
-MODE_TYPES = {
-    "100644": "blob",
-    "100755": "blob",
-    "120000": "blob",
-    "160000": "commit",
-    "040000": "tree",
-}
+MODE_TYPES = {"100644": "blob", "100755": "blob", "120000": "blob", "160000": "commit", "040000": "tree"}
 OWNERSHIP = {
     "canonical", "fsa_managed", "fsa_mirrored", "fsa_imported",
     "fsa_template_consumer", "generated", "vendored", "project_owned",
     "excluded", "unknown",
 }
+KNOWN_OWNERSHIP = OWNERSHIP - {"unknown"}
 
 
 def load(path: str) -> dict[str, Any]:
@@ -38,8 +33,7 @@ def _valid_path(path: Any) -> bool:
         return False
     if path.endswith("/") or any(ord(char) < 32 or ord(char) == 127 for char in path):
         return False
-    parts = path.split("/")
-    return all(part not in ("", ".", "..") for part in parts)
+    return all(part not in ("", ".", "..") for part in path.split("/"))
 
 
 def validate(snapshot: dict[str, Any]) -> list[str]:
@@ -47,8 +41,8 @@ def validate(snapshot: dict[str, Any]) -> list[str]:
     for field in ("provider", "ref", "observed_at"):
         if not isinstance(snapshot.get(field), str) or not snapshot[field]:
             errors.append(f"{field}: required non-empty string")
-    if snapshot.get("schema_version") != "1.0.0":
-        errors.append("schema_version: expected 1.0.0")
+    if snapshot.get("schema_version") != "1.1.0":
+        errors.append("schema_version: expected 1.1.0")
     observed_at = snapshot.get("observed_at")
     try:
         if not isinstance(observed_at, str):
@@ -104,8 +98,7 @@ def validate(snapshot: dict[str, Any]) -> list[str]:
             else:
                 seen[folded] = path
 
-        mode = entry.get("mode")
-        object_type = entry.get("type")
+        mode, object_type = entry.get("mode"), entry.get("type")
         if not isinstance(mode, str) or mode not in MODES:
             errors.append(f"{prefix}.mode: unsupported Git mode")
         elif object_type != MODE_TYPES[mode]:
@@ -114,20 +107,42 @@ def validate(snapshot: dict[str, Any]) -> list[str]:
             errors.append(f"{prefix}.type: unsupported Git object type")
         if not isinstance(entry.get("sha"), str) or not SHA_RE.fullmatch(entry["sha"]):
             errors.append(f"{prefix}.sha: expected a 40- or 64-character hexadecimal object id")
-        owner = entry.get("ownership")
-        if (
-            not isinstance(owner, dict)
-            or not isinstance(owner.get("class"), str)
-            or owner.get("class") not in OWNERSHIP
-            or not isinstance(owner.get("evidence"), list)
-            or any(not isinstance(item, str) for item in owner.get("evidence", []))
-        ):
-            errors.append(f"{prefix}.ownership: class and string evidence entries are required")
 
-    # A Git tree cannot contain both a file-like entry and a descendant path.
+        owner = entry.get("ownership")
+        classifications = owner.get("classifications") if isinstance(owner, dict) else None
+        if not isinstance(classifications, list) or not classifications:
+            errors.append(f"{prefix}.ownership.classifications: expected a non-empty array")
+            continue
+        classes: list[str] = []
+        for class_index, record in enumerate(classifications):
+            item_prefix = f"{prefix}.ownership.classifications[{class_index}]"
+            if not isinstance(record, dict):
+                errors.append(f"{item_prefix}: expected object")
+                continue
+            category = record.get("class")
+            evidence = record.get("evidence")
+            confidence = record.get("confidence")
+            if not isinstance(category, str) or category not in OWNERSHIP:
+                errors.append(f"{item_prefix}.class: unsupported ownership class")
+                continue
+            classes.append(category)
+            if not isinstance(evidence, list) or any(not isinstance(item, str) or not item for item in evidence):
+                errors.append(f"{item_prefix}.evidence: expected an array of non-empty strings")
+                continue
+            if category == "unknown":
+                if evidence or confidence != "unknown":
+                    errors.append(f"{item_prefix}: unknown must be the sole classification with empty evidence and unknown confidence")
+            elif not evidence or confidence not in ("high", "medium", "low"):
+                errors.append(f"{item_prefix}: known classifications require evidence and high, medium or low confidence")
+        if len(classes) != len(set(classes)):
+            errors.append(f"{prefix}.ownership.classifications: duplicate classes are not allowed")
+        if classes != sorted(classes):
+            errors.append(f"{prefix}.ownership.classifications: records must be sorted by class for deterministic snapshots")
+        if "unknown" in classes and len(classes) != 1:
+            errors.append(f"{prefix}.ownership.classifications: unknown cannot overlap a known classification")
+
     valid_entries = {
-        entry["path"]: entry
-        for entry in entries
+        entry["path"]: entry for entry in entries
         if isinstance(entry, dict) and _valid_path(entry.get("path"))
     }
     for path in valid_entries:
@@ -142,9 +157,9 @@ def validate(snapshot: dict[str, Any]) -> list[str]:
     if isinstance(coverage, dict):
         if coverage.get("complete") is False and not coverage.get("unavailable_paths"):
             errors.append("coverage: incomplete scans must enumerate unavailable_paths")
-        if isinstance(coverage.get("scanned_entries"), int) and not isinstance(coverage.get("scanned_entries"), bool):
-            if coverage["scanned_entries"] != len(entries):
-                errors.append("coverage.scanned_entries: must equal the number of recorded entries")
+        count = coverage.get("scanned_entries")
+        if isinstance(count, int) and not isinstance(count, bool) and count != len(entries):
+            errors.append("coverage.scanned_entries: must equal the number of recorded entries")
     return errors
 
 
@@ -161,44 +176,30 @@ def compare(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
         before, after = left_entries[path], right_entries[path]
         if any(before.get(key) != after.get(key) for key in ("mode", "type", "sha", "ownership")):
             changed.append({"path": path, "before": before, "after": after})
-    same_identity = (
-        left["provider"] == right["provider"]
-        and left["repository"].get("id") == right["repository"].get("id")
-    )
+    same_identity = left["provider"] == right["provider"] and left["repository"].get("id") == right["repository"].get("id")
     complete = left["coverage"]["complete"] and right["coverage"]["complete"]
-    status = "unknown" if not same_identity or not complete else (
-        "clean" if not added and not removed and not changed else "drift"
-    )
+    status = "unknown" if not same_identity or not complete else ("clean" if not added and not removed and not changed else "drift")
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "comparison": {
             "same_repository_identity": same_identity,
-            "left_commit_sha": left["commit_sha"],
-            "right_commit_sha": right["commit_sha"],
-            "left_tree_sha": left["tree_sha"],
-            "right_tree_sha": right["tree_sha"],
+            "left_commit_sha": left["commit_sha"], "right_commit_sha": right["commit_sha"],
+            "left_tree_sha": left["tree_sha"], "right_tree_sha": right["tree_sha"],
         },
-        "coverage_complete": complete,
-        "status": status,
-        "added": added,
-        "removed": removed,
-        "changed": changed,
+        "coverage_complete": complete, "status": status,
+        "added": added, "removed": removed, "changed": changed,
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    check = sub.add_parser("validate")
-    check.add_argument("snapshot")
-    diff = sub.add_parser("compare")
-    diff.add_argument("left")
-    diff.add_argument("right")
+    check = sub.add_parser("validate"); check.add_argument("snapshot")
+    diff = sub.add_parser("compare"); diff.add_argument("left"); diff.add_argument("right")
     args = parser.parse_args()
     try:
         if args.command == "validate":
-            errors = validate(load(args.snapshot))
-            result = {"valid": not errors, "errors": errors}
+            errors = validate(load(args.snapshot)); result = {"valid": not errors, "errors": errors}
         else:
             result = compare(load(args.left), load(args.right))
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))

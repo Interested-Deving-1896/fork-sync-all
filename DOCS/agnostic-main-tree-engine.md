@@ -15,17 +15,26 @@ The engine is a shared structural read model. It is not a second layout engine, 
 
 The Main Tree Engine supplies pinned structural evidence to those capabilities. It must not duplicate their policy or infer ownership from names.
 
-## Snapshot contract
+## Snapshot contract (schema 1.1.0)
 
-The versioned contract is in schemas/main-tree-snapshot.schema.json. Each snapshot records provider/repository identity, default branch, exact ref, commit and tree object IDs, observation time, scan coverage, path entries, exclusions, and provenance. Each entry preserves its Git mode, object type and SHA, optional size/LFS metadata, and ownership classification with evidence.
+The versioned contract is in schemas/main-tree-snapshot.schema.json. Each snapshot records provider/repository identity, default branch, exact ref, commit and tree object IDs, observation time, scan coverage, path entries, exclusions, and provenance.
 
-Unknown ownership is a valid explicit state. Incomplete scans must enumerate unavailable paths and must never be reported as clean. Snapshot consumers must retain the distinction between drift, unknown, and a complete clean comparison.
+Each path's ownership is represented by a non-empty `ownership.classifications` array. Every classification is an independent record containing:
+- `class`: one ownership relationship (for example `fsa_managed` or `fsa_mirrored`);
+- `evidence`: non-empty evidence strings supporting that specific relationship;
+- `confidence`: relationship-specific confidence (`high`, `medium`, or `low`).
+
+Multiple known classifications may coexist. This explicitly represents overlapping relationships without collapsing them into a single label. Classification records must be unique and sorted by class for deterministic snapshots. The `unknown` classification is exclusive: it must be the sole record, with empty evidence and `unknown` confidence. A known classification cannot be asserted without evidence.
+
+Schema 1.1.0 is a breaking contract change from 1.0.0; old single-class snapshots must be explicitly migrated by their producer, not silently interpreted as multi-class evidence.
+
+Incomplete scans must enumerate unavailable paths and must never be reported as clean. Snapshot consumers must retain the distinction between drift, unknown, and a complete clean comparison.
 
 ## Offline implementation
 
 scripts/main-tree.py provides:
-- validate SNAPSHOT.json — structural validation of required identity, coverage, paths, modes, object IDs, ownership, and case-fold collisions.
-- compare LEFT.json RIGHT.json — deterministic added/removed/changed path reporting, with repository-identity and coverage checks.
+- `validate SNAPSHOT.json` — structural and semantic validation of identity, coverage, paths, modes, object IDs, independent ownership classifications, and case-fold collisions.
+- `compare LEFT.json RIGHT.json` — deterministic added/removed/changed path reporting, including the full before/after ownership records, with repository-identity and coverage checks.
 
 The implementation uses Python's standard library and performs no network, checkout, provider write, or source execution. The JSON Schema is the machine-readable interchange contract; CI should validate it with a Draft 2020-12-capable validator.
 
