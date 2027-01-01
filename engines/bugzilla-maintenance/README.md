@@ -26,7 +26,7 @@ priority methods.
   `X-BUGZILLA-API-KEY` header. Never commit credentials.
 - Requests have a bounded timeout. Errors are sanitized and response bodies
   are not included in exception messages.
-- The adapter is not invoked by the planner or CI; tests use a mocked transport.
+- The planner never makes live requests; CI exercises the adapter only with a mocked transport.
 
 Example (explicit host allowlist; no live request is made by this example):
 
