@@ -80,6 +80,14 @@ def test_git_inspection_authenticates_repository_objects_and_parent_chain(tmp_pa
     assert MODULE.verify_patch_artifacts(snapshot, artifacts, evidence) == ["patches/one.patch"]
 
 
+def test_git_replacement_refs_cannot_forge_parent_evidence(tmp_path):
+    repo, snapshot, _, _, head = make_repo(tmp_path)
+    base = snapshot["source"]["base_sha"]
+    git(repo, "replace", head, base)
+    evidence = MODULE.verify_git_evidence(snapshot, repo)
+    assert evidence["verified_commits"] == [head]
+
+
 def test_git_parent_mismatch_is_rejected(tmp_path):
     repo, snapshot, _, _, _ = make_repo(tmp_path)
     snapshot["source"]["commits"][0]["parents"] = ["f" * 40]
