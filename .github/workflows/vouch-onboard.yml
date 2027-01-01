@@ -167,7 +167,7 @@ jobs:
             echo "| Actor | ${GITHUB_ACTOR} |"
             echo "| Dry run | ${DRY_RUN:-unknown} |"
             echo "| Proposal artifact | ${PROPOSAL:-not-created} |"
-            echo "| Planner permissions | contents: read |"
+            echo "| Planner permissions | actions: read, contents: read |
             echo "| Registry publication | separate job only |"
           } >> "$GITHUB_STEP_SUMMARY"
   publish:
