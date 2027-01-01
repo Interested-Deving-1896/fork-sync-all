@@ -13,16 +13,10 @@ name: Translate Docs
 # scripts/includes/llm.sh (lang_name, detect_language, llm_translate).
 #
 # Triggered:
-#   - After deploy-book.yml completes (docs content has been validated)
-#   - Daily schedule (catches any docs changes not covered by workflow_run)
+#   - Daily schedule for periodic documentation translation
 #   - Manual dispatch for targeted retranslation
 
 on:
-  workflow_run:
-    workflows:
-      - "Deploy Book"
-    types:
-      - completed
   schedule:
     # Daily at 11:15 UTC — after translate-readmes (10:43) and deploy-book.
     - cron: '15 11 */2 * *' # Every 2 days at 11:15 UTC — reduced from daily
