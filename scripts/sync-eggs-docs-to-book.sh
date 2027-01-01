@@ -19,6 +19,14 @@ set -uo pipefail
 EGGS_REF="${EGGS_REF:-all-features}"
 EGGS_SHA="${EGGS_SHA:-}"
 
+# Fail closed: only an explicit manual opt-in may publish documentation.
+DRY_RUN_RAW="${DRY_RUN:-true}"
+case "${DRY_RUN_RAW,,}" in
+  true|1|yes) DRY_RUN=true ;;
+  false|0|no) DRY_RUN=false ;;
+  *) echo "Invalid DRY_RUN value: ${DRY_RUN_RAW}" >&2; exit 2 ;;
+esac
+
 EGGS_REPO="https://oauth2:${GITLAB_TOKEN}@gitlab.com/openos-project/penguins-eggs_deving/penguins-eggs.git"
 BOOK_REPO="https://oauth2:${GITLAB_TOKEN}@gitlab.com/openos-project/penguins-eggs_deving/penguins-eggs-book.git"
 
@@ -62,5 +70,9 @@ else
 fi
 
 git commit -m "${MSG}"
-git push
-echo "Pushed updated docs to penguins-eggs-book."
+if [[ "$DRY_RUN" == "true" ]]; then
+  echo "DRY_RUN=true: local commit prepared; no push to penguins-eggs-book."
+else
+  git push
+  echo "Pushed updated docs to penguins-eggs-book."
+fi
