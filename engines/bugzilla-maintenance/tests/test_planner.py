@@ -53,6 +53,36 @@ class PlannerTests(unittest.TestCase):
                   "summary": "crash wishlist"}
         self.assertEqual(plan([report], self.policy)["recommendations"], [])
 
+
+    def test_almost_eol_version_is_only_a_nudge_suggestion(self):
+        self.policy["support_matrix"].update({
+            "product": "plasma-desktop",
+            "oldest_supported_version": "6.6",
+            "almost_eol_version": "6.5"
+        })
+        report = {"id": 20, "product": "plasma-desktop", "version": "6.5"}
+        result = plan([report], self.policy)["recommendations"]
+        self.assertEqual(result[0]["suggestion"], "review_upgrade_nudge")
+        self.assertFalse(result[0]["executed"])
+
+    def test_unsupported_version_is_only_a_review_suggestion(self):
+        self.policy["support_matrix"].update({
+            "product": "plasma-desktop",
+            "oldest_supported_version": "6.6"
+        })
+        report = {"id": 21, "product": "plasma-desktop", "version": "6.4"}
+        result = plan([report], self.policy)["recommendations"]
+        self.assertEqual(result[0]["suggestion"], "review_unsupported_version_closure")
+
+    def test_protected_version_is_never_flagged(self):
+        self.policy["support_matrix"].update({
+            "product": "plasma-desktop",
+            "oldest_supported_version": "6.6",
+            "protected_versions": ["git-master"]
+        })
+        report = {"id": 22, "product": "plasma-desktop", "version": "git-master"}
+        self.assertEqual(plan([report], self.policy)["recommendations"], [])
+
     def test_missing_report_id_is_ignored(self):
         self.assertEqual(plan([{"summary": "crash"}], self.policy)["recommendations"], [])
 
