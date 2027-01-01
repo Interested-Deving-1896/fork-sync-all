@@ -49,8 +49,8 @@ def test_generic_workflow_adapter_is_plan_only():
     script = read("fsa-api/core/adapters/workflows/run.sh")
     assert 'BODY_dry_run:-true' in script
     assert '"action": "plan_only"' in script
-    assert "live dispatch denied" in script
-    assert script.index('"action": "plan_only"') < script.index("fsa_error \"live dispatch denied")
+    assert "live workflow dispatch denied" in script
+    assert script.index('fsa_error "live workflow dispatch denied') < script.index('"action": "plan_only"')
 
 def test_deployment_adapter_is_plan_only():
     script = read("fsa-api/core/adapters/deployments/dispatch.sh")
