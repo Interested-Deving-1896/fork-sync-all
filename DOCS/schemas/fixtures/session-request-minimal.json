@@ -1,0 +1,19 @@
+{
+  "kind": "SessionRequest",
+  "apiVersion": "v1",
+  "workspaceProfile": "isolated-browser-prototype",
+  "applicationAllowlist": ["org.kde.konsole"],
+  "requestedCapabilities": {
+    "pointer": true,
+    "keyboard": true,
+    "touch": false,
+    "clipboardRead": false,
+    "clipboardWrite": false,
+    "fileTransferIn": false,
+    "fileTransferOut": false,
+    "audio": false,
+    "screenCapture": false,
+    "multiOutput": false
+  },
+  "display": { "width": 1440, "height": 900, "scale": 1 }
+}
