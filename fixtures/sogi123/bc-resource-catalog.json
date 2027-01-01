@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "catalogue_id": "sogi123-bc-initial",
+  "observed_at": "2026-12-11T00:00:00Z",
+  "resources": [
+    {
+      "id": "sogi123.home",
+      "title": "SOGI 123",
+      "canonical_url": "https://www.sogieducation.org/",
+      "publisher": "SOGI 123 / ARC Foundation (publisher attribution as stated on source site)",
+      "resource_type": "organization_information",
+      "audiences": [
+        "educator",
+        "family_caregiver",
+        "school_leader",
+        "community",
+        "general"
+      ],
+      "regions": [
+        "Canada"
+      ],
+      "languages": [
+        "en"
+      ],
+      "license_status": "unknown",
+      "source_status": "transitioning",
+      "source_status_note": "The site reports ARC Foundation is winding down and a possible transition is being explored; no successor agreement is announced in the referenced update.",
+      "last_checked": "2026-12-11T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://www.sogieducation.org/an-update-on-sogi-123/",
+          "observed_at": "2026-12-11T00:00:00Z",
+          "evidence_type": "publisher_update"
+        }
+      ]
+    },
+    {
+      "id": "sogi123.bc",
+      "title": "British Columbia",
+      "canonical_url": "https://www.sogieducation.org/our-work/where-we-support/british-columbia/",
+      "publisher": "SOGI 123 / ARC Foundation (publisher attribution as stated on source site)",
+      "resource_type": "educator_guidance",
+      "audiences": [
+        "educator",
+        "school_leader",
+        "family_caregiver",
+        "community"
+      ],
+      "regions": [
+        "British Columbia, Canada"
+      ],
+      "languages": [
+        "en"
+      ],
+      "license_status": "unknown",
+      "source_status": "transitioning",
+      "source_status_note": "Regional resource page remains publicly discoverable; the publisher's transition status is recorded separately from BC government policy.",
+      "last_checked": "2026-12-11T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://www.sogieducation.org/our-work/where-we-support/british-columbia/",
+          "observed_at": "2026-12-11T00:00:00Z",
+          "evidence_type": "publisher_page"
+        },
+        {
+          "url": "https://www.sogieducation.org/an-update-on-sogi-123/",
+          "observed_at": "2026-12-11T00:00:00Z",
+          "evidence_type": "publisher_update"
+        }
+      ]
+    },
+    {
+      "id": "bcgov.sogi123-materials-policy-update.2026-11-25",
+      "title": "BC government announcement concerning SOGI 123 materials",
+      "canonical_url": "https://archive.news.gov.bc.ca/releases/news_releases_2026-2030/2026PREM0039-001148.htm",
+      "publisher": "Government of British Columbia",
+      "resource_type": "policy_reference",
+      "audiences": [
+        "educator",
+        "family_caregiver",
+        "school_leader",
+        "community",
+        "general"
+      ],
+      "regions": [
+        "British Columbia, Canada"
+      ],
+      "languages": [
+        "en"
+      ],
+      "published_on": "2026-11-25",
+      "license_status": "unknown",
+      "source_status": "policy_changed",
+      "source_status_note": "This is a separate government policy announcement; it is not a SOGI 123 publisher statement and does not establish the status of non-government resources.",
+      "last_checked": "2026-12-11T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://archive.news.gov.bc.ca/releases/news_releases_2026-2030/2026PREM0039-001148.htm",
+          "observed_at": "2026-12-11T00:00:00Z",
+          "evidence_type": "public_policy_statement"
+        }
+      ]
+    },
+    {
+      "id": "ubc.robert-quartermain-centre",
+      "title": "Robert Quartermain Centre for SOGI-Inclusive Excellence in Education",
+      "canonical_url": "https://sogi.educ.ubc.ca/",
+      "publisher": "The University of British Columbia",
+      "resource_type": "research",
+      "audiences": [
+        "educator",
+        "school_leader",
+        "community",
+        "general"
+      ],
+      "regions": [
+        "British Columbia, Canada"
+      ],
+      "languages": [
+        "en"
+      ],
+      "license_status": "unknown",
+      "source_status": "active",
+      "source_status_note": "Independent university centre; not represented as a SOGI 123 successor or affiliate.",
+      "last_checked": "2026-12-11T00:00:00Z",
+      "provenance": [
+        {
+          "url": "https://sogi.educ.ubc.ca/",
+          "observed_at": "2026-12-11T00:00:00Z",
+          "evidence_type": "publisher_page"
+        }
+      ]
+    }
+  ]
+}
