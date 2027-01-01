@@ -5,6 +5,16 @@ name: Mirror Parity Engine Contract Validation
 # contract. It does NOT collect live provider evidence or prove mirror parity.
 
 on:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - ".github/workflows/mirror-parity-contract.yml"
+      - ".github/workflows/full-chain-flush.yml"
+      - ".github/workflows/ota-release.yml"
+      - ".github/workflows/release.yaml"
+      - "scripts/validate-workflows.sh"
+      - "tests/test_mpef_pipeline_wiring.py"
+      - "DOCS/mpef-pipeline-integration.md"
   pull_request:
     paths:
       - ".github/workflows/mirror-parity-contract.yml"
