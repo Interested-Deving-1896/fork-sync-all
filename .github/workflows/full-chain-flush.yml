@@ -992,10 +992,17 @@ jobs:
           source scripts/includes/pipeline-guard.sh
           pipeline_guard_checkpoint 300 "post-core-pipeline"
 
+  mirror_parity_contract:
+    name: FSA Mirror Parity Engine contract gate
+    needs: [source_phase, post_reconcile_phase]
+    uses: ./.github/workflows/mirror-parity-contract.yml
+    with:
+      pipeline_context: full-chain-flush
+
   publish_phase:
     if: false # Full-chain flush performs cross-provider writes and dispatches; deferred under #1011.
     name: Build documentation artifacts
-    needs: [source_phase, post_reconcile_phase]
+    needs: [source_phase, post_reconcile_phase, mirror_parity_contract]
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
