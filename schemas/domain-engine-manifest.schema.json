@@ -131,44 +131,7 @@
             "workflow_bindings": {
               "type": "array",
               "items": {
-                "type": "object",
-                "required": [
-                  "status"
-                ],
-                "properties": {
-                  "status": {
-                    "enum": [
-                      "missing",
-                      "planned",
-                      "partial",
-                      "operational",
-                      "blocked"
-                    ]
-                  },
-                  "workflow_file": {
-                    "type": "string"
-                  },
-                  "invocation": {
-                    "type": "string"
-                  },
-                  "verification": {
-                    "type": "string"
-                  },
-                  "aliases": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/alias"
-                    },
-                    "uniqueItems": true
-                  },
-                  "reason": {
-                    "type": "string"
-                  },
-                  "role": {
-                    "type": "string"
-                  }
-                },
-                "additionalProperties": false
+                "$ref": "#/$defs/workflowBinding"
               }
             },
             "dependencies": {
@@ -247,34 +210,52 @@
                     "type": "array",
                     "minItems": 1,
                     "contains": {
+                      "allOf": [
+                        {
+                          "$ref": "#/$defs/workflowBinding"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "status"
+                          ],
+                          "properties": {
+                            "status": {
+                              "const": "operational"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "workflow_bindings"
+                ],
+                "properties": {
+                  "workflow_bindings": {
+                    "contains": {
                       "type": "object",
                       "required": [
-                        "status",
-                        "workflow_file",
-                        "invocation",
-                        "verification"
+                        "status"
                       ],
                       "properties": {
                         "status": {
                           "const": "operational"
-                        },
-                        "workflow_file": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
-                        },
-                        "invocation": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
-                        },
-                        "verification": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
                         }
                       }
                     }
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "lifecycle": {
+                    "const": "operational"
                   }
                 }
               }
@@ -411,6 +392,305 @@
           "format": "date"
         }
       }
+    },
+    "workflowBinding": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "FSA Engine Workflow Binding",
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "missing",
+            "planned",
+            "partial",
+            "operational",
+            "blocked"
+          ]
+        },
+        "provider": {
+          "enum": [
+            "github_actions",
+            "gitlab_ci"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+        },
+        "workflow_identity": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+        },
+        "workflow_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "invocation": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+        },
+        "event_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "pull_request",
+              "push",
+              "workflow_dispatch",
+              "workflow_run",
+              "merge_request_event",
+              "pipeline"
+            ]
+          }
+        },
+        "role": {
+          "enum": [
+            "validation_only",
+            "operational",
+            "monitoring",
+            "reporting",
+            "dispatch"
+          ]
+        },
+        "authorization": {
+          "type": "object",
+          "required": [
+            "authority",
+            "required",
+            "mode"
+          ],
+          "properties": {
+            "authority": {
+              "const": "#1011"
+            },
+            "required": {
+              "const": true
+            },
+            "mode": {
+              "enum": [
+                "read_only",
+                "operation_bound"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "verification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permissions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "safety_mode": {
+          "enum": [
+            "read_only",
+            "plan_only",
+            "authorized_operation"
+          ]
+        },
+        "invocation_contract": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/alias"
+          },
+          "uniqueItems": true
+        },
+        "verification_contract": {
+          "type": "object",
+          "required": [
+            "exact_head",
+            "exact_base",
+            "postcondition"
+          ],
+          "properties": {
+            "exact_head": {
+              "const": true
+            },
+            "exact_base": {
+              "const": true
+            },
+            "postcondition": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "operational"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "provider",
+              "repository",
+              "workflow_identity",
+              "invocation",
+              "event_types",
+              "role",
+              "authorization",
+              "verification",
+              "verification_contract",
+              "safety_mode"
+            ],
+            "properties": {
+              "authorization": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "read_only",
+                      "operation_bound"
+                    ]
+                  }
+                }
+              },
+              "verification_contract": {
+                "properties": {
+                  "exact_head": {
+                    "const": true
+                  },
+                  "exact_base": {
+                    "const": true
+                  }
+                }
+              },
+              "role": {
+                "enum": [
+                  "operational",
+                  "monitoring",
+                  "reporting",
+                  "dispatch"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "provider": {
+                "const": "github_actions"
+              },
+              "status": {
+                "const": "operational"
+              }
+            },
+            "required": [
+              "provider",
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "workflow_file"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "provider": {
+                "const": "gitlab_ci"
+              },
+              "status": {
+                "const": "operational"
+              }
+            },
+            "required": [
+              "provider",
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "job_name"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "safety_mode": {
+                "enum": [
+                  "read_only",
+                  "plan_only"
+                ]
+              }
+            },
+            "required": [
+              "safety_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authorization": {
+                "properties": {
+                  "mode": {
+                    "const": "read_only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "safety_mode": {
+                "const": "authorized_operation"
+              }
+            },
+            "required": [
+              "safety_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authorization": {
+                "properties": {
+                  "mode": {
+                    "const": "operation_bound"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
     }
   }
 }

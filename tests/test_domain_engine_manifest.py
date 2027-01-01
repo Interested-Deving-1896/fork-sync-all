@@ -55,10 +55,38 @@ def test_operational_binding_requires_invocation_and_verification_fields():
 
 def test_operational_engine_accepts_complete_binding():
     value = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
-                   workflow_bindings=[{"status":"operational","workflow_file":".github/workflows/audit.yml",
-                                       "invocation":"python3 scripts/audit.py --check",
-                                       "verification":"assert report contains exact-head result"}])
+                   workflow_bindings=[{"status":"operational","provider":"github_actions","repository":"org/repo",
+                                       "workflow_identity":".github/workflows/audit.yml",
+                                       "workflow_file":".github/workflows/audit.yml",
+                                       "invocation":"pull_request","event_types":["pull_request"],
+                                       "role":"operational","authorization":{"authority":"#1011","required":True,"mode":"read_only"},
+                                       "verification":"assert report contains exact-head result",
+                                       "verification_contract":{"exact_head":True,"exact_base":True,"postcondition":"report binds the exact request head and base"},
+                                       "safety_mode":"read_only"}])
     assert MODULE.validate_manifest(manifest(value)) == []
+
+def test_operational_binding_requires_operational_engine_lifecycle_and_consistent_safety_mode():
+    binding = {
+        "status":"operational","provider":"github_actions","repository":"org/repo",
+        "workflow_identity":".github/workflows/audit.yml","workflow_file":".github/workflows/audit.yml",
+        "invocation":"pull_request","event_types":["pull_request"],"role":"operational",
+        "authorization":{"authority":"#1011","required":True,"mode":"read_only"},
+        "verification":"Exact head/base evidence","verification_contract":{
+            "exact_head":True,"exact_base":True,"postcondition":"exact head and base are verified"
+        },"safety_mode":"read_only"
+    }
+    pending_engine = engine(lifecycle="pending",provides=[],implementation={"entrypoint":"scripts/audit.py"},
+                            workflow_bindings=[binding])
+    errors = MODULE.validate_manifest(manifest(pending_engine))
+    assert any("operational binding requires engine lifecycle operational" in error for error in errors)
+
+    mismatched = dict(binding)
+    mismatched["authorization"] = {"authority":"#1011","required":True,"mode":"operation_bound"}
+    operational_engine = engine(lifecycle="operational",provides=[],implementation={"entrypoint":"scripts/audit.py"},
+                                workflow_bindings=[mismatched])
+    errors = MODULE.validate_manifest(manifest(operational_engine))
+    assert any("authorization mode must be read_only" in error for error in errors)
+
 
 def test_capability_requires_versioned_typed_contract():
     value = capability(contract={"inputs":[],"outputs":[],"errors":[],"side_effects":"unknown"})
@@ -104,9 +132,45 @@ def test_json_schema_encodes_operational_engine_requirements():
     then = rule["then"]
     assert {"implementation", "workflow_bindings"} <= set(then["required"])
     assert "entrypoint" in then["properties"]["implementation"]["required"]
-    binding = then["properties"]["workflow_bindings"]["contains"]
-    assert binding["properties"]["status"]["const"] == "operational"
-    assert {"workflow_file", "invocation", "verification"} <= set(binding["required"])
+    binding = schema["$defs"]["workflowBinding"]
+    assert "provider" in binding["properties"]
+    assert "repository" in binding["properties"]
+    assert "workflow_identity" in binding["properties"]
+    assert "verification_contract" in binding["properties"]
+    assert {"provider", "repository", "workflow_identity", "invocation", "event_types",
+            "authorization", "verification", "verification_contract", "safety_mode"} <= set(
+                binding["allOf"][0]["then"]["required"]
+            )
+
+
+def test_manifest_schema_accepts_both_provider_specific_operational_bindings():
+    import jsonschema
+
+    schema = json.loads((ROOT / "schemas" / "domain-engine-manifest.schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    common = {
+        "status":"operational","repository":"org/repo","invocation":"pull_request",
+        "event_types":["pull_request"],"role":"operational",
+        "authorization":{"authority":"#1011","required":True,"mode":"read_only"},
+        "verification":"Exact revision evidence","verification_contract":{
+            "exact_head":True,"exact_base":True,"postcondition":"exact head and base are verified"
+        },"safety_mode":"read_only"
+    }
+    github = dict(common, provider="github_actions", workflow_identity=".github/workflows/ci.yml",
+                  workflow_file=".github/workflows/ci.yml")
+    gitlab = dict(common, provider="gitlab_ci", workflow_identity="unit-tests", job_name="unit-tests",
+                  invocation="merge_request_event", event_types=["merge_request_event"])
+    for binding in (github, gitlab):
+        candidate = engine(lifecycle="operational",provides=[],
+                           implementation={"entrypoint":"scripts/audit.py"},
+                           workflow_bindings=[binding])
+        assert list(validator.iter_errors(manifest(candidate))) == []
+    incomplete_gitlab = dict(gitlab)
+    incomplete_gitlab.pop("job_name")
+    candidate = engine(lifecycle="operational",provides=[],
+                       implementation={"entrypoint":"scripts/audit.py"},
+                       workflow_bindings=[incomplete_gitlab])
+    assert list(validator.iter_errors(manifest(candidate)))
 
 
 def test_json_schema_types_capability_contract_items():
@@ -227,7 +291,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs", "agnostic-layered-change-gates", "change-gate.provider-evidence-collection"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -236,6 +300,25 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     normalization = entries["git-platform.state-normalization"]
     assert normalization["lifecycle"] == "partial"
     assert normalization["contract"]["side_effects"] == "none"
+
+def test_layered_change_gates_candidate_is_registered_pending_with_validation_only_bindings():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-layered-change-gates"]
+    capability = entries["change-gate.provider-evidence-collection"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["provides"] == [capability["id"]]
+    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["partial", "partial", "missing"]
+    assert [binding["role"] for binding in engine["workflow_bindings"][:2]] == ["validation_only", "validation_only"]
+    assert engine["workflow_bindings"][0]["provider"] == "github_actions"
+    assert engine["workflow_bindings"][1]["provider"] == "gitlab_ci"
+    assert engine["workflow_bindings"][2]["status"] == "missing"
+    assert capability["lifecycle"] == "pending"
+    assert capability["contract"]["side_effects"] == "read_only"
+
 
 def test_requested_appstream_and_read_only_protocol_candidates_remain_pending_and_read_only():
     path = ROOT / "config" / "domain-engine-manifest.json"
@@ -415,9 +498,21 @@ def test_schema_and_validator_agree_on_operational_binding_and_all_capability_it
         implementation={"entrypoint": "scripts/audit.py", "scope": "read-only audit"},
         workflow_bindings=[{
             "status": "operational",
+            "provider": "github_actions",
+            "repository": "org/repo",
+            "workflow_identity": ".github/workflows/audit.yml",
             "workflow_file": ".github/workflows/audit.yml",
-            "invocation": "python3 scripts/audit.py --check",
+            "invocation": "pull_request",
+            "event_types": ["pull_request"],
+            "role": "operational",
+            "authorization": {"authority": "#1011", "required": True, "mode": "read_only"},
             "verification": "assert exact-head evidence exists",
+            "verification_contract": {
+                "exact_head": True,
+                "exact_base": True,
+                "postcondition": "the audit report binds the exact request head and base",
+            },
+            "safety_mode": "read_only",
         }],
     ))
     assert MODULE.validate_manifest(complete_operational) == []

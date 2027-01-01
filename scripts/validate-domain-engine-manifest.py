@@ -159,24 +159,61 @@ def validate_manifest(data: Any) -> list[str]:
                 bp = f"{p}.workflow_bindings[{j}]"
                 if not isinstance(b, dict):
                     errors.append(f"{bp} must be an object"); continue
-                if set(b) - {"status", "workflow_file", "invocation", "verification", "aliases", "reason", "role"}:
+                if set(b) - {"status", "workflow_file", "job_name", "repository", "workflow_identity", "provider", "invocation", "event_types", "verification", "verification_contract", "authorization", "permissions", "safety_mode", "invocation_contract", "aliases", "reason", "role"}:
                     errors.append(f"{bp} contains unknown properties")
-                for optional_text in ("reason", "role"):
-                    if optional_text in b and not isinstance(b[optional_text], str):
-                        errors.append(f"{bp}.{optional_text} must be a string")
+                for optional_text in ("reason", "role", "workflow_file", "job_name", "repository", "workflow_identity", "invocation", "verification", "safety_mode", "invocation_contract"):
+                    if optional_text in b and (not isinstance(b[optional_text], str) or not b[optional_text].strip()):
+                        errors.append(f"{bp}.{optional_text} must be a non-empty string")
+                if "provider" in b and not _in(b["provider"], {"github_actions", "gitlab_ci"}):
+                    errors.append(f"{bp}.provider must be github_actions or gitlab_ci")
+                if "invocation" in b and (not isinstance(b["invocation"], str) or not b["invocation"].strip()):
+                    errors.append(f"{bp}.invocation must be a non-empty string")
+                if "role" in b and not _in(b["role"], {"validation_only", "operational", "monitoring", "reporting", "dispatch"}):
+                    errors.append(f"{bp}.role is unsupported")
+                if "safety_mode" in b and not _in(b["safety_mode"], {"read_only", "plan_only", "authorized_operation"}):
+                    errors.append(f"{bp}.safety_mode is unsupported")
+                event_types = b.get("event_types")
+                if "event_types" in b:
+                    allowed_events = {"pull_request", "push", "workflow_dispatch", "workflow_run", "merge_request_event", "pipeline"}
+                    if not isinstance(event_types, list) or not event_types or any(not _in(x, allowed_events) for x in event_types):
+                        errors.append(f"{bp}.event_types must be a non-empty array of supported event types")
+                    elif len(event_types) != len(set(event_types)):
+                        errors.append(f"{bp}.event_types contains duplicates")
+                _strings(b.get("permissions"), f"{bp}.permissions", errors, present="permissions" in b)
+                authorization = b.get("authorization")
+                if "authorization" in b:
+                    if not isinstance(authorization, dict) or set(authorization) != {"authority", "required", "mode"}:
+                        errors.append(f"{bp}.authorization must contain authority, required, and mode only")
+                    elif authorization.get("authority") != "#1011" or authorization.get("required") is not True or not _in(authorization.get("mode"), {"read_only", "operation_bound"}):
+                        errors.append(f"{bp}.authorization must require #1011 with a supported mode")
+                    elif b.get("safety_mode") in {"read_only", "plan_only"} and authorization.get("mode") != "read_only":
+                        errors.append(f"{bp}.authorization mode must be read_only for read_only/plan_only bindings")
+                    elif b.get("safety_mode") == "authorized_operation" and authorization.get("mode") != "operation_bound":
+                        errors.append(f"{bp}.authorization mode must be operation_bound for authorized_operation bindings")
+                verification_contract = b.get("verification_contract")
+                if "verification_contract" in b:
+                    if not isinstance(verification_contract, dict) or set(verification_contract) != {"exact_head", "exact_base", "postcondition"}:
+                        errors.append(f"{bp}.verification_contract must contain exact_head, exact_base, and postcondition only")
+                    elif verification_contract.get("exact_head") is not True or verification_contract.get("exact_base") is not True or not isinstance(verification_contract.get("postcondition"), str) or not verification_contract.get("postcondition", "").strip():
+                        errors.append(f"{bp}.verification_contract must require exact head/base and a postcondition")
                 state = b.get("status")
                 if "status" not in b or not _in(state, BINDING_STATES):
                     errors.append(f"{bp}.status is invalid")
-                for field in ("workflow_file", "invocation", "verification"):
-                    if field in b and not isinstance(b[field], str):
-                        errors.append(f"{bp}.{field} must be a string")
+
                 _validate_aliases(b.get("aliases"), f"{bp}.aliases", errors, present="aliases" in b)
                 if state == "operational":
                     found_operational = True
-                    if entry.get("lifecycle") == "operational":
-                        for field in ("workflow_file", "invocation", "verification"):
-                            if not isinstance(b.get(field), str) or not b.get(field, "").strip():
-                                errors.append(f"{bp}: operational binding requires {field}")
+                    if entry.get("lifecycle") != "operational":
+                        errors.append(f"{bp}: operational binding requires engine lifecycle operational")
+                    if b.get("role") == "validation_only":
+                        errors.append(f"{bp}: validation_only binding cannot be operational")
+                    for field in ("provider", "repository", "workflow_identity", "invocation", "event_types", "role", "authorization", "verification", "verification_contract", "safety_mode"):
+                        if field not in b:
+                            errors.append(f"{bp}: operational binding requires {field}")
+                    if b.get("provider") == "github_actions" and not isinstance(b.get("workflow_file"), str):
+                        errors.append(f"{bp}: GitHub Actions binding requires workflow_file")
+                    if b.get("provider") == "gitlab_ci" and not isinstance(b.get("job_name"), str):
+                        errors.append(f"{bp}: GitLab CI binding requires job_name")
             if entry.get("lifecycle") == "operational":
                 if not isinstance(impl, dict) or not isinstance(impl.get("entrypoint"), str) or not impl.get("entrypoint", "").strip():
                     errors.append(f"{p}: operational engine requires implementation.entrypoint")
