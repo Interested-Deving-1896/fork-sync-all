@@ -145,6 +145,7 @@ ALLOWED_WORKFLOWS=(
   "btrfs-devel-sync.yml"
   "bugzilla-failure-report.yml"
   "bugzilla-milestone-ship.yml"
+  "bugzilla-maintenance-contract.yml" # offline Bugzilla maintenance planner contract validation
   "build-arm64.yml"
   "build-selfhosted.yml"
   "build-x86.yml"

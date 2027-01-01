@@ -40,7 +40,7 @@ GROUPS = [
     ]),
     ("Bugzilla Integration", [
         "onboard-bugzilla", "sync-to-bugzilla",
-        "bugzilla-failure-report", "bugzilla-milestone-ship",
+        "bugzilla-failure-report", "bugzilla-milestone-ship", "bugzilla-maintenance-contract",
     ]),
     ("Build & Release", [
         "build", "build-x86", "build-arm64", "build-selfhosted",
@@ -233,6 +233,7 @@ GROUP_SORT_KEYS: dict[str, list[str]] = {
         "sync-to-bugzilla",
         "bugzilla-failure-report",
         "bugzilla-milestone-ship",
+        "bugzilla-maintenance-contract",
     ],
     # Build: generic → arch-specific → self-hosted → checks → release → pack → kernel
     "Build & Release": [
