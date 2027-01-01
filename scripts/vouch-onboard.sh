@@ -39,13 +39,21 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REGISTRY_FILE="${REGISTRY_FILE:-config/vouch-registry.yml}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 MODE="${MODE:-seed}"
 REPO="${REPO:-${GITHUB_REPOSITORY:-}}"
 GH_API="https://api.github.com"
 
 # shellcheck source=scripts/vouch-registry.sh
 source "${SCRIPT_DIR}/vouch-registry.sh"
+
+# The #1011 writer authorization is not integrated at this script boundary.
+# Only report-only execution is permitted; reject false and malformed values.
+case "$DRY_RUN" in
+    true) ;;
+    false) echo "[vouch-onboard][error] Live vouch onboarding is disabled pending #1011 authorization." >&2; exit 1 ;;
+    *) echo "[vouch-onboard][error] Invalid DRY_RUN value; expected true." >&2; exit 1 ;;
+esac
 
 info()  { echo "[vouch-onboard] $*" >&2; }
 warn()  { echo "[vouch-onboard][warn] $*" >&2; }
@@ -56,6 +64,7 @@ die()   { echo "[vouch-onboard][error] $*" >&2; exit 1; }
 post_issue_comment() {
     local issue_number="$1"
     local body="$2"
+    [[ "$DRY_RUN" == "true" ]] && { info "report-only: issue comments are disabled"; return 0; }
     [[ -z "$issue_number" || -z "${GH_TOKEN:-}" ]] && return 0
     local _body_file
     _body_file=$(mktemp)
@@ -72,6 +81,7 @@ post_issue_comment() {
 close_issue() {
     local issue_number="$1"
     local reason="${2:-completed}"
+    [[ "$DRY_RUN" == "true" ]] && { info "report-only: issue state changes are disabled"; return 0; }
     [[ -z "$issue_number" || -z "${GH_TOKEN:-}" ]] && return 0
     local _body_file
     _body_file=$(mktemp)
@@ -151,6 +161,8 @@ build_entry_yaml() {
 
 mode_seed() {
     info "Seeding VOUCHED.td from registry..."
+    info "report-only: validated seed operation; registry synchronization is disabled pending #1011 authorization"
+    return 0
     registry_sync_vouched_td ".github/VOUCHED.td"
     info "Seed complete."
 }
@@ -212,6 +224,8 @@ mode_admin() {
     info "Entry YAML:"
     echo "$entry_yaml" >&2
 
+    info "report-only: validated admin entry; registry writes are disabled pending #1011 authorization"
+    return 0
     registry_add_entry "$entry_yaml"
     registry_sync_vouched_td ".github/VOUCHED.td"
 
@@ -281,6 +295,8 @@ mode_self() {
         "$verification_methods" "none" "[]" \
         "${org_member_of:+Member of ${org_member_of}}")
 
+    info "report-only: validated self-service entry; registry writes are disabled pending #1011 authorization"
+    return 0
     registry_add_entry "$entry_yaml"
     registry_sync_vouched_td ".github/VOUCHED.td"
 

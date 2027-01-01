@@ -37,7 +37,7 @@ on:
         description: 'Log actions without executing'
         required: false
         type: boolean
-        default: false
+        default: true
       welcome_issue:
         description: 'Post welcome checklist issue'
         required: false
@@ -140,10 +140,10 @@ jobs:
           quota_snapshot
 
   onboard:
+    if: false # Repo onboarding writes labels, branch protection, issues, settings, mirrors, and dispatches; deferred pending #1011 gate.
     name: Onboard ${{ matrix.repo.name }}
     runs-on: ubuntu-latest
     needs: [detect, quota]
-    if: needs.quota.outputs.skip == 'false'
     strategy:
       fail-fast: false
       matrix:

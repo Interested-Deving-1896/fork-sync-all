@@ -34,9 +34,14 @@ set -uo pipefail
 : "${REPO:?REPO is required}"
 
 STALE_QUEUE_MIN="${STALE_QUEUE_MIN:-25}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 MIN_QUOTA="${MIN_QUOTA:-500}"
 THIS_RUN_ID="${THIS_RUN_ID:-0}"
+
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live queue cancellation: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 # FLUSH_ACTIVE — set by flush-lifecycle.yml while the flush pipeline is running.
 # When true, queue-manager skips eviction of tier 2 (HIGH) runs so flush stages
 # are not cancelled mid-pipeline. Tier 1 (CRITICAL) is always protected.

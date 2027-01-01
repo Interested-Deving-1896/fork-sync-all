@@ -14,16 +14,17 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  actions: write
+  actions: read
   contents: read
 
 jobs:
   route:
-    name: Route completed workflows
+    name: Route completed workflows (disabled pending #1011 gate)
+    if: false # Dispatches workflows and writes a cursor variable; disabled until one-time authorization is enforced.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
       CURSOR_VARIABLE: WORKFLOW_COMPLETION_ROUTER_CURSOR

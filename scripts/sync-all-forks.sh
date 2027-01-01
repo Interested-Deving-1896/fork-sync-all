@@ -9,10 +9,19 @@ set -uo pipefail
 : "${GITHUB_OWNER:?GITHUB_OWNER is required}"
 
 # Optional filters / flags (from workflow_dispatch inputs)
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 REPO_FILTER="${REPO_FILTER:-}"
 FORCE="${FORCE:-false}"
 BRANCH_FILTER="${BRANCH_FILTER:-}"
+
+if [[ "$FORCE" == "true" ]]; then
+  echo "Refusing force fork synchronization pending exact #1011 authorization." >&2
+  exit 1
+fi
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live fork synchronization: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 
 [[ "$DRY_RUN"   == "true" ]] && echo "Dry run — no changes will be made."
 [[ "$FORCE"     == "true" ]] && echo "Force mode — diverged branches will be reset to upstream."

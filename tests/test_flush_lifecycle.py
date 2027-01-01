@@ -87,16 +87,13 @@ exit 0
     assert result.returncode == 0, result.stderr
 
 
-def test_children_fail_safe_to_raw_dry_run_event_input() -> None:
+def test_children_fail_closed_while_full_chain_execution_is_disabled() -> None:
     full_chain = (ROOT / ".github/workflows/full-chain-flush.yml").read_text()
     pre_flush = (ROOT / ".github/workflows/pre-flush-prep.yml").read_text()
 
-    raw_dry_run = "github.event.inputs.dry_run == 'true'"
-    assert f"inputs.dry_run == true || {raw_dry_run}" in full_chain
-    assert f"inputs.dry_run != true && {raw_dry_run.replace('==', '!=')}" in full_chain
-    assert f"DRY_RUN: ${{{{ inputs.dry_run == true || {raw_dry_run} }}}}" in pre_flush
+    assert "if: false # Full-chain flush performs cross-provider writes and dispatches" in full_chain
+    assert "scripts/dispatch-and-wait.sh" in pre_flush
     assert "github.event.inputs.continue_pipeline == 'true'" in pre_flush
-
 
 def test_registered_import_loop_does_not_use_local_outside_function() -> None:
     script = (ROOT / "scripts/sync-registered-imports.sh").read_text()
