@@ -70,7 +70,7 @@ if [[ "$DRY_RUN" == "true" ]]; then
 else
   sync_result=$(gh_api POST "${API}/repos/${TARGET_REPO}/merge-upstream" \
     -H "Content-Type: application/json" \
-    -d "{\\"branch\\":\\"${BASE_BRANCH}\\"}") || true
+    -d "{\"branch\":\"${BASE_BRANCH}\"}") || true
   merge_type=$(echo "$sync_result" | jq -r '.merge_type // empty' 2>/dev/null)
   case "$merge_type" in
     fast-forward) echo "  ${BASE_BRANCH} fast-forwarded from upstream." ;;
