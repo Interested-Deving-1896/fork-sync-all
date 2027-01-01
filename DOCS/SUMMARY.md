@@ -31,6 +31,7 @@
 - [Mirror-chain README Audit](mirror-readme-audit.md)
 - [Forge README Parity and Link Audit](forge-readme-parity.md)
 - [Dependency Vulnerability Audit](dependency-risk-audit.md)
+- [Agnostic Fresh-Branch Reconstruction Engine](agnostic-fresh-branch-reconstruction-engine.md)
 - [Agnostic Ready-for-Review Engine](agnostic-ready-for-review-engine.md)
 - [Agnostic Ready-to-Merge Engine](agnostic-ready-to-merge-engine.md)
 - [AVCARF Contract Baseline](avcarf-contract-baseline.md)
