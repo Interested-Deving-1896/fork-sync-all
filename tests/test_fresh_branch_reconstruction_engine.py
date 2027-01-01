@@ -30,6 +30,8 @@ def make_repo(tmp_path: Path):
     git(repo, "add", "base.txt")
     git(repo, "commit", "-qm", "base")
     base = git(repo, "rev-parse", "HEAD")
+    git(repo, "branch", "main", base)
+    git(repo, "checkout", "-qb", "feature/safe")
     (repo / "change.txt").write_text("change\n")
     git(repo, "add", "change.txt")
     git(repo, "commit", "-qm", "change")
@@ -61,10 +63,12 @@ def make_repo(tmp_path: Path):
     return repo, snapshot, tmp_path / "artifacts", base, head
 
 
-def test_unverified_snapshot_is_blocked():
-    report = MODULE.build_plan({"schema_version": 1})
+def test_unverified_snapshot_is_blocked(tmp_path):
+    repo, snapshot, _, _, _ = make_repo(tmp_path)
+    report = MODULE.build_plan(snapshot)
     assert report["status"] == "blocked"
     assert report["actions"] == []
+    assert any("independent local Git" in item for item in report["blockers"])
 
 
 def test_git_inspection_authenticates_repository_objects_and_parent_chain(tmp_path):
