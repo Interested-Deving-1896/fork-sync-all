@@ -15,7 +15,7 @@ class AdditionalWriterContainmentTests(unittest.TestCase):
     def test_docs_dispatch_is_disabled_before_provider_write(self):
         source = (ROOT / "fsa-api/core/adapters/docs/dispatch.sh").read_text()
         self.assertIn("workflow dispatch is disabled", source)
-        self.assertIn('fsa_error "workflow dispatch is disabled until operation-bound #1011 authorization is enforced" 403\\nexit 1', source)
+        self.assertRegex(source, r'fsa_error "workflow dispatch is disabled until operation-bound #1011 authorization is enforced" 403\nexit 1')
         self.assertNotIn("fsa_api_post", source)
 
     def test_rate_limit_workflow_is_read_only_and_unscheduled(self):
