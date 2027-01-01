@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "operation_id": "penguins-eggs-next-generation-slug-rename",
+  "provider": {
+    "provider_id": "github",
+    "host": "github.com",
+    "repository_id": 1209721977
+  },
+  "source": {
+    "owner": "Interested-Deving-1896",
+    "name": "oa-tools"
+  },
+  "target": {
+    "owner": "Interested-Deving-1896",
+    "name": "penguins-eggs"
+  },
+  "source_revision": "665afd89b7d77f2c8033654a0ff2a54ddf9005a0",
+  "dry_run": true
+}

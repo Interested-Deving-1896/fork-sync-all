@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "migration_id": "penguins-eggs-legacy-documentation-locator-migration",
+  "source_revision": "6dec057e70b5069e60e3d8330824e9040a773a75",
+  "files": ["README.md"],
+  "mappings": [
+    {
+      "from": "https://github.com/Interested-Deving-1896/penguins-eggs",
+      "to": "https://github.com/Interested-Deving-1896/penguins-eggs-legacy",
+      "classification": "internal-legacy-repository-link"
+    },
+    {
+      "from": "https://github.com/Interested-Deving-1896/penguins-eggs.git",
+      "to": "https://github.com/Interested-Deving-1896/penguins-eggs-legacy.git",
+      "classification": "internal-legacy-clone-url"
+    }
+  ]
+}

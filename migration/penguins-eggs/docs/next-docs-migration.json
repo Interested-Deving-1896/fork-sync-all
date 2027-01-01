@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "migration_id": "penguins-eggs-next-generation-documentation-locator-migration",
+  "source_revision": "665afd89b7d77f2c8033654a0ff2a54ddf9005a0",
+  "files": ["README.md"],
+  "mappings": [
+    {
+      "from": "https://github.com/Interested-Deving-1896/oa-tools",
+      "to": "https://github.com/Interested-Deving-1896/penguins-eggs",
+      "classification": "internal-next-generation-repository-link"
+    },
+    {
+      "from": "https://github.com/Interested-Deving-1896/oa-tools.git",
+      "to": "https://github.com/Interested-Deving-1896/penguins-eggs.git",
+      "classification": "internal-next-generation-clone-url"
+    }
+  ]
+}
