@@ -20,6 +20,11 @@ on:
         description: "Branch to force-push the result to"
         required: false
         default: "lts"
+      dry_run:
+        description: "Plan the rebuild without changing remote refs"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -46,6 +51,7 @@ jobs:
           BASE_BRANCH: ${{ inputs.base_branch || 'master' }}
           FEATURE_BRANCH: ${{ inputs.feature_branch || 'all-features' }}
           LTS_BRANCH: ${{ inputs.lts_branch || 'lts' }}
+          DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run == true || github.event.inputs.dry_run == 'true' }}
           BUDGET_MINUTES: "55"
         run: bash scripts/rebase-lts.sh
       - name: Write summary
