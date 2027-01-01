@@ -2,6 +2,7 @@
   "schema_version": 1,
   "suite": "avcarf-contract-qualification",
   "status": "specification_only_not_executed",
+  "execution_authorized": false,
   "fixtures": {
     "FF-001": {"scenario":"fast-forward-only","expected_classification":"fast_forward_candidate","expected_verdict":"verified_candidate","candidate_expected":true},
     "UP-001": {"scenario":"target-already-contains-source","expected_classification":"up_to_date","expected_verdict":"no_op","candidate_expected":false},
