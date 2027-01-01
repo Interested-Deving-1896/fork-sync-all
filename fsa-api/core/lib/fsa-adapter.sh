@@ -85,37 +85,26 @@ fsa_api_get() {
     "${GH_API}${path}" 2>/dev/null || echo "{}"
 }
 
-fsa_api_post() {
-  local path="$1" data="${2:-{}}"
-  curl -sf -X POST \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    -H "Content-Type: application/json" \
-    -d "$data" \
-    "${GH_API}${path}" 2>/dev/null || echo "{}"
+# Generic authenticated writer helpers fail closed. Quota checks and allowlists
+# are not operation-bound #1011 authorization.
+fsa_api_write_denied() {
+  local method="$1" target="${2:-unknown}"
+  echo "[fsa-api] DENIED: ${method} lacks verified operation-bound #1011 authorization (${target})" >&2
+  return 1
 }
 
-fsa_api_patch() {
-  local path="$1" data="${2:-{}}"
-  curl -sf -X PATCH \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    -H "Content-Type: application/json" \
-    -d "$data" \
-    "${GH_API}${path}" 2>/dev/null || echo "{}"
-}
-
-fsa_api_delete() {
-  local path="$1"
-  curl -sf -X DELETE \
-    -H "Authorization: token ${GH_TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    "${GH_API}${path}" 2>/dev/null
-}
+fsa_api_post() { fsa_api_write_denied "POST" "${1:-unknown}"; }
+fsa_api_patch() { fsa_api_write_denied "PATCH" "${1:-unknown}"; }
+fsa_api_delete() { fsa_api_write_denied "DELETE" "${1:-unknown}"; }
 
 # ── GraphQL ───────────────────────────────────────────────────────────────────
 fsa_graphql() {
   local query="$1"
+  # Permit read queries only; reject GraphQL mutations.
+  if [[ "$query" =~ (^|[[:space:]])mutation([[:space:]{(]|$) ]]; then
+    fsa_api_write_denied "GRAPHQL MUTATION" "graphql"
+    return 1
+  fi
   curl -sf -X POST \
     -H "Authorization: token ${GH_TOKEN}" \
     -H "Content-Type: application/json" \
