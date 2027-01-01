@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FSA Penguins-Eggs Repository Identity Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "control_plane", "generation_backends", "code_sources", "distribution_feeds", "policy"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "provider": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider_id", "host", "owner"],
+      "properties": {
+        "provider_id": {"const": "github"},
+        "host": {"const": "github.com"},
+        "owner": {"type": "string", "minLength": 1}
+      }
+    },
+    "control_plane": {"$ref": "#/$defs/repository"},
+    "generation_backends": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"allOf": [{"$ref": "#/$defs/repository"}, {
+        "type": "object", "required": ["generation", "proposed_locator", "suite_source_pin", "role"],
+        "properties": {
+          "generation": {"enum": ["legacy", "next"]},
+          "proposed_locator": {"type": "string", "minLength": 3},
+          "suite_source_pin": {"$ref": "#/$defs/sha"}
+        }
+      }]}
+    },
+    "code_sources": {"type": "array", "items": {"allOf": [{"$ref": "#/$defs/repository"}, {
+      "type": "object", "required": ["suite_source_pin", "pin_status"],
+      "properties": {
+        "suite_source_pin": {"$ref": "#/$defs/sha"},
+        "pin_status": {"enum": ["aligned", "drift_detected", "not_pinned"]}
+      }
+    }]}},
+    "distribution_feeds": {"type": "array", "items": {"$ref": "#/$defs/repository"}},
+    "policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["identity_key", "locator_is_mutable", "observations_are_snapshots", "rename_execution_enabled", "documentation_write_enabled", "feed_repositories_are_code_sources"],
+      "properties": {
+        "identity_key": {"const": "provider.host+provider.repository_id"},
+        "locator_is_mutable": {"const": true},
+        "observations_are_snapshots": {"const": true},
+        "rename_execution_enabled": {"const": false},
+        "documentation_write_enabled": {"const": false},
+        "feed_repositories_are_code_sources": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-fA-F0-9]{40}$"},
+    "repository": {
+      "type": "object", "additionalProperties": false,
+      "required": ["repository_id", "current_locator", "role", "default_branch", "observed_head"],
+      "properties": {
+        "repository_id": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+        "current_locator": {"type": "string", "pattern": "^[^/]+/[^/]+$"},
+        "role": {"type": "string", "minLength": 1},
+        "default_branch": {"type": "string", "minLength": 1},
+        "observed_head": {"$ref": "#/$defs/sha"}
+      }
+    }
+  }
+}
