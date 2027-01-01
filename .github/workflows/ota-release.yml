@@ -44,10 +44,18 @@ jobs:
       workflow_name: "OTA Release"
     secrets: inherit
 
+  mirror_parity_contract:
+    name: FSA Mirror Parity Engine contract gate
+    needs: [guard]
+    if: needs.guard.outputs.proceed == 'true'
+    uses: ./.github/workflows/mirror-parity-contract.yml
+    with:
+      pipeline_context: ota-release
+
   # Generate SBOM before delivery so it can be attached to the release
   sbom:
     name: Generate SBOM
-    needs: [guard]
+    needs: [guard, mirror_parity_contract]
     if: needs.guard.outputs.proceed == 'true'
     uses: ./.github/workflows/generate-sbom.yml
     with:
@@ -58,7 +66,7 @@ jobs:
   deliver:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    needs: [guard, sbom]
+    needs: [guard, sbom, mirror_parity_contract]
     if: needs.guard.outputs.proceed == 'true'
     steps:
       - name: Checkout
