@@ -1,12 +1,20 @@
 """Offline tests for the FSA-to-AIE webhook intent boundary."""
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
 import unittest
 
-from fsa_api.core.adapters.incus.aie_job_intent import (
-    IntentError,
-    normalize_workflow_job_event,
+MODULE_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "fsa-api" / "core" / "adapters" / "incus" / "aie_job_intent.py"
 )
+SPEC = importlib.util.spec_from_file_location("aie_job_intent", MODULE_PATH)
+assert SPEC is not None and SPEC.loader is not None
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+IntentError = MODULE.IntentError
+normalize_workflow_job_event = MODULE.normalize_workflow_job_event
 
 
 def event():
