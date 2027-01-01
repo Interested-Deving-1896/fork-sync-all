@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/schemas/vouch-authorization-decision.schema.json",
+  "title": "Vouch immutable authorization decision envelope",
+  "type": "object",
+  "required": ["schema_version", "decision_id", "nonce", "issued_at", "expires_at", "decision", "reviewer", "binding", "signature"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "decision_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{7,95}$" },
+    "nonce": { "type": "string", "minLength": 32, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$" },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "decision": { "enum": ["approved", "denied"] },
+    "reviewer": {
+      "type": "object",
+      "required": ["principal", "identity_provider", "authentication_context"],
+      "properties": {
+        "principal": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "identity_provider": { "enum": ["github", "gitlab", "enterprise_sso"] },
+        "authentication_context": { "type": "string", "minLength": 1, "maxLength": 200 }
+      },
+      "additionalProperties": false
+    },
+    "binding": {
+      "type": "object",
+      "required": ["request_id", "request_sha256", "plan_sha256", "repository_id", "repository", "target_ref", "expected_base_sha", "operation"],
+      "properties": {
+        "request_id": { "type": "string", "minLength": 8, "maxLength": 96 },
+        "request_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "plan_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "repository_id": { "type": "integer", "minimum": 1 },
+        "repository": { "const": "Interested-Deving-1896/fork-sync-all" },
+        "target_ref": { "const": "refs/heads/main" },
+        "expected_base_sha": { "type": "string", "pattern": "^([a-fA-F0-9]{40}|[a-fA-F0-9]{64})$" },
+        "operation": { "const": "create_registry_pull_request" }
+      },
+      "additionalProperties": false
+    },
+    "signature": {
+      "type": "object",
+      "required": ["algorithm", "key_id", "value"],
+      "properties": {
+        "algorithm": { "enum": ["Ed25519"] },
+        "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "value": { "type": "string", "minLength": 80, "maxLength": 256, "pattern": "^[A-Za-z0-9_+/=-]+$" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
