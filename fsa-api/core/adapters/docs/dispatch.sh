@@ -63,4 +63,4 @@ fi
 # Fail closed: this endpoint dispatches a provider-side workflow write.
 # The immutable operation-bound #1011 authorization consumer is not wired here.
 fsa_error "workflow dispatch is disabled until operation-bound #1011 authorization is enforced" 403
-exit 0
+exit 1
