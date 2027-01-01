@@ -144,9 +144,20 @@ class ChargebeeReadOnlyClient:
         if not isinstance(resource_id, str) or not re.fullmatch(r"[A-Za-z0-9_:-]{1,100}", resource_id):
             raise ValueError("invalid Chargebee resource identifier")
         payload = self._get(f"{resource}/{urllib.parse.quote(resource_id, safe='')}")
-        if resource not in payload or not isinstance(payload[resource], dict):
+        singular = {
+            "customers": "customer",
+            "subscriptions": "subscription",
+            "invoices": "invoice",
+            "items": "item",
+            "item_prices": "item_price",
+            "events": "event",
+            "credit_notes": "credit_note",
+            "transactions": "transaction",
+            "hosted_pages": "hosted_page",
+        }.get(resource, resource.rstrip("s"))
+        if singular not in payload or not isinstance(payload[singular], dict):
             raise ChargebeeTransportError("Chargebee retrieve response has no resource envelope")
-        return payload[resource]
+        return payload[singular]
 
     def list_all(self, resource: str, *, filters: Mapping[str, str | int] | None = None) -> list[dict]:
         """Read every page or fail; repeated cursors and page exhaustion are errors."""
