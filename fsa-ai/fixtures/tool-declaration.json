@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "tool_id": "example.read-only-inspector",
+  "tool_version": "0.0.0-fixture",
+  "operation_class": "read_only",
+  "side_effect_class": "none",
+  "sandbox_profile": "disposable_vm_required",
+  "network_access": false,
+  "invocation": "disabled",
+  "timeout_seconds": 30,
+  "max_memory_mb": 256,
+  "notes": "Declaration-only fixture; no implementation or executable entrypoint."
+}
