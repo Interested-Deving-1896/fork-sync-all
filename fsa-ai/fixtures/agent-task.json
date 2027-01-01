@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fixture.plan-review",
+  "goal": "Produce a bounded, evidence-linked review plan from supplied offline inputs.",
+  "inputs": [
+    {
+      "kind": "text",
+      "reference": "fixture://review-context"
+    }
+  ],
+  "constraints": {
+    "max_steps": 8,
+    "max_depth": 2,
+    "max_output_bytes": 32768
+  },
+  "execution_mode": "offline_plan_only",
+  "side_effects": false,
+  "authorization": {
+    "authority": "#1011",
+    "decision": "not_requested"
+  }
+}
