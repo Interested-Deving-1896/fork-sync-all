@@ -1,5 +1,6 @@
 """Tests for the read-only Claim Calibration Engine."""
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -193,3 +194,28 @@ def test_evaluate_rejects_non_object_payload():
         pass
     else:
         assert False, "non-object payload should be rejected"
+
+def test_cli_emits_report_for_valid_structured_input():
+    payload = {"claims": [claim()], "evidence": [evidence()]}
+    result = subprocess.run(
+        [sys.executable, str(MODULE)],
+        input=json.dumps(payload).encode("utf-8"),
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr.decode("utf-8", errors="replace")
+    report = json.loads(result.stdout)
+    assert report["read_only"] is True
+    assert report["summary"]["supported"] == 1
+
+def test_cli_rejects_malformed_json_without_echoing_input():
+    payload = b'{"claim_text":"do-not-echo"'
+    result = subprocess.run(
+        [sys.executable, str(MODULE)],
+        input=payload,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert b"claim calibration input rejected" in result.stderr
+    assert b"do-not-echo" not in result.stdout + result.stderr
