@@ -1,0 +1,6 @@
+genrule(
+    name = "smoke_artifact",
+    outs = ["smoke.txt"],
+    cmd = "printf '%s\\n' 'FSA NativeLink smoke fixture v1' > \"$@\" ",
+    visibility = ["//visibility:public"],
+)
