@@ -15,7 +15,14 @@ permissions:
   contents: write
 
 jobs:
+  mirror_parity_contract:
+    name: FSA Mirror Parity Engine contract gate
+    uses: ./.github/workflows/mirror-parity-contract.yml
+    with:
+      pipeline_context: release
+
   release:
+    needs: mirror_parity_contract
     name: Create Release
     runs-on: ubuntu-latest
     steps:
