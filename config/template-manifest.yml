@@ -171,7 +171,8 @@ profiles:
       - .github/workflows/enforce-agnostic-vendor.yml
       - .github/workflows/cancel-stale-runs.yml
       - .github/workflows/rate-limit-status.yml
-      - .github/workflows/validate-config.yml
+      # validate-config.yml is FSA control-plane-only; its validator package
+      # and manifests are intentionally excluded from infra-core consumers.
       - .github/workflows/sync-forks.yml
       - .github/workflows/quota-monitor.yml
       # ── OTA self-management (autonomous by design) ────────────────────────

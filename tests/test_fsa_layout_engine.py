@@ -193,3 +193,26 @@ def test_inspection_rejects_symlink_escape(tmp_path):
         assert "escapes repository root" in str(exc)
     else:
         raise AssertionError("component symlink escape must be rejected")
+
+
+def test_optional_fsa_ai_component_is_declared_and_owned():
+    manifest_path = Path(__file__).parents[1] / "config" / "fsa-layout.yml"
+    data = ENGINE.load_manifest(manifest_path)
+    ai = next(item for item in data["components"] if item["id"] == "ai")
+    assert ai["path"] == "fsa-ai"
+    assert ai["required"] is False
+    assert ai["roles"] == ["source", "mirror"]
+    assert data["ownership"]["ai_contract"] == "FSA-AI"
+
+
+def test_absent_optional_fsa_ai_component_does_not_invalidate_layout(tmp_path):
+    manifest_path = Path(__file__).parents[1] / "config" / "fsa-layout.yml"
+    data = ENGINE.load_manifest(manifest_path)
+    for component in data["components"]:
+        if component["required"]:
+            (tmp_path / component["path"]).mkdir(parents=True, exist_ok=True)
+    result = ENGINE.inspect_layout(tmp_path, data, "source")
+    ai = next(item for item in result["components"] if item["id"] == "ai")
+    assert result["valid"] is True
+    assert ai["status"] == "optional-missing"
+    assert "optional component absent: fsa-ai" in result["warnings"]
