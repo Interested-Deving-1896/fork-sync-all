@@ -45,3 +45,40 @@ This implementation is snapshot/validation/comparison only. It does not create b
 ## Follow-up integration
 
 Before registration or workflow binding, inspect the current canonical #1168 engine registry and #1175 workflow-binding contracts. Integrate with #1498 and #1074 through shared snapshot evidence rather than competing manifests. Fleet-wide scans remain allowlisted and read-only until coverage, quotas, and authorization are reviewed.
+
+
+## GitHub provider collector (read-only qualification)
+
+`scripts/github_main_tree.py` is the first provider adapter for the snapshot
+contract. It uses GitHub REST GET requests only and resolves the repository's
+actual `default_branch` from repository metadata before resolving the selected
+ref to an immutable commit SHA and root tree SHA.
+
+Run:
+
+```sh
+python3 scripts/github_main_tree.py OWNER/REPOSITORY --output snapshot.json
+GITHUB_TOKEN=... python3 scripts/github_main_tree.py OWNER/PRIVATE-REPOSITORY --output snapshot.json
+python3 scripts/main-tree.py validate snapshot.json
+```
+
+An explicit `--ref` selects a branch, tag, or commit without changing the
+recorded default-branch metadata. The collector uses a recursive Git Trees API
+read when complete; if GitHub reports truncation, it walks tree objects
+individually. Any inaccessible/malformed/truncated subtree or exhausted request
+budget is recorded under `coverage.unavailable_paths`, and the snapshot is
+marked incomplete. It never treats partial coverage as clean.
+
+Gitlinks are recorded as mode `160000` entries and are never initialized.
+Ownership is deliberately `unknown` until an authoritative FSA registry
+adapter supplies relationship evidence; repository names are not used to infer
+ownership. Git LFS pointer inspection is opt-in (`--detect-lfs`) and limited to
+small blobs; this is not a complete LFS object availability audit. Large blobs,
+LFS object payloads, and provider-neutral/GitLab collection remain outside this
+adapter's scope.
+
+The token, when supplied through `GITHUB_TOKEN` or `GH_TOKEN`, is sent only
+to `api.github.com`; it is never written to the snapshot or error output.
+The collector does not clone, checkout, execute repository content, fetch
+submodules, or issue provider writes. It is a GitHub-specific first adapter,
+not a provider-neutral collector or fleet-wide scan authorization.
