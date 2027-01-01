@@ -128,6 +128,7 @@ ALLOWED_WORKFLOWS=(
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
   "validate-avcarf-git-inspector.yml" # local read-only AVCARF ancestry tests; PR validation only
   "validate-avcarf-contracts.yml" # offline AVCARF schema and fixture validation
+  "claim-calibration.yml" # local read-only structured claim/evidence calibration; no provider access
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
