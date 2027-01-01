@@ -25,6 +25,7 @@
 - [AI-Agnostic Skills API](agent-skills-api.md)
 - [OTA System](ota-system.md)
 - [FSA Mirror Parity Engine Pipeline Integration](mpef-pipeline-integration.md)
+- [Chargebee Provider Integration](chargebee-integration.md)
 - [OTA Reconciliation](ota-reconcile.md)
 - [Organization Profile READMEs](profile-readmes.md)
 - [Forge-neutral README Subsystem](readme-subsystem.md)
