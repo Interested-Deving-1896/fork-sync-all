@@ -11,7 +11,7 @@ MPEF_COMMIT = "4643960da05855836cdd20abfc48263916c9aca6bf56b1f86bf49a43192d2607"
 
 def job_body(workflow, name):
     match = re.search(
-        rf"^  {re.escape(name)}:\\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\\n|\\Z)",
+        rf"^  {re.escape(name)}:\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
         workflow,
         re.M | re.S,
     )
@@ -26,7 +26,7 @@ class MPEFPipelineWiringTests(unittest.TestCase):
         workflow = self.read("mirror-parity-contract.yml")
         self.assertIn("workflow_call:", workflow)
         self.assertIn(MPEF_COMMIT, workflow)
-        self.assertIn("permissions:\\n  contents: read", workflow)
+        self.assertIn("permissions:\n  contents: read", workflow)
         self.assertIn(
             "Live GitHub/GitLab collection: **not implemented or performed by this job**",
             workflow,
