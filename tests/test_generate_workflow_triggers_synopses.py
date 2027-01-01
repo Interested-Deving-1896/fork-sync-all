@@ -89,6 +89,7 @@ def test_avcarf_validation_workflows_use_only_the_ci_functional_group():
     for filename in (
         "validate-avcarf-git-inspector.yml",
         "validate-avcarf-contracts.yml",
+        "validate-avcarf-merge-tree.yml",
     ):
         assert GENERATOR.assign_group(filename) == "CI & Failure Resolution"
         matching_groups = [
