@@ -102,7 +102,7 @@ def eligibility(stage, profile, evaluated):
     if profile.get("contaminated") is not False:
         reasons.append("runner_contaminated_or_unknown")
     q = profile.get("qualification")
-    if q not in QUAL:
+    if not isinstance(q, str) or q not in QUAL:
         reasons.append("qualification_unknown")
     elif QUAL[q] < QUAL[stage["minimum_qualification"]]:
         reasons.append("qualification_below_requirement")
@@ -114,11 +114,16 @@ def eligibility(stage, profile, evaluated):
     except PlanError:
         reasons.append("qualification_evidence_timestamp_invalid")
     caps = profile.get("capabilities")
-    if not isinstance(caps, list) or not set(stage["required_capabilities"]).issubset(set(caps)):
+    if (not isinstance(caps, list)
+            or any(not isinstance(x, str) for x in caps)
+            or not set(stage["required_capabilities"]).issubset(set(caps))):
         reasons.append("required_capability_missing")
     if stage["allowed_profiles"] and profile["profile_id"] not in stage["allowed_profiles"]:
         reasons.append("profile_not_operator_allowlisted")
-    if stage["workload_class"] not in profile.get("workload_classes", []):
+    workloads = profile.get("workload_classes")
+    if (not isinstance(workloads, list)
+            or any(not isinstance(x, str) for x in workloads)
+            or stage["workload_class"] not in workloads):
         reasons.append("workload_class_not_qualified")
     return sorted(set(reasons))
 
@@ -143,10 +148,27 @@ def build_plan(doc):
         raise PlanError(f"stages must contain 1..{MAX_STAGES} entries")
     if not isinstance(profiles, list) or len(profiles) > 256:
         raise PlanError("runner_profiles must contain at most 256 entries")
+    profile_fields = {"profile_id", "evidence_status", "health", "contaminated",
+                      "qualification", "observed_at", "valid_until", "capabilities",
+                      "workload_classes"}
     for p in profiles:
-        if not isinstance(p, dict):
-            raise PlanError("each runner profile must be an object")
+        if not isinstance(p, dict) or set(p) != profile_fields:
+            raise PlanError("each runner profile must have exactly the schema-defined fields")
         require(p.get("profile_id"), "profile_id", ID)
+        if p["evidence_status"] not in {"declared", "observed", "verified", "stale", "unknown"}:
+            raise PlanError("profile evidence_status is invalid")
+        if p["health"] not in {"healthy", "degraded", "offline", "unknown"}:
+            raise PlanError("profile health is invalid")
+        if p["contaminated"] is not None and type(p["contaminated"]) is not bool:
+            raise PlanError("profile contaminated must be boolean or null")
+        if not isinstance(p["qualification"], str) or p["qualification"] not in QUAL:
+            raise PlanError("profile qualification is invalid")
+        for field in ("capabilities", "workload_classes"):
+            values = p[field]
+            if (not isinstance(values, list)
+                    or any(not isinstance(x, str) for x in values)
+                    or len(values) != len(set(values))):
+                raise PlanError(f"profile {field} must be a unique string array")
     if len({p["profile_id"] for p in profiles}) != len(profiles):
         raise PlanError("duplicate runner profile id")
     ordered = topological(stages)
@@ -162,7 +184,8 @@ def build_plan(doc):
             raise PlanError(f"{s['id']}.required_capabilities is invalid")
         if not isinstance(allow, list) or any(not isinstance(x, str) for x in allow) or len(allow) != len(set(allow)):
             raise PlanError(f"{s['id']}.allowed_profiles is invalid")
-        if s["minimum_qualification"] not in QUAL:
+        if (not isinstance(s["minimum_qualification"], str)
+                or s["minimum_qualification"] not in QUAL):
             raise PlanError(f"{s['id']}.minimum_qualification is unsupported")
         require(s["workload_class"], f"{s['id']}.workload_class", ID)
         if type(s["timeout_seconds"]) is not int or not 1 <= s["timeout_seconds"] <= 86400:
