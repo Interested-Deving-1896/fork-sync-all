@@ -456,6 +456,81 @@ def _apply_patch_sequence_unchecked(
     }
 
 
+
+def _evidence_digest_payload(record: dict[str, Any]) -> bytes:
+    """Canonicalize evidence without its self-referential digest field."""
+    import copy
+
+    if not isinstance(record, dict):
+        raise PatchAdmissionError("evidence record must be an object")
+    unsigned = copy.deepcopy(record)
+    provenance = unsigned.get("provenance")
+    if not isinstance(provenance, dict):
+        raise PatchAdmissionError("evidence provenance must be an object")
+    provenance.pop("evidence_digest_sha256", None)
+    try:
+        return json.dumps(
+            unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise PatchAdmissionError(f"evidence is not canonical JSON data: {exc}") from exc
+
+
+def _validate_evidence_record(record: dict[str, Any]) -> None:
+    """Validate the complete v1 evidence contract using the checked-in schema."""
+    try:
+        import jsonschema
+        schema_path = Path(__file__).resolve().parents[1] / "schemas" / (
+            "agnostic-verified-patch-application-evidence.schema.json"
+        )
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        jsonschema.Draft202012Validator(
+            schema, format_checker=jsonschema.FormatChecker()
+        ).validate(record)
+    except ImportError as exc:
+        raise PatchAdmissionError("JSON Schema validator unavailable; evidence rejected") from exc
+    except Exception as exc:
+        raise PatchAdmissionError(f"evidence schema validation failed: {exc}") from exc
+
+
+def seal_evidence_record(record: dict[str, Any]) -> dict[str, Any]:
+    """Return a detached, schema-validated v1 evidence record with a SHA-256 seal.
+
+    The digest covers the complete record except the digest field itself.
+    This is deterministic integrity checking, not a digital signature or proof
+    of who produced the evidence.
+    """
+    import copy
+
+    sealed = copy.deepcopy(record)
+    _validate_evidence_record(sealed)
+    digest = hashlib.sha256(_evidence_digest_payload(sealed)).hexdigest()
+    sealed["provenance"]["evidence_digest_sha256"] = digest
+    _validate_evidence_record(sealed)
+    return sealed
+
+
+def verify_evidence_record(record: dict[str, Any]) -> bool:
+    """Validate v1 evidence and verify its canonical SHA-256 integrity seal."""
+    import copy
+
+    if not isinstance(record, dict):
+        raise PatchAdmissionError("evidence record must be an object")
+    candidate = copy.deepcopy(record)
+    provenance = candidate.get("provenance")
+    if not isinstance(provenance, dict):
+        raise PatchAdmissionError("evidence provenance must be an object")
+    supplied = provenance.get("evidence_digest_sha256")
+    if not isinstance(supplied, str) or not _HEX_SHA256.fullmatch(supplied):
+        raise PatchAdmissionError("evidence digest is missing or malformed")
+    expected = hashlib.sha256(_evidence_digest_payload(candidate)).hexdigest()
+    if supplied != expected:
+        raise PatchAdmissionError("evidence digest mismatch")
+    _validate_evidence_record(candidate)
+    return True
+
+
 def _canonical_request_digest(request: dict[str, Any]) -> str:
     """Hash the complete operation request, excluding its authorization envelope."""
     if not isinstance(request, dict):
