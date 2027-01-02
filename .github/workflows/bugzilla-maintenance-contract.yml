@@ -2,7 +2,7 @@ name: Bugzilla Maintenance Contract
 
 on:
   push:
-    branches: ["feat/bugzilla-maintenance-engine"]
+    branches: ["feat/bugzilla-maintenance-engine", "feat/bugzilla-issue-reconciliation"]
     paths:
       - "engines/bugzilla-maintenance/**"
       - ".github/workflows/bugzilla-maintenance-contract.yml"
@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
       - name: Validate JSON fixtures and policy
         run: python -c "import json,pathlib; [json.loads(p.read_text()) for p in pathlib.Path('engines/bugzilla-maintenance').rglob('*.json')]"
-      - name: Run offline planner tests
+      - name: Run offline planner, adapter, and reconciliation tests
         run: PYTHONPATH=engines/bugzilla-maintenance python -m unittest discover -s engines/bugzilla-maintenance/tests -v
       - name: Generate dry-run recommendations
         run: python engines/bugzilla-maintenance/planner.py --policy engines/bugzilla-maintenance/policy.example.json --input engines/bugzilla-maintenance/fixtures/reports.example.json
