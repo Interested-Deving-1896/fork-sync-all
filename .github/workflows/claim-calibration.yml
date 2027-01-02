@@ -1,0 +1,74 @@
+name: Claim Calibration
+
+on:
+  workflow_call:
+    inputs:
+      payload_json:
+        description: Structured claims and evidence JSON payload (maximum 1 MiB).
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      payload_json:
+        description: Structured claims and evidence JSON payload (maximum 1 MiB).
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  calibrate:
+    name: Evaluate structured claims (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out trusted workflow revision
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate and stage bounded input
+        env:
+          CLAIM_CALIBRATION_PAYLOAD: ${{ inputs.payload_json }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          payload = os.environ.get("CLAIM_CALIBRATION_PAYLOAD", "")
+          encoded = payload.encode("utf-8")
+          if not encoded or len(encoded) > 1_048_576:
+              raise SystemExit("Claim Calibration input must be non-empty and at most 1 MiB.")
+          Path("/tmp/claim-calibration-input.json").write_bytes(encoded)
+          PY
+
+      - name: Run Claim Calibration
+        run: |
+          set -euo pipefail
+          python3 scripts/claim_calibration.py \
+            < /tmp/claim-calibration-input.json \
+            > /tmp/claim-calibration-report.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("/tmp/claim-calibration-report.json").read_text())
+          summary = report["summary"]
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+              stream.write("## Claim Calibration (read-only)\n\n")
+              stream.write("| Finding | Count |\n|---|---:|\n")
+              for key in ("supported", "overstated", "understated", "inconclusive"):
+                  stream.write(f"| {key} | {summary[key]} |\n")
+              stream.write("\nFull structured findings are retained in the workflow artifact.\n")
+          PY
+
+      - name: Upload calibration report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
+        with:
+          name: claim-calibration-report
+          path: /tmp/claim-calibration-report.json
+          if-no-files-found: error
+          retention-days: 7

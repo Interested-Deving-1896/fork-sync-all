@@ -150,3 +150,13 @@ def test_workflow_trigger_docs_synopsis_describes_pr_publication():
 
     assert "pull request" in synopsis.lower()
     assert "not committed directly to main" in synopsis.lower()
+
+def test_claim_calibration_workflow_uses_only_the_ci_functional_group():
+    filename = "claim-calibration.yml"
+    assert GENERATOR.assign_group(filename) == "CI & Failure Resolution"
+    matching_groups = [
+        group_name
+        for group_name, patterns in GENERATOR.GROUPS
+        if any(pattern in filename for pattern in patterns)
+    ]
+    assert matching_groups == ["CI & Failure Resolution"]
