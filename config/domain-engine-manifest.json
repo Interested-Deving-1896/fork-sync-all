@@ -1021,6 +1021,75 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Reuses #1237/#1248 journal and #1254/#1326/#1352 evidence. Recording, remediation or risk acceptance never retroactively authorizes an action and never replaces #1011."
+    },
+    {
+      "id": "agnostic-git-platform-dispatch-connection",
+      "kind": "engine",
+      "owner": "FSA #1136 — Workflow Dispatch Engine",
+      "display_name": "Agnostic Git-Platform Dispatch-Capable Connection Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "git-platform.dispatch-connection-qualification"
+      ],
+      "consumes": [],
+      "implementation": {
+        "entrypoint": "scripts/dispatch_connection_qualification.py",
+        "scope": "Offline deterministic evaluator for supplied, timestamped, freshness-bounded, exact-revision connection and dispatch-capability evidence. The implementation does not authenticate providers, collect trusted live evidence, resolve #1011 authorization, expose provider dispatch adapters, or execute dispatch."
+      },
+      "workflow_bindings": [
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/validate-config.yml",
+          "invocation": "Pull-request validation executes python3 -m pytest tests/ -v --tb=short, including tests/test_dispatch_connection_qualification.py.",
+          "verification": "Exact-head hosted pytest result verifies offline evaluator fixtures only; it does not establish a live provider adapter, operational dispatch route, #1011 verifier, or provider run correlation.",
+          "role": "validation_only"
+        },
+        {
+          "status": "missing",
+          "reason": "No operational #1175 binding invokes a trusted provider adapter and independently verifies a correlated run. Keep the engine pending; no dispatch or Full Pipeline membership is claimed."
+        }
+      ],
+      "dependencies": [],
+      "supported_interfaces": [
+        "offline-json-evidence-evaluator"
+      ],
+      "notes": "Implementation merged via PR #1924 at 19355b2246584db2208aaf59bcea7e682cfc7f5c. #1136 remains the sole dispatcher/provider-adapter owner; #1011 remains the sole authorization authority; #1175 owns workflow bindings; #1168 owns canonical registration. Pending until #1168 accepts the registry contract, trusted provider adapters and final-writer #1011 verification exist, #1175 accepts a real binding, independent review is complete, and exact-revision live verification is separately authorized. The evaluator always reports execution_authorized=false and dispatch_executed=false."
+    },
+    {
+      "id": "git-platform.dispatch-connection-qualification",
+      "kind": "capability",
+      "owner": "FSA #1136 — Workflow Dispatch Engine",
+      "lifecycle": "partial",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Versioned evidence for provider/instance/repository/workflow identity and exact ref plus resolved 40- or 64-character Git object ID",
+          "Timestamped connection, adapter, authentication principal, non-secret credential provenance, endpoint reachability and operation-specific permission observations",
+          "Caller/tool-surface dispatch-operation availability and workflow-specific event/input-schema evidence",
+          "Freshness policy and protected-environment control observations where applicable"
+        ],
+        "outputs": [
+          "Deterministic per-check qualification report with explicit qualified/not_qualified/inconclusive outcomes and evidence-age details",
+          "Exact target/revision-bound capability assessment that distinguishes provider permission from caller dispatch-surface availability",
+          "Explicit execution_authorized=false and dispatch_executed=false"
+        ],
+        "errors": [
+          "Malformed or unsupported provider/target/workflow evidence",
+          "Missing, stale, future, contradictory or non-revision-pinned observations",
+          "Missing operation-specific permissions or caller dispatch operation",
+          "Unsupported workflow event/input schema or missing protected-environment controls",
+          "Credential-bearing input or invalid credential-provenance identifier"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-git-platform-dispatch-connection"
+      ],
+      "consumer_engines": [],
+      "notes": "Partial capability: offline supplied-evidence evaluation is implemented and tested. Live provider evidence collection, provider adapter conformance, trusted #1011 authorization verification, workflow binding and dispatch/run correlation remain unimplemented. This capability cannot authorize or execute dispatch."
     }
   ]
 }

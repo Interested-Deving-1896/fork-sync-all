@@ -572,3 +572,22 @@ def test_claim_calibration_manifest_bindings_match_real_read_only_workflow_hando
     assert "if: github.event_name == 'workflow_dispatch'" in caller
     assert "workflow_dispatch" in caller
     assert "secrets." not in reusable
+
+
+def test_dispatch_connection_qualification_is_registered_as_pending_offline_subsystem():
+    data = json.loads((ROOT / "config" / "domain-engine-manifest.json").read_text(encoding="utf-8"))
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["agnostic-git-platform-dispatch-connection"]
+    capability = entries["git-platform.dispatch-connection-qualification"]
+    assert engine["kind"] == "engine"
+    assert engine["lifecycle"] == "pending"
+    assert engine["implementation"]["entrypoint"] == "scripts/dispatch_connection_qualification.py"
+    assert engine["provides"] == [capability["id"]]
+    assert engine["workflow_bindings"][0]["status"] == "partial"
+    assert engine["workflow_bindings"][0]["role"] == "validation_only"
+    assert any(binding["status"] == "missing" for binding in engine["workflow_bindings"])
+    assert capability["kind"] == "capability"
+    assert capability["lifecycle"] == "partial"
+    assert capability["contract"]["side_effects"] == "none"
+    assert capability["contract"]["outputs"][-1] == "Explicit execution_authorized=false and dispatch_executed=false"
+    assert capability["implementation_engines"] == [engine["id"]]
