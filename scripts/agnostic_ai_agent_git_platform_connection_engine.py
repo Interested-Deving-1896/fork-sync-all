@@ -11,6 +11,7 @@ import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 ENGINE_ID = "agnostic-ai-agent-git-platform-connection"
 CONTRACT_VERSION = "0.1.0"
@@ -88,17 +89,38 @@ def _identity(identity: Any) -> dict[str, str]:
     }
 
 
+def _https_origin(value: Any, field: str) -> str:
+    """Accept only a credential-free HTTPS origin, never a path or redirect URL."""
+    if not isinstance(value, str) or not value or value != value.strip() or "\\" in value:
+        raise ConnectionError(f"{field} must be a canonical HTTPS origin")
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ConnectionError(f"{field} must be a valid HTTPS origin") from exc
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.netloc
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ConnectionError(f"{field} must be an HTTPS origin without credentials, path, query or fragment")
+    host = f"[{hostname.lower()}]" if ":" in hostname else hostname.lower()
+    return f"https://{host}" + (f":{port}" if port is not None else "")
+
+
 def _target(target: Any) -> dict[str, str]:
     if not isinstance(target, dict):
         raise ConnectionError("target must be an object")
     provider = _required_text(target, "provider").lower()
-    instance = _required_text(target, "instance")
+    instance = _https_origin(_required_text(target, "instance"), "provider instance")
     repository_id = _required_text(target, "repository_id")
     repository = _required_text(target, "repository")
-    if not instance.startswith("https://") or "@" in instance:
-        raise ConnectionError("provider instance must be an HTTPS origin without embedded credentials")
-    if any(part in instance for part in ("?", "#")):
-        raise ConnectionError("provider instance must be an origin, not a URL with query or fragment")
     return {
         "provider": provider,
         "instance": instance.rstrip("/"),
@@ -182,7 +204,7 @@ def plan_session(
 
     snapshot_target = {
         "provider": capability_snapshot.get("provider"),
-        "instance": str(capability_snapshot.get("instance", "")).rstrip("/"),
+        "instance": _https_origin(capability_snapshot.get("instance"), "capability snapshot instance"),
         "repository_id": capability_snapshot.get("repository_id"),
     }
     if snapshot_target != {
