@@ -227,7 +227,7 @@ def test_canonical_manifest_contains_explicitly_qualified_candidates():
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs", "agnostic-current-disposition-engine", "fsa.subject.current-disposition", "agnostic-pr-mr-preservation", "git.pr-mr.preservation", "agnostic-merged-revision-verification", "git.merged-revision.verification", "agnostic-governance-exception-management", "governance.exception-management", "agnostic-ai-agent-git-platform-connection", "ai-agent.git-platform-session"}
+    assert set(entries) == {"agnostic-git-platform-tracking", "git-platform.state-normalization", "agnostic-appstream", "appstream.metadata-normalization", "agnostic-read-only-protocol-prototype", "protocol.read-only-prototype", "agnostic-dedicated-feature-branch", "git.branch.dedicated-create", "agnostic-appwrite", "appwrite.project.readonly-inspection", "appwrite.openapi.offline-discovery", "commit-incorporation-consolidation", "git.commit-incorporation.plan", "api-key-redaction", "security.api-key-redaction", "claim-calibration", "reporting.claim-calibration", "agnostic-sogi123", "education.sogi123.resource-discovery", "kport-package-engine", "agnostic-release-pipeline", "fsa-release-pipeline-orchestration", "fsa-naming-abbreviation", "registry.naming-alias-resolution", "agnostic-git-repo-installer", "installation.plan-and-adapter-contract", "agnostic-independent-review", "review.independence-and-evidence", "agnostic-bdfs-to-git-lfs", "agnostic-current-disposition-engine", "fsa.subject.current-disposition", "agnostic-pr-mr-preservation", "git.pr-mr.preservation", "agnostic-merged-revision-verification", "git.merged-revision.verification", "agnostic-governance-exception-management", "governance.exception-management"}
     tracking = entries["agnostic-git-platform-tracking"]
     assert tracking["lifecycle"] == "pending"
     assert [item["status"] for item in tracking["workflow_bindings"]] == ["partial", "missing"]
@@ -276,7 +276,8 @@ def test_three_evidence_engines_are_registered_as_pending_read_only_candidates()
         assert engine["safety_class"] == "read_only"
         assert engine["provides"] == [capability_id]
         assert engine["implementation"]["entrypoint"] == entrypoint
-        assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
+        expected_bindings = ["partial", "partial"] if engine_id == "claim-calibration" else ["missing"]
+        assert [binding["status"] for binding in engine["workflow_bindings"]] == expected_bindings
         assert capability["lifecycle"] == "pending"
         assert capability["safety_class"] == "read_only"
         assert capability["contract"]["side_effects"] == "none"
@@ -527,20 +528,47 @@ def test_three_governance_evidence_engine_candidates_remain_pending_and_unbound(
         assert capability["contract"]["outputs"]
         assert capability["contract"]["errors"]
 
-def test_ai_agent_git_platform_connection_is_registered_as_pending_read_only_candidate():
+
+def test_claim_calibration_is_registered_pending_with_partial_real_workflow_bindings():
     path = ROOT / "config" / "domain-engine-manifest.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     assert MODULE.validate_manifest(data) == []
     entries = {entry["id"]: entry for entry in data["entries"]}
-    engine = entries["agnostic-ai-agent-git-platform-connection"]
-    capability = entries["ai-agent.git-platform-session"]
+    engine = entries["claim-calibration"]
+    capability = entries["reporting.claim-calibration"]
     assert engine["lifecycle"] == "pending"
     assert engine["safety_class"] == "read_only"
-    assert engine["provides"] == ["ai-agent.git-platform-session"]
-    assert engine["implementation"]["entrypoint"] == "scripts/agnostic_ai_agent_git_platform_connection_engine.py"
-    assert [binding["status"] for binding in engine["workflow_bindings"]] == ["missing"]
-    assert engine["consumes"] == ["git-platform.state-normalization"]
+    assert engine["implementation"]["entrypoint"] == "scripts/claim_calibration.py"
+    bindings = {item["workflow_file"]: item for item in engine["workflow_bindings"]}
+    assert set(bindings) == {
+        ".github/workflows/claim-calibration.yml",
+        ".github/workflows/xnulinux-evidence-gate.yml",
+    }
+    assert all(item["status"] == "partial" for item in bindings.values())
+    assert bindings[".github/workflows/claim-calibration.yml"]["role"] == "reusable_evaluator"
+    assert bindings[".github/workflows/xnulinux-evidence-gate.yml"]["role"] == "evidence_producer_caller"
+    assert all(item["invocation"].strip() and item["verification"].strip() for item in bindings.values())
     assert capability["lifecycle"] == "pending"
     assert capability["safety_class"] == "read_only"
     assert capability["contract"]["side_effects"] == "none"
-    assert capability["implementation_engines"] == ["agnostic-ai-agent-git-platform-connection"]
+
+
+def test_claim_calibration_manifest_bindings_match_real_read_only_workflow_handoff():
+    reusable_path = ROOT / ".github" / "workflows" / "claim-calibration.yml"
+    caller_path = ROOT / ".github" / "workflows" / "xnulinux-evidence-gate.yml"
+    assert reusable_path.is_file()
+    assert caller_path.is_file()
+    reusable = reusable_path.read_text(encoding="utf-8")
+    caller = caller_path.read_text(encoding="utf-8")
+    assert "workflow_call:" in reusable
+    assert "permissions:" in reusable
+    assert "contents: read" in reusable
+    assert "name: claim-calibration-report" in reusable
+    assert "retention-days: 7" in reusable
+    assert "uses: ./.github/workflows/claim-calibration.yml" in caller
+    assert "payload_json: ${{ needs.collect-and-reconcile.outputs.claim_payload }}" in caller
+    assert "claim_payload: ${{ steps.claim-payload.outputs.payload }}" in caller
+    assert "900 * 1024" in caller
+    assert "if: github.event_name == 'workflow_dispatch'" in caller
+    assert "workflow_dispatch" in caller
+    assert "secrets." not in reusable

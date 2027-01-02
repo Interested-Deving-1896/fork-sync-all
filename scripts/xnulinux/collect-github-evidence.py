@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Collect authenticated exact-head GitHub checks and a KPort source artifact into an FSA manifest."""
+"""Collect exact-head GitHub evidence and emit bounded Claim Calibration inputs."""
 from __future__ import annotations
 
 import argparse
@@ -12,11 +12,16 @@ import sys
 import tarfile
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 API_ROOT = "https://api.github.com"
 LOGICAL_REPOS = ("xnulinux", "bdfs", "kport")
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
+FRESHNESS_MAX_AGE = timedelta(hours=24)
+CHECK_POLICY_VERSION = "xnulinux-required-checks/v1"
+ARTIFACT_POLICY_VERSION = "xnulinux-source-bundle/v1"
+COLLECTOR_VERSION = "xnulinux-evidence-collector/1"
 
 
 class EvidenceError(RuntimeError):
@@ -38,6 +43,23 @@ def github_api_get(path: str, token: str) -> dict:
             return json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise EvidenceError(f"GitHub API request failed for {path}: {exc}") from exc
+
+
+def _timestamp(value: object, label: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise EvidenceError(f"{label}: completion timestamp is missing")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise EvidenceError(f"{label}: completion timestamp is invalid") from exc
+    if parsed.tzinfo is None:
+        raise EvidenceError(f"{label}: completion timestamp must include a timezone")
+    return parsed.astimezone(timezone.utc)
+
+
+def _is_fresh(observed_at: datetime, now: datetime) -> bool:
+    age = now - observed_at
+    return timedelta(0) <= age <= FRESHNESS_MAX_AGE
 
 
 def load_artifact_provenance(artifact_path: Path) -> tuple[dict, str]:
@@ -69,7 +91,9 @@ def collect_manifest(
     artifact_path: Path,
     token: str,
     api_get=github_api_get,
+    now: datetime | None = None,
 ) -> dict:
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     commits = {
         "xnulinux": xnulinux_commit,
         "bdfs": bdfs_commit,
@@ -107,6 +131,8 @@ def collect_manifest(
         raise EvidenceError("BDFS profile is not independently build-qualified")
 
     records = {}
+    claims: list[dict] = []
+    evidence: list[dict] = []
     for name in LOGICAL_REPOS:
         repository = repositories[name]
         sha = commits[name]
@@ -134,11 +160,44 @@ def collect_manifest(
                 raise EvidenceError(
                     f"{name}: required check {required_name!r} is missing, pending, failed or bound to another SHA"
                 )
+            check_id = successful.get("id")
+            if not isinstance(check_id, int) or check_id <= 0:
+                raise EvidenceError(f"{name}: required check {required_name!r} has no valid check-run ID")
+            observed = _timestamp(successful.get("completed_at"), f"{name}/{required_name}")
+            app = successful.get("app") or {}
+            app_slug = app.get("slug") if isinstance(app, dict) else None
+            if not isinstance(app_slug, str) or not app_slug.strip():
+                raise EvidenceError(f"{name}: required check {required_name!r} has no verifier app identity")
+            scope = f"repo:{repository}@{sha}"
+            evidence_id = f"github-check-run:{repository}:{check_id}"
             selected.append({
+                "id": check_id,
                 "name": required_name,
                 "status": successful["status"],
                 "conclusion": successful["conclusion"],
                 "head_sha": successful["head_sha"],
+                "completed_at": successful["completed_at"],
+                "app_slug": app_slug,
+            })
+            evidence.append({
+                "evidence_id": evidence_id,
+                "scope": scope,
+                "state": "completed",
+                "verification": "verified",
+                "fresh": _is_fresh(observed, now),
+                "coverage": "complete",
+                "source_id": f"github:{repository}:check-run:{check_id}",
+                "source_revision": sha,
+                "observed_at": observed.isoformat().replace("+00:00", "Z"),
+                "verifier": f"github-check-runs-api/{app_slug}",
+                "policy_version": CHECK_POLICY_VERSION,
+            })
+            claims.append({
+                "claim_id": f"required-check:{repository}:{check_id}",
+                "text": f"Required check {required_name!r} completed successfully for {repository}@{sha}.",
+                "scope": scope,
+                "kind": "completed",
+                "asserted_state": "completed",
             })
         records[name] = {"commit": sha, "checks": selected}
 
@@ -159,6 +218,37 @@ def collect_manifest(
         raise EvidenceError("KPort artifact was built against a different BDFS profile digest")
     if provenance.get("kernel_release") != expected_kernel:
         raise EvidenceError("KPort artifact kernel release does not match the BDFS profile")
+    run_id = run.get("id")
+    if not isinstance(run_id, int) or run_id != kport_run_id:
+        raise EvidenceError("KPort source-bundle run has no matching numeric run ID")
+    run_observed = _timestamp(run.get("completed_at"), "KPort source-bundle run")
+    artifact_scope = f"artifact:{kport_repository}:run:{kport_run_id}"
+    evidence.append({
+        "evidence_id": f"github-workflow-run:{kport_repository}:{kport_run_id}:artifact:{artifact_digest}",
+        "scope": artifact_scope,
+        "state": "verified",
+        "verification": "verified",
+        "fresh": _is_fresh(run_observed, now),
+        "coverage": "complete",
+        "source_id": f"github:{kport_repository}:workflow-run:{kport_run_id}",
+        "source_revision": kport_commit,
+        "artifact_source_revision": provenance["source_revision"],
+        "artifact_digest": artifact_digest,
+        "profile_digest": profile_digest,
+        "observed_at": run_observed.isoformat().replace("+00:00", "Z"),
+        "verifier": f"{COLLECTOR_VERSION}/artifact-provenance",
+        "policy_version": ARTIFACT_POLICY_VERSION,
+    })
+    claims.append({
+        "claim_id": f"source-bundle-artifact:{kport_repository}:{kport_run_id}",
+        "text": (
+            f"KPort run {kport_run_id} produced a source bundle whose provenance matches "
+            f"xnulinux commit {xnulinux_commit}, BDFS profile {profile_digest}, and kernel {expected_kernel}."
+        ),
+        "scope": artifact_scope,
+        "kind": "verified",
+        "asserted_state": "verified",
+    })
 
     records["bdfs"]["profile"] = {
         "profile_json": profile_raw,
@@ -169,8 +259,22 @@ def collect_manifest(
         "profile_digest": provenance["profile_sha256"],
         "kernel_release": provenance["kernel_release"],
         "artifact_digest": artifact_digest,
+        "workflow_run_id": kport_run_id,
+        "completed_at": run_observed.isoformat().replace("+00:00", "Z"),
     }
-    return {"operation_id": operation_id, "repositories": records}
+    return {
+        "operation_id": operation_id,
+        "repositories": records,
+        "claims": claims,
+        "evidence": evidence,
+        "claim_calibration_policy": {
+            "collector_version": COLLECTOR_VERSION,
+            "check_policy_version": CHECK_POLICY_VERSION,
+            "artifact_policy_version": ARTIFACT_POLICY_VERSION,
+            "freshness_max_age_seconds": int(FRESHNESS_MAX_AGE.total_seconds()),
+            "evaluation_time": now.isoformat().replace("+00:00", "Z"),
+        },
+    }
 
 
 def main() -> int:

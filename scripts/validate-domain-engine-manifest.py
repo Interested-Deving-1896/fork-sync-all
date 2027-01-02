@@ -264,6 +264,41 @@ def validate_manifest(data: Any) -> list[str]:
                     errors.append(
                         f"{entry_id}.{field}[{index}].replaced_by references unknown canonical id: {replacement}"
                     )
+    claim_engine = indexed.get("claim-calibration")
+    claim_capability = indexed.get("reporting.claim-calibration")
+    if isinstance(claim_engine, dict):
+        if claim_engine.get("lifecycle") != "pending":
+            errors.append("claim-calibration must remain pending until independent #1168/#1175 acceptance")
+        if claim_engine.get("safety_class") != "read_only":
+            errors.append("claim-calibration must remain read_only")
+        implementation = claim_engine.get("implementation")
+        if not isinstance(implementation, dict) or implementation.get("entrypoint") != "scripts/claim_calibration.py":
+            errors.append("claim-calibration must identify scripts/claim_calibration.py as its implementation entrypoint")
+        bindings = claim_engine.get("workflow_bindings")
+        expected = {
+            ".github/workflows/claim-calibration.yml": "reusable_evaluator",
+            ".github/workflows/xnulinux-evidence-gate.yml": "evidence_producer_caller",
+        }
+        if not isinstance(bindings, list):
+            errors.append("claim-calibration requires explicit partial workflow bindings")
+        else:
+            for workflow_file, role in expected.items():
+                matches = [b for b in bindings if isinstance(b, dict) and b.get("workflow_file") == workflow_file]
+                if len(matches) != 1:
+                    errors.append(f"claim-calibration requires exactly one binding for {workflow_file}")
+                    continue
+                binding = matches[0]
+                if binding.get("status") != "partial" or binding.get("role") != role:
+                    errors.append(f"claim-calibration binding {workflow_file} must remain partial with role {role}")
+                for field in ("invocation", "verification"):
+                    if not isinstance(binding.get(field), str) or not binding[field].strip():
+                        errors.append(f"claim-calibration binding {workflow_file} requires non-empty {field}")
+            if any(isinstance(b, dict) and b.get("status") == "operational" for b in bindings):
+                errors.append("claim-calibration cannot claim an operational workflow binding before live evidence and independent acceptance")
+    if isinstance(claim_capability, dict):
+        if claim_capability.get("lifecycle") != "pending" or claim_capability.get("safety_class") != "read_only":
+            errors.append("reporting.claim-calibration must remain a pending read_only capability")
+
     return errors
 
 def main() -> int:

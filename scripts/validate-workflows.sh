@@ -137,6 +137,7 @@ ALLOWED_WORKFLOWS=(
   "bdfs-dev.yml"
   "bdfs-package.yml"
   "xnulinux-evidence-gate.yml" # local contract tests for the xnulinux multi-repo evidence adapter
+  "claim-calibration.yml" # local read-only structured claim evaluator; PR validation only
   "akamai-linode-import-qualification.yml" # read-only offline qualification tests for upstream import manifests
   "layered-change-gates-tests.yml" # offline-only PR/push regression suite for layered change gates
   "book-export.yml"
