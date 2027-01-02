@@ -53,6 +53,18 @@ def _validate_schema(request: dict[str, Any]) -> None:
         raise RequestBoundaryError(f"request schema rejected {path}: {first.message}")
 
 
+def _validate_result(result: dict[str, Any]) -> None:
+    try:
+        import jsonschema
+        schema_path = _SCHEMA.with_name("agnostic-verified-patch-application-result.schema.json")
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        errors = list(jsonschema.Draft202012Validator(schema).iter_errors(result))
+    except (ImportError, OSError, json.JSONDecodeError, jsonschema.SchemaError) as exc:
+        raise RequestBoundaryError(f"result schema unavailable or invalid: {exc}") from exc
+    if errors:
+        raise RequestBoundaryError(f"result schema rejected engine output: {errors[0].message}")
+
+
 def _git(repo: Path, *args: str) -> str:
     result = subprocess.run(
         ["git", "--no-replace-objects", "-C", str(repo), *args],
@@ -90,6 +102,8 @@ def _validate_authorization(request: dict[str, Any], verifier: Callable[[dict[st
     if expires.tzinfo is None or expires <= datetime.now(timezone.utc):
         raise RequestBoundaryError("authorization decision is expired or has no timezone")
     digest = canonical_operation_digest(request)
+    if envelope.get("operation_digest_sha256") != digest:
+        raise RequestBoundaryError("authorization operation digest does not match the canonical request")
     context = {
         "operation_id": request["operation_id"],
         "repository_identity": request["workspace"]["repository_identity"],
@@ -217,7 +231,7 @@ def execute_request(
         result["outcome"] = "blocked"
         result["error"] = "result contains paths outside allowlist"
     successful = result["outcome"] == "applied_verified"
-    return {
+    response = {
         "schema_version": "agnostic-verified-patch-application-result/v1",
         "operation_id": request["operation_id"],
         "outcome": "applied_verified" if successful else result["outcome"],
@@ -236,3 +250,7 @@ def execute_request(
         "evidence_complete": successful and result["cleanup"] == "complete",
         "limitations": [result["qualification"]] + ([result["error"]] if result["error"] else []),
     }
+    if result["resulting_tree"] is None:
+        response.pop("resulting_tree_oid")
+    _validate_result(response)
+    return response
