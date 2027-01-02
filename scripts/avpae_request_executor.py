@@ -100,7 +100,7 @@ def _patch_paths(source: Path, payload: bytes, timeout_seconds: int) -> list[str
     for record in records:
         if not record:
             continue
-        fields = record.split(b"\\t", 2)
+        fields = record.split(b"\t", 2)
         if len(fields) != 3 or not fields[2] or fields[2].startswith(b'"'):
             raise RequestBoundaryError("quoted, rename/copy, or malformed patch path records are unsupported")
         try:
