@@ -199,6 +199,57 @@ def _source_fingerprint(source: Path) -> dict[str, str]:
     }
 
 
+
+def _patch_path_inventory(payload: bytes, timeout_seconds: int) -> list[str]:
+    """Ask Git to parse a patch and return its complete supported path inventory.
+
+    Rename/copy and file-mode transitions are rejected until their old/new
+    path and mode semantics have a separately reviewed contract. NUL-delimited
+    numstat output preserves unusual path characters; non-UTF-8 paths fail closed.
+    """
+    if re.search(rb"^(?:rename|copy) (?:from|to) ", payload, re.M):
+        raise PatchAdmissionError("rename and copy patch operations are not supported")
+    if (re.search(rb"^(?:old mode|new mode) ", payload, re.M)
+            or re.search(rb"^(?:new file mode|deleted file mode) (?!100644$)", payload, re.M)):
+        raise PatchAdmissionError("file-mode transitions are not supported")
+    try:
+        parsed = subprocess.run(
+            ["git", "apply", "--numstat", "-z"],
+            input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=timeout_seconds, check=False,
+            env={
+                "PATH": os.environ.get("PATH", ""), "HOME": os.devnull,
+                "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                "GIT_TERMINAL_PROMPT": "0", "GIT_PAGER": "cat",
+            },
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise PatchAdmissionError(f"patch path preflight unavailable or timed out: {exc}") from exc
+    if parsed.returncode:
+        raise PatchAdmissionError(
+            "patch path preflight rejected malformed or unsupported patch: "
+            + parsed.stderr.decode("utf-8", errors="replace")[-1500:]
+        )
+    paths: list[str] = []
+    for record in parsed.stdout.split(b"\x00"):
+        if not record:
+            continue
+        fields = record.split(b"\t", 2)
+        if len(fields) != 3 or not fields[2]:
+            raise PatchAdmissionError("Git returned an ambiguous patch path inventory")
+        try:
+            path = fields[2].decode("utf-8", errors="strict")
+        except UnicodeDecodeError as exc:
+            raise PatchAdmissionError("patch paths must be valid UTF-8") from exc
+        paths.append(safe_relative_path(path))
+    if not paths:
+        raise PatchAdmissionError("patch contains no recognized file paths")
+    return paths
+
+
+def _path_matches_prefix(path: str, prefix: str) -> bool:
+    return path == prefix or path.startswith(prefix.rstrip("/") + "/")
+
 def _apply_patch_sequence_unchecked(
     source_repository: Path,
     artifact_root: Path,
@@ -208,6 +259,8 @@ def _apply_patch_sequence_unchecked(
     max_artifact_bytes: int = 8 * 1024 * 1024,
     timeout_seconds: int = 60,
     expected_tree: str | None = None,
+    denied_paths: list[str] | None = None,
+    max_files: int | None = None,
 ) -> dict[str, Any]:
     """Apply digest-pinned patches in order to a fresh temporary clone.
 
@@ -231,6 +284,30 @@ def _apply_patch_sequence_unchecked(
     if (not isinstance(expected_tree, str)
             or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", expected_tree)):
         raise PatchAdmissionError("expected_tree must be a full lowercase Git tree object ID")
+
+    denied = [safe_relative_path(p) for p in (denied_paths or [])]
+    if max_files is not None and (type(max_files) is not int or max_files < 1):
+        raise PatchAdmissionError("max_files must be a positive integer")
+    # Admit and parse every patch before creating any workspace. The exact
+    # verified bytes retained here are the bytes later snapshotted for Git.
+    preadmitted: list[tuple[dict[str, Any], bytes]] = []
+    inventory: set[str] = set()
+    for descriptor in patches:
+        if not isinstance(descriptor, dict):
+            raise PatchAdmissionError("patch descriptors must be objects")
+        admitted, payload = read_verified_artifact(
+            artifacts, descriptor.get("path"), descriptor.get("sha256"),
+            descriptor.get("byte_length"), max_artifact_bytes,
+        )
+        for path in _patch_path_inventory(payload, timeout_seconds):
+            if not any(_path_matches_prefix(path, prefix) for prefix in allow):
+                raise PatchAdmissionError(f"preflight path is outside the allowlist: {path}")
+            if any(_path_matches_prefix(path, prefix) for prefix in denied):
+                raise PatchAdmissionError(f"preflight path is denied: {path}")
+            inventory.add(path)
+            if max_files is not None and len(inventory) > max_files:
+                raise PatchAdmissionError("preflight path inventory exceeds max_files")
+        preadmitted.append((admitted, payload))
 
     before = _source_fingerprint(source)
     if before["status"]:
@@ -259,13 +336,7 @@ def _apply_patch_sequence_unchecked(
         if _git(workspace, "rev-parse", "HEAD^{tree}") != base_tree:
             raise PatchAdmissionError("isolated workspace base tree mismatch")
 
-        for index, descriptor in enumerate(patches):
-            if not isinstance(descriptor, dict):
-                raise PatchAdmissionError("patch descriptors must be objects")
-            admitted, verified_bytes = read_verified_artifact(
-                artifacts, descriptor.get("path"), descriptor.get("sha256"),
-                descriptor.get("byte_length"), max_artifact_bytes,
-            )
+        for index, (admitted, verified_bytes) in enumerate(preadmitted):
             # Git consumes only the engine-owned snapshot, never the mutable
             # caller-controlled artifact path that was opened for verification.
             patch_path = _write_verified_snapshot(parent, verified_bytes, index)
@@ -510,14 +581,19 @@ def apply_patch_sequence(
         source, resolved_artifact_root, normalized_patches, requested_base,
         allowed_paths, max_artifact_bytes=max_patch_bytes,
         timeout_seconds=timeout_seconds, expected_tree=expected_tree,
+        denied_paths=denied_paths, max_files=max_files,
     )
+    # Keep post-application verification as defense in depth for executor
+    # implementations and test doubles; preflight is not a replacement for
+    # checking the actual resulting tree inventory.
     changed_paths = result.get("changed_paths", [])
-    def matches_prefix(path: str, prefix: str) -> bool:
-        return path == prefix or path.startswith(prefix.rstrip("/") + "/")
-    denied = [path for path in changed_paths if any(matches_prefix(path, p) for p in denied_paths)]
-    if denied:
+    denied_result_paths = [
+        path for path in changed_paths
+        if any(_path_matches_prefix(path, prefix) for prefix in denied_paths)
+    ]
+    if denied_result_paths:
         result["outcome"] = "blocked"
-        result["error"] = "result contains denied paths: " + ", ".join(denied)
+        result["error"] = "result contains denied paths: " + ", ".join(denied_result_paths)
     if len(changed_paths) > max_files:
         result["outcome"] = "blocked"
         result["error"] = "result exceeds max_files"
