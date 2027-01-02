@@ -74,5 +74,33 @@ class RunnerChainloaderTests(unittest.TestCase):
         d["runner_profiles"].reverse()
         self.assertEqual(build_plan(self.doc), build_plan(d))
 
+    def test_malformed_profile_qualification_is_rejected(self):
+        d = copy.deepcopy(self.doc)
+        d["runner_profiles"][0]["qualification"] = []
+        with self.assertRaisesRegex(PlanError, "qualification is invalid"):
+            build_plan(d)
+
+    def test_malformed_profile_capabilities_are_rejected(self):
+        d = copy.deepcopy(self.doc)
+        d["runner_profiles"][0]["capabilities"] = [["nested"]]
+        with self.assertRaisesRegex(PlanError, "capabilities"):
+            build_plan(d)
+
+    def test_profile_schema_rejects_missing_and_unknown_fields(self):
+        d = copy.deepcopy(self.doc)
+        del d["runner_profiles"][0]["health"]
+        with self.assertRaisesRegex(PlanError, "schema-defined fields"):
+            build_plan(d)
+        d = copy.deepcopy(self.doc)
+        d["runner_profiles"][0]["unexpected"] = True
+        with self.assertRaisesRegex(PlanError, "schema-defined fields"):
+            build_plan(d)
+
+    def test_malformed_stage_minimum_qualification_is_rejected(self):
+        d = copy.deepcopy(self.doc)
+        d["stages"][0]["minimum_qualification"] = []
+        with self.assertRaisesRegex(PlanError, "minimum_qualification"):
+            build_plan(d)
+
 if __name__ == "__main__":
     unittest.main()
