@@ -199,8 +199,7 @@ def apply_patch_sequence(
     before = _source_fingerprint(source)
     if before["status"]:
         raise PatchAdmissionError("source repository must be clean before isolated application")
-    if _git(source, "cat-file", "-e", f"{base_commit}^{{commit}}") == "":
-        raise PatchAdmissionError("base commit is unavailable")
+    _git(source, "cat-file", "-e", f"{base_commit}^{{commit}}")
     base_tree = _git(source, "rev-parse", f"{base_commit}^{{tree}}")
     parent = Path(tempfile.mkdtemp(prefix="avpae-"))
     workspace = parent / "workspace"
