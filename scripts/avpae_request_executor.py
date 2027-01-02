@@ -195,7 +195,6 @@ def execute_request(
     patch_inputs = []
     admitted = []
     verified_payloads: list[bytes] = []
-    declared_file_count = 0
     for item in descriptors:
         artifact_path = safe_relative_path(item["artifact_id"])
         metadata, payload = read_verified_artifact(
@@ -261,8 +260,8 @@ def execute_request(
     no_unexpected = [item["value"] for item in request["postconditions"] if item["kind"] == "no-unexpected-paths"]
     if no_unexpected and no_unexpected != [True]:
         raise RequestBoundaryError("no-unexpected-paths must be true")
-    if request["workspace"]["workspace_kind"] not in ("isolated-copy", "isolated-worktree"):
-        raise RequestBoundaryError("unsupported disposable workspace kind")
+    if request["workspace"]["workspace_kind"] != "isolated-copy":
+        raise RequestBoundaryError("this executor currently supports isolated-copy workspaces only")
 
     result = apply_patch_sequence(
         source, artifacts, patch_inputs, actual_commit, allow,
