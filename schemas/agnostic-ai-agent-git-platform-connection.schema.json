@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fsa.invalid/schemas/agnostic-ai-agent-git-platform-connection.schema.json",
+  "title": "Agnostic AI Agent Git-Platform Connection Contract",
+  "description": "Offline request and non-executable session plan contract. This schema does not grant provider access or authorize mutations.",
+  "oneOf": [
+    { "$ref": "#/$defs/sessionRequest" },
+    { "$ref": "#/$defs/capabilitySnapshot" },
+    { "$ref": "#/$defs/authorizationEvidence" },
+    { "$ref": "#/$defs/sessionPlan" }
+  ],
+  "$defs": {
+    "agentIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent_id", "issuer", "subject", "verified"],
+      "properties": {
+        "agent_id": { "type": "string", "minLength": 1 },
+        "issuer": { "type": "string", "minLength": 1 },
+        "subject": { "type": "string", "minLength": 1 },
+        "verified": { "const": true }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "instance", "repository_id", "repository"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "instance": { "type": "string", "format": "uri", "pattern": "^https://[^/?#@]+/?$" },
+        "repository_id": { "type": "string", "minLength": 1 },
+        "repository": { "type": "string", "minLength": 1 }
+      }
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "repository.read",
+          "refs.read",
+          "commits.read",
+          "pull_requests.read",
+          "reviews.read",
+          "workflows.read",
+          "branch.create.plan",
+          "commit.create.plan",
+          "pull_request.create.plan"
+        ]
+      }
+    },
+    "sessionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "agent_identity", "target", "intent", "requested_operations"],
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "agent_identity": { "$ref": "#/$defs/agentIdentity" },
+        "target": { "$ref": "#/$defs/target" },
+        "intent": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "requested_operations": { "$ref": "#/$defs/operations" },
+        "ttl_seconds": { "type": "integer", "minimum": 1, "maximum": 3600 }
+      }
+    },
+    "capabilitySnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "instance", "repository_id", "observed_at", "complete", "capabilities"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "instance": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "repository_id": { "type": "string", "minLength": 1 },
+        "observed_at": { "type": "string", "format": "date-time" },
+        "max_age_seconds": { "type": "integer", "minimum": 1 },
+        "complete": { "const": true },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": ["supported", "read_only", "unsupported", "unavailable", "unverified"]
+          }
+        }
+      }
+    },
+    "authorizationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision", "agent_id", "provider", "instance", "repository_id", "operations", "request_digest", "expires_at", "evidence_ref"],
+      "properties": {
+        "decision": { "enum": ["allow", "deny"] },
+        "agent_id": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "instance": { "type": "string", "format": "uri" },
+        "repository_id": { "type": "string", "minLength": 1 },
+        "operations": { "$ref": "#/$defs/operations" },
+        "request_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "expires_at": { "type": "string", "format": "date-time" },
+        "evidence_ref": { "type": "string", "minLength": 1 }
+      }
+    },
+    "sessionPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "session", "session_digest", "blocked_operations", "provider_calls", "execution_enabled", "mutation_enabled"],
+      "properties": {
+        "status": { "const": "planned" },
+        "session": {
+          "type": "object",
+          "required": ["contract_version", "engine_id", "request_id", "agent_identity", "target", "allowed_operations", "issued_at", "expires_at", "request_digest", "capability_snapshot_digest", "execution_enabled", "mutation_enabled", "credential_values_included", "side_effects"],
+          "properties": {
+            "contract_version": { "const": "0.1.0" },
+            "engine_id": { "const": "agnostic-ai-agent-git-platform-connection" },
+            "request_id": { "type": "string" },
+            "agent_identity": { "$ref": "#/$defs/agentIdentity" },
+            "target": { "$ref": "#/$defs/target" },
+            "allowed_operations": { "$ref": "#/$defs/operations" },
+            "issued_at": { "type": "string", "format": "date-time" },
+            "expires_at": { "type": "string", "format": "date-time" },
+            "request_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "capability_snapshot_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "authorization_evidence_ref": { "type": ["string", "null"] },
+            "execution_enabled": { "const": false },
+            "mutation_enabled": { "const": false },
+            "credential_values_included": { "const": false },
+            "side_effects": { "const": "none" }
+          },
+          "additionalProperties": false
+        },
+        "session_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "blocked_operations": { "type": "array", "maxItems": 0 },
+        "provider_calls": { "const": 0 },
+        "execution_enabled": { "const": false },
+        "mutation_enabled": { "const": false }
+      }
+    }
+  }
+}
