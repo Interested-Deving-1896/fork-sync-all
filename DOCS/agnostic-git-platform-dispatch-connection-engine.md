@@ -13,24 +13,29 @@ questions separate:
 
 1. Is the provider connection configured and its adapter available?
 2. Is authentication established for a named principal, with non-secret
-   credential provenance?
+   credential provenance represented by a constrained opaque identifier?
 3. Is the provider API reachable?
 4. Are discovery, dispatch, and run-lookup permissions evidenced?
 5. Does the caller/tool surface actually expose a dispatch operation?
 6. Does this exact workflow support the requested dispatch event and have a
    verified input schema?
-7. If a protected environment is involved, are its provider-side controls
+7. Is the requested branch/ref resolved to an exact Git object ID (40- or
+   64-character hexadecimal SHA)?
+8. If a protected environment is involved, are its provider-side controls
    evidenced?
 
 Evidence is timestamped and freshness-bounded. Unknown, missing, stale, future,
-or contradictory evidence cannot produce a qualified result. Credential values
-are rejected; only non-secret provenance identifiers are accepted.
+or contradictory evidence cannot produce a qualified result. Credential-bearing
+fields are rejected, and provenance values must be opaque identifiers rather
+than arbitrary strings. This is input hygiene, not proof that supplied evidence
+is authentic; a future provider adapter must obtain and verify the evidence.
 
 ## Critical separation of concerns
 
 A `qualified` result means only that the supplied evidence describes a
-dispatch-capable connection for the exact target. The evaluator always emits
-`execution_authorized=false` and `dispatch_executed=false`.
+dispatch-capable connection for the exact target and resolved Git object. The
+evaluator always emits `execution_authorized=false` and
+`dispatch_executed=false`.
 
 - #1011 remains the sole operation-bound authorization authority.
 - #1136 remains the sole dispatch contract and provider-adapter owner.
@@ -44,9 +49,10 @@ dispatch-capable connection for the exact target. The evaluator always emits
 ## Input and output
 
 Input is one JSON object with schema version 1, exact provider/instance/repository/
-workflow/ref identity, observation and evaluation timestamps, freshness policy,
-connection/authentication/endpoint evidence, operation-specific permissions,
-caller-surface capability, and workflow-specific dispatch evidence.
+workflow/ref identity, resolved Git object ID, observation and evaluation
+timestamps, freshness policy, connection/authentication/endpoint evidence,
+operation-specific permissions, caller-surface capability, and workflow-specific
+dispatch evidence.
 
 Run with:
 
