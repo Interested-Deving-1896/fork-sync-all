@@ -58,7 +58,7 @@ Agnostic AI Agent Git-Platform Connection Engine
 
 It:
 - requires a verified identity envelope with issuer, subject and agent ID;
-- binds the provider instance and immutable repository ID;
+- binds a normalized, credential-free HTTPS provider origin and immutable repository ID;\n- rejects provider URLs containing paths, queries, fragments, embedded credentials or non-HTTPS schemes;
 - accepts only a fixed read-only / plan-only operation allow-list;
 - rejects incomplete, stale, future-dated or target-mismatched capability snapshots;
 - intersects requested operations with \`supported\` / \`read_only\` capability states;
