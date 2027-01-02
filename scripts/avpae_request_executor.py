@@ -85,7 +85,7 @@ def _patch_paths(source: Path, payload: bytes, timeout_seconds: int) -> list[str
     """Parse changed paths with Git's read-only numstat parser; reject rename records."""
     try:
         result = subprocess.run(
-            ["git", "--no-replace-objects", "-C", str(source), "apply", "--numstat", "-z"],
+            ["git", "--no-replace-objects", "-C", str(source), "apply", "--numstat"],
             input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             timeout=timeout_seconds, check=False,
             env={"PATH": "/usr/bin:/bin", "GIT_TERMINAL_PROMPT": "0",
@@ -95,14 +95,14 @@ def _patch_paths(source: Path, payload: bytes, timeout_seconds: int) -> list[str
         raise RequestBoundaryError(f"read-only patch path inspection failed: {exc}") from exc
     if result.returncode:
         raise RequestBoundaryError(f"patch is not parseable by Git: {result.stderr.decode(errors='replace')[-1000:]}")
-    records = result.stdout.split(b"\\x00")
+    records = result.stdout.splitlines()
     paths: list[str] = []
     for record in records:
         if not record:
             continue
         fields = record.split(b"\\t", 2)
-        if len(fields) != 3 or not fields[2]:
-            raise RequestBoundaryError("rename/copy or malformed patch path records are unsupported")
+        if len(fields) != 3 or not fields[2] or fields[2].startswith(b'"'):
+            raise RequestBoundaryError("quoted, rename/copy, or malformed patch path records are unsupported")
         try:
             path = fields[2].decode("utf-8", errors="strict")
             safe_relative_path(path)
