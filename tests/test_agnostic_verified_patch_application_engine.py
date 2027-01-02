@@ -413,3 +413,55 @@ def test_public_executor_applies_only_after_request_and_authorization_validation
     assert result["provider_mutations"] == 0
     assert result["authorization"]["resolved"] is True
     assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\n"
+
+
+def test_public_executor_rejects_expired_authorization_before_resolution(tmp_path, monkeypatch):
+    import datetime
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    request["authorization"]["expires_at"] = (
+        datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=1)
+    ).isoformat()
+    request["authorization"]["operation_digest_sha256"] = AVPAE._canonical_request_digest(request)
+    called = {"resolver": False, "executor": False}
+
+    def resolver(*args):
+        called["resolver"] = True
+        return True
+
+    def executor(*args, **kwargs):
+        called["executor"] = True
+        return {}
+
+    monkeypatch.setattr(AVPAE, "_apply_patch_sequence_unchecked", executor)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="expired"):
+        AVPAE.apply_patch_sequence(
+            request, source, tmp_path, "repo://unit-test/source", resolver
+        )
+    assert called == {"resolver": False, "executor": False}
+
+
+def test_public_executor_rejects_unimplemented_postconditions_before_resolution(tmp_path, monkeypatch):
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    request["postconditions"].append({
+        "kind": "expected-path",
+        "value": "tracked.txt",
+    })
+    request["authorization"]["operation_digest_sha256"] = AVPAE._canonical_request_digest(request)
+    called = {"resolver": False, "executor": False}
+
+    def resolver(*args):
+        called["resolver"] = True
+        return True
+
+    def executor(*args, **kwargs):
+        called["executor"] = True
+        return {}
+
+    monkeypatch.setattr(AVPAE, "_apply_patch_sequence_unchecked", executor)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="unsupported postconditions"):
+        AVPAE.apply_patch_sequence(
+            request, source, tmp_path, "repo://unit-test/source", resolver
+        )
+    assert called == {"resolver": False, "executor": False}
