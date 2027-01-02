@@ -564,3 +564,45 @@ def test_patch_path_inventory_allows_normal_100644_file_addition():
         b"@@ -0,0 +1 @@\n+new\n"
     )
     assert AVPAE._patch_path_inventory(payload, 5) == ["new.txt"]
+
+
+def test_path_inventory_rejects_casefold_and_unicode_normalization_collisions():
+    with pytest.raises(AVPAE.PatchAdmissionError, match="case/Unicode-folding collision"):
+        AVPAE._validate_path_inventory_collisions(["Readme.txt", "README.txt"])
+    with pytest.raises(AVPAE.PatchAdmissionError, match="case/Unicode-folding collision"):
+        AVPAE._validate_path_inventory_collisions(["caf\u00e9.txt", "cafe\u0301.txt"])
+
+
+def test_path_inventory_rejects_file_directory_collisions():
+    with pytest.raises(AVPAE.PatchAdmissionError, match="file/directory collision"):
+        AVPAE._validate_path_inventory_collisions(["config", "config/settings.ini"])
+    with pytest.raises(AVPAE.PatchAdmissionError, match="file/directory collision"):
+        AVPAE._validate_path_inventory_collisions(["src/lib", "src/lib/module.py"])
+
+
+def test_path_inventory_allows_repeated_exact_path_across_patch_sequence():
+    AVPAE._validate_path_inventory_collisions(["tracked.txt", "tracked.txt"])
+
+
+def test_preflight_rejects_casefold_collision_before_workspace_creation(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    payload = (
+        "diff --git a/Readme.txt b/Readme.txt\n"
+        "--- /dev/null\n+++ b/Readme.txt\n"
+        "@@ -0,0 +1 @@\n+one\n"
+        "diff --git a/README.txt b/README.txt\n"
+        "--- /dev/null\n+++ b/README.txt\n"
+        "@@ -0,0 +1 @@\n+two\n"
+    )
+    patch = _write_patch(artifacts, "collision.patch", payload)
+
+    def forbidden_workspace(*args, **kwargs):
+        raise AssertionError("workspace must not be created for colliding paths")
+
+    monkeypatch.setattr(AVPAE.tempfile, "mkdtemp", forbidden_workspace)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="case/Unicode-folding collision"):
+        AVPAE._apply_patch_sequence_unchecked(
+            source, artifacts, [patch], base, ["Readme.txt", "README.txt"],
+            expected_tree="0" * 40,
+        )
