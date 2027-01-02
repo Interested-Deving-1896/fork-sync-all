@@ -11,19 +11,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
 
 DRY_RUN="${BODY_dry_run:-true}"
 FORCE="${BODY_force:-false}"
-
-# This adapter has no verified immutable #1011 authorization-plan consumer yet.
-# Keep the endpoint read-only until that contract is implemented and verified.
-case "$DRY_RUN" in true|false) ;; *) echo '{"ok":false,"error":"invalid dry_run; expected boolean"}'; exit 0 ;; esac
-case "$FORCE" in true|false) ;; *) echo '{"ok":false,"error":"invalid force; expected boolean"}'; exit 0 ;; esac
-if [[ "$FORCE" == "true" ]]; then
-  echo '{"ok":false,"error":"force codebase sync is disabled pending #1011 authorization"}'
-  exit 0
-fi
-if [[ "$DRY_RUN" != "true" ]]; then
-  echo '{"ok":false,"error":"live codebase sync denied: verified #1011 authorization is not integrated at this writer boundary"}'
-  exit 0
-fi
 DEPLOYMENTS_FILE="${_FSA_ROOT}/config/fsa-deployments.yml"
 
 fsa_quota_check 30 || exit 0
@@ -91,7 +78,15 @@ elif node_position in ('mirror', 'downstream-fork'):
         wf_file = 'sync-fsa-forks.yml'
         wf_inputs = {'dry_run': str(dry_run).lower()}
 
-    if dry_run and not force:
+    if force:
+        result['ok'] = False
+        result['action'] = 'blocked'
+        result['message'] = 'force codebase sync is disabled pending exact #1011 authorization'
+        print(json.dumps(result, indent=2))
+        sys.exit(0)
+
+    live_authorized = False  # TODO: consume a verified, immutable #1011 decision; env flags are not authorization
+    if dry_run or not live_authorized:
         result['action'] = 'dry_run'
         result['message'] = f'Would dispatch {wf_file} on {owner}/{repo}'
         result['would_dispatch'] = wf_file

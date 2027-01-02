@@ -169,6 +169,13 @@ if [[ "${DISPATCH_QUOTA_ONLY:-false}" == "true" ]]; then
   exit 0
 fi
 
+# Live workflow dispatch is fail-closed until this helper consumes a verified,
+# immutable, one-time #1011 decision bound to the exact workflow/ref/inputs.
+FSA_GLOBAL_DISPATCH_GATE_READY=false
+if [[ "$FSA_GLOBAL_DISPATCH_GATE_READY" != "true" ]]; then
+  fail "live workflow dispatch denied: canonical #1011 authorization is not integrated at this boundary" 1
+fi
+
 # Record time before dispatch so we can find the new run (ISO — machine-facing)
 BEFORE_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 

@@ -43,7 +43,7 @@ on:
       dry_run:
         description: "Report what would be cancelled without acting"
         required: false
-        default: false
+        default: true
         type: boolean
 
 concurrency:
@@ -51,7 +51,7 @@ concurrency:
   cancel-in-progress: true # Only one instance needed at a time
 
 permissions:
-  actions: write
+  actions: read
   contents: read
 
 jobs:
@@ -84,7 +84,7 @@ jobs:
       - name: Quota pre-flight
         id: quota
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           MIN_QUOTA: "300"
         run: |
           source scripts/includes/quota-snapshot.sh
@@ -93,7 +93,7 @@ jobs:
       - name: Check FSA mode
         id: fsa
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           FSA_MANAGED: ${{ vars.FSA_MANAGED }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -109,11 +109,11 @@ jobs:
         if: steps.quota.outputs.skip == 'false' && steps.fsa.outputs.enabled == 'true'
         id: manage
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           THIS_RUN_ID: ${{ github.run_id }}
           STALE_QUEUE_MIN: ${{ inputs.stale_queue_min || '25' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run || 'true' }}
           MIN_QUOTA: "300"
           # FLUSH_ACTIVE — set by flush-lifecycle.yml while the flush pipeline runs.
           # When true, tier 2 (HIGH) runs are protected from eviction.

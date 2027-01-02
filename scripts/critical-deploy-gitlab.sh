@@ -59,8 +59,8 @@ DRY_RUN="${DRY_RUN:-true}"
 FSA_GITLAB_WRITES_ENABLED="${FSA_GITLAB_WRITES_ENABLED:-false}"
 FSA_GITLAB_CRITICAL_APPLY="${FSA_GITLAB_CRITICAL_APPLY:-false}"
 
-if [[ "$DRY_RUN" != "true" && ( "$FSA_GITLAB_WRITES_ENABLED" != "true" || "$FSA_GITLAB_CRITICAL_APPLY" != "true" ) ]]; then
-  echo "Refusing live GitLab deployment without both explicit authorization flags." >&2
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live GitLab deployment: #1011 one-time writer authorization is not integrated at this boundary." >&2
   exit 1
 fi
 
@@ -127,11 +127,7 @@ if [[ "$PUSH_TO_GITLAB" == "true" ]]; then
         | sed "s/${GITLAB_TOKEN}/***TOKEN***/g"; then
       ok "Pushed to GitLab ${GL_BRANCH}"
     else
-      warn "Git push failed — GitLab may have branch protection. Trying without --force-with-lease..."
-      git push gitlab-critical "HEAD:refs/heads/${GL_BRANCH}" 2>&1 \
-        | sed "s/${GITLAB_TOKEN}/***TOKEN***/g" \
-        || fail "Git push to GitLab failed"
-      ok "Pushed to GitLab ${GL_BRANCH}"
+      fail "Git push with force-with-lease failed; refusing an unconditional push fallback"
     fi
 
     # Clean up remote URL (don't leave token in git config)

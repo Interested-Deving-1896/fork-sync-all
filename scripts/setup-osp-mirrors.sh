@@ -16,8 +16,13 @@ set -uo pipefail
 : "${OSP_ORG:?OSP_ORG is required}"
 : "${OOC_ORG:?OOC_ORG is required}"
 
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 REPO_FILTER="${REPO_FILTER:-}"
+
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live OSP mirror setup, secret writes, and ref pushes pending #1011 authorization." >&2
+  exit 1
+fi
 
 API="https://api.github.com"
 AUTH_HEADER="Authorization: token ${GH_TOKEN}"

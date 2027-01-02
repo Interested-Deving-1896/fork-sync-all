@@ -4,7 +4,7 @@
 # or runs an Action (Gitea/Forgejo) on the active platform.
 #
 # Path param:  :name  — workflow filename / job name / pipeline ref
-# Body (JSON): { "inputs": { "key": "value" }, "ref": "main", "platform": "github" }
+# Body (JSON): { "inputs": { "key": "value" }, "ref": "main", "platform": "github", "dry_run": true }
 #
 # Returns: { "ok": true, "run_url": "...", "workflow": "..." }
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/fsa-adapter.sh"
@@ -18,48 +18,36 @@ if [[ -z "$WORKFLOW_NAME" ]]; then
   exit 0
 fi
 
+# The global #1011 one-time authorization contract is not yet enforced here.
+# Preserve a plan-only response; never let caller-controlled inputs dispatch.
+DRY_RUN="${BODY_dry_run:-true}"
+INPUTS_JSON="${BODY_inputs:-{}}"
+if ! python3 - "$INPUTS_JSON" <<'PYEOF'
+import json
+import sys
+try:
+    value = json.loads(sys.argv[1])
+except (TypeError, ValueError):
+    raise SystemExit(1)
+raise SystemExit(0 if isinstance(value, dict) else 1)
+PYEOF
+then
+  fsa_error "workflow inputs must be valid JSON and must be a JSON object" 400
+  exit 0
+fi
+if [[ "$DRY_RUN" == "true" ]]; then
+  printf '{"ok":true,"action":"plan_only","workflow":"%s","ref":"%s","platform":"%s","dispatch_performed":false}\n' "$WORKFLOW_NAME" "$REF" "${PLATFORM_OVERRIDE:-${PA_PLATFORM:-github}}"
+  exit 0
+fi
+fsa_error "live dispatch denied: #1011 authorization enforcement is not integrated at this adapter boundary" 403
+exit 0
+
 # Re-init platform if override requested
 if [[ -n "$PLATFORM_OVERRIDE" ]]; then
   fsa_platform_init "$PLATFORM_OVERRIDE"
 fi
 
 ACTIVE_PLATFORM="${PA_PLATFORM:-github}"
-
-# All provider dispatches are denied until this adapter consumes a verified,
-# immutable, one-time #1011 decision bound to the exact target/ref/inputs.
-DRY_RUN="${BODY_dry_run:-true}"
-INPUTS_JSON="${BODY_inputs:-{}}"
-if [[ "$DRY_RUN" != "true" && "$DRY_RUN" != "false" ]]; then
-  fsa_error "invalid dry_run; expected boolean" 400
-  exit 0
-fi
-if [[ "$DRY_RUN" != "true" ]]; then
-  fsa_error "live workflow dispatch denied: verified #1011 authorization is not integrated at this boundary" 403
-  exit 0
-fi
-FSA_PLAN_WORKFLOW="$WORKFLOW_NAME" FSA_PLAN_REF="$REF" \
-FSA_PLAN_PLATFORM="$ACTIVE_PLATFORM" FSA_PLAN_INPUTS="$INPUTS_JSON" \
-python3 - <<'PY'
-import json, os, sys
-try:
-    inputs = json.loads(os.environ.get("FSA_PLAN_INPUTS", "{}"))
-except (TypeError, ValueError):
-    print(json.dumps({"ok": False, "error": "workflow inputs must be valid JSON"}))
-    sys.exit(0)
-if not isinstance(inputs, dict):
-    print(json.dumps({"ok": False, "error": "workflow inputs must be a JSON object"}))
-    sys.exit(0)
-print(json.dumps({
-    "ok": True,
-    "action": "plan_only",
-    "workflow": os.environ["FSA_PLAN_WORKFLOW"],
-    "ref": os.environ["FSA_PLAN_REF"],
-    "platform": os.environ["FSA_PLAN_PLATFORM"],
-    "input_count": len(inputs),
-    "dispatch_performed": False,
-}, sort_keys=True))
-PY
-exit 0
 
 # ── GitLab: trigger pipeline ──────────────────────────────────────────────────
 if [[ "$ACTIVE_PLATFORM" == "gitlab" ]]; then

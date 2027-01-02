@@ -18,13 +18,22 @@ set -uo pipefail
 : "${OSP_ORG:?OSP_ORG is required}"
 
 # Optional filters / flags (from workflow_dispatch inputs)
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 REPO_FILTER="${REPO_FILTER:-}"
 
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/includes/budget.sh
 source "${_SCRIPT_DIR}/includes/budget.sh"
 FORCE="${FORCE:-false}"
+
+if [[ "$FORCE" == "true" ]]; then
+  echo "Refusing force mirror mode pending exact #1011 authorization." >&2
+  exit 1
+fi
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live mirror propagation: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 
 [[ "$DRY_RUN" == "true" ]] && echo "Dry run — no pushes will occur."
 [[ "$FORCE"   == "true" ]] && echo "Force mode — CI gate bypassed for all repos."

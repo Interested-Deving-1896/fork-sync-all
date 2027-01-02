@@ -1,6 +1,7 @@
 name: Rotate Secret Token
 
-# Paste a new token value to update any named secret in this repo or in the
+# DISABLED pending #1011 authorization integration. Do not accept token values in workflow inputs.
+# Original purpose: paste a new token value to update any named secret in this repo or in the
 # OpenOS-Project-OSP org. Platform-agnostic: works for GitHub PATs, GitLab
 # PATs, Bitbucket app passwords, Gitea tokens, or any other credential.
 #
@@ -33,10 +34,6 @@ on:
           - ORG_MIRROR_OSP_TO_OOC
           - MIRROR_TOKEN
           - NOTEBOOKLM_AUTH_JSON
-      token_value:
-        description: 'New token value (masked in logs — paste here)'
-        required: true
-        type: string
       new_expiry_date:
         description: 'New expiry date (YYYY-MM-DD) — auto-detected from platform API if left blank'
         required: false
@@ -63,8 +60,9 @@ concurrency:
 
 jobs:
   rotate:
+    if: false # Token rotation is explicitly deferred pending separate authorization and #1011 gate integration.
     permissions:
-      contents: write # commit and push tracked expiry-date updates
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -123,10 +121,11 @@ jobs:
         run: bash scripts/write-summary.sh
 
   cleanup:
+    if: false # Post-rotation cancellation is deferred with token rotation.
     name: Post-Rotation Cleanup
     needs: rotate
     permissions:
-      actions: write
+      actions: read
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10

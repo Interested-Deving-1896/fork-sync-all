@@ -53,8 +53,13 @@ WORKFLOWS="${WORKFLOWS:-}"
 WORKFLOW_INPUTS="${WORKFLOW_INPUTS:-{}}"
 WAIT_FOR_EACH="${WAIT_FOR_EACH:-false}"
 TIMEOUT_MIN="${TIMEOUT_MIN:-20}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 MIN_QUOTA="${MIN_QUOTA:-200}"
+
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live GitHub critical deployment: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 
 API="https://api.github.com"
 

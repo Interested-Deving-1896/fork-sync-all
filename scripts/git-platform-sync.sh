@@ -52,11 +52,20 @@ set -uo pipefail
 
 DIRECTION="${DIRECTION:-push}"
 REPO_FILTER="${REPO_FILTER:-}"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 FORCE="${FORCE:-false}"
 BUDGET_MINUTES="${BUDGET_MINUTES:-55}"
 SUBGROUP_FILTER="${SUBGROUP_FILTER:-}"
 EXCLUDED_REPOS="${EXCLUDED_REPOS:-}"
+
+if [[ "$FORCE" == "true" ]]; then
+  echo "Refusing force platform synchronization pending exact #1011 authorization." >&2
+  exit 1
+fi
+if [[ "$DRY_RUN" != "true" ]]; then
+  echo "Refusing live cross-platform synchronization: #1011 one-time writer authorization is not integrated at this boundary." >&2
+  exit 1
+fi
 
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/includes/platform-adapter.sh
