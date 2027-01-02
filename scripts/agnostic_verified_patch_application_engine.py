@@ -583,6 +583,20 @@ def apply_patch_sequence(
         timeout_seconds=timeout_seconds, expected_tree=expected_tree,
         denied_paths=denied_paths, max_files=max_files,
     )
+    # Keep post-application verification as defense in depth for executor
+    # implementations and test doubles; preflight is not a replacement for
+    # checking the actual resulting tree inventory.
+    changed_paths = result.get("changed_paths", [])
+    denied_result_paths = [
+        path for path in changed_paths
+        if any(_path_matches_prefix(path, prefix) for prefix in denied_paths)
+    ]
+    if denied_result_paths:
+        result["outcome"] = "blocked"
+        result["error"] = "result contains denied paths: " + ", ".join(denied_result_paths)
+    if len(changed_paths) > max_files:
+        result["outcome"] = "blocked"
+        result["error"] = "result exceeds max_files"
     result["authorization"] = {
         "decision_id": authorization["decision_id"],
         "operation_digest_sha256": digest,
