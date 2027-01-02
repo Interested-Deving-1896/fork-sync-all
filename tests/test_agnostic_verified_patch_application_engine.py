@@ -165,3 +165,35 @@ def test_stops_at_first_conflicting_patch(tmp_path):
     assert len(result["patches_applied"]) == 1
     assert result["cleanup"] == "complete"
     assert result["source_repository_unchanged"] is True
+
+
+
+def test_applies_verified_descriptor_bytes_if_artifact_path_is_replaced(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\\n"
+        "index 3367afd..8b6fa1b 100644\\n"
+        "--- a/tracked.txt\\n+++ b/tracked.txt\\n"
+        "@@ -1 +1 @@\\n-before\\n+after\\n",
+    )
+    original_open = AVPAE.open_verified_artifact_fd
+    replaced = {"done": False}
+
+    def replace_after_open(root, relative):
+        fd = original_open(root, relative)
+        if relative == "one.patch" and not replaced["done"]:
+            replacement = root / "replacement.patch"
+            replacement.write_bytes(b"tampered patch bytes")
+            os.replace(replacement, root / "one.patch")
+            replaced["done"] = True
+        return fd
+
+    monkeypatch.setattr(AVPAE, "open_verified_artifact_fd", replace_after_open)
+    result = AVPAE.apply_patch_sequence(source, artifacts, [patch], base, ["tracked.txt"])
+    assert replaced["done"] is True
+    assert result["outcome"] == "applied_verified", result
+    assert result["patches_applied"][0]["sha256"] == patch["sha256"]
+    assert (artifacts / "one.patch").read_bytes() == b"tampered patch bytes"
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\\n"
