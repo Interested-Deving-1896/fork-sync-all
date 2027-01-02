@@ -60,11 +60,11 @@ def qualify(payload: Any) -> dict:
     if not isinstance(payload, dict):
         raise QualificationError("input must be a JSON object")
     _reject_secret_material(payload)
-    if payload.get("schema_version") != 1:
+    if isinstance(payload.get("schema_version"), bool) or payload.get("schema_version") != 1:
         raise QualificationError("schema_version must be 1")
 
     provider = payload.get("provider")
-    if provider not in PROVIDERS:
+    if not isinstance(provider, str) or provider not in PROVIDERS:
         raise QualificationError("provider is unsupported or missing")
     target = _obj(payload, "target")
     for key in ("instance", "repository", "workflow", "ref"):
