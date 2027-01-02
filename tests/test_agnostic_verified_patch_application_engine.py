@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import importlib.util
 from pathlib import Path
 
@@ -66,3 +67,27 @@ def test_rejects_oversized_artifact(tmp_path):
     (root / "large.patch").write_bytes(b"0123456789")
     with pytest.raises(AVPAE.PatchAdmissionError, match="byte limit"):
         AVPAE.verify_artifact(root, "large.patch", hashlib.sha256(b"0123456789").hexdigest(), None, 4)
+
+
+def test_rejects_symlinked_parent_directory(tmp_path):
+    root = tmp_path / "artifacts"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    payload = b"patch"
+    (outside / "one.patch").write_bytes(payload)
+    (root / "nested").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(AVPAE.PatchAdmissionError):
+        AVPAE.verify_artifact(
+            root, "nested/one.patch", hashlib.sha256(payload).hexdigest(), len(payload), 1024
+        )
+
+
+def test_rejects_fifo_without_blocking(tmp_path):
+    if not hasattr(os, "mkfifo") or not hasattr(os, "O_NONBLOCK"):
+        pytest.skip("FIFO non-blocking open is not supported on this platform")
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    os.mkfifo(root / "pipe.patch")
+    with pytest.raises(AVPAE.PatchAdmissionError, match="regular file"):
+        AVPAE.verify_artifact(root, "pipe.patch", "0" * 64, None, 1024)
