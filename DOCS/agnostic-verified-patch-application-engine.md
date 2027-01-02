@@ -139,3 +139,17 @@ timestamp, attestation, or proof of producer identity. It does not replace
 #1248's evidence lifecycle, authenticated evidence collection, independent
 review, or disposable-VM qualification. Evidence remains untrusted until
 source attribution and lifecycle integration are independently accepted.
+
+
+### Process-tree timeout containment (pending qualification)
+
+AVPAE's bounded subprocess helper now starts each command in a fresh POSIX
+session. If the command exceeds its timeout, the engine sends SIGKILL to the
+complete process group and reaps the direct child before returning a timeout
+failure. The offline regression test starts a descendant that would write a
+marker after the parent times out and proves that the descendant does not
+survive. This narrows the process-leak risk for Linux/POSIX execution; it is
+not a substitute for VM isolation, cgroup resource limits, crash recovery,
+or independently verified cancellation under hostile workloads. The
+non-POSIX fallback only kills the direct child and is explicitly not
+qualified as process-tree containment.
