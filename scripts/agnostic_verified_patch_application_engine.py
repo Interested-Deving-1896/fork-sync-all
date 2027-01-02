@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Shared, read-only artifact admission primitives for AVPAE.
+"""AVPAE artifact admission and local-only isolated patch application.
 
-This module never applies patches or invokes Git. It opens one regular file
-beneath a trusted artifact root without following symlinks, then verifies its
-bounded byte length and SHA-256 digest using the opened descriptor.
+Patch bytes are admitted through descriptor-relative no-follow opens and
+verified by bounded length and SHA-256 before being snapshotted for Git.
+Application is local-only and never authorizes provider-side operations.
 """
 from __future__ import annotations
 
@@ -225,14 +225,19 @@ def apply_patch_sequence(
     if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 600:
         raise PatchAdmissionError("timeout_seconds must be between 1 and 600")
     allow = [safe_relative_path(p) for p in allowed_paths]
-    if not patches:
-        raise PatchAdmissionError("at least one patch is required")
+    if not isinstance(patches, list) or not patches:
+        raise PatchAdmissionError("patches must be a non-empty list")
+    if (not isinstance(expected_tree, str)
+            or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", expected_tree)):
+        raise PatchAdmissionError("expected_tree must be a full lowercase Git tree object ID")
 
     before = _source_fingerprint(source)
     if before["status"]:
         raise PatchAdmissionError("source repository must be clean before isolated application")
     _git(source, "cat-file", "-e", f"{base_commit}^{{commit}}")
     base_tree = _git(source, "rev-parse", f"{base_commit}^{{tree}}")
+    if len(expected_tree) != len(base_tree):
+        raise PatchAdmissionError("expected_tree object format does not match the source repository")
     parent = Path(tempfile.mkdtemp(prefix="avpae-"))
     workspace = parent / "workspace"
     marker = parent / ".avpae-owner"
@@ -306,8 +311,8 @@ def apply_patch_sequence(
         if untracked:
             raise PatchAdmissionError("unexpected untracked files appeared in isolated workspace")
         resulting_tree = _git(workspace, "write-tree")
-        if expected_tree is not None and resulting_tree != expected_tree:
-            raise PatchAdmissionError("resulting tree does not match expected_tree")
+        if resulting_tree != expected_tree:
+            raise PatchAdmissionError("resulting tree does not match the required expected_tree postcondition")
         if _source_fingerprint(source) != before:
             raise PatchAdmissionError("source repository changed during isolated application")
         outcome = "applied_verified"
