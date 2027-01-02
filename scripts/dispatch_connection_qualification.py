@@ -16,6 +16,8 @@ from typing import Any
 
 PROVIDERS = {"github", "gitlab", "gitea", "forgejo", "codeberg"}
 SECRET_KEY = re.compile(r"(token|secret|password|private.?key|authorization.?header|credential.?value)", re.I)
+OPAQUE_ID = re.compile(r"^[A-Za-z][A-Za-z0-9._:/#-]{2,127}$", re.ASCII)
+GIT_OBJECT_ID = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$", re.I)
 
 
 class QualificationError(ValueError):
@@ -70,6 +72,9 @@ def qualify(payload: Any) -> dict:
     for key in ("instance", "repository", "workflow", "ref"):
         if not isinstance(target.get(key), str) or not target[key].strip():
             raise QualificationError(f"target.{key} is required")
+    resolved_sha = target.get("resolved_sha")
+    if not isinstance(resolved_sha, str) or not GIT_OBJECT_ID.fullmatch(resolved_sha):
+        raise QualificationError("target.resolved_sha must be an exact 40- or 64-character Git object ID")
 
     observed = _aware_time(payload.get("observed_at"), "observed_at")
     evaluated = _aware_time(payload.get("evaluation_time"), "evaluation_time")
@@ -86,18 +91,18 @@ def qualify(payload: Any) -> dict:
     permissions = _obj(payload, "permissions")
     caller = _obj(payload, "caller_surface")
     workflow = _obj(payload, "workflow_capability")
+    provenance = authentication.get("credential_provenance")
+    principal = authentication.get("principal")
+    auth_identity_valid = (
+        isinstance(principal, str) and bool(principal.strip())
+        and isinstance(provenance, str) and OPAQUE_ID.fullmatch(provenance) is not None
+    )
 
     checks = {
         "evidence_fresh": fresh,
         "connection_configured": _true(connection, "configured"),
         "adapter_available": _true(connection, "adapter_available"),
-        "authentication_established": (
-            _true(authentication, "authenticated")
-            and isinstance(authentication.get("principal"), str)
-            and bool(authentication["principal"].strip())
-            and isinstance(authentication.get("credential_provenance"), str)
-            and bool(authentication["credential_provenance"].strip())
-        ),
+        "authentication_established": _true(authentication, "authenticated") and auth_identity_valid,
         "provider_api_reachable": _true(endpoint, "reachable"),
         "discovery_permission": _true(permissions, "discover"),
         "dispatch_permission": _true(permissions, "dispatch"),
@@ -119,7 +124,7 @@ def qualify(payload: Any) -> dict:
     return {
         "schema_version": 1,
         "provider": provider,
-        "target": {key: target[key] for key in ("instance", "repository", "workflow", "ref")},
+        "target": {key: target[key] for key in ("instance", "repository", "workflow", "ref", "resolved_sha")},
         "evidence": {
             "observed_at": observed.isoformat().replace("+00:00", "Z"),
             "evaluation_time": evaluated.isoformat().replace("+00:00", "Z"),
