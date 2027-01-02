@@ -209,7 +209,7 @@ def _patch_path_inventory(payload: bytes, timeout_seconds: int) -> list[str]:
     """
     if re.search(rb"^(?:rename|copy) (?:from|to) ", payload, re.M):
         raise PatchAdmissionError("rename and copy patch operations are not supported")
-    if re.search(rb"^(?:old mode|new mode|new file mode|deleted file mode) ", payload, re.M):
+    if (re.search(rb"^(?:old mode|new mode) ", payload, re.M)\n            or re.search(rb"^(?:new file mode|deleted file mode) (?!100644$)", payload, re.M)):
         raise PatchAdmissionError("file-mode transitions are not supported")
     try:
         parsed = subprocess.run(
