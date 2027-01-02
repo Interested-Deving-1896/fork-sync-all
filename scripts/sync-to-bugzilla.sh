@@ -44,6 +44,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# This legacy workflow predates the operation-bound #1011 writer gate.
+# Keep it proposal-only until that authorization is integrated and separately approved.
+if [[ "$DRY_RUN" != "true" ]]; then
+  warn "Live Bugzilla writes are blocked until operation-bound #1011 authorization is integrated; forcing dry-run."
+fi
+DRY_RUN="true"
 export BZ_DRY_RUN="$DRY_RUN"
 
 # ── Pre-flight ────────────────────────────────────────────────────────────────
