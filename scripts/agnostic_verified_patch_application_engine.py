@@ -418,6 +418,8 @@ def apply_patch_sequence(
         raise PatchAdmissionError("request Git object format does not match the source repository")
 
     patches = request["patches"]
+    if len(patches) > 256:
+        raise PatchAdmissionError("patch set exceeds the executor's 256-artifact limit")
     sequences = [item["sequence"] for item in patches]
     if sequences != list(range(len(patches))):
         raise PatchAdmissionError("patch sequence must be contiguous and ordered from zero")
