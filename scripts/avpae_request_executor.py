@@ -81,6 +81,37 @@ def _git(repo: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
+def _patch_paths(source: Path, payload: bytes, timeout_seconds: int) -> list[str]:
+    """Parse changed paths with Git's read-only numstat parser; reject rename records."""
+    try:
+        result = subprocess.run(
+            ["git", "--no-replace-objects", "-C", str(source), "apply", "--numstat", "-z"],
+            input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=timeout_seconds, check=False,
+            env={"PATH": "/usr/bin:/bin", "GIT_TERMINAL_PROMPT": "0",
+                 "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RequestBoundaryError(f"read-only patch path inspection failed: {exc}") from exc
+    if result.returncode:
+        raise RequestBoundaryError(f"patch is not parseable by Git: {result.stderr.decode(errors='replace')[-1000:]}")
+    records = result.stdout.split(b"\\x00")
+    paths: list[str] = []
+    for record in records:
+        if not record:
+            continue
+        fields = record.split(b"\\t", 2)
+        if len(fields) != 3 or not fields[2]:
+            raise RequestBoundaryError("rename/copy or malformed patch path records are unsupported")
+        try:
+            path = fields[2].decode("utf-8", errors="strict")
+            safe_relative_path(path)
+        except (UnicodeDecodeError, PatchAdmissionError) as exc:
+            raise RequestBoundaryError(f"patch contains an unsafe or non-UTF-8 path: {exc}") from exc
+        paths.append(path)
+    return paths
+
+
 def _repository_identity(source: Path) -> str:
     remotes = _git(source, "remote", "-v").splitlines()
     origin = next((line.split()[1] for line in remotes if line.split() and line.split()[0] == "origin"), None)
@@ -163,15 +194,14 @@ def execute_request(
 
     patch_inputs = []
     admitted = []
+    verified_payloads: list[bytes] = []
     declared_file_count = 0
     for item in descriptors:
         artifact_path = safe_relative_path(item["artifact_id"])
         metadata, payload = read_verified_artifact(
             artifacts, artifact_path, item["sha256"], item["byte_length"], max_patch
         )
-        declared_file_count += sum(1 for line in payload.splitlines() if line.startswith(b"diff --git "))
-        if declared_file_count > request["resource_limits"]["max_files"]:
-            raise RequestBoundaryError("patch set exceeds max_files before application")
+        verified_payloads.append(payload)
         patch_inputs.append({"path": artifact_path, "sha256": item["sha256"],
                              "byte_length": item["byte_length"]})
         admitted.append({"sequence": item["sequence"], "artifact_id": item["artifact_id"],
@@ -211,6 +241,16 @@ def execute_request(
     deny = [safe_relative_path(path) for path in request["path_scope"]["deny"]]
     if not allow:
         raise RequestBoundaryError("apply_local requires a non-empty path allowlist")
+    declared_paths: list[str] = []
+    for payload in verified_payloads:
+        declared_paths.extend(_patch_paths(source, payload, min(request["resource_limits"]["timeout_seconds"], 600)))
+    if len(declared_paths) > request["resource_limits"]["max_files"]:
+        raise RequestBoundaryError("patch set exceeds max_files before application")
+    for path in declared_paths:
+        if any(path == prefix or path.startswith(prefix.rstrip("/") + "/") for prefix in deny):
+            raise RequestBoundaryError(f"patch targets denied path before application: {path}")
+        if not any(path == prefix or path.startswith(prefix.rstrip("/") + "/") for prefix in allow):
+            raise RequestBoundaryError(f"patch targets path outside allowlist before application: {path}")
     expected_trees = [item["value"] for item in request["postconditions"] if item["kind"] == "expected-tree-oid"]
     if len(expected_trees) != 1:
         raise RequestBoundaryError("apply_local requires exactly one expected-tree-oid postcondition")
