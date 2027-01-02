@@ -112,3 +112,203 @@ def verify_artifact(root: Path, relative: str, expected_sha256: str,
         }
     finally:
         os.close(fd)
+
+
+# Local execution is deliberately separate from artifact admission. The caller
+# supplies a local source repository and an artifact root; AVPAE creates a fresh
+# clone so application cannot touch the source index, worktree, or refs.
+import json
+import shutil
+import subprocess
+import tempfile
+import uuid
+
+
+def _git(repo: Path, *args: str, timeout: int = 30) -> str:
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_PAGER": "cat",
+        "GIT_CONFIG_COUNT": "3",
+        "GIT_CONFIG_KEY_0": "core.hooksPath",
+        "GIT_CONFIG_VALUE_0": os.devnull,
+        "GIT_CONFIG_KEY_1": "protocol.file.allow",
+        "GIT_CONFIG_VALUE_1": "always",
+        "GIT_CONFIG_KEY_2": "core.fsmonitor",
+        "GIT_CONFIG_VALUE_2": "false",
+    }
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo), *args], stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout, env=env,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise PatchAdmissionError(f"Git operation unavailable or timed out: {exc}") from exc
+    if result.returncode:
+        raise PatchAdmissionError(
+            f"Git operation failed ({result.returncode}): {result.stderr[-2000:]}"
+        )
+    return result.stdout.strip()
+
+
+def _source_fingerprint(source: Path) -> dict[str, str]:
+    return {
+        "head": _git(source, "rev-parse", "--verify", "HEAD"),
+        "tree": _git(source, "rev-parse", "HEAD^{tree}"),
+        "status": _git(source, "status", "--porcelain=v1", "--untracked-files=all"),
+        "refs": _git(source, "for-each-ref", "--format=%(refname) %(objectname)"),
+    }
+
+
+def apply_patch_sequence(
+    source_repository: Path,
+    artifact_root: Path,
+    patches: list[dict[str, Any]],
+    base_commit: str,
+    allowed_paths: list[str],
+    max_artifact_bytes: int = 8 * 1024 * 1024,
+    timeout_seconds: int = 60,
+    expected_tree: str | None = None,
+) -> dict[str, Any]:
+    """Apply digest-pinned patches in order to a fresh temporary clone.
+
+    This is a local execution primitive, not VM qualification. It never commits
+    or updates refs. Any failure stops the sequence immediately. A caller must
+    not interpret a result as qualified for privileged/hosted execution.
+    """
+    source = Path(source_repository).resolve(strict=True)
+    artifacts = Path(artifact_root).resolve(strict=True)
+    if not source.is_dir() or not (source / ".git").exists():
+        raise PatchAdmissionError("source_repository must be a Git working repository")
+    if not artifacts.is_dir():
+        raise PatchAdmissionError("artifact_root must be a directory")
+    if not isinstance(base_commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40,64}", base_commit):
+        raise PatchAdmissionError("base_commit must be a full Git object ID")
+    if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 600:
+        raise PatchAdmissionError("timeout_seconds must be between 1 and 600")
+    allow = [safe_relative_path(p) for p in allowed_paths]
+    if not patches:
+        raise PatchAdmissionError("at least one patch is required")
+
+    before = _source_fingerprint(source)
+    if before["status"]:
+        raise PatchAdmissionError("source repository must be clean before isolated application")
+    if _git(source, "cat-file", "-e", f"{base_commit}^{{commit}}") == "":
+        raise PatchAdmissionError("base commit is unavailable")
+    base_tree = _git(source, "rev-parse", f"{base_commit}^{{tree}}")
+    parent = Path(tempfile.mkdtemp(prefix="avpae-"))
+    workspace = parent / "workspace"
+    marker = parent / ".avpae-owner"
+    owner = str(uuid.uuid4())
+    marker.write_text(json.dumps({"engine": "AVPAE", "owner": owner}), encoding="utf-8")
+    applied: list[dict[str, Any]] = []
+    outcome = "blocked"
+    error = None
+    resulting_tree = None
+    changed_paths: list[str] = []
+    cleanup = "pending"
+    try:
+        _git(source, "clone", "--no-hardlinks", "--no-checkout", "--", str(source), str(workspace),
+             timeout=timeout_seconds)
+        _git(workspace, "checkout", "--detach", base_commit, timeout=timeout_seconds)
+        if _git(workspace, "rev-parse", "HEAD") != base_commit:
+            raise PatchAdmissionError("isolated workspace did not resolve to the exact requested base")
+        if _git(workspace, "rev-parse", "HEAD^{tree}") != base_tree:
+            raise PatchAdmissionError("isolated workspace base tree mismatch")
+
+        for index, descriptor in enumerate(patches):
+            if not isinstance(descriptor, dict):
+                raise PatchAdmissionError("patch descriptors must be objects")
+            admitted = verify_artifact(
+                artifacts, descriptor.get("path"), descriptor.get("sha256"),
+                descriptor.get("byte_length"), max_artifact_bytes,
+            )
+            patch_path = artifacts / admitted["path"]
+            # Reject mode changes that introduce symlinks or gitlinks. More
+            # elaborate mode transitions require a separately reviewed contract.
+            raw = patch_path.read_bytes()
+            if re.search(rb"^(?:new file mode|old mode|new mode) (?:120000|160000)$", raw, re.M):
+                raise PatchAdmissionError("symlink and gitlink patch modes are not supported")
+            check = subprocess.run(
+                ["git", "-C", str(workspace), "apply", "--index", "--binary", "--check", "--", str(patch_path)],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                timeout=timeout_seconds, env={
+                    "PATH": os.environ.get("PATH", ""), "HOME": os.devnull,
+                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                    "GIT_TERMINAL_PROMPT": "0", "GIT_PAGER": "cat",
+                }, check=False,
+            )
+            if check.returncode:
+                outcome = "conflict"
+                raise PatchAdmissionError(f"patch {index} failed applicability check: {check.stderr.decode(errors='replace')[-1500:]}")
+            applied_run = subprocess.run(
+                ["git", "-C", str(workspace), "apply", "--index", "--binary", "--", str(patch_path)],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                timeout=timeout_seconds, env={
+                    "PATH": os.environ.get("PATH", ""), "HOME": os.devnull,
+                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                    "GIT_TERMINAL_PROMPT": "0", "GIT_PAGER": "cat",
+                }, check=False,
+            )
+            if applied_run.returncode:
+                outcome = "partial" if applied else "conflict"
+                raise PatchAdmissionError(f"patch {index} application failed: {applied_run.stderr.decode(errors='replace')[-1500:]}")
+            applied.append({"sequence": index, **admitted})
+
+        names = _git(workspace, "diff", "--cached", "--name-only", "-z").split("\x00")
+        changed_paths = sorted(p for p in names if p)
+        for path in changed_paths:
+            safe_relative_path(path)
+            if not any(path == prefix or path.startswith(prefix.rstrip("/") + "/") for prefix in allow):
+                raise PatchAdmissionError(f"result contains out-of-scope path: {path}")
+        if _git(workspace, "diff-files", "--quiet", "--") != "":
+            raise PatchAdmissionError("worktree differs from the applied index")
+        untracked = _git(workspace, "ls-files", "--others", "--exclude-standard", "-z")
+        if untracked:
+            raise PatchAdmissionError("unexpected untracked files appeared in isolated workspace")
+        resulting_tree = _git(workspace, "write-tree")
+        if expected_tree is not None and resulting_tree != expected_tree:
+            raise PatchAdmissionError("resulting tree does not match expected_tree")
+        if _source_fingerprint(source) != before:
+            raise PatchAdmissionError("source repository changed during isolated application")
+        outcome = "applied_verified"
+    except (PatchAdmissionError, subprocess.TimeoutExpired, OSError) as exc:
+        error = str(exc)
+        if outcome not in ("conflict", "partial"):
+            outcome = "blocked"
+    finally:
+        try:
+            owner_data = json.loads(marker.read_text(encoding="utf-8"))
+            if owner_data != {"engine": "AVPAE", "owner": owner} or marker.parent != parent:
+                raise PatchAdmissionError("temporary workspace ownership marker mismatch")
+            shutil.rmtree(parent)
+            cleanup = "complete"
+        except Exception as exc:
+            cleanup = "failed"
+            if error is None:
+                error = f"cleanup failed: {exc}"
+            outcome = "partial" if applied else "inconclusive"
+
+    source_unchanged = _source_fingerprint(source) == before
+    if not source_unchanged and outcome == "applied_verified":
+        outcome = "inconclusive"
+        error = "source repository invariance could not be verified after cleanup"
+    return {
+        "outcome": outcome,
+        "base_commit": base_commit,
+        "base_tree": base_tree,
+        "patches_applied": applied,
+        "resulting_tree": resulting_tree,
+        "changed_paths": changed_paths,
+        "source_repository_unchanged": source_unchanged,
+        "cleanup": cleanup,
+        "provider_mutations": 0,
+        "error": error,
+        "qualification": "local-only; disposable VM qualification not established",
+    }
