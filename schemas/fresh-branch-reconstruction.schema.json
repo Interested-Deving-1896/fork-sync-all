@@ -34,8 +34,12 @@
               "sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
               "parents": {"type": "array", "items": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}},
               "patch": {
-                "type": "object", "required": ["path", "sha256"],
-                "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+                "type": "object", "required": ["path", "sha256", "byte_length"],
+                "properties": {
+                  "path": {"type": "string", "minLength": 1},
+                  "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                  "byte_length": {"type": "integer", "minimum": 1, "maximum": 67108864}
+                },
                 "additionalProperties": false
               },
               "changed_paths": {"type": "array", "items": {"type": "string", "minLength": 1}}

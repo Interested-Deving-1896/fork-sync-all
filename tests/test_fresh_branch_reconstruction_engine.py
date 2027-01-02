@@ -54,7 +54,7 @@ def make_repo(tmp_path: Path):
             "complete": True,
             "commits": [{
                 "sha": head, "parents": [base],
-                "patch": {"path": "patches/one.patch", "sha256": hashlib.sha256(patch).hexdigest()},
+                "patch": {"path": "patches/one.patch", "sha256": hashlib.sha256(patch).hexdigest(), "byte_length": len(patch)},
                 "changed_paths": ["change.txt"],
             }],
         },
@@ -159,10 +159,22 @@ def test_artifact_open_rejects_symlink_and_hashes_open_descriptor(tmp_path):
 def test_artifact_digest_mismatch_is_rejected(tmp_path):
     repo, snapshot, artifacts, _, _ = make_repo(tmp_path)
     evidence = MODULE.verify_git_evidence(snapshot, repo)
-    (artifacts / "patches" / "one.patch").write_bytes(b"tampered")
+    (artifacts / "patches" / "one.patch").write_bytes(b"x" * len(b"diff --git a/change.txt b/change.txt\n"))
     try:
         MODULE.verify_patch_artifacts(snapshot, artifacts, evidence)
     except MODULE.ReconstructionError as exc:
         assert "digest mismatch" in str(exc)
     else:
         raise AssertionError("tampered artifact must be rejected")
+
+
+def test_artifact_byte_length_mismatch_is_rejected(tmp_path):
+    repo, snapshot, artifacts, _, _ = make_repo(tmp_path)
+    evidence = MODULE.verify_git_evidence(snapshot, repo)
+    snapshot["source"]["commits"][0]["patch"]["byte_length"] += 1
+    try:
+        MODULE.verify_patch_artifacts(snapshot, artifacts, evidence)
+    except MODULE.ReconstructionError as exc:
+        assert "byte-length mismatch" in str(exc)
+    else:
+        raise AssertionError("artifact with mismatched pinned byte length must be rejected")
