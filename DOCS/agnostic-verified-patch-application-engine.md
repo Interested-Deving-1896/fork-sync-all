@@ -91,3 +91,10 @@ The first implementation target is Linux with pinned Git versions. Other operati
 AVPAE remains **pending** until implementation, adversarial tests, independent review, and exact-revision evidence are accepted. A proposed #1168 registration is pending-only; workflow binding through #1175 is separate. Passing schema or documentation checks do not qualify execution, authorize provider writes, or activate the engine.
 
 See [FSA issue #1895](https://github.com/Interested-Deving-1896/fork-sync-all/issues/1895) for the implementation and acceptance plan.
+
+
+## Implemented local execution slice (pending qualification)
+
+The executable module now includes `apply_patch_sequence`, which creates a fresh temporary clone from a local source repository, checks out the exact requested base commit, admits each digest- and length-pinned artifact, and applies patches in declared order with Git's index-aware applicability check. It stops on the first failed patch, checks the resulting path inventory against the caller's allowlist, checks index/worktree agreement and the resulting tree ID, fingerprints source HEAD/tree/status/refs before and after, and removes only its uniquely created temporary parent after validating its AVPAE ownership marker.
+
+This is a first local execution slice, not proof of production isolation. It does not yet implement the complete request/result/evidence schema pipeline, robust process-tree cancellation, crash-recovery cleanup, all path/mode collision defenses, a fully instrumented zero-write dry-run, or verified disposable-VM qualification. The returned qualification field explicitly records that VM qualification is not established. Do not use this function as authorization for hosted execution or provider-side mutation.
