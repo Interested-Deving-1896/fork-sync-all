@@ -606,3 +606,81 @@ def test_preflight_rejects_casefold_collision_before_workspace_creation(tmp_path
             source, artifacts, [patch], base, ["Readme.txt", "README.txt"],
             expected_tree="0" * 40,
         )
+
+
+def _valid_evidence_record():
+    return {
+        "schema_version": "agnostic-verified-patch-evidence/v1",
+        "operation_id": "avpae-evidence-test-1",
+        "observed_at": "2027-01-02T00:00:00Z",
+        "engine": {
+            "id": "agnostic-verified-patch-application",
+            "version": "0.1.0",
+            "git_version": "git version test",
+            "platform": "linux",
+        },
+        "base": {
+            "repository_identity": "repo://unit-test/source",
+            "commit_oid": "a" * 40,
+            "tree_oid": "b" * 40,
+            "object_format": "sha1",
+        },
+        "artifacts": [{
+            "sequence": 0,
+            "artifact_id": "one.patch",
+            "sha256": "c" * 64,
+            "byte_length": 12,
+            "status": "digest_verified",
+        }],
+        "verification": {
+            "applicability_check": "passed",
+            "postconditions": "passed",
+            "source_repository_invariant": "verified",
+            "provider_mutations": 0,
+            "pre_tree_oid": "b" * 40,
+            "post_tree_oid": "d" * 40,
+            "unexpected_paths": [],
+        },
+        "provenance": {
+            "source": "offline-unit-test",
+            "completeness": "complete",
+            "limitations": [],
+        },
+    }
+
+
+def test_evidence_seal_is_deterministic_and_does_not_mutate_input():
+    import copy
+    original = _valid_evidence_record()
+    before = copy.deepcopy(original)
+    first = AVPAE.seal_evidence_record(original)
+    second = AVPAE.seal_evidence_record(original)
+    assert first == second
+    assert original == before
+    assert AVPAE.verify_evidence_record(first) is True
+
+
+def test_evidence_verification_rejects_tampering():
+    sealed = AVPAE.seal_evidence_record(_valid_evidence_record())
+    sealed["verification"]["provider_mutations"] = 1
+    with pytest.raises(AVPAE.PatchAdmissionError, match="evidence digest mismatch"):
+        AVPAE.verify_evidence_record(sealed)
+
+
+def test_evidence_verification_rejects_missing_or_malformed_digest():
+    sealed = AVPAE.seal_evidence_record(_valid_evidence_record())
+    del sealed["provenance"]["evidence_digest_sha256"]
+    with pytest.raises(AVPAE.PatchAdmissionError, match="missing or malformed"):
+        AVPAE.verify_evidence_record(sealed)
+    sealed = AVPAE.seal_evidence_record(_valid_evidence_record())
+    sealed["provenance"]["evidence_digest_sha256"] = "not-a-digest"
+    with pytest.raises(AVPAE.PatchAdmissionError, match="missing or malformed"):
+        AVPAE.verify_evidence_record(sealed)
+
+
+def test_evidence_seal_rejects_schema_invalid_record():
+    record = _valid_evidence_record()
+    record["verification"]["provider_mutations"] = 1
+    with pytest.raises(AVPAE.PatchAdmissionError, match="evidence schema validation failed"):
+        AVPAE.seal_evidence_record(record)
+
