@@ -155,9 +155,11 @@ def build_plan(doc):
         if not isinstance(p, dict) or set(p) != profile_fields:
             raise PlanError("each runner profile must have exactly the schema-defined fields")
         require(p.get("profile_id"), "profile_id", ID)
-        if p["evidence_status"] not in {"declared", "observed", "verified", "stale", "unknown"}:
+        if (not isinstance(p["evidence_status"], str)
+                or p["evidence_status"] not in {"declared", "observed", "verified", "stale", "unknown"}):
             raise PlanError("profile evidence_status is invalid")
-        if p["health"] not in {"healthy", "degraded", "offline", "unknown"}:
+        if (not isinstance(p["health"], str)
+                or p["health"] not in {"healthy", "degraded", "offline", "unknown"}):
             raise PlanError("profile health is invalid")
         if p["contaminated"] is not None and type(p["contaminated"]) is not bool:
             raise PlanError("profile contaminated must be boolean or null")
