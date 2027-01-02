@@ -684,3 +684,32 @@ def test_evidence_seal_rejects_schema_invalid_record():
     with pytest.raises(AVPAE.PatchAdmissionError, match="evidence schema validation failed"):
         AVPAE.seal_evidence_record(record)
 
+
+
+@pytest.mark.skipif(os.name != "posix", reason="process-group cancellation is POSIX-qualified only")
+def test_process_timeout_kills_descendant_processes(tmp_path):
+    import subprocess
+    import sys
+    import time
+
+    marker = tmp_path / "descendant-survived"
+    child_code = (
+        "import pathlib,time;"
+        "time.sleep(0.7);"
+        f"pathlib.Path({str(marker)!r}).write_text('survived')"
+    )
+    parent_code = (
+        "import subprocess,sys,time;"
+        f"subprocess.Popen([sys.executable,'-c',{child_code!r}]);"
+        "time.sleep(10)"
+    )
+    with pytest.raises(subprocess.TimeoutExpired):
+        AVPAE._run_process(
+            [sys.executable, "-c", parent_code],
+            timeout=0.15,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+    time.sleep(0.9)
+    assert not marker.exists()
