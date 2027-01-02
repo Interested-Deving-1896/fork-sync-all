@@ -243,6 +243,9 @@ def build_plan(snapshot: dict[str, Any], git_evidence: dict[str, Any] | None = N
         digest = patch.get("sha256")
         if not isinstance(digest, str) or not _HEX.fullmatch(digest):
             raise ReconstructionError(f"{label}.patch.sha256 must be a lowercase SHA-256 digest")
+        byte_length = patch.get("byte_length")
+        if type(byte_length) is not int or byte_length < 1 or byte_length > 64 * 1024 * 1024:
+            raise ReconstructionError(f"{label}.patch.byte_length must be an integer from 1 through 67108864")
         changed_paths = item.get("changed_paths")
         if not isinstance(changed_paths, list) or not changed_paths:
             blockers.append(f"{commit_sha}: changed-path inventory is missing")
@@ -253,6 +256,7 @@ def build_plan(snapshot: dict[str, Any], git_evidence: dict[str, Any] | None = N
             "sequence": index + 1, "operation": "replay_reviewed_patch",
             "source_commit": commit_sha, "source_parent": parent,
             "patch_artifact": patch_path, "patch_sha256": digest,
+            "patch_byte_length": byte_length,
             "changed_paths": sorted(set(normalized)), "execution": "not_authorized_plan_only",
         })
         expected_parent = commit_sha
@@ -300,7 +304,7 @@ def verify_patch_artifacts(snapshot: dict[str, Any], root: Path, git_evidence: d
                 root,
                 action["patch_artifact"],
                 action["patch_sha256"],
-                expected_bytes=None,  # Legacy AFBRE snapshots pin digest, not byte length.
+                expected_bytes=action["patch_byte_length"],
                 max_bytes=64 * 1024 * 1024,
             )
         except PatchAdmissionError as exc:
