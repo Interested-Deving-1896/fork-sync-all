@@ -180,7 +180,7 @@ def execute_request(
 
     mode = request["mode"]
     if mode == "inspect":
-        return {
+        response = {
             "schema_version": "agnostic-verified-patch-application-result/v1",
             "operation_id": request["operation_id"], "outcome": "blocked",
             "base": {"commit_oid": actual_commit, "tree_oid": actual_tree},
@@ -190,8 +190,10 @@ def execute_request(
             "cleanup": {"status": "not_required"}, "evidence_complete": False,
             "limitations": ["inspect verifies request bindings and artifact digests only; it does not apply patches"],
         }
+        _validate_result(response)
+        return response
     if mode == "dry_run":
-        return {
+        response = {
             "schema_version": "agnostic-verified-patch-application-result/v1",
             "operation_id": request["operation_id"], "outcome": "blocked",
             "base": {"commit_oid": actual_commit, "tree_oid": actual_tree},
@@ -201,6 +203,8 @@ def execute_request(
             "cleanup": {"status": "not_required"}, "evidence_complete": False,
             "limitations": ["sequential dry_run is unavailable until instrumented zero-write applicability is qualified"],
         }
+        _validate_result(response)
+        return response
 
     _validate_authorization(request, authorization_verifier)
     allow = [safe_relative_path(path) for path in request["path_scope"]["allow"]]
