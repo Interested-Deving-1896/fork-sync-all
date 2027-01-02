@@ -397,6 +397,8 @@ def test_public_executor_applies_only_after_request_and_authorization_validation
     )
     expected_tree = _expected_tree(source, [artifacts / "one.patch"])
     request = _authorized_request(source)
+    request["resource_limits"]["max_patch_bytes"] = 4096
+    request["resource_limits"]["max_total_bytes"] = 4096
     request["patches"][0].update({
         "sha256": patch["sha256"],
         "byte_length": patch["byte_length"],
