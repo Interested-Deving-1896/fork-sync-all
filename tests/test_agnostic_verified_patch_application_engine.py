@@ -531,3 +531,36 @@ def test_patch_path_inventory_uses_git_nul_delimited_parser():
         b"@@ -1 +1 @@\\n-before\\n+after\\n"
     )
     assert AVPAE._patch_path_inventory(payload, 5) == ["tracked.txt"]
+
+
+
+def test_preflight_enforces_positive_max_files_count_before_workspace(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "two-files.patch",
+        "diff --git a/tracked.txt b/tracked.txt\\n"
+        "--- a/tracked.txt\\n+++ b/tracked.txt\\n"
+        "@@ -1 +1 @@\\n-before\\n+after\\n"
+        "diff --git a/second.txt b/second.txt\\n"
+        "--- /dev/null\\n+++ b/second.txt\\n"
+        "@@ -0,0 +1 @@\\n+second\\n",
+    )
+    def forbidden_workspace(*args, **kwargs):
+        raise AssertionError("workspace must not be created after max_files is exceeded")
+    monkeypatch.setattr(AVPAE.tempfile, "mkdtemp", forbidden_workspace)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="max_files"):
+        AVPAE._apply_patch_sequence_unchecked(
+            source, artifacts, [patch], base, ["tracked.txt", "second.txt"],
+            expected_tree="0" * 40, max_files=1,
+        )
+
+
+def test_patch_path_inventory_allows_normal_100644_file_addition():
+    payload = (
+        b"diff --git a/new.txt b/new.txt\\n"
+        b"new file mode 100644\\n"
+        b"--- /dev/null\\n+++ b/new.txt\\n"
+        b"@@ -0,0 +1 @@\\n+new\\n"
+    )
+    assert AVPAE._patch_path_inventory(payload, 5) == ["new.txt"]
