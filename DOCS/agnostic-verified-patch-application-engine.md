@@ -121,3 +121,21 @@ The current implementation supports only `apply_local`; `inspect` and zero-write
 ## Pre-application path-scope admission (pending review)
 
 The local executor now admits and hashes the complete ordered patch set, asks Git to parse each patch into a NUL-delimited path inventory, and checks every path against the allowlist and denylist plus the aggregate `max_files` bound **before creating the disposable workspace**. The exact bytes admitted during preflight are retained and later snapshotted for application, avoiding a second read of caller-controlled artifact paths. Malformed or ambiguous Git path output fails closed. Rename/copy operations and file-mode transitions are rejected pending a reviewed old/new-path and mode contract. This is a local preflight improvement, not hostile-VM isolation or a production #1011 adapter.
+
+
+## Deterministic evidence sealing (pending review)
+
+The local AVPAE module now exposes seal_evidence_record and
+verify_evidence_record for the existing v1 evidence schema. Sealing validates
+the complete record, computes SHA-256 over canonical UTF-8 JSON with sorted
+keys and compact separators (excluding only the digest field itself), returns
+a detached copy, and validates the sealed record again. Verification recomputes
+the digest and rejects missing, malformed, or mismatched seals. Offline tests
+cover deterministic output, caller-input immutability, schema rejection, and
+tamper detection.
+
+This digest is an integrity checksum, NOT a digital signature, trusted
+timestamp, attestation, or proof of producer identity. It does not replace
+#1248's evidence lifecycle, authenticated evidence collection, independent
+review, or disposable-VM qualification. Evidence remains untrusted until
+source attribution and lifecycle integration are independently accepted.
