@@ -91,3 +91,77 @@ def test_rejects_fifo_without_blocking(tmp_path):
     os.mkfifo(root / "pipe.patch")
     with pytest.raises(AVPAE.PatchAdmissionError, match="regular file"):
         AVPAE.verify_artifact(root, "pipe.patch", "0" * 64, None, 1024)
+
+
+def _git_run(cwd, *args):
+    import subprocess
+    subprocess.run(["git", "-C", str(cwd), *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def _source_repo(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    _git_run(source, "init", "-q")
+    _git_run(source, "config", "user.email", "avpae@example.invalid")
+    _git_run(source, "config", "user.name", "AVPAE test")
+    (source / "tracked.txt").write_text("before\n", encoding="utf-8")
+    _git_run(source, "add", "tracked.txt")
+    _git_run(source, "commit", "-qm", "base")
+    return source, _git_run_output(source, "rev-parse", "HEAD")
+
+
+def _git_run_output(cwd, *args):
+    import subprocess
+    return subprocess.run(["git", "-C", str(cwd), *args], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+def _write_patch(root, name, content):
+    root.mkdir(exist_ok=True)
+    path = root / name
+    path.write_text(content, encoding="utf-8")
+    raw = path.read_bytes()
+    return {"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "byte_length": len(raw)}
+
+
+def test_applies_patch_in_fresh_clone_and_preserves_source(tmp_path):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
+    )
+    before = _git_run_output(source, "status", "--porcelain")
+    result = AVPAE.apply_patch_sequence(source, artifacts, [patch], base, ["tracked.txt"])
+    assert result["outcome"] == "applied_verified", result
+    assert result["source_repository_unchanged"] is True
+    assert result["cleanup"] == "complete"
+    assert result["provider_mutations"] == 0
+    assert result["patches_applied"][0]["sequence"] == 0
+    assert _git_run_output(source, "status", "--porcelain") == before
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\n"
+
+
+def test_stops_at_first_conflicting_patch(tmp_path):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    first = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
+    )
+    second = _write_patch(
+        artifacts, "two.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-not-the-current-content\n+bad\n",
+    )
+    result = AVPAE.apply_patch_sequence(source, artifacts, [first, second], base, ["tracked.txt"])
+    assert result["outcome"] in ("conflict", "partial")
+    assert len(result["patches_applied"]) == 1
+    assert result["cleanup"] == "complete"
+    assert result["source_repository_unchanged"] is True
