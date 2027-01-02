@@ -147,7 +147,7 @@ def test_applies_patch_in_fresh_clone_and_preserves_source(tmp_path):
     )
     before = _git_run_output(source, "status", "--porcelain")
     expected_tree = _expected_tree(source, [artifacts / "one.patch"])
-    result = AVPAE.apply_patch_sequence(
+    result = AVPAE._apply_patch_sequence_unchecked(
         source, artifacts, [patch], base, ["tracked.txt"], expected_tree=expected_tree
     )
     assert result["outcome"] == "applied_verified", result
@@ -176,7 +176,7 @@ def test_stops_at_first_conflicting_patch(tmp_path):
         "@@ -1 +1 @@\n-not-the-current-content\n+bad\n",
     )
     expected_tree = _expected_tree(source, [artifacts / "one.patch"])
-    result = AVPAE.apply_patch_sequence(
+    result = AVPAE._apply_patch_sequence_unchecked(
         source, artifacts, [first, second], base, ["tracked.txt"], expected_tree=expected_tree
     )
     assert result["outcome"] in ("conflict", "partial")
@@ -210,7 +210,7 @@ def test_applies_verified_descriptor_bytes_if_artifact_path_is_replaced(tmp_path
 
     expected_tree = _expected_tree(source, [artifacts / "one.patch"])
     monkeypatch.setattr(AVPAE, "open_verified_artifact_fd", replace_after_open)
-    result = AVPAE.apply_patch_sequence(
+    result = AVPAE._apply_patch_sequence_unchecked(
         source, artifacts, [patch], base, ["tracked.txt"], expected_tree=expected_tree
     )
     assert replaced["done"] is True
@@ -231,7 +231,7 @@ def test_refuses_verified_success_without_expected_tree(tmp_path):
         "@@ -1 +1 @@\n-before\n+after\n",
     )
     with pytest.raises(AVPAE.PatchAdmissionError, match="expected_tree"):
-        AVPAE.apply_patch_sequence(source, artifacts, [patch], base, ["tracked.txt"])
+        AVPAE._apply_patch_sequence_unchecked(source, artifacts, [patch], base, ["tracked.txt"])
     assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\n"
 
 
@@ -245,9 +245,141 @@ def test_rejects_resulting_tree_mismatch(tmp_path):
         "--- a/tracked.txt\n+++ b/tracked.txt\n"
         "@@ -1 +1 @@\n-before\n+after\n",
     )
-    result = AVPAE.apply_patch_sequence(
+    result = AVPAE._apply_patch_sequence_unchecked(
         source, artifacts, [patch], base, ["tracked.txt"], expected_tree="0" * 40
     )
     assert result["outcome"] == "blocked"
     assert result["cleanup"] == "complete"
     assert result["source_repository_unchanged"] is True
+
+
+def _authorized_request(source):
+    import datetime
+    base = _git_run_output(source, "rev-parse", "HEAD")
+    tree = _git_run_output(source, "rev-parse", "HEAD^{tree}")
+    request = {
+        "schema_version": "agnostic-verified-patch-application-request/v1",
+        "operation_id": "test-operation-1",
+        "workspace": {
+            "repository_identity": "repo://unit-test/source",
+            "workspace_kind": "isolated-copy",
+            "disposable": True,
+        },
+        "base": {
+            "commit_oid": base,
+            "tree_oid": tree,
+            "object_format": _git_run_output(source, "rev-parse", "--show-object-format"),
+        },
+        "mode": "apply_local",
+        "patches": [{
+            "sequence": 0,
+            "artifact_id": "one.patch",
+            "format": "git-unified-diff",
+            "sha256": "a" * 64,
+            "byte_length": 5,
+        }],
+        "path_scope": {"allow": ["tracked.txt"], "deny": ["secrets"]},
+        "resource_limits": {
+            "max_patch_bytes": 100,
+            "max_total_bytes": 100,
+            "max_files": 10,
+            "timeout_seconds": 10,
+        },
+        "postconditions": [{"kind": "expected-tree-oid", "value": "1" * len(tree)}],
+        "authorization": {
+            "decision_id": "decision-test-1",
+            "operation_digest_sha256": "",
+            "expires_at": (
+                datetime.datetime.now(datetime.timezone.utc)
+                + datetime.timedelta(hours=1)
+            ).isoformat(),
+        },
+    }
+    request["authorization"]["operation_digest_sha256"] = AVPAE._canonical_request_digest(request)
+    return request
+
+
+def test_public_executor_rejects_missing_authorization_verifier_before_execution(tmp_path, monkeypatch):
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    called = {"executor": False}
+
+    def forbidden(*args, **kwargs):
+        called["executor"] = True
+        raise AssertionError("executor must not be reached")
+
+    monkeypatch.setattr(AVPAE, "_apply_patch_sequence_unchecked", forbidden)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="verifier is required"):
+        AVPAE.apply_patch_sequence(
+            request, source, tmp_path, "repo://unit-test/source", None
+        )
+    assert called["executor"] is False
+
+
+def test_public_executor_rejects_operation_digest_mismatch_before_resolution(tmp_path, monkeypatch):
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    request["patches"][0]["byte_length"] = 6
+    called = {"resolver": False, "executor": False}
+
+    def resolver(*args):
+        called["resolver"] = True
+        return True
+
+    def executor(*args, **kwargs):
+        called["executor"] = True
+        return {}
+
+    monkeypatch.setattr(AVPAE, "_apply_patch_sequence_unchecked", executor)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="operation digest"):
+        AVPAE.apply_patch_sequence(
+            request, source, tmp_path, "repo://unit-test/source", resolver
+        )
+    assert called == {"resolver": False, "executor": False}
+
+
+def test_public_executor_binds_exact_context_and_blocks_denied_result_paths(tmp_path, monkeypatch):
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    captured = {}
+
+    def resolver(authorization, context):
+        captured["authorization"] = authorization
+        captured["context"] = context
+        return True
+
+    def executor(*args, **kwargs):
+        return {
+            "outcome": "applied_verified",
+            "changed_paths": ["tracked.txt", "secrets/token"],
+            "provider_mutations": 0,
+        }
+
+    monkeypatch.setattr(AVPAE, "_apply_patch_sequence_unchecked", executor)
+    result = AVPAE.apply_patch_sequence(
+        request, source, tmp_path, "repo://unit-test/source", resolver
+    )
+    assert captured["authorization"]["decision_id"] == "decision-test-1"
+    assert captured["context"]["operation_digest_sha256"] == request["authorization"]["operation_digest_sha256"]
+    assert captured["context"]["base_commit_oid"] == request["base"]["commit_oid"]
+    assert result["outcome"] == "blocked"
+    assert "denied paths" in result["error"]
+    assert result["authorization"]["resolved"] is True
+
+
+def test_public_executor_rejects_non_authorized_decision_before_execution(tmp_path, monkeypatch):
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    called = {"executor": False}
+
+    def executor(*args, **kwargs):
+        called["executor"] = True
+        return {}
+
+    monkeypatch.setattr(AVPAE, "_apply_patch_sequence_unchecked", executor)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="did not authorize"):
+        AVPAE.apply_patch_sequence(
+            request, source, tmp_path, "repo://unit-test/source",
+            lambda authorization, context: False,
+        )
+    assert called["executor"] is False
