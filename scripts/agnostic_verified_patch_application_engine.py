@@ -168,6 +168,7 @@ def _run_process(args: list[str], *, timeout: int, input: bytes | str | None = N
     descendants cannot outlive a timed-out AVPAE command. Non-POSIX fallback
     kills only the direct child and is not a qualified process-tree boundary.
     """
+    check = kwargs.pop("check", False)
     kwargs.setdefault("start_new_session", os.name == "posix")
     process = subprocess.Popen(args, **kwargs)
     try:
@@ -185,7 +186,12 @@ def _run_process(args: list[str], *, timeout: int, input: bytes | str | None = N
             args, timeout, output=stdout if stdout is not None else exc.output,
             stderr=stderr if stderr is not None else exc.stderr,
         ) from exc
-    return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+    completed = subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+    if check and process.returncode:
+        raise subprocess.CalledProcessError(
+            process.returncode, args, output=stdout, stderr=stderr
+        )
+    return completed
 
 
 def _git(repo: Path, *args: str, timeout: int = 30) -> str:
