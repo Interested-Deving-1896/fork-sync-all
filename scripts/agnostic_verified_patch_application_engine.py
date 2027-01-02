@@ -69,18 +69,18 @@ def open_verified_artifact_fd(root: Path, relative: str) -> int:
 
 
 def verify_artifact(root: Path, relative: str, expected_sha256: str,
-                    expected_bytes: int, max_bytes: int) -> dict[str, Any]:
+                    expected_bytes: int | None, max_bytes: int) -> dict[str, Any]:
     """Verify a bounded artifact from one already-opened, no-follow descriptor."""
     if not isinstance(expected_sha256, str) or not _HEX_SHA256.fullmatch(expected_sha256):
         raise PatchAdmissionError("expected_sha256 must be lowercase SHA-256")
-    if type(expected_bytes) is not int or expected_bytes < 0:
+    if expected_bytes is not None and (type(expected_bytes) is not int or expected_bytes < 0):
         raise PatchAdmissionError("expected_bytes must be a non-negative integer")
-    if type(max_bytes) is not int or max_bytes < 0 or expected_bytes > max_bytes:
+    if type(max_bytes) is not int or max_bytes < 0 or (expected_bytes is not None and expected_bytes > max_bytes):
         raise PatchAdmissionError("artifact exceeds the configured byte limit")
     fd = open_verified_artifact_fd(root, relative)
     try:
         before = os.fstat(fd)
-        if before.st_size != expected_bytes:
+        if expected_bytes is not None and before.st_size != expected_bytes:
             raise PatchAdmissionError("patch artifact byte-length mismatch")
         if before.st_size > max_bytes:
             raise PatchAdmissionError("patch artifact exceeds the configured byte limit")
@@ -99,7 +99,7 @@ def verify_artifact(root: Path, relative: str, expected_sha256: str,
                 after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):
             raise PatchAdmissionError("patch artifact changed while being verified")
         actual = digest.hexdigest()
-        if total != expected_bytes:
+        if expected_bytes is not None and total != expected_bytes:
             raise PatchAdmissionError("patch artifact byte-length mismatch")
         if actual != expected_sha256:
             raise PatchAdmissionError("patch artifact digest mismatch")
