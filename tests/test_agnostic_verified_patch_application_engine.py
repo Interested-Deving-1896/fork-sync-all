@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "avpae", ROOT / "scripts" / "agnostic_verified_patch_application_engine.py"
+)
+AVPAE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(AVPAE)
+
+
+def test_verifies_digest_and_exact_length(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    payload = b"diff --git a/a b/a\n"
+    (root / "one.patch").write_bytes(payload)
+    result = AVPAE.verify_artifact(
+        root, "one.patch", hashlib.sha256(payload).hexdigest(), len(payload), 1024
+    )
+    assert result == {
+        "path": "one.patch",
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "byte_length": len(payload),
+        "verified": True,
+    }
+
+
+def test_rejects_digest_mismatch(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    (root / "one.patch").write_bytes(b"tampered")
+    with pytest.raises(AVPAE.PatchAdmissionError, match="digest mismatch"):
+        AVPAE.verify_artifact(root, "one.patch", "0" * 64, None, 1024)
+
+
+def test_rejects_byte_length_mismatch(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    payload = b"patch"
+    (root / "one.patch").write_bytes(payload)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="byte-length mismatch"):
+        AVPAE.verify_artifact(root, "one.patch", hashlib.sha256(payload).hexdigest(), 99, 1024)
+
+
+def test_rejects_symlink_and_traversal(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    target = tmp_path / "outside.patch"
+    target.write_bytes(b"patch")
+    (root / "link.patch").symlink_to(target)
+    with pytest.raises(AVPAE.PatchAdmissionError):
+        AVPAE.verify_artifact(root, "link.patch", hashlib.sha256(b"patch").hexdigest(), 5, 1024)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="unsafe"):
+        AVPAE.safe_relative_path("../outside.patch")
+
+
+def test_rejects_oversized_artifact(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    (root / "large.patch").write_bytes(b"0123456789")
+    with pytest.raises(AVPAE.PatchAdmissionError, match="byte limit"):
+        AVPAE.verify_artifact(root, "large.patch", hashlib.sha256(b"0123456789").hexdigest(), None, 4)
