@@ -1,0 +1,62 @@
+{
+  "fixture_schema_version": 1,
+  "source": {
+    "repository": "Interested-Deving-1896/ntlinux",
+    "pull_request": 3,
+    "branch": "feat/shared-overlay-engine-contract",
+    "path": "overlays/manifest.json",
+    "blob_sha": "579a328496c279b6828710642fce87a936abae582bf39620e5a5c7e1088f6cb3",
+    "purpose": "Pinned review snapshot; update only after reviewing the consumer manifest change."
+  },
+  "manifest": {
+    "contract_version": 1,
+    "engine": "shared-overlay-engine",
+    "family": "ntlinux",
+    "base": {
+      "id": "ntlinux-base",
+      "description": "Shared orchestration, provenance, patch stacking, and validation contract for independent NT-family targets.",
+      "source": {
+        "repository": "https://github.com/Interested-Deving-1896/ntlinux",
+        "revision_policy": "immutable_commit_or_release"
+      }
+    },
+    "overlay_policy": {
+      "inheritance": "base_contract_only",
+      "kernel_and_binary_sharing": false,
+      "implicit_driver_compatibility": false,
+      "target_overrides_required": true,
+      "unknown_capabilities": "fail_closed",
+      "patch_order": [
+        "base",
+        "target"
+      ],
+      "conflict_policy": "stop_and_emit_machine_readable_report"
+    },
+    "overlays": [
+      {
+        "id": "windows",
+        "display_name": "Windows",
+        "source": "target-manifest:windows",
+        "status": "existing_external_target",
+        "validation": "not_run",
+        "isolated_artifacts": true
+      },
+      {
+        "id": "reactos",
+        "display_name": "ReactOS",
+        "source": "target-manifest:reactos",
+        "status": "planned",
+        "validation": "not_run",
+        "isolated_artifacts": true
+      },
+      {
+        "id": "libernt",
+        "display_name": "LiberNT",
+        "source": "target-manifest:libernt",
+        "status": "experimental",
+        "validation": "not_run",
+        "isolated_artifacts": true
+      }
+    ]
+  }
+}
