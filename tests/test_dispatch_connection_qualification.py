@@ -11,12 +11,18 @@ def evidence():
     return {
         "schema_version": 1,
         "provider": "github",
-        "target": {"instance": "github.com", "repository": "owner/repo", "workflow": "ci.yml", "ref": "main"},
+        "target": {
+            "instance": "github.com", "repository": "owner/repo",
+            "workflow": "ci.yml", "ref": "main", "resolved_sha": "a" * 40,
+        },
         "observed_at": "2027-01-01T12:00:00Z",
         "evaluation_time": "2027-01-01T12:01:00Z",
         "policy": {"max_age_seconds": 900},
         "connection": {"configured": True, "adapter_available": True},
-        "authentication": {"authenticated": True, "principal": "app:123", "credential_provenance": "installation:456"},
+        "authentication": {
+            "authenticated": True, "principal": "app:123",
+            "credential_provenance": "installation:456",
+        },
         "endpoint": {"reachable": True},
         "permissions": {"discover": True, "dispatch": True, "run_lookup": True},
         "caller_surface": {"dispatch_operation_exposed": True},
@@ -28,10 +34,11 @@ def evidence():
     }
 
 
-def test_complete_evidence_qualifies_but_never_authorizes_or_dispatches():
+def test_complete_revision_pinned_evidence_qualifies_but_never_authorizes_or_dispatches():
     result = mod.qualify(evidence())
     assert result["qualification"] == "qualified"
     assert result["provider_dispatch_capable"] is True
+    assert result["target"]["resolved_sha"] == "a" * 40
     assert result["execution_authorized"] is False
     assert result["dispatch_executed"] is False
 
@@ -83,6 +90,31 @@ def test_secret_material_is_rejected_without_echoing_value():
         assert "do-not-print-this" not in str(exc)
     else:
         raise AssertionError("credential material must be rejected")
+
+
+def test_credential_provenance_must_be_a_non_secret_opaque_identifier():
+    item = evidence()
+    item["authentication"]["credential_provenance"] = "Bearer eyJhbGciOiJub25lIn0"
+    assert "authentication_established" in mod.qualify(item)["failed_checks"]
+
+
+def test_exact_resolved_git_object_id_is_mandatory():
+    item = evidence()
+    del item["target"]["resolved_sha"]
+    try:
+        mod.qualify(item)
+    except mod.QualificationError:
+        pass
+    else:
+        raise AssertionError("missing resolved SHA must be rejected")
+    item = evidence()
+    item["target"]["resolved_sha"] = "not-a-git-object-id"
+    try:
+        mod.qualify(item)
+    except mod.QualificationError:
+        pass
+    else:
+        raise AssertionError("malformed resolved SHA must be rejected")
 
 
 def test_timezone_is_mandatory():
