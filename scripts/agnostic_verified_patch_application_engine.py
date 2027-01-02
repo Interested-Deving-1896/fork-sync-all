@@ -69,9 +69,9 @@ def open_verified_artifact_fd(root: Path, relative: str) -> int:
         os.close(root_fd)
 
 
-def verify_artifact(root: Path, relative: str, expected_sha256: str,
-                    expected_bytes: int | None, max_bytes: int) -> dict[str, Any]:
-    """Verify a bounded artifact from one already-opened, no-follow descriptor."""
+def read_verified_artifact(root: Path, relative: str, expected_sha256: str,
+                           expected_bytes: int | None, max_bytes: int) -> tuple[dict[str, Any], bytes]:
+    """Return the exact bounded bytes whose digest was verified on one descriptor."""
     if not isinstance(expected_sha256, str) or not _HEX_SHA256.fullmatch(expected_sha256):
         raise PatchAdmissionError("expected_sha256 must be lowercase SHA-256")
     if expected_bytes is not None and (type(expected_bytes) is not int or expected_bytes < 0):
@@ -86,6 +86,7 @@ def verify_artifact(root: Path, relative: str, expected_sha256: str,
         if before.st_size > max_bytes:
             raise PatchAdmissionError("patch artifact exceeds the configured byte limit")
         digest = hashlib.sha256()
+        chunks: list[bytes] = []
         total = 0
         while True:
             chunk = os.read(fd, min(1024 * 1024, max_bytes - total + 1))
@@ -94,6 +95,7 @@ def verify_artifact(root: Path, relative: str, expected_sha256: str,
             total += len(chunk)
             if total > max_bytes:
                 raise PatchAdmissionError("patch artifact exceeds the configured byte limit")
+            chunks.append(chunk)
             digest.update(chunk)
         after = os.fstat(fd)
         if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (
@@ -104,14 +106,44 @@ def verify_artifact(root: Path, relative: str, expected_sha256: str,
             raise PatchAdmissionError("patch artifact byte-length mismatch")
         if actual != expected_sha256:
             raise PatchAdmissionError("patch artifact digest mismatch")
-        return {
+        metadata = {
             "path": safe_relative_path(relative),
             "sha256": actual,
             "byte_length": total,
             "verified": True,
         }
+        return metadata, b"".join(chunks)
     finally:
         os.close(fd)
+
+
+def verify_artifact(root: Path, relative: str, expected_sha256: str,
+                    expected_bytes: int | None, max_bytes: int) -> dict[str, Any]:
+    """Verify a bounded artifact from one already-opened, no-follow descriptor."""
+    metadata, _ = read_verified_artifact(root, relative, expected_sha256, expected_bytes, max_bytes)
+    return metadata
+
+
+def _write_verified_snapshot(parent: Path, payload: bytes, sequence: int) -> Path:
+    """Persist verified bytes in a private engine-owned file for Git to consume."""
+    fd, name = tempfile.mkstemp(prefix=f"avpae-patch-{sequence}-", suffix=".patch", dir=parent)
+    path = Path(name)
+    try:
+        os.fchmod(fd, 0o400)
+        view = memoryview(payload)
+        while view:
+            written = os.write(fd, view)
+            if written <= 0:
+                raise PatchAdmissionError("could not persist verified patch snapshot")
+            view = view[written:]
+        os.fsync(fd)
+    except Exception:
+        os.close(fd)
+        path.unlink(missing_ok=True)
+        raise
+    else:
+        os.close(fd)
+    return path
 
 
 # Local execution is deliberately separate from artifact admission. The caller
@@ -224,14 +256,16 @@ def apply_patch_sequence(
         for index, descriptor in enumerate(patches):
             if not isinstance(descriptor, dict):
                 raise PatchAdmissionError("patch descriptors must be objects")
-            admitted = verify_artifact(
+            admitted, verified_bytes = read_verified_artifact(
                 artifacts, descriptor.get("path"), descriptor.get("sha256"),
                 descriptor.get("byte_length"), max_artifact_bytes,
             )
-            patch_path = artifacts / admitted["path"]
+            # Git consumes only the engine-owned snapshot, never the mutable
+            # caller-controlled artifact path that was opened for verification.
+            patch_path = _write_verified_snapshot(parent, verified_bytes, index)
             # Reject mode changes that introduce symlinks or gitlinks. More
             # elaborate mode transitions require a separately reviewed contract.
-            raw = patch_path.read_bytes()
+            raw = verified_bytes
             if re.search(rb"^(?:new file mode|old mode|new mode) (?:120000|160000)$", raw, re.M):
                 raise PatchAdmissionError("symlink and gitlink patch modes are not supported")
             check = subprocess.run(
