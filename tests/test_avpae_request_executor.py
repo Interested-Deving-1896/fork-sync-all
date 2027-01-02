@@ -113,18 +113,21 @@ def test_request_mutation_invalidates_authorization_digest(tmp_path):
         raise AssertionError("changed operation must not reuse old authorization")
 
 
-def test_denied_path_cannot_return_verified_success(tmp_path):
+def test_denied_path_is_rejected_before_disposable_workspace_application(tmp_path):
     source, artifacts, request = fixture(tmp_path)
     request["path_scope"]["deny"] = ["tracked.txt"]
     request["authorization"]["operation_digest_sha256"] = boundary.canonical_operation_digest(request)
 
-    result = boundary.execute_request(
-        request, source, artifacts,
-        lambda envelope, digest, context: envelope["operation_digest_sha256"] == digest,
-    )
-    assert result["outcome"] == "blocked"
-    assert result["source_repository_unchanged"] == "verified"
-    assert result["provider_mutations"] == 0
+    try:
+        boundary.execute_request(
+            request, source, artifacts,
+            lambda envelope, digest, context: envelope["operation_digest_sha256"] == digest,
+        )
+    except boundary.RequestBoundaryError as exc:
+        assert "denied path before application" in str(exc)
+    else:
+        raise AssertionError("denied patch path must be rejected before application")
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\\n"
 
 
 def test_dry_run_is_read_only_and_fails_closed_until_qualified(tmp_path):
