@@ -102,5 +102,13 @@ class RunnerChainloaderTests(unittest.TestCase):
         with self.assertRaisesRegex(PlanError, "minimum_qualification"):
             build_plan(d)
 
+    def test_non_string_profile_status_values_are_rejected(self):
+        for field, value in (("evidence_status", []), ("health", {})):
+            d = copy.deepcopy(self.doc)
+            d["runner_profiles"][0][field] = value
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(PlanError, "invalid"):
+                    build_plan(d)
+
 if __name__ == "__main__":
     unittest.main()
