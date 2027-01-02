@@ -128,6 +128,7 @@ ALLOWED_WORKFLOWS=(
   "agnostic-safe-rebase.yml" # offline, read-only planner validation
   "validate-avcarf-git-inspector.yml" # local read-only AVCARF ancestry tests; PR validation only
   "validate-avcarf-contracts.yml" # offline AVCARF schema and fixture validation
+  "afbre-security-tests.yml" # local read-only AFBRE security regression tests; PR validation only
   "audit-arch-repos.yml"
   "auto-merge-prs.yml"
   "bdfs-dev-btrfs.yml"
@@ -144,6 +145,7 @@ ALLOWED_WORKFLOWS=(
   "btrfs-devel-sync.yml"
   "bugzilla-failure-report.yml"
   "bugzilla-milestone-ship.yml"
+  "bugzilla-maintenance-contract.yml" # offline Bugzilla maintenance planner contract validation
   "build-arm64.yml"
   "build-selfhosted.yml"
   "build-x86.yml"
