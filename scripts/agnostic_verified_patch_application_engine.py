@@ -231,10 +231,10 @@ def _patch_path_inventory(payload: bytes, timeout_seconds: int) -> list[str]:
             + parsed.stderr.decode("utf-8", errors="replace")[-1500:]
         )
     paths: list[str] = []
-    for record in parsed.stdout.split(b"\\x00"):
+    for record in parsed.stdout.split(b"\x00"):
         if not record:
             continue
-        fields = record.split(b"\\t", 2)
+        fields = record.split(b"\t", 2)
         if len(fields) != 3 or not fields[2]:
             raise PatchAdmissionError("Git returned an ambiguous patch path inventory")
         try:
