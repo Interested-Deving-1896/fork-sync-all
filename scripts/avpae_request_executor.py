@@ -56,6 +56,9 @@ def _validate_schema(request: dict[str, Any]) -> None:
 def _validate_result(result: dict[str, Any]) -> None:
     try:
         import jsonschema
+    except ImportError as exc:
+        raise RequestBoundaryError("jsonschema is required; result validation fails closed") from exc
+    try:
         schema_path = _SCHEMA.with_name("agnostic-verified-patch-application-result.schema.json")
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         errors = list(jsonschema.Draft202012Validator(schema).iter_errors(result))
@@ -145,6 +148,8 @@ def execute_request(
         raise RequestBoundaryError("Git object format does not match the pinned request")
 
     descriptors = request["patches"]
+    if request["resource_limits"]["timeout_seconds"] > 600:
+        raise RequestBoundaryError("timeout_seconds above the local executor ceiling of 600 is unsupported")
     if [item["sequence"] for item in descriptors] != list(range(len(descriptors))):
         raise RequestBoundaryError("patch sequence must be contiguous and ordered from zero")
     if any(item["format"] != "git-unified-diff" for item in descriptors):
@@ -158,11 +163,15 @@ def execute_request(
 
     patch_inputs = []
     admitted = []
+    declared_file_count = 0
     for item in descriptors:
         artifact_path = safe_relative_path(item["artifact_id"])
-        metadata, _ = read_verified_artifact(
+        metadata, payload = read_verified_artifact(
             artifacts, artifact_path, item["sha256"], item["byte_length"], max_patch
         )
+        declared_file_count += sum(1 for line in payload.splitlines() if line.startswith(b"diff --git "))
+        if declared_file_count > request["resource_limits"]["max_files"]:
+            raise RequestBoundaryError("patch set exceeds max_files before application")
         patch_inputs.append({"path": artifact_path, "sha256": item["sha256"],
                              "byte_length": item["byte_length"]})
         admitted.append({"sequence": item["sequence"], "artifact_id": item["artifact_id"],
