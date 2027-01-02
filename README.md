@@ -33,16 +33,16 @@
 > When Git Platforms Give You Anxiety Attacks, Who Are You Going To Call? Fork-Sync-All!
 <!-- FSA-MOTTO-END -->
 
-Control plane for the `Interested-Deving-1896` GitHub org. Runs 147 GitHub Actions workflows that keep three GitHub orgs and two GitLab groups in sync, manage READMEs and badges across OSP-bound repos, resolve CI failures, and maintain registered upstream imports.
+Control plane for the `Interested-Deving-1896` GitHub org. Runs 208 GitHub Actions workflows that keep three GitHub orgs and two GitLab groups in sync, manage READMEs and badges across OSP-bound repos, resolve CI failures, and maintain registered upstream imports.
 
 > **Cloud environment transition:** Ona Cloud shuts down on October 31, 2026.
 > See the [Codex Cloud migration guide](DOCS/codex-cloud-migration.md) for the
 > checked-in installation command, start instructions, and credential handoff.
 
-<!-- FSA-COUNTS-START — updated 2026-12-26 by generate-workflow-triggers-doc.py -->
+<!-- FSA-COUNTS-START — updated 2027-01-02 by generate-workflow-triggers-doc.py -->
 | | |
 |---|---|
-| Workflows | **196** |
+| Workflows | **208** |
 | Registered imports | **156** |
 | Template consumers | **88** |
 | GitLab subgroups | **14** |
@@ -109,7 +109,7 @@ This project automates repository management tasks for git-based platforms, addr
 | Resource | Description |
 |---|---|
 | [Full documentation](https://interested-deving-1896.github.io/fork-sync-all/) | Architecture, quota management, workflow reference, runbooks |
-| [Workflow Triggers](DOCS/workflow-triggers.md) | All 185 workflows — schedules, triggers, synopses ([plain text](DOCS/workflow-triggers.txt) · [published](https://interested-deving-1896.github.io/fork-sync-all/workflow-triggers.html)) |
+| [Workflow Triggers](DOCS/workflow-triggers.md) | All 208 workflows — schedules, triggers, synopses ([plain text](DOCS/workflow-triggers.txt) · [published](https://interested-deving-1896.github.io/fork-sync-all/workflow-triggers.html)) |
 | [OTA Reconcile](DOCS/ota-reconcile.md) | Hybrid A/B/C fallback layer for mirror-chain consumers |
 | [OTA System](DOCS/ota-system.md) | OTA delivery architecture and opt-in guide |
 | [Organization Profiles](DOCS/profile-readmes.md) | Source-derived OSP and OOC GitHub profile rendering |
@@ -123,31 +123,31 @@ This project automates repository management tasks for git-based platforms, addr
 
 ## Workflow groups
 
-<!-- FSA-GROUPS-START — updated 2026-12-26 by generate-workflow-triggers-doc.py -->
-159 workflows across 20 functional groups. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).
+<!-- FSA-GROUPS-START — updated 2027-01-02 by generate-workflow-triggers-doc.py -->
+208 workflows across 20 functional groups. Full detail in [DOCS/workflow-triggers.md](DOCS/workflow-triggers.md).
 
 | Group | Workflows | Description |
 |---|---|---|
 | [Accessibility](DOCS/workflow-triggers.md#accessibility) | 1 | CODEOWNERS coverage, screen-reader scan, WCAG audit, audio overview, Braille output |
-| [AI & Cost Tracking](DOCS/workflow-triggers.md#ai--cost-tracking) | 4 | Session cost log, weekly price sync |
-| [BDFS / Filesystem Workspace](DOCS/workflow-triggers.md#bdfs--filesystem-workspace) | 5 | DwarFS/BTRFS workspace dev and packaging |
-| [Bugzilla Integration](DOCS/workflow-triggers.md#bugzilla-integration) | 4 | Sync commits/PRs to Bugzilla, milestone shipping |
-| [Build & Release](DOCS/workflow-triggers.md#build--release) | 10 | Build, checks, release, kernel content, arch config |
-| [CI & Failure Resolution](DOCS/workflow-triggers.md#ci--failure-resolution) | 7 | Rate-limit rerun, failure resolver, runner status |
-| [Documentation & Publishing](DOCS/workflow-triggers.md#documentation--publishing) | 9 | mdBook, GitBook, NotebookLM, translate docs, triggers doc |
-| [Fork & Import Sync](DOCS/workflow-triggers.md#fork--import-sync) | 20 | Upstream fork sync, registered imports, platform import |
-| [Full Pipeline](DOCS/workflow-triggers.md#full-pipeline) | 7 | pre-flush → full-chain-flush → post-flush + critical-deploy |
+| [AI & Cost Tracking](DOCS/workflow-triggers.md#ai--cost-tracking) | 5 | Session cost log, weekly price sync |
+| [BDFS / Filesystem Workspace](DOCS/workflow-triggers.md#bdfs--filesystem-workspace) | 6 | DwarFS/BTRFS workspace dev and packaging |
+| [Bugzilla Integration](DOCS/workflow-triggers.md#bugzilla-integration) | 5 | Sync commits/PRs to Bugzilla, milestone shipping |
+| [Build & Release](DOCS/workflow-triggers.md#build--release) | 13 | Build, checks, release, kernel content, arch config |
+| [CI & Failure Resolution](DOCS/workflow-triggers.md#ci--failure-resolution) | 10 | Rate-limit rerun, failure resolver, runner status |
+| [Documentation & Publishing](DOCS/workflow-triggers.md#documentation--publishing) | 11 | mdBook, GitBook, NotebookLM, translate docs, triggers doc |
+| [Fork & Import Sync](DOCS/workflow-triggers.md#fork--import-sync) | 25 | Upstream fork sync, registered imports, platform import |
+| [Full Pipeline](DOCS/workflow-triggers.md#full-pipeline) | 14 | pre-flush → full-chain-flush → post-flush + critical-deploy |
 | [Git Platform Sync](DOCS/workflow-triggers.md#git-platform-sync) | 5 | Bidirectional push/pull sync with GitLab |
-| [Infrastructure & Environment](DOCS/workflow-triggers.md#infrastructure--environment) | 4 | Dev container SDK, Incus, FSA API |
+| [Infrastructure & Environment](DOCS/workflow-triggers.md#infrastructure--environment) | 5 | Dev container SDK, Incus, FSA API |
 | [Maintenance & Housekeeping](DOCS/workflow-triggers.md#maintenance--housekeeping) | 15 | Config validation, cleanup, token rotation, dep updates |
-| [Mirror Chain](DOCS/workflow-triggers.md#mirror-chain) | 14 | Outward mirror: I-D-1896 → OSP → OOC → GitLab |
-| [OSP-Bound Repo Management](DOCS/workflow-triggers.md#osp-bound-repo-management) | 7 | Add mirror repo, CI status, setup OSP mirrors |
-| [OTA System](DOCS/workflow-triggers.md#ota-system) | 5 | Release delivery, reconcile, self-update, discover, opt-in |
-| [PR Governance & Trust](DOCS/workflow-triggers.md#pr-governance--trust) | 10 | Vouch, PR gate, labeler, auto-merge, rebase |
+| [Mirror Chain](DOCS/workflow-triggers.md#mirror-chain) | 16 | Outward mirror: I-D-1896 → OSP → OOC → GitLab |
+| [OSP-Bound Repo Management](DOCS/workflow-triggers.md#osp-bound-repo-management) | 8 | Add mirror repo, CI status, setup OSP mirrors |
+| [OTA System](DOCS/workflow-triggers.md#ota-system) | 4 | Release delivery, reconcile, self-update, discover, opt-in |
+| [PR Governance & Trust](DOCS/workflow-triggers.md#pr-governance--trust) | 16 | Vouch, PR gate, labeler, auto-merge, rebase |
 | [Quota & Queue Management](DOCS/workflow-triggers.md#quota--queue-management) | 5 | Reserve, dedup, monitor, cost registry |
-| [README Management](DOCS/workflow-triggers.md#readme-management) | 10 | Create, update, badge, translate, validate READMEs |
-| [Security & Compliance](DOCS/workflow-triggers.md#security--compliance) | 6 | SBOM, CodeQL, vendor audit, arch audit, pin workflows |
-| [Utility / On-Demand](DOCS/workflow-triggers.md#utility--on-demand) | 11 | Manual and specialised workflows |
+| [README Management](DOCS/workflow-triggers.md#readme-management) | 14 | Create, update, badge, translate, validate READMEs |
+| [Security & Compliance](DOCS/workflow-triggers.md#security--compliance) | 9 | SBOM, CodeQL, vendor audit, arch audit, pin workflows |
+| [Utility / On-Demand](DOCS/workflow-triggers.md#utility--on-demand) | 21 | Manual and specialised workflows |
 <!-- FSA-GROUPS-END -->
 
 ---
