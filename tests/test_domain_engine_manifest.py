@@ -526,3 +526,47 @@ def test_three_governance_evidence_engine_candidates_remain_pending_and_unbound(
         assert capability["contract"]["inputs"]
         assert capability["contract"]["outputs"]
         assert capability["contract"]["errors"]
+
+
+def test_claim_calibration_is_registered_pending_with_partial_real_workflow_bindings():
+    path = ROOT / "config" / "domain-engine-manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert MODULE.validate_manifest(data) == []
+    entries = {entry["id"]: entry for entry in data["entries"]}
+    engine = entries["claim-calibration"]
+    capability = entries["reporting.claim-calibration"]
+    assert engine["lifecycle"] == "pending"
+    assert engine["safety_class"] == "read_only"
+    assert engine["implementation"]["entrypoint"] == "scripts/claim_calibration.py"
+    bindings = {item["workflow_file"]: item for item in engine["workflow_bindings"]}
+    assert set(bindings) == {
+        ".github/workflows/claim-calibration.yml",
+        ".github/workflows/xnulinux-evidence-gate.yml",
+    }
+    assert all(item["status"] == "partial" for item in bindings.values())
+    assert bindings[".github/workflows/claim-calibration.yml"]["role"] == "reusable_evaluator"
+    assert bindings[".github/workflows/xnulinux-evidence-gate.yml"]["role"] == "evidence_producer_caller"
+    assert all(item["invocation"].strip() and item["verification"].strip() for item in bindings.values())
+    assert capability["lifecycle"] == "pending"
+    assert capability["safety_class"] == "read_only"
+    assert capability["contract"]["side_effects"] == "none"
+
+
+def test_claim_calibration_manifest_bindings_match_real_read_only_workflow_handoff():
+    reusable_path = ROOT / ".github" / "workflows" / "claim-calibration.yml"
+    caller_path = ROOT / ".github" / "workflows" / "xnulinux-evidence-gate.yml"
+    assert reusable_path.is_file()
+    assert caller_path.is_file()
+    reusable = reusable_path.read_text(encoding="utf-8")
+    caller = caller_path.read_text(encoding="utf-8")
+    assert "workflow_call:" in reusable
+    assert "permissions:\\n  contents: read" in reusable
+    assert "name: claim-calibration-report" in reusable
+    assert "retention-days: 7" in reusable
+    assert "uses: ./.github/workflows/claim-calibration.yml" in caller
+    assert "payload_json: ${{ needs.collect-and-reconcile.outputs.claim_payload }}" in caller
+    assert "claim_payload: ${{ steps.claim-payload.outputs.payload }}" in caller
+    assert "900 * 1024" in caller
+    assert "if: github.event_name == 'workflow_dispatch'" in caller
+    assert "workflow_dispatch" in caller
+    assert "secrets." not in reusable
