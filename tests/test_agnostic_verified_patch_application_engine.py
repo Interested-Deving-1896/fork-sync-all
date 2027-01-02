@@ -390,10 +390,10 @@ def test_public_executor_applies_only_after_request_and_authorization_validation
     artifacts = tmp_path / "artifacts"
     patch = _write_patch(
         artifacts, "one.patch",
-        "diff --git a/tracked.txt b/tracked.txt\\n"
-        "index 3367afd..8b6fa1b 100644\\n"
-        "--- a/tracked.txt\\n+++ b/tracked.txt\\n"
-        "@@ -1 +1 @@\\n-before\\n+after\\n",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
     )
     expected_tree = _expected_tree(source, [artifacts / "one.patch"])
     request = _authorized_request(source)
@@ -412,4 +412,4 @@ def test_public_executor_applies_only_after_request_and_authorization_validation
     assert result["source_repository_unchanged"] is True
     assert result["provider_mutations"] == 0
     assert result["authorization"]["resolved"] is True
-    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\\n"
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\n"
