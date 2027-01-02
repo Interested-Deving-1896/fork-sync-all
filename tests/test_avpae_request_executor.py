@@ -108,7 +108,7 @@ def test_request_mutation_invalidates_authorization_digest(tmp_path):
     try:
         boundary.execute_request(request, source, artifacts, verifier)
     except boundary.RequestBoundaryError as exc:
-        assert "did not positively authorize" in str(exc)
+        assert "operation digest does not match" in str(exc)
     else:
         raise AssertionError("changed operation must not reuse old authorization")
 
