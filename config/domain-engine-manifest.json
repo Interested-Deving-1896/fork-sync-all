@@ -1011,6 +1011,68 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Reuses #1237/#1248 journal and #1254/#1326/#1352 evidence. Recording, remediation or risk acceptance never retroactively authorizes an action and never replaces #1011."
+    },
+    {
+      "id": "agnostic-ai-agent-git-platform-connection",
+      "kind": "engine",
+      "owner": "FSA #1897 — Agnostic AI Agent Git-Platform Connection Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "provides": [
+        "ai-agent.git-platform-session"
+      ],
+      "consumes": [
+        "git-platform.state-normalization"
+      ],
+      "implementation": {
+        "entrypoint": "scripts/agnostic_ai_agent_git_platform_connection_engine.py",
+        "scope": "Offline deterministic session planning only. The implementation validates supplied identity assertions, provider/repository targets, capability snapshot freshness, a read-only/plan-only operation allow-list and optional externally issued #1011 evidence. It does not authenticate an identity, contact providers, retrieve credentials, execute Git, or perform mutations."
+      },
+      "workflow_bindings": [
+        {
+          "status": "missing",
+          "reason": "No operational workflow invokes and independently verifies this engine. Offline unit tests are validation only; provider adapter, trusted identity verification, credential injection, live #1011 resolver and operational lifecycle remain missing."
+        }
+      ],
+      "notes": "Pending candidate only. Reuses #1149 provider adapter/capability ownership, #1011 authorization, #1032 accountability, #1410 tracking, #1168 registration and #1175 workflow binding. The branch-local manifest entry does not establish canonical #1168 acceptance, provider coverage, live identity verification, credential access or operational status. No Full Pipeline membership or provider mutation is claimed."
+    },
+    {
+      "id": "ai-agent.git-platform-session",
+      "kind": "capability",
+      "owner": "FSA #1897 — Agnostic AI Agent Git-Platform Connection Engine",
+      "lifecycle": "pending",
+      "contract_version": "0.1.0",
+      "safety_class": "read_only",
+      "contract": {
+        "inputs": [
+          "Trusted upstream agent identity assertion with issuer, subject and verification evidence reference",
+          "Typed task intent and bounded requested operation set",
+          "Canonical provider instance and immutable repository identity",
+          "Complete, fresh provider capability snapshot supplied by #1149 or its qualified adapter",
+          "Optional externally issued #1011 decision evidence bound to exact agent, target, operation set, request digest and expiry"
+        ],
+        "outputs": [
+          "Deterministic non-executable session plan with bounded expiry and exact provider/repository scope",
+          "Intersection of requested operations with verified read-only or plan-only provider capabilities",
+          "SHA-256 request, capability snapshot and session digests with redacted evidence references",
+          "Explicit blocked outcomes for unsupported, stale, incomplete, mismatched or unverified inputs"
+        ],
+        "errors": [
+          "Unverified or malformed upstream agent identity assertion",
+          "Ambiguous provider instance or repository identity mismatch",
+          "Incomplete, stale, future-dated or malformed capability snapshot",
+          "Unknown, unsupported or mutation-capable operation request",
+          "Missing, denied, expired or mismatched external #1011 authorization evidence",
+          "Secret-bearing input, malformed contract or invalid session TTL"
+        ],
+        "side_effects": "none"
+      },
+      "implementation_engines": [
+        "agnostic-ai-agent-git-platform-connection"
+      ],
+      "consumer_engines": [],
+      "notes": "Pending offline capability. The session plan is not a bearer credential or authorization decision. No provider calls, credential values, Git execution, workspace lifecycle, writes, dispatch, merge, approval or mirror propagation are implemented."
     }
   ]
 }
