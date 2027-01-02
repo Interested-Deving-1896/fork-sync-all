@@ -606,3 +606,26 @@ def test_preflight_rejects_casefold_collision_before_workspace_creation(tmp_path
             source, artifacts, [patch], base, ["Readme.txt", "README.txt"],
             expected_tree="0" * 40,
         )
+
+
+
+def test_request_schema_timeout_matches_executor_upper_bound(tmp_path, monkeypatch):
+    import json
+    import jsonschema
+
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    schema = json.loads(
+        (ROOT / "schemas" / "agnostic-verified-patch-application-request.schema.json")
+        .read_text(encoding="utf-8")
+    )
+    validator = jsonschema.Draft202012Validator(
+        schema, format_checker=jsonschema.FormatChecker()
+    )
+
+    request["resource_limits"]["timeout_seconds"] = 600
+    validator.validate(request)
+
+    request["resource_limits"]["timeout_seconds"] = 601
+    with pytest.raises(jsonschema.ValidationError):
+        validator.validate(request)
