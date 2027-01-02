@@ -225,14 +225,14 @@ def test_refuses_verified_success_without_expected_tree(tmp_path):
     artifacts = tmp_path / "artifacts"
     patch = _write_patch(
         artifacts, "one.patch",
-        "diff --git a/tracked.txt b/tracked.txt\\n"
-        "index 3367afd..8b6fa1b 100644\\n"
-        "--- a/tracked.txt\\n+++ b/tracked.txt\\n"
-        "@@ -1 +1 @@\\n-before\\n+after\\n",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
     )
     with pytest.raises(AVPAE.PatchAdmissionError, match="expected_tree"):
         AVPAE.apply_patch_sequence(source, artifacts, [patch], base, ["tracked.txt"])
-    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\\n"
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\n"
 
 
 def test_rejects_resulting_tree_mismatch(tmp_path):
@@ -240,10 +240,10 @@ def test_rejects_resulting_tree_mismatch(tmp_path):
     artifacts = tmp_path / "artifacts"
     patch = _write_patch(
         artifacts, "one.patch",
-        "diff --git a/tracked.txt b/tracked.txt\\n"
-        "index 3367afd..8b6fa1b 100644\\n"
-        "--- a/tracked.txt\\n+++ b/tracked.txt\\n"
-        "@@ -1 +1 @@\\n-before\\n+after\\n",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
     )
     result = AVPAE.apply_patch_sequence(
         source, artifacts, [patch], base, ["tracked.txt"], expected_tree="0" * 40
