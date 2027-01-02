@@ -467,3 +467,37 @@ def test_public_executor_rejects_unimplemented_postconditions_before_resolution(
             request, source, tmp_path, "repo://unit-test/source", resolver
         )
     assert called == {"resolver": False, "executor": False}
+
+
+def test_authorization_verifier_cannot_mutate_executor_inputs(tmp_path, monkeypatch):
+    source, _ = _source_repo(tmp_path)
+    request = _authorized_request(source)
+    captured = {}
+
+    def resolver(authorization, context):
+        authorization["decision_id"] = "substituted-decision"
+        context["patches"][0]["path"] = "../outside.patch"
+        context["path_scope"]["allow"].clear()
+        context["operation_digest_sha256"] = "0" * 64
+        return True
+
+    def executor(source_repo, artifact_root, patches, base_commit, allowed_paths, **kwargs):
+        captured["patches"] = patches
+        captured["allowed_paths"] = allowed_paths
+        return {
+            "outcome": "blocked",
+            "changed_paths": [],
+            "provider_mutations": 0,
+        }
+
+    monkeypatch.setattr(AVPAE, "_apply_patch_sequence_unchecked", executor)
+    result = AVPAE.apply_patch_sequence(
+        request, source, tmp_path, "repo://unit-test/source", resolver
+    )
+
+    assert captured["patches"][0]["path"] == request["patches"][0]["artifact_id"]
+    assert captured["allowed_paths"] == ["tracked.txt"]
+    assert result["authorization"]["decision_id"] == "decision-test-1"
+    assert result["authorization"]["operation_digest_sha256"] == (
+        request["authorization"]["operation_digest_sha256"]
+    )
