@@ -53,6 +53,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: evidence-gate-tests
     runs-on: ubuntu-latest
+    outputs:
+      claim_payload: ${{ steps.claim-payload.outputs.payload }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # ratchet:actions/checkout@v6
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # ratchet:actions/setup-python@v6.3.0
@@ -100,16 +102,49 @@ jobs:
             --bdfs-commit "$BDFS_COMMIT" \
             --kport-commit "$KPORT_COMMIT" \
             --kport-run-id "$KPORT_RUN_ID" \
-            --profile-json "${{ runner.temp }}/bdfs-profile.json" \
-            --artifact-bundle "${{ runner.temp }}/kport-artifact/xnulinux-source-bundle.tar.gz" \
-            --output "${{ runner.temp }}/xnulinux-evidence-manifest.json"
+            --profile-json "$RUNNER_TEMP/bdfs-profile.json" \
+            --artifact-bundle "$RUNNER_TEMP/kport-artifact/xnulinux-source-bundle.tar.gz" \
+            --output "$RUNNER_TEMP/xnulinux-evidence-manifest.json"
       - name: Run independent evidence reconciliation
         run: |
           python3 scripts/xnulinux/reconcile-evidence.py \
-            --manifest "${{ runner.temp }}/xnulinux-evidence-manifest.json"
+            --manifest "$RUNNER_TEMP/xnulinux-evidence-manifest.json"
+      - name: Prepare bounded Claim Calibration input
+        id: claim-payload
+        env:
+          MANIFEST_PATH: ${{ runner.temp }}/xnulinux-evidence-manifest.json
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(Path(os.environ["MANIFEST_PATH"]).read_text(encoding="utf-8"))
+          payload = json.dumps(
+              {"claims": manifest["claims"], "evidence": manifest["evidence"]},
+              separators=(",", ":"), sort_keys=True,
+          )
+          if len(payload.encode("utf-8")) > 900 * 1024:
+              raise SystemExit("Claim Calibration payload exceeds the 900 KiB job-output safety limit.")
+          if "CLAIM_CALIBRATION_JSON" in payload.splitlines():
+              raise SystemExit("Claim Calibration payload conflicts with the output delimiter.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("payload<<CLAIM_CALIBRATION_JSON\n")
+              output.write(payload + "\n")
+              output.write("CLAIM_CALIBRATION_JSON\n")
+          PY
       - name: Upload reconciled evidence manifest
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # ratchet:actions/upload-artifact@v4
         with:
           name: xnulinux-evidence-manifest-${{ inputs.operation_id }}
           path: ${{ runner.temp }}/xnulinux-evidence-manifest.json
           if-no-files-found: error
+
+  calibrate-claims:
+    name: Calibrate exact-head claims against collected evidence
+    needs: collect-and-reconcile
+    permissions:
+      contents: read
+    uses: ./.github/workflows/claim-calibration.yml
+    with:
+      payload_json: ${{ needs.collect-and-reconcile.outputs.claim_payload }}

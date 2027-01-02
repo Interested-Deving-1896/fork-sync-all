@@ -429,15 +429,25 @@
       ],
       "implementation": {
         "entrypoint": "scripts/claim_calibration.py",
-        "scope": "Deterministic read-only evaluation of structured claims against revision-pinned evidence. Initial implementation is proposed in companion draft PR #1375 and is not yet on main; report-producer integration and arbitrary-prose claim extraction are not claimed."
+        "scope": "Deterministic read-only evaluation of structured claims against revision-pinned, same-scope evidence. It does not infer arbitrary prose, collect provider data itself, rewrite reports, mutate lifecycle state, authorize operations, or replace domain verifiers."
       },
       "workflow_bindings": [
         {
-          "status": "missing",
-          "reason": "No workflow currently invokes and independently verifies Claim Calibration against authoritative report producers. No operational binding or Full Pipeline membership is claimed."
+          "status": "partial",
+          "workflow_file": ".github/workflows/claim-calibration.yml",
+          "invocation": "Reusable workflow_call evaluator invoked by the existing xnulinux-evidence-gate.yml calibrate-claims job; workflow_dispatch is defined but is not authorized or used by this operation.",
+          "verification": "The reusable workflow validates a bounded JSON payload, runs scripts/claim_calibration.py read-only, and uploads claim-calibration-report for seven days. No authenticated live producer-to-calibrator report artifact has yet been verified.",
+          "role": "reusable_evaluator"
+        },
+        {
+          "status": "partial",
+          "workflow_file": ".github/workflows/xnulinux-evidence-gate.yml",
+          "invocation": "On its existing workflow_dispatch collection path, collect-and-reconcile emits a bounded claims/evidence payload and calibrate-claims calls the reusable Claim Calibration workflow.",
+          "verification": "PR-event CI covers the offline collector/evaluator contract. The authenticated collection and downstream calibration jobs are skipped on PR events; no manual execution or report artifact is claimed.",
+          "role": "evidence_producer_caller"
         }
       ],
-      "notes": "Candidate record carried from the closed, unmerged PR #1250 into the current-main reconstruction merged via PR #1780. Its presence on main is not canonical #1168 acceptance; lifecycle remains pending. Reuses #1237 evidence provenance, #1255 reporting ownership and #1290 lifecycle vocabulary; it does not rewrite reports or mutate authoritative lifecycle state."
+      "notes": "Pending #1168 candidate with implementation present on draft PR #1866. Both declared workflow bindings are partial because the real authenticated producer-to-calibrator execution and report artifact have not been independently observed. No operational lifecycle, Full Pipeline membership, or activation is claimed."
     },
     {
       "id": "reporting.claim-calibration",
@@ -469,7 +479,7 @@
         "claim-calibration"
       ],
       "consumer_engines": [],
-      "notes": "Pending contract only. The evaluator does not infer arbitrary prose, invent evidence, replace domain verifiers, approve mutations or silently rewrite authored reports."
+      "notes": "Pending read-only capability implemented by claim-calibration. The evaluator consumes structured claims and revision-pinned evidence; it does not infer arbitrary prose, invent evidence, rewrite authored reports, update authoritative lifecycle state, or authorize mutations. Workflow bindings remain partial pending a separately authorized live execution and independent acceptance."
     },
     {
       "id": "agnostic-sogi123",
@@ -1011,68 +1021,6 @@
       ],
       "consumer_engines": [],
       "notes": "Pending contract only. Reuses #1237/#1248 journal and #1254/#1326/#1352 evidence. Recording, remediation or risk acceptance never retroactively authorizes an action and never replaces #1011."
-    },
-    {
-      "id": "agnostic-ai-agent-git-platform-connection",
-      "kind": "engine",
-      "owner": "FSA #1897 — Agnostic AI Agent Git-Platform Connection Engine",
-      "lifecycle": "pending",
-      "contract_version": "0.1.0",
-      "safety_class": "read_only",
-      "provides": [
-        "ai-agent.git-platform-session"
-      ],
-      "consumes": [
-        "git-platform.state-normalization"
-      ],
-      "implementation": {
-        "entrypoint": "scripts/agnostic_ai_agent_git_platform_connection_engine.py",
-        "scope": "Offline deterministic session planning only. The implementation validates supplied identity assertions, provider/repository targets, capability snapshot freshness, a read-only/plan-only operation allow-list and optional externally issued #1011 evidence. It does not authenticate an identity, contact providers, retrieve credentials, execute Git, or perform mutations."
-      },
-      "workflow_bindings": [
-        {
-          "status": "missing",
-          "reason": "No operational workflow invokes and independently verifies this engine. Offline unit tests are validation only; provider adapter, trusted identity verification, credential injection, live #1011 resolver and operational lifecycle remain missing."
-        }
-      ],
-      "notes": "Pending candidate only. Reuses #1149 provider adapter/capability ownership, #1011 authorization, #1032 accountability, #1410 tracking, #1168 registration and #1175 workflow binding. The branch-local manifest entry does not establish canonical #1168 acceptance, provider coverage, live identity verification, credential access or operational status. No Full Pipeline membership or provider mutation is claimed."
-    },
-    {
-      "id": "ai-agent.git-platform-session",
-      "kind": "capability",
-      "owner": "FSA #1897 — Agnostic AI Agent Git-Platform Connection Engine",
-      "lifecycle": "pending",
-      "contract_version": "0.1.0",
-      "safety_class": "read_only",
-      "contract": {
-        "inputs": [
-          "Trusted upstream agent identity assertion with issuer, subject and verification evidence reference",
-          "Typed task intent and bounded requested operation set",
-          "Canonical provider instance and immutable repository identity",
-          "Complete, fresh provider capability snapshot supplied by #1149 or its qualified adapter",
-          "Optional externally issued #1011 decision evidence bound to exact agent, target, operation set, request digest and expiry"
-        ],
-        "outputs": [
-          "Deterministic non-executable session plan with bounded expiry and exact provider/repository scope",
-          "Intersection of requested operations with verified read-only or plan-only provider capabilities",
-          "SHA-256 request, capability snapshot and session digests with redacted evidence references",
-          "Explicit blocked outcomes for unsupported, stale, incomplete, mismatched or unverified inputs"
-        ],
-        "errors": [
-          "Unverified or malformed upstream agent identity assertion",
-          "Ambiguous provider instance or repository identity mismatch",
-          "Incomplete, stale, future-dated or malformed capability snapshot",
-          "Unknown, unsupported or mutation-capable operation request",
-          "Missing, denied, expired or mismatched external #1011 authorization evidence",
-          "Secret-bearing input, malformed contract or invalid session TTL"
-        ],
-        "side_effects": "none"
-      },
-      "implementation_engines": [
-        "agnostic-ai-agent-git-platform-connection"
-      ],
-      "consumer_engines": [],
-      "notes": "Pending offline capability. The session plan is not a bearer credential or authorization decision. No provider calls, credential values, Git execution, workspace lifecycle, writes, dispatch, merge, approval or mirror propagation are implemented."
     }
   ]
 }
