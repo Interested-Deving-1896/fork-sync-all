@@ -159,7 +159,7 @@ def test_artifact_open_rejects_symlink_and_hashes_open_descriptor(tmp_path):
 def test_artifact_digest_mismatch_is_rejected(tmp_path):
     repo, snapshot, artifacts, _, _ = make_repo(tmp_path)
     evidence = MODULE.verify_git_evidence(snapshot, repo)
-    (artifacts / "patches" / "one.patch").write_bytes(b"tampered")
+    (artifacts / "patches" / "one.patch").write_bytes(b"x" * len(b"diff --git a/change.txt b/change.txt\n"))
     try:
         MODULE.verify_patch_artifacts(snapshot, artifacts, evidence)
     except MODULE.ReconstructionError as exc:
