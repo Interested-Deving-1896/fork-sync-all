@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - "scripts/fresh_branch_reconstruction_engine.py"
+      - "scripts/agnostic_verified_patch_application_engine.py"
       - "tests/test_fresh_branch_reconstruction_engine.py"
+      - "tests/test_agnostic_verified_patch_application_engine.py"
       - ".github/workflows/afbre-security-tests.yml"
 
 permissions:
@@ -30,5 +32,5 @@ jobs:
           python-version: "3.12"
       - name: Install test runner
         run: python -m pip install --disable-pip-version-check pytest
-      - name: Run AFBRE security regression tests
-        run: python -m pytest -q tests/test_fresh_branch_reconstruction_engine.py
+      - name: Run AVPAE and AFBRE security regression tests
+        run: python -m pytest -q tests/test_agnostic_verified_patch_application_engine.py tests/test_fresh_branch_reconstruction_engine.py

@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+import hashlib
+import os
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "avpae", ROOT / "scripts" / "agnostic_verified_patch_application_engine.py"
+)
+AVPAE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(AVPAE)
+
+
+def test_verifies_digest_and_exact_length(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    payload = b"diff --git a/a b/a\n"
+    (root / "one.patch").write_bytes(payload)
+    result = AVPAE.verify_artifact(
+        root, "one.patch", hashlib.sha256(payload).hexdigest(), len(payload), 1024
+    )
+    assert result == {
+        "path": "one.patch",
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "byte_length": len(payload),
+        "verified": True,
+    }
+
+
+def test_rejects_digest_mismatch(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    (root / "one.patch").write_bytes(b"tampered")
+    with pytest.raises(AVPAE.PatchAdmissionError, match="digest mismatch"):
+        AVPAE.verify_artifact(root, "one.patch", "0" * 64, None, 1024)
+
+
+def test_rejects_byte_length_mismatch(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    payload = b"patch"
+    (root / "one.patch").write_bytes(payload)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="byte-length mismatch"):
+        AVPAE.verify_artifact(root, "one.patch", hashlib.sha256(payload).hexdigest(), 99, 1024)
+
+
+def test_rejects_symlink_and_traversal(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    target = tmp_path / "outside.patch"
+    target.write_bytes(b"patch")
+    (root / "link.patch").symlink_to(target)
+    with pytest.raises(AVPAE.PatchAdmissionError):
+        AVPAE.verify_artifact(root, "link.patch", hashlib.sha256(b"patch").hexdigest(), 5, 1024)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="unsafe"):
+        AVPAE.safe_relative_path("../outside.patch")
+
+
+def test_rejects_oversized_artifact(tmp_path):
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    (root / "large.patch").write_bytes(b"0123456789")
+    with pytest.raises(AVPAE.PatchAdmissionError, match="byte limit"):
+        AVPAE.verify_artifact(root, "large.patch", hashlib.sha256(b"0123456789").hexdigest(), None, 4)
+
+
+def test_rejects_symlinked_parent_directory(tmp_path):
+    root = tmp_path / "artifacts"
+    outside = tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    payload = b"patch"
+    (outside / "one.patch").write_bytes(payload)
+    (root / "nested").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(AVPAE.PatchAdmissionError):
+        AVPAE.verify_artifact(
+            root, "nested/one.patch", hashlib.sha256(payload).hexdigest(), len(payload), 1024
+        )
+
+
+def test_rejects_fifo_without_blocking(tmp_path):
+    if not hasattr(os, "mkfifo") or not hasattr(os, "O_NONBLOCK"):
+        pytest.skip("FIFO non-blocking open is not supported on this platform")
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    os.mkfifo(root / "pipe.patch")
+    with pytest.raises(AVPAE.PatchAdmissionError, match="regular file"):
+        AVPAE.verify_artifact(root, "pipe.patch", "0" * 64, None, 1024)
+
+
+def _git_run(cwd, *args):
+    import subprocess
+    subprocess.run(["git", "-C", str(cwd), *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def _source_repo(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    _git_run(source, "init", "-q")
+    _git_run(source, "config", "user.email", "avpae@example.invalid")
+    _git_run(source, "config", "user.name", "AVPAE test")
+    (source / "tracked.txt").write_text("before\n", encoding="utf-8")
+    _git_run(source, "add", "tracked.txt")
+    _git_run(source, "commit", "-qm", "base")
+    return source, _git_run_output(source, "rev-parse", "HEAD")
+
+
+def _git_run_output(cwd, *args):
+    import subprocess
+    return subprocess.run(["git", "-C", str(cwd), *args], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+def _write_patch(root, name, content):
+    root.mkdir(exist_ok=True)
+    path = root / name
+    path.write_text(content, encoding="utf-8")
+    raw = path.read_bytes()
+    return {"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "byte_length": len(raw)}
+
+
+def test_applies_patch_in_fresh_clone_and_preserves_source(tmp_path):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
+    )
+    before = _git_run_output(source, "status", "--porcelain")
+    result = AVPAE.apply_patch_sequence(source, artifacts, [patch], base, ["tracked.txt"])
+    assert result["outcome"] == "applied_verified", result
+    assert result["source_repository_unchanged"] is True
+    assert result["cleanup"] == "complete"
+    assert result["provider_mutations"] == 0
+    assert result["patches_applied"][0]["sequence"] == 0
+    assert _git_run_output(source, "status", "--porcelain") == before
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\n"
+
+
+def test_stops_at_first_conflicting_patch(tmp_path):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    first = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
+    )
+    second = _write_patch(
+        artifacts, "two.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-not-the-current-content\n+bad\n",
+    )
+    result = AVPAE.apply_patch_sequence(source, artifacts, [first, second], base, ["tracked.txt"])
+    assert result["outcome"] in ("conflict", "partial")
+    assert len(result["patches_applied"]) == 1
+    assert result["cleanup"] == "complete"
+    assert result["source_repository_unchanged"] is True
+
+
+
+def test_applies_verified_descriptor_bytes_if_artifact_path_is_replaced(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "index 3367afd..8b6fa1b 100644\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
+    )
+    original_open = AVPAE.open_verified_artifact_fd
+    replaced = {"done": False}
+
+    def replace_after_open(root, relative):
+        fd = original_open(root, relative)
+        if relative == "one.patch" and not replaced["done"]:
+            replacement = root / "replacement.patch"
+            replacement.write_bytes(b"tampered patch bytes")
+            os.replace(replacement, root / "one.patch")
+            replaced["done"] = True
+        return fd
+
+    monkeypatch.setattr(AVPAE, "open_verified_artifact_fd", replace_after_open)
+    result = AVPAE.apply_patch_sequence(source, artifacts, [patch], base, ["tracked.txt"])
+    assert replaced["done"] is True
+    assert result["outcome"] == "applied_verified", result
+    assert result["patches_applied"][0]["sha256"] == patch["sha256"]
+    assert (artifacts / "one.patch").read_bytes() == b"tampered patch bytes"
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\n"

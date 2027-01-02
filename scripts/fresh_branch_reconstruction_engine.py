@@ -8,10 +8,15 @@ import json
 import os
 from pathlib import Path
 import re
-import stat
 import subprocess
 import sys
 from typing import Any
+
+from agnostic_verified_patch_application_engine import (
+    PatchAdmissionError,
+    open_verified_artifact_fd,
+    verify_artifact,
+)
 
 
 class ReconstructionError(ValueError):
@@ -276,51 +281,30 @@ def build_plan(snapshot: dict[str, Any], git_evidence: dict[str, Any] | None = N
 
 
 def _open_verified_artifact(root: Path, relative: str) -> int:
-    relative = _safe_relative_path(relative, "patch_artifact")
-    if (not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY")
-            or os.open not in getattr(os, "supports_dir_fd", set())):
-        raise ReconstructionError("descriptor-relative no-follow artifact verification is unsupported on this platform")
-    flags_dir = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    flags_file = os.O_RDONLY | os.O_NOFOLLOW
-    root_fd = os.open(root, flags_dir)
-    current_fd = root_fd
+    """Compatibility wrapper over AVPAE's canonical no-follow opener."""
     try:
-        for component in relative.split("/")[:-1]:
-            next_fd = os.open(component, flags_dir, dir_fd=current_fd)
-            if current_fd != root_fd:
-                os.close(current_fd)
-            current_fd = next_fd
-        fd = os.open(relative.split("/")[-1], flags_file, dir_fd=current_fd)
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            os.close(fd)
-            raise ReconstructionError(f"patch artifact is not a regular file: {relative}")
-        return fd
-    except OSError as exc:
-        raise ReconstructionError(f"cannot safely open patch artifact {relative}: {exc}") from exc
-    finally:
-        if current_fd != root_fd:
-            os.close(current_fd)
-        os.close(root_fd)
+        return open_verified_artifact_fd(root, relative)
+    except PatchAdmissionError as exc:
+        raise ReconstructionError(str(exc)) from exc
 
 
 def verify_patch_artifacts(snapshot: dict[str, Any], root: Path, git_evidence: dict[str, Any]) -> list[str]:
+    """Verify AFBRE patch descriptors through AVPAE's shared admission primitive."""
     report = build_plan(snapshot, git_evidence)
     if report["status"] != "planned":
         raise ReconstructionError("cannot verify artifacts for a blocked reconstruction plan")
     verified = []
     for action in report["actions"]:
-        fd = _open_verified_artifact(root, action["patch_artifact"])
         try:
-            digest = hashlib.sha256()
-            while True:
-                chunk = os.read(fd, 1024 * 1024)
-                if not chunk:
-                    break
-                digest.update(chunk)
-            if digest.hexdigest() != action["patch_sha256"]:
-                raise ReconstructionError(f"patch artifact digest mismatch: {action['patch_artifact']}")
-        finally:
-            os.close(fd)
+            verify_artifact(
+                root,
+                action["patch_artifact"],
+                action["patch_sha256"],
+                expected_bytes=None,  # Legacy AFBRE snapshots pin digest, not byte length.
+                max_bytes=64 * 1024 * 1024,
+            )
+        except PatchAdmissionError as exc:
+            raise ReconstructionError(str(exc)) from exc
         verified.append(action["patch_artifact"])
     return verified
 
