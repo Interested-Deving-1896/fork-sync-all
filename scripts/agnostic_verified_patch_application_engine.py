@@ -7,6 +7,7 @@ Application is local-only and never authorizes provider-side operations.
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import os
 from pathlib import Path
@@ -198,7 +199,7 @@ def _source_fingerprint(source: Path) -> dict[str, str]:
     }
 
 
-def apply_patch_sequence(
+def _apply_patch_sequence_unchecked(
     source_repository: Path,
     artifact_root: Path,
     patches: list[dict[str, Any]],
@@ -350,3 +351,165 @@ def apply_patch_sequence(
         "error": error,
         "qualification": "local-only; disposable VM qualification not established",
     }
+
+
+def _canonical_request_digest(request: dict[str, Any]) -> str:
+    """Hash the complete operation request, excluding its authorization envelope."""
+    if not isinstance(request, dict):
+        raise PatchAdmissionError("request must be an object")
+    unsigned = {key: value for key, value in request.items() if key != "authorization"}
+    encoded = json.dumps(
+        unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def apply_patch_sequence(
+    request: dict[str, Any],
+    source_repository: Path,
+    artifact_root: Path,
+    source_repository_identity: str,
+    authorization_verifier: Any,
+) -> dict[str, Any]:
+    """Validate a v1 request and resolve its exact #1011 decision before execution.
+
+    The injected verifier is the only authority adapter. It must resolve the
+    decision against #1011 and return the literal boolean True for this exact
+    operation context. Missing, stale, mismatched, or unverifiable decisions
+    fail closed. No default/allow-all verifier exists.
+    """
+    if not isinstance(request, dict):
+        raise PatchAdmissionError("request must be an object")
+    try:
+        import jsonschema
+        schema_path = Path(__file__).resolve().parents[1] / "schemas" / (
+            "agnostic-verified-patch-application-request.schema.json"
+        )
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        jsonschema.Draft202012Validator(
+            schema, format_checker=jsonschema.FormatChecker()
+        ).validate(request)
+    except ImportError as exc:
+        raise PatchAdmissionError("JSON Schema validator unavailable; request rejected") from exc
+    except Exception as exc:
+        raise PatchAdmissionError(f"request schema validation failed: {exc}") from exc
+
+    if request.get("mode") != "apply_local":
+        raise PatchAdmissionError("only apply_local is implemented by this executor entrypoint")
+    workspace = request["workspace"]
+    if workspace.get("workspace_kind") != "isolated-copy" or workspace.get("disposable") is not True:
+        raise PatchAdmissionError("executor requires a disposable isolated-copy workspace")
+    if (not isinstance(source_repository_identity, str)
+            or not source_repository_identity
+            or workspace.get("repository_identity") != source_repository_identity):
+        raise PatchAdmissionError("request repository identity does not match the trusted source identity")
+
+    source = Path(source_repository).resolve(strict=True)
+    actual_base = _git(source, "rev-parse", "--verify", "HEAD")
+    requested_base = request["base"]["commit_oid"]
+    if actual_base != requested_base:
+        raise PatchAdmissionError("request base commit does not match the source repository HEAD")
+    actual_tree = _git(source, "rev-parse", "HEAD^{tree}")
+    if actual_tree != request["base"]["tree_oid"]:
+        raise PatchAdmissionError("request base tree does not match the source repository")
+    actual_format = _git(source, "rev-parse", "--show-object-format")
+    if actual_format != request["base"]["object_format"]:
+        raise PatchAdmissionError("request Git object format does not match the source repository")
+
+    patches = request["patches"]
+    sequences = [item["sequence"] for item in patches]
+    if sequences != list(range(len(patches))):
+        raise PatchAdmissionError("patch sequence must be contiguous and ordered from zero")
+    normalized_patches = []
+    total_bytes = 0
+    limits = request["resource_limits"]
+    max_patch_bytes = limits["max_patch_bytes"]
+    max_total_bytes = limits["max_total_bytes"]
+    max_files = limits["max_files"]
+    timeout_seconds = limits["timeout_seconds"]
+    if (type(max_patch_bytes) is not int or not 1 <= max_patch_bytes <= 64 * 1024 * 1024
+            or type(max_total_bytes) is not int or not 1 <= max_total_bytes <= 256 * 1024 * 1024
+            or type(max_files) is not int or not 1 <= max_files <= 10000
+            or type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 600):
+        raise PatchAdmissionError("request resource limits exceed the executor's qualified bounds")
+    for item in patches:
+        artifact_id = safe_relative_path(item["artifact_id"])
+        length = item["byte_length"]
+        if type(length) is not int or not 1 <= length <= max_patch_bytes:
+            raise PatchAdmissionError("patch byte_length exceeds the request's per-artifact limit")
+        total_bytes += length
+        if total_bytes > max_total_bytes:
+            raise PatchAdmissionError("patch set exceeds max_total_bytes")
+        normalized_patches.append({
+            "path": artifact_id,
+            "sha256": item["sha256"],
+            "byte_length": length,
+        })
+
+    scope = request["path_scope"]
+    allowed_paths = [safe_relative_path(path) for path in scope["allow"]]
+    denied_paths = [safe_relative_path(path) for path in scope["deny"]]
+    if not allowed_paths:
+        raise PatchAdmissionError("path_scope.allow must contain at least one path prefix")
+    expected_trees = [
+        item["value"] for item in request["postconditions"]
+        if item["kind"] == "expected-tree-oid"
+    ]
+    if len(expected_trees) != 1:
+        raise PatchAdmissionError("exactly one expected-tree-oid postcondition is required")
+    expected_tree = expected_trees[0]
+
+    authorization = request["authorization"]
+    digest = _canonical_request_digest(request)
+    if authorization["operation_digest_sha256"] != digest:
+        raise PatchAdmissionError("authorization operation digest does not match the request")
+    try:
+        expires_at = datetime.datetime.fromisoformat(
+            authorization["expires_at"].replace("Z", "+00:00")
+        )
+    except (TypeError, ValueError) as exc:
+        raise PatchAdmissionError("authorization expiry is invalid") from exc
+    if expires_at.tzinfo is None or expires_at <= datetime.datetime.now(datetime.timezone.utc):
+        raise PatchAdmissionError("authorization decision is expired or has no timezone")
+    if not callable(authorization_verifier):
+        raise PatchAdmissionError("an #1011 authorization verifier is required")
+    operation_context = {
+        "operation_id": request["operation_id"],
+        "operation_digest_sha256": digest,
+        "repository_identity": source_repository_identity,
+        "base_commit_oid": requested_base,
+        "base_tree_oid": actual_tree,
+        "patches": normalized_patches,
+        "path_scope": {"allow": allowed_paths, "deny": denied_paths},
+        "mode": "apply_local",
+        "expires_at": authorization["expires_at"],
+    }
+    try:
+        decision_valid = authorization_verifier(authorization, operation_context)
+    except Exception as exc:
+        raise PatchAdmissionError(f"#1011 authorization resolution failed: {exc}") from exc
+    if decision_valid is not True:
+        raise PatchAdmissionError("#1011 did not authorize this exact local operation")
+
+    result = _apply_patch_sequence_unchecked(
+        source, Path(artifact_root), normalized_patches, requested_base,
+        allowed_paths, max_artifact_bytes=max_patch_bytes,
+        timeout_seconds=timeout_seconds, expected_tree=expected_tree,
+    )
+    changed_paths = result.get("changed_paths", [])
+    def matches_prefix(path: str, prefix: str) -> bool:
+        return path == prefix or path.startswith(prefix.rstrip("/") + "/")
+    denied = [path for path in changed_paths if any(matches_prefix(path, p) for p in denied_paths)]
+    if denied:
+        result["outcome"] = "blocked"
+        result["error"] = "result contains denied paths: " + ", ".join(denied)
+    if len(changed_paths) > max_files:
+        result["outcome"] = "blocked"
+        result["error"] = "result exceeds max_files"
+    result["authorization"] = {
+        "decision_id": authorization["decision_id"],
+        "operation_digest_sha256": digest,
+        "resolved": True,
+    }
+    return result
