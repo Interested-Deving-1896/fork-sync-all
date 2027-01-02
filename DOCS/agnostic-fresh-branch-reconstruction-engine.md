@@ -32,7 +32,7 @@ python3 scripts/fresh_branch_reconstruction_engine.py \
   --verify-patches ./patches
 ```
 
-Patch artifacts are opened component-by-component relative to a directory descriptor with no-follow flags where supported. The digest is computed from the same opened file descriptor, which is checked as a regular file. Windows drive-qualified, drive-relative, UNC, absolute, backslash-separated, and traversal paths are rejected. The implementation requires POSIX descriptor-relative file APIs for this verification path; unsupported platforms fail closed.
+Each patch descriptor must pin both a lowercase SHA-256 digest and its exact positive byte length (bounded to 64 MiB per artifact). AFBRE passes both values to AVPAE; the verifier rejects either mismatch while reading from the same no-follow file descriptor. Patch artifacts are opened component-by-component relative to a directory descriptor with no-follow flags where supported. The digest is computed from the same opened file descriptor, which is checked as a regular file. Windows drive-qualified, drive-relative, UNC, absolute, backslash-separated, and traversal paths are rejected. The implementation requires POSIX descriptor-relative file APIs for this verification path; unsupported platforms fail closed.
 
 Git refs are checked against Git's forbidden syntax and component rules. Repository owner/name components are validated independently rather than accepted merely because the string contains one slash.
 
