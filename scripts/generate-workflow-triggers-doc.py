@@ -40,7 +40,7 @@ GROUPS = [
     ]),
     ("Bugzilla Integration", [
         "onboard-bugzilla", "sync-to-bugzilla",
-        "bugzilla-failure-report", "bugzilla-milestone-ship",
+        "bugzilla-failure-report", "bugzilla-milestone-ship", "bugzilla-maintenance-contract",
     ]),
     ("Build & Release", [
         "build", "build-x86", "build-arm64", "build-selfhosted",
@@ -51,6 +51,7 @@ GROUPS = [
         "resolve-failures", "notify-poller", "rate-limit-rerun",
         "rebase-lts", "rate-limit-status", "layered-change-gates-tests",
         "notify-manager", "runner-status", "validate-avcarf-git-inspector", "validate-avcarf-contracts",
+        "afbre-security-tests",
     ]),
     ("Documentation & Publishing", [
         # flush pipeline order: deploy → generate pages → update index → sync docs
@@ -233,6 +234,7 @@ GROUP_SORT_KEYS: dict[str, list[str]] = {
         "sync-to-bugzilla",
         "bugzilla-failure-report",
         "bugzilla-milestone-ship",
+        "bugzilla-maintenance-contract",
     ],
     # Build: generic → arch-specific → self-hosted → checks → release → pack → kernel
     "Build & Release": [
