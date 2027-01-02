@@ -154,6 +154,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import unicodedata
 import uuid
 
 
@@ -247,6 +248,36 @@ def _patch_path_inventory(payload: bytes, timeout_seconds: int) -> list[str]:
     return paths
 
 
+def _validate_path_inventory_collisions(paths: list[str]) -> None:
+    """Reject portable-name aliases and file/directory prefix collisions.
+
+    Exact repeated paths across an ordered patch series are valid; distinct
+    paths that collapse under Unicode NFC + case-folding are not. A path may
+    not also be the parent directory of another changed path.
+    """
+    unique_paths = sorted(set(paths))
+    canonical_to_original: dict[str, str] = {}
+    canonical_paths: list[tuple[str, str]] = []
+    for path in unique_paths:
+        safe_relative_path(path)
+        canonical = unicodedata.normalize("NFC", path).casefold()
+        previous = canonical_to_original.get(canonical)
+        if previous is not None and previous != path:
+            raise PatchAdmissionError(
+                f"path inventory contains a case/Unicode-folding collision: {previous!r} and {path!r}"
+            )
+        canonical_to_original[canonical] = path
+        canonical_paths.append((canonical, path))
+
+    canonical_paths.sort()
+    for index, (canonical, path) in enumerate(canonical_paths[:-1]):
+        next_canonical, next_path = canonical_paths[index + 1]
+        if next_canonical.startswith(canonical.rstrip("/") + "/"):
+            raise PatchAdmissionError(
+                f"path inventory contains a file/directory collision: {path!r} and {next_path!r}"
+            )
+
+
 def _path_matches_prefix(path: str, prefix: str) -> bool:
     return path == prefix or path.startswith(prefix.rstrip("/") + "/")
 
@@ -309,6 +340,7 @@ def _apply_patch_sequence_unchecked(
                 raise PatchAdmissionError("preflight path inventory exceeds max_files")
         preadmitted.append((admitted, payload))
 
+    _validate_path_inventory_collisions(list(inventory))
     before = _source_fingerprint(source)
     if before["status"]:
         raise PatchAdmissionError("source repository must be clean before isolated application")
