@@ -467,3 +467,142 @@ def test_public_executor_rejects_unimplemented_postconditions_before_resolution(
             request, source, tmp_path, "repo://unit-test/source", resolver
         )
     assert called == {"resolver": False, "executor": False}
+
+
+
+def test_preflight_rejects_out_of_scope_paths_before_workspace_creation(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/secret.txt b/secret.txt\n"
+        "--- a/secret.txt\n+++ b/secret.txt\n"
+        "@@ -0,0 +1 @@\n+blocked\n",
+    )
+    def forbidden_workspace(*args, **kwargs):
+        raise AssertionError("workspace must not be created for an out-of-scope patch")
+    monkeypatch.setattr(AVPAE.tempfile, "mkdtemp", forbidden_workspace)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="outside the allowlist"):
+        AVPAE._apply_patch_sequence_unchecked(
+            source, artifacts, [patch], base, ["src"], expected_tree="0" * 40
+        )
+
+
+def test_preflight_enforces_denied_prefix_and_max_files_before_workspace(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n",
+    )
+    def forbidden_workspace(*args, **kwargs):
+        raise AssertionError("workspace must not be created when preflight rejects")
+    monkeypatch.setattr(AVPAE.tempfile, "mkdtemp", forbidden_workspace)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="denied"):
+        AVPAE._apply_patch_sequence_unchecked(
+            source, artifacts, [patch], base, ["tracked.txt"],
+            expected_tree="0" * 40, denied_paths=["tracked.txt"],
+        )
+    with pytest.raises(AVPAE.PatchAdmissionError, match="max_files"):
+        AVPAE._apply_patch_sequence_unchecked(
+            source, artifacts, [patch], base, ["tracked.txt"],
+            expected_tree="0" * 40, max_files=0,
+        )
+
+
+def test_patch_path_inventory_rejects_rename_copy_and_mode_changes():
+    rename = (
+        b"diff --git a/old.txt b/new.txt\n"
+        b"similarity index 100%\nrename from old.txt\nrename to new.txt\n"
+    )
+    with pytest.raises(AVPAE.PatchAdmissionError, match="rename and copy"):
+        AVPAE._patch_path_inventory(rename, 5)
+    mode = b"diff --git a/file b/file\nold mode 100644\nnew mode 100755\n"
+    with pytest.raises(AVPAE.PatchAdmissionError, match="file-mode transitions"):
+        AVPAE._patch_path_inventory(mode, 5)
+
+
+def test_patch_path_inventory_uses_git_nul_delimited_parser():
+    payload = (
+        b"diff --git a/tracked.txt b/tracked.txt\n"
+        b"--- a/tracked.txt\n+++ b/tracked.txt\n"
+        b"@@ -1 +1 @@\n-before\n+after\n"
+    )
+    assert AVPAE._patch_path_inventory(payload, 5) == ["tracked.txt"]
+
+
+
+def test_preflight_enforces_positive_max_files_count_before_workspace(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "two-files.patch",
+        "diff --git a/tracked.txt b/tracked.txt\n"
+        "--- a/tracked.txt\n+++ b/tracked.txt\n"
+        "@@ -1 +1 @@\n-before\n+after\n"
+        "diff --git a/second.txt b/second.txt\n"
+        "--- /dev/null\n+++ b/second.txt\n"
+        "@@ -0,0 +1 @@\n+second\n",
+    )
+    def forbidden_workspace(*args, **kwargs):
+        raise AssertionError("workspace must not be created after max_files is exceeded")
+    monkeypatch.setattr(AVPAE.tempfile, "mkdtemp", forbidden_workspace)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="max_files"):
+        AVPAE._apply_patch_sequence_unchecked(
+            source, artifacts, [patch], base, ["tracked.txt", "second.txt"],
+            expected_tree="0" * 40, max_files=1,
+        )
+
+
+def test_patch_path_inventory_allows_normal_100644_file_addition():
+    payload = (
+        b"diff --git a/new.txt b/new.txt\n"
+        b"new file mode 100644\n"
+        b"--- /dev/null\n+++ b/new.txt\n"
+        b"@@ -0,0 +1 @@\n+new\n"
+    )
+    assert AVPAE._patch_path_inventory(payload, 5) == ["new.txt"]
+
+
+def test_path_inventory_rejects_casefold_and_unicode_normalization_collisions():
+    with pytest.raises(AVPAE.PatchAdmissionError, match="case/Unicode-folding collision"):
+        AVPAE._validate_path_inventory_collisions(["Readme.txt", "README.txt"])
+    with pytest.raises(AVPAE.PatchAdmissionError, match="case/Unicode-folding collision"):
+        AVPAE._validate_path_inventory_collisions(["caf\u00e9.txt", "cafe\u0301.txt"])
+
+
+def test_path_inventory_rejects_file_directory_collisions():
+    with pytest.raises(AVPAE.PatchAdmissionError, match="file/directory collision"):
+        AVPAE._validate_path_inventory_collisions(["config", "config/settings.ini"])
+    with pytest.raises(AVPAE.PatchAdmissionError, match="file/directory collision"):
+        AVPAE._validate_path_inventory_collisions(["src/lib", "src/lib/module.py"])
+
+
+def test_path_inventory_allows_repeated_exact_path_across_patch_sequence():
+    AVPAE._validate_path_inventory_collisions(["tracked.txt", "tracked.txt"])
+
+
+def test_preflight_rejects_casefold_collision_before_workspace_creation(tmp_path, monkeypatch):
+    source, base = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    payload = (
+        "diff --git a/Readme.txt b/Readme.txt\n"
+        "--- /dev/null\n+++ b/Readme.txt\n"
+        "@@ -0,0 +1 @@\n+one\n"
+        "diff --git a/README.txt b/README.txt\n"
+        "--- /dev/null\n+++ b/README.txt\n"
+        "@@ -0,0 +1 @@\n+two\n"
+    )
+    patch = _write_patch(artifacts, "collision.patch", payload)
+
+    def forbidden_workspace(*args, **kwargs):
+        raise AssertionError("workspace must not be created for colliding paths")
+
+    monkeypatch.setattr(AVPAE.tempfile, "mkdtemp", forbidden_workspace)
+    with pytest.raises(AVPAE.PatchAdmissionError, match="case/Unicode-folding collision"):
+        AVPAE._apply_patch_sequence_unchecked(
+            source, artifacts, [patch], base, ["Readme.txt", "README.txt"],
+            expected_tree="0" * 40,
+        )
