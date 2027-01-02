@@ -383,3 +383,33 @@ def test_public_executor_rejects_non_authorized_decision_before_execution(tmp_pa
             lambda authorization, context: False,
         )
     assert called["executor"] is False
+
+
+def test_public_executor_applies_only_after_request_and_authorization_validation(tmp_path):
+    source, _ = _source_repo(tmp_path)
+    artifacts = tmp_path / "artifacts"
+    patch = _write_patch(
+        artifacts, "one.patch",
+        "diff --git a/tracked.txt b/tracked.txt\\n"
+        "index 3367afd..8b6fa1b 100644\\n"
+        "--- a/tracked.txt\\n+++ b/tracked.txt\\n"
+        "@@ -1 +1 @@\\n-before\\n+after\\n",
+    )
+    expected_tree = _expected_tree(source, [artifacts / "one.patch"])
+    request = _authorized_request(source)
+    request["patches"][0].update({
+        "sha256": patch["sha256"],
+        "byte_length": patch["byte_length"],
+    })
+    request["postconditions"][0]["value"] = expected_tree
+    request["authorization"]["operation_digest_sha256"] = AVPAE._canonical_request_digest(request)
+
+    result = AVPAE.apply_patch_sequence(
+        request, source, artifacts, "repo://unit-test/source",
+        lambda authorization, context: True,
+    )
+    assert result["outcome"] == "applied_verified", result
+    assert result["source_repository_unchanged"] is True
+    assert result["provider_mutations"] == 0
+    assert result["authorization"]["resolved"] is True
+    assert (source / "tracked.txt").read_text(encoding="utf-8") == "before\\n"
