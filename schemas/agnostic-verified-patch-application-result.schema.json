@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agnostic Verified Patch Application Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "outcome",
+    "base",
+    "patch_results",
+    "source_repository_unchanged",
+    "provider_mutations",
+    "cleanup",
+    "evidence_complete"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "agnostic-verified-patch-application-result/v1"
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outcome": {
+      "enum": [
+        "applied_verified",
+        "rejected",
+        "conflict",
+        "blocked",
+        "partial",
+        "inconclusive"
+      ]
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit_oid",
+        "tree_oid"
+      ],
+      "properties": {
+        "commit_oid": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "tree_oid": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        }
+      }
+    },
+    "patch_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "artifact_id",
+          "sha256",
+          "status"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "artifact_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "status": {
+            "enum": [
+              "checked",
+              "applied",
+              "failed",
+              "not_attempted"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "resulting_tree_oid": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "changed_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "source_repository_unchanged": {
+      "enum": [
+        "verified",
+        "failed",
+        "unknown"
+      ]
+    },
+    "provider_mutations": {
+      "const": 0
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "not_required",
+            "failed",
+            "incomplete"
+          ]
+        },
+        "details": {
+          "type": "string"
+        }
+      }
+    },
+    "evidence_complete": {
+      "type": "boolean"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "applied_verified"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "resulting_tree_oid"
+        ],
+        "properties": {
+          "evidence_complete": {
+            "const": true
+          },
+          "source_repository_unchanged": {
+            "const": "verified"
+          },
+          "cleanup": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "complete",
+                  "not_required"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

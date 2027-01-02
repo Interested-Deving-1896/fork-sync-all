@@ -30,11 +30,6 @@ on:
         required: false
         default: ""
         type: string
-      dry_run:
-        description: "Log actions without writing to Bugzilla"
-        required: false
-        default: false
-        type: boolean
 
 concurrency:
   group: sync-to-bugzilla-${{ github.ref }}
@@ -55,7 +50,7 @@ jobs:
     name: Sync to Bugzilla
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Skip if PR was not merged
+    # Skip if PR was not merged; Bugzilla sync remains plan-only under #1011
     if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     steps:
       - name: Checkout
@@ -69,7 +64,7 @@ jobs:
       - name: Sync commits to Bugzilla
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
-          BZ_DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          BZ_DRY_RUN: "true"
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REF: ${{ github.ref }}
         run: |
@@ -83,7 +78,7 @@ jobs:
       - name: Sync PR to Bugzilla
         if: github.event_name == 'pull_request'
         env:
-          BZ_DRY_RUN: "false"
+          BZ_DRY_RUN: "true"
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REF: ${{ github.ref }}
         run: bash scripts/sync-to-bugzilla.sh --pr ${{ github.event.pull_request.number }}
