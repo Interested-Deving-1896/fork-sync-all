@@ -247,7 +247,27 @@
       "then": {
         "required": [
           "authorization"
-        ]
+        ],
+        "properties": {
+          "postconditions": {
+            "contains": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "expected-tree-oid"
+                },
+                "value": {
+                  "type": "string",
+                  "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                }
+              },
+              "required": [
+                "kind",
+                "value"
+              ]
+            }
+          }
+        }
       }
     }
   ]
