@@ -452,6 +452,14 @@ def apply_patch_sequence(
     denied_paths = [safe_relative_path(path) for path in scope["deny"]]
     if not allowed_paths:
         raise PatchAdmissionError("path_scope.allow must contain at least one path prefix")
+    unsupported_postconditions = [
+        item["kind"] for item in request["postconditions"]
+        if item["kind"] != "expected-tree-oid"
+    ]
+    if unsupported_postconditions:
+        raise PatchAdmissionError(
+            "unsupported postconditions: " + ", ".join(unsupported_postconditions)
+        )
     expected_trees = [
         item["value"] for item in request["postconditions"]
         if item["kind"] == "expected-tree-oid"
@@ -459,6 +467,9 @@ def apply_patch_sequence(
     if len(expected_trees) != 1:
         raise PatchAdmissionError("exactly one expected-tree-oid postcondition is required")
     expected_tree = expected_trees[0]
+    resolved_artifact_root = Path(artifact_root).resolve(strict=True)
+    if not resolved_artifact_root.is_dir():
+        raise PatchAdmissionError("artifact_root must resolve to a directory")
 
     authorization = request["authorization"]
     digest = _canonical_request_digest(request)
@@ -478,6 +489,7 @@ def apply_patch_sequence(
         "operation_id": request["operation_id"],
         "operation_digest_sha256": digest,
         "repository_identity": source_repository_identity,
+        "artifact_root": str(resolved_artifact_root),
         "base_commit_oid": requested_base,
         "base_tree_oid": actual_tree,
         "patches": normalized_patches,
@@ -493,7 +505,7 @@ def apply_patch_sequence(
         raise PatchAdmissionError("#1011 did not authorize this exact local operation")
 
     result = _apply_patch_sequence_unchecked(
-        source, Path(artifact_root), normalized_patches, requested_base,
+        source, resolved_artifact_root, normalized_patches, requested_base,
         allowed_paths, max_artifact_bytes=max_patch_bytes,
         timeout_seconds=timeout_seconds, expected_tree=expected_tree,
     )
