@@ -32,3 +32,13 @@ Run:
 python3 -m pytest -q tests/test_claim_calibration.py
 python3 -m unittest discover -s tests -p 'test_xnulinux_*.py' -v
 ```
+
+
+## Canonical registration and workflow-binding status
+
+The #1314 engine and `reporting.claim-calibration` capability are declared in the existing `config/domain-engine-manifest.json` on the candidate branch. The engine record points to `scripts/claim_calibration.py` and records two real but **partial** workflow bindings:
+
+- `.github/workflows/xnulinux-evidence-gate.yml` is the existing producer/caller. Its explicitly requested collection path prepares bounded structured evidence and invokes the reusable evaluator.
+- `.github/workflows/claim-calibration.yml` is the reusable read-only evaluator. It accepts `workflow_call`, runs the evaluator, and retains a seven-day report artifact. Its separately defined `workflow_dispatch` input is not authorization to dispatch it.
+
+Both the engine and capability remain `pending`; neither binding is marked operational. The PR-event path validates offline contracts while the authenticated collection/calibration jobs are skipped. A real producer-to-calibrator report artifact, independent #1168 registry acceptance, #1175 binding acceptance, independent review, and any disposable-VM qualification remain outstanding. No Full Pipeline membership or production activation is claimed.
