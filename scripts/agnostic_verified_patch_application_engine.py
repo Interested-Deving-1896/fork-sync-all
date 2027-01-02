@@ -169,6 +169,8 @@ def _run_process(args: list[str], *, timeout: int, input: bytes | str | None = N
     kills only the direct child and is not a qualified process-tree boundary.
     """
     check = kwargs.pop("check", False)
+    if input is not None:
+        kwargs.setdefault("stdin", subprocess.PIPE)
     kwargs.setdefault("start_new_session", os.name == "posix")
     process = subprocess.Popen(args, **kwargs)
     try:
