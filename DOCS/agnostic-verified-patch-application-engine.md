@@ -102,12 +102,12 @@ The apply path now reads and hashes each artifact through one no-follow descript
 
 ## Request-to-executor authorization boundary (review pending)
 
-The public `apply_patch_sequence` entrypoint now accepts the versioned request object, the local source repository, the artifact root, a separately supplied trusted repository identity, and an injected authorization verifier. It validates the request against the checked-in Draft 2020-12 JSON Schema before reaching the private low-level application primitive. The low-level primitive is now named `_apply_patch_sequence_unchecked` and is an internal implementation detail; production callers must use the public request-bound entrypoint.
+The public `apply_patch_sequence` entrypoint now accepts the versioned request object, the local source repository, the artifact root, a separately supplied trusted repository identity, and an injected authorization verifier. Each `artifact_id` is interpreted as a safe relative path beneath the trusted artifact root; allow/deny entries use literal path-prefix semantics. It validates the request against the checked-in Draft 2020-12 JSON Schema before reaching the private low-level application primitive. The low-level primitive is now named `_apply_patch_sequence_unchecked` and is an internal implementation detail; production callers must use the public request-bound entrypoint.
 
 For `apply_local`, the entrypoint:
 
 1. Rejects unsupported modes, non-disposable/non-copy workspaces, repository-identity mismatch, stale base commit/tree, and Git object-format mismatch.
-2. Requires contiguous zero-based patch ordering, safe artifact identifiers, digest and byte-length descriptors, and executor-bounded per-artifact/aggregate byte limits and timeout.
+2. Requires contiguous zero-based patch ordering, safe artifact identifiers, digest and byte-length descriptors, and executor-bounded per-artifact/aggregate byte limits, a 256-artifact ceiling, and a per-command timeout ceiling.
 3. Requires a non-empty allowlist and exactly one expected result-tree postcondition. Denied path prefixes and the max-files result bound are checked before a result can be returned as verified.
 4. Computes SHA-256 over canonical JSON for the complete request excluding the authorization envelope. The authorization envelope's operation digest must match this exact digest.
 5. Rejects expired or timezone-less decisions and requires an injected verifier. That verifier must resolve the decision through the existing #1011 authority and return the literal boolean `True` for the supplied decision and exact operation context. There is no default verifier, local allowlist, or permissive fallback.
