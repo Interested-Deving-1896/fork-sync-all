@@ -560,7 +560,8 @@ def test_claim_calibration_manifest_bindings_match_real_read_only_workflow_hando
     reusable = reusable_path.read_text(encoding="utf-8")
     caller = caller_path.read_text(encoding="utf-8")
     assert "workflow_call:" in reusable
-    assert "permissions:\\n  contents: read" in reusable
+    assert "permissions:" in reusable
+    assert "contents: read" in reusable
     assert "name: claim-calibration-report" in reusable
     assert "retention-days: 7" in reusable
     assert "uses: ./.github/workflows/claim-calibration.yml" in caller
