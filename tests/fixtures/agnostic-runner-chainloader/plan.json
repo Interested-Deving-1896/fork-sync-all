@@ -1,0 +1,78 @@
+{
+  "schema_version": "arce.input.v1",
+  "operation_id": "arce-demo-001",
+  "source": {
+    "repository": "example/project",
+    "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+    "tree_sha": "89abcdef0123456789abcdef0123456789abcdef"
+  },
+  "evaluation_time": "2027-01-01T12:00:00Z",
+  "stages": [
+    {
+      "id": "build",
+      "depends_on": [],
+      "required_capabilities": [
+        "linux-amd64"
+      ],
+      "minimum_qualification": "smoke_tested",
+      "allowed_profiles": [],
+      "workload_class": "untrusted-pr",
+      "timeout_seconds": 1800,
+      "max_attempts": 1,
+      "retry_safe": false,
+      "idempotency_key": null
+    },
+    {
+      "id": "test",
+      "depends_on": [
+        "build"
+      ],
+      "required_capabilities": [
+        "linux-amd64",
+        "nested-virtualization"
+      ],
+      "minimum_qualification": "disposable_vm_qualified",
+      "allowed_profiles": [
+        "synthetic-disposable-vm"
+      ],
+      "workload_class": "untrusted-pr",
+      "timeout_seconds": 3600,
+      "max_attempts": 1,
+      "retry_safe": false,
+      "idempotency_key": null
+    }
+  ],
+  "runner_profiles": [
+    {
+      "profile_id": "synthetic-container",
+      "evidence_status": "verified",
+      "health": "healthy",
+      "contaminated": false,
+      "qualification": "isolated_workload_qualified",
+      "observed_at": "2027-01-01T10:00:00Z",
+      "valid_until": "2027-01-01T14:00:00Z",
+      "capabilities": [
+        "linux-amd64"
+      ],
+      "workload_classes": [
+        "untrusted-pr"
+      ]
+    },
+    {
+      "profile_id": "synthetic-disposable-vm",
+      "evidence_status": "verified",
+      "health": "healthy",
+      "contaminated": false,
+      "qualification": "disposable_vm_qualified",
+      "observed_at": "2027-01-01T10:00:00Z",
+      "valid_until": "2027-01-01T14:00:00Z",
+      "capabilities": [
+        "linux-amd64",
+        "nested-virtualization"
+      ],
+      "workload_classes": [
+        "untrusted-pr"
+      ]
+    }
+  ]
+}
