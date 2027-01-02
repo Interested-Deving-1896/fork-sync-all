@@ -7,6 +7,7 @@ Application is local-only and never authorizes provider-side operations.
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import hashlib
 import os
@@ -678,7 +679,9 @@ def apply_patch_sequence(
         "expires_at": authorization["expires_at"],
     }
     try:
-        decision_valid = authorization_verifier(authorization, operation_context)
+        decision_valid = authorization_verifier(
+            copy.deepcopy(authorization), copy.deepcopy(operation_context)
+        )
     except Exception as exc:
         raise PatchAdmissionError(f"#1011 authorization resolution failed: {exc}") from exc
     if decision_valid is not True:
