@@ -79,6 +79,35 @@ class AgentGitConnectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ENGINE.ConnectionError, "HTTPS origin"):
             ENGINE.plan_session(request, SNAPSHOT, now=NOW)
 
+    def test_provider_instance_must_be_a_real_https_origin(self):
+        for invalid in (
+            "http://github.com",
+            "https://github.com/org/repo",
+            "https://github.com?redirect=evil",
+            "https://github.com#fragment",
+            "https://user:pass@github.com",
+            "https://",
+        ):
+            request = copy.deepcopy(REQUEST)
+            request["target"]["instance"] = invalid
+            with self.subTest(instance=invalid):
+                with self.assertRaises(ENGINE.ConnectionError):
+                    ENGINE.plan_session(request, SNAPSHOT, now=NOW)
+
+    def test_provider_origin_is_normalized_before_target_comparison(self):
+        request = copy.deepcopy(REQUEST)
+        request["target"]["instance"] = "https://GITHUB.COM/"
+        snapshot = copy.deepcopy(SNAPSHOT)
+        snapshot["instance"] = "https://github.com/"
+        result = ENGINE.plan_session(request, snapshot, now=NOW)
+        self.assertEqual(result["session"]["target"]["instance"], "https://github.com")
+
+    def test_snapshot_with_non_origin_url_is_rejected(self):
+        snapshot = copy.deepcopy(SNAPSHOT)
+        snapshot["instance"] = "https://github.com/org"
+        with self.assertRaisesRegex(ENGINE.ConnectionError, "HTTPS origin"):
+            ENGINE.plan_session(REQUEST, snapshot, now=NOW)
+
     def test_target_mismatch_is_rejected(self):
         snapshot = copy.deepcopy(SNAPSHOT)
         snapshot["repository_id"] = "other-id"
