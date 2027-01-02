@@ -42,10 +42,11 @@ def open_verified_artifact_fd(root: Path, relative: str) -> int:
     """
     relative = safe_relative_path(relative)
     if (not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY")
+            or not hasattr(os, "O_NONBLOCK")
             or os.open not in getattr(os, "supports_dir_fd", set())):
         raise PatchAdmissionError("descriptor-relative no-follow opens are unsupported")
     flags_dir = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    flags_file = os.O_RDONLY | os.O_NOFOLLOW
+    flags_file = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     root_fd = os.open(root, flags_dir)
     current_fd = root_fd
     try:
